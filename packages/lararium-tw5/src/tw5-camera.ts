@@ -12,6 +12,7 @@
  * Spec: lar:///ha.ka.ba/lararium/api/camera-mount
  */
 
+import { hearChanges } from "./leave-the-walk.js";
 import type {
   TW5FakeElement,
   TW5FakeDocument,
@@ -61,10 +62,10 @@ export function mountCamera(engine: TW5Engine, mount: CameraMount): () => void {
   const handler = (changes: Record<string, TW5ChangeRecord>) => {
     widget.refresh(changes);
   };
-  tw.wiki.addEventListener("change", handler);
+  const leave = hearChanges(tw.wiki, handler);
 
   return () => {
-    tw.wiki.removeEventListener("change", handler);
+    leave();
     widget.domNodes?.forEach((n) =>
       (n as unknown as Node).parentNode?.removeChild(n as unknown as Node)
     );

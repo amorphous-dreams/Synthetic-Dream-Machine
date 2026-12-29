@@ -6,7 +6,7 @@
  * no change count outside the herm. A wave carries flow and no authority: one sent while no herm island listens fades,
  * and a mounting herm asks each shore for its latest once.
  */
-import { leaveTheWalk } from "./leave-the-walk.js";
+import { hearChanges } from "./leave-the-walk.js";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
 import { WAVE } from "./kilo.js";
@@ -154,11 +154,11 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
     // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
     if (titles.some((t) => isBenchSlot(t) || t.startsWith(READYING))) judge();
   };
-  wiki.addEventListener("change", hear);
+  const leave = hearChanges(wiki, hear);
   judge();
   ciPass(view);
   side();
-  return () => { leaveTheWalk(wiki, hear); for (const g of seats.values()) g.dispose(); };   // `hearRunsWhileNamed` ends it from inside a change
+  return () => { leave(); for (const g of seats.values()) g.dispose(); };   // `hearRunsWhileNamed` ends it from inside a change
 }
 
 /**
@@ -183,9 +183,9 @@ export function hearRunsWhileNamed(wiki: RunWiki): () => void {
     else if (!wakes && leave !== null) { leave(); leave = null; }
   };
   const hear = (changes: Record<string, unknown>): void => { if (Object.keys(changes).some((t) => t === KILO_POINTER || t.startsWith(TRUNK_FACTS))) check(); };
-  wiki.addEventListener("change", hear);
+  const leaveCheck = hearChanges(wiki, hear);
   check();
-  return () => { wiki.removeEventListener("change", hear); leave?.(); leave = null; };
+  return () => { leaveCheck(); leave?.(); leave = null; };
 }
 
 /**

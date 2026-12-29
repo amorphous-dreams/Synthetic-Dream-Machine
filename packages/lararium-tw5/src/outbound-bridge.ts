@@ -9,6 +9,7 @@
  *      reads the title's state at flush even when that state has returned to the landed value.
  *   2. The saves mark the shore's drain first, then the removals, each waiting until those saves rest.
  */
+import { hearChanges } from "./leave-the-walk.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { IslandAdaptor } from "./island-adaptor.js";
 
@@ -59,6 +60,5 @@ export function bridgeWikiToAdaptor(tw5: TW5Engine, adaptor: IslandAdaptor): () 
     // The dispatch ends: an idle drain starts now; a write in flight keeps the next turn.
     adaptor.dispatchEnded();
   };
-  wiki.addEventListener("change", onChange);
-  return () => wiki.removeEventListener("change", onChange);
+  return hearChanges(wiki, onChange);
 }

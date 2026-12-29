@@ -189,7 +189,7 @@ describe("the talos pass wakes by the wiki's own kilo pointer, never its slug", 
     expect(talosWakes({ get: () => ({}) })).toBe(false);
   });
 
-  it("RED hears the forge wiki's own run facts only while the pointer names talos and a hand's trunk fact rests here, whatever the wiki's slug, and hears nothing once the pass drops", () => {
+  it("RED hears the forge wiki's own run facts only while the pointer names talos and a hand's trunk fact rests here, whatever the wiki's slug, and hears nothing once the pass drops", async () => {
     const run = benchOf("bench/ahi/ahi.crosses.east"), mark = heardOf("bench/ahi/ahi.crosses.east");
     const bare = pointed("placement");
     const leaveBare = hearRunsWhileNamed(bare.wiki);
@@ -206,6 +206,7 @@ describe("the talos pass wakes by the wiki's own kilo pointer, never its slug", 
     const forge = pointed("placement talos");
     const leave = hearRunsWhileNamed(forge.wiki);
     leave();
+    await Promise.resolve();   // a listener leaves the list once the walk has ended
     expect(forge.heard()).toBe(false);
   });
 });

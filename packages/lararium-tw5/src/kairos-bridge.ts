@@ -1,3 +1,4 @@
+import { hearChanges } from "./leave-the-walk.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { watchBookOf, type WatchWiki, type WatchView } from "./modules/watch.js";
 
@@ -41,8 +42,7 @@ export function startKairosBridge(wiki: Wiki, face: string, issue: (act: Act, di
       void issue(act, digest).catch((error: unknown) => { issued.delete(key); if (!closed) log(`kairos ${act.trigger}: ${String(error)}`); });
     }
   };
-  const listener = (): void => { if (!closed) scan(); };
-  wiki.addEventListener("change", listener);
+  const leave = hearChanges(wiki, scan);
   scan();
-  return () => { closed = true; wiki.removeEventListener?.("change", listener); for (const { id } of bound.values()) { book.hold(id, -1); book.unask(id); } };
+  return () => { closed = true; leave(); for (const { id } of bound.values()) { book.hold(id, -1); book.unask(id); } };
 }

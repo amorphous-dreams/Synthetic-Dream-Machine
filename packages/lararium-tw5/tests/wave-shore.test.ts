@@ -87,7 +87,7 @@ describe("the island's own port", () => {
     leave();
   });
 
-  it("RED hears the runs of the wiki it stands over, and lets go as it leaves", () => {
+  it("RED hears the runs of the wiki it stands over, and lets go as it leaves", async () => {
     const { channel } = fake();
     const s = store();
     s.held.set(KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" });
@@ -96,6 +96,7 @@ describe("the island's own port", () => {
     const leave = mount({ recipe: { wikiSlug: "forge" }, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
     expect(hears).toHaveBeenCalled();
     leave();
+    await Promise.resolve();   // a listener leaves the list once the walk has ended
     expect(lets).toHaveBeenCalledTimes(hears.mock.calls.length);
   });
 
