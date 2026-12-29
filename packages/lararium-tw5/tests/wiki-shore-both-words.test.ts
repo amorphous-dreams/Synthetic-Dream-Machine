@@ -233,4 +233,15 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     await s.rest();
     expect([s.held("working", X), s.says(X), s.held("working", Y), s.says(Y)]).toEqual(["newer", "newer", "mended", "mended"]);
   });
+
+  test.each([["still on their way", false], ["refused, and refused again", true]])("an act over a page whose typed words stand unsaved, %s: both stand, and a refusal still says so", async (_why, refused) => {
+    const s = await shore({ working: [{ title: X, text: "base" }] }), base = [...s.working.headsNow()!];
+    // The layer refuses these words alone, and takes the act's.
+    if (refused) Object.assign(s.failures, { in: workingBag }), Object.defineProperty(s.failures, "family", { set: () => {}, get: () => s.says(X) === "waiting words" ? new Error("disk full") : null });
+    s.type(X, "waiting words"); if (refused) await s.rest();
+    await s.adaptor.landWhole({ act: "save#1", bag: workingBag, base, puts: [{ title: X, text: "from the page" }], leaves: [] });
+    await s.rest();
+    expect(await standing(s)).toEqual(["from the page", "waiting words"]);
+    expect(s.alerts()).toEqual(refused ? [`unsaved/${X}`] : []);
+  });
 });
