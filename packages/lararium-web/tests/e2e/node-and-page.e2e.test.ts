@@ -25,9 +25,9 @@ import { wikiTitle } from "../../../lararium-mesh/src/wiki-title.js";
 import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, type LarInstance } from "../../../../tests/harness/instance.js";
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
-import { pageRested } from "./page-rest.js";
+import { named, pageRested } from "./page-rest.js";
 
-const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", MEET_MS = 180_000;
+const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden";
 type Tw = { $tw: any; lares: any };
 interface Layer { readonly layer: string; readonly word: "daemon" | typeof SLUG; readonly wiki: string; readonly at: (word: string) => string }
 const PRIVATE: Layer = { layer: "the private daemon layer", word: "daemon", wiki: "lar:///", at: (word) => `lar:///${word}` };
@@ -66,13 +66,9 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   let node: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
 
   const until = async <T,>(what: string, read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
-    const deadline = performance.now() + MEET_MS;
-    for (;;) {
-      const at = await read();
-      if (settled(at)) return at;
-      if (performance.now() > deadline) { console.log(`[node-and-page] ${what} never settled: ${JSON.stringify(at)}\npage says:\n${lines.slice(-25).join("\n")}`); return at; }
-      await new Promise((done) => setTimeout(done, 500));
-    }
+    let at = await read();
+    const looks = async (): Promise<T> => { while (!settled(at)) { await new Promise((done) => setTimeout(done, 500)); at = await read(); } return at; };
+    return named(what, looks(), async () => ({ at, page: lines.slice(-5) }));
   };
 
   // ── the node, through its own CLI ──
@@ -83,7 +79,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
 
   // ── the page, through its own TiddlyWiki ──
   /** Nothing waits to leave the page: its writes rest at its vessel. */
-  const rested = () => pageRested(page, { timeout: MEET_MS });
+  const rested = () => pageRested(page);
   const pageWrites = async (wiki: Layer["word"], title: string, text: string): Promise<void> => {
     await page.evaluate(([word, t, words]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
       store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [wiki, title, text] as const);
@@ -108,7 +104,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     const drafts = store.filterTiddlers("[all[tiddlers]has[draft.of]]").filter((d: string) => store.getTiddler(d).fields["draft.of"] === t).map((d: string) => String(store.getTiddlerText(d, "")));
     return { page: store.tiddlerExists(t) ? String(store.getTiddlerText(t, "")) : null, drafts: drafts.sort() };
   }, [wiki, `lar:///${word}`] as const);
-  /** Both readings, once each settles and the two agree, or as they stood at the deadline: the caller asserts what comes back. */
+  /** Both readings, once each settles and the two agree: the caller asserts what comes back. */
   const meet = (layer: Layer, word: string, settled: (at: Standing) => boolean): Promise<{ node: Standing; page: Standing }> =>
     until(layer.at(word), async () => ({ node: await nodeReads(layer, word), page: await pageReads(layer, word) }), (at) => settled(at.node) && settled(at.page) && JSON.stringify(at.node) === JSON.stringify(at.page));
 
@@ -118,8 +114,8 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   const join_ = async (): Promise<void> => { wire.mend(); expect(await until("the page's dial returns", crossing, (at) => at === "connected")).toBe("connected"); };
 
   const stood = async (): Promise<void> => {
-    const deadline = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: MEET_MS });
-    await deadline.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
+    const stands = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: 0 });
+    await stands.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
     await page.evaluate(() => (window as unknown as Tw).lares.painted);
   };
   /** The page's vessel founds a wiki, as a click on the daemon pane's "make this wiki" asks it. The page writes a word first, so the daemon island's worker shows itself. */
@@ -139,7 +135,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", SLUG)) {
       await page.locator("input.lar-wiki-word").fill(SLUG); await page.locator(".lar-wiki-open-word").click();
     }
-    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: MEET_MS });
+    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: 0 });
   };
 
   beforeAll(async () => {

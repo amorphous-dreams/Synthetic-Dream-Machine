@@ -305,7 +305,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     };
     const read = readSiblingFacePlanes(face.facePlanes);
     if (!read.ok) return refuse(`${read.refusal}: ${read.detail}`);
-    const board = auth.personaKel?.board;
+    const board = face.personaKel.board ?? auth.personaKel?.board;
     if (!board) return refuse("the manifest names no persona-KEL board to read its lineage from");
     const find = (url: string, what: string) => findOrThrow(ctx.repo, url, `${what} (${litWho(face)})`) as unknown as Promise<DocHandle<LarDoc>>;
     const own = async (url: string, what: string): Promise<DocHandle<LarDoc>> => { const handle = await find(url, what); openedIds.push(handle.documentId); return handle; };

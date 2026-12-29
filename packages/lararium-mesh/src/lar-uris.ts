@@ -524,21 +524,13 @@ export const MESH_CABAL_SENTINEL_URI   = stableLarUri("sentinel/kahu-cabal");
  */
 export const PERSONA_MEMBERSHIP_PREFIX = `${PERSONA_NAMESPACE}/membership`;
 
-/** The prefix every OWN-PERSONA self tiddler sits under — the human's labels for their own faces, one per
- *  handle-index. The persona plane rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator, and the
+/** The prefix every OWN-PERSONA self tiddler sits under — the human's labels for their own faces. The persona plane rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator, and the
  *  DeterministicFederationGate never volunteers it to a cross-operator, so these labels reach the human's own
  *  devices and no stranger. */
 export const PERSONA_SELVES_PREFIX         = `${PERSONA_NAMESPACE}/selves`;
-/** personaSelfTiddlerUri(2) → "…/bags/persona/selves/h2" — one tiddler per own persona. */
-export function personaSelfTiddlerUri(handleIndex: number): string {
-  return `${PERSONA_SELVES_PREFIX}/h${handleIndex}`;
-}
-/** Read a handle-index back off a self tiddler title, or null when the title names something else. */
-export function handleIndexFromSelfTiddlerUri(title: string): number | null {
-  if (!title.startsWith(`${PERSONA_SELVES_PREFIX}/h`)) return null;
-  const n = Number(title.slice(`${PERSONA_SELVES_PREFIX}/h`.length));
-  return Number.isSafeInteger(n) && n >= 0 ? n : null;
-}
+/** THE ONE TIDDLER OF A FACE'S SELVES RECORD. The record names its face, so its title carries no number: a person's devices count their
+ *  faces apart, and the face one device holds first another may hold second. */
+export const PERSONA_SELF_TITLE = `${PERSONA_SELVES_PREFIX}/own`;
 
 // ── personal binding tiddler prefix ─────────────────────────────────────
 // The (PersonaGroup × recipe-fingerprint) → docUrl bindings live as tiddlers

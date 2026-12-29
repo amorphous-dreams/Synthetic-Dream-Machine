@@ -134,6 +134,7 @@ last-writer-wins merge cannot adjudicate a contest by accident — both survive 
 # ''Extraction stays PERMISSIVE; trust lives downstream.'' A torn / foreign / non-KEL tiddler gets SKIPPED,
 never guessed; an event that slips extraction and does not verify meets the one reader, which sets it aside and
 names it — it moves no head.
+# ''A FACE'S LOG STAYS ON ITS OWN NEXUS'S BOARD.'' A device that founded one face and joined another from elsewhere reads each log off the board of the Nexus that face's signed edge binds (`personaKelIslandOf`), and never copies it onto its own: that board would show one person's faces side by side.
 # ''FAIL CLOSED.'' An absent or empty board surfaces NO chains, a prefix resolves to a null head, and the
 Binding-Gate walk denies. A not-yet-synced reader surfaces a shorter chain or none, and the pin-move fails
 closed on it.
@@ -185,6 +186,6 @@ fold, the quorum, the veto — never on the board's liveness.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/handle-card`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;it5WmEzA961dHXwJufOJrOOusnM9aphJ4FX2Fkau18w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OszdclUkqKJ6x8Ue-GGVfBCP5n6437H4ZY5GqqsjmGE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

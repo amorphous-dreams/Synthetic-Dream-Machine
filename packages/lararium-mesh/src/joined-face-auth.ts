@@ -15,7 +15,10 @@ export interface JoinedFaceAuthPorts {
   readonly unlocked: (ordinal: number) => Promise<boolean>;
   readonly anchors: (ordinal: number) => Promise<IdentityAnchors | null>;
   readonly anchor: (group: string) => Promise<FaceAnchor | null>;
-  readonly chain: (prefix: string) => Promise<Chain | null>;
+  /** The face's key log. `hearth` names the Nexus its signed edge binds: a face that joined from another Nexus keeps its log on that board. */
+  readonly chain: (prefix: string, hearth: string) => Promise<Chain | null>;
+  /** The document of the board that log rests on, for a door that reads it live; the mounted face's own board where unnamed. */
+  readonly board?: (prefix: string, hearth: string) => Promise<string>;
   /** The public key of the atom this vessel keeps for the face, read off its custody record; null where it keeps none. */
   readonly atomKey: (group: string) => Promise<string | null>;
   readonly addressSecret: (group: string) => Promise<Uint8Array | null>;
@@ -69,11 +72,15 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       const group = pins.personaGroupId;
       const anchor = await ports.anchor(group);
       if (!ports.current(ordinal)) return null;
-      const chain = await ports.chain(pins.personaKelPrefix);
+      const chain = await ports.chain(pins.personaKelPrefix, pins.deviceEdge.hearthTrueName);
+      if (!ports.current(ordinal)) return null;
+      const board = await ports.board?.(pins.personaKelPrefix, pins.deviceEdge.hearthTrueName);
       if (!ports.current(ordinal)) return null;
       const key = await ports.atomKey(group);
       if (!ports.current(ordinal)) return null;
-      if (!anchor || !chain?.length || !key) throw new Error("face anchor, KEL chain, or atom missing");
+      if (!anchor) throw new Error("no sealed anchor rests here for it");
+      if (!chain?.length) throw new Error("no board this vessel holds carries its key log");
+      if (!key) throw new Error("this vessel keeps no atom for it");
       if (key !== pins.deviceEdge.deviceVerifyingKey) throw new Error("atom differs from device edge");
       secret = await ports.addressSecret(group);
       if (!ports.current(ordinal)) return null;
@@ -83,7 +90,7 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       if (!ports.current(ordinal)) return null;
       return { atom: { key }, personaGroupId: group, faceAnchor: anchor, handleIndex: ordinal,
         ...(relation ? { faceRelation: relation } : {}), ...(facePlanes ? { facePlanes } : {}),
-        personaKel: { prefix: pins.personaKelPrefix, chain }, deviceEdge: pins.deviceEdge, signerDid: pins.signerDid,
+        personaKel: { prefix: pins.personaKelPrefix, chain, ...(board ? { board } : {}) }, deviceEdge: pins.deviceEdge, signerDid: pins.signerDid,
         ...(pins.meshCabalDocIdHex ? { meshCabalDocIdHex: pins.meshCabalDocIdHex } : {}),
         ...(secret ? { faceAddressSecret: hex(secret) } : {}),
         ...mountAfterLastCheck(ports, group, facePlanes), registerBags: deriveRegisterBags({ fleets: [], wikiBags: [...litFaceOwnBags(relation, group),

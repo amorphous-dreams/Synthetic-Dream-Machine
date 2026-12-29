@@ -8,6 +8,7 @@
  * The second test composes the TREE's genesis floor (seed.json's floor witness, resolved from genesis/cas) under the lares
  * recipe: the one seam node and browser islands both run (`layIslandComposition` over `resolveFloor`).
  */
+import { overDocument } from "./document-root.js";
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -23,7 +24,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
 function fakeHandle(tiddlers: Record<string, LarTiddlerRecord> = {}): DocHandle<LarDoc> {
-  const doc = { tiddlers } as unknown as LarDoc;
+  const doc = overDocument({ tiddlers });
   return { url: "automerge:floor-replay-test", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
     change: async (fn: (d: LarDoc) => void) => fn(doc) } as unknown as DocHandle<LarDoc>;
 }

@@ -1,3 +1,4 @@
+import { overDocument } from "./document-root.js";
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -25,7 +26,7 @@ function fakeHandle(url: string, tiddlers: Tiddlers = {}) {
   const listeners = new Set<(p: { patches: unknown[] }) => void>();
   const handle = {
     url,
-    doc: () => ({ tiddlers }),
+    doc: () => overDocument({ tiddlers }),
     whenReady: async () => {},
     isUnavailable: () => false,
     on:  (_ev: string, fn: (p: { patches: unknown[] }) => void) => { listeners.add(fn); },

@@ -1,6 +1,7 @@
 /**
  * fleet-lineage — a fleet root's roster per epoch, read the way a gate reads it: from the persona KEL beneath the prefix
- * this vessel's custody anchors name, on the first island board that carries a chain for it.
+ * this vessel's custody anchors name, on the first board that carries a chain for it: the Nexus its signed edge binds, then the
+ * vessel's own islands.
  *
  * Custody names the prefix (never a document); the board carries the events; the KEL's own verification decides the
  * lineage. A vessel at the floor holds no key to open its anchors, so it reads no lineage and every fleet frontier
@@ -26,18 +27,18 @@ const bare = (root: string): string => root.trim().toLowerCase().replace(/^0x/, 
  * (`personaKelChainForPrefix(board.doc(), prefix)`), so a rotation merged after this read reaches it.
  */
 export async function fleetFaceChainOf(repo: Repo, fleetRoot: string, islands: readonly string[], anchor?: FaceAnchor | null): Promise<{ face: FaceReading; chain: readonly PersonaKelEvent[]; board: DocHandle<LarDoc>; prefix: string } | null> {
-  let prefix: string | null = null;
+  let prefix: string | null = null, hearth: string | null = null;
   try {
     for (const index of await listAnchoredPersonas()) {
       // A malformed sibling record leaves its own face unread and no other: only a locked custody ends the walk.
       let anchors: Awaited<ReturnType<typeof loadIdentityAnchors>>;
       try { anchors = await loadIdentityAnchors(index); }
       catch (e) { if (e instanceof CustodyLocked) throw e; continue; }
-      if (anchors?.deviceEdge && bare(anchors.deviceEdge.personaRootDid) === bare(fleetRoot)) { prefix = anchors.personaKelPrefix ?? null; break; }
+      if (anchors?.deviceEdge && bare(anchors.deviceEdge.personaRootDid) === bare(fleetRoot)) { prefix = anchors.personaKelPrefix ?? null; hearth = anchors.deviceEdge.hearthTrueName; break; }
     }
   } catch (e) { if (e instanceof CustodyLocked) return null; throw e; }
   if (!prefix) return null;
-  for (const island of islands) {
+  for (const island of new Set([...(hearth ? [hearth] : []), ...islands])) {
     const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel");
     const chain = personaKelChainForPrefix(board.doc(), prefix);
     const face = readFace(chain, anchor);
