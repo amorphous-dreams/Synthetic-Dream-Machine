@@ -17,7 +17,7 @@ module-type: widget
  * variables the frame already holds (`tv-story-list`, `mentatWindow`). A static export writes nothing.
  *
  * A NOTE LEAVES WITH ITS DRAFT. `<$lar-draft-home sweep="yes"/>`, which the list of drafts draws, takes every note whose draft
- * no longer stands: all of them as it draws, and at each refresh those of the titles that changed. So a save, a cancel or a
+ * has left the store: all of them as it draws, and at each refresh those of the titles that changed. So a save, a cancel or a
  * delete from any road, the core's own included, leaves no note behind, and a later draft of the same title starts clean.
  *
  * THE FOCUS. A notice's press writes `$:/temp/lares/draft-focus` (the draft's title, and `lar-window` for a window's tab). The
