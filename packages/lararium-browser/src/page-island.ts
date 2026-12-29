@@ -56,7 +56,6 @@ export function pageIslandBody(port: MessagePort): PageIslandBody {
     onExit: (cb) => { if (ended) { cb("the page left"); return () => {}; } exits.add(cb); return () => { exits.delete(cb); }; },
     terminate: () => { if (!ended) port.postMessage({ type: "page-island:ended" } satisfies PageIslandEnded); end("the island exited (terminated)"); },
     left: (why) => end(why),
-    grants: () => ({ receipt: true }),
   };
   // As every session's island: it reads no fleet edge and no face of the vessel.
   const refuse = refuseBrowserDyadAsks(body);
