@@ -140,7 +140,11 @@ describe("the share config lands", () => {
     });
     expect(await run(0)).toMatchObject({ granted: 1, carried: 1, pending: 0 });
     expect([...carried.values()].map((c) => c.bag).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
+    // The wiki arrives whole: no change leaves its recipe standing without the document it names, whichever entry the carry lists first.
+    const seen: boolean[] = [], land = granteeHalf.change.bind(granteeHalf);
+    granteeHalf.change = ((fn: never) => { const landed = land(fn); const held = granteeHalf.doc().tiddlers; seen.push(THEIR_NOTES in held === THEIR_RECIPE in held); return landed; }) as never;
     expect(await run(1)).toMatchObject({ lifted: 2 });
+    expect(seen, "one change brings both entries").toEqual([true]);
     expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE])).toContain("recipe");
     expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDoc");
     // CONTROL: both halves open in one island (a rig, or a face that holds both): the recipe entry lands directly.
