@@ -44,7 +44,7 @@ export type DoorAnswer = { /** What the person still owes this device, each as o
   | { readonly ok: false; readonly requestId: string; readonly message: string; readonly named: string | null;
       /** The vessel does not stand yet: nothing ran (`verb-result.ts` `VESSEL_RISING`). */
       readonly dark?: true;
-      /** `owed`: the verb ran and its write waits unsealed (the answer's `rest` band); `output` carries the receipt beside it. */
+      /** `owed`: the verb ran and its write rests nowhere yet (`rested: false`); `output` carries the receipt beside it. */
       readonly owed?: { readonly output: Record<string, unknown> } });
 
 /**
@@ -70,8 +70,8 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
  * the house's own code where the vessel named one (`filter-malformed`, `tiddler-delete-in-a-family`, `cap-denied`, …):
  * the code leads the message, so a script branches on it.
  */
-/** `carryOwed`: an owed answer hands back its receipt (with `rest`) unprinted, for a caller that names the band itself in its
- *  own testimony (the wake's bookkeeping writes): the band still rides the output, never dropped. */
+/** `carryOwed`: an owed answer hands back its receipt unprinted, for a caller that names the wait itself in its
+ *  own testimony (the wake's bookkeeping writes): `rested: false` still rides the output, never dropped. */
 export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, opts: { readonly carryOwed?: boolean; readonly requestId?: string; readonly heard?: (answer: DoorAnswer) => void } = {}): Promise<{ ok: true; requestId: string; output: Record<string, unknown> } | { ok: false; exit: number; house: HouseReading }> {
   const answer = await tryDoor(args, plan, opts);
   opts.heard?.(answer);

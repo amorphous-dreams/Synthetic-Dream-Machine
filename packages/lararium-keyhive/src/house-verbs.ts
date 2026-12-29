@@ -98,6 +98,10 @@ export const wikiIdAt = (auth: DaemonAuth, asker: DaemonAuth | JoinedFaceAuth | 
 /** What the island that holds the engines does once a verb of the house answered. */
 export type AnsweredHouse = (verb: HouseVerb, answer: Readonly<Record<string, unknown>>, context: VerbContext) => Promise<void>;
 
+/** Did this answer move a seat a named wiki's engine stands on? A listing, and an ask that met its wish already standing, moved none. */
+export const movesASeat = (verb: string, answer: Readonly<Record<string, unknown>>): boolean => verb === "share-apply"
+  || (verb === "leave-wiki" && (answer["status"] === "left" || answer["status"] === "back")) || (verb === "retire-wiki" && answer["status"] === "retired");
+
 /** What the verbs ask of the place that stands them. */
 export interface HouseVerbPorts {
   readonly ctx: BindingContext;

@@ -117,8 +117,8 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   // answers no socket here, or another command mid-act.
   "store-held":        4,
   // The "nothing answered" family (3): the store door's own budgeted wait named a holder and gave up.
-  // outcome-running's kin (6): the write landed in the vessel's memory and its save waits unsealed (`rest` band `owed`,
-  // sealed-store#/owed): it rests nowhere yet, and a down before a session seals it loses it. Never a bare ok, never a fault.
+  // outcome-running's kin (6): the write stands in the vessel's memory and rests on no disk (`rested: false`), and a stop
+  // before it rests loses it. Never a bare ok, never a fault.
   "owed":              6,
   // owed's kin (6): the door answered nothing, so the write rests whole in the body's outbox (outbox.ts) and pours when a hand
   // next reaches the door. Not landed, not lost: a `&&` chain stops here, and the hand reads where it rests.
