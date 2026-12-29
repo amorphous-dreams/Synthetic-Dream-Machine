@@ -268,12 +268,12 @@ test("EACH HAT REACHED BY NAME, CONTROL: the lane carries its own writes alone; 
   expect(held.filter((h) => h.verb === "tiddler-put")).toEqual([{ verb: "tiddler-put" }]);
 });
 
-test("THE LANE READS THE INNER VERB: a lit h1's `call` naming a lane chore (put, delete, the oracle cast, by word or address) places AS h1 and books h1's own key; a read call keeps its read path; a call naming no lane chore, or a sigil, still refuses chore-face-not-mounted", async () => {
+test("THE LANE READS THE INNER VERB: a lit h1's `call` naming a lane chore (put, delete, rename, msg, the oracle cast, by word or address) places AS h1 and books h1's own key; a read call keeps its read path; a call naming no lane chore, or a sigil, still refuses chore-face-not-mounted", async () => {
   const held: Array<{ verb: string; face?: string }> = [];
   const signers = new SessionSignBook({ onHold: (session: BookedSession, verb: string) => { held.push({ verb, ...(session.face !== undefined ? { face: session.face } : {}) }); } });
   const v = await stand({ composed: [1], signers });
   const env = await v.open("h1");
-  const lane = ["put", "delete", "oracle cast", "lar:///engine.record.puts", "engine.record.removes", "lar:///library.oracle.speaks"];
+  const lane = ["put", "delete", "rename", "msg", "oracle cast", "lar:///engine.record.renames", "lar:///engine.msg.lands", "lar:///engine.record.puts", "engine.record.removes", "lar:///library.oracle.speaks"];
   for (const word of lane) {
     const reply = await v.peer.ask({ op: "session:call", ...env, requestId: `lane-${word}`, verb: "call", args: { verb: word, params: { title: "T" }, surface: "cli" } });
     expect(reply, word).toMatchObject({ kind: "session:result", status: "done", chore: { acting: 1, asker: "cli", session: env.sessionId } });
@@ -284,7 +284,7 @@ test("THE LANE READS THE INNER VERB: a lit h1's `call` naming a lane chore (put,
   expect(v.placed.map((p) => [p.verb, p.ordinal])).toEqual([...lane.map(() => ["call", 1]), ["call", 1]]);
   // Every call h1's session places books h1's own key, the read too: its session presents h1 alone.
   expect(held.filter((h) => h.verb === "call")).toEqual([...lane, "get"].map(() => ({ verb: "call", face: "atom-h1" })));
-  for (const args of [{ verb: "rename", params: { title: "T", to: "U" } }, { verb: "msg", params: { stream: "x" } }, { verb: "pin" }, {}, { sigil: "<<~ lares put=`T`>>", params: {} }]) {
+  for (const args of [{ verb: "pin" }, {}, { sigil: "<<~ lares put=`T`>>", params: {} }]) {
     expect(await v.peer.ask({ op: "session:call", ...env, requestId: `fenced-${JSON.stringify(args)}`, verb: "call", args: { ...args, surface: "cli" } }), JSON.stringify(args))
       .toMatchObject({ kind: "session:refused", refusal: "chore-face-not-mounted" });
   }

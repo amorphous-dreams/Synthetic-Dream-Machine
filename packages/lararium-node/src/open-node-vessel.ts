@@ -384,7 +384,7 @@ import {
   makeResidencyStatsReactor,
   makeVesselResidency, type VesselResidency,
 } from "@lararium/tw5";   // residency stats — the lone read that stays main-resident; the shared residency/pool-wiring factory
-import { loadVesselIdentity, vesselPlaceSignerDoor, loadPersonaGroupRootVerifyingKey, listPersonaRoots, sovereignStands } from "./node-vessel-identity.js";
+import { loadVesselIdentity, vesselPlaceSignerDoor, loadPersonaGroupRootVerifyingKey, listPersonaRoots, setMountedFace, sovereignStands } from "./node-vessel-identity.js";
 import { socketsNoLongerHeld, ownPlacePosture, sameOperatorStands, seatedDeviceKey, type PlaceClass, type SeatedPresenter } from "./socket-sorter.js";
 import { faceGateServer, gateSessionRegistry } from "./face-gate-server.js";
 import { gateSyncServer, }    from "./gate-sync-server.js";
@@ -752,8 +752,16 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   daemonIslandState: () => { restarts: number };
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
-  /** THE WORN FACE's ordinal (the mounted face, lit), or null at the floor: the AI seat acts as it alone (`seat-hand`). */
+  /** THE SEATED FACE's ordinal: the hat the daemon island stands under, or null at the floor. */
   mountOrdinal: () => number | null;
+  /** THE WORN FACE's ordinal: the face an ask that names none acts as, or null at the floor. It stands seated, or lit beside the seat. */
+  wornOrdinal: () => number | null;
+  /** The bare atom key of the worn face where it stands lit beside the seat; null where it sits there, or stands dark. */
+  wornBeside: () => string | null;
+  /** Whether a wear of this face moves the pointer alone: it stands lit beside the seat, and its own daemon wiki takes its words. */
+  wearsInPlace: (ordinal: number) => Promise<boolean>;
+  /** Bring the seat to the worn face, for an act only the seated hat carries. A seat that will not move stays where it stood. */
+  seatWorn: () => Promise<WearAnswer>;
   /** EACH HAT REACHED BY NAME: the ordinals of the sibling faces lit beside the mount, each with its own place session. */
   composedOrdinals: () => readonly number[];
   /** EACH FACE LIVES ONE LIFE: the face actors the door admits work and visits through (`face-lifecycle`). */
@@ -991,6 +999,10 @@ interface NodeBootPrep {
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
   mountOrdinal: () => number | null;
+  wornOrdinal: () => number | null;
+  wornBeside: () => string | null;
+  wearsInPlace: (ordinal: number) => Promise<boolean>;
+  seatWorn: () => Promise<WearAnswer>;
   composedOrdinals: () => readonly number[];
   faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
   closeFaces: (reason: string, options?: { readonly strict?: boolean; readonly stop?: boolean }) => Promise<FacesClosed>;
@@ -3797,7 +3809,7 @@ async function prepareNodeBootOn(
       ordinalOf: (custodyId) => { for (const [ordinal, id] of custodyIdOf) if (id === custodyId) return ordinal; return undefined; },
       custodyOpeningNow, noteCustody,
       faceStanding: async (face) => await standingCustody()?.faceStanding(face) ?? null,
-      faceClosed: async (custodyId, opening) => { await standingCustody()?.faceClosed?.(custodyId, opening); },
+      faceClosed: async (custodyId, opening) => { await standingCustody()?.faceClosed?.(custodyId, opening); if (custodyIdOf.get(wornBesideAt ?? -1) === custodyId) wornWentDark(); },
       lightFace: async (ordinal) => { await lightFace(ordinal); },
       mountClosed,
       log: (line) => console.warn(line),
@@ -5501,6 +5513,13 @@ async function prepareNodeBootOn(
   // ── A WEAR (`hat-turn`): the pointer moves over this standing composition. The Repo, the engine, the corpus, the herm, the pool and
   // the front stay up; the worn hat comes off, the next goes on, and the daemon island opens again under it.
   let turnLift: (face: string | null) => Promise<void> = async () => {};
+  /** THE PŪLAMA DARKENED THE WORN FACE beside the seat: no ask acts as a shut face, so the pointer falls to the seated one, by name. */
+  const wornWentDark = (): void => {
+    if (wornBesideAt === null || mountFace === null) return;
+    console.warn(`[lit-set] the pūlama darkened ${faceWho(wornBesideAt)}, the face this vessel wore; ${faceWho(mountFace)}, still seated, wears now`);
+    wornBesideAt = null;
+    setMountedFace(mountFace);
+  };
   /** The face a turn puts on next: its own lit life beside the worn face ends as the worn one's does, since it stands as the mount after. */
   let dressing: number | null = null;
   /** The herm's stand on its place between two hats: a hat dresses beside it, and each opening ends on its answer. */
@@ -5635,22 +5654,71 @@ async function prepareNodeBootOn(
     const line = (docs: KahuCanonDocs): string => JSON.stringify(Object.entries(docs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return line(theirs) === line(kahuCanon);
   };
-  const wearMounted = async (ward?: WardCredential): Promise<WearAnswer> => {
-    if (!sovereign || composed === null || placeClass === "herm") return { whole: "this composition holds no sovereign readers" };
-    const mount = await sovereign.faceMount(storageDir);
-    if (mount === null) return { whole: "the mount names no face" };
-    if (mount.personaGroupId === wornGroup()) return { turned: true };
+  // ── THE POINTER AND THE SEAT. The daemon island stands seated under one hat, and every other lit hat keeps its own daemon wiki, its own
+  // place session and its own gates' records beside it. A wear among lit hats moves the pointer: no wiki closes, no island restarts, and
+  // each hat keeps the drafts it holds. An act only the seated hat carries brings the seat to the pointer first (`seatWorn`).
+  /** The face the pointer names where it stands beside the seat; null where the seated face wears. */
+  let wornBesideAt: number | null = null;
+  const wornOrdinal = (): number | null => wornBesideAt ?? mountFace;
+  /** The atom key of a sibling whose actor reads lit and whose own place session stands. */
+  const besideKey = (ordinal: number): string | null => {
+    const at = faceLife.state(ordinal);
+    if (ordinal === mountFace || at.kind !== "lit" || at.atomKey === null) return null;
+    for (const [group, held] of siblingFaces) if (held.ordinal === ordinal && siblingSessions.get(group)?.cell.session() != null) return bareFaceKey(at.atomKey);
+    return null;
+  };
+  const wornBeside = (): string | null => wornBesideAt === null ? null : besideKey(wornBesideAt);
+  const wearsInPlace = async (ordinal: number): Promise<boolean> => {
+    if (composed === null || mountFace === null || vmManager === undefined || besideKey(ordinal) === null) return false;
+    const keyId = hatKeyIds.get(ordinal);
+    if (keyId === undefined) return false;
+    const wikiId = hatWikiId(keyId);
+    const awake = await wikiActivation.ensureActive(wikiId);
+    // A HAT NO WEAR EVER SEATED HOLDS NO WORKING LAYER HERE, so its words have nowhere to rest: its first wear takes the seat, which makes one.
+    return awake.ok && besideKey(ordinal) !== null && !!vmManager.keptSpec(wikiId)?.grants.workingUrl;
+  };
+  const pointTo = (ordinal: number): void => {
+    wornBesideAt = ordinal === mountFace ? null : ordinal;
+    console.log(`[wear] ${faceWho(ordinal)} worn in place${wornBesideAt === null ? "" : `, beside ${faceWho(mountFace!)} at the seat`}: no wiki closed`);
+  };
+  const seatMount = async (mount: FaceMount): Promise<WearAnswer> => {
     if (!promoteVerbsStand) return { whole: "this composition stood with no face's verbs" };
     if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" };
     // A SAVE THAT CANNOT SEAL REFUSES THE TURN BEFORE ANYTHING MOVES.
     if (mountFace !== null) {
       try { await repo.flush(); } catch (error) { return { turned: false, refused: error instanceof Error ? error.message : String(error) }; }
     }
-    bootWard = ward;
     dressing = mount.handleIndex;
     try { return await turnHat(mount); }
     catch (error) { return { whole: error instanceof Error ? error.message : String(error) }; }
-    finally { bootWard = undefined; dressing = null; }
+    finally { dressing = null; }
+  };
+  const wearMounted = async (ward?: WardCredential): Promise<WearAnswer> => {
+    if (!sovereign || composed === null || placeClass === "herm") return { whole: "this composition holds no sovereign readers" };
+    const mount = await sovereign.faceMount(storageDir);
+    if (mount === null) return { whole: "the mount names no face" };
+    if (mount.personaGroupId === wornGroup()) { if (wornBesideAt !== null) pointTo(mount.handleIndex); return { turned: true }; }
+    if (await wearsInPlace(mount.handleIndex)) { pointTo(mount.handleIndex); return { turned: true }; }
+    bootWard = ward;
+    try {
+      const turned = await seatMount(mount);
+      if ("turned" in turned) wornBesideAt = null;
+      return turned;
+    } finally { bootWard = undefined; }
+  };
+  const seatWorn = async (): Promise<WearAnswer> => {
+    if (wornBesideAt === null) return { turned: true };
+    if (!sovereign || composed === null) return { whole: "this composition holds no sovereign readers" };
+    const from = hats.worn()?.mount ?? null, mount = await sovereign.faceMount(storageDir);
+    if (mount === null) return { whole: "the mount names no face" };
+    const turned = mount.personaGroupId === wornGroup() ? { turned: true as const } : await seatMount(mount);
+    if ("turned" in turned && turned.turned) { wornBesideAt = null; return turned; }
+    // THE SEAT GOES BACK WHERE IT STOOD, and the pointer keeps its face: the act that asked refuses by the seat's own word.
+    if ("turned" in turned && mountFace === null && from !== null) {
+      const back = await seatMount(from);
+      if (!("turned" in back && back.turned)) return { whole: turned.refused };
+    }
+    return turned;
   };
 
   const orchestration: VesselOrchestration<VesselIslandPool> = {
@@ -5741,7 +5809,7 @@ async function prepareNodeBootOn(
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,
     openDaemon, wireVerbs, afterDaemon,
     realmStanding:    async () => (realmPlane ? await realmPlane.standing() : new Map()),
-    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace,
+    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace, wornOrdinal, wornBeside, wearsInPlace, seatWorn,
     // A lit sibling counts once its actor reads lit and its own place session stands: its lane books under its own chain, or not at all.
     composedOrdinals: () => [...siblingFaces].filter(([group, f]) => faceLife.state(f.ordinal).kind === "lit" && siblingSessions.get(group)?.cell.session() != null).map(([, f]) => f.ordinal),
     faceLife,
@@ -5916,7 +5984,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, wornOrdinal: p.wornOrdinal, wornBeside: p.wornBeside, wearsInPlace: p.wearsInPlace, seatWorn: p.seatWorn, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),

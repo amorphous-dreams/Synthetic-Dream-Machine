@@ -52,7 +52,7 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import type { FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { faceTurn } from "./face-turn.js";
-import { wearMarked } from "./pour-mount.js";
+import { pourReturnsTo, wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
 import { dropWardTickets, parkWardTicket, wardCardCredential, wardCredential, type WardCredential } from "./ward-credential.js";
@@ -192,6 +192,10 @@ export interface CustodyFrameDeps {
   readonly recompose: (sovereign: boolean, ward?: WardCredential) => Promise<CustodyStanding>;
   /** Wear the face the mount names now, over the composition that stands. Absent where the vessel has none to turn: it composes whole. */
   readonly wear?: (ward?: WardCredential) => Promise<CustodyStanding>;
+  /** Whether a wear of this face moves the pointer alone, so no shore closes and no flush leads it. Absent: every wear turns the seat. */
+  readonly wearsInPlace?: (ordinal: number) => Promise<boolean>;
+  /** Bring the seat to the worn face: a pour lays the folders the seated face watches. */
+  readonly seatWorn?: () => Promise<void>;
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
   /** Close a face through its actor, holding it dark (no relight) until `releaseFace`; answers at CLOSED. */
@@ -845,7 +849,10 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // The settled answer carries the pour's own outcome (`pour`, leaf by leaf), so a pour that failed or refused never reads as
       // success off a watch that armed.
       act = async () => {
+        const poured = pourReturnsTo() !== null;
         const worn = await wearMarked(face as number, frame["returns"] as number | undefined, () => wear(face as number, frame["yes"] === true));
+        // A POUR LANDS UNDER THE SEAT: it lays the worn face's named wikis, and the wear that ends the pours seats the face it returns to.
+        if ((frame["settle"] === true || poured) && (worn as { status?: unknown }).status !== "error") await deps.seatWorn?.();
         if (frame["settle"] !== true || (worn as { switchRefused?: unknown }).switchRefused !== undefined) return worn;
         const pour = await deps.poolSettled?.();
         return (pour ? { ...worn, pour } : worn) as CustodyAnswer;
