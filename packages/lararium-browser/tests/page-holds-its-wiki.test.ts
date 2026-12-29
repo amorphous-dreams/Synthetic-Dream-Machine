@@ -80,7 +80,6 @@ async function stand() {
 }
 beforeAll(async () => { ({ island, key, working, canon, pool } = await stand()); });
 
-const wiki = () => island.context.tw5.$tw.wiki as any;
 const save = (title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(title), { title, text })); };
 const rests = (doc: typeof working, title: string): string | undefined => { const record = doc.doc()?.tiddlers?.[title]; return record ? String(plainRecord(record as never).tiddler["text"] ?? "") : undefined; };
 

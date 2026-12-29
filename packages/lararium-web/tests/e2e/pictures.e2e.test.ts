@@ -39,7 +39,7 @@ const lineOf = (title: string): string => `[data-tiddler-title="${title}"] .lar-
 const painted = (page: Page, title: string): Promise<unknown> => named(`${title} paints`, page.waitForFunction((name) => {
   const img = document.querySelector<HTMLImageElement>(`[data-tiddler-title="${name}"] .tc-tiddler-body img`);
   return img !== null && img.complete && img.naturalWidth > 0;
-}, title, { timeout: LIMIT }).catch(async (late: unknown) => { throw new Error(`${title} never painted: ${await page.evaluate((name) => document.querySelector(`[data-tiddler-title="${name}"] .tc-tiddler-body`)?.innerHTML.slice(0, 300), title)}`, { cause: late }); });
+}, title, { timeout: LIMIT }), () => page.evaluate((name) => document.querySelector(`[data-tiddler-title="${name}"] .tc-tiddler-body`)?.innerHTML.slice(0, 300), title));
 
 test("a picture named by its hash waits by name, then paints; the tab's address stays in the tab, and a second visit paints again", async () => {
   const context = reportsWaits(await browser.newContext());
