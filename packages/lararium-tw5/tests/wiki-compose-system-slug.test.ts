@@ -6,6 +6,7 @@
  * mint-and-append path with the system floor carried through @floor.
  */
 import { describe, test, expect } from "vitest";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -171,6 +172,26 @@ describe("a system slug composes through the vessel's own record", () => {
       expect(added).not.toHaveProperty("adopted");
       expect(String(plainField(r.catalog.tiddlers[recipeUri("catalog", "elyncia")], "bag-stack")).endsWith(X)).toBe(true);
     });
+  });
+});
+
+describe("a bag another face handed over answers to its maker's word", () => {
+  test("RED: add-bag and remove-bag take the word for the one handed bag; the reader's own bag of the word wins; two makers refuse by name", async () => {
+    const r = rig(), [MARA, BRAM] = ["0x" + "a1".repeat(32), "0x" + "b2".repeat(32)] as const, WORD = wikiBagUri("cooking");
+    await makeInitWikiReactor(r.mint)({ slug: "elyncia" }, ctx);
+    const hand = (maker: string): string => {
+      const title = wikiBagUri(handedSlugOf(maker, "cooking"));
+      r.catalog.tiddlers[title] = { tiddler: { title, text: "automerge:theirs" }, meta: { shareHanded: "{}", shareMaker: maker, shareWord: "cooking", shareKind: "bag" } } as never;
+      return title;
+    };
+    const opts = { catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post }, args = { slug: "elyncia", bagUrl: WORD };
+    const maras = hand(MARA);
+    expect(await makeAddBagReactor(opts)(args, ctx)).toMatchObject({ status: "added", bagUrl: maras });
+    const brams = hand(BRAM);
+    expect(await makeRemoveBagReactor(opts)(args, ctx), "the recipe stacks one of them, so the word means that one").toMatchObject({ status: "removed", bagUrl: maras });
+    await expect(makeAddBagReactor(opts)(args, ctx)).rejects.toThrow(new RegExp(`bag-word-shared: .*${brams}`));
+    r.catalog.tiddlers[WORD] = { tiddler: { title: WORD, text: "automerge:mine" }, meta: {} } as never;
+    expect(await makeAddBagReactor(opts)(args, ctx)).toMatchObject({ status: "added", bagUrl: WORD });
   });
 });
 

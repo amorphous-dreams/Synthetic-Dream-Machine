@@ -88,6 +88,12 @@ export async function endHandedWiki(ports: GuestWikiPorts, slug: string, maker: 
   const half = await ports.half();
   if (!half) return "untouched";
   const bag = entryAt(half, bagUri(slug)), recipe = entryAt(half, recipeUri("catalog", slug));
+  // A bag shared alone carries no layer of the guest's, so its one entry leaves and nothing stands in its place.
+  if (recipe === undefined && bag !== undefined && wasHanded(bag) && metaOf(bag)["shareMaker"] === maker) {
+    await landRecords(half, {}, [bagUri(slug)]);
+    ports.moved?.(slug);
+    return "off-list";
+  }
   if (recipe === undefined || !wasHanded(recipe) || metaOf(recipe)["shareMaker"] !== maker || isEndedShare(recipe) && (bag === undefined || isEndedShare(bag))) return "untouched";
   const words = await guestHasWords(ports, slug);
   if (words) await standOnOwnWords(ports, half, slug, plainRecordOrNull(recipe)!); else await takeOffList(half, slug, "maker");
