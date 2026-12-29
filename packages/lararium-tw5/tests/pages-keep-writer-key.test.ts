@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { trailKeyOf } from "@lararium/mesh/face-who";
-import { rig, everywhere, doorOver } from "./door-rig.js";
+import { DAEMON, rig, everywhere, doorOver } from "./door-rig.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 describe("a page keeps the writer's trail", () => {
@@ -57,6 +57,13 @@ describe("a page keeps the writer's trail", () => {
     const key = trailKeyOf("sender");
     await put({ bag, because: "sibling-lane", title, text: "left", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" });
     expect((await store.get(title))?.tiddler.modifier).toBe(stamps ? key : undefined);
+  });
+
+  test("a rename another face left in the daemon wiki names them on its forwarder", async () => {
+    const r = await rig({ shore: true, relink: true }), key = trailKeyOf("sender");
+    await r.seat(DAEMON, { title: "Soup", text: "one" });
+    expect(await r.rename({ title: "Soup", to: "Stew", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" })).toMatchObject({ decision: "renamed" });
+    expect(r.fields("Soup")).toMatchObject({ "forward-to": "Stew", modifier: key });
   });
 
   test.each([["forge", "forge/working", true], ["forge", "forge/personal", true], ["herm", "herm/working", false]] as const)("a save at the %s wiki's %s layer signs as a page there signs: %s", async (_wiki, slot, signs) => {

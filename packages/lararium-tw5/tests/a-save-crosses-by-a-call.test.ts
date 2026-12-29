@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { landed, leaveCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { CANON, callRig, everywhere, type CallRig } from "./door-rig.js";
+import { CANON, MEME, callRig, everywhere, memeText, type CallRig } from "./door-rig.js";
+import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
@@ -19,7 +20,7 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
   const fields = (title: string) => camp.fields(title) as Record<string, string>;
   const read = () => { const { title: _name, ...held } = fields("Soup"); return { fields: held, heads: camp.composite.storeForBag(workingBag)!.headsNow!()! }; };
   beforeEach(async () => {
-    camp = await shore({ working: [{ title: "Soup", text: "one\ntwo\nthree", caption: "ours", serves: "4" }] });
+    camp = await shore({ canon: [{ title: "Shared", text: "everybody's" }], working: [{ title: "Soup", text: "one\ntwo\nthree", caption: "ours", serves: "4" }] });
     seatShore(camp.engine, camp.adaptor);
     camp.composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: true, defaultWritable: false }, 0);
     here = await callRig({ wikis: { camp: { engine: camp.engine, wiki: camp.wiki, composite: camp.composite, landed: camp.rest } as never } });
@@ -91,5 +92,23 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect(await say(saveCall({ address: SOUP, fields: { ...began.fields, modified: "20200101000000000", modifier: "somebody" }, began }))).toMatchObject({ decision: "noop" });
     expect(await say(leaveCall(SOUP, began))).toMatchObject({ decision: "removed" });
     expect(camp.wiki.getTiddler("Soup") !== undefined).toBe(false);
+  });
+
+  test("a hand that deletes a meme takes it with its sections, and a section left alone leaves by its own delete", async () => {
+    await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(camp.wiki as never)); await camp.rest();
+    const at = MEME.replace("lar:///", "lar://camp/"), slots = () => camp.wiki.allTitles().filter((title) => title.startsWith(MEME)).sort();
+    expect(slots()).toEqual(expect.arrayContaining([MEME, `${MEME}#/a`, `${MEME}#/b`]));
+    expect(await say(leaveCall(`${at}#/a`, read(), undefined, "f1"))).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(slots()).toEqual(expect.arrayContaining([MEME, `${MEME}#/b`]));
+    expect(slots()).not.toContain(`${MEME}#/a`);
+    expect(await say(leaveCall(at, read(), undefined, "f2"))).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(slots()).toEqual([]);
+  });
+
+  test("a page this hand holds no copy of stays, and the answer says so in its own word", async () => {
+    const answer = await say(leaveCall("lar://camp/#Shared", undefined, undefined, "s1"));
+    expect(answer).toMatchObject({ decision: "refused", refusal: "delete-mode-needed" });
+    expect(landed({ status: "answered", answer })).toBe(false);
+    expect(camp.says("Shared")).toBe("everybody's");
   });
 });

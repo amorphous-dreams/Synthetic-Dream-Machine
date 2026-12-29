@@ -208,9 +208,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(p.face.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]]")).toContain(farAlertTitle("lar://camp/#Soup"));
   });
 
-  // THE GRAMMAR ARM'S JOINT (`far-writes.ts`): `ends` and `draft` turn the arrived copy's field STRINGS through `atItsAddress`, which reads a
-  // string as one title, so two tags come back as one and leave for the far wiki as that one.
-  test.fails("a refused save of a page with two tags shows both tags again and sends nothing further", async () => {
+  test("a refused save of a page with two tags shows both tags again and sends nothing further", async () => {
     const p = await scene({ working: [{ title: "Soup", text: "one", tags: "hot [[in a pot]]" }] });
     p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
     await p.type("Soup", { text: "refused words" });

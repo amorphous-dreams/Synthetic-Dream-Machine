@@ -2112,6 +2112,19 @@ interface PutSeat {
 }
 
 /**
+ * THE KEY OF THE FACE THAT LEFT THIS, where the layer it lands in may name it. A leave runs under the receiving face, so its sender supplies
+ * their own trail key, and a private daemon wiki alone keeps it. Any other wiki may stand shared: a page the receiving face's hand wrote under
+ * the sender's key would join the two faces for whoever reads it (lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces), so what
+ * lands there names nobody. A put, and the forwarder a rename leaves, both ask here.
+ */
+function leaverKeyAt(opts: TiddlerVerbOptions, bag: string, recipe: unknown, args: Readonly<Record<string, unknown>>): string | null {
+  const slot = wikiSlotOf(bag), leftKey = args["leftKey"];
+  const ownDaemon = slot === null ? !opts.wiki && recipe === "default" : slot.slug === DAEMON_WIKI_SLUG;
+  return ownDaemon && typeof leftKey === "string" && TRAIL_KEY.test(leftKey) ? leftKey : null;
+}
+const TRAIL_KEY = /^[0-9a-f]{12}$/;
+
+/**
  * EVERY SAVE IN A WIKI NAMES ITS WRITER'S KEY, as TiddlyWiki's own save does from `$:/status/UserName`: the terminal and the page sign alike
  * (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). A place wiki (the herm) serves every face of this vessel, so
  * its layers name none, and a bag outside a wiki's own layers names none either: canon travels with no writer.
@@ -2119,12 +2132,8 @@ interface PutSeat {
 function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
   const slot = wikiSlotOf(seat.landing.bag), signs = slot === null ? !opts.wiki && seat.answered["recipe"] === "default" : !isPlaceWiki(slot.slug);
   const key = speakerOf(ctx)["speaker-key"];
-  // A LEAVE RUNS UNDER THE RECEIVING FACE, so its sender supplies a separate trail key, and a private daemon wiki alone keeps it. Any other
-  // wiki may stand shared: a page the receiving face's hand wrote under the sender's key would join the two faces for whoever reads it
-  // (lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces), so a page left there names nobody.
-  const leftKey = args["leftKey"];
   if (!signs) return null;
-  if (typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey)) return slot === null || slot.slug === DAEMON_WIKI_SLUG ? leftKey : null;
+  if (typeof args["leftKey"] === "string" && TRAIL_KEY.test(args["leftKey"])) return leaverKeyAt(opts, seat.landing.bag, seat.answered["recipe"], args);
   return !args["leftBy"] && key !== "" ? key : null;
 }
 
@@ -3556,13 +3565,13 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
         // THE PAGE THAT MOVED AND EACH PAGE WHOSE LINKS FOLLOWED TAKE THE DATE, as TW5's own `renameTiddler` stamps them; a section carried along keeps its own.
         const moment = stringifyDate(new Date());
-        const leftKey = args["leftKey"];
+        const leftKey = leaverKeyAt(opts, anchor.bag, anchor.recipe, args);
         return {
           puts: [
             ...members.map((member) => ({ title: target(member), fields: landing({ ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
             ...relinks.map((name) => ({ title: name, fields: landing({ ...standsAs(name), modified: moment }) })),
-            // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, in the house's writer field.
-            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
+            // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, where that layer may name them.
+            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(leftKey === null ? {} : { modifier: leftKey }) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
