@@ -25,6 +25,7 @@ import { base64ToBytes, bytesToBase64 } from "./keeper-wire.js";
 import { PERSONA_NAMESPACE } from "./lar-uris.js";
 import { openFromSender, sealToRecipient } from "./sealed-box.js";
 import { storedLarRecord } from "./stored-record.js";
+import { ownEntry } from "./stored-value.js";
 
 const ABROAD = `${PERSONA_NAMESPACE}/abroad/`;
 
@@ -63,7 +64,7 @@ export function facesAbroad(doc: LarDoc | undefined): ReadonlyMap<string, FaceAb
   type Open = { charter: string | null; consent: string | null; admit: string | null; circles: Map<string, CircleAbroad>; devices: Map<string, DeviceAbroad>; news: NewsAbroad[]; asks: Map<string, unknown>; passes: Map<string, PassAbroad> };
   const out = new Map<string, Open>();
   for (const title of Object.keys(doc?.tiddlers ?? {}).filter((one) => one.startsWith(ABROAD)).sort()) {
-    const [nexus = "", part = "", id = "", within = ""] = title.slice(ABROAD.length).split("/"), text = tiddlerText(doc!.tiddlers[title]);
+    const [nexus = "", part = "", id = "", within = ""] = title.slice(ABROAD.length).split("/"), text = tiddlerText(ownEntry(doc!.tiddlers, title));
     if (text === null) continue;
     let at = out.get(nexus);
     if (!at) out.set(nexus, at = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map() });
@@ -80,7 +81,7 @@ export function facesAbroad(doc: LarDoc | undefined): ReadonlyMap<string, FaceAb
 
 const put = (draft: LarDoc, nexus: string, part: string, text: string): void => {
   const title = `${ABROAD}${nexus}/${part}`;
-  if (tiddlerText(draft.tiddlers[title]) !== text) draft.tiddlers[title] = storedLarRecord(title, { text }, nexus);
+  if (tiddlerText(ownEntry(draft.tiddlers, title)) !== text) draft.tiddlers[title] = storedLarRecord(title, { text }, nexus);
 };
 export const sayWayAbroad = (draft: LarDoc, nexus: string, way: Said): void => { for (const [part, text] of Object.entries(way)) if (text !== undefined) put(draft, nexus, part, text); };
 export const sayCircleAbroad = (draft: LarDoc, nexus: string, circle: string, { key, archive, seed }: CircleAbroad): void => { put(draft, nexus, `circle/${circle}`, JSON.stringify({ key, archive, seed })); };
