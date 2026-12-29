@@ -204,7 +204,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     } satisfies PortTransportDoors,
     /** Stand this tab's own wiki on the page: the vessel takes one end of its island's channel. */
     standWiki: (port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, port }), [port]),
-    mirrorInputs: (surface: string) => call<{ coreCid: string; pluginCids: readonly string[] } | null>((callId) => ({ t: "read:mirror-inputs", callId, surface })),
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
