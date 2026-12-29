@@ -46,7 +46,7 @@ describe("a removal against a concurrent edit surfaces", () => {
     expect(seen[0]!.drafts).toHaveLength(1);
     expect(draft!.tiddler["draft.of"]).toBe(TITLE);
     expect(draft!.tiddler["draft.title"]).toBe(TITLE);
-    expect(draft!.tiddler.title).toBe(`Draft of '${TITLE}' by Freyja`);
+    expect(draft!.tiddler.title.startsWith(`Draft of '${TITLE}' by Freyja #`), draft!.tiddler.title).toBe(true);
     expect(draft!.tiddler.text).toBe("body");
     expect("caption" in draft!.tiddler, "the hand's record stands without the field").toBe(false);
     expect(draft!.tiddler["lar-conflict-fields"]).toBe("caption");

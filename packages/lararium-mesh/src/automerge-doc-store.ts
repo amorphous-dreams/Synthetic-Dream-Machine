@@ -33,7 +33,7 @@ import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { parallelDraftTitle, unseenDraftTitle, conflictWords, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { clashDraftTitle, unseenDraftTitle, conflictWords, pageMeant, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
@@ -301,9 +301,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (marked) { for (const fn of this._beneathListeners) fn({ title, bag: this.bagId, words }); continue; }
       const draft = Object.freeze({ tiddler: Object.freeze({
         ...fields,
-        title: unseenDraftTitle(title, words.slice(0, 8)),
-        "draft.of": title,
-        "draft.title": title,
+        ...pageMeant(title, fields),
+        title: unseenDraftTitle(pageMeant(title, fields)["draft.of"], words.slice(0, 8)),
         "lar-conflict-actor": actor,
         "lar-conflict-ops": page,
         "lar-conflict-fields": "*",
@@ -772,17 +771,19 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const by = origin.kind === "tw-local" ? origin.instanceId : origin.kind;
     const modifier = (record.tiddler as Record<string, unknown>)["modifier"];
     const who = typeof modifier === "string" && modifier !== "" ? modifier : by;
+    // The heads the hand removed at, else the heads its record meets: one removal keeps one name however often it surfaces.
+    const kept = plainRecord(record).tiddler as Record<string, unknown>, page = pageMeant(title, kept), words = conflictWords(madeAt ?? this.headsNow() ?? [], kept);
     const draft: LarTiddlerRecord = Object.freeze({
       tiddler: Object.freeze({
-        ...plainRecord(record).tiddler,
-        title: parallelDraftTitle(title, who),
-        "draft.of": title,
-        "draft.title": title,
+        ...kept,
+        ...page,
+        title: clashDraftTitle(page["draft.of"], who, words),
         "lar-conflict-actor": by,
         "lar-conflict-ops": (madeAt ?? []).join(" "),
         "lar-conflict-fields": fields.join(" "),
         "lar-conflict-live": "",
         "lar-conflict-removed": fields.join(" "),
+        "lar-conflict-words": words,
       }),
     });
     const change: ParallelDraftsChange = { title, bag: this.bagId, drafts: [draft] };

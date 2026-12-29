@@ -19,7 +19,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { type DocHandle } from "@lararium/mesh/automerge";
+import { automergeSave as save, type DocHandle } from "@lararium/mesh/automerge";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -44,7 +44,7 @@ function fakeTw5() {
     ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", DRAFT],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", WORKING],
   ]);
-  const enqueued: LarTiddlerChange[] = [];
+  const enqueued: LarTiddlerChange[] = [], shown = new Map<string, Record<string, unknown>>();
   class Tiddler {
     fields: Record<string, unknown>;
     constructor(fields: Record<string, unknown>) { this.fields = fields; }
@@ -54,6 +54,7 @@ function fakeTw5() {
   }
   const wiki = {
     getTiddler: (_t: string) => undefined,
+    addTiddler: ({ fields }: Tiddler) => { shown.set(String(fields["title"]), fields); },
     getTiddlersWithTag: (): string[] => [],
     getTiddlerText: (t: string, fallback?: string) => texts.get(t) ?? fallback ?? "",
     filterTiddlers: (filter: string, _w: unknown, source: unknown): string[] => {
@@ -76,7 +77,7 @@ function fakeTw5() {
       lares: { applyNalu: (c: LarTiddlerChange) => { enqueued.push(c); }, isApplyingNalu: () => false },
     },
   } as unknown as TW5Engine;
-  return { engine, enqueued };
+  return { engine, enqueued, alerts: () => [...shown.values()].filter((fields) => fields["tags"] === "$:/tags/Alert") };
 }
 
 /** Peer A's shared bag (mounted by the reading wiki), peer B's clone, and the wiki's own draft bag. */
@@ -120,8 +121,8 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
 
     // …and the loser's draft still stands, in the draft bag, in TW5's draft shape.
     const kept = await drafts.listVisible();
-    const loserTitle = `Draft of '${TITLE}' by ${loser}`;
-    expect(kept).toContain(loserTitle);
+    const loserTitle = kept.find((at) => at.startsWith(`Draft of '${TITLE}' by ${loser} #`))!;
+    expect(loserTitle, kept.join()).toBeDefined();
     const draft = (await drafts.get(loserTitle))!.tiddler;
     expect(draft["draft.of"]).toBe(TITLE);
     expect(draft["draft.title"]).toBe(TITLE);
@@ -168,5 +169,93 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
     expect((await peer.get(TITLE))!.tiddler.text).toBe(liveAtMerge);
     expect((await shared.get(TITLE))!.tiddler.text).toBe(liveAtMerge);
     expect(await shared.getHeads()).toEqual(headsAtMerge);
+  });
+
+  test("a second clash with the same writer keeps the draft of the first, and a second reading of one clash writes nothing", async () => {
+    const { ha, hb, shared, peer, drafts } = await stand();
+    await shared.put(rec("base", "Root", "20261005000000000"), peerOrigin);
+    const lost: string[] = [];
+    for (const round of ["one", "two"]) {
+      hb.merge(ha);
+      await shared.put(rec(`${round} from Alice`, "Alice", "20261005000000001"), peerOrigin);
+      await peer.put(rec(`${round} from Bob`, "Bob", "20261005000000002"), peerOrigin);
+      ha.merge(hb);
+      lost.push(`${round} from ${String((await shared.get(TITLE))!.tiddler.text).endsWith("Alice") ? "Bob" : "Alice"}`);
+      await settle();
+      // The next write drops the clash from the page, so the draft holds the only copy.
+      await shared.put(rec(`${round} settled`, "Carol", "20261005000000003"), peerOrigin);
+      await settle();
+    }
+    const words = async (): Promise<string[]> => (await Promise.all((await drafts.listVisible()).map(async (at) => String((await drafts.get(at))!.tiddler.text)))).sort();
+    expect(await words()).toEqual([...lost].sort());
+    shared.surfaceLost(); await settle();
+    expect(await words()).toEqual([...lost].sort());
+  });
+});
+
+describe("two devices hold one draft of a page", () => {
+  const DRAFTED = `Draft of '${TITLE}' by Mara`;
+  const words = (text: string): LarTiddlerRecord => ({ tiddler: { title: DRAFTED, "draft.of": TITLE, "draft.title": TITLE, text, modifier: "Mara" } });
+  /** A document read afresh from its saved bytes: a clone in memory would share its source's list of clashes. */
+  const held = async (bytes: Uint8Array): Promise<DocHandle<LarDoc>> => await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(bytes);
+  /** A device: its own load of the saved bytes, one wiki over it, and the alerts that wiki shows. */
+  async function device(bytes: Uint8Array) {
+    const handle = await held(bytes), drafts = new AutomergeDocStore(handle, DRAFT);
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable: true });
+    composite.addLayer({ bagId: DRAFT, store: drafts, writable: true, defaultWritable: false });
+    const { engine, alerts } = fakeTw5();
+    new IslandAdaptor(engine, composite, "reading-wiki").start();
+    const standing = async (): Promise<string[]> => (await Promise.all((await drafts.listVisible()).map(async (at) => { const { tiddler } = (await drafts.get(at))!; return `${String(tiddler["draft.of"])}: ${String(tiddler.text)}`; }))).sort();
+    return { handle, drafts, alerts, standing };
+  }
+  async function pair() {
+    const seed = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
+    await new AutomergeDocStore(seed, DRAFT).put(words("base"), peerOrigin);
+    const bytes = save(seed.doc()!);
+    return { laptop: await device(bytes), phone: await device(bytes) };
+  }
+  type Device = Awaited<ReturnType<typeof device>>;
+  const meet = async (one: Device, two: Device): Promise<void> => {
+    for (let round = 0; round < 3; round++) {
+      const [a, b] = [save(one.handle.doc()!), save(two.handle.doc()!)];
+      one.handle.merge(await held(b)); two.handle.merge(await held(a));
+      await settle();
+    }
+  };
+
+  test("both write in it apart: the words that lose stand beside it as a draft of the same page, on both, and each says so", async () => {
+    const { laptop, phone } = await pair();
+    await laptop.drafts.put(words("typed on the laptop"), peerOrigin);
+    await phone.drafts.put(words("typed on the phone"), peerOrigin);
+    await meet(laptop, phone);
+    for (const at of [laptop, phone]) {
+      expect(await at.standing()).toEqual([`${TITLE}: typed on the laptop`, `${TITLE}: typed on the phone`]);
+      expect(at.alerts()).toEqual([expect.objectContaining({ page: TITLE })]);
+    }
+  });
+
+  test("one closes it while the other still writes: the later words stand as a draft of the page, on both", async () => {
+    const { laptop, phone } = await pair();
+    await laptop.drafts.put(words("the last sentences"), peerOrigin);
+    await phone.drafts.remove(DRAFTED, peerOrigin);
+    await meet(laptop, phone);
+    for (const at of [laptop, phone]) {
+      expect(await at.standing()).toEqual([`${TITLE}: the last sentences`]);
+      // The phone that closed it holds the words by the laptop's draft, and reads what its own close lost at its next opening.
+      if (at === phone) { at.drafts.surfaceLost(); await settle(); }
+      expect(at.alerts()).toEqual([expect.objectContaining({ page: TITLE })]);
+    }
+  });
+
+  test("CONTROL: a draft written and closed by hands that heard each other leaves nothing behind", async () => {
+    const { laptop, phone } = await pair();
+    await laptop.drafts.put(words("more"), peerOrigin);
+    await meet(laptop, phone);
+    await phone.drafts.remove(DRAFTED, peerOrigin);
+    await meet(laptop, phone);
+    for (const at of [laptop, phone]) at.drafts.surfaceLost();
+    await settle();
+    expect([await laptop.standing(), await phone.standing(), laptop.alerts(), phone.alerts()]).toEqual([[], [], [], []]);
   });
 });

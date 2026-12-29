@@ -54,7 +54,7 @@ import { canonicalJson } from "./field-form-structure.js";
 import { sha256HexSync } from "./crypto.js";
 import { foldsByIntent } from "./automerge-doc-store/fold.js";
 import { holdsLines, lineSides, textOfLines } from "./line-text.js";
-import { parallelDraftTitle } from "./draft-title.js";
+import { clashDraftTitle } from "./draft-title.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -99,7 +99,7 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
   });
 }
 
-export { handAt, parallelDraftTitle, unseenDraftTitle } from "./draft-title.js";
+export { clashDraftTitle, handAt, parallelDraftTitle, unseenDraftTitle } from "./draft-title.js";
 
 /** Fields as two sides compare them: each in the VM's form, the stamps aside; `only` names the fields that count, every one where it stands unnamed. */
 export function wordsOf(fields: Record<string, unknown>, only?: readonly string[]): string {
@@ -109,6 +109,15 @@ export function wordsOf(fields: Record<string, unknown>, only?: readonly string[
 
 /** What a draft's words hash to: the operations that wrote them, and the fields that clashed (every field where a whole record did). */
 export const conflictWords = (ops: readonly string[], fields: Record<string, unknown>, only?: readonly string[]): string => sha256HexSync(`${ops.join(" ")}\n${wordsOf(fields, only)}`).slice(0, 32);
+
+/**
+ * The page a clash's draft means. Words lost inside a draft are words for that draft's own page, so they stand beside it as another draft of
+ * the page, never as a draft of a draft.
+ */
+export function pageMeant(title: string, fields: Readonly<Record<string, unknown>>): { readonly "draft.of": string; readonly "draft.title": string } {
+  const of = fields["draft.of"], as = fields["draft.title"];
+  return typeof of === "string" && of !== "" ? { "draft.of": of, "draft.title": typeof as === "string" && as !== "" ? as : of } : { "draft.of": title, "draft.title": title };
+}
 
 /** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
 const MODIFIER_SEEN = new Map<string, string | null>();
@@ -271,27 +280,19 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
     const modifier = d.fields["modifier"];
     return typeof modifier === "string" && modifier !== "" ? modifier : d.actor;
   };
-  const counts = new Map<string, number>();
-  for (const d of drafts) counts.set(whoOf(d), (counts.get(whoOf(d)) ?? 0) + 1);
-
   return drafts.map((d) => {
-    const named = whoOf(d);
-    const opIds = [...new Set(d.opIds)].sort();
-    const opKey = opIds.join("_");
-    const who = (counts.get(named) ?? 0) > 1
-      ? `${named} @${d.actor.slice(0, 8)}#${opKey.replaceAll("@", "_")}`
-      : named;
+    const opIds = [...new Set(d.opIds)].sort(), page = pageMeant(title, d.fields);
+    const words = conflictWords(opIds, d.fields, d.conflicted.includes("*") ? undefined : d.conflicted);
     return Object.freeze({
       tiddler: Object.freeze({
         ...d.fields,
-        title: parallelDraftTitle(title, who),
-        "draft.of": title,
-        "draft.title": title,
+        ...page,
+        title: clashDraftTitle(page["draft.of"], whoOf(d), words),
         "lar-conflict-actor": d.actor,
         "lar-conflict-ops": opIds.join(" "),
         "lar-conflict-fields": d.conflicted.join(" "),
         "lar-conflict-live": d.live.join(" "),
-        "lar-conflict-words": conflictWords(opIds, d.fields, d.conflicted.includes("*") ? undefined : d.conflicted),
+        "lar-conflict-words": words,
       }),
     });
   });
