@@ -517,14 +517,26 @@ export class AutomergeDocStore implements LarTiddlerStore {
 
   /** True where a change of this document carries `message`: the change metadata names every message with no op decoded. */
   async carriesMessage(message: string): Promise<boolean> {
-    const standing = this.handle.doc();
-    return standing !== undefined && getChangesMetaSince(standing, []).some((meta) => meta.message === message);
+    return this._changeSaying(message) !== undefined;
   }
+
+  /** The first change of this document that carries `message`. The first ask walks the whole history, each later one what came since. */
+  private _changeSaying(message: string): string | undefined {
+    const standing = this.handle.doc();
+    if (!standing) return undefined;
+    const heads = this._headsOf(standing);
+    if (!headsEqual(this._saidBy.heads, heads)) {
+      for (const meta of getChangesMetaSince(standing, [...this._saidBy.heads])) if (meta.message && !this._saidBy.hashes.has(meta.message)) this._saidBy.hashes.set(meta.message, meta.hash);
+      this._saidBy.heads = heads;
+    }
+    return this._saidBy.hashes.get(message);
+  }
+  private readonly _saidBy: { heads: readonly string[]; readonly hashes: Map<string, string> } = { heads: [], hashes: new Map() };
 
   /** The heads its writer saw as the change carrying `message` landed: its own words over what it had read; null where no change says so. */
   headsSaying(message: string): readonly string[] | null {
-    const standing = this.handle.doc(), said = standing && getChangesMetaSince(standing, []).find((meta) => meta.message === message);
-    return said ? [said.hash] : null;
+    const hash = this._changeSaying(message);
+    return hash === undefined ? null : [hash];
   }
 
   /**
