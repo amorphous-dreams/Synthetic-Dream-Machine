@@ -43,6 +43,9 @@ export function seatStockPage(options: SeatPageOptions) {
     return reply.answer;
   };
   lares["callDoor"] = (plan: CallPlan) => asked(plan.address, plan.said ?? plan.params);
+  // Iris-Sprite's domain (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
+  // island of the Lararium. The answer crosses as the house said it, a refusal by code; the wikis beside send their saves through it.
+  lares["crossingDoor"] = (word: string, params: Readonly<Record<string, string>>) => options.call(word, params);
   // A WORD THIS WIKI SPELLS NOWHERE GOES TO THE HOUSE AS SPOKEN: a face's daemon wiki holds no command card, and the house reads every card
   // off the herm. The refusal came of the plan alone, so nothing ran before the house hears it.
   const own = lares["call"] as ((word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
@@ -64,6 +67,8 @@ export function seatStockPage(options: SeatPageOptions) {
     saver.isDirty = () => !closed && (unkept().length > 0 || beside() > 0);
     const repaint = (): void => { if (!closed) saver.updateDirtyStatus(); };
     stops.push(options.onRested(repaint));
+    // A wiki beside says when a save of its own lands, which no tiddler change tells.
+    lares["repaintDirty"] = repaint;
     // Repaint once now and once after the writer's own microtasks ran.
     const onChange = (): void => { repaint(); queueMicrotask(repaint); };
     tw.wiki.addEventListener("change", onChange);

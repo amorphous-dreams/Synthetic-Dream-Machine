@@ -9,7 +9,7 @@ module-type: filteroperator
  *   [lar.book[]]   -> each key with a name at `$:/lares/names/<key>`
  *
  * The book stands in the face's wiki alone, so this reads the engine's own store whichever wiki asks: a wiki beside answers its
- * book entries by title and lists none (`beside-store.ts`), and the pen still offers the reader's names there. It answers keys,
+ * book entries by title and lists none (`wiki-view.ts`), and the pen still offers the reader's names there. It answers keys,
  * never names; `lar.who` says each key's name.
  *
  * DAM: no clock, no state; one pass of the store's titles.

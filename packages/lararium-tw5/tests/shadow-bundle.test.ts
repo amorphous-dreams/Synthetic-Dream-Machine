@@ -23,6 +23,7 @@ async function page(here = "daemon") {
   const wikis = standWikisBeside(tw, {
     here,
     hidden: (_word, title) => hidden.has(title),
+    door: async (word) => ({ status: "answered", answer: { decision: word === "delete" ? "removed" : "put" } }),
     port(word) {
       const portId = `port-${word}`, sent: any[] = [], listeners = new Set<(message: any) => void>();
       const hear = (message: Record<string, unknown>): void => { for (const listener of [...listeners]) listener({ portId, ...message }); };

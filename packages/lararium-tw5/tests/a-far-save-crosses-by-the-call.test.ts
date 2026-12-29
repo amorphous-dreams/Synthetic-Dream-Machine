@@ -1,0 +1,222 @@
+/**
+ * A PAGE'S SAVE OF ANOTHER WIKI'S PAGE CROSSES BY THE CALL, from a page-shaped engine with the one-store view. The far wiki's copy comes
+ * in on its record port, the hand edits it in the view, and the save leaves through the house's door (`callWiki`, here the island's own
+ * call over a real far wiki) as a put card. The port carries arrivals to the page and no write from it.
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import type { CrossingAnswer } from "@lararium/mesh/crossing/call";
+import { farAlertTitle } from "../src/far-writes.js";
+import { seatShore } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { seatStockPage } from "../src/page-stand.js";
+import { standWikisBeside, type WikisBesideOptions } from "../src/wikis-beside.js";
+import { CANON, callRig, everywhere } from "./door-rig.js";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+
+type Fields = Record<string, string>;
+const SOUP = "lar://camp/#Soup";
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+const stood = { text: "one\ntwo\nthree", caption: "ours", serves: "4" };
+
+/** A far wiki, the house's door into it, and one page that draws it beside its own. */
+async function scene(more: { working?: Array<Record<string, string>>; /** The page stands before the far wiki's records land. */ unheard?: boolean; stockPage?: boolean } = {}) {
+  const camp = await shore({ working: (more.working ?? [{ title: "Soup", ...stood }]) as never });
+  seatShore(camp.engine, camp.adaptor);
+  camp.composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: true, defaultWritable: false }, 0);
+  const house = await callRig({ wikis: { camp: { engine: camp.engine, wiki: camp.wiki, composite: camp.composite, landed: camp.rest } as never } });
+  const calls: Array<{ word: string; params: Fields }> = [];
+  const ask = async (word: string, params: Readonly<Fields>): Promise<CrossingAnswer> => {
+    try {
+      const { rested: _rig, ...answer } = await house.call(word, params, { cap: everywhere });
+      return { status: "answered", answer };
+    } catch (fault) { return { status: "refused", reason: String((fault as { reason?: unknown }).reason ?? fault) }; }
+  };
+  /** What the door does with the next call; absent, it asks the far wiki. */
+  const next: Array<(word: string, params: Readonly<Fields>) => Promise<CrossingAnswer>> = [];
+  const door = (word: string, params: Readonly<Fields>): Promise<CrossingAnswer> => { calls.push({ word, params }); return (next.shift() ?? ask)(word, params); };
+
+  const engine = await bootTestWiki({ tiddlers: [{ title: "Home", text: "the face's home" }] });
+  const tw = engine.$tw as any, face = tw.wiki;
+  const sent: Array<Record<string, any>> = [];
+  const listeners = new Set<(message: any) => void>();
+  const port: WikisBesideOptions["port"] = (word) => ({ portId: `port-${word}`, wikiUri: word, actor: "me", width: "full",
+    transport: { send: (message: Record<string, unknown>) => { sent.push(message); }, onMessage: (next: (message: any) => void) => { listeners.add(next); return () => { listeners.delete(next); }; } } as never });
+  if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRefused: () => () => {}, onRested: () => () => {} });
+  const wikis = standWikisBeside(tw, { here: "daemon", port, ...(more.stockPage ? {} : { door }) });
+  wikis.open("camp");
+  await tick();
+
+  const reading = () => ({ bag: workingBag, heads: [...camp.composite.storeForBag(workingBag)!.headsNow!()!] });
+  const record = (title: string) => {
+    const held = camp.wiki.getTiddler(title) as unknown as { getFieldStrings(): Fields } | undefined;
+    if (held === undefined) return { title, fields: {}, deleted: true as const };
+    const { title: _name, ...fields } = held.getFieldStrings();
+    return { title, fields, bag: workingBag, at: reading() };
+  };
+  const hear = async (message: Record<string, unknown>): Promise<void> => { for (const listener of [...listeners]) listener({ portId: "port-camp", ...message }); await tick(); };
+  const says = () => wikis.get("camp")!.wiki;
+  const page = {
+    tw, face, wikis, camp, calls, sent, next, ask,
+    /** The far wiki's records reach the page whole, as its port's snapshot carries them. */
+    arrive: () => hear({ type: "port:snapshot", i: 1, n: 1, at: [reading()], records: (camp.wiki.allTitles() as string[]).filter((title) => !title.startsWith("$:/") && !title.startsWith("lar:")).map(record) }),
+    /** One title's change reaches the page. */
+    changed: (title: string) => hear({ type: "port:changes", entries: [record(title)] }),
+    view: says,
+    /** A person's edit in the view of the far wiki. */
+    type: async (title: string, fields: Fields): Promise<void> => { const wiki = says(); wiki.addTiddler(new tw.Tiddler(wiki.getTiddler(title), fields, { title })); await tick(); },
+    shows: (title: string): string | undefined => says().tiddlerExists(title) ? says().getTiddlerText(title) : undefined,
+    drafts: (): Fields[] => (face.filterTiddlers("[has[draft.of]]") as string[]).map((title) => face.getTiddler(title).getFieldStrings()),
+    alert: (address: string): string | undefined => face.getTiddlerText(farAlertTitle(address)),
+    /** The far copy's own words. */
+    far: (title: string): string | null => camp.says(title),
+  };
+  if (!more.unheard) await page.arrive();
+  return page;
+}
+
+describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
+  afterEach(stopShores);
+
+  test("two hands on two lines and two fields of one far page both stand, and no write leaves on the port", async () => {
+    const p = await scene();
+    p.camp.type("Soup", { text: "one, theirs\ntwo\nthree", caption: "theirs" }); await p.camp.rest();
+    await p.type("Soup", { text: "one\ntwo\nthree, mine", taste: "salt" });
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    expect([p.far("Soup"), p.camp.fields("Soup")]).toEqual(["one, theirs\ntwo\nthree, mine", expect.objectContaining({ caption: "theirs", serves: "4", taste: "salt" })]);
+    expect(p.calls.map(({ word }) => word)).toEqual(["put"]);
+    expect(p.sent.filter((message) => message["type"] === "port:write")).toEqual([]);
+    await p.changed("Soup");
+    expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+  });
+
+  test("the page's own call door carries the save where the options hand none", async () => {
+    const p = await scene({ stockPage: true });
+    await p.type("Soup", { text: "through the page's door" });
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    expect(p.far("Soup")).toBe("through the page's door");
+  });
+
+  test("a save whose answer got lost goes again as the wiki's port opens anew, and lands once", async () => {
+    const p = await scene();
+    p.next.push(async (word, params) => { await p.ask(word, params); throw new Error("the answer got lost"); });
+    await p.type("Soup", { text: "one\ntwo\nthree, mine\nfour" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    expect([p.wikis.unkept(), p.alert(SOUP)]).toEqual([[SOUP], expect.stringContaining("the answer got lost")]);
+    await p.camp.rest();
+    p.camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine\nfour" }); await p.camp.rest();
+    await p.arrive();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    expect(p.calls).toHaveLength(2);
+    expect(p.calls[1]).toEqual(p.calls[0]);
+    expect([p.far("Soup"), p.drafts(), p.alert(SOUP)]).toEqual(["one, theirs\ntwo\nthree, mine\nfour", [], undefined]);
+    await expect.poll(() => p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine\nfour");
+  });
+
+  test("an answer with `rested: false` keeps the words, in a draft of the far page", async () => {
+    const p = await scene();
+    p.next.push(async () => ({ status: "answered", answer: { decision: "put", rested: false, restCode: "unrouted" } }));
+    await p.type("Soup", { text: "unrested words" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    expect([p.drafts()[0]!["text"], p.drafts()[0]!["draft.of"], p.alert(SOUP)]).toEqual(["unrested words", SOUP, expect.stringContaining("unrouted")]);
+    expect(p.shows("Soup")).toBe(stood.text);
+  });
+
+  test("a page made at a title the far wiki already holds leaves the standing page and rests the words in a draft", async () => {
+    const p = await scene({ unheard: true });
+    await p.type("Soup", { text: "typed before any reading" });
+    expect([p.calls, p.wikis.unkept()], "the wiki stands unopened, so the words wait here").toEqual([[], [SOUP]]);
+    await p.arrive();
+    await expect.poll(() => p.drafts().length).toBe(1);
+    await p.camp.rest();
+    expect(p.calls.map(({ params }) => params["create"])).toEqual(["true"]);
+    expect([p.far("Soup"), p.drafts()[0]!["text"]]).toEqual([stood.text, "typed before any reading"]);
+    await expect.poll(() => p.shows("Soup")).toBe(stood.text);
+  });
+
+  test("an arrival never overwrites a page whose save waits, and shows once the save landed", async () => {
+    const p = await scene();
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    p.next.push(async (word, params) => { await held; return p.ask(word, params); });
+    await p.type("Soup", { text: "one\ntwo\nthree, mine" });
+    expect(p.wikis.unkept()).toEqual([SOUP]);
+    p.camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await p.camp.rest();
+    await p.changed("Soup");
+    expect(p.shows("Soup"), "the person's words stay on the page").toBe("one\ntwo\nthree, mine");
+    answer();
+    await expect.poll(() => p.shows("Soup")).toBe("one, theirs\ntwo\nthree");
+    await p.camp.rest();
+    expect(p.far("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+    await p.changed("Soup");
+    expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+  });
+
+  test("the page's unload reading counts a far save until it lands", async () => {
+    const p = await scene({ stockPage: true });
+    const saver = p.tw.saverHandler;
+    if (!saver) return;
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    let dirty = false;
+    saver.updateDirtyStatus = () => { dirty = saver.isDirty(); };
+    p.next.push(async (word, params) => { await held; return p.ask(word, params); });
+    await p.type("Soup", { text: "waiting" });
+    expect(dirty).toBe(true);
+    answer();
+    await expect.poll(() => dirty).toBe(false);
+  });
+
+  test("a far draft stands in `your drafts` under its page's name and its wiki's", async () => {
+    const p = await scene();
+    p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
+    await p.type("Soup", { text: "refused words" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    const [title] = p.face.filterTiddlers("[has[draft.of]]");
+    expect(p.face.filterTiddlers("[<d>lar.name[]]", { getVariable: (name: string) => (name === "d" ? title : "") })).toEqual(["draft of Soup in camp"]);
+    p.face.addTiddler(new p.tw.Tiddler({ title: "$:/temp/test/draws", type: "text/vnd.tiddlywiki", text: "<$transclude $tiddler='$:/core/ui/PageTemplate/drafts' $mode='block'/>" }));
+    const drawn = p.face.renderTiddler("text/html", "$:/temp/test/draws").replace(/<[^>]*>/g, " ");
+    expect(drawn).toContain("draft of Soup in camp");
+  });
+
+  test("a far draft's press opens the draft, never the wiki whole", async () => {
+    const p = await scene();
+    p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
+    await p.type("Soup", { text: "refused words" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    const [title] = p.face.filterTiddlers("[has[draft.of]]");
+    const root = p.face.makeWidget(p.face.parseText("text/vnd.tiddlywiki", "<$navigator story='$:/StoryList' history='$:/HistoryList'><$transclude $tiddler='$:/core/ui/PageTemplate/drafts' $mode='block'/></$navigator>"), { document: p.tw.fakeDocument });
+    root.render(p.tw.fakeDocument.createElement("div"), null);
+    const find = (widget: any): any => widget.parseTreeNode?.type === "button" && String(widget.domNodes?.[0]?.getAttribute?.("class") ?? "").includes("lar-draft-back") ? widget : (widget.children ?? []).map(find).find(Boolean);
+    const button = find(root);
+    Object.assign(button, { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }) });
+    button.invokeActionString(button.actions, button, {});
+    await tick();
+    expect(p.face.getTiddlerList("$:/StoryList")).toEqual([title]);
+  });
+
+  // THE GRAMMAR ARM'S JOINT (`far-writes.ts`): the alert names its kind, and the house's notices board lists every alert that does.
+  test.fails("a far write's alert carries `alert-kind` far-write and stands on the notices board", async () => {
+    const p = await scene();
+    p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
+    await p.type("Soup", { text: "refused words" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    await tick();
+    expect(p.face.getTiddler(farAlertTitle("lar://camp/#Soup"))!.fields["alert-kind"]).toBe("far-write");
+    expect(p.face.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]]")).toContain(farAlertTitle("lar://camp/#Soup"));
+  });
+
+  // THE GRAMMAR ARM'S JOINT (`far-writes.ts`): `ends` and `draft` turn the arrived copy's field STRINGS through `atItsAddress`, which reads a
+  // string as one title, so two tags come back as one and leave for the far wiki as that one.
+  test.fails("a refused save of a page with two tags shows both tags again and sends nothing further", async () => {
+    const p = await scene({ working: [{ title: "Soup", text: "one", tags: "hot [[in a pot]]" }] });
+    p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
+    await p.type("Soup", { text: "refused words" });
+    await expect.poll(() => p.drafts().length).toBe(1);
+    await tick();
+    expect([p.view().getTiddler("Soup")!.fields["tags"], p.calls.length]).toEqual([["hot", "in a pot"], 1]);
+  });
+});

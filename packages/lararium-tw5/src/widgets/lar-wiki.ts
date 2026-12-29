@@ -30,7 +30,7 @@ module-type: widget
  *
  * REFRESH. The face's refresh cycle carries the face's changes, whose titles mean nothing here, so the scope hears its own
  * store's `change` event and refreshes its children from that. A change of the face's shadows reaches the store by itself
- * (`beside-store.ts`).
+ * (`wiki-view.ts`).
  *
  * An address that names the face's own wiki paints its children in the face's store: unwrapped where that store already stands
  * under the widget, and as a scope over it where the widget sits inside another wiki's scope. An address no wiki answers

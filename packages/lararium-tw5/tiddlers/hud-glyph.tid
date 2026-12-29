@@ -42,7 +42,7 @@ type: text/vnd.tiddlywiki
 	count={{{ [<writes>add<drafts>] }}}
 	keeper={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[ended]] ~[[$:/config/lares/hud/keeper-stub]get[text]] ~[[unread]] }}}>
 <%if [[$:/temp/lares/faces/reading]is[tiddler]] :else[<count>compare:number:gt[0]] :else[<keeper>match[ended]] :else[all[tiddlers]has[draft.of]has[lar-conflict-words]lar.draft.mine[]limit[1]] %>
-<$let owes={{{ [<writes>!match[0]match[1]then[1 write travels or waits]] ~[<writes>!match[0]addsuffix[ writes travel or wait]] [<drafts>match[1]then[1 draft stands open]] :else[<drafts>!match[0]addsuffix[ drafts stand open]] +[join[, ]] }}}
+<$let owes={{{ [<writes>!match[0]match[1]then[1 tiddler rests on this device alone]] ~[<writes>!match[0]addsuffix[ tiddlers rest on this device alone]] [<drafts>match[1]then[1 draft stands open]] :else[<drafts>!match[0]addsuffix[ drafts stand open]] +[join[, ]] }}}
 	keeps={{{ [<keeper>match[ended]then[the vessel ended, so this tab holds nothing open]] ~[<keeper>match[holds]then[the keeper holds your keys]] ~[[this page does not yet read whether the keeper holds your keys]] }}}>
 <$let says={{{ [<owes>!is[blank]addprefix[Not yet home: ]] [<keeps>] +[join[. ]] }}}>
 <$button class="tc-btn-invisible lar-hud-glyph" actions=<<lar-hud-press>> tooltip=<<says>> aria-label=<<says>> data-lar-hud="glyph" data-lar-keeper=<<keeper>>>

@@ -5,7 +5,7 @@ type: text/vnd.tiddlywiki
 caption: the house's notices
 
 <!-- The house's notices: every alert tiddler that carries `alert-kind` (a page that still stands, copies of one's own, words the
-     house covered, a landing that failed). The corner counts them on a quiet mark (templates/hud/glyph); this board draws them
+     house covered, a landing that failed, a `far-write` a wiki beside did not take). The corner counts them on a quiet mark (templates/hud/glyph); this board draws them
      only after a person's press there, each through the core's own alert template, so each keeps its own buttons and its close.
 
      A NOTICE NEVER COVERS WHAT A PERSON WORKS ON. A press lists the notices it opens over (`$:/temp/lares/notices-open`). A notice
