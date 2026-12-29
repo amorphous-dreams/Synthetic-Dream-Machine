@@ -1,13 +1,13 @@
 /**
  * far-writes — A PAGE WRITTEN AT AN ADDRESS GOES TO THE WIKI THE ADDRESS NAMES.
  *
- * Such a page rests in the page's temp layer (`wiki-view.ts`), which leaves with the tab. While its wiki stands beside the face, that wiki's
+ * Such a page rests in the page's memory (`wiki-view.ts`), which leaves with the tab, and the face's own save road passes it by (`neverPersists`). While its wiki stands beside the face, that wiki's
  * own port carries the write. This listener holds the other three cases: a wiki not yet opened opens and takes the page along; the face's own
  * wiki, spelled out, takes it under its plain title; an address no wiki answers says so, and the words wait in the page.
  *
  * DAM: no clock, no road of its own; one listener on the face's store, removed by `close`.
  */
-import { placeOfAddress, wikiStateTitle } from "./beside-scope.js";
+import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
 import { asItsWikiSays, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 
 interface Opened { readonly wiki: { enqueueTiddlerEvent(title: string): void }; readonly status: "opening" | "open" | "shut"; readonly why: string }
@@ -37,7 +37,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
 
   const onChange = (changes: Record<string, unknown>): void => {
     for (const address of Object.keys(changes)) {
-      if (!address.startsWith("lar://") || address.startsWith("lar:///")) continue;
+      if (!isFarPage(address)) continue;
       const written = face.getTiddler(address);
       if (written === undefined) { settled(address); continue; }
       const place = placeOfAddress(address);

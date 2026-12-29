@@ -17,6 +17,9 @@ export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${w
 /** The wikis the vessel offers this page, by word (a list tiddler in the face's store, page-local): what the switcher can open. */
 export const WIKIS_OFFERED_TITLE = "$:/temp/lares/wikis-offered";
 
+/** A title that names another wiki's page: `lar://camp/…`, where the three-slash `lar:///…` names a page of this one. */
+export const isFarPage = (title: string): boolean => /^lar:\/\/[^/]/.test(title);
+
 export interface BesideScope {
   /** The word the scope's wiki answers to (`camp` in `lar://camp/`). */
   readonly word: string;
