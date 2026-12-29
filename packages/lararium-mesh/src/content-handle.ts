@@ -153,7 +153,7 @@ export function assertBodyIndexTier(indexHoldingBagUri: string, publicity: BodyP
  * operator's flag names intent, and intent persists.
  */
 export const HANDLE_ONLY_FIELDS: ReadonlySet<string> = new Set([
-  "_is_skinny", "_canonical_uri", "_integrity", "textCid", "_source_ext",
+  "_canonical_uri", "_integrity", "textCid", "_source_ext",
 ]);
 
 export function skinnyHandleTiddler(

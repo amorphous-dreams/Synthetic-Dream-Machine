@@ -168,7 +168,7 @@ describe("a bare body through placeMeme and readMeme", () => {
 
   test("a pointer whose body never reached the sink reads as an unread pointer, and readMeme stays total over it", async () => {
     const sink = memorySink();
-    sink.store.set(URI, { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) } as TiddlerFields);
+    sink.store.set(URI, { title: URI, type: "image/png", textCid: "ab".repeat(32) } as TiddlerFields);
     expect(await holdsUnreadPointer(URI, sink)).toBe(true);
     // The gate, the listing and the backstop read through `readMeme`; none of them meets a throw.
     expect((await readMeme(URI, sink))!.text).toBe("");
@@ -177,7 +177,7 @@ describe("a bare body through placeMeme and readMeme", () => {
   test("CONTROL: a pointer whose body the sink holds reads that body, and an address nothing holds names no pointer", async () => {
     const sink = memorySink();
     expect(await holdsUnreadPointer(URI, sink)).toBe(false);
-    sink.store.set(URI, { title: URI, type: "text/plain", _is_skinny: "yes", textCid: "ab".repeat(32), text: "resolved" } as TiddlerFields);
+    sink.store.set(URI, { title: URI, type: "text/plain", textCid: "ab".repeat(32), text: "resolved" } as TiddlerFields);
     expect(await holdsUnreadPointer(URI, sink)).toBe(false);
     expect((await readMeme(URI, sink))!.text).toBe("resolved");
   });
@@ -289,13 +289,13 @@ describe("a put then a read on a wiki's working layer", () => {
 
   test("REFUSAL: a projection over a pointer whose body rests in the content tier refuses by name, and the in-VM face read refuses too", async () => {
     const { opts, working } = await wikiWithWorkingLayer("lararium");
-    await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
+    await working.put({ tiddler: { title: URI, type: "image/png", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
     const refusal = await makeMemeProjectReactor(opts)({ recipe: "lararium", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };
     expect(refusal.name).toBe("VerbRefusal");
     expect(refusal.reason).toBe("pointer-body");
 
     const w = mapWiki();
-    w.store.set(URI, { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) } as TiddlerFields);
+    w.store.set(URI, { title: URI, type: "image/png", textCid: "ab".repeat(32) } as TiddlerFields);
     await expect(memeFaceOf(w as never).read(URI)).rejects.toThrow(/pointer-body/);
     // The anchor seat (the daemon's own wiki) refuses before its face renders anything.
     let rendered = 0;

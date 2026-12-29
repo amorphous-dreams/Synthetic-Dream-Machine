@@ -24,7 +24,7 @@ import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x01]);
 const CID = createHash("sha256").update(PNG).digest("hex");
-const META = `_integrity: ni:///sha-256;x\n_is_skinny: yes\nsize: ${PNG.length}\ntextCid: ${CID}\ntitle: lar:///ha.ka.ba/lares/api/photo\ntype: image/png`;
+const META = `_integrity: ni:///sha-256;x\nsize: ${PNG.length}\ntextCid: ${CID}\ntitle: lar:///ha.ka.ba/lares/api/photo\ntype: image/png`;
 const flushOf = (p: LarDiskProjector) => (p as unknown as { flush: (b: string, u: string) => Promise<void> }).flush.bind(p);
 
 let root = "";
