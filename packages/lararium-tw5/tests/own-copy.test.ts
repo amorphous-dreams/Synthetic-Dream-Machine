@@ -8,7 +8,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { seatLayerAnswers } from "../src/bag-of.js";
 import { coversShared } from "../src/own-copy.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { personalBag, shore, stopShores } from "./wiki-shore-rig.js";
+import { canonBag, personalBag, shore, stopShores } from "./wiki-shore-rig.js";
 import { house } from "./write-road-rig.js";
 
 const SOUP = "Soup", ROAD = "Road", SAID = `own-copy/${personalBag}`;
@@ -111,6 +111,20 @@ describe.skipIf(!!wikiSkip)(`a page nobody lent this face leaves for nobody${ski
     const h = await house(layers, undefined, { seatless: true }), p = await h.page("p"), draft = p.open(SOUP);
     p.draftType(draft, { "draft.title": "Stew" }); await h.idle(); p.save(draft); await h.idle();
     expect([p.text("Stew"), h.s.held("working", "Stew"), p.text(SOUP), named(p)]).toEqual(["two salts", null, "two salts", [SOUP]]);
+    await h.close();
+  });
+
+  test("a face that may write deletes a page canon ships: the page stands, one line says so, and offers no hide everybody would feel", async () => {
+    const h = await house(layers), p = await h.page("p"), LINE = `$:/temp/lares/alert/still-stands/${canonBag}`;
+    p.wiki.deleteTiddler(ROAD); await h.idle();
+    expect([p.text(ROAD), p.alerts(), h.s.held("working", ROAD)]).toEqual(["the road", [LINE], null]);
+    seatLayerAnswers(p.wiki, p.adaptor);
+    const drawn = p.wiki.renderText("text/html", "text/vnd.tiddlywiki", `<$tiddler tiddler="${LINE}"><$transclude/></$tiddler>`);
+    expect(drawn).toMatch(/comes with this wiki[^]*<a[^>]*>Road<\/a>/); expect(drawn).not.toContain("<button");
+    p.type(ROAD, { text: "our road" }); await h.idle();
+    expect(p.alerts(), "the wiki's own copy covers it, and the line leaves").toEqual([]);
+    p.wiki.deleteTiddler(ROAD); await h.idle();
+    expect([p.text(ROAD), p.alerts()], "letting the wiki's own copy go says nothing").toEqual(["the road", []]);
     await h.close();
   });
 
