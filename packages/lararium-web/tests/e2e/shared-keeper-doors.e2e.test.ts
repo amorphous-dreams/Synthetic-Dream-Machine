@@ -7,7 +7,9 @@
  *   held     page B stays connected while page A reloads; B reads the place open and the face held after it.
  *   admits   a session page A dials answers `session`: the keeper read the bundle's closure and admitted it and the floor.
  *   ward     the keeper mints a face's ward key, which spawns a ward worker from the keeper's own thread (`ward.key-mint`,
- *            a founding's act). Chromium's SharedWorker offers no `Worker`, so this reads red there.
+ *            a founding's act). Chromium's SharedWorker offers no `Worker`, so the page starts it, as the real page does
+ *            (`servePageWards`): the bare document answers the same words over the built worker.
+ *   leaves   the page that carries an act ends before the act answers: the act refuses by name and never hangs.
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -20,7 +22,7 @@ import { KEEPER_PROTOCOL } from "@lararium/mesh/keeper-wire";
 import { standPreview, vite } from "./preview.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
-let baseUrl = "", walkOut = "", keeperAt: string | undefined;
+let baseUrl = "", walkOut = "", keeperAt: string | undefined, wardAt: string | undefined;
 let preview: ChildProcess | undefined;
 
 beforeAll(async () => {
@@ -29,15 +31,28 @@ beforeAll(async () => {
     { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
   const closure = JSON.parse(readFileSync(resolve(walkOut, "bundle-closure.json"), "utf8")) as { files: Array<{ path: string }> };
   keeperAt = closure.files.map((f) => f.path).find((p) => /^\/assets\/keeper\.shared-worker-[^/]*\.js$/.test(p));
+  wardAt = closure.files.map((f) => f.path).find((p) => /^\/assets\/ward\.worker-[^/]*\.js$/.test(p));
   const stood = await standPreview(walkOut);
   preview = stood.child; baseUrl = stood.baseUrl;
 });
 afterAll(async () => { preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
 
 /** Stand this document's door to the keeper, with one vessel act door on it, as `window.__door`. */
-const openDoor = (page: Page) => page.evaluate(async ([at, protocol]) => {
+const openDoor = (page: Page) => page.evaluate(async ([at, protocol, ward]) => {
   const shared = new SharedWorker(at!, { type: "module", name: "lares-keeper" });
+  const workers = new Map<number, Worker>();
+  shared.port.addEventListener("message", (e) => {
+    const said = e.data;
+    if (said?.t === "ward:end") workers.get(said.act)?.terminate();
+    if (said?.t !== "ward:start" || (window as any).__carriesNoWard) return;
+    const worker = new Worker(ward!, { type: "module" });
+    workers.set(said.act, worker);
+    worker.postMessage(null, [e.ports[0]!]);
+  });
   shared.port.start();
+  const lock = `keeper-page:${crypto.randomUUID()}`;
+  await new Promise<void>((held) => { void navigator.locks.request(lock, () => { held(); return new Promise(() => {}); }); });
+  shared.port.postMessage({ t: "ward:page", lock });
   const acts = new MessageChannel();
   shared.port.postMessage({ t: "vessel", mounted: null }, [acts.port2]);
   const waiting = new Map<number, (v: unknown) => void>();
@@ -59,7 +74,7 @@ const openDoor = (page: Page) => page.evaluate(async ([at, protocol]) => {
       port1.postMessage(JSON.stringify({ t: "hello", protocol, offer: {}, life: { id: life } }));
     }),
   };
-}, [keeperAt, KEEPER_PROTOCOL] as const);
+}, [keeperAt, KEEPER_PROTOCOL, wardAt] as const);
 
 const status = (page: Page) => page.evaluate(() => (window as any).__door.hand("status")) as Promise<any>;
 const route = { kind: "passphrase", passphrase: "test-founding-passphrase" };
@@ -114,6 +129,27 @@ for (const engine of [chromium, firefox]) {
       }, [GROUP, route] as const);
       step(`ward.key-mint: ${minted.said}`);
       assert.equal(minted.ok, true, minted.said);
+    } finally { await run.close(); }
+  });
+
+  test(`leaves ${engine.name()} — a page that ends under a ward act fails that act by name`, async () => {
+    const run = await stand();
+    try {
+      const asks = await run.tab(), carries = await run.tab();
+      const act = (name: string, args: unknown[]) => asks.evaluate(([n, a]) => (window as any).__door.act(n, a), [name, args] as const) as Promise<any>;
+      assert.equal((await act("seal", [route])).ok, true, "the place seals");
+      assert.equal((await act("face.bind-first", [GROUP, route])).ok, true, "one scratch face stands");
+      // The newest page carries the act and starts no worker, so the act stands open until that page ends.
+      const asked = carries.evaluate(() => { (window as any).__carriesNoWard = true; });
+      await asked;
+      const minting = act("ward.key-mint", [GROUP, "cd".repeat(32), route]);
+      await asks.evaluate(() => (window as any).__door.hand("status"));
+      await carries.close();
+      const said = await minting;
+      step(`the act reads ${said.ok ? "minted" : `${said.err.name}: ${said.err.message}`}`);
+      assert.equal(said.ok, false, "the act refuses");
+      assert.match(JSON.stringify(said.err), /ward-worker-failed/);
+      assert.equal((await act("ward.key-mint", [GROUP, "cd".repeat(32), route])).ok, true, "the page still here carries the next act");
     } finally { await run.close(); }
   });
 }

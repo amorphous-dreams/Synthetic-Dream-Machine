@@ -34,6 +34,10 @@
       "import": "./dist/browser-keeper-host.js",
       "types": "./dist/browser-keeper-host.d.ts"
     },
+    "./page-ward": {
+      "import": "./dist/page-ward.js",
+      "types": "./dist/page-ward.d.ts"
+    },
     "./testing": {
       "import": "./dist/testing.js",
       "types": "./dist/testing.d.ts"

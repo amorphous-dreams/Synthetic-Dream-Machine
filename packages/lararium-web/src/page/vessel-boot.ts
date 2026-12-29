@@ -52,6 +52,7 @@ import { keepMountedFloor, nextMountOf, readMountedFloor } from "./canon-standin
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
 import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
 import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
+import { servePageWards } from "@lararium/browser/page-ward";
 import { pageLifeOf } from "../page-life.js";
 import { standVesselPort, turnTabFace, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
 import type { VesselStatus } from "../vessel-protocol.js";
@@ -211,6 +212,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     if (sharedKeeper) {
       const shared = new SharedWorker(sharedKeeperUrl, { type: "module", name: "lares-keeper" });
       door = shared.port; fails = shared; open = () => shared.port.start();
+      servePageWards(shared.port, { locks: navigator.locks, name: `lares:keeper-page:${crypto.randomUUID()}` });
     } else {
       const own = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
       door = own; fails = own;

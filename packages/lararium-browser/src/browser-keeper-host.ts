@@ -53,7 +53,8 @@ import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, 
 import { readInviteSeed } from "./browser-invite-seed.js";
 import { floorNexusOf } from "./browser-floor-read.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
-import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
+import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree, seatWardWorkerSpawn } from "./browser-ward.js";
+import type { WardWorkerSpawn } from "./page-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
 import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
@@ -187,7 +188,7 @@ export interface KeeperHandStatus {
   readonly roots?: AdmittedRoots;
 }
 
-export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): {
+export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /** How a ward act's worker starts, where this scope offers no `Worker`. */ readonly spawnWard?: WardWorkerSpawn } = {}): {
   serve(port: KeeperActPort, report?: KeeperDoorReport): void;
   stores(): readonly string[];
   /** THE HAND DOOR (the page's own, never a vessel's): `status` reads the keeper; `lock` with face ordinals closes each in two
@@ -196,6 +197,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
    *  than one. */
   hand(verb: KeeperHandVerb, args?: KeeperHandArgs): Promise<unknown>;
 } {
+  if (opts.spawnWard) seatWardWorkerSpawn(opts.spawnWard);
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
   const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential; readonly painted: PaintedAsk | null }>();

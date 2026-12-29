@@ -3,13 +3,17 @@
 // thread ends once its last tab closes: a warm hearth, never a store. The serve loop stands in `keeper-doors.ts`.
 import { registerWorkerErrorRelay } from "./worker-boot.js";
 import { standKeeperDoors } from "./keeper-doors.js";
+import { pageWards } from "@lararium/browser/page-ward";
 
 registerWorkerErrorRelay("keeper-shared-worker");
 
-const attach = standKeeperDoors();
+// Chromium offers a shared worker no `Worker`, so each ward act's worker starts through a page that stands here.
+const wards = pageWards(navigator.locks);
+const attach = standKeeperDoors({ spawnWard: wards.spawn });
 self.addEventListener("connect", (event: Event) => {
   const port = (event as MessageEvent).ports[0];
   if (!port) return;
+  wards.attach(port);
   attach(port);
   port.start();
 });

@@ -28,6 +28,7 @@ import {
 } from "./ward-core.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { isKeeperRoute, keeperSeatOf, type KeeperSeat } from "./keeper-seat.js";
+import { startWardWorker } from "./page-ward.js";
 
 export { BrowserWardRefused } from "./browser-custody.js";
 export { WARD_ATTEMPTS_PER_PAGE } from "./browser-ward-tree.js";
@@ -41,12 +42,11 @@ export interface WardWorkerHandle {
 }
 export type WardWorkerSpawn = () => WardWorkerHandle;
 
-const workerSpawn: WardWorkerSpawn = () => new Worker(new URL("./ward.worker.js", import.meta.url), { type: "module" });
-/** THE SPAWN SEAT: only the test-only entry (`@lararium/browser/testing`) seats another; no door takes a caller's spawn. */
+/** THE SPAWN SEAT: a keeper whose scope offers no `Worker` seats one that borrows a page (`page-ward.ts`); no door takes a caller's spawn. */
 let seatedSpawn: WardWorkerSpawn | null = null;
-/** Seat the spawn every ward act of this page runs (null takes the worker back). The test-only entry alone re-exports it. */
-export function seatWardWorkerSpawnForTests(spawn: WardWorkerSpawn | null): void { seatedSpawn = spawn; }
-const defaultSpawn: WardWorkerSpawn = () => (seatedSpawn ?? workerSpawn)();
+/** Seat the spawn every ward act of this thread runs (null takes the worker back). */
+export function seatWardWorkerSpawn(spawn: WardWorkerSpawn | null): void { seatedSpawn = spawn; }
+const defaultSpawn: WardWorkerSpawn = () => (seatedSpawn ?? startWardWorker)();
 
 import { wardAskWords, type WardAskKind } from "./ward-ask-words.js";
 export { wardAskWords, type WardAskKind };
