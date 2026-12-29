@@ -35,6 +35,8 @@ export interface UdsChannelOptions {
   readonly wornCarries?: (slug: string) => boolean;
   /** Bring the seat to the worn face, for an act only the seated hat carries (`worn-reach`). It rejects by name where the seat will not move. */
   readonly seatWorn?: (act: string) => Promise<void>;
+  /** Hand a one-shot ask that a beginning composition kept from running back to the front (`UdsFront.again`); absent, the ask refuses. */
+  readonly askAgain?: (parsed: unknown, sock: Socket) => void;
   /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */
   readonly pourReturns?: () => number | null;
   /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */
@@ -288,6 +290,11 @@ export interface UdsFront {
    * aside when a seat attaches. Answers its own unseat.
    */
   readonly early: (door: UdsEarlyDoor) => () => void;
+  /**
+   * TAKE BACK AN ASK ITS SEAT NEVER RAN. A composition began while the ask waited, so it stands in the park for the next seat, and its
+   * caller asks once. Where another seat already stands, that one answers now.
+   */
+  readonly again: (from: UdsSeat, parsed: unknown, sock: Socket) => void;
   /**
    * Unseat it. New callers remain held until the next attach. Resolves once the seat's own `close` settles: every
    * frame already handed to it has answered, so nothing of the retiring composition still serves a caller.

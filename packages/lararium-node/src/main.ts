@@ -68,7 +68,7 @@ import { faceStands } from "./commands/init.js";
 import { deriveMeshSelf } from "./node-caps.js";
 import { parseMeshPeer } from "@lararium/mesh/carriage-caps";
 import type { PlaceInHerm } from "@lararium/tw5";
-import { hermDoor, makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } from "./uds-channel.js";
+import { hermDoor, makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront, type UdsSeat } from "./uds-channel.js";
 import { hearthPlanesOver, readHearthPlane } from "./hearth-roster-read.js";
 import { floorVerbsFor } from "./floor-verbs.js";
 import { nodeSwitchActLog } from "./switch-act-log.js";
@@ -1053,7 +1053,8 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // mismatch — and `stand` attaches to a floor and a hearth alike. Written here, once the channel
   // answers: a marker that outlives what it names repeats the fault this vessel already met.
   publishStanding(storageDir, standing, faceLit);
-  front.attach(makeUdsSeat({
+  const seat: UdsSeat = makeUdsSeat({
+    askAgain:     (parsed, sock) => front.again(seat, parsed, sock),
     standing:     result.daemon.standing,
     answers:      result.daemon.answers,
     // One reading on every composition: where the vessel stands refused and the floor's rest key stands, the veil's four verbs pass.
@@ -1109,7 +1110,8 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       settled: (act, args) => { if (isPromoteAct(act)) result.promoteActs.end(args); },
     },
     onLog: (line) => console.log(`[lararium] ${line}`),
-  }));
+  });
+  front.attach(seat);
   console.log(`[lararium] uds verb-channel on ${floor.storeClaim.socketPath} (perms 0600)`);
   console.log(`[lararium] phase → verb-seat`);
   // The housekeeping and the banner wait behind the door: no caller reads either.
