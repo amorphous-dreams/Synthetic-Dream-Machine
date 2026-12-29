@@ -17,7 +17,7 @@ module-type: filteroperator
  *
  * A title that drafts nothing, and a wiki no layers feed, answer nothing. Every answer reads the layers as they stand and writes nothing.
  */
-import { drafterOf } from "@lararium/mesh/draft-title";
+import { handOfDraft } from "@lararium/mesh/draft-title";
 import type { DraftAnswer, DraftAnswers, DraftSide } from "../draft-fork.js";
 
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
@@ -39,14 +39,14 @@ const seen = asks(({ seen }) => seen === "" ? [] : [seen]);
 
 const by = (source: Source): string[] => {
   const out: string[] = [];
-  source((_tiddler, title) => { const key = drafterOf(title); if (key !== null) out.push(key); });
+  source((_tiddler, title) => { const hand = handOfDraft(title); if (hand !== null) out.push(hand); });
   return out;
 };
 const mine = (source: Source, _operator: Operator, options: Options): string[] => {
-  const me = options.wiki?.getTiddlerText?.("$:/temp/lares/face-key"), out: string[] = [];
+  const me = options.wiki?.getTiddlerText?.("$:/status/UserName"), out: string[] = [];
   source((tiddler, title) => {
-    const drafts = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields?.["draft.of"] !== undefined, key = drafterOf(title);
-    if (drafts && (key === null || key === me)) out.push(title);
+    const drafts = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields?.["draft.of"] !== undefined, hand = handOfDraft(title);
+    if (drafts && (hand === null || hand === me)) out.push(title);
   });
   return out;
 };

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { BAGS, openDraft, shore, stopShores, storeText, typeInto } from "./wiki-shore-rig.js";
 
-const ANA = "bf7c7adfb525", BEN = "81b0e2c8ae58", KEY = "$:/temp/lares/face-key";
+const ANA = "bf7c7adfb525", BEN = "81b0e2c8ae58", KEY = "$:/status/UserName";
 afterEach(stopShores);
 
 const wikiOf = (s: Awaited<ReturnType<typeof shore>>) => s.engine.$tw.wiki as unknown as {

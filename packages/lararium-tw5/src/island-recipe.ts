@@ -17,6 +17,7 @@
  * stays one shape across platforms.
  */
 
+import { NamesBook, namedStore, readBook } from "./names-at-shore.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
@@ -131,6 +132,9 @@ export interface LaidComposition {
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
   readonly faceKey?: string;
+  /** The names this wiki reads its hands by (`names-at-shore.ts`), and the word that its first read stands: wave zero waits for it. */
+  readonly names: NamesBook;
+  readonly namesRead: () => Promise<void>;
 }
 
 /**
@@ -149,6 +153,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   /** The store a layer lays: a view's refuses every write. */
   const laid = (store: LarTiddlerStore, slot: SlotUri): LarTiddlerStore => (readOnly ? readOnlyStore(store, slot) : store);
   const stores: Array<{ slot: SlotUri; store: LarTiddlerStore }> = [];
+  const names = new NamesBook();
+  let namesRead: Promise<void> = Promise.resolve();
   const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
   const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
   // A page still travelling answers no write its base, so a save over it captures none and meets canon as a draft once it arrives.
@@ -165,8 +171,11 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     const base: LarTiddlerStore = "store" in bound ? bound.store : new AutomergeDocStore(bound.handle, slot);
     // A CANON BAG'S LIVE DOCUMENT WRITES AS AN OVERLAY OVER THE FLOOR (`floorOverlayStore`): each entry names its floor base, and
     // a write equal to its floor record clears the entry, so the floor answers beneath.
-    const store = slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })
-      : overlaysFloor(slot) ? floorOverlayStore(base, floorBagFor) : base;
+    // THE WIKI READS NAMES AND THE DOCUMENT KEEPS KEYS (`names-at-shore.ts`). The book rests in the private layer, which reaches this
+    // face's own devices and nobody else.
+    if (slot === wikiSlotUri(slug, "personal")) namesRead = readBook(names, base);
+    const store = namedStore(slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })
+      : overlaysFloor(slot) ? floorOverlayStore(base, floorBagFor) : base, names);
     // THE FLOOR TAKES BACK WHAT IT NOW CARRIES (`armFloorAdoption`, floor-design §18 G7): where this island holds write reach
     // into the overlay, an entry the mounted floor carries whole retracts at attach and as the document changes; a tombstone
     // retracts only once the floor drops its title and no layer beneath would surface it.
@@ -235,7 +244,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   void stand(ready);
 
   return {
-    composite, recipe, stores, tempStore, stand,
+    composite, recipe, stores, tempStore, stand, names, namesRead: () => namesRead,
     // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
     get writeLayer() { const slot = defaultWritableSlot(slug, writeSlot); return stores.some((s) => s.slot === slot) ? slot : ""; },
     ...(input.hearth ? { hearth: input.hearth } : {}),
@@ -284,8 +293,9 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
   };
 }
 
-/** The temp tiddler that says which face this engine wears, by its key. */
-export const FACE_KEY = "$:/temp/lares/face-key";
+/** TiddlyWiki's own word for who writes here. It rests in memory alone and holds the worn face's name as its book reads it, so the core
+ *  stamps every author and names every draft (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). */
+export const USER_NAME = "$:/status/UserName";
 
 /** Each composition whose shore reads drafts, and the layers it asked. */
 const askedLayers = new WeakMap<LaidComposition, WeakSet<LarTiddlerStore>>();
@@ -353,12 +363,13 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
       ...layerPointersOf(slug, laid),
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),
-      // A draft's title carries it (`$:/language/Draft/Title`); it rests in memory alone.
-      ...(laid.faceKey ? { [FACE_KEY]: laid.faceKey } : {}),
+      ...(laid.faceKey ? { [USER_NAME]: laid.names.named(laid.faceKey) } : {}),
     };
     for (const [title, text] of Object.entries(configSeed)) {
       void tempStore.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "recipe-boot" });
     }
+    const me = laid.faceKey;
+    if (me) laid.names.hear(() => { void tempStore.put({ tiddler: { title: USER_NAME, text: laid.names.named(me) } }, { kind: "canon-hydrate", receipt: "names-book" }); });
   }
 
   // NO LAYER REPLAYS AT MOUNT. MemeProvider's subscribe-then-replay pattern (meme-provider.ts) taught a projection a document's

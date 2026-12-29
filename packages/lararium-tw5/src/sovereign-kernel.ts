@@ -611,6 +611,7 @@ export function runSovereignKernel(
       const waiting = _earlySignals.splice(0);
       for (const early of waiting) if (!behavior.onComposedSignal(early.type, early, composedCtx)) _earlySignals.push(early);
     }
+    await laid.namesRead();
     const seed = await readIslandSeed(_composite!, pluginTiddlers, { warded: isWardBoundWiki(msg.recipe.wikiSlug) }).catch((err: unknown) => {
       _post(mkFault(msg.wikiUri, `island cannot read its seed before boot: ${err instanceof Error ? err.message : String(err)}`));
       return null;
