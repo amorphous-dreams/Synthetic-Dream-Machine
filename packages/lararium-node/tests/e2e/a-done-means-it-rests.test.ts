@@ -47,4 +47,20 @@ describe("a done means it rests", () => {
       expect(renamed).not.toContain('"status":"done"');
     } finally { refuses = false; }
   });
+
+  test("once the store takes words again, the next save rests, and so do the ones it refused, for either face", async () => {
+    const at = (title: string) => `lar://garden/#${title}`;
+    // The store above healed with words still owed. One new save, and nobody sends the old ones again.
+    expect(await ask("put", { title: at("Next"), text: "after the disk had room" })).toMatchObject({ decision: "put", rested: true });
+    seals = 0;
+    expect(await ask("put", { title: at("Page"), text: "words Ana trusts" })).toMatchObject({ decision: "noop" });
+    expect(seals, "the refused save rested with the next one").toBe(0);
+    // Her garden closes whole and opens from its store: every save reads back.
+    await two.wear(1);
+    await two.wear(0);
+    const read = async (title: string): Promise<string> => await two.call({ title: at(title) }, "get");
+    expect(await read("Page")).toContain("words Ana trusts");
+    expect(await read("Next")).toContain("after the disk had room");
+    expect(await read("Leaf")).not.toContain('"text":"one"');
+  });
 });
