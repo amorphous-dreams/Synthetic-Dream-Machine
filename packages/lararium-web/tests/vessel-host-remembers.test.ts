@@ -14,31 +14,39 @@
  *       under h1 names nothing, and neither does the face this tab wore by its own stored key.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { boot, boundFace, fakeVessel, hostOver, nameFaces, until } from "./vessel-host.rig.js";
+import { lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody } from "@lararium/browser";
+import { boot, boundFace, fakeVessel, hostOver, nameFaces, ROUTE, until } from "./vessel-host.rig.js";
 
 const workers: Worker[] = [];
 afterEach(() => { for (const w of workers.splice(0)) w.terminate(); });
 
 /** A fresh host over a fresh keeper worker. */
 function standHouse(idbName: string, founds?: readonly string[]) {
-  const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./fixtures/keeper-stand-in-roots.worker.ts", import.meta.url), { type: "module" });
   workers.push(worker);
   const { port1, port2 } = new MessageChannel();
-  worker.postMessage({ t: "vessel", image: "c".repeat(64) }, [port2]);
+  worker.postMessage({ t: "vessel" }, [port2]);
+  const house = crypto.randomUUID();
   const log: string[] = [], lit = new Set<string>(), base = fakeVessel(log);
   const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null; foundFace?: unknown }) => ({
     ...(o.foundFace && founds ? await nameFaces(idbName, founds) : undefined),
     ...(await base(o)),
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
     faceProviders: { lit: async (f: string) => { lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
-  }), { keeper: Promise.resolve(port1) });
+  }), {
+    keeper: Promise.resolve(port1),
+    // A vessel worker gives its locks back as it ends; one test page never ends, so each house asks under names of its own.
+    locks: { request: (name: string, ...rest: [never]) => navigator.locks.request(`${house}:${name}`, ...rest) },
+  });
   /** Every tab closes, the last to close named last; then the keeper ends with all it held in memory. */
   const goDark = async (...tabs: Array<ReturnType<typeof sit>>): Promise<void> => {
     for (const t of tabs) t.send({ t: "page:life", life: "pagehide" });
     await until("the vessel stands down", () => log.includes("down"));
     worker.terminate();
   };
-  return { sit, goDark };
+  /** The vessel's own boot opens the place as it lights; the stand-in opens it here. */
+  const openPlace = async (): Promise<void> => { expect(await unlockBrowserCustody(idbName, [{ kind: "passphrase", passphrase: ROUTE }])).toMatchObject({ reading: "opens" }); };
+  return { sit, goDark, openPlace };
 }
 type Tab = ReturnType<ReturnType<typeof standHouse>["sit"]>;
 const choose = async (t: Tab, h: number): Promise<void> => {
@@ -48,13 +56,17 @@ const choose = async (t: Tab, h: number): Promise<void> => {
 /** The face a tab that names none opens under. */
 async function freshTab(idbName: string): Promise<string[]> {
   const t = standHouse(idbName).sit();
-  await until("the fresh tab opens", t.admitted);
+  await until("the fresh tab opens or ends", () => t.admitted() || t.all("ended").length > 0).catch((err: unknown) => { throw new Error(`${String(err)}: it heard ${JSON.stringify(t.heard).slice(0, 1500)}`); });
+  expect(t.all("ended")).toEqual([]);
   return t.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []));
 }
 async function threeFaces() {
   const idbName = `host-remembers-${crypto.randomUUID()}`;
   const faces = [await boundFace(idbName), await boundFace(idbName), await boundFace(idbName)] as const;
   await nameFaces(idbName, faces);
+  // The place founds beside them, and rests locked as a fresh worker finds it.
+  await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: ROUTE });
+  lockBrowserCustody(idbName);
   return { idbName, faces };
 }
 
@@ -67,6 +79,7 @@ describe("a browser opens under the face its person last chose", () => {
     const house = standHouse(idbName);
     const a = house.sit({ face: faces[0] });
     await until("a tab stands under h0", a.admitted);
+    await house.openPlace();
     await choose(a, 2);
     await house.goDark(a);
     expect(await freshTab(idbName)).toEqual([faces[2]]);
@@ -77,6 +90,7 @@ describe("a browser opens under the face its person last chose", () => {
     const house = standHouse(idbName);
     const a = house.sit({ face: faces[0] }), b = house.sit({ face: faces[0] });
     await until("both tabs stand", () => a.admitted() && b.admitted());
+    await house.openPlace();
     await choose(b, 2);
     await choose(a, 1);
     await house.goDark(a, b);
@@ -90,6 +104,7 @@ describe("a browser opens under the face its person last chose", () => {
     const house = standHouse(idbName, faces);
     const a = house.sit({ face: faces[0] });
     await until("a tab stands under h0", a.admitted);
+    await house.openPlace();
     const founder = house.sit({ face: faces[0], hello: { boot: { ...boot(idbName), foundFace: { beside: standing }, faceName: "heron" } } });
     await until("the founding tab hears its new face", () => founder.all("status").some((m) => m.status.wearNext === faces[2]) || founder.all("ended").length > 0);
     expect(founder.all("ended")).toEqual([]);

@@ -561,7 +561,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     chosen = face;
     const ordinal = (await indexDigests()).indexOf(await faceGroupDigest(face));
     const keeper = keeperSeatOf(idbName);
-    if (keeper && ordinal >= 0) await keeper.session().then((door) => door?.ask("face.worn", { ordinal })).catch((err: unknown) => console.warn(`[vessel] the keeper kept no memory of h${String(ordinal)}:`, err));
+    const forgets = (why: unknown): void => console.warn(`[vessel] this device keeps no memory of h${String(ordinal)} worn:`, why);
+    if (keeper && ordinal >= 0) await keeper.session().then((door) => door ? door.ask("face.worn", { ordinal }) : forgets(keeper.refusal() ?? "the keeper serves no session while this place's custody rests locked")).catch(forgets);
     statusTo(conn, { wearNext: face });
   };
   /** `vessel choose h<N>`: the asking tab turns to a face this browser holds, lit or dark. */

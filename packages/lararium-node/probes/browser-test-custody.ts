@@ -40,6 +40,7 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     console.error(`[test-custody:${label}] ${refusal.message}`);
     throw refusal;
   };
+  let faceCard = "";
   await target.exposeBinding("__larTestCustodyAsked", async ({ page }: { page: Page }, kind: unknown, askId: unknown) => {
     loopbackOrRefuse(page.url());
     console.log(`[test-custody:${label}] ⚠ the vessel asked (${String(kind)}); answering through the ceremony with the PUBLISHED TEST ROUTE — a harness door, never a person's passphrase`);
@@ -54,11 +55,13 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     loopbackOrRefuse(ceremony.url());
     const form = ceremony.locator("#ceremony-form");
     await form.waitFor({ state: "visible", timeout: 0 });
-    // A CARD ASK (a founding's place card): the harness copies the card's three code entries back, as a person types them off
-    // the paper they wrote; every other ask takes the published test passphrase.
-    const typed = (await form.getAttribute("data-kind")) === "card"
-      ? (await ceremony.locator("#ceremony-card").innerText()).split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-")
-      : TEST_PASSPHRASE;
+    // A CARD ASK: the harness copies the card's three code entries back, as a person types them off the paper they wrote. A FACE
+    // CARD stays with this door as the paper stays with its person, since every later face asks for that same card and shows
+    // none. Every other ask takes the published test passphrase.
+    const shown = await ceremony.locator("#ceremony-card").textContent() ?? "";
+    const code = shown.split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-");
+    if (code !== "" && /every face of yours/.test(shown)) faceCard = code;
+    const typed = (await form.getAttribute("data-kind")) === "card" ? code || faceCard : TEST_PASSPHRASE;
     for (const field of await form.locator('input[type="password"]:visible').all()) await field.fill(typed);
     await form.locator('button[type="submit"]').click();
   });

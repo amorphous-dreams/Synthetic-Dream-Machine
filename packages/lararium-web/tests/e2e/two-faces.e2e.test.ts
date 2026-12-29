@@ -56,13 +56,15 @@ const verb = (page: Page, ...argv: string[]): Promise<any> => page.evaluate((lin
 const worn = (page: Page): Promise<string | null> => page.evaluate(() => sessionStorage.getItem("lares:tab-face"));
 /** Control Panel, Info, Face: type a pet name and press the button; the page loads again once. */
 const foundByForm = async (page: Page, name: string): Promise<void> => {
+  say(`-- founding ${name}`);
+  await page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.here === "herm" || $tw.lares.wikis?.get("herm")?.status === "open"; }, undefined, FOREVER);
   await story(page, "$:/ControlPanel");
   const panel = page.locator('.tc-tiddler-frame[data-tiddler-title="$:/ControlPanel"]');
   await panel.locator(".tc-tab-buttons button", { hasText: /^Info$/ }).first().click();
   await panel.locator(".tc-tab-buttons button", { hasText: /^Face$/ }).first().click();
   await panel.locator('input[placeholder="a pet name"]').click(); await page.keyboard.type(name);
   await Promise.all([page.waitForEvent("load"), panel.locator("button", { hasText: "Make a face with this name" }).click()]);
-  await stood(page);
+  await stood(page); say(`-- founded ${name}`);
 };
 /** Press a face's line at the console door; the page that pressed loads again under it. */
 const choose = async (page: Page, ordinal: number): Promise<void> => {
@@ -89,9 +91,12 @@ beforeAll(async () => {
       } as never;
     }
   });
+  context.on("page", (p) => { say(`-- a page opens ${p.url()}`); p.on("console", (m) => { if (p !== one && p !== two) say(`[window] ${m.text().slice(0, 300)}`); }); p.on("pageerror", (e) => say(`[error] ${String(e).slice(0, 300)}`)); });
   one = await open();
+  if (process.env["LAR_WALK_SAYS"]) watch = setInterval(() => { for (const [name, page] of context.pages().map((p, i) => [`${i}`, p] as const)) void page.screenshot({ path: `${process.env["LAR_WALK_SAYS"]}.${name}.png`, timeout: 5000 }).catch(() => undefined); }, 15_000);
 });
-afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
+afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); clearInterval(watch); });
+let watch: ReturnType<typeof setInterval> | undefined;
 
 let gecko = "", newt = "";
 
