@@ -19,7 +19,9 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
       byOpening: getMountByOpening, setByOpening: setMountByOpening,
     },
     recompose: () => turnFace(deps),
-    shoreFlush: async () => {
+    shoreFlush: async (face) => {
+      // A pointer that moves among lit faces closes no shore, so nothing owes a flush before it.
+      if (await deps.wearsInPlace?.(face)) return undefined;
       const shore = (await deps.shoreFlush?.()) ?? undefined;
       if (shore === undefined) return undefined;
       const lines = shoreFlushLines(shore);

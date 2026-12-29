@@ -7,9 +7,8 @@
  *   lares shore flush
  *   lares shore log [kind=<k>] [held=true] [boot=<id>]
  *
- * The disk projector decides every file a hand moved by itself: the island's capture door lands its words in the records,
- * or stands them as parallel drafts ("Draft of 'X' by disk at <hearth>") where the records moved too, and nothing waits for a
- * hand. A draft reads and settles as any parallel draft does, in the wiki. One state alone holds for a person:
+ * The disk projector decides every file a hand moved by itself: the island's capture door puts its words in the records,
+ * or leaves the file as it stands and says why, and nothing waits for a hand. One state alone holds for a person:
  *
  *   · A PENDING REMOVAL: a file vanished from the path its base names. Nothing writes it back and nothing
  *     tombstones its records. `restore` writes the file back from the records; `remove` takes the carrier out

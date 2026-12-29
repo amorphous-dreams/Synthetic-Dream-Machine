@@ -14,6 +14,7 @@ import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
 import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
 import { pourRefusal } from "../pour-mount.js";
+import { bindsAlone, wornReachOf } from "../worn-reach.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
@@ -152,6 +153,32 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
   /** The daemon mount's ordinal, or null where no mount reads (no reader, or the floor): the chore gate then stands aside. */
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
+  /** The worn face's ordinal: the one an ask that names none acts as. It may stand lit beside the seated face. */
+  const wornOf = (): number | null => opts.wornOrdinal?.() ?? mountOf();
+  /** The act a seat's turn names in the log: the verb, and the word a `call` carries. */
+  const actWord = (verb: string, args: Readonly<Record<string, unknown>> | undefined): string => `"${verb}${typeof args?.["verb"] === "string" ? ` ${args["verb"].slice(0, 60)}` : ""}"`;
+  /**
+   * THE WORN FACE BESIDE THE SEAT CARRIES ITS OWN WORDS: the presenter an ask that names no face goes under, read fresh for that ask. Null
+   * where the seated face answers: it wears, or the act touches no face's words, or the act needed the seat and the seat came. A worn face
+   * that stands dark refuses by name, so no word falls to the face at the seat.
+   */
+  const wornRoad = async (verb: string, args: Readonly<Record<string, unknown>> | undefined): Promise<{ readonly presenter: string; readonly ordinal: number } | null> => {
+    for (;;) {
+      const worn = wornOf();
+      if (worn === null || worn === mountOf()) return null;
+      const reach = wornReachOf(verb, args, opts.wornCarries);
+      if (reach === "place") return null;
+      if (reach === "own") {
+        await lightSettled(worn);
+        if (worn !== wornOf() || worn === mountOf()) continue;
+        const key = opts.wornBeside?.() ?? null;
+        if (key === null) throw new Error(shutRefusal(worn, "verb").message);
+        return { presenter: `0x${key}`, ordinal: worn };
+      }
+      if (!opts.seatWorn) throw new Error("face-not-seated: this vessel brings no seat to the worn face; nothing ran");
+      await opts.seatWorn(actWord(verb, args));
+    }
+  };
   /** The opening a face stands lit under now, or null. */
   const openingOf = (face: number): string | null => { const at = opts.faceLife?.state(face); return at?.kind === "lit" ? at.opening : null; };
   /** The refusal a face the actor will not admit reads: composing while the whole composition gives way to the next (every face closes
@@ -240,7 +267,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       }
       if (!opts.sessions) return sessionRefuse(sock, "no-session-door", requestId);
       if (frame["faceRef"] === "worn") {
-        const worn = mountOf();
+        const worn = wornOf();
         if (worn === null) return sessionRefuse(sock, "face-not-worn", requestId, "No face is worn; use lares wear first.");
         frame["faceRef"] = `h${worn}`;
       }
@@ -255,7 +282,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       // THE AI SEAT OPENS A FACE INSIDE THE LIT SET: a `seat` hand (or a frame marked `seat: "ai"`) naming a face outside it refuses.
       // The set reads only where a seat names a face, so no other opening touches custody.
       const seatAsks = (frame["hand"] === "seat" || seatKindOf(frame) !== null) && faceRefOrdinal(frame["faceRef"]) !== null;
-      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lit: await litOf() });
+      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: wornOf(), lit: await litOf() });
       if (seatRefused !== null) return sessionRefuse(sock, seatRefusalClass(seatRefused), requestId);
       if (frame["faceRef"] !== undefined) await lightSettled(faceRefOrdinal(frame["faceRef"]));
       const supplied = await opts.sessions.open({ faceRef: frame["faceRef"] as string, hand: frame["hand"] as Hand })
@@ -345,6 +372,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (opCode !== null && state.supply.profile === "seat") return sessionRefuse(sock, opCode, requestId);
     if (opCode !== null && state.unattested) return sessionRefuse(sock, "hand-unattested", requestId);
     if (opts.unattendedIngest && (state.supply.profile === "seat" || state.unattested)) frame["args"] = opts.unattendedIngest(frame["verb"], frame["args"]) as Record<string, unknown>;
+    // A SESSION OF THE WORN FACE BRINGS THE SEAT for an act only the seated hat carries; any other face's session keeps its own lane.
+    if (state.supply.ordinal === wornOf() && state.supply.ordinal !== mountOf() && opts.seatWorn && wornReachOf(frame["verb"], frame["args"] as Record<string, unknown>, opts.wornCarries) === "seat") {
+      try { await opts.seatWorn(actWord(frame["verb"], frame["args"] as Record<string, unknown>)); }
+      catch (error) { return sessionRefuse(sock, "face-not-seated", requestId, error instanceof Error ? error.message : String(error)); }
+      if (await anchorLeft(sock, state, requestId) || !state.supply) return;
+    }
     // NO SILENT STEWARD (`chore-face`): the daemon runs a chore on its mount's authority, so the session's face meets
     // `actingFaceOf` before any signer books or anything places; one wearing another lit face refuses by name, naming both.
     const mount = mountOf();
@@ -671,7 +704,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           const asker = seatKindOf(parsed) !== null || await peerSeatOf(sock) === "ai" ? "seat" as const : "hand" as const;
           const local = [...sessionSockets.values()].flatMap((state) => state.sessionId && state.supply && state.hand && state.anchor
             ? [{ session: state.sessionId, face: state.supply.ordinal, hand: state.hand, anchor: state.anchor.kind }] : []);
-          const output = await hearthRosterOf({ worn: mountOf(), composed: opts.composedOrdinals?.() ?? [], lit: await litOf(), local, asker,
+          const output = await hearthRosterOf({ worn: wornOf(), composed: opts.composedOrdinals?.() ?? [], lit: await litOf(), local, asker,
             interrupt: rosterInterrupt, ...(opts.hearthPlanes ? { planes: opts.hearthPlanes } : {}) });
           if (!sock.destroyed) respond({ status: "done", requestId, results: { summary: { ok: true, output } } });
         })().catch((err: unknown) => { if (!sock.destroyed) fail(err instanceof Error ? err.message : String(err)); });
@@ -781,6 +814,17 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // A malformed routing field refuses whoever asks: the handler would refuse it too, and no shape slips the gate.
         if (sessionRequestId === undefined && opts.handOnlyOp?.(inv.verb, inv.args) === "routing-arg-malformed") return fail(`"${inv.verb}" names a routing field of the wrong shape`, "routing-arg-malformed");
         if (sessionRequestId === undefined && opts.unattendedIngest && (seat !== null || peer === "unknown")) inv.args = opts.unattendedIngest(inv.verb, inv.args) as Record<string, unknown>;
+        // AN ASK THAT NAMES NO FACE ACTS AS THE WORN ONE, wherever that face stands: beside the seat it answers in its own daemon wiki, and an
+        // act only the seated hat carries brings the seat first. The digest keeps the line as its caller wrote it.
+        const unaddressed = sessionRequestId === undefined && named === null;
+        let road: Awaited<ReturnType<typeof wornRoad>> = null;
+        try {
+          if (unaddressed && standing === null) road = await wornRoad(inv.verb, inv.args);
+          else if (sessionRequestId === undefined && standing === null && named !== null && named === wornOf() && named !== mountOf() && isChore(inv.verb)) await opts.seatWorn?.(actWord(inv.verb, inv.args));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return fail(message, message.slice(0, Math.max(0, message.indexOf(":"))) || "face-not-seated");
+        }
         const mount = mountOf();
         const pours = sessionRequestId === undefined && named === null ? pourRefusal(inv.verb, inv.args, opts.pourReturns?.() ?? null) : null;
         if (pours !== null) return fail(pours, "mount-pours");
@@ -788,9 +832,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lit set the seat wall reads, one read for
         // both. The seat naming a lit face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
         // hand naming another open face (a seed, an import) keeps its path and carries no mark.
-        const oneShotChore = sessionRequestId === undefined && mount !== null && isChore(inv.verb) && (seat !== null || named === null || named === mount);
+        const oneShotChore = sessionRequestId === undefined && mount !== null && isChore(inv.verb) && !bindsAlone(inv.verb, inv.args) && (seat !== null || named === null || named === mount);
         const lit = (seat !== null && named !== null) || oneShotChore ? await litOf() : null;
-        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: opts.mountOrdinal?.() ?? null, lit });
+        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: wornOf(), lit });
         if (seatRefused !== null) return fail(seatRefused, seatRefusalClass(seatRefused));
         if (sessionRequestId === undefined) {
           // THE ONE-SHOT LINE PRESENTS THE WORN FACE ALONE: a line whose `requestedBy` names a lit sibling would present as that
@@ -801,12 +845,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           // ONLY A WRITE ENTERS A DRAIN: a write (a chore, or a chore-free write into the daemon layer such as realm-feed:
           // `entersADrain`) admits as work on the face it acts as (the face it names, or the mount), as a session's verb does on the
           // face it wears, so no one-shot write enters that face's drain. A read, or an entry of the place, keeps its path.
-          const acts = named ?? mount;
+          const acts = named ?? road?.ordinal ?? mount;
           if (named !== null) await lightSettled(named);
           gate = acts !== null && entersADrain(inv.verb) ? workGate(acts) ?? undefined : undefined;
         }
         if (oneShotChore) {
-          const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lit, hand: seat !== null ? "seat" : "cli", session: null, generation: null });
+          const chore = choreAtDoor({ verb: inv.verb, args: inv.args ?? {}, face: named ?? road?.ordinal ?? mount!, mount, lit, composed: opts.composedOrdinals?.() ?? [], hand: seat !== null ? "seat" : "cli", session: null, generation: null });
           if (chore !== null && !chore.ok) return fail(chore.message, chore.refusal);
           if (chore?.ok) { choreMark = chore.mark; inv.chore = chore.mark; }
         }
@@ -857,6 +901,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           if (typeof heldDigest === "string" && heldDigest !== inputDigest) return fail(reusedWithChangedInput(requestId), "request-id-reused-with-changed-input");
           return respond(withheldVisit(toldOutcome(held, requestId)));
         }
+        // THE FACE THE ASK WAS READ FOR STILL ANSWERS, checked in the turn that dispatches: a seat that turned meanwhile would run it as another.
+        if (unaddressed && (road === null ? mount !== mountOf() : road.ordinal === mountOf())) {
+          settled();
+          return fail("face-turning: the vessel turned to another face before this ask ran, and nothing ran; ask again", "face-turning");
+        }
+        if (road !== null) Object.assign(inv, { requestedBy: road.presenter, face: `worn:h${road.ordinal}`, ordinal: road.ordinal });
         const verdict = book.begin(requestId, inputDigest, inv.verb);
         if (verdict.verdict === "refuse") {
           settled();

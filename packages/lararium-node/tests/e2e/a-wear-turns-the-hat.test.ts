@@ -7,6 +7,7 @@
  *       after the wear, on a session that stood and on fresh ones
  *   W3  RED: each ask placed before the wear answers with the page of the face it was made to, or refuses by name
  *   W4  RED: a dress that fails midway leaves no face worn: the peer reads neither face's plane, and the next wears stand
+ *   W7  RED: a lit face whose seat turn fails stays worn, the seat goes back to the hat that held it, and no ask reads the wrong face
  *   W5  RED: the documents of the face that left leave the vessel's Repo with it, and turning over and over holds no more than one turn
  *   W6  RED: a folder laid mid-switch takes no watch for the face that leaves, and a worker event that meets the restarting daemon
  *       island drops by name. CONTROL: a folder laid under a worn face takes its watch from the same event
@@ -82,7 +83,12 @@ describe("a wear turns the hat over a standing vessel", () => {
     const beats = (async () => { while (!done.signal.aborted && served.size === 0) { rounds.push(round()); await new Promise((r) => setTimeout(r, 250)); } })();
     return { met: () => met, beside: (work) => Promise.race([work(), leaked]), rest: async () => { done.abort(); await beats; await Promise.all(rounds); return [...served]; } };
   };
-  const wear = (face: number) => { setMountedFace(face); return vessel.wearMounted(); };
+  /** Wear a face and bring the seat to it: a wear among lit hats moves the pointer alone, and this suite reads the seat's own turn. */
+  const wear = async (face: number) => {
+    setMountedFace(face);
+    const worn = await vessel.wearMounted();
+    return "turned" in worn && worn.turned ? vessel.seatWorn() : worn;
+  };
   /** One call over the vessel's own socket, as the command line sends it. */
   let asks = 0;
   const call = (params: Record<string, unknown>, verb = "get"): Promise<Record<string, unknown>> => new Promise((resolve, reject) => {
@@ -125,7 +131,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       pin = await hearthSovereignPin(nexus);
       url = `ws://127.0.0.1:${(http.address() as AddressInfo).port}${pin.route}`;
       front = serveUdsFront({ claim: vessel.storeClaim });
-      front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
+      front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, mountOrdinal: () => vessel.mountOrdinal(), wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(), floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
       const boot = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { entries: Record<string, { text?: string }> };
       const entries = boot.entries;
       for (const face of [0, 1]) {
@@ -214,6 +220,8 @@ describe("a wear turns the hat over a standing vessel", () => {
     const face = await callerFace();
     const standing = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
     await standing.readsAtLast(board);
+    // A FACE THAT STANDS DARK TAKES THE SEAT AT ONCE; a lit one would move the pointer alone (W7).
+    await vessel.dropFace(1);
     const during = asking(face, [...documentsOf(0), ...documentsOf(1)]);
     try {
       await during.beside(async () => { for (const [what, harm, why] of breaks) {
@@ -233,12 +241,39 @@ describe("a wear turns the hat over a standing vessel", () => {
       const served = await during.rest();
       await standing.leave();
       expect(served, "during a wear that fails, and after it").toEqual([]);
+      vessel.releaseFace(1);
     }
     expect(await wear(0)).toEqual({ turned: true });
     expect(await reads()).toContain("written by one");
     expect(await wear(1)).toEqual({ turned: true });
     await stands("written by two");
     expect(await wear(0)).toEqual({ turned: true });
+  });
+
+  test("W7 RED: a lit face whose seat turn fails stays worn, and the seat goes back to the hat that held it", async () => {
+    await stands("written by one");
+    await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([1]); }, { timeout: 60_000 });
+    const path = await withLarRoot(ROOT, async () => larBootstrapPath()), whole = readFileSync(path, "utf8");
+    const book = JSON.parse(whole) as { entries: Record<string, { text: string }> };
+    delete book.entries[personaScopedBagIds(groups[1]!).intents];
+    const face = await callerFace();
+    const during = asking(face, [...documentsOf(0), ...documentsOf(1)]);
+    try {
+      await during.beside(async () => {
+        setMountedFace(1);
+        expect(await vessel.wearMounted()).toEqual({ turned: true });
+        expect([vessel.mountOrdinal(), vessel.wornOrdinal()], "the pointer moved alone").toEqual([0, 1]);
+        writeFileSync(path, JSON.stringify(book));
+        expect(await vessel.seatWorn()).toMatchObject({ turned: false, refused: expect.stringMatching(/TORN/) });
+        expect([vessel.mountOrdinal(), vessel.wornOrdinal()], "the seat went back, and the worn face stays worn").toEqual([0, 1]);
+        expect(await reads(), "an ask of the worn face never reads the page of the face at the seat").not.toContain("written by one");
+      });
+    } finally {
+      writeFileSync(path, whole);
+      expect(await during.rest(), "no plane of either face reached the peer").toEqual([]);
+    }
+    expect(await wear(0)).toEqual({ turned: true });
+    expect(await reads()).toContain("written by one");
   });
 
   test("W5 RED: the documents of the face that left leave the Repo with it, and four turns hold no more than two", async () => {

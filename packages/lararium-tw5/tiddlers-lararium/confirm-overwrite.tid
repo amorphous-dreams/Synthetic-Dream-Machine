@@ -6,6 +6,6 @@ type: text/vnd.tiddlywiki
 \function overwrite.names() [function[overwrite.sections]removeprefix[#]sort[]join[, ]]
 <$let count={{{ [function[overwrite.sections]count[]] }}}>
 <$text text=```Do you wish to overwrite the tiddler "$(title)$"?```/>
-<$list filter="[<count>compare:number:gt[0]]" variable="held"><$text text=``` Its sections stay (${ [function[overwrite.names]] }$), and the page draws those your words call. Yours join them; where both hold a section of one name, theirs stands and yours waits beside it.```/></$list>
+<$list filter="[<count>compare:number:gt[0]]" variable="held"><$text text=``` Its sections stay (${ [function[overwrite.names]] }$), and the page draws those your words call. Yours join them; where both hold a section of one name, yours replaces it.```/></$list>
 </$let>
 <!-- The stock question, asked by a rename onto a standing page, with the sections that page holds. `title` comes from the navigator. -->

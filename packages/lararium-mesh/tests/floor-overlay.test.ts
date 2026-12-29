@@ -8,7 +8,7 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorEntryOf } from "../src/floor-manifest.js";
-import { FLOOR_ADOPTION_MOVED, FLOOR_BASE_META, adoptFloorUnder, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_ADOPTION_MOVED, adoptFloorUnder, armFloorAdoption, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import { floorBagOfTiddlers, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
@@ -23,13 +23,7 @@ const floorCid = bag.cidOf(T)!;
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "floor-overlay-test" };
 
 describe("the floor overlay decision", () => {
-  test("a changed record carries the floor record's envelope CID as its base", () => {
-    const write = floorOverlayWrite({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, floorCid);
-    expect(write.act).toBe("put");
-    expect(write.act === "put" && write.record.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
-  });
-
-  test("a record equal to its floor whole clears; one differing in hot stamps alone stays an entry (G7); born live carries no base", () => {
+  test("a record equal to its floor whole clears; one differing in hot stamps alone, or whose title the floor carries none of, stands as written (G7)", () => {
     expect(floorOverlayWrite({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, floorCid)).toEqual({ act: "clear", title: T });
     const stamped = { tiddler: { title: T, text: "floor text", tags: ["a"], modified: "20261209000000000", modifier: "someone" } } as unknown as LarTiddlerRecord;
     expect(floorOverlayWrite(stamped, floorCid).act).toBe("put");
@@ -39,73 +33,25 @@ describe("the floor overlay decision", () => {
     const own = { tiddler: { title: T, text: "w", bag: "sdm" } } as unknown as LarTiddlerRecord, cut = floorBagOfTiddlers("sdm", { [T]: own }).cidOf(T);
     expect(floorEnvelopeCid(floorEntryOf(T, own)!)).toBe(cut);
     expect(floorEnvelopeCid(floorEntryOf(T, { tiddler: { ...own.tiddler, bag: "moved" } } as unknown as LarTiddlerRecord)!)).not.toBe(cut);
-    const born = floorOverlayWrite({ tiddler: { title: "lar:///x", text: "new" }, meta: { [FLOOR_BASE_META]: "0".repeat(64) } }, null);
-    expect(born.act === "put" && born.record.meta?.[FLOOR_BASE_META]).toBeUndefined();
+    const born = { tiddler: { title: "lar:///x", text: "new" } } as LarTiddlerRecord;
+    expect(floorOverlayWrite(born, null)).toEqual({ act: "put", record: born });
   });
 });
 
 describe("a live canon slot's store writes as an overlay", () => {
-  test("an edit lands with its base; writing the floor's own record back retracts the entry, never a tombstone", async () => {
+  test("an edit lands whole; writing the floor's own record back retracts the entry, never a tombstone", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const doc = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lararium");
     const store = floorOverlayStore(doc, bagFor);
     await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
     const held = await doc.get(T);
     expect(held?.tiddler.text).toBe("live edit");
-    expect(held?.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
     await store.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
     expect(await doc.get(T)).toBeNull();
     // A family put clears the same way, inside its one change.
     await store.put({ tiddler: { title: T, text: "again", tags: ["a"] } }, origin);
     await store.writeFamily!([{ tiddler: { title: T, text: "floor text", tags: ["a"] } }], [], origin);
     expect(await doc.get(T)).toBeNull();
-  });
-});
-
-describe("born-live entries remember absence (G6)", () => {
-  test("an entry keeps the base it captured across edits, the floor gaining its title too, and a matching write retracts it", async () => {
-    const repo = openRepo({ backend: new MemoryBackend() });
-    const doc = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lararium");
-    const B = "lar:///born-then-canon";
-    let floorNow = floorBagOfTiddlers("lararium", {});
-    const store = floorOverlayStore(doc, (title) => (floorNow.has(title) ? floorNow : null));
-    await store.put({ tiddler: { title: B, text: "born live" } }, origin);
-    expect(floorBaseOf(await doc.get(B))).toBeUndefined();
-    // The floor gains the title: an edit never adopts the new floor as its base (adoption's two-way merge reads it).
-    floorNow = floorBagOfTiddlers("lararium", { [B]: { tiddler: { title: B, text: "canon arrived" } } });
-    await store.put({ tiddler: { title: B, text: "edited again" } }, origin);
-    expect(floorBaseOf(await doc.get(B))).toBeUndefined();
-    // A write equal to the floor now retracts (G7), whatever base the entry held.
-    await store.put({ tiddler: { title: B, text: "canon arrived" } }, origin);
-    expect(await doc.get(B)).toBeNull();
-  });
-
-  test("the decision: a standing entry keeps its base (string, null or absent); a fresh one captures the floor's CID or absence", () => {
-    const edit = { tiddler: { title: T, text: "edit", tags: ["a"] } };
-    const kept = floorOverlayWrite(edit, floorCid, { base: "e".repeat(64) });
-    expect(kept.act === "put" && kept.record.meta?.[FLOOR_BASE_META]).toBe("e".repeat(64));
-    const rebased = floorOverlayWrite(edit, floorCid, { base: null });
-    expect(rebased.act === "put" && rebased.record.meta?.[FLOOR_BASE_META]).toBeNull();
-    const born = floorOverlayWrite(edit, floorCid, { base: undefined });
-    expect(born.act === "put" && Object.hasOwn(born.record.meta ?? {}, FLOOR_BASE_META)).toBe(false);
-    const fresh = floorOverlayWrite(edit, floorCid);
-    expect(fresh.act === "put" && fresh.record.meta?.[FLOOR_BASE_META]).toBe(floorCid);
-  });
-});
-
-describe("a rebase names a new base alone (G6, metadata-only puts)", () => {
-  test("a put equal in every field lands its new base, an explicit null too; a put naming no base keeps the standing one and writes nothing", async () => {
-    const doc = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lararium");
-    const tiddler = { title: T, text: "live edit", tags: ["a"] };
-    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "a".repeat(64) } }, origin);
-    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "b".repeat(64) } }, origin);
-    expect(floorBaseOf(await doc.get(T))).toBe("b".repeat(64));
-    const heads = doc.headsNow();
-    await doc.put({ tiddler }, origin);
-    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "b".repeat(64) } }, origin);
-    expect(doc.headsNow()).toEqual(heads);
-    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: null } }, origin);
-    expect(floorBaseOf(await doc.get(T))).toBeNull();
   });
 });
 

@@ -18,6 +18,8 @@ export const CALL_WORD_VERBS: Readonly<Record<string, string>> = Object.freeze({
   "lar:///library.oracle.speaks": "oracle-cast", "library.oracle.speaks": "oracle-cast",
   "get": "tiddler-get", "lares get": "tiddler-get", "lar:///engine.record.reads": "tiddler-get", "engine.record.reads": "tiddler-get",
   "lar:///engine.filter.pages": "wiki-filter", "engine.filter.pages": "wiki-filter",
+  "rename": "tiddler-rename", "lares rename": "tiddler-rename", "lar:///engine.record.renames": "tiddler-rename", "engine.record.renames": "tiddler-rename",
+  "msg": "msg", "lares msg": "msg", "lar:///engine.msg.lands": "msg", "engine.msg.lands": "msg",
 });
 
 /** The verb a face gate judges: a `call`'s inner verb where its word names one `CALL_WORD_VERBS` maps, else the verb itself. */

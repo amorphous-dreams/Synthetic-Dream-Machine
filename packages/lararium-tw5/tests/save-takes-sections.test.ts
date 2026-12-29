@@ -108,13 +108,11 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
     expect([text(OLD), text(`${OLD}#/one`), text("Reader")]).toEqual([`Root, edited. ${call(OLD, "#/one")}`, `One. ${call(OLD, "#/one/deep")}`, `[[root|${OLD}]] [[one|${OLD}#/one]]`]);
   });
 
-  test.each(["yes", "no"] as const)("a section the other page already holds keeps its words, and ours waits beside it whole (relink %s)", async (relink) => {
+  test.each(["yes", "no"] as const)("a section the other page already holds leaves for the one that arrives, whole, and no draft stands (relink %s)", async (relink) => {
     const { wiki, save, text } = await page(NEW, [{ title: NEW, type, text: "Theirs." }, { title: `${NEW}#/one`, type, text: "Their one." }]);
     save(relink);
-    expect([text(`${NEW}#/one`), text(`${OLD}#/one`), text(`${NEW}#/one/deep`)]).toEqual(["Their one.", undefined, "Deep."]);
-    const waits = wiki.filterTiddlers(`[draft.of[${NEW}#/one]has[lar-conflict-actor]]`);
-    expect(waits.map((title: string) => wiki.getTiddler(title).fields).map((f: any) => [f.text, f["draft.title"], f["lar-conflict-actor"]]))
-      .toEqual([[`One. ${call(NEW, "#/one/deep")}`, `${NEW}#/one`, OLD]]);
+    expect([text(`${NEW}#/one`), text(`${OLD}#/one`), text(`${NEW}#/one/deep`)]).toEqual([`One. ${call(NEW, "#/one/deep")}`, undefined, "Deep."]);
+    expect(wiki.filterTiddlers(`[draft.of[${NEW}#/one]]`)).toEqual([]);
   });
 
   test("the question before an overwrite names the sections the standing page holds, and stays the stock one where it holds none", async () => {
@@ -128,7 +126,7 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
     const stock = `Do you wish to overwrite the tiddler "${NEW}"?`;
     expect(await asked([])).toBe(stock);
     expect(await asked([{ title: `${NEW}#/two`, type, text: "Two." }, { title: `${NEW}#/one`, type, text: "One." }]))
-      .toBe(`${stock} Its sections stay (/one, /two), and the page draws those your words call. Yours join them; where both hold a section of one name, theirs stands and yours waits beside it.`);
+      .toBe(`${stock} Its sections stay (/one, /two), and the page draws those your words call. Yours join them; where both hold a section of one name, yours replaces it.`);
   });
 
   test("ticked, a draft waiting on a section, or on the page, follows it as any reader does; a draft titled elsewhere keeps that title", async () => {

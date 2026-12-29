@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"
 role          = "code-meme: folds a losing container into the winner where two vessels created one members or structure field at once"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store/fold.ts"
-source-sha256 = "sha256:d206c9f083e1e959649c459ca1913e6c4ab6f17e52cbb5f1aa765933c47e30c2"
+source-sha256 = "sha256:2f8ff6fe5e06b57520e16e96ef02a8f8242d76b48347c8aedd223bb959a38258"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hgtxDE_u60DktdYw-XdgFHpYh7BlUOKlCmnghDm6f8k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SBojqHYdjxaHt9qDAi2U1nWSU8ukKdpsYkYnxAfPcpQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -63,7 +63,7 @@ export interface BrowserVesselIslandPoolOptions {
    *  vessel-wide `pluginCids` floor stands — `VesselIslandPoolCore` itself refuses to
    *  construct without this, so the browser can supply no blanket list even by omission. See
    *  `@lararium/mesh` `island-plugins`. */
-  resolvePluginCids: (recipe: WikiRecipe) => Promise<
+  resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;

@@ -462,6 +462,12 @@ jobs:
       - name: Run this cell's package suites
         if: ${{ !cancelled() && steps.holder.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-test "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell" --select "${{ needs.scope.outputs.packages }}"
+      # THE HOUSE'S OWN PYTHON DOORS (the `lares` MCP seat's tools): twelve files, about twenty seconds, no memory store asked.
+      # The suites that drive a store rest with the mempalace lane, and `--runslow` stays off for the four that pour one.
+      - name: Python door tests
+        if: ${{ !cancelled() && steps.holder.outcome == 'success' && matrix.cell == 'cli-mesh' }}
+        working-directory: packages/lararium-sensorium/scripts
+        run: ~/.venv/bin/python3 -m pytest -q test_*_tool.py test_*_tools.py test_lares_*.py test_affordance_skin.py test_house_root.py test_step_in_reading.py
       # THE LIT VESSEL SUITES RUN IN A REAL CHROMIUM (operator, 2026-12-28): the short list tools/ci-cells.mjs BROWSER_LIT names.
       - name: Run the lit browser suites
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'cli-mesh' && (needs.scope.outputs.packages == 'all' || needs.scope.outputs.packages == '' || contains(needs.scope.outputs.packages, '@lararium/browser')) }}

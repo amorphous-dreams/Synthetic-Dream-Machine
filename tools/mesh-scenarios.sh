@@ -1961,17 +1961,16 @@ barrier_projected() {
 # `ingest-gate.ts` decides the disk→records leg; `projection-gate.ts` asks the records→disk leg one
 # question before a write: did a hand move the file since the projector last wrote it or last saw it
 # captured? Where it did, the projector writes nothing over it and hands it to the island's capture
-# door (`disk-capture.ts`). Where the records moved too, the file's words stand as parallel drafts
-# (`Draft of '<title>' by disk`) beside the records, the base moves to the file's bytes, and the
-# next reading renders what the records say. The CRDT merges; no wave waits for a hand.
+# door (`disk-capture.ts`), which puts the file's words in the records. The CRDT merges them with what the
+# records gained since the file was drawn, and the next reading renders the merge. No wave waits for a hand.
 #
-# What this scenario walks: the capture fires, the disk hand's words reach the house as a draft before
+# What this scenario walks: the capture fires, the disk hand's words reach the house before
 # any render writes over them, and a cold boot captures nothing across the hand-authored carriers.
 #
-# THE GREPPABLE HANDLES: `[capture] <uri>` · `parallel draft(s) beside the records: Draft of '<uri>' by disk`.
+# THE GREPPABLE HANDLES: `[capture] <uri>` · `the page took the file's words`.
 # COVERS: private/seed/unfed
 run_conflict() {
-  say "CAPTURE — both hands move one carrier, and the disk hand's words reach the house as a draft before any render writes"
+  say "CAPTURE — both hands move one carrier, and the disk hand's words reach the house before any render writes"
   clear_all
   local LARES="node packages/lares-cli/dist/src/bin/lares.js"
   local URI="lar:///t.conflict.witness/one"
@@ -2023,8 +2022,8 @@ run_conflict() {
 
   # ★ THE READING. BOTH hands move: the file on disk AND the records in the doc, since the last
   # projection. The gate answers `capture / both-moved`, writes nothing over the file, and the capture
-  # door stands the file's words as a parallel draft beside the records.
-  step "★ both hands move one carrier — the file goes to capture and its words stand as a parallel draft ★"
+  # door puts the file's words in the records.
+  step "★ both hands move one carrier — the file goes to capture and its words land in the records ★"
   if [ -z "$F" ]; then
     gap "unwalkable — no projected file stands to move by hand"
   else
@@ -2032,20 +2031,20 @@ run_conflict() {
     $COMPOSE exec -T lararium-a sh -c "printf 'the RECORD hand moved this\n' > /tmp/conf2.mem" 2>/dev/null
     $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${URI#lar:///}" file=/tmp/conf2.mem >/dev/null 2>&1
     held_until lararium-a -- logs_have "[capture] $URI" lararium-a || true
-    if logs_have "parallel draft(s) beside the records: Draft of '$URI' by disk" lararium-a; then ok
+    if logs_have "the page took the file's words" lararium-a; then ok
     else
-      bad "no capture draft stood — the projector wrote over the file, or the capture door never ran"
+      bad "the capture took no words in — the projector wrote over the file, or the capture door never ran"
       $COMPOSE logs --since 3m lararium-a 2>&1 | grep -iE "capture|project" | tail -4 | cut -c1-200 | sed 's/^/      /'
     fi
 
     # NEGATIVE ⑤c — NO LAST-WRITER-WINS. The disk hand's words must reach the house BEFORE any render
-    # writes over the file: the draft names them, and the records keep the record hand's words. A
+    # writes over the file, and the records keep the record hand's words beside them. A
     # projector that rendered over the file before the capture landed would lose the disk hand's line.
-    step "NEG c — the disk hand's words stand in the house as a draft, and the records keep the record hand's"
-    local DRAFT_OUTPUT
-    DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lararium/${URI#lar:///}" json=true 2>&1 || true)
-    if logs_have "Draft of '$URI' by disk" lararium-a && grep -qF 'the RECORD hand moved this' <<<"$DRAFT_OUTPUT"; then ok
-    else bad "the disk hand's words reached no draft, or the records lost the record hand's words"; fi
+    step "NEG c — the disk hand's words stand in the records, beside the record hand's"
+    local BOTH_OUTPUT
+    BOTH_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lararium/${URI#lar:///}" json=true 2>&1 || true)
+    if grep -qF 'the DISK hand moved this' <<<"$BOTH_OUTPUT" && grep -qF 'the RECORD hand moved this' <<<"$BOTH_OUTPUT"; then ok
+    else bad "the records lost the disk hand's words, or the record hand's"; fi
   fi
 
   # NEGATIVE ⑤a — A CLEAN PROJECT STILL PROJECTS. Without this the family could be "cured" by refusing

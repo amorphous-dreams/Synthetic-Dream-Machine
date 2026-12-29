@@ -768,8 +768,6 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (typeof receipt["has"] === "string") console.log(receipt["has"]);
       console.log(`${decision}: ${title}`);
       if (decision === "put") console.log(`  ${receipt["created"] === true ? "created" : "changed"} ${changed.join(", ")}`);
-      // A SHARED PAGE THIS FACE HOLDS NO WRITER'S SEAT FOR keeps its words, and the put waits as a draft of it.
-      if (decision === "draft") console.log(`  your words wait in ${String(receipt["draft"])}, in ${String(receipt["bag"])}: this face holds no writer's seat in ${String(receipt["waitsFor"])}, so the page keeps its shared words. Save that draft once the seat returns`);
       const replaced = receipt["replaced"] as { span?: number; with?: number } | undefined;
       if (decision === "put" && replaced) console.log(`  replaced one span (${replaced.span ?? 0} bytes) with ${replaced.with ?? 0} bytes`);
       // A FAMILY'S ANSWER COUNTS ITS MEMBERS: the records the recompose landed, the slots absence kept, the slots a cut tombstoned.

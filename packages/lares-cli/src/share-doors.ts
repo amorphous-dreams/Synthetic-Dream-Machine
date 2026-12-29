@@ -123,6 +123,9 @@ function refusedLanding(face: number, refusal: string): SubmitResult {
   };
 }
 
+/** The live doors, landing the shares through `seated`'s session: a wear that moved no seat replays the household's landing where it stands. */
+export const shareDoorsAt = (seated: number): ShareDoors => ({ ...LIVE_SHARE_DOORS, verb: (name, args) => shareVerb(name, args, seated) });
+
 export const LIVE_SHARE_DOORS: ShareDoors = {
   projections: () => larHouseRoot(),
   // A face's own log names its key; where that log reads nowhere (a shut face), its label does.
@@ -137,26 +140,7 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
       renameSync(tmp, shareFilePath());
     },
   },
-  verb: async (name, args) => {
-    try {
-      const did = await vesselDid();
-      // THE LANDING RIDES THE WORN FACE'S SESSION: a landing that seats a face hands it a lockbox from the realm owner's holder, and
-      // that holder signs only under the session the ask books (a one-shot line books none, so it reads `signer-unavailable`).
-      const worn = name === "share-apply" ? await sealedAct<{ face: number }>("face.resolve", { worn: true }).then((f) => f.face, () => null) : null;
-      const oneShot = () => readBackOnExpiry(name, () => runVerb(name, args, did), LIVE_READBACK);
-      let r: SubmitResult;
-      if (worn === null) r = await oneShot();
-      else {
-        r = await landOnFaceSession(liveFaceSession, name, args, worn);
-        if (r.refusal?.reason === "face-not-open") r = await oneShot();
-      }
-      if (r.status === "error") throw new Error(r.errorMessage ?? `${name} refused`);
-      return (summaryOutput(r) ?? {}) as Record<string, unknown>;
-    } catch (e) {
-      if (/daemon-unreachable|ECONNREFUSED|ENOENT|no vessel/i.test(e instanceof Error ? e.message : String(e))) return null;
-      throw e;
-    }
-  },
+  verb: (name, args) => shareVerb(name, args),
   maker: async (slug) => {
     const said = await LIVE_SHARE_DOORS.verb("share-list", { slug });
     return typeof said?.["maker"] === "string" ? said["maker"] : null;
@@ -164,6 +148,28 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
+
+/** Run one share verb. Every ask of a replay rides `lander`'s session, so none calls the seat away; with none named, a landing rides the worn face's. */
+async function shareVerb(name: string, args: Record<string, unknown>, lander?: number): Promise<Record<string, unknown> | null> {
+  try {
+    const did = await vesselDid();
+    // THE LANDING RIDES THE WORN FACE'S SESSION: a landing that seats a face hands it a lockbox from the realm owner's holder, and
+    // that holder signs only under the session the ask books (a one-shot line books none, so it reads `signer-unavailable`).
+    const worn = lander ?? (name !== "share-apply" ? null : await sealedAct<{ face: number }>("face.resolve", { worn: true }).then((f) => f.face, () => null));
+    const oneShot = () => readBackOnExpiry(name, () => runVerb(name, args, did), LIVE_READBACK);
+    let r: SubmitResult;
+    if (worn === null) r = await oneShot();
+    else {
+      r = await landOnFaceSession(liveFaceSession, name, args, worn);
+      if (r.refusal?.reason === "face-not-open") r = await oneShot();
+    }
+    if (r.status === "error") throw new Error(r.errorMessage ?? `${name} refused`);
+    return (summaryOutput(r) ?? {}) as Record<string, unknown>;
+  } catch (e) {
+    if (/daemon-unreachable|ECONNREFUSED|ENOENT|no vessel/i.test(e instanceof Error ? e.message : String(e))) return null;
+    throw e;
+  }
+}
 
 
 /**

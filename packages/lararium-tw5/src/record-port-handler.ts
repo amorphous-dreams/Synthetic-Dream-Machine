@@ -10,17 +10,13 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { oneMerge } from "@lararium/mesh/one-merge";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
-import { draftBaseFields, followedBase, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
-import { closedLayer, closedOver, draftFields, savesPrivate, sayWaiting, waitingDraft, type Waiting } from "./closed-layer.js";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
-import { base64Of, bodyCid, readsAsWords } from "./bodies-by-cid.js";
-import { pointerOrWords } from "./pointer-or-words.js";
+import { base64Of, bodyCid } from "./bodies-by-cid.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
@@ -113,8 +109,8 @@ function affordanceNodes(block: Block, root: RecordingNode): Map<string, { node:
 }
 
 /** A record's fields as TW5's own strings (`getFieldStrings`, engine-free): an instant as `YYYYMMDDHHMMSSmmm`, never ISO. */
-/** A record's fields as a page reads them: a draft's base stays the island's own knowledge (`draft-book.ts`). */
-const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => withoutDraftBase(fieldStringsOf(record.tiddler));
+/** A record's fields as a page reads them. */
+const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => fieldStringsOf(record.tiddler);
 
 function visible(title: string, port: OpenPort): boolean {
   return (!localFilter(title) || islandSays(title)) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));
@@ -221,10 +217,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   /** Where each act this port runs now left its layer, by the act's name: the store says so as it lands. */
   const landings = new Map<string, readonly string[] | undefined>();
   /** The layer a save of `title` lands in, from the one its copy rests in: that one, or for a copy beneath the working layer the one its first own copy takes. */
-  const landingBag = ({ composite, saveBagOf, tw5 }: IslandContext, title: string, rests: string | undefined): string | null => {
-    // A shared page this face cannot write says where its shared layer stands, so the draft its save waits in begins there.
-    const closed = savesPrivate(composite) ? closedLayer(composite, tw5.$tw.wiki, title, rests) : null;
-    if (closed !== null) return closed;
+  const landingBag = ({ composite, saveBagOf }: IslandContext, title: string, rests: string | undefined): string | null => {
     const working = composite.defaultWritableBagId();
     return rests !== undefined && (working === null || composite.layerIndexOf(rests) >= composite.layerIndexOf(working)) ? rests : saveBagOf?.(title) ?? working;
   };
@@ -239,33 +232,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     return heldBy(ctx, bag, own?.bag === bag && own.said === JSON.stringify(said) ? own.heads : said?.find((one) => one.bag === bag)?.heads);
   };
   /**
-   * WHERE A DRAFT BEGAN rests in the draft's own record, so it outlives a reload and follows the draft to every device. A record that
-   * stands says it; a first save takes what its page showed (`said`), or where the layer stands now for a page that names nothing.
-   */
-  const draftBegan = async (ctx: IslandContext, port: OpenPort, title: string, of: string, said?: readonly PortHeads[]): Promise<DraftBase | undefined> => {
-    const held = await ctx.composite.get(title);
-    const kept = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined, earlier = String(held?.tiddler["draft.of"] ?? "");
-    if (kept && earlier !== "") return followedBase(kept, earlier, of);
-    const page = await ctx.composite.resolveLayered(of), bag = landingBag(ctx, of, page?.bagId), shown = bag === null ? undefined : readingOf(ctx, port, of, bag, said);
-    const from = shown ? { bag: bag!, heads: shown } : headsOf(ctx, bag);
-    return from && { baseBag: from.bag, baseHeads: from.heads, absent: page === null || page.record.meta?.deleted === true };
-  };
-  /**
-   * WHERE A PAGE'S WRITE BEGAN, so Automerge merges it with whatever landed since: the draft this write closes (`drafted`), then the page's
-   * own last write of the reading it names, then that reading. None reads as no base, as does a history that layer lacks. A page set
+   * WHERE A PAGE'S WRITE BEGAN, so Automerge merges it with whatever the page never heard: the page's own last
+   * write of the reading it names, then that reading. None reads as no base, as does a history that layer lacks. A page set
    * aside takes none: this hand wrote it anew, which lifts the kāpae (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page).
    */
-  const baseOf = (ctx: IslandContext, port: OpenPort, { title, tombstone, at }: PortMsg_Write["records"][number], bag: string, drafted: ReadonlyMap<string, DraftBase>): readonly string[] | undefined => {
+  const baseOf = (ctx: IslandContext, port: OpenPort, { title, at }: PortMsg_Write["records"][number], bag: string): readonly string[] | undefined => {
     if (ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
-    const draft = tombstone ? undefined : drafted.get(title);
-    return draft?.baseBag === bag ? heldBy(ctx, bag, draft.baseHeads) : readingOf(ctx, port, title, bag, at);
-  };
-  /** A page with the words its hash names standing on it; null where this vessel lacks the bytes, or they read as no words. */
-  const inWords = async (ctx: IslandContext, page: Readonly<Record<string, unknown>>): Promise<Record<string, unknown> | null> => {
-    const cid = bodyCid(page);
-    if (cid === null) return page;
-    const bytes = readsAsWords(String(page["type"] ?? "")) ? await ctx.resolveByCid?.(cid).catch(() => null) : null;
-    return bytes ? pointerOrWords({ ...page as Record<string, string>, text: new TextDecoder().decode(bytes) }) : null;
+    return readingOf(ctx, port, title, bag, at);
   };
   const verbs = new Map<string, VerbTable>();
   const verbTable = (ctx: IslandContext, portId: string): VerbTable => {
@@ -453,33 +426,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     return ctx.tw5.$tw !== undefined && wikiHoldsHand(ctx.tw5, title);
   };
   /**
-   * A SAVE THAT MEANS A SHARED PAGE THIS FACE CANNOT WRITE crosses as a draft of it (`closed-layer`). The draft the same write closes stays
-   * open and takes the words; a save with none takes a new one, or the one that holds these words already.
-   */
-  const waitAsDrafts = async (ctx: IslandContext, records: PortMsg_Write["records"]): Promise<{ readonly records: PortMsg_Write["records"]; readonly waits: readonly { page: string; draft: Pick<Waiting, "title" | "fields">; waitsFor: string }[] }> => {
-    const waits: { page: string; draft: Pick<Waiting, "title" | "fields">; waitsFor: string }[] = [], next = [...records];
-    if (savesPrivate(ctx.composite)) for (const record of records) {
-      if (record.tombstone || record.bag || record.fields["draft.of"] !== undefined || localFilter(record.title)) continue;
-      const page = record.title, closed = await closedOver(ctx.composite, ctx.tw5.$tw.wiki, page);
-      if (closed === null) continue;
-      let own: PortMsg_Write["records"][number] | undefined;
-      for (const left of next) if (left.tombstone && (await ctx.composite.get(left.title))?.tiddler["draft.of"] === page) { own = left; break; }
-      const words = record.fields as Record<string, string>, draft = own ? { title: own.title, fields: draftFields(own.title, page, words), stood: false } : await waitingDraft(ctx.composite, ctx.tw5, page, words, closed.shows);
-      if (own) next.splice(next.indexOf(own), 1);
-      next.splice(next.indexOf(record), 1, ...(draft.stood ? [] : [{ title: draft.title, fields: draft.fields, ...(own?.at ? { at: own.at } : {}), ...(record.at ? { of: record.at } : {}) }]));
-      waits.push({ page, draft, waitsFor: closed.waitsFor });
-    }
-    return { records: next, waits };
-  };
-  /**
    * ONE WRITE, WHAT ONE TICK OF A PAGE CHANGED: each title lands in its own layer or gets refused by name, and the answer brings every
    * title back whole as the wiki holds it then. Any refused save holds back the write's leaves, so a rename loses no words.
    */
   const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
     if (!faceHolds(ctx, port)) return;
     const refused = new Map<string, string>();
-    /** The records as they land, and the shared pages whose words wait in a draft. */
-    let records = msg.records, waits: Awaited<ReturnType<typeof waitAsDrafts>>["waits"] = [];
+    const { records } = msg;
     const refuse = (records: PortMsg_Write["records"], reason: string): void => { for (const { title } of records) if (!refused.has(title)) refused.set(title, reason); };
     const stands = (): PortMsg_Write["records"] => {
       if (records.some(({ title, tombstone }) => !tombstone && refused.has(title))) refuse(records.filter(({ tombstone }) => tombstone), "save-refused");
@@ -491,7 +444,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const titles = [...new Set(msg.records.map(record => record.title))];
     let landing = false;
     try {
-      ({ records, waits } = await waitAsDrafts(ctx, msg.records));
       let granted = false;
       try { granted = port.open.edits === true && opts.mayEdit?.(msg.portId, port.boundActor) === true; }
       catch { /* A failed lookup grants nothing. */ }
@@ -531,48 +483,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const { puts, leaves } = parts(records);
         try { await ctx.composite.precheckFamily(puts.map(tiddler => ({ tiddler })), leaves, option(bag)); } catch (error) { refuse(records, reasonOf(error)); }
       }
-      // The drafts this write closes, by the page each saves: each says where it began before it leaves.
-      const drafted = new Map<string, DraftBase>();
-      for (const { title } of stands().filter(record => record.tombstone)) {
-        const record = await ctx.composite.get(title), of = record?.tiddler["draft.of"], base = record && !record.meta?.deleted ? readDraftBase(record.tiddler as Record<string, unknown>) : undefined;
-        if (typeof of === "string" && base) drafted.set(of, base);
-      }
-      // A DRAFT THAT FOLLOWED ITS PAGE MEETS WHAT THE PAGE SAYS NOW (lar:///ha.ka.ba/kina/a-moved-draft-guesses-where-it-began). The two
-      // names share no history, so the words it began from weave the save with the page here, and it builds on the page as it stands. Where
-      // both claimed one place, the save keeps its old beginning and stands beside the page as any clash does.
-      for (const [of, base] of drafted) {
-        const save = stands().find(record => record.title === of && !record.tombstone), page = await ctx.composite.get(of);
-        const read = base.baseBag ? ctx.composite.storeForBag(base.baseBag)?.getAt?.(base.title ?? of, base.baseHeads)?.tiddler as Record<string, unknown> | undefined : undefined;
-        const now = headsOf(ctx, base.baseBag ?? null);
-        if (!save || !read || !now || !page || page.meta?.deleted) continue;
-        // A page that named its text by hash weaves by the words that hash names, on both sides; a save that keeps the hash touched none of them.
-        const typed = save.fields["text"] !== undefined && bodyCid(read) !== null;
-        if (!base.title && !typed) continue;
-        const [began, theirs] = typed ? [await inWords(ctx, read), await inWords(ctx, page.tiddler)] : [read, page.tiddler];
-        if (!began || !theirs) continue;
-        const { merged, conflicts } = oneMerge(of, withoutDraftBase(began), theirs, save.fields), fields = fieldStringsOf(merged as never);
-        if (conflicts.length > 0) {
-          // A hash beside typed words would leave the page unheard, so the words it names stand first, and the two clash as any words do.
-          if (typed && theirs !== page.tiddler) {
-            await wikiLandsWhole(ctx.tw5, { ...origins.get(now.bag), act: `port:${++acts}:${crypto.randomUUID()}`, bag: now.bag, puts: [{ ...fieldStringsOf(theirs as never), title: of }], leaves: [], retracts: [], base: [...now.heads] });
-          }
-          continue;
-        }
-        for (const name of Object.keys(save.fields)) if (fields[name] === undefined) delete (save.fields as Record<string, string>)[name];
-        Object.assign(save.fields, fields);
-        drafted.set(of, { baseBag: now.bag, baseHeads: now.heads, absent: false });
-      }
       for (const [bag, all] of layers) {
         if (!faceHolds(ctx, port)) return;
         const standingNow = new Set(stands().map(record => record.title)), records = all.filter(record => standingNow.has(record.title));
         if (!records.length) continue;
         const { puts, leaves, retracts } = parts(records);
         try {
-          // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
-          for (const put of puts) {
-            const of = put["draft.of"], opened = of ? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
-            if (opened) Object.assign(put, draftBaseFields(opened));
-          }
           landing = true;
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
@@ -580,7 +496,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           const layer = bag ?? working!;
           const begun = new Map<string, { base: readonly string[] | undefined; records: PortMsg_Write["records"] }>();
           for (const record of [...records].sort((a, b) => Number(a.tombstone === true) - Number(b.tombstone === true))) {
-            const base = baseOf(ctx, port, record, layer, drafted), at = base?.join() ?? "", key = !record.tombstone || (begun.size === 1 && begun.has(at)) ? at : `leave ${at}`;
+            const base = baseOf(ctx, port, record, layer), at = base?.join() ?? "", key = !record.tombstone || (begun.size === 1 && begun.has(at)) ? at : `leave ${at}`;
             begun.set(key, { base, records: [...begun.get(key)?.records ?? [], record] });
           }
           for (const { base, records: some } of begun.values()) {
@@ -599,13 +515,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       if (landing && rested && (await rested) === false) refuse(records, "receipt-refused");
     } catch (error) {
       console.error("[record-port] a page's write failed", error);
-      refuse([...records, ...msg.records], reasonOf(error));
+      refuse(records, reasonOf(error));
     } finally { void hold?.done(null, { titles }); }
-    // A page whose draft no layer took answers refused itself, so its words stay on screen as typed.
-    for (const { page, draft, waitsFor } of waits) {
-      const reason = refused.get(draft.title);
-      if (reason === undefined) await sayWaiting(ctx.composite, draft, waitsFor); else refused.set(page, reason);
-    }
     await flush(ctx);
     const answer = [];
     for (const title of titles) {

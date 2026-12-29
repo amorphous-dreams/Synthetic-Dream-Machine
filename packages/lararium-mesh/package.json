@@ -132,10 +132,6 @@
       "import": "./dist/line-text.js",
       "types": "./dist/line-text.d.ts"
     },
-    "./one-merge": {
-      "import": "./dist/one-merge.js",
-      "types": "./dist/one-merge.d.ts"
-    },
     "./field-form": {
       "import": "./dist/field-form.js",
       "types": "./dist/field-form.d.ts"
@@ -279,6 +275,10 @@
     "./hat-turn": {
       "import": "./dist/hat-turn.js",
       "types": "./dist/hat-turn.d.ts"
+    },
+    "./hat-readers": {
+      "import": "./dist/hat-readers.js",
+      "types": "./dist/hat-readers.d.ts"
     },
     "./lit-hat": {
       "import": "./dist/lit-hat.js",
