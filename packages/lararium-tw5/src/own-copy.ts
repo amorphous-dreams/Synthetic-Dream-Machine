@@ -24,12 +24,12 @@ export async function coversShared(layers: Pick<CompositeStore, "layerIndexOf" |
 }
 
 /** The words over new words nobody sees. A page leaves the list once the copy above it goes, so the list always says what a copy covers now. */
-const COVERED = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[1]]" variable="any" emptyMessage="Every page that took new words here shows them.">` +
+const COVERED = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[1]]" variable="any">` +
   `New words landed in <$text text=<<layer>>/> under pages this wiki shows from a copy above. Each keeps showing the copy; delete the copy to see the new words.</$list>` +
   `<ul><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
 
-/** The words over a person's own copies. The list drops a page once its copy leaves. */
-const OWN_COPY = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any" emptyMessage="Every page here shows the words everyone shares.">` +
+/** The words over a person's own copies. The list drops a page once its copy leaves, and the alert leaves with the last one (`stillSays`). */
+const OWN_COPY = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
   `You see your own copy of these pages. Everybody else still sees the shared one, and you miss what they change there. Delete your copy to see the shared page again.</$list>` +
   `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
 
@@ -47,4 +47,13 @@ export async function sayPages(tw5: object, composite: Pick<CompositeStore, "lay
     const stood = utils.parseStringArray((await composite.get(title))?.tiddler["list"] ?? "") ?? [], list = utils.stringifyList([...new Set([...pages, ...stood])]);
     await composite.put({ tiddler: { title, tags: "$:/tags/Alert", component: "lararium", "alert-kind": kind, bag, list, text: SAYS[kind].text } }, { kind: "lares-verb", requestId: `${kind}-${bag}` }, { bag: temp });
   } catch (error) { console.warn(`[own-copy] ${pages.length} page(s) of ${bag} went unnamed on the alert rail: ${String(error)}`); }
+}
+
+/** Whether a line of either kind still names a page it speaks of: one the copy in its layer shows, or one a copy above keeps from showing. A line that names none leaves. */
+export async function stillSays(layers: Pick<CompositeStore, "resolveLayered">, kind: string, bag: string, pages: readonly string[]): Promise<boolean> {
+  for (const page of pages) {
+    const shows = await layers.resolveLayered(page);
+    if (shows && (shows.bagId === bag) === (kind === "own-copy")) return true;
+  }
+  return false;
 }

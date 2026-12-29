@@ -200,14 +200,10 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
   test("story 18: two tabs delete the one copy both show; the second takes no copy from the layer beneath; CONTROL: a delete made after reading that copy takes it", async () => {
     const h = await house({ personal: [{ title: X, text: "on top" }], working: [{ title: X, text: "beneath" }] }), a = await h.page("a"), b = await h.page("b");
     expect([a.text(X), b.text(X)]).toEqual(["on top", "on top"]);
-    // The waking wiki named the copy; its notice stays and lists no page once the copy leaves.
-    const named = "$:/temp/lares/alert/own-copy/lar:///ha.ka.ba/wikis/shore-road/personal";
+    // The waking wiki named the copy; the notice leaves with it.
     a.wiki.deleteTiddler(X); b.wiki.deleteTiddler(X);
     await h.idle();
-    for (const p of [a, b]) {
-      expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["beneath", [], [named]]);
-      expect(p.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `{{${named}}}`)).toContain("Every page here shows the words everyone shares.");
-    }
+    for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["beneath", [], []]);
     expect(h.held(X, "text")).toBe("beneath");
     b.wiki.deleteTiddler(X); await h.idle();
     expect([h.held(X, "text"), a.text(X), b.text(X)]).toEqual([undefined, undefined, undefined]);
