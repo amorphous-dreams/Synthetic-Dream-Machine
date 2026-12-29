@@ -122,7 +122,8 @@ export type CustodyAnswer =
   | { readonly op: "unlock"; readonly reading: "face-refused" | "face-not-named"; readonly standing: string; readonly face?: number; readonly faceReading?: string; readonly faces?: readonly unknown[]; readonly faceReadings?: ReadonlyArray<{ readonly face: number; readonly reading: string }> }
   /** A wear that stood: the face it wears, or (`switchRefused`) the face it named, why, and the face worn again. */
   | ({ readonly op: "wear"; readonly face: number; readonly held: boolean; readonly already?: true; readonly seated?: number; readonly switchRefused?: string; readonly wornAgain?: number; readonly shore?: ShoreFlushReading } & Partial<CustodyStanding>)
-  | ({ readonly op: "lock"; readonly locked: true; readonly was: "unlocked" | "locked"; readonly face?: number } & Partial<CustodyStanding>)
+  /** `waits` names, this once, the words the disk refused, which wait here sealed (`hive-waits`). */
+  | ({ readonly op: "lock"; readonly locked: true; readonly was: "unlocked" | "locked"; readonly face?: number; readonly waits?: string } & Partial<CustodyStanding>)
   | { readonly op: "custody"; readonly pulama?: { readonly session: boolean; readonly waits: string | null }; readonly unlocked: boolean; readonly slot: string | null; readonly attemptsLeft: number; readonly attempts?: { readonly heldBy: "pulama" | "vessel"; readonly read: boolean }; readonly standing: string; readonly wikiAwaits: string | null; readonly testScratch: boolean; readonly composing: boolean; readonly facesOpen?: number }
   | { readonly op: "act"; readonly act: string; readonly result: Record<string, unknown> }
   /** Each document with saves held in memory (`SealedDocumentStore.held`), by id and never by body; `standing` names
@@ -202,7 +203,7 @@ export interface CustodyFrameDeps {
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
   /** Close a face through its actor, holding it dark (no relight) until `releaseFace`; answers at CLOSED. */
-  readonly dropFace?: (ordinal: number) => Promise<void>;
+  readonly dropFace?: (ordinal: number) => Promise<string | null | void>;
   /** Lift the hold `dropFace` set, once the lock locked the key or let it be. */
   readonly releaseFace?: (ordinal: number) => void;
   /** Lift every hold `closeFaces` set (a whole lock that did not lock its key). */
@@ -221,7 +222,7 @@ export interface CustodyFrameDeps {
    *  `settle: true` wear answers after it, carrying the outcome as `pour`. */
   readonly poolSettled?: () => Promise<PourOutcome | void>;
   /** Close every face through its actor (a whole lock): resolves once each closed; rejects where one did not close whole. */
-  readonly closeFaces?: () => Promise<void>;
+  readonly closeFaces?: () => Promise<string | null | void>;
   /** What stands now. */
   readonly standing: () => string;
   /** The checkout floor or fallback currently mounted by the composition. */
@@ -765,7 +766,9 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     const op = parsed.op;
     let act: () => Promise<CustodyAnswer>;
     /** A close that runs ahead of the line, before the act takes its turn (a lock), or none. */
-    let ahead: (() => Promise<void>) | null = null;
+    let ahead: (() => Promise<string | null | void>) | null = null;
+    /** What the close left waiting on the disk: the lock's answer names it once, and no log hears it. */
+    let waits: string | null = null;
     if (op === "recard") {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !RECARD_FRAME_KEYS.has(k));
@@ -919,16 +922,19 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // A drop that faults leaves the key open and the answer an error, and lifts the face's hold.
       // A FACE LOCK THAT CANNOT LAND CLOSES NOTHING: a pūlama holds this vessel's face keys (its lit holder refuses every face
       // lock, the person's own act at the pūlama), so no close runs ahead of a lock that will refuse.
-      act = face === undefined ? lock : () => lockFaceOf(face as number);
+      act = async () => {
+        const locked = await (face === undefined ? lock() : lockFaceOf(face as number));
+        return waits !== null && locked.op === "lock" && "locked" in locked ? { ...locked, waits } : locked;
+      };
       ahead = face === undefined
         ? (deps.closeFaces ? async () => {
-          try { await deps.closeFaces!(); }
+          try { return await deps.closeFaces!(); }
           catch (error) { deps.releaseFaces?.(); throw error; }
         } : null)
         : (deps.dropFace && !deps.pulama ? async () => {
           const standing = await holder.faceStanding({ ordinal: face as number });
-          if (standing?.unlocked !== true) return;
-          try { await deps.dropFace!(face as number); }
+          if (standing?.unlocked !== true) return null;
+          try { return await deps.dropFace!(face as number); }
           catch (error) { deps.releaseFace?.(face as number); deps.onLog(`face ${faceWho(Number(face))} provider drop refused: ${String(error)}`); throw error; }
         } : null);
     } else if (op === "doc-census") {
@@ -1037,7 +1043,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // The fault of one act names itself to its own caller and never breaks the chain for the next.
     const enqueue = (): void => { chain = chain.then(turn).then((a) => { if (a) answer(sock, a); }, refused); };
     if (ahead === null) enqueue();
-    else ahead().then(enqueue, (e: unknown) => {
+    else ahead().then((left) => { waits = left ?? null; enqueue(); }, (e: unknown) => {
       waiting -= 1;
       deps.onLog(`${op}: the face's close faulted, so the key stays open — ${e instanceof Error ? e.message : String(e)}`);
       answer(sock, { op, status: "error", errorMessage: `the face's close faulted, so the key stays open: ${e instanceof Error ? e.message : String(e)}`, refusal: { reason: "face-close-held" } });

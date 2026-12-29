@@ -330,3 +330,10 @@ test("A WHOLE LOCK WHOSE FLUSH THROWS keeps the vessel key and names the face an
   expect(String(answer["errorMessage"])).toContain("flush-failed: the store did not take the save");
   expect(h.lock).not.toHaveBeenCalled();
 });
+
+test("a lock that left words waiting on the disk names them in its answer", async () => {
+  setMountedFace(0); const h = harness(); h.open.add("1");
+  h.dropFace.mockResolvedValueOnce("garden holds Late" as never);
+  expect(await h.send({ op: "lock", face: 1 })).toMatchObject({ locked: true, face: 1, waits: "garden holds Late" });
+  expect(h.open.has("1")).toBe(false);
+});

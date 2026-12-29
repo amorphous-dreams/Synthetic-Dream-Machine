@@ -215,6 +215,9 @@ async function openOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHomes,
 }
 
 
+/** What the lock left waiting on a full disk, as the vessel said it. */
+const waitsLine = (a: Record<string, unknown>): string => typeof a["waits"] === "string" ? `\n${a["waits"]}` : "";
+
 /** `vault lock`: the standing vessel drops its key, tears its sovereign composition down and stands at the floor. */
 async function vaultLock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
   const face = faceOption(args);
@@ -235,7 +238,7 @@ async function vaultLock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
     return 1;
   }
   emit(args, { ok: true, data: a, human: () => console.log(a["was"] === "unlocked"
-    ? `locked: the vessel dropped its key and stands as ${String(a["standing"])}; every sovereign act waits on the pūlama's dial (\`lares wear\`).`
+    ? `locked: the vessel dropped its key and stands as ${String(a["standing"])}; every sovereign act waits on the pūlama's dial (\`lares wear\`).${waitsLine(a)}`
     : `already locked: the vessel holds no key and stands as ${String(a["standing"])}.`) });
   return 0;
 }
@@ -270,7 +273,7 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
     return 1;
   }
   emit(args, { ok: true, data: a, human: () => console.log(a["was"] === "unlocked"
-    ? `locked: ${faceWho(face)} dropped its key; the vessel stands as ${String(a["standing"])}.`
+    ? `locked: ${faceWho(face)} dropped its key; the vessel stands as ${String(a["standing"])}.${waitsLine(a)}`
     : `already locked: ${faceWho(face)} held no key.`) });
   return 0;
 }

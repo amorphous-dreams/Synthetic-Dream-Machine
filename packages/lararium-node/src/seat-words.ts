@@ -7,11 +7,11 @@ import type { OwedWords } from "@lararium/tw5";
 /** One island the turn would close, and the road that asks it. */
 export interface ClosingIsland { readonly island: string; readonly ask: () => Promise<Record<string, unknown>> }
 
-/**
- * Null where every island's words rest; else the sentence that refuses the turn, naming each wiki, its titles and the store's reason.
- * An island that gives no answer (it fell, or it left meanwhile) holds no turn: closing it loses nothing its fall kept.
- */
-export async function wordsHoldTheTurn(closing: readonly ClosingIsland[], log: (line: string) => void): Promise<string | null> {
+/** Which titles each wiki holds alone, and the store's reasons. */
+export interface HeldWords { readonly held: ReadonlyMap<string, ReadonlySet<string>>; readonly whys: ReadonlySet<string> }
+
+/** Ask each island. One that gives no answer (it fell, or it left meanwhile) names nothing: closing it loses nothing its fall kept. */
+export async function askHeldWords(closing: readonly ClosingIsland[], log: (line: string) => void): Promise<HeldWords> {
   const held = new Map<string, Set<string>>(), whys = new Set<string>();
   await Promise.all(closing.map(async ({ island, ask }) => {
     let owed: readonly OwedWords[];
@@ -23,7 +23,27 @@ export async function wordsHoldTheTurn(closing: readonly ClosingIsland[], log: (
       whys.add(why);
     }
   }));
-  if (held.size === 0) return null;
-  const said = [...held].map(([wiki, titles]) => `${wiki} holds ${titles.size > 0 ? [...titles].map((title) => JSON.stringify(title)).join(", ") : "words with no title"}`).join("; ");
-  return `words-wait-on-the-disk: ${said}, and the store takes no word (${[...whys].join("; ")}). Nothing closed. Once the disk has room, wear the face again and the turn goes through`;
+  return { held, whys };
+}
+const holding = (held: HeldWords["held"]): string => [...held].map(([wiki, titles]) => `${wiki} holds ${titles.size > 0 ? [...titles].map((title) => JSON.stringify(title)).join(", ") : "words with no title"}`).join("; ");
+const reasons = (whys: ReadonlySet<string>): string => whys.size > 0 ? ` (${[...whys].join("; ")})` : "";
+
+/** Null where every island's words rest; else the sentence that refuses the turn, naming each wiki, its titles and the store's reason. */
+export async function wordsHoldTheTurn(closing: readonly ClosingIsland[], log: (line: string) => void): Promise<string | null> {
+  const { held, whys } = await askHeldWords(closing, log);
+  return held.size === 0 ? null : `words-wait-on-the-disk: ${holding(held)}, and the store takes no word${reasons(whys)}. Nothing closed. Once the disk has room, wear the face again and the turn goes through`;
+}
+
+/**
+ * What a lock says of the words it leaves waiting, sealed, in this process (`hive-waits`): `before` names what the disk refused, `after`
+ * what still finds no home once the hives hold. Null where nothing waits. Said once, in the lock's own answer, and kept nowhere.
+ */
+export function wordsLeftWaiting(before: HeldWords, after: HeldWords, files: number): string | null {
+  const waits = new Map<string, Set<string>>(), lost = after.held.size > 0 ? ` These found no home at all: ${holding(after.held)}${reasons(after.whys)}.` : "";
+  for (const [wiki, titles] of before.held) {
+    const still = after.held.get(wiki), kept = new Set([...titles].filter((title) => still?.has(title) !== true));
+    if (kept.size > 0 || still === undefined) waits.set(wiki, kept);
+  }
+  if (waits.size === 0 && files === 0) return lost === "" ? null : lost.trim();
+  return `The disk took no word${reasons(before.whys)}, so some wait here, sealed: ${waits.size > 0 ? holding(waits) : "words with no title"}. They land once the disk has room. Ending this vessel before that loses them.${lost}`;
 }
