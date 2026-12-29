@@ -789,7 +789,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
         else console.log("  rested in the store (no disk projector answered for a file)");
       }
-      if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
+      if (decision === "put" && receipt["rested"] === false) console.log(receipt["restCode"] === "waits" ? `  ! waits: ${String(receipt["restWhy"])}` : `  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       const crossed = wordsOf(receipt["covered"]);
