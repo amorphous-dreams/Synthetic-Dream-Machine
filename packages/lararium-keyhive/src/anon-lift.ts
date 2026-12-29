@@ -61,7 +61,7 @@ import { wikiBagUri, wikiDraftDocKey } from "@lararium/mesh/wiki-recipe";
 import { requireLarDid } from "@lararium/mesh/lar-did";
 import { plainEntries, plainRecord, storedDeleted, ownEntry } from "@lararium/mesh/stored-value";
 import { automergeView, getHeads, hasHeads, type AutomergeDoc, type Heads } from "@lararium/mesh/automerge";
-import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
+import { type MovedFields, landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { CatalogAccessor } from "@lararium/tw5";
@@ -185,24 +185,28 @@ const sameHeads = (a: Heads, b: Heads): boolean => a.length === b.length && a.ev
 /**
  * Carry what `old` gained since `since` into `into`, in one tick, and answer the heads it read. Each title moves where `into` holds
  * none or still holds what `old` held then; a title `into` holds otherwise joins `stays`. With no `since`, only a title `into`
- * lacks moves.
+ * lacks moves. Over a page that stands, only the fields `old` moved since then land, so a tag another device of the face puts on
+ * it at the same moment stands too.
  */
 async function carryWords(old: LiftDoc, into: LiftDoc, since: Heads | null, stays: Set<string>): Promise<{ heads: Heads; carried: number }> {
   const now = old.doc(), there = into.doc(), heads = headsOf(now);
   const then = now && since && hasHeads(now as AutomergeDoc<LarDoc>, since) ? automergeView(now as AutomergeDoc<LarDoc>, since) as LarDoc : undefined;
-  const puts: Record<string, unknown> = {}, drops: string[] = [];
+  const puts: Record<string, unknown> = {}, drops: string[] = [], moves: Record<string, MovedFields> = {};
   for (const [title, record] of plainEntries(now?.tiddlers)) {
     const said = wordsAt(now, title), stands = wordsAt(there, title), before = wordsAt(then, title);
     if (stands === said || (then && before === said)) continue;   // alike, or judged by an earlier look
-    if (stands === undefined || (then && stands === before)) puts[title] = storedRecord(record); else stays.add(title);
+    if (stands === undefined) puts[title] = storedRecord(record);
+    else if (then && stands === before) moves[title] = movedFields(ownEntry(then.tiddlers, title)!, record);
+    else stays.add(title);
   }
   for (const title of Object.keys(then?.tiddlers ?? {})) {
     if (wordsAt(now, title) !== undefined) continue;
     const stands = wordsAt(there, title);
     if (stands !== undefined && stands === wordsAt(then, title)) drops.push(title);
   }
-  if (Object.keys(puts).length + drops.length > 0) await landRecords(into, puts, drops);
-  return { heads, carried: Object.keys(puts).length + drops.length };
+  const carried = Object.keys(puts).length + Object.keys(moves).length + drops.length;
+  if (carried > 0) await landRecords(into, puts, drops, moves);
+  return { heads, carried };
 }
 
 type FloorEnd =

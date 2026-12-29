@@ -57,7 +57,7 @@ import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { handedSlugOf, wikiEntryTitle, wikiEntryUnder } from "@lararium/mesh/handed-wiki";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, movedFields, storedRecord, storedSides, type MovedFields } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
@@ -186,22 +186,28 @@ export function sameEntry(a: StoredLarRecord | undefined, b: StoredLarRecord | u
   return canon(plainRecordOrNull(a)?.tiddler) === canon(plainRecordOrNull(b)?.tiddler);
 }
 
-/** The digest of an entry's fields, key order aside: what a hand-over stamps, and what a refresh weighs a copy against. */
-export function entryDigest(entry: StoredLarRecord | LarTiddlerRecord | undefined | null): string {
-  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null;
-  const canon = JSON.stringify(plain?.tiddler ?? null, (_k, x: unknown) => x !== null && typeof x === "object" && !Array.isArray(x)
-    ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : x);
-  return sha256HexBytesSync(new TextEncoder().encode(canon));
+/** The digest of each field an entry holds: what a hand-over stamps, and what a refresh weighs a copy against. */
+function fieldDigests(entry: StoredLarRecord | LarTiddlerRecord): Record<string, string> {
+  const fields = Object.entries(plainRecordOrNull(entry as StoredLarRecord)?.tiddler ?? {}).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0));
+  return Object.fromEntries(fields.map(([key, value]) => [key, sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(value, (_k, x: unknown) => x !== null && typeof x === "object" && !Array.isArray(x)
+    ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : x)))]));
+}
+
+/** A hand-over's stamp as field digests; null where it reads as none. */
+function stampOf(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "string") return null;
+  try { const read = JSON.parse(value) as unknown; return read !== null && typeof read === "object" && !Array.isArray(read) ? read as Record<string, unknown> : null; }
+  catch { return null; }
 }
 
 /**
  * The owner's entry as a hand-over hands it (rest it through `storedRecord`): its fields unchanged, its meta stamped with the
- * digest of what it handed. A bag's entry also rests the locks that guard the bag's document (`shareLocks`), so the grantee's
+ * digest of each field it handed. A bag's entry also rests the locks that guard the bag's document (`shareLocks`), so the grantee's
  * hive on any device, after any restart, knows which locks to trust and to ask about. `maker` names the face that handed it, by the
  * relation its own log pins, and `word` the word it made its wiki under, so any device computes the wiki's key again from the entry alone.
  */
 export function handedEntry(entry: LarTiddlerRecord, locks?: readonly string[], maker?: string, word?: string): LarTiddlerRecord {
-  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: entryDigest(entry), ...(locks ? { shareLocks: locks.join(" ") } : {}), ...(maker ? { shareMaker: maker } : {}), ...(word ? { shareWord: word } : {}) } } as LarTiddlerRecord;
+  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: JSON.stringify(fieldDigests(entry)), ...(locks ? { shareLocks: locks.join(" ") } : {}), ...(maker ? { shareMaker: maker } : {}), ...(word ? { shareWord: word } : {}) } } as LarTiddlerRecord;
 }
 
 const metaOf = (held: StoredLarRecord | undefined): { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown } | undefined =>
@@ -229,14 +235,18 @@ const relocked = (held: StoredLarRecord, handing: StoredLarRecord): LarTiddlerRe
 };
 
 /**
- * May a hand-over write over the copy a grantee holds? Where none stands, yes; where the copy still digests to the stamp its
- * hand-over left, yes (the grantee never touched it); where the grantee edited it, or it bears no stamp at all, no: its edit
+ * May a hand-over write over the copy a grantee holds? Where none stands, yes; where each field still digests to a stamp a
+ * hand-over left, yes (the grantee never touched it). Two devices that each took a newer entry apart leave two stamps, and the
+ * copy they meet as may hold a field of each: every stamp that stands speaks for it; where the grantee edited it, or it bears no stamp at all, no: its edit
  * stands, and the landing names it.
  */
 export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
   if (held === undefined) return true;
-  const stamp = (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded;
-  return typeof stamp === "string" && stamp === entryDigest(held);
+  const sides = storedSides((held as { meta?: object }).meta, "shareHanded");
+  const stamps = (sides.length > 0 ? sides : [metaOf(held)?.shareHanded]).map(stampOf).filter((stamp) => stamp !== null);
+  if (stamps.length === 0) return false;
+  const reads = fieldDigests(held);
+  return [...new Set([reads, ...stamps].flatMap((map) => Object.keys(map)))].every((key) => stamps.some((stamp) => stamp[key] === reads[key]));
 }
 
 /** Whether a catalog entry reached its holder by a hand-over (it bears the stamp), so its holder never minted it. */
@@ -253,6 +263,19 @@ export function madeItsOwn(half: LarDoc | undefined, slug: string, handedUrl?: s
   const held = ownEntry(half?.tiddlers, bagUri(slug)) as StoredLarRecord | undefined;
   if (held === undefined || storedDeleted(held) || wasHanded(held)) return false;
   return handedUrl == null || tiddlerText(held) !== handedUrl;
+}
+
+/**
+ * Entries land in a face's catalog half, which every device of the face writes: a title the half lacks lands whole, and one it
+ * holds takes only the fields that moved, so what another device moved at the same moment stands beside them.
+ */
+async function landEntries(half: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }, entries: ReadonlyArray<readonly [string, LarTiddlerRecord]>): Promise<void> {
+  const puts: Record<string, unknown> = {}, moves: Record<string, MovedFields> = {};
+  for (const [title, entry] of entries) {
+    const held = ownEntry(half.doc()?.tiddlers, title) as StoredLarRecord | undefined;
+    if (held === undefined) puts[title] = storedRecord(entry); else moves[title] = movedFields(held, entry);
+  }
+  await landRecords(half, puts, [], moves);
 }
 
 /** The word a handed title speaks: a bag's own entry, or a wiki's recipe entry. */
@@ -285,10 +308,10 @@ export async function liftCarriedShares(input: {
     // AN ENTRY THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
     const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
     if (!sameHandOver(held, waitingEntry.entry)) {
-      if (copyStandsAsHanded(held)) await landRecords(input.half, { [waitingEntry.bag]: storedRecord(waitingEntry.entry as never) });
+      if (copyStandsAsHanded(held)) await landEntries(input.half, [[waitingEntry.bag, waitingEntry.entry as never]]);
       else {
         // The edit stands; the locks the hand-over names now still reach the copy, or the grantee's hive would ask about old ones.
-        await landRecords(input.half, { [waitingEntry.bag]: storedRecord(relocked(held!, waitingEntry.entry) as never) });
+        await landEntries(input.half, [[waitingEntry.bag, relocked(held!, waitingEntry.entry)]]);
         if (!sameEntry(held, waitingEntry.entry)) { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
       }
     }
@@ -487,14 +510,14 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       if (granteeHalf) {
         // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy keeps its words.
         const differs = handing.filter((t) => !sameHandOver(entryIn(granteeHalf.doc(), t.title), t.entry));
-        const landing: Record<string, unknown> = {};
+        const landing: Array<readonly [string, LarTiddlerRecord]> = [];
         for (const t of differs) {
           const held = entryIn(granteeHalf.doc(), t.title);
-          if (copyStandsAsHanded(held)) { landing[t.title] = t.entry; continue; }
+          if (copyStandsAsHanded(held)) { landing.push([t.title, t.entry as never]); continue; }
           if (!sameEntry(held, t.entry)) kept.add(t.title);
-          if (wasHanded(held)) landing[t.title] = storedRecord(relocked(held!, t.entry) as never);
+          if (wasHanded(held)) landing.push([t.title, relocked(held!, t.entry)]);
         }
-        if (Object.keys(landing).length > 0) { await landRecords(granteeHalf, landing as never); wrote = true; }
+        if (landing.length > 0) { await landEntries(granteeHalf, landing); wrote = true; }
       }
       // THE ENTRIES CARRY where the grantee's half stays shut to this island: its own wear lifts them (above).
       if (!granteeHalf && handing.length > 0) {

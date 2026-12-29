@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import * as ed from "@noble/ed25519";
 import {
-  countEdgeActs, edgeKapaeActCid, edgeKapaeActsFromBoard, edgeKapaeBytes, edgeKapaeKey, emptyLarDoc, hex,
+  countEdgeActs, edgeKapaeActCid, edgeKapaeActsFromBoard, edgeKapaeBytes, edgeKapaeKeys, emptyLarDoc, hex,
   signEdgeKapae, writeEdgeKapae, EDGE_KAPAE_DOMAIN, type EdgeKapae,
 } from "../src/index.js";
 import { mutableLarRecord } from "../src/base-doc.js";
@@ -50,7 +50,7 @@ describe("a holder act names no epoch", () => {
     const d = emptyLarDoc();
     writeEdgeKapae(d, good);
     // The forged record lands under its own key by hand: the writer the law refuses still reaches a board.
-    d.tiddlers[edgeKapaeKey(bad)] = mutableLarRecord(edgeKapaeKey(bad), { text: JSON.stringify(bad) }, "holder");
+    d.tiddlers[edgeKapaeKeys(bad)[0]!] = mutableLarRecord(edgeKapaeKeys(bad)[0]!, { text: JSON.stringify(bad) }, "holder");
     const read = edgeKapaeActsFromBoard(d);
     expect(read.map((a) => a.actCid)).toEqual([good.actCid]);
   });
@@ -68,7 +68,7 @@ describe("a holder act names no epoch", () => {
     const body = { kind: EDGE_KAPAE_DOMAIN, edgeId: EDGE, raised: true, hand: "quorum" as const, parents: [] as string[] };
     const act = { ...body, actCid: edgeKapaeActCid(body), signatures: [{ signer: s.signer, sig: await s.sign(edgeKapaeBytes(body)) }] };
     const d = emptyLarDoc();
-    d.tiddlers[edgeKapaeKey(act)] = mutableLarRecord(edgeKapaeKey(act), { text: JSON.stringify(act) }, "quorum");
+    d.tiddlers[edgeKapaeKeys(act)[0]!] = mutableLarRecord(edgeKapaeKeys(act)[0]!, { text: JSON.stringify(act) }, "quorum");
     expect(edgeKapaeActsFromBoard(d)).toEqual([]);
   });
 
