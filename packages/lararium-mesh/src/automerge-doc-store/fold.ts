@@ -25,7 +25,7 @@ import { decodeChange, getAllChanges, getChangesMetaSince, getConflicts, getObje
 import { formOf, spliceItems, type MemberList } from "../field-form.js";
 import { canonicalJson, isContainer } from "../field-form-structure.js";
 import { hasOwnEntry, ownEntry, plainValue } from "../stored-value.js";
-import { storedValue } from "../stored-record.js";
+import { storedValue, writeField } from "../stored-record.js";
 import { WOVEN_APART, weaveValue } from "./weave-value.js";
 
 type Fields = Record<string, unknown>;
@@ -109,8 +109,8 @@ export function wovenAt(doc: unknown, title: string, key: string, clash: PlaceCl
   return sides.slice(1).reduce((met, side) => met === WOVEN_APART ? met : weaveValue(began, met, side), sides[0]);
 }
 
-/** One write a fold owes: a losing container's items (`key` alone), or the value one clashing place takes. */
-export interface Owed { readonly key: string; readonly at?: string | number; readonly value?: unknown }
+/** One write a fold owes: a losing container's items (`key` alone), the value one clashing place takes, or a whole field (`made-apart.ts`). */
+export interface Owed { readonly key: string; readonly whole?: unknown; readonly at?: string | number; readonly value?: unknown }
 
 /** The items a container offers a fold: a list's items by their canonical JSON, a map's keys. */
 function itemsOf(container: unknown): Array<[string, unknown]> {
@@ -144,7 +144,8 @@ export function foldsOwed(doc: unknown, title: string, fields: Fields, only?: Re
 
 /** Fold every losing container `owed` names into its winner and seat each woven value, inside a change (`fields` stands as the change proxy). */
 export function foldInto(fields: Fields, owed: readonly Owed[]): void {
-  for (const { key, at, value } of owed) {
+  for (const { key, whole, at, value } of owed) {
+    if (whole !== undefined) { writeField(fields, { ...(plainValue(fields) as Fields), [key]: whole }, key, whole, true); continue; }
     if (at !== undefined) { if (isContainer(fields[key])) (fields[key] as Fields)[at] = storedValue(value); continue; }
     const containers = containersOn(fields, key);
     if (containers === undefined) continue;

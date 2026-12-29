@@ -24,8 +24,8 @@
  *
  * A draft's fields:
  *   - every field of the live record, overlaid with THIS actor's value for each conflicted field
- *     (a whole-record conflict — two actors creating one title concurrently — takes the actor's whole
- *     record instead);
+ *     (a whole-record conflict — two actors creating one title concurrently, who say some field two
+ *     ways — takes the actor's whole record instead; `automerge-doc-store/made-apart.ts` joins the rest);
  *   - `lar-conflict-actor`  — the Automerge actor that wrote these values;
  *   - `lar-conflict-ops`    — the operation ids grouped into this draft;
  *   - `lar-conflict-fields` — the conflicted field names, space-separated (`*` for a whole record);
@@ -51,6 +51,7 @@ import { STAMP_FIELDS, compareValue, formOf, isContainer } from "./field-form.js
 import { canonicalJson, restedText } from "./field-form-structure.js";
 import { sha256HexSync } from "./crypto.js";
 import { clashesIn, foldsByIntent, wovenAt } from "./automerge-doc-store/fold.js";
+import { apartFrom } from "./automerge-doc-store/made-apart.js";
 import { WOVEN_APART } from "./automerge-doc-store/weave-value.js";
 import { holdsLines, lineSides, textOfLines } from "./line-text.js";
 import { clashDraftTitle } from "./draft-title.js";
@@ -147,7 +148,7 @@ const fieldAt = (fields: Record<string, unknown>, field: string, value: unknown)
 const readText = (fields: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, fieldAt(fields, field, value)]));
 
 function same(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a === undefined || b === undefined ? a === b : canonicalJson(a) === canonicalJson(b);
 }
 
 /**
@@ -187,11 +188,13 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   // A whole-record conflict: two actors created this title concurrently, each map a separate value.
   const whole = getConflicts(map as never, title as never) as Conflicts;
   if (whole && Object.keys(whole).length > 1) {
-    const liveRecord = plain(record);
+    const liveRecord = plain(record), apart = apartFrom(map as unknown as LarDoc["tiddlers"], title, doc);
+    if (apart.size === 0) return [];
     for (const [opId, value] of Object.entries(whole)) {
       const v = plain(value) as { tiddler?: Record<string, unknown>; meta?: { deleted?: unknown } } | undefined;
       // A raised kāpae shadows the other side's words, which rest beneath it: the mark stands as no draft.
       if (v?.meta?.deleted === true) continue;
+      if (!apart.has(opId) && !same(v, liveRecord)) continue;
       const draft: Draft = {
         actor: actorOf(opId),
         opIds: [opId],
