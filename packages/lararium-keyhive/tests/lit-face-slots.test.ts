@@ -67,7 +67,7 @@ describe("every lit face resolves its own slots", () => {
     expect(r.personalUrl, "each face binds its own personal document").not.toBe(w.personalUrl);
   });
 
-  test("L0b RED: a guest names its home for no layer another face shared", async () => {
+  test("L0b RED: a guest names its home for no layer another face shared, and a wiki whose share ended takes its words in personal", async () => {
     const { repo, control } = stand(), begun: string[] = [];
     const more: Partial<SlotDocResolverArgs> = {
       faceHome: { begins: async (id: string) => { begun.push(id); } } as never,
@@ -79,6 +79,8 @@ describe("every lit face resolves its own slots", () => {
     expect(begun, "the maker's layer stays with the maker's home").toEqual([]);
     await maker.slotDoc("garden", "working");
     expect(begun, "CONTROL: a face names its home for its own layer").toEqual([documentIdOfUrl(ownLayerUrl("garden", 1))]);
+    const ended = faceSlots(repo, control, "group-h1", 2, { workingLayer: async (slug) => ({ url: ownLayerUrl(slug, 2), owner: null, writes: true, ended: true }) });
+    expect(await ended.writeSlot("garden")).toBe("personal");
   });
 
   test("L1 — each face's layers stand at its own addresses, the daemon wiki's among them, and the vessel state names none", async () => {

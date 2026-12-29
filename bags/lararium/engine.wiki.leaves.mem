@@ -1,0 +1,119 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.wiki.leaves`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "take a wiki another face shared off this face's list, or bring it back"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.wiki.leaves"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.wiki.leaves"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.wiki.leaves ~ a guest's own act on a wiki another face shared
+
+`lares wiki leave <wiki>` takes a shared wiki off the asking face's list. The entries the share handed over leave its catalog, and one record of its own stands in their place, so no later landing of the share brings the wiki back. The face's own words stay where they rest. The share stands, the seat with it, and nothing tells the maker.
+
+`back=true` takes that record away: the wiki opens at once on the face's own words where it saved some, and the next landing of the share lays the maker's pages under them. `list=true` names each wiki the face left.
+
+A wiki whose maker ended the share leaves the list by itself where the face saved no word there. Where it did, the wiki stays, marked ended, and opens on those words alone; this act takes it off the list too.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ leave · back · list
+
+```memetic-wikitext
+<<has entity=`example` name=`leave` params=`slug/garden ~ take the shared garden off the list`>>
+<<has entity=`example` name=`back` params=`slug/garden back/true ~ bring it back`>>
+<<has entity=`example` name=`list` params=`list/true ~ name each wiki this face left`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ slug · back · list
+
+```memetic-wikitext
+<<has entity=`arg` name=`slug` params=`takes/wiki seat/1 as/lar://<wiki>/ ~ the wiki, by its address or the word its maker gave it; every call but list=true needs it`>>
+<<has entity=`arg` name=`back` params=`kind/switch ~ take the leave back`>>
+<<has entity=`arg` name=`list` params=`kind/switch ~ name each wiki this face left, and write nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the act loses no word and a second call undoes it, so it asks no person's hand`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ leave-incomplete · no-such-wiki · own-wiki · address-word-shared · no-face · face-not-open
+
+```memetic-wikitext
+<<has entity=`refusal` name=`leave-incomplete` params=`cure/[[engine.wiki.leaves slug/garden]] ~ the call names no wiki`>>
+<<has entity=`refusal` name=`no-such-wiki` params=`~ no face shared a wiki of that word with this one`>>
+<<has entity=`refusal` name=`own-wiki` params=`cure/[[engine.wiki.retires slug/works dry-run/true]] ~ this face made the wiki, so it retires it`>>
+<<has entity=`refusal` name=`address-word-shared` params=`~ several faces shared a wiki of that word; the refusal names each slug, and the call names one`>>
+<<has entity=`refusal` name=`no-face` params=`~ no face stands worn`>>
+<<has entity=`refusal` name=`face-not-open` params=`~ the asking face stands shut`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ left · back · already · listed
+
+```memetic-wikitext
+<<has entity=`band` name=`left` params=`exit/0 ~ the wiki left the list; ownWords says whether words of this face rest there`>>
+<<has entity=`band` name=`back` params=`exit/0 ~ the leave stands no more`>>
+<<has entity=`band` name=`already` params=`exit/0 ~ already-left or not-left: nothing moved`>>
+<<has entity=`band` name=`listed` params=`exit/0 ~ each wiki this face left, nothing written`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares wiki leave
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki leave]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · sealed-store · engine.wiki.retires
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
+<<~ loulou uri=`lar:///engine.wiki.retires`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WjMpFjm-IP0hydUJq__ahzUxmJrjQWIO7dXqExQ84Zw`>>
+
+<<^ code=`&#x0004;` to=`?`>>

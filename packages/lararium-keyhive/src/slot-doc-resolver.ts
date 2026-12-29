@@ -261,8 +261,11 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return binding(fingerprint, recipeTrace);
   };
 
-  /** A seated face's write layer: `working`, and `personal` where the working layer it stands in only lets it read. */
-  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
+  /**
+   * A seated face's write layer: `working`, and `personal` where the working layer it stands in only lets it read. A wiki whose share
+   * ended goes on in `personal`, so a share that stands again lies under those words and never steps aside for them.
+   */
+  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => { const { writes, ended } = await args.workingLayer!(slug); return writes && !ended ? "working" : "personal"; };
 
   const traceOf = async (slug: string): Promise<{ fingerprint: string; recipeTrace: RecipeTrace }> => {
     const known = mounted.get(slug);

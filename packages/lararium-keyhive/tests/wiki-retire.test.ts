@@ -213,10 +213,12 @@ describe("R2 — the face's own catalog says who owns", () => {
     expect(ben.entries()).toEqual(expect.arrayContaining([wikiBagUri(slug), recipeUri("catalog", slug)]));
     seed(ben.personal, 2, "ben's own");
     const before = [ana.half, ben.half, (await ana.working())!, ben.personal].map((h) => JSON.stringify(h.doc()));
-    for (const args of [{}, { "dry-run": true }, { force: true, count: 2 }]) await expect(ben.retire({ slug, ...args })).rejects.toThrow(/^not-the-owner:.*shared/);
+    for (const args of [{}, { "dry-run": true }, { force: true, count: 2 }]) await expect(ben.retire({ slug, ...args })).rejects.toThrow(/^not-the-owner:.*shared.*lares wiki leave/);
+    // The word Ana gave it means her wiki too, since Ben made none of that word.
+    await expect(ben.retire()).rejects.toThrow(/^not-the-owner:.*lares wiki leave elyncia-referee/);
     expect([ana.half, ben.half, (await ana.working())!, ben.personal].map((h) => JSON.stringify(h.doc()))).toEqual(before);
 
-    // A SHARE THAT ENDED takes the layer's name back and leaves the handed entries: the wiki still belongs to Ana.
+    // A hand-over still standing after its layer's name went: the wiki still belongs to Ana.
     expect(await landing(ana, ben, [SLUG])).toMatchObject({ revoked: 1 });
     await unnameWikiStore(ben.half, slug, (await ana.working())!.url);
     expect(ben.entries()).toEqual([wikiBagUri(slug), recipeUri("catalog", slug)].sort());

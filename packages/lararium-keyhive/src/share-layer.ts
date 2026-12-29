@@ -16,6 +16,7 @@
 import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { hasLeftWiki } from "@lararium/mesh/left-wiki";
 import { nameWikiStore, unnameWikiStore } from "@lararium/mesh/wiki-stores";
 import type { HiveDoor } from "./hive-port.js";
 import { landLayerSeats, type LayerLanded } from "./layer-seats.js";
@@ -63,7 +64,8 @@ export async function landSharedLayer({ slug, handedAs, url, owner, guests, unhe
     });
   } catch (error) { await tell().catch(() => {}); throw error; }
   await tell();
-  for (const guest of guests) await nameWikiStore(guest.catalog, handedAs, url, "share-apply", { owner: owner.circle, locks });
+  // A guest that left the wiki takes no name of it; its seat stands as the share gave it.
+  for (const guest of guests) if (!hasLeftWiki(guest.catalog.doc(), handedAs)) await nameWikiStore(guest.catalog, handedAs, url, "share-apply", { owner: owner.circle, locks });
   for (const circle of landed.removed) { const catalog = await catalogOf?.(circle) ?? null; if (catalog) await unnameWikiStore(catalog, handedAs, url); }
   return { ...landed, locks };
 }
