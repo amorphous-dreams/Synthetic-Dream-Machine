@@ -230,6 +230,7 @@ import {
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
 import { engineBlessingLine } from "./engine-blessing.js";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
+import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
 import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
 import { armedLight, recardArms } from "./recard-arms.js";
@@ -1469,6 +1470,9 @@ async function prepareNodeBootOn(
   const provenPlanes = new Map<string, string>();
   // The live system documents THIS vessel holds, named by the Kahu realm at boot (`standKahuCanon`): empty outside the cabal.
   let kahuCanon: KahuCanonDocs = {};
+  /** The group of every face this vessel carries, lit or locked, off its own boot book: the canon reads for all of them alike. */
+  const carriedGroups = (): string[] =>
+    readPersonaPlanes(Object.entries(readBootTiddlers(bootstrapPath) ?? {}).map(([title, t]) => ({ title, text: t?.text ?? null }))).map((plane) => plane.personaGroupId);
   /** EACH LIT HAT'S OWN APPROVALS (`hat-readers`): the seated hat's for the shared wikis and its own, each other hat's for the islands under its key-id. */
   const promotes = hatPromotes(() => wornGroup());
   const promotedFor = (wiki: string): Promise<readonly string[]> => promotes.promotedFor(wiki);
@@ -3025,6 +3029,7 @@ async function prepareNodeBootOn(
       kahuCanon = await standKahuCanon({
         repo, sealHome, vesselKey: wornAtomKey(),
         personaGroupId: wornGroup(),   // sealed custody names the face; the composition tears down whole if its proof later refuses
+        carried: carriedGroups(),
       });
       return kahuCanon;
     },
@@ -5880,7 +5885,7 @@ async function prepareNodeBootOn(
   const canonHolds = async (mount: Pick<FaceMount, "personaGroupId">): Promise<boolean> => {
     const vesselKey = await faceKeyOf(mount.personaGroupId);
     if (vesselKey === null) return true;   // the dress names it
-    const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId });
+    const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId, carried: carriedGroups() });
     const line = (docs: KahuCanonDocs): string => JSON.stringify(Object.entries(docs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return line(theirs) === line(kahuCanon);
   };
