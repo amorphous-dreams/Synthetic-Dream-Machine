@@ -81,7 +81,7 @@ const byLines = (form: string): boolean => form === "lines" || form === "structu
 /** One stored container edited in place to read `next`: a list by its items (each compared whole), a map by its keys. */
 function editStructure(stored: unknown, next: Record<string, unknown> | unknown[]): void {
   if (Array.isArray(next)) {
-    spliceItems(stored as unknown as MemberList, next, (item) => canonicalJson(item), plainValue, storedValue);
+    spliceItems(stored as unknown as MemberList, next, (item) => canonicalJson(item), plainValue, storedValue, true);
     return;
   }
   const map = stored as Record<string, unknown>;

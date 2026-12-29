@@ -265,8 +265,9 @@ export function spliceMembers(list: MemberList, next: readonly string[], read: (
  * `spliceMembers` over items of any kind: `keyOf` spells each item's identity (a member by its string, a JSON item by its
  * canonical JSON, so an item compares whole). The longest common run stays put; every other stored item deletes and every
  * new one inserts at its place.
+ * With `swap`, an item that takes another's place assigns there: two hands on one item then stand as the engine's own conflict.
  */
-export function spliceItems<T>(list: MemberList, next: readonly T[], keyOf: (item: unknown) => string, read: (stored: unknown) => unknown, wrap: (item: T) => unknown): void {
+export function spliceItems<T>(list: MemberList, next: readonly T[], keyOf: (item: unknown) => string, read: (stored: unknown) => unknown, wrap: (item: T) => unknown, swap = false): void {
   const cur: string[] = [];
   for (let i = 0; i < list.length; i++) cur.push(keyOf(read(list[i])));
   const want = next.map(keyOf);
@@ -278,6 +279,8 @@ export function spliceItems<T>(list: MemberList, next: readonly T[], keyOf: (ite
   let i = 0, j = 0, at = 0;
   while (i < n || j < m) {
     if (i < n && j < m && cur[i] === want[j]) { i++; j++; at++; }
+    // One leaves and one comes, and no common item gets lost by reading them as one place.
+    else if (swap && i < n && j < m && lcs[i]![j] === lcs[i + 1]![j + 1]!) { (list as unknown as unknown[])[at] = wrap(next[j]!); i++; j++; at++; }
     else if (j < m && (i === n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) { list.insertAt(at, wrap(next[j]!)); j++; at++; }
     else { list.deleteAt(at, 1); i++; }
   }
