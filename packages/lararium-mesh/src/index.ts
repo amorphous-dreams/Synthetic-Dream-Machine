@@ -38,6 +38,7 @@ export * from "./document-id.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";
+export { oneMerge, type OneMerge } from "./one-merge.js";
 export * from "./floor-offering.js";
 export * from "./floor-bag.js";
 export * from "./cas.js";
