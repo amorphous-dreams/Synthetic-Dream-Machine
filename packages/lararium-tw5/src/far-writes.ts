@@ -28,6 +28,7 @@
 import { landed, leaveCall, renameCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { addressIn, isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 import type { DraftAnswers } from "./draft-fork.js";
 import { retitled } from "./ingest-gate.js";
 import { holdsOwnCopies } from "./own-copy.js";
@@ -256,6 +257,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
 
   const onChange = (changes: Record<string, unknown>): void => {
+    if (closed) return;
     const left: Array<readonly [address: string, word: string]> = [], pairs = [...named], held = new Set<string>();
     named.clear();
     // A page left its name where nothing stands there, or the forwarder a ticked rename lays (`widgets/rename-forwards.ts`).
@@ -320,7 +322,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   return {
     /** The far pages whose words have not landed. */
     waiting: (): string[] => [...roads].filter(([, road]) => road.flies || road.moved || road.flight !== undefined).map(([address]) => address),
-    close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); face.removeEventListener("change", onChange); },
+    close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); leaveTheWalk(face, onChange); },
   };
 }
 const quoted = (address: string): string => address.replace(/"/g, "&quot;");

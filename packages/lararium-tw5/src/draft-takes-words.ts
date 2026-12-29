@@ -15,6 +15,7 @@
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { BODY_PREFIX, bodyCid, readsAsWords, standingBody, type BodyWiki } from "./bodies-by-cid.js";
 import { pointerOrWords } from "./pointer-or-words.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 
 type Changes = Readonly<Record<string, unknown>>;
 interface DraftWiki extends BodyWiki {
@@ -40,7 +41,9 @@ export function draftsTakeWords(wiki: DraftWiki, Tiddler: new (fields: Record<st
     if (typeof text !== "string") { waits.set(title, cid); return; }
     if (text !== "" && cidOfWords(text) === cid) wiki.addTiddler(new Tiddler(pointerOrWords({ ...fields as Record<string, string>, text })));
   };
+  let over = false;
   const hear = (changes: Changes): void => {
+    if (over) return;
     for (const title of Object.keys(changes)) {
       if (!title.startsWith(BODY_PREFIX)) look(title);
       else for (const [draft, cid] of [...waits]) if (BODY_PREFIX + cid === title) look(draft);
@@ -48,5 +51,5 @@ export function draftsTakeWords(wiki: DraftWiki, Tiddler: new (fields: Record<st
   };
   wiki.addEventListener("change", hear);
   wiki.each((_tiddler, title) => { look(title); });
-  return () => { wiki.removeEventListener("change", hear); };
+  return () => { over = true; leaveTheWalk(wiki, hear); };
 }

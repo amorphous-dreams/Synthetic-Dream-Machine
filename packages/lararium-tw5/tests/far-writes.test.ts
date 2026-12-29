@@ -117,6 +117,20 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP)]).toEqual(["one", [], expect.stringContaining("only reads there")]);
   });
 
+  test("a listener that leaves inside a change lets the next one hear it, and sends nothing after", async () => {
+    const p = await page(), heard: string[] = [];
+    // The far writes leave from behind their own place in the walk, which would shift the last listener past it.
+    const { wiki } = p.tw as { wiki: { addEventListener(type: "change", hear: (changes: object) => void): void } };
+    const { sendFarWrites } = await import("../src/far-writes.js");
+    const second = sendFarWrites(p.tw as never, { here: "daemon", standing: () => null, open: () => null, arrived: () => null, door: async () => PUT, mint: () => "w" } as never);
+    wiki.addEventListener("change", (changes) => { if ("Go" in changes) second.close(); });
+    wiki.addEventListener("change", (changes) => { heard.push(...Object.keys(changes)); });
+    await p.write("Go", { text: "leave" });
+    expect(heard).toContain("Go");
+    await p.write("lar://yard/#Shed", { text: "late" });
+    expect(second.waiting()).toEqual([]);
+  });
+
   describe("a rename", () => {
     const STEW = "lar://camp/#Stew", RENAMED: CrossingAnswer = { status: "answered", answer: { decision: "renamed", rested: true } };
     const no = (refusal: string, why: string): CrossingAnswer => ({ status: "answered", answer: { decision: "refused", refusal, why } });
