@@ -8,6 +8,9 @@ type: text/vnd.tiddlywiki
      other words stands beside it as a link: a draft of the same page carrying `lar-conflict-words`. The section editor in place draws this same
      tiddler in its foot (templates/ahu/edit).
 
+     A RENAMED PAGE draws no notice and no link here: its own note (templates/draft/page-moved) leads the draft across, and the state
+     answers against the new name after that press.
+
      THE PREVIEW draws one block for each field the page moved (`lar.draft.changed`), on the core's `diff-text`: what accepting does to the draft,
      and a fold for what the page changed. `text` diffs by line, every other field by word. With no fork point nothing merges: the preview sets
      the page's words against the draft's.
@@ -79,7 +82,7 @@ type: text/vnd.tiddlywiki
 \end
 
 <$let _draft=<<currentTiddler>> _of={{!!draft.of}}>
-<%if [<_of>!is[blank]] %>
+<%if [<_of>!is[blank]] :filter[<_draft>lar.draft.state[]match[renamed]count[]match[0]] %>
 <$let
   _state={{{ [lar.notice.state<_draft>] }}}
   _words={{{ [lar.notice.words<_draft>] }}}

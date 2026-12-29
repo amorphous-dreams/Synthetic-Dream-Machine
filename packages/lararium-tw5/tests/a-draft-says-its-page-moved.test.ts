@@ -232,6 +232,22 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
     expect(k.tw.wiki.getTiddler(OPEN)?.fields["intent"]).toBe("look");
   });
 
+  test("the page stands renamed under a draft: no notice in any of its four places, no kept-copy link, no gate and no accept", async () => {
+    const k = await kitchen(); await k.open(); await k.types(ANA);
+    k.tw.wiki.addTiddler({ title: "$:/status/UserName", text: "bf7c7adfb525" });
+    k.tw.wiki.addTiddler({ title: "Draft of 'Soup' by bf7c7adfb525 #0a1b2c3d", "draft.of": SOUP, "draft.title": SOUP, text: "kept words", "lar-conflict-words": "0a1b2c3d" });
+    await peerWrite(k.r, BAGS.working, [{ tiddler: { title: SOUP, text: "moved on", "forward-to": "Stew" } }]); await k.a.rest();
+    expect(k.tw.wiki.filterTiddlers(`[[${D}]lar.draft.state[]]`)).toEqual(["renamed"]);
+    const frame = k.frame();
+    expect([notice(frame.html()), frame.html().includes("lar-draft-second")]).toEqual(["", false]);
+    const line = k.draw(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).html();
+    const pencil = k.draw(`<$transclude $variable="lar-mark-pencil" edits="${SOUP}"/>`).html();
+    const foot = k.draw(`<$let _ahu-draft="${D}" storyTiddler="${SOUP}"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/edit" $mode="block"/></$let>`).html();
+    expect([line.includes("lar-draft-notice-mark"), pencil.includes("wait on these words;"), pencil.includes("waits on these words;"), notice(foot), foot.includes("lar-draft-second")]).toEqual([false, false, false, "", false]);
+    await frame.press(SAVE);
+    expect([k.tw.wiki.getTiddler(OPEN), k.drafts().includes(D)]).toEqual([undefined, false]);
+  });
+
   test("the section editor's done meets the same gate", async () => {
     const SECTION = `${SOUP}#/entry`, draft = `Draft of '${SECTION}'`;
     const k = await kitchen({ working: [{ title: SOUP, text: "root" }, { title: SECTION, text: TEXT }] });
