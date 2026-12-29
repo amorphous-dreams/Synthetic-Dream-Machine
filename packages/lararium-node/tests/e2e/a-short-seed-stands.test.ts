@@ -12,12 +12,14 @@
  *   T3  CONTROL: a seed that lacks a plugin's bytes refuses to stand.
  */
 import { afterEach, describe, expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { createConnection, type AddressInfo } from "node:net";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { text } from "node:stream/consumers";
+import { fileURLToPath } from "node:url";
 import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -29,6 +31,7 @@ import {
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { houseCanonGit } from "../../dist/src/canon-git-reader.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { houseFaceCard } from "../support/test-face-card.js";
 
@@ -92,7 +95,7 @@ async function stageFounded(lacking: readonly string[]): Promise<Staged> {
  * `openNodeVessel` returns, once the daemon island answers the read. A window that closed at the return let that island wake
  * with no root (`HouseRootUnnamed` at its manifest), a race any slower read loses.
  */
-async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
+async function composeLit(at: Staged, wikiId: string, canonCheckouts: readonly string[] = []): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
   await withLarRoot(at.root, () => unlockTestCustody());
   const previous = process.env["LAR_ROOT"];
   process.env["LAR_ROOT"] = at.root;
@@ -100,7 +103,7 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   let vessel: NodeVesselResult;
   try {
     vessel = await openNodeVessel({
-      hostId: "short-seed", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, canonCheckouts: [],
+      hostId: "short-seed", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, canonCheckouts,
     });
   } catch (err) { release(); throw err; }
   let gone = false;
@@ -183,6 +186,20 @@ describe("a house over a seed with canon's titles, its doors and no other page",
     expect([packs.length, singly], "one ask brings every page").toEqual([1, []]);
     for (const cid of family) expect(packs[0]).toContain(cid);
     await readsWhole();
+  });
+
+  test("T4: with no checkout and no peer, it opens every page out of the canon its release packed", async () => {
+    const pages = pagesOf(), kept = new Set(pages.filter((p) => p.door).map((p) => p.cid)), lacking = pages.filter((p) => !kept.has(p.cid));
+    expect(lacking.length).toBeGreaterThan(1000);
+    const at = await stageFounded(lacking.map((p) => p.cid)), repo = fileURLToPath(new URL("../../../../", import.meta.url));
+    execFileSync("sh", [join(repo, "tools/canon-shelf.sh"), repo, join(at.root, "canon")]);
+    const shelf = [join(at.root, "canon")], bodyOf = houseCanonGit({ casDir: join(at.root, "no-shelf"), genesisDir: at.genesisDir, checkouts: shelf }).bodyOf;
+    expect(lacking.filter((p) => bodyOf(p.cid) === null).map((p) => p.title), "the pack holds the very cut the seed names").toEqual([]);
+    const { vessel, down } = await composeLit(at, "lararium", shelf);
+    const whole = JSON.stringify(await askVerb(at, vessel, "tiddler-get", { recipe: "lararium", title: PAGE }));
+    expect(whole).not.toContain(`"arriving"`);
+    expect(whole).toContain(`"text":"`);
+    await down();
   });
 
   test("T3 CONTROL: a seed that lacks a plugin's bytes refuses to stand", async () => {

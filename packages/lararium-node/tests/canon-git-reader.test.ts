@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { forgetCarrierFiles } from "@lararium/tw5";
 import { frameCarrier } from "@lararium/memetic-frame";
@@ -41,6 +42,19 @@ test("RED: an emptied shelf answers every canon body by its CID, after the page 
   expect(canon(() => null).bodyOf(floor.bodies[`${PAGE}#/entry`]!), "another commit's words never answer").toBeNull();
   expect(titleOf(floor.bodies[`${PAGE}#/entry`]!)).toBe(`${PAGE}#/entry`);
   expect(read("0".repeat(64))).toBeNull();
+});
+
+test("a house with no checkout reads every canon body off the shelf its release packed", () => {
+  commit("as shipped");
+  const floor = cut(), shelf = join(root, "house", "canon"), pack = fileURLToPath(new URL("../../../tools/canon-shelf.sh", import.meta.url));
+  execFileSync("sh", [pack, root, shelf], { encoding: "utf8" });
+  emptyShelf([floor.manifestCid, ...Object.values(floor.manifest.records)]);
+  rmSync(join(root, "bags"), { recursive: true }); rmSync(join(root, ".git"), { recursive: true });
+  const at = (checkouts: readonly string[]) => canonGit({ checkouts, first: () => null, floors: () => [readCheckoutFloorPointer(casDir())], member: (cid) => readCheckoutFloorMember(casDir(), cid) });
+  const read = at([shelf]).bodyOf, cids = Object.values(floor.bodies);
+  expect(cids.length, "control: the page and its section").toBeGreaterThan(1);
+  for (const cid of cids) expect(sha256HexBytesSync(read(cid)!)).toBe(cid);
+  expect(at([]).bodyOf(cids[0]!), "control: with no shelf the page stays lacking").toBeNull();
 });
 
 test("a floor cut over uncommitted words answers nothing from git, and reads again once the floor moves", () => {
