@@ -9,7 +9,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
-import { SAVING_PREFIX } from "../src/glass-port-adaptor.js";
+import { SAVING_PREFIX, type GlassJournal, type KeptWrite } from "../src/glass-port-adaptor.js";
 
 const X = "Page";
 const sorted = (list: string | undefined): string[] => (list ?? "").split(" ").filter(Boolean).sort();
@@ -320,6 +320,37 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, a.stamp()));
     a.wiki.deleteTiddler(draft); await turns(20);
     a.hear(); await h.idle();
+    expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
+    await h.close();
+  });
+
+  test("a draft opened while the road stood shut, over words another hand saved meanwhile: both stand once it saves", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b"), draft = `Draft of '${X}'`;
+    a.road.shut = true; a.road.lose = true;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X }, a.stamp())); await turns(40);
+    b.type(X, { text: "newer words" }); await h.idle();
+    a.reopen(); await h.idle();
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { text: "the draft's words" }, a.stamp())); await turns(40);
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, a.stamp()));
+    a.wiki.deleteTiddler(draft); await h.idle();
+    expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
+    await h.close();
+  });
+
+  test("a draft a dead tab left, over words another hand saved since: the next page's save lets both stand", async () => {
+    const h = await house({ working: [standing] }), draft = `Draft of '${X}'`, kept = new Map<string, KeptWrite>();
+    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
+    const a = await h.page("a", { journal }), b = await h.page("b");
+    a.road.shut = true; a.road.lose = true;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X, text: "the draft's words" }, a.stamp())); await turns(40);
+    const began = kept.get(draft)?.of;
+    expect(began, "CONTROL: the journal names where the draft began").toBeDefined();
+    a.close();
+    b.type(X, { text: "newer words" }); await h.idle();
+    const next = await h.page("a2", { journal });
+    expect(next.writes.filter((record: any) => record.fields["draft.of"] === X).map((record: any) => record.of), "the resent draft names where it began").toEqual([began]);
+    next.wiki.addTiddler(new next.Tiddler(next.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, next.stamp()));
+    next.wiki.deleteTiddler(draft); await h.idle();
     expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
     await h.close();
   });
