@@ -144,6 +144,12 @@ const srcOf = (target) => {
   return [rel.replace(/\.js$/, ".ts"), rel.replace(/\.mjs$/, ".mts"), rel.replace(/\.js$/, ".tsx"), rel, `${rel}.ts`];
 };
 const entryTarget = (node) => typeof node === "string" ? node : node && typeof node === "object" ? (entryTarget(node.import) ?? entryTarget(node.default) ?? entryTarget(node.node) ?? entryTarget(node.require)) : undefined;
+// A map's own entry answers a subpath, else its longest pattern (`"./*"`); an entry that reads null holds the module shut.
+const entryOf = (map, sub) => {
+  if (Object.hasOwn(map, sub)) return entryTarget(map[sub]);
+  const pattern = Object.keys(map).filter((k) => k.endsWith("*") && sub.startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0];
+  return pattern === undefined ? undefined : entryTarget(map[pattern])?.replace("*", sub.slice(pattern.length - 1));
+};
 const reachPackage = (spec) => {
   const name = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
   const dir = packages.get(name);
@@ -152,7 +158,7 @@ const reachPackage = (spec) => {
   if (wholePackages.has(dir)) return true;
   const sub = `.${spec.slice(name.length)}`;
   const m = manifests.get(dir);
-  const target = m.exports !== undefined ? (typeof m.exports === "string" ? (sub === "." ? m.exports : undefined) : entryTarget(m.exports[sub])) : sub === "." ? (m.module ?? m.main) : undefined;
+  const target = m.exports !== undefined ? (typeof m.exports === "string" ? (sub === "." ? m.exports : undefined) : entryOf(m.exports, sub)) : sub === "." ? (m.module ?? m.main) : undefined;
   const hit = srcOf(target).map((c) => join(dir, c)).find(isFile);
   if (hit === undefined) takeWhole(dir); else queue.push(hit);
   return true;

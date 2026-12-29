@@ -3,14 +3,18 @@
 // An export whose source does not exist is skipped, never guessed.
 import fs from "node:fs";
 import path from "node:path";
+import { exportEntry } from "./exports-map.mjs";
 
 export function srcAliases(pkgDir, name) {
   const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
   const out = [];
-  for (const [key, val] of Object.entries(pkg.exports ?? {})) {
+  const map = pkg.exports ?? {};
+  // A pattern opens each module its source holds.
+  const written = Object.keys(map).some((key) => key.includes("*")) ? fs.readdirSync(path.join(pkgDir, "src"), { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => /(?<!\.d)\.ts$/.test(f)).map((f) => `./${f.slice(0, -3)}`) : [];
+  for (const key of new Set([...Object.keys(map), ...written])) {
     if (key === "." || key.includes("*")) continue;
-    const target = typeof val === "string" ? val : val?.import;
-    if (typeof target !== "string") continue;
+    const target = exportEntry(map, key);
+    if (!target) continue;
     const stem = target.replace(/^\.\/dist\//, "").replace(/^src\//, "").replace(/\.js$/, "");
     const file = [`src/${stem}.ts`, `src/${stem}/index.ts`].map((f) => path.join(pkgDir, f)).find((f) => fs.existsSync(f));
     if (file) out.push({ find: new RegExp(`^${name}/${key.slice(2).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), replacement: file });
