@@ -34,7 +34,7 @@ import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import type { CarrierFile } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { afterDispatch, draftBag, openDraft, shoreRig, turns, typeInto } from "../../lararium-tw5/tests/wiki-shore-rig.js";
+import { afterDispatch, openDraft, shoreRig, turns, typeInto, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { makeReceiptCapability } from "../../lararium-tw5/src/receipt.js";
 
 let root = "";
@@ -95,7 +95,7 @@ test("a held durable receipt plus a production boundary never opens a parallel w
   });
   r.adaptor.caps.receipt = capability;
   const title = openDraft(r, "Boundary receipt", "first");
-  const count = () => r.calls.filter((call) => call.bag === draftBag && call.puts.includes(title)).length;
+  const count = () => r.calls.filter((call) => call.bag === workingBag && call.puts.includes(title)).length;
   try {
     await afterDispatch();
     await reached;

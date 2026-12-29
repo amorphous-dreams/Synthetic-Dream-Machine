@@ -63,7 +63,6 @@ class FakeTW5Engine {
         "[status[pending]plugin-type[import]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[lar.kind[route]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
         "[prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
-        "[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]",
         "[prefix[lar:///ha.ka.ba/herm/]then{lar:///ha.ka.ba/lararium/config/current-wiki-herm}]",
         "[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
         "[regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
@@ -71,7 +70,6 @@ class FakeTW5Engine {
     ],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      wikiSlotUri("test-wiki", "working")],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     wikiSlotUri("test-wiki", "temp")],
-    ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    wikiSlotUri("test-wiki", "draft")],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", wikiSlotUri("test-wiki", "personal")],
   ]);
 

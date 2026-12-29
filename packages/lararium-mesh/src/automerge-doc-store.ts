@@ -319,15 +319,17 @@ export class AutomergeDocStore implements LarTiddlerStore {
 
   /**
    * EVERYTHING THIS DOCUMENT'S HISTORY LOST, for a wiki that opens: a change may have arrived while no store stood over the document, or
-   * while no reader listened. The history answers alike at each opening; the draft layer remembers which words stood there once
+   * while no reader listened. The history answers alike at each opening; the layer that takes the drafts remembers which words stood there once
    * (`everHeldWords`), so a reader that asks it takes each draft one time.
    */
   surfaceLost(): void {
     const doc = this.handle.doc();
     if (this._draftListeners.size + this._beneathListeners.size === 0 || !doc) return;
     const { unseen, apart } = lostInHistory(doc, _wordsOf);
-    this._raiseUnseen(unseen);
-    this._surfaceDrafts(apart);
+    // A copy that already keeps lost words keeps no copy of its own; words a person typed into a draft another device closed come back.
+    const copy = (tiddler: unknown): boolean => (tiddler as Record<string, unknown> | undefined)?.["lar-conflict-words"] !== undefined;
+    this._raiseUnseen(unseen.filter(({ record }) => !copy(plainRecord(record as unknown as StoredLarRecord).tiddler)));
+    this._surfaceDrafts(apart.filter((title) => { const held = ownEntry(doc.tiddlers, title); return !held || !copy(plainRecord(held).tiddler); }));
   }
 
   /** Register a projection. One that reads surfaced drafts (`ParallelDraftsReader`) hears this store's

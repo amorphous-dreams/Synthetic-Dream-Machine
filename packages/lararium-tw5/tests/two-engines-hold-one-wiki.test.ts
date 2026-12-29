@@ -15,7 +15,7 @@ async function tabs() {
   const a = await shore({ working: [{ title: SOUP, text: RECIPE }] }, { hearth: "kitchen" }), b = await shore({}, { hearth: "kitchen", docs: a.saved() });
   const both = [a, b] as const;
   let crossing = 0;
-  for (const bag of [BAGS.working, BAGS.draft]) for (const [from, to] of [[a, b], [b, a]] as const) {
+  for (const bag of [BAGS.working]) for (const [from, to] of [[a, b], [b, a]] as const) {
     (from.handles[bag] as unknown as { on(event: "change", hear: () => void): void }).on("change", () => {
       crossing++;
       setImmediate(() => { to.handles[bag]!.merge(from.handles[bag]!); crossing--; });

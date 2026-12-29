@@ -79,7 +79,6 @@ describe.skipIf(wikiSkip)(`routing totality — the cascade routes, it does not 
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      "SLOT/working"],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     "SLOT/temp"],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    "SLOT/draft"],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", "SLOT/personal"],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
 
@@ -145,13 +144,13 @@ describe.skipIf(wikiSkip)(`routing totality — the cascade routes, it does not 
    * `Tiddler.isDraft` reads, so a stock server and an island agree. The title carries a LOCALIZED,
    * user-attributed string (`Draft of 'X' by Alice`, or a ja-JP edition's own) and decides nothing.
    */
-  test("★ a draft routes by its `draft.of` field, whatever its title says ★", () => {
+  test("★ a draft routes as the page its `draft.of` names, whatever its title says ★", () => {
     const wiki = engine.$tw.wiki as never as { addTiddler(t: unknown): void };
     const Tiddler = (engine.$tw as never as { Tiddler: new (f: unknown) => unknown }).Tiddler;
     wiki.addTiddler(new Tiddler({ title: "Draft of 'X' by Alice", "draft.of": "X", "draft.title": "X", text: "" }));
     wiki.addTiddler(new Tiddler({ title: "下書き 'X'", "draft.of": "X", "draft.title": "X", text: "" }));
-    expect(route("Draft of 'X' by Alice")).toBe("SLOT/draft");
-    expect(route("下書き 'X'")).toBe("SLOT/draft");
+    expect(route("Draft of 'X' by Alice")).toBe("SLOT/working");
+    expect(route("下書き 'X'")).toBe("SLOT/working");
   });
 
   test("CONTROL: a tiddler titled `Draft of Beer` with no `draft.of` field is content, and routes to working", () => {
@@ -202,7 +201,6 @@ describe.skipIf(wikiSkip)(`routing totality — the adaptor persists what it rou
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      SLOT_WORKING],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     "lar:///ha.ka.ba/wikis/test/temp"],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    "lar:///ha.ka.ba/wikis/test/draft"],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", "lar:///ha.ka.ba/wikis/test/personal"],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const store = new MemoryTiddlerStore();
@@ -262,7 +260,6 @@ describe.skipIf(wikiSkip)(`routing totality — a delete lands where the save la
 
   const SLOTS = {
     temp:     "lar:///ha.ka.ba/wikis/test/temp",
-    draft:    "lar:///ha.ka.ba/wikis/test/draft",
     personal: "lar:///ha.ka.ba/wikis/test/personal",
     working:  SLOT_WORKING,
   } as const;
@@ -274,19 +271,16 @@ describe.skipIf(wikiSkip)(`routing totality — a delete lands where the save la
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const composite = new CompositeStore();
     const stores = {
       working:  new MemoryTiddlerStore(SLOTS.working),
       personal: new MemoryTiddlerStore(SLOTS.personal),
-      draft:    new MemoryTiddlerStore(SLOTS.draft),
       temp:     new MemoryTiddlerStore(SLOTS.temp),
     };
     composite.addLayer({ bagId: SLOTS.working,  store: stores.working,  writable: true, defaultWritable: true });
     composite.addLayer({ bagId: SLOTS.personal, store: stores.personal, writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: SLOTS.draft,    store: stores.draft,    writable: true, defaultWritable: false });
     composite.addLayer({ bagId: SLOTS.temp,     store: stores.temp,     writable: true, defaultWritable: false });
     const adaptor = new IslandAdaptor(engine, composite, "routing-totality");
     return { adaptor, composite, stores };

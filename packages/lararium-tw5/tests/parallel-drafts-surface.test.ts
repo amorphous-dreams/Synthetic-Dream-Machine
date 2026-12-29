@@ -9,7 +9,7 @@
  *                          exactly as a save's gap does.
  *   · a rule WITHHOLDS  → a lawful quiet skip: nothing written, nothing raised.
  *
- * CONTROL: a routed draft persists in its slot and raises nothing.
+ * CONTROL: a routed draft persists beside its page and raises nothing.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import type { ChangeOrigin, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -20,7 +20,6 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 
 const TITLE = "lar:///t/story";
 const SHARED = "lar:///ha.ka.ba/bags/shared";
-const DRAFT_BAG = "lar:///ha.ka.ba/wikis/test-wiki/draft";
 const WRITE_LAYER = "lar:///ha.ka.ba/wikis/test-wiki/working";
 const CASCADE = "lar:///ha.ka.ba/lararium/config/bag-paths";
 const DRAFT_TITLE = `Draft of '${TITLE}' by Bob`;
@@ -38,7 +37,6 @@ const change: ParallelDraftsChange = { title: TITLE, bag: SHARED, drafts: [draft
 function fakeTw5(rules: readonly string[]) {
   const texts = new Map<string, string>([
     [CASCADE, rules.join("\n")],
-    ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", DRAFT_BAG],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", WRITE_LAYER],
   ]);
   const added = new Map<string, Record<string, unknown>>();
@@ -50,13 +48,12 @@ function fakeTw5(rules: readonly string[]) {
     getTiddler: (_t: string) => undefined,
     getTiddlerText: (t: string, fallback?: string) => texts.get(t) ?? fallback ?? "",
     filterTiddlers: (filter: string, _w: unknown, source: unknown): string[] => {
-      // `[is[draft]then{ref}]` routes a draft to the slot `ref` names; `[is[draft]then[]]` withholds it.
-      const m = /^\[is\[draft\]then(?:\{([^}]+)\}|\[\])\]$/.exec(filter);
+      // The rule reads the page the draft names: `then{ref}` routes to the slot `ref` names, `then[]` withholds.
+      const m = /^\[prefix\[lar:\]then(?:\{([^}]+)\}|\[\])\]$/.exec(filter);
       if (!m) return [];
-      let tiddler: unknown;
-      (source as (fn: (t: unknown, ti: string) => void) => void)((t) => { tiddler = t; });
-      const fields = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields;
-      if (!fields || !("draft.of" in fields)) return [];
+      let title = "";
+      (source as (fn: (t: unknown, ti: string) => void) => void)((_t, named) => { title = named; });
+      if (!title.startsWith("lar:")) return [];
       return [m[1] ? texts.get(m[1]) ?? "" : ""];
     },
     addTiddler: (value: Record<string, unknown> | { fields: Record<string, unknown> }) => {
@@ -78,9 +75,9 @@ function fakeStore(fail?: Error) {
       writes.push({ titles: puts.map((p) => p.tiddler.title), bag: opts?.bag });
       return fail ? Promise.reject(fail) : Promise.resolve();
     },
-    // The composition this wiki stands over: the working layer with the draft layer above it.
+    // The composition this wiki stands over: the working layer alone.
     defaultWritableBagId: () => WRITE_LAYER,
-    layerIndexOf: (bag: string) => [WRITE_LAYER, DRAFT_BAG].indexOf(bag),
+    layerIndexOf: (bag: string) => [WRITE_LAYER].indexOf(bag),
   } as unknown as IslandStore;
   return { store, writes };
 }
@@ -92,22 +89,22 @@ afterEach(() => { vi.restoreAllMocks(); });
 describe("★ a parallel draft that cannot persist surfaces whole ★", () => {
   test("a failed persist raises an alert that EMBEDS the draft text, the bag and the error", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { engine, added } = fakeTw5(["[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]"]);
+    const { engine, added } = fakeTw5(["[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]"]);
     const { store, writes } = fakeStore(new Error("doc unavailable"));
     new IslandAdaptor(engine, store, "reading-wiki").onParallelDrafts(change);
     await settle();
 
-    expect(writes).toEqual([{ titles: [DRAFT_TITLE], bag: DRAFT_BAG }]);
+    expect(writes).toEqual([{ titles: [DRAFT_TITLE], bag: WRITE_LAYER }]);
     const alert = added.get(parallelDraftAlertTitle(DRAFT_TITLE));
     expect(alert).toBeDefined();
     expect(alert!["tags"]).toBe("$:/tags/Alert");
-    expect(alert!["bag"]).toBe(DRAFT_BAG);
+    expect(alert!["bag"]).toBe(WRITE_LAYER);
     expect(alert!["error"]).toBe("doc unavailable");
     expect(alert!["draft-of"]).toBe(TITLE);
     expect(alert!["draft-text"]).toBe(draft.tiddler.text);
     // The text carries the draft inside a fence, so its sigils stay inert on the rail.
     expect(String(alert!["text"])).toContain(quoteblockFence(String(draft.tiddler.text)));
-    expect(String(alert!["text"])).toContain(DRAFT_BAG);
+    expect(String(alert!["text"])).toContain(WRITE_LAYER);
     expect(String(alert!["text"])).toContain("doc unavailable");
   });
 
@@ -125,7 +122,7 @@ describe("★ a parallel draft that cannot persist surfaces whole ★", () => {
 
   test("a WITHHELD draft is a lawful quiet skip — nothing written, nothing raised", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { engine, added } = fakeTw5(["[is[draft]then[]]"]);
+    const { engine, added } = fakeTw5(["[prefix[lar:]then[]]"]);
     const { store, writes } = fakeStore();
     new IslandAdaptor(engine, store, "reading-wiki").onParallelDrafts(change);
     await settle();
@@ -135,14 +132,14 @@ describe("★ a parallel draft that cannot persist surfaces whole ★", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  test("CONTROL: a routed draft persists in its slot and raises nothing", async () => {
+  test("CONTROL: a routed draft persists beside its page and raises nothing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { engine, added } = fakeTw5(["[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]"]);
+    const { engine, added } = fakeTw5(["[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]"]);
     const { store, writes } = fakeStore();
     new IslandAdaptor(engine, store, "reading-wiki").onParallelDrafts(change);
     await settle();
 
-    expect(writes).toEqual([{ titles: [DRAFT_TITLE], bag: DRAFT_BAG }]);
+    expect(writes).toEqual([{ titles: [DRAFT_TITLE], bag: WRITE_LAYER }]);
     expect(added.size).toBe(0);
     expect(warn).not.toHaveBeenCalled();
   });

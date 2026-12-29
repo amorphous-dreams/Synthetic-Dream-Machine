@@ -413,7 +413,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.idle();
     p.wiki.deleteTiddler(draft);
     await h.idle();
-    expect([h.held(X, "text"), p.text(X), p.drafts(), h.s.held("draft", draft)], "cancel").toEqual(["base", "base", {}, null]);
+    expect([h.held(X, "text"), p.text(X), p.drafts(), h.s.held("working", draft)], "cancel").toEqual(["base", "base", {}, null]);
     p.type(X, { text: "typed" }); await turns(2); p.type(X, { text: "base" });
     await h.idle();
     expect([h.held(X, "text"), p.text(X)], "typed back").toEqual(["base", "base"]);
