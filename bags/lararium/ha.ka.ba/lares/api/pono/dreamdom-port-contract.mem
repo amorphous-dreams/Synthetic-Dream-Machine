@@ -127,7 +127,7 @@ The page's port (`glass-port-adaptor.ts`) holds it.
 
 A `port:ask{askId, kind}` draws one `port:answer{status}`, `answered` with a `result` or `refused` with a `reason`.
 
-* `load` takes `titles` (or `subject`) and `fields`, and answers the standing records with `bag` and `canon`.
+* `load` takes `titles` (or `subject`) and `fields`, and answers the standing records with `bag`, `canon` and `at`, the reading each stands at.
 * `render` takes a title and a `form` the open named in `renders`: `html`, `text`, `blocks`, `label-html`. It answers `{form, value, renderCursor}`; the port keeps one mounted render. Anything else refuses `render-unavailable`.
 * `invoke` names an `affordanceId` and a `renderCursor`, never an action string or an identity. The gate refuses in order: `no-authority`, `no-proven-face`, the authority's own reason, `stale-cursor` (any later store or engine change), then `unknown-affordance`.
 * Reds: `non-admin-invoke-refused`, `ask-invoke-stale-cursor-refused`, `invoke-authority-rechecked-at-run`, `admin-grant-controls-invoke`, `port-tw5-change-stales-render`, `port-real-tw5-change-stales-render`.
@@ -176,6 +176,6 @@ The port's authority gate covers `invoke`, `verb` and `call`. The routed-envelop
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HtUsE7d2z_pyRFvWd9EM-WF8v3YZ8a1n3SW4KhX44xY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ctg74vHmaHhv6R95idxizJerFIQAgSdPCkMEGr4_Qsk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
