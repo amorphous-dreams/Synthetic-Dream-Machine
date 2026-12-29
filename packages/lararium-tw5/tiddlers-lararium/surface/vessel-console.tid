@@ -1,17 +1,8 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/vessel-console`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "Vessel"
-role      = "Vessel console — the browser vessel's public readings, boot phases and what the glass held back at boot, read off the tab-local $:/temp/lares/vessel/ tiddlers the page writes; a sidebar More tab"
-tags      = ["$:/tags/MoreSideBar"]
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/vessel-console"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/vessel-console"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/vessel-console
+caption: Vessel
+role: Vessel console — the browser vessel's public readings, boot phases and what the glass held back at boot, read off the tab-local $:/temp/lares/vessel/ tiddlers the page writes; a sidebar More tab
+surface-tags: $:/tags/MoreSideBar
+type: text/vnd.tiddlywiki
 
 <$let readings={{$:/temp/lares/vessel/readings}} phases={{$:/temp/lares/vessel/phases}}>
 <div class="lar-vessel-console">
@@ -38,7 +29,3 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/vessel-console"
 
 </div>
 </$let>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vGm9HC_gRQUWrgwwECWN30XPzdNd6ATYi54RuYu0qhE`>>
-
-<<^ code=`&#x0004;` to=`?`>>

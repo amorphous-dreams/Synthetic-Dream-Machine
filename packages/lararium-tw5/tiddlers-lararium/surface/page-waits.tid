@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-waits
+caption: Waits
+role: The list the waits alert shows: each wait a person may end, what it waits on, and the button that ends it
+type: text/vnd.tiddlywiki
+
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]sort[title]]">
+
+<$text text={{!!waits-on}}/><$list filter="[all[current]get[blocker]!is[blank]]" variable="blocker"> (held by <$text text=<<blocker>>/>)</$list>. Ending it: <$text text={{!!ends}}/>. <$button message="tm-lares-end-wait" param={{!!wait}}>End this wait</$button>
+
+</$list>

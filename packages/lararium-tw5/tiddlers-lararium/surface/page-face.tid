@@ -1,0 +1,19 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-face
+caption: Face
+role: The control panel's Face tab: the form that asks a person for a pet name and then makes a face that wears it
+surface-tags: $:/tags/ControlPanel/Info
+type: text/vnd.tiddlywiki
+
+!! Make a face
+
+A face holds your own keys and your own daemon wiki in this browser. Give it a pet name first: you read the face as that name, then `@daemon`. The name stays in this browser.
+
+<$edit-text tiddler="$:/temp/lares/face/name" tag="input" default="" placeholder="a pet name"/> <$button message="tm-lares-found-face" param={{$:/temp/lares/face/name}}>Make a face with this name</$button>
+
+The page loads again to make the face, and asks what the new face needs.
+
+<$list filter="[[$:/temp/lares/face/said]is[tiddler]]">
+
+<$text text={{!!text}}/>
+
+</$list>
