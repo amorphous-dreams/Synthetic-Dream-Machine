@@ -3,7 +3,8 @@
  * Automerge documents. The face's own catalog says who owns a wiki; the face's own hive says who else reaches it.
  *
  * R1 two faces of one vessel each mint the same slug apart; one retires its own, and the other's shell, layer and words stand.
- * R2 a face that holds a wiki only as a layer another face shared refuses `not-the-owner`; a face that holds none refuses
+ * R2 a face that holds a wiki only by another face's share refuses `not-the-owner`, whether the share handed it the layer alone or
+ *    the wiki's own entries too, and neither face loses a word; a face that holds none refuses
  *    `no-such-wiki`; a face that owns one and holds a share of another's under the same name retires its own alone.
  * R3 a shell holding records refuses `wiki-not-empty` naming no count and no forcing line; `--force` alone refuses
  *    `retire-count-missing`; a wrong count `retire-count-moved`; `--dry-run` reads the counts and writes nothing; the very
@@ -30,7 +31,8 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { makeCatalogView } from "@lararium/mesh/catalog-view";
-import { nameWikiStore } from "@lararium/mesh/wiki-stores";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { nameWikiStore, unnameWikiStore } from "@lararium/mesh/wiki-stores";
 import { parseRetiredShellRecord, retiredShellUri } from "@lararium/mesh/shell-leaving-record";
 import { plainRecord } from "@lararium/mesh/stored-value";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -38,6 +40,7 @@ import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { makeCatalogAccessorOver, makeInitWikiReactor, makeRetireWikiReactor, type VerbContext, type WikiShellPorts } from "@lararium/tw5";
 import { Hive } from "../src/hive.js";
 import { landLayerSeats } from "../src/layer-seats.js";
+import { applyShares } from "../src/share-apply.js";
 import { wikiShellPorts, type ShellLayerDoc } from "../src/wiki-shell-ports.js";
 
 const SLUG = "elyncia-referee";
@@ -186,6 +189,40 @@ describe("R2 — the face's own catalog says who owns", () => {
     expect(referee.entries()).toEqual(held);
     expect(engineer.entries()).toEqual(SHELL_ENTRIES);
     expect(live((await engineer.working())!)).toBe(3);
+  });
+
+  /** Ana's whole share through the landing's own road: her catalog entries, and her layer's address, land in Ben's catalog. */
+  const landing = (ana: Awaited<ReturnType<Awaited<ReturnType<typeof vessel>>["face"]>>, ben: typeof ana, unshare: string[] = []) => applyShares({
+    entries: async () => [{ slug: SLUG, kind: "wiki", read: ben.circle, write: ben.circle, owner: ana.circle }], salt: "salt",
+    faces: [ana, ben].map((face, handleIndex) => ({ handleIndex, key: face.circle, petname: ["Ana", "Ben"][handleIndex]!, group: face.circle, catalog: async () => face.half as never })),
+    grant: async () => ({ locks: [ana.lock()] }), revoke: async () => {}, unshare, flag: { set: async () => {}, clear: async () => {} },
+  });
+  const handOver = async (ana: Awaited<ReturnType<Awaited<ReturnType<typeof vessel>>["face"]>>, ben: typeof ana): Promise<string> => {
+    const word = handedSlugOf(ana.circle, SLUG);
+    expect(await landing(ana, ben)).toMatchObject({ granted: 1, pending: 0 });
+    await nameWikiStore(ben.half, word, (await ana.working())!.url, "share-apply", { owner: ana.circle, locks: [ana.lock()] });
+    return word;
+  };
+
+  test("RED: Ana shares her wiki with Ben and Ben retires it: refused by name, forced or not, and Ana's wiki and Ben's saved words stand", async () => {
+    const v = await vessel();
+    const ana = await v.face(ENGINEER, 0x67), ben = await v.face(REFEREE, 0x68);
+    await ana.init(); await ana.stand();
+    seed((await ana.working())!, 3, "garden");
+    const slug = await handOver(ana, ben);
+    expect(ben.entries()).toEqual(expect.arrayContaining([wikiBagUri(slug), recipeUri("catalog", slug)]));
+    seed(ben.personal, 2, "ben's own");
+    const before = [ana.half, ben.half, (await ana.working())!, ben.personal].map((h) => JSON.stringify(h.doc()));
+    for (const args of [{}, { "dry-run": true }, { force: true, count: 2 }]) await expect(ben.retire({ slug, ...args })).rejects.toThrow(/^not-the-owner:.*shared/);
+    expect([ana.half, ben.half, (await ana.working())!, ben.personal].map((h) => JSON.stringify(h.doc()))).toEqual(before);
+
+    // A SHARE THAT ENDED takes the layer's name back and leaves the handed entries: the wiki still belongs to Ana.
+    expect(await landing(ana, ben, [SLUG])).toMatchObject({ revoked: 1 });
+    await unnameWikiStore(ben.half, slug, (await ana.working())!.url);
+    expect(ben.entries()).toEqual([wikiBagUri(slug), recipeUri("catalog", slug)].sort());
+    await expect(ben.retire({ slug })).rejects.toThrow(/^not-the-owner:/);
+    // CONTROL: the maker of the wiki retires it.
+    expect(await ana.retire({ "dry-run": true })).toMatchObject({ status: "would-retire", total: 3 });
   });
 
   test("a face that owns the slug and also holds another face's share under it retires its own alone; the shared layer keeps every word", async () => {

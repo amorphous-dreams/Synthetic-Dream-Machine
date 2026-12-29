@@ -52,7 +52,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { handedSlugOf, wikiEntryTitle, wikiEntryUnder } from "@lararium/mesh/handed-wiki";
+import { handedSlugOf, wasHanded, wikiEntryTitle, wikiEntryUnder } from "@lararium/mesh/handed-wiki";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { landRecords, movedFields, storedRecord, storedSides, type MovedFields } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -186,6 +186,8 @@ export function handedEntry(entry: LarTiddlerRecord, locks?: readonly string[], 
   return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: JSON.stringify(fieldDigests(entry)), ...(locks ? { shareLocks: locks.join(" ") } : {}), ...(maker ? { shareMaker: maker } : {}), ...(word ? { shareWord: word } : {}) } } as LarTiddlerRecord;
 }
 
+export { wasHanded };
+
 const metaOf = (held: StoredLarRecord | undefined): { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown } | undefined =>
   held ? plainRecordOrNull(held)?.meta as { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown } | undefined : undefined;
 
@@ -223,11 +225,6 @@ export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
   if (stamps.length === 0) return false;
   const reads = fieldDigests(held);
   return [...new Set([reads, ...stamps].flatMap((map) => Object.keys(map)))].every((key) => stamps.some((stamp) => stamp[key] === reads[key]));
-}
-
-/** Whether a catalog entry reached its holder by a hand-over (it bears the stamp), so its holder never minted it. */
-export function wasHanded(held: StoredLarRecord | undefined): boolean {
-  return typeof (held ? (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded : undefined) === "string";
 }
 
 /**

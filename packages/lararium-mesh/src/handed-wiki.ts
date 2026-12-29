@@ -43,6 +43,11 @@ export function wikiEntryUnder(entry: LarTiddlerRecord, from: string, to: string
   return { ...entry, tiddler: fields } as unknown as LarTiddlerRecord;
 }
 
+/** Whether a catalog entry reached its holder by a hand-over (it bears the stamp), so its holder never minted it. */
+export function wasHanded(held: StoredLarRecord | undefined): boolean {
+  return typeof (held ? (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded : undefined) === "string";
+}
+
 /** The handed wiki one catalog entry names, or null where the entry names none: an own wiki, a bag, a house canon wiki. */
 export function handedWikiOf(slug: string, entry: StoredLarRecord | LarTiddlerRecord | null | undefined): HandedWiki | null {
   const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null, meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; deleted?: unknown } | undefined;
