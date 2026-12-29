@@ -52,10 +52,10 @@ test("RED: an ask crosses as public words and the page posts no answer; the cere
 test("a read resolves on its own reply, a refusal rejects with the vessel's named refusal, and a reply for no call goes nowhere", async () => {
   const { worker, sent, say } = fakeWorker();
   const port = standVesselPort(worker, {});
-  const inputs = port.mirrorInputs("lararium");
+  const inputs = port.readFloor("http://h/");
   const join = port.joinOffer("{}");
-  const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:mirror-inputs" }>, Extract<PageToVessel, { t: "join:offer" }>];
-  expect(read).toMatchObject({ t: "read:mirror-inputs", surface: "lararium" });
+  const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:floor" }>, Extract<PageToVessel, { t: "join:offer" }>];
+  expect(read).toMatchObject({ t: "read:floor", baseUrl: "http://h/" });
   expect(offer).toMatchObject({ t: "join:offer", text: "{}" });
   say({ t: "reply", callId: "nobody", ok: true, value: 1 });
   say({ t: "reply", callId: offer.callId, ok: false, error: { name: "BrowserFleetJoinRefused", message: "pending", refusal: "join-pending" } });
@@ -356,10 +356,9 @@ async function pageOverFakeBoot() {
   }) }));
   vi.doMock("../src/page/unsent-writes.js", () => ({ standUnsentWrites: () => Promise.resolve(Object.assign(() => ({}), { left: () => [] })) }));
   vi.doMock("virtual:lares-page-wiki", () => ({ default: { plugin: { title: "p" } } }));
-  vi.doMock("@lararium/tw5/page", () => ({ standWikisBeside: () => ({ open: () => {}, unkept: () => [] }) }));
   const alerts = new Map<string, string>();
   const presses = new Map<string, () => boolean>();
-  vi.doMock("../src/page/stand-page.js", () => ({ standPage: () => Promise.resolve({
+  vi.doMock("@lararium/tw5/page", () => ({ standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
     tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
     alert: (subject: string, text: string) => { alerts.set(subject, text); }, settle: () => {}, unkept: () => [],
   }) }));
