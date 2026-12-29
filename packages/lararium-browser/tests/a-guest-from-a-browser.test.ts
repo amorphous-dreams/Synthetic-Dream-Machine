@@ -180,6 +180,7 @@ test("Kai joins from a browser: the invitation, the seat, the book, the pen, bot
   const mara = await hearth(0x11), kai = await vessel(0x41), custody = custodyOf(kai, seedOf(0x4f)), { guest, catalog } = await guestOf(kai, custody, mara.dialSocket);
   const asked = await guest.accept(mara.invitation);
   expect([asked.nexus, custody.asked, (await guest.ways()).map(({ stands }) => stands)]).toEqual([mara.nexus, 1, ["asked"]]);
+  expect(readContractIn((await guest.ways())[0]!.answer!), "the page shows again what Kai hands Mara").toMatchObject({ sig: readContractIn(asked.contract).sig, card: expect.any(String) });
   await guest.take(await mara.admits(asked.nym, asked.contract));
   await expect.poll(async () => (await guest.ways())[0], within).toMatchObject({ stands: "open", link: "connected", books: [{ bag: BAG, doc: mara.book, keptBy: [mara.nym], pen: "no" }] });
   expect(custody.asked, "one ask of the person covers the whole road").toBe(1);

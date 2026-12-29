@@ -33,7 +33,7 @@ import type { HeldKeys } from "@lararium/mesh/signer-class";
 import type { FaceKeeping } from "./face-keeping.js";
 import { booksBeginAbroad, faceWays, goAbroad, opensAbroad, trueHomesAbroad, type FaceWays } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
-import type { HomeAbroad } from "./nexus-home.js";
+import { nexusCardText, type HomeAbroad } from "./nexus-home.js";
 import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText, readConsentText } from "./nexus-papers.js";
 import { runRealmBag, runRealmBags, stewardGuard, type RealmBagVerbResult, type StewardVault } from "./realm-steward.js";
 import type { VesselHives } from "./vessel-hives.js";
@@ -83,6 +83,10 @@ export interface GuestWay {
   readonly nexus: string;
   /** `asked` waits for the keeper's answer, `answered` for the register's key, and `open` reads it. */
   readonly stands: "asked" | "answered" | "open";
+  /** What the person hands the keeper, until the keeper's answer rests here; null after that. */
+  readonly answer: string | null;
+  /** The name this face goes by there: its key at that Nexus alone. */
+  readonly nym: string | null;
   /** The link to the keeper's gate, or why none stands. */
   readonly link: string;
   readonly books: readonly { readonly bag: string; readonly doc: string; readonly keptBy: readonly string[]; readonly pen: "yes" | "asked" | "no" }[];
@@ -204,7 +208,9 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
         const nym = way.consent === null ? undefined : readConsentText(way.consent)?.nym;
         const shared = [...(await plane.plane(nexus)?.standing() ?? new Map<string, RealmBagRegistration>()).values()], register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
         const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === undefined ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
-        out.push({ nexus, stands: way.admit === null ? "asked" : stands === true ? "open" : "answered", link: dial?.state.state ?? silent.get(nexus) ?? "none",
+        const home = homes.get(nexus), consent = way.admit === null && way.consent !== null ? readConsentText(way.consent) : null;
+        const answer = consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null;
+        out.push({ nexus, answer, nym: nym ?? null, stands: way.admit === null ? "asked" : stands === true ? "open" : "answered", link: dial?.state.state ?? silent.get(nexus) ?? "none",
           books: shared.map(({ bagUri, docUrl, keptBy }) => ({ bag: bagUri, doc: docUrl, keptBy, pen: pen(keptBy, bagUri) })) });
       }
       return out;
