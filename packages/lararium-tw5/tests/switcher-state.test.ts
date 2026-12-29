@@ -13,7 +13,8 @@
 import { describe, test, expect } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
-import { makeSwitcherStateReactor, SWITCHER_STATE_TITLE } from "../src/daemon-ui-tiddlers.js";
+import { DAEMON_UI_TIDDLERS, makeSwitcherStateReactor, SWITCHER_STATE_TITLE } from "../src/daemon-ui-tiddlers.js";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 /** A minimal TW5Engine stand-in — the reactor only calls setTiddler. */
 function fakeEngine(): { tw5: TW5Engine; written: Array<Record<string, unknown>> } {
@@ -61,5 +62,19 @@ describe("switcher-state reactor", () => {
     expect(t["held"]).toBe("");
     expect(t["surface"]).toBe("");
     expect(t["recipe"]).toBe("");
+  });
+});
+
+describe.skipIf(wikiSkip)(`the switcher as a person sees it${skipNote}`, () => {
+  test("RED: a wiki another face handed over shows its word, and its button still names the slug it runs under", async () => {
+    const e = await bootTestWiki(), body = DAEMON_UI_TIDDLERS.find((t) => (t["text"] ?? "").includes("lares-switcher-entry"))!;
+    e.setTiddler(body as Record<string, string>);
+    await makeSwitcherStateReactor(e)({ wikis: "notes notes-0123456789", names: { "notes-0123456789": "steward-notes" }, recipeSlug: "notes-0123456789" }, CTX);
+    const html = e.wiki.renderTiddler("text/html", body["title"]!);
+    const shown = [...html.matchAll(/data-lares-wiki="([^"]*)"[^>]*>([^<]*)</g)].map((hit) => [hit[1], hit[2]!.trim()]);
+    expect(shown).toEqual([["notes", "notes"], ["notes-0123456789", "steward-notes"]]);
+    expect(html).toMatch(/Recipe —\s*steward-notes/);
+    await makeSwitcherStateReactor(e)({ wikis: "notes" }, CTX);
+    expect(e.wiki.renderTiddler("text/html", body["title"]!), "with no wiki on the surface the heading says none").toContain("(none)");
   });
 });

@@ -26,11 +26,16 @@ export interface RealmDoors {
   projections(): string;
   /** Ask the vessel a wiki's working layer seat (`working-layer-seat`). */
   seat(slug: string): Promise<RealmSeat>;
-  /** The slugs the vessel's catalog holds (`list-wikis`); null where no vessel answers. */
+  /** The words the vessel's catalog holds wikis under (`list-wikis`): each slug, and for a wiki another face handed over the word its
+   *  maker chose, since a household realm keeps it by that word. Null where no vessel answers. */
   wikis(): Promise<readonly string[] | null>;
   out(line: string): void;
   err(line: string): void;
 }
+
+/** Every word a `list-wikis` answer names a wiki by: its slug, and the word a handed wiki's maker chose. */
+export const heldWords = (wikis: readonly unknown[]): string[] =>
+  wikis.flatMap((w) => { const { slug, word } = (w ?? {}) as { slug?: unknown; word?: unknown }; return [slug, word].filter((one): one is string => typeof one === "string"); });
 
 /** The doors over the house LAR_ROOT names. */
 export const LIVE_REALM_DOORS: RealmDoors = {
@@ -48,7 +53,7 @@ export const LIVE_REALM_DOORS: RealmDoors = {
       const r = await runVerb("list-wikis", {}, await vesselDid());
       if (r.status === "error") return null;
       const out = summaryOutput(r) as { wikis?: unknown } | null;
-      return Array.isArray(out?.wikis) ? out.wikis.flatMap((w) => (typeof (w as { slug?: unknown })?.slug === "string" ? [(w as { slug: string }).slug] : [])) : null;
+      return Array.isArray(out?.wikis) ? heldWords(out.wikis) : null;
     } catch {
       return null;
     }

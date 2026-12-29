@@ -89,11 +89,11 @@ const WORKING_BODY = `\\whitespace trim
 <h2 class="lares-switcher-title">Wikis</h2>
 <div class="lares-switcher-list">
 <$list filter="[list[${SWITCHER_STATE_TITLE}]]" variable="wikiSlug" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No wikis yet — make one below.</p>">
-<$let heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}} awakeHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!awake}] +[match<wikiSlug>] }}}>
+<$let nameField={{{ [<wikiSlug>addprefix[name-]] }}} heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}} awakeHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!awake}] +[match<wikiSlug>] }}}>
 <div class="lares-switcher-entry">
 <$button class="lares-switch-btn" data-lares-wiki=<<wikiSlug>>>
 <$action-setfield $tiddler="${VERB_PREFIX}wiki-switch" verb="wiki-switch" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<wikiSlug>>/>
-<$text text=<<wikiSlug>>/><$list filter="[<awakeHit>minlength[1]]" variable="_"> <span class="lares-awake-mark" data-lares-awake=<<wikiSlug>>>awake</span></$list><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
+<$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[<wikiSlug>] }}}/><$list filter="[<awakeHit>minlength[1]]" variable="_"> <span class="lares-awake-mark" data-lares-awake=<<wikiSlug>>>awake</span></$list><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
 </$button>
 </div>
 </$let>
@@ -111,7 +111,7 @@ make this wiki
 </$let>
 </div>
 
-<h2 class="lares-recipe-title">Recipe — <$text text={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}else[(none)]] }}}/></h2>
+<h2 class="lares-recipe-title">Recipe — <$let nameField={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}addprefix[name-]] }}}><$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[{${SWITCHER_STATE_TITLE}!!recipeSlug}!is[blank]] ~[[(none)]] }}}/></$let></h2>
 <div class="lares-recipe" data-lares-recipe={{${SWITCHER_STATE_TITLE}!!recipeSlug}}>
 <div class="lares-recipe-list">
 <$list filter="[enlist{${SWITCHER_STATE_TITLE}!!recipe}]" variable="bagUri" emptyMessage="<p class='lares-empty' data-lares-empty='recipe'>(recipe empty — add a bag below)</p>">
@@ -203,7 +203,10 @@ export function seedDaemonUiTiddlers(tw5: TW5Engine): void {
 export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
   return async (args) => {
     const str = (k: string): string => (typeof args[k] === "string" ? (args[k] as string) : "");
+    // A wiki another face handed over runs under a computed slug; `name-<slug>` holds the word a person reads for it.
+    const names = Object.entries((args["names"] ?? {}) as Record<string, unknown>).flatMap(([slug, word]) => (typeof word === "string" && word !== "" ? [[`name-${slug}`, word]] : []));
     tw5.setTiddler({
+      ...Object.fromEntries(names) as Record<string, string>,
       title:      SWITCHER_STATE_TITLE,
       list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
       awake:         str("active"),      // the ones whose island stands now

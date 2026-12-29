@@ -7,14 +7,27 @@
  */
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import type { HandedWiki } from "@lararium/mesh/handed-wiki";
-import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { derivedIslandLabels, islandBookOfRecords, type IslandBook } from "@lararium/mesh/island";
 
 /** The wiki and the title an address names, or why none answers. */
 export type AddressRead = { readonly wiki: string; readonly title: string } | { readonly refused: string };
 
+/** The vessel's one book: every wiki it can open, and those another face handed over. A realm's own wiki bears the realm's name, so
+ *  each wiki this vessel names also answers as the realm of that name. */
+const bookOf = (wikis: readonly string[], handed: readonly HandedWiki[]): IslandBook =>
+  islandBookOfRecords(derivedIslandLabels(wikis, [], handed), { realms: wikis.map((slug) => ({ owner: slug, slug })) });
+
+/** The word a person reads for each handed wiki, by the slug it runs under: the same word an address here opens it by. */
+export function wordsInVessel(wikis: readonly string[], handed: readonly HandedWiki[]): Record<string, string> {
+  const book = bookOf(wikis, handed);
+  return Object.fromEntries(handed.flatMap(({ slug, word }) => {
+    const island = [word, ...book.petnames()].map((said) => book.islandOf(said)).find((one) => one?.space === slug);
+    return island ? [[slug, island.petname]] : [];
+  }));
+}
+
 export function addressInVessel(address: string, wikis: readonly string[], handed: readonly HandedWiki[] = []): AddressRead {
-  // A realm's own wiki bears the realm's name, so each wiki this vessel names also answers as the realm of that name.
-  const book = islandBookOfRecords(derivedIslandLabels(wikis, [], handed), { realms: wikis.map((slug) => ({ owner: slug, slug })) });
+  const book = bookOf(wikis, handed);
   const folded = foldAddressParams({ title: address }, book);
   if (folded.refusal !== undefined) return { refused: `${folded.refusal.reason}: ${folded.refusal.detail}` };
   const wiki = folded.params["recipe"];

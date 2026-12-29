@@ -233,7 +233,7 @@ import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "./guarded-boot.js";
 import { daemonIslandDown } from "./daemon-island-down.js";
-import { addressInVessel, type AddressRead } from "./address-in-vessel.js";
+import { addressInVessel, type AddressRead, wordsInVessel } from "./address-in-vessel.js";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
 
 const BOOTSTRAP_KEY  = "social-bootstrap";
@@ -1524,6 +1524,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       verb: "switcher-state",
       args: {
         wikis:         [...new Set([...wikisNamed(), ...active])].join(" "),
+        names:         wordsInVessel(wikisNamed(), handedWikisOf(catalogHandle?.doc())),
         active:        active.join(" "),
         held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       activeSurfaceId,
