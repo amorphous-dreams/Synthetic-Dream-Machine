@@ -11,7 +11,7 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 const TW5 = "lar:///ha.ka.ba/lararium/tw5/";
 const MODULE = Object.fromEntries(["wiki-links", "found-face", "boot-info", "end-waits", "house-surface"].map((n) => [n, `${TW5}modules/${n}`]));
 const ui = (name: string): string => `${TW5}ui/${name}`;
-/** The panes that do nothing without a house surface, each with the tab row it joins where one stands. */
+/** The panes that do nothing without a house surface, each with the tab bar it joins where one stands. */
 const GATED: ReadonlyArray<readonly [string, string]> = [
   [ui("page-face"), "$:/tags/ControlPanel/Info"], [ui("page-house-info"), "$:/tags/ControlPanel/Info"],
   [ui("page-join"), "$:/tags/ControlPanel/Info"], [ui("vessel-console"), "$:/tags/MoreSideBar"],

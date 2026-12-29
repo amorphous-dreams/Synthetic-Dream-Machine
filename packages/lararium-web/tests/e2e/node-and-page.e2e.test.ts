@@ -119,16 +119,10 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     await deadline.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
     await page.evaluate(() => (window as unknown as Tw).lares.painted);
   };
-  /** The page's vessel founds a wiki, as a click on the daemon pane's "make this wiki" asks it. The page writes a word first, so the daemon island's worker shows itself. */
+  /** The page's vessel founds a wiki, as a click on the daemon pane's "make this wiki" asks it. */
   const pageFounds = async (slug: string): Promise<void> => {
-    const vessel = page.workers().find((worker) => /\/vessel\.worker-/.test(worker.url()));
-    if (!vessel) throw new Error("the page's vessel runs in no worker of its own");
-    await vessel.evaluate(() => {
-      const held = globalThis as unknown as { island?: Worker }, post = Worker.prototype.postMessage as (...said: any[]) => void;
-      Worker.prototype.postMessage = function (this: Worker, message: any, ...rest: any[]) { if (message?.type === "port:write") held.island ??= this; return post.call(this, message, ...rest); } as Worker["postMessage"];
-    });
-    await pageWrites("daemon", "lar:///t.walk.word/before-the-garden", "the page finds a plot");
-    await vessel.evaluate((args) => { (globalThis as unknown as { island: Worker }).island.dispatchEvent(new MessageEvent("message", { data: { type: "event", listenable: "tm-verse-event", payload: { verb: "init-wiki", "verb-args": args, origin: "surface" } } })); }, JSON.stringify({ slug }));
+    await page.evaluate((word) => (window as unknown as Tw).$tw.rootWidget.invokeActionString(
+      `<$action-setfield $tiddler="lar:///lararium.local.vm/verb/init-wiki" verb="init-wiki" lares-dispatch="1" arg-slug="${word}"/>`, (window as unknown as Tw).$tw.rootWidget), slug);
     expect(await until(`the page's vessel founds ${slug}`, () => page.evaluate((word) => (window as unknown as Tw).lares.boot.state().stood.vessel.openWiki(word) as Promise<string | null>, slug), (why) => why === null)).toBeNull();
   };
   const opensGarden = async (): Promise<void> => {

@@ -12,6 +12,7 @@
 import { diff, getHeads, hasHeads, type Doc } from "@automerge/automerge";
 import type { DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
 import { BackendError, type DocumentAddress, type DocumentBackend, type RecordBatch } from "./document-backend.js";
+import { mergeGuarded } from "./prototype-key-shore.js";
 
 type Handle = DocHandle<Record<string, unknown>>;
 type Callable = Record<string, (...args: unknown[]) => unknown>;
@@ -98,7 +99,7 @@ export function mendingBackend(backend: DocumentBackend, ids: { idAt(address: st
       const fresh = await repo.find<Record<string, unknown>>(documentId) as Handle;
       if (fresh === old) throw new Error(`the document ${documentId} did not close, so it opens on the next ask`);
       const before = old.doc()!, was = getHeads(before);
-      const merged = hasHeads(fresh.doc()!, was) ? Promise.resolve() : fresh.merge(old);
+      const merged = hasHeads(fresh.doc()!, was) ? Promise.resolve() : mergeGuarded(fresh, old, "a faulted document opens again");
       follow(old, fresh, before, was);
       closed.delete(id); shut.delete(id);
       await merged;

@@ -119,6 +119,7 @@ describe("the face-reading census", () => {
     readPersonaPlanes: {
       "lararium-mesh/src/persona-planes.ts": "the definition",
       "lararium-node/src/boot-face-planes.ts": "the enumerator calls it",
+      "lararium-node/src/open-node-vessel.ts": "lists the groups this vessel's own boot book carries, lit or locked, so the canon stands once any of them holds an admission; each admission proves itself",
       "lararium-node/src/commands/init.ts": "existence checks: which faces' plane entries stand, so an admit lands beside them; it decides no authority",
     },
     headOpKey: {

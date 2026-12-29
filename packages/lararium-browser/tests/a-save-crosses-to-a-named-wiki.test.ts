@@ -51,7 +51,7 @@ beforeAll(async () => {
   try {
     const v = await boot();
     try {
-      said["founded"] = await v.surfaceOf(face)!.openWiki("garden");
+      said["founded"] = await v.surfaceOf(face)!.proven("init-wiki", { slug: "garden" });
       const { port1, port2 } = new MessageChannel();
       await Promise.all([v.surfaceOf(face)!.standWiki("tab", "daemon", port1), standPageIsland({ port: port2 })]);
       const call = (word: string, params: Record<string, string>) => v.surfaceOf(face)!.call("daemon", word, params);
@@ -65,7 +65,7 @@ beforeAll(async () => {
       said["one"] = await call("put", { title: PAGE, text: "bull kelp\nchiton\npurple urchin\n", base: at });
       said["two"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
       said["clash"] = await call("get", { title: PAGE });
-      said["beside"] = await call("get", { filter: "[has[draft.of]]", here: "garden", title: "lar://garden/" });
+      said["beside"] = await call("get", { filter: "[has[draft.of]]", title: "lar://garden/" });
       said["again"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
       said["after again"] = await call("get", { title: PAGE });
     } finally { await v.close(); }

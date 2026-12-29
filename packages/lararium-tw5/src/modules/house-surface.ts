@@ -11,7 +11,7 @@ module-type: startup
  * TiddlyWiki as the core ships it.
  *
  * Where the surface stands, this module lays one shadow pack and takes the savers off:
- *   - each pane that needs the surface joins its tab row (its `surface-tags`); elsewhere the pane carries no tag, so no tab
+ *   - each pane that needs the surface joins its tab bar (its `surface-tags`); elsewhere the pane carries no tag, so no tab
  *     offers a button nothing answers;
  *   - every write crosses to the house by the surface's port, so no saver module stays on the registry (none probes the origin),
  *     the unsaved-changes filter reads empty, autosave rests off, and the save button leaves the page controls and the "more" list.

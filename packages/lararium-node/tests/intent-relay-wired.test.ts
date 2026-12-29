@@ -62,7 +62,7 @@ test("RED: a sibling's lock and light refresh the relay at once; CONTROL: the ce
   const teardownStart = source.indexOf("const teardownFaceHost = (ordinal: number): void =>");
   expect(teardownStart).toBeGreaterThan(-1);
   expect(source.slice(teardownStart, source.indexOf("\n  };", teardownStart))).toMatch(/intentRelay\??\.refresh\s*\(/);
-  const lightStart = source.indexOf("lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) =>");
+  const lightStart = source.indexOf("lightSlow = (ordinal, opening, live) => armedLight(recardArmed, ordinal, async (recard) =>");
   expect(lightStart).toBeGreaterThan(-1);
   const lightBody = source.slice(lightStart, source.indexOf("\n    });", lightStart));
   expect(lightBody).toMatch(/daemonVm\.lightFace[\s\S]*intentRelay\??\.refresh\s*\(/);
