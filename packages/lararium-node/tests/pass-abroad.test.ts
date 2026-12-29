@@ -12,7 +12,7 @@ import type { FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import type { AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { readKeptAdmitBundle } from "../src/admit-bundle.js";
+import { readKeptAdmitsAt } from "../src/admit-bundle.js";
 import { composeDialPresentation } from "../src/dial-presentation.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { keepFaceJoinRecord } from "../src/fleet-join-custody.js";
@@ -60,7 +60,7 @@ test("a device asks once, a person's route answers, and the device then presents
   expect(JSON.stringify(way().get(at.nexus)!.asks.get(PHONE)), "a second look asks nothing new").toBe(asked);
   expect(asksWaiting(way(), PHONE)).toEqual([at.nexus]);
   expect(waitingLine(at.nexus)).toContain("lares edge devices pass=true");
-  expect(readKeptAdmitBundle(at.sealHome, at.nexus), "no pass, so no admit kept").toBeNull();
+  expect(readKeptAdmitsAt(at.sealHome, at.nexus), "no pass, so no admit kept").toEqual([]);
   expect(await at.presents()).toMatchObject({ refusal: "admit-absent" });
 
   await expect(answerPassesAbroad(0, GROUP, at.ports("laptop"), undefined)).rejects.toThrow(/^ward-needs-fresh-unlock/);

@@ -118,6 +118,7 @@ type PageHouse = { lares: { page?: { unkept(): string[]; tw: unknown }; boot: { 
 async function stoodPage(context: Awaited<ReturnType<typeof browser.newContext>>, label: string): Promise<Awaited<ReturnType<typeof context.newPage>>> {
   const page = await context.newPage();
   page.on("pageerror", (e) => console.error(`[${label}] ${e.message}`));
+  if (process.env["LAR_PAGE_SPANS"]) page.on("console", (m) => { if (m.text().includes("[kernel]")) console.log(`[${label}] ${m.text()}`); });
   await page.goto(baseUrl);
   await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT });
   return page;

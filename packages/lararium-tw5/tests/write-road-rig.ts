@@ -53,7 +53,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     }
   }
   /** One stock page. `person` signs its edits; `journal` rests its unanswered writes outside it, as a browser's storage does. */
-  async function page(id: string, more: { person?: string; journal?: GlassJournal } = {}) {
+  async function page(id: string, more: { person?: string; journal?: GlassJournal; /** Typed before the island's first word reaches the page. */ early?: readonly Record<string, unknown>[] } = {}) {
     const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
     let listener: (msg: any) => void = () => {}, clock = 0;
     const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
@@ -69,6 +69,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
           setImmediate(() => island.signal(msg));
         },
         onMessage(next) { listener = next; return () => { listener = () => {}; }; } } });
+    for (const fields of more.early ?? []) wiki.addTiddler(new Tiddler(fields));
     const words = standRefusedWords(engine.$tw as never);
     adaptor.onRefused(words.keep);
     // TiddlyWiki's own navigator, the widget the page template stands around the story: its messages open and save a draft.

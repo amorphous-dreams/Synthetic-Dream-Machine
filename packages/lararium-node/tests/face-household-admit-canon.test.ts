@@ -31,7 +31,6 @@ const seam = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/admit-bundle.js", () => ({
-  admitBundlePathFor: (home: string, aid: string) => `${home}/nexus/carriage-admit/${aid}.json`,
   isAdmitBundle: (v: unknown) => typeof v === "object" && v !== null && "aid" in v,
 }));
 vi.mock("../src/carried-set.js", () => ({ primaryNexusAid: () => AID }));

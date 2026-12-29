@@ -101,6 +101,15 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
 });
 
 describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
+  test("words typed before the page heard its wiki open as a draft beside what stands there; a new page and equal words go as they stand", async () => {
+    const h = await house({ working: [standing, { title: "Same", text: "one" }] });
+    const p = await h.page("p", { early: [{ title: X, text: "typed blind" }, { title: "Same", text: "one" }, { title: "New", text: "first words" }] });
+    await h.idle();
+    expect({ stands: h.held(X, "text"), page: p.text(X), tags: sorted(h.held(X, "tags")), drafts: Object.values(p.drafts(X)), all: Object.keys(p.drafts()).length, fresh: h.held("New", "text"), unsent: p.unsent() })
+      .toEqual({ stands: standing.text, page: standing.text, tags: sorted(standing.tags), drafts: ["typed blind"], all: 1, fresh: "first words", unsent: [] });
+    await h.close();
+  });
+
   test("story 6: a save whose answer got lost goes again and lands once", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p");
     p.road.lose = true;
@@ -637,6 +646,20 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
     a.reopen(); await h.idle();
     expect(h.held(B, "text")?.trim()).toBe("Old b.");
+    await h.close();
+  });
+
+  test("a turned-down save let go: the page takes the house's copy with its reading, so the next edit takes out a line the other hand wrote", async () => {
+    const h = await house({ working: [{ title: X, text: "one\ntwo\nthree" }] }), a = await h.page("a"), b = await h.page("b");
+    h.grant.edits = false;
+    a.type(X, { text: "one\nmine\nthree" }); await h.idle();
+    h.grant.edits = true;
+    b.type(X, { text: "one\ntwo\nthree\nfour" }); await h.idle();
+    const line = (a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[])[0]!;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(line), { ask: "let-go" })); await h.idle();
+    expect([a.text(X), a.unsent()]).toEqual(["one\ntwo\nthree\nfour", []]);
+    a.type(X, { text: "one\ntwo\nthree" }); await h.idle();
+    expect([h.held(X, "text"), b.text(X)]).toEqual(Array(2).fill("one\ntwo\nthree"));
     await h.close();
   });
 

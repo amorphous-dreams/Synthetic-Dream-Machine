@@ -1105,7 +1105,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (verb === "circle-add" || verb === "circle-remove" || verb === "circle-list") paintCircle(ctx.tw5, answer);
         // A RETIRED SHELL OR A MOVED SEAT CLOSES THE NAMED WIKIS' ENGINES: each composed over the layers its face held then, so the next ask
         // composes afresh.
-        if (verb === "share-apply" || (verb === "retire-wiki" && answer["status"] === "retired")) {
+        if (verb === "share-apply" || verb === "leave-wiki" || (verb === "retire-wiki" && answer["status"] === "retired")) {
           if (verb === "retire-wiki") laidAtVessel.delete(wikiIdAt(daemonAuth, callingFace(vctx), String(answer["slug"])));
           await namedWikiEngines?.dropAll().catch((error: unknown) => console.warn(`[${verb}] a named wiki's engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
         }

@@ -52,28 +52,28 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
   const open: Array<() => Promise<void>> = [];
   afterEach(async () => { for (const end of open.splice(0)) await end(); });
 
-  /** One opening of the wiki at a device, and its close. `late` binds the personal layer only once the wiki stands. */
-  const opens = async (docs: Docs, { late = false }: { late?: boolean } = {}): Promise<void> => {
-    const composite = new CompositeStore(), personal = { slot: PERSONAL, handle: docs.personal };
-    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: docs.working }, ...(late ? [] : [personal])] });
+  /** One opening of the wiki at a device, and its close. `late` names the layers that join only once the wiki stands. */
+  const opens = async (docs: Docs, { late = [] }: { late?: readonly (keyof Docs)[] } = {}): Promise<void> => {
+    const composite = new CompositeStore(), layers = (["working", "personal"] as const).map((kind) => ({ kind, slot: kind === "working" ? WORKING : PERSONAL, handle: docs[kind] }));
+    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: layers.filter(({ kind }) => !late.includes(kind)) });
     const seed = await readIslandSeed(composite, []);
     const tw5 = await bootTestWiki({ seed: seed.preloads });
     const { adaptor } = mountIslandShore(tw5, laid, seed);
     const end = async (): Promise<void> => { await adaptor.stop(); tw5.dispose(); };
     open.push(end);
     await seedDrained(tw5);
-    if (late) await standLayersOf(laid, new Map())([personal]);
+    if (late.length > 0) await standLayersOf(laid, new Map())(layers.filter(({ kind }) => late.includes(kind)));
     open.pop();
     await end();
   };
 
-  test("the words stand as a draft at the opening, though the personal layer joins after the wiki stands", async () => {
-    for (const late of [false, true]) {
+  test("RED: the words stand as a draft at the opening, though a layer joins after the wiki stands, the one that takes the saves included", async () => {
+    for (const late of [[], ["personal"], ["working", "personal"]] as const) {
       const { desk, phone } = await apart();
       await hears(desk, phone);
       expect(await standing(desk)).toEqual([]);
       await opens(desk, { late });
-      expect([await store(desk, "working").get(PAGE), await standing(desk)], `late ${late}`).toEqual([null, ["written at the desk"]]);
+      expect([await store(desk, "working").get(PAGE), await standing(desk)], `late ${late.join(" and ")}`).toEqual([null, ["written at the desk"]]);
     }
   });
 

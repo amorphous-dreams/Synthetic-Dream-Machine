@@ -49,7 +49,7 @@ describe("what the dial presents", () => {
     expect(none.made).toEqual({ refusal: "admit-absent" });
     expect(none.table.size).toBe(0);
     // A kept bundle with no charter held here reads no root.
-    const path = admitBundlePathFor(sealHome, AID);
+    const path = admitBundlePathFor(sealHome, AID, "ab".repeat(32));
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, "{}");
     expect((await compose()).made).toEqual({ refusal: "admit-absent" });

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-om-card"
 role          = "code-meme: reads carries as testimony; chooses the carry entries; writes the OM card under the wake cap"
 source-file   = "packages/lararium-mesh/src/spirit-shrine/om-card.ts"
-source-sha256 = "sha256:f1f63c4654b5442e88cf7160ad074dd70d438efeafc15037dcf8f65eafe74fda"
+source-sha256 = "sha256:f0ae793672967ef9769de52cffb857090584a92b1eefdf7aa60c513dbbe2b57b"
 title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-om-card"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-om-card"
@@ -29,6 +29,6 @@ The module reads carries as testimony; chooses the carry entries; writes the OM 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y3ceNhhF2OWN8Ix3Ic5KUSUdnOBwIHMZQwgu218Jz6c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fiPTy5HhJZXaAJhndy6DgvM8Xnwm27uARsKCbCza1uo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

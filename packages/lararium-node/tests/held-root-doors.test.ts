@@ -153,13 +153,13 @@ describe("the held root at the take, on a real seal home", () => {
     const take = () => takeAdmitBundle({ sealHome, raw: JSON.stringify(bundle), leaves });
     await expect(take()).rejects.toThrow(AdmitBundleError);
     await expect(take()).rejects.toThrow(/^no-held-root \(no-charter\)/);
-    expect(existsSync(admitBundlePathFor(sealHome, aidQ))).toBe(false);
+    expect(existsSync(admitBundlePathFor(sealHome, aidQ, bundle.admit.nym))).toBe(false);
     // CONTROL: the vessel keeps Q's charter at its primary path, and the same bundle lands.
     const home2 = join(root, "nexus-q");
     writeNexusDoc(home2, Q);
     const kept = await takeAdmitBundle({ sealHome: home2, raw: JSON.stringify(bundle), leaves });
     expect(kept.aid).toBe(aidQ);
-    expect(existsSync(admitBundlePathFor(home2, aidQ))).toBe(true);
+    expect(existsSync(admitBundlePathFor(home2, aidQ, kept.nym))).toBe(true);
   });
 
   test("N4 the offline check reads a bundle against its own charter alone", async () => {

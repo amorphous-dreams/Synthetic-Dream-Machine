@@ -31,7 +31,7 @@ Causal state, the CRDT documents, verb execution and sync participation live ins
 `BrowserVesselIslandPool` (over the shared core in `packages/lararium-mesh/src/vessel-island-pool-core.ts`) mounts each island, keeps it and ends it. An island that fails its mount tells the pool, and the pool tells whoever asked for the engine along the ready word's own road, so the page writes the fault where a person reads it.
 
 ''BV-4 — Plugin blobs carry the TW5 content.''
-The engine and every plugin travel as blobs named by CID. An island hands the page its boot set at `port:boot`; the page checks each blob against the CID the vessel named (`packages/lararium-web/src/page/stand-page.ts`) and boots from exactly that. What the page itself adds rides one ordinary plugin, `$:/plugins/lares/page` (`packages/lararium-web/scripts/pack-page-wiki.mjs`).
+The engine and every plugin travel as blobs named by CID. The page boots its own wiki's engine from those blobs in its own thread, as a worker's island boots the others (`lar:///ha.ka.ba/memory/rulings/the-page-stands-as-the-daemon-wiki`). What the page itself adds rides one ordinary plugin, `$:/plugins/lares/page` (`packages/lararium-web/scripts/pack-page-wiki.mjs`).
 
 ''BV-5 — An island draws nothing.''
 A worker holds TiddlyWiki's fake document alone. A browser island boots its coherence reading and no story (`packages/lararium-tw5/src/browser-island-boot.ts`); a widget that reaches for a real document belongs on the page (`lar:///ha.ka.ba/kina/a-page-widget-sinks-a-worker-island`).
@@ -87,6 +87,6 @@ Code enters `@lararium/browser` only when it satisfies ''all three'' tests:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mfm4NIh8BaT-31lEE3w4Dgv8N1zc85gJl0BPWm266rk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Su48D-2AIvOaG2nQNLZaTen8RPGulAZBnt6pL3R66xc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

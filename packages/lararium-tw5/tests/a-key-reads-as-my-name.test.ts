@@ -78,8 +78,8 @@ describe.skipIf(wikiSkip)(`a key reads as my name for it${skipNote}`, () => {
     expect(plain(draws(`<<tag "${THEM}">>`))).toContain("Tita");
   });
 
-  test("the waiting drafts list says whose each other draft is", () => {
-    expect(plain(draws(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`))).toContain("draft of Soup by Tita");
+  test("the waiting drafts list holds my own drafts alone, so it names nobody", () => {
+    expect(draws(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).match(/data-lar-draft="[^"]*"/g)).toEqual([`data-lar-draft="${mine}"`]);
   });
 
   test("the info panel's creator and modifier draw the name, and every other field as the core draws it", () => {

@@ -5,7 +5,7 @@
  * Proven:
  *   · TAKE refuses, writing nothing: a bundle for a leaf this vessel does not hold; a tampered admit; a forged
  *     one (signed by hands the charter never seated); a bundle for a Nexus this vessel holds no charter for;
- *   · TAKE keeps a whole bundle at `<sealHome>/nexus/carriage-admit/<aid>.json`, beside the consent;
+ *   · TAKE keeps a whole bundle at `<sealHome>/nexus/carriage-admit/<aid>.<nym>.json`, beside the consent;
  *   · THE DIALED NEXUS ONLY (F2) — primary P holds an admit, the dialed hearth belongs to Q, carried Q holds no
  *     admit: nothing presents and no board is read, so P's leaf never reaches Q. CONTROL: dialing P's own
  *     hearth presents P's admit;
@@ -39,7 +39,7 @@ import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
 import { writeCarriageEntry, writeRollAnchor } from "@lararium/mesh/carriage-board";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { custodyRootDoor, deriveGateBundle, sovereignGateRoot, sovereignRoute, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import { takeAdmitBundle, readKeptAdmitBundle, admitBundlePathFor, dialedNexusAid, AdmitBundleError, type AdmitBundle } from "../src/admit-bundle.js";
+import { takeAdmitBundle, readKeptAdmitBundle, readKeptAdmitsAt, admitBundlePathFor, dialedNexusAid, AdmitBundleError, type AdmitBundle } from "../src/admit-bundle.js";
 import { dialPresentation, makeNexusMembership, type CarriedNexusReading } from "../src/nexus-carriage.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
 import { carriedCharterHome, carriageConsentPathFor } from "../src/carried-set.js";
@@ -127,7 +127,7 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const foreign = await act(w.P, P_KAHU, FOREIGN_LEAF, "admit");
     await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, admit: foreign }), leaves: w.leaves }))
       .rejects.toThrow(AdmitBundleError);
-    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP))).toBe(false);
+    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP, w.admitP.nym))).toBe(false);
     // CONTROL: the bundle for this vessel's own leaf lands.
     await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText(w.bundleP), leaves: w.leaves })).resolves.toMatchObject({ aid: w.aidP });
   });
@@ -157,7 +157,7 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
       .rejects.toThrow(/another Nexus/);
     // A bundle that opens nothing.
     await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: JSON.stringify(w.bundleP), leaves: w.leaves })).rejects.toThrow(/opens none/);
-    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP))).toBe(false);
+    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP, w.admitP.nym))).toBe(false);
     // CONTROL: the signed bundle lands and names its signed canon.
     await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText(w.bundleP), leaves: w.leaves })).resolves.toMatchObject({ gatePubKey: w.gateP, canon: {} });
   });
@@ -166,10 +166,10 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const w = await stand();
     const url = "ws://127.0.0.1:7777/ws";
     await takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, syncUrl: url }), leaves: w.leaves });
-    expect(readKeptAdmitBundle(w.sealHome, w.aidP)?.syncUrl).toBe(url);
+    expect(readKeptAdmitBundle(w.sealHome, w.aidP, w.admitP.nym)?.syncUrl).toBe(url);
     // CONTROL: a bundle that names none keeps none.
     await takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText(w.bundleP), leaves: w.leaves });
-    expect(readKeptAdmitBundle(w.sealHome, w.aidP)).not.toHaveProperty("syncUrl");
+    expect(readKeptAdmitBundle(w.sealHome, w.aidP, w.admitP.nym)).not.toHaveProperty("syncUrl");
     for (const bad of ["http://hearth/ws", "ws://a b", "", 7]) {
       await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, syncUrl: bad as never }), leaves: w.leaves })).rejects.toThrow(AdmitBundleError);
     }
@@ -187,7 +187,7 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const forged = await act(w.P, Q_KAHU, LEAF_P, "admit");
     await expect(takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, admit: forged }), leaves: w.leaves }))
       .rejects.toThrow(AdmitBundleError);
-    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP))).toBe(false);
+    expect(existsSync(admitBundlePathFor(w.sealHome, w.aidP, w.admitP.nym))).toBe(false);
   });
 
   test("TAKE refuses a Nexus this vessel holds no charter for, and a malformed bundle", async () => {
@@ -205,10 +205,25 @@ describe("the carried admit — take, keep, and present at the issuing hearth al
     const r = await takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText(w.bundleP), leaves: w.leaves });
     expect(r.nym).toBe(await pubOf(LEAF_P));
     expect(r.admitCid).toBe(carriageEntryActCid(w.admitP));
-    expect(r.path).toBe(admitBundlePathFor(w.sealHome, w.aidP));
+    expect(r.path).toBe(admitBundlePathFor(w.sealHome, w.aidP, w.admitP.nym));
     expect(join(r.path, "..", "..")).toBe(join(carriageConsentPathFor(w.sealHome, w.aidP), "..", ".."));
     expect(JSON.parse(readFileSync(r.path, "utf8"))).toEqual(JSON.parse(bundleText(w.bundleP)));
-    expect(readKeptAdmitBundle(w.sealHome, w.aidP)?.gatePubKey).toBe(w.gateP);
+    expect(readKeptAdmitBundle(w.sealHome, w.aidP, w.admitP.nym)?.gatePubKey).toBe(w.gateP);
+  });
+
+  test("RED: two faces keep an admit each at one Nexus, and a file kept under the Nexus alone answers for the face it names", async () => {
+    const w = await stand(), other = await act(w.P, P_KAHU, LEAF_Q, "admit");
+    const leaves = async (): Promise<readonly NexusLeaf[]> => [{ handleIndex: 0, verifyingKey: w.admitP.nym, seed: LEAF_P }, { handleIndex: 1, verifyingKey: other.nym, seed: LEAF_Q }];
+    const named = join(admitBundlePathFor(w.sealHome, w.aidP, w.admitP.nym), "..", `${w.aidP}.json`);
+    mkdirSync(dirname(named), { recursive: true });
+    writeFileSync(named, bundleText({ ...w.bundleP, syncUrl: "ws://kept.first" }));
+    expect(readKeptAdmitBundle(w.sealHome, w.aidP, w.admitP.nym)?.syncUrl).toBe("ws://kept.first");
+    await takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, admit: other }), leaves });
+    expect(readKeptAdmitsAt(w.sealHome, w.aidP).map((b) => b.admit.nym).sort()).toEqual([w.admitP.nym, other.nym].sort());
+    // The first face's next take writes its own file, and that one answers from then on.
+    await takeAdmitBundle({ sealHome: w.sealHome, raw: bundleText({ ...w.bundleP, syncUrl: "ws://taken.after" }), leaves });
+    expect(readKeptAdmitBundle(w.sealHome, w.aidP, w.admitP.nym)?.syncUrl).toBe("ws://taken.after");
+    expect(readKeptAdmitsAt(w.sealHome, w.aidP)).toHaveLength(2);
   });
 
   test("★ F2: primary P holds an admit, the dialed hearth is Q's, Q holds none → nothing presents, no board is read ★", async () => {
@@ -323,7 +338,7 @@ describe("a bundle taken across a seal roll carries the anchor, and the dial pre
     // CONTROL: the bundle as taken BEFORE the roll — no anchor — does not hold at the new head.
     await expect(takeAdmitBundle({ sealHome, raw: bundleText({ aid, gatePubKey: gateOf(aid).signingKey, admit, lineage: [] }), leaves }))
       .rejects.toThrow(AdmitBundleError);
-    expect(existsSync(admitBundlePathFor(sealHome, aid))).toBe(false);
+    expect(existsSync(admitBundlePathFor(sealHome, aid, admit.nym))).toBe(false);
     const taken = await takeAdmitBundle({ sealHome, raw: bundleText({ aid, gatePubKey: gateOf(aid).signingKey, admit, lineage: [anchor] }), leaves });
     expect(taken.admitCid).toBe(carriageEntryActCid(admit));
 
@@ -404,7 +419,7 @@ describe("the dial surfaces what the presenter noticed — two roll anchors open
     const w = await rolledWithFork();
     // A kept bundle taken before the roll ties the gate to the Nexus and holds nothing at the rolled head on its
     // own, so the dial reads the board's head for each held leaf.
-    const path = admitBundlePathFor(w.sealHome, w.aid);
+    const path = admitBundlePathFor(w.sealHome, w.aid, w.admit.nym);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, bundleText({ aid: w.aid, gatePubKey: gateOf(w.aid).signingKey, admit: w.admit, lineage: [] }));
     const { p, heard } = await dial(w, w.boardWith([w.orphan, w.carrying]));
@@ -418,7 +433,7 @@ describe("the dial surfaces what the presenter noticed — two roll anchors open
 
   test("a fork surfaces even when nothing presents — divergence is never dropped", async () => {
     const w = await rolledWithFork();
-    const path = admitBundlePathFor(w.sealHome, w.aid);
+    const path = admitBundlePathFor(w.sealHome, w.aid, w.admit.nym);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, bundleText({ aid: w.aid, gatePubKey: gateOf(w.aid).signingKey, admit: w.admit, lineage: [] }));
     const orphanTwin = await w.anchorOf(["00".repeat(32)]);   // a second attempt that holds the admit no better
@@ -432,12 +447,12 @@ describe("an AID names a file or a directory only in its one shape", () => {
   test("RED: the earlier genesis name, a bare token and a dot-segment refuse at every path door; CONTROL: a Nexus AID passes", () => {
     const home = "/nowhere/seal-home";
     for (const aid of [`epoch${0}-${"ab".repeat(32)}`, "test-aid", "..", `nexus-${"ab".repeat(31)}`]) {
-      expect(() => admitBundlePathFor(home, aid), aid).toThrow();
+      expect(() => admitBundlePathFor(home, aid, "cd".repeat(32)), aid).toThrow();
       expect(() => carriedCharterHome(home, aid), aid).toThrow();
       expect(() => carriageConsentPathFor(home, aid), aid).toThrow();
     }
     const aid = `nexus-${"ab".repeat(32)}`;
-    expect(admitBundlePathFor(home, aid)).toContain(aid);
+    expect(admitBundlePathFor(home, aid, "cd".repeat(32))).toContain(aid);
     expect(carriedCharterHome(home, aid)).toContain(aid);
     expect(carriageConsentPathFor(home, aid)).toContain(aid);
   });
