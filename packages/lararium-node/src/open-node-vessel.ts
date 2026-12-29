@@ -72,7 +72,8 @@ import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, c
 import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { booksBeginAbroad, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
+import { faceDevicesRecord } from "./face-devices-record.js";
+import { opensAbroad, booksBeginAbroad, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -350,7 +351,7 @@ import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
 import { holderJobWaitRoad, listContentDrawers, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, } from "./repo-helpers.js";
-import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
+import { listFaceOrdinals, listAnchoredPersonas, loadAnchorsOfGroup, loadIdentityAnchors } from "./identity-anchors.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readFaceMount } from "./worn-mount.js";
 import { openDaemonVm }                    from "./open-daemon-vm.js";
@@ -1335,7 +1336,7 @@ async function prepareNodeBootOn(
   // THE FLOOR PIN SET (house ruling "The admit's gate pin": a floor route's full pin travels through an authenticated
   // relation): each sovereign session hears, at open, the floor pins this
   // hearth stands at the Nexus that seated it, the same pins the floor gates below derive (`hearthFloorPins`).
-  const gateSync = gateSyncServer({ homes: answeringHomes, stood: (link, peer) => seatPeer(link, peer), floorPins: async (nexus) => hearthFloorPins(nexus, await vesselFloorKeyDoor()), floorProof: hearthFloorProof });
+  const gateSync = gateSyncServer({ homes: ({ face }) => answeringHomes(face?.personaGroup), stood: (link, peer) => seatPeer(link, peer), floorPins: async (nexus) => hearthFloorPins(nexus, await vesselFloorKeyDoor()), floorProof: hearthFloorProof });
   const syncSessions = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
   const gateServer = faceGateServer({
     onRefuse: (path, refusal) => console.warn(`[lar-gate] an upgrade on ${path.slice(0, 24)}… refused before any 101 (${refusal})`),
@@ -1615,11 +1616,39 @@ async function prepareNodeBootOn(
   let landOwedHostingActs: (() => Promise<void>) | null = null;
   // A FACE'S HOMES AT OTHER PEOPLE'S NEXUSES STAND BEFORE THEIR REALMS DO: the home trusts the keeper's locks, and only then does the
   // register open. Each stands under its Nexus's name; a face that darkens takes its own away.
-  const homesAbroad = async (): Promise<ReadonlyMap<string, HomeAbroad>> => {
-    const group = hats.worn()?.group ?? null;
-    return group === null ? new Map() : await standHomesAbroad(repo, sealHome, group, (nexus, e) => { console.warn(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${e instanceof Error ? e.message : String(e)}`); });
+  // THE FACE'S RECORD NAMES THEM, and each change of it, a sibling's word included, trues them again, one run at a time.
+  let abroad: ReadonlyMap<string, HomeAbroad> = new Map(), abroadTurn: Promise<unknown> = Promise.resolve(), abroadOwed = false;
+  const abroadHeard = new Map<string, () => void>();
+  stood.push({ what: "the word of a face's homes elsewhere", down: () => { for (const unhear of abroadHeard.values()) unhear(); abroadHeard.clear(); } });
+  /** Dial a sibling's hearth from each home this face keeps elsewhere, beside the first home's own dial (set where the dial stands). */
+  let dialSiblings: () => void = () => {};
+  const abroadMoved = (): void => {
+    if (abroadOwed) return;
+    abroadOwed = true;
+    void abroadTurn.then(() => { abroadOwed = false; return refreshRealms(); }).catch((e: unknown) => { console.warn(`[nexus-join] this face's homes elsewhere wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
-  const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); } };
+  const homesAbroad = (): Promise<ReadonlyMap<string, HomeAbroad>> => {
+    const run = abroadTurn.then(async () => {
+      const group = wornGroup();
+      if (group === null || !hats.worn()?.atom) return abroad = new Map();
+      if (!abroadHeard.has(group)) {
+        const record = await faceDevicesRecord(repo, group), moved = (): void => { abroadMoved(); };
+        record.on("change", moved);
+        abroadHeard.set(group, () => { record.off("change", moved); });
+      }
+      const before = new Set([...abroad.values()].map(({ key }) => key));
+      abroad = await standHomesAbroad(repo, sealHome, group, (nexus, e) => { console.warn(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${e instanceof Error ? e.message : String(e)}`); }, abroadMoved);
+      for (const [nexus, home] of abroad) if (!before.has(home.key)) {
+        console.log(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… stands`);
+        // A SIBLING THAT CALLED BEFORE THIS HOME STOOD met the place in its stead: its call ends here, and its dial calls again.
+        for (const sibling of await home.siblings()) peerLinks.get(sibling)?.close();
+      }
+      return abroad;
+    });
+    abroadTurn = run.catch(() => {});
+    return run;
+  };
+  const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); } };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
   let seating: Promise<void> = Promise.resolve(), seatingOwed = false;
@@ -1628,10 +1657,9 @@ async function prepareNodeBootOn(
     seatingOwed = true;
     return seating = seating.then(async () => {
       seatingOwed = false;
-      const abroad = await homesAbroad();
       for (const realm of realmPlane?.realms() ?? []) {
         const plane = realmPlane!.plane(realm), books = [...(await plane?.standing() ?? new Map()).values()], away = abroad.get(realm);
-        if (away) await booksBeginAbroad(repo, away, books);
+        if (away) await booksBeginAbroad(away, books);
         else if (realm === realmPlane!.realmId()) await trueMemberSeats(repo, realm, books, async () => (await runNexusMembersList({ sealHome, repo })).members);
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
@@ -2509,7 +2537,7 @@ async function prepareNodeBootOn(
     dialTurn += 1;
     representIfMoved = null;
     nexusDial?.stop();
-    nexusDial = null;
+    nexusDial = null; dialSiblings = () => {};
     try { dropDialPresentation?.(); }
     finally { dropDialPresentation = null; dialSession = null; dialAnchor.clear(); }
   };
@@ -3243,7 +3271,8 @@ async function prepareNodeBootOn(
         carried:          () => [...readCarriedCharters(sealHome).values()],
         // A LOCKED VESSEL READS NO CONTRACT: the roster of faces rests sealed, so a contract it cannot read stands no
         // realm yet; the custody's open re-reads the plane (below), never a timer.
-        contracted:       (aid) => contractedInto(sealHome, aid).catch((e: unknown) => { if (e instanceof CustodyLocked) return false; throw e; }),
+        // A DEVICE THAT HOLDS NO ROOT signed no contract itself: its home at that Nexus, answered by the keeper, says its face did.
+        contracted:       async (aid) => opensAbroad(abroad.get(aid)) ?? await contractedInto(sealHome, aid).catch((e: unknown) => { if (e instanceof CustodyLocked) return false; throw e; }),
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,
@@ -3320,16 +3349,23 @@ async function prepareNodeBootOn(
         // THE WORN FACE'S OWN HOME DIALS, under its own hive key, and seeks its circle at the far end. The place dials only as a place.
         // AT ANOTHER PERSON'S NEXUS THE FACE DIALS FROM THE HOME IT KEEPS THERE, so that gate never meets the first home's key.
         const atom = hats.worn()?.atom ?? null, home = atom ? hives.face(atom.key) : null, group = wornGroup();
-        const abroad = dialPin ? (await homesAbroad()).get(nexusAidOfPin(dialPin) ?? "") : undefined;
+        const farNexus = dialPin ? nexusAidOfPin(dialPin) : null, away = farNexus ? (await homesAbroad()).get(farNexus) : undefined;
         nexusDial = maybeStartNexusClientDial({
           repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
-          homes: abroad && dialPresentationNow ? [{ home: abroad.key, ...abroad.link, presentation: dialPresentationNow, seeks: abroad.seeks }] : atom && home && group && dialPresentationNow
+          homes: away && dialPresentationNow ? [{ home: away.key, ...away.link, presentation: dialPresentationNow, seeks: away.seeks }] : atom && home && group && dialPresentationNow
             ? [{ home: atom.key, ...linkOf(atom.key)!, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
           ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
           onLog: (line) => console.log(`[nexus-join] ${line}`),
           // THE RETURN: a link that stands again re-folds the boards a partition staled.
           onReconnect: async () => { await afterRoll(); },
         });
+        // ONE FACE'S DEVICES MEET ELSEWHERE THROUGH THE HEARTH THEY SHARE: where this dial reaches the hearth that enrolled this device, each
+        // home the face keeps at another Nexus calls there too, and seeks its siblings alone. No other gate meets such a home.
+        const dial = nexusDial, enrolledAt = group ? (await loadAnchorsOfGroup(group))?.deviceEdge?.hearthTrueName : undefined;
+        if (dial && dialPresentationNow && farNexus !== null && farNexus === enrolledAt) {
+          dialSiblings = () => { for (const { key, link, siblings } of abroad.values()) if (dial.dials.dial(key) === null) dial.stand({ home: key, ...link, presentation: dialPresentationNow, seeks: siblings }); };
+          dialSiblings();
+        }
         // A re-presentation has nothing to move while no presentation stands; the hook stays so the boards' callers keep it.
         representIfMoved = () => Promise.resolve();
       } catch (e) {

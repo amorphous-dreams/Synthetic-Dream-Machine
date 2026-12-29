@@ -6,7 +6,9 @@
  * holds names the other home. The seed grows one way out of the device's own seed and the Nexus's name, so nobody backs up a second
  * secret.
  *
- * THE CIRCLE GROWS ITS COLD KEY FROM THE SAME SEED. The device that founded the circle can wake that key again and end a seat.
+ * THE CIRCLE'S COLD KEY COMES BY CHANCE AND STAYS WITH NO DEVICE. The founding hands it back once, and whoever asked closes it to
+ * the face's card (`face-abroad`). It wakes for two acts: to end a lost device's seat, and to seat a new device where no other
+ * answers. A device of the circle seats the next one by itself.
  *
  * TWO PEOPLE SEAT EACH OTHER BY HAND, ONCE. The guest hands over a card: the circle, the device's card and the records that say who
  * sits in it. The keeper seats that circle on the Nexus's register and hands back an admission: the keeper's circle, the register's
@@ -22,26 +24,64 @@ import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import { base64UrlDecode, base64UrlEncode, utf8Bytes } from "@lararium/mesh/crypto";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { LinkHome } from "@lararium/mesh/gate-link";
-import { nexusCircleSeed } from "@lararium/mesh/hive-rest";
-import { Hive, type HiveRest } from "./hive.js";
+import { Hive } from "./hive.js";
 import { seatGrantee, seatOnLocks, unseatOnLocks, type SharedSeat } from "./share-seat.js";
 import type { LitHome } from "./vessel-hives.js";
 
-/** Found this home's circle: its cold key wakes, seats this device and closes. */
-export async function foundNexusCircle(homeSeed: Uint8Array, hive: Hive): Promise<string> {
-  const nowhere: HiveRest = { read: async () => null, swap: async () => {} };
-  const cold = await Hive.open({ seed: async () => nexusCircleSeed(homeSeed), rest: nowhere });
-  try {
+/** A circle's cold key as its last act left it: the seed that wakes it, and the archive it closed on, sealed under that seed. */
+export interface ColdCircle { readonly key: string; readonly seed: Uint8Array; readonly archive: Uint8Array }
+
+/** Wake a cold key for one act and close it again. The caller zero-fills the seed. */
+async function wake<T>(seed: Uint8Array, archive: Uint8Array | null, act: (cold: Hive) => Promise<T>): Promise<{ readonly did: T; readonly closed: ColdCircle }> {
+  let held = archive;
+  const cold = await Hive.open({ seed: async () => seed.slice(), rest: { read: async () => held, swap: async (next) => { held = next; } } });
+  try { const did = await act(cold); return { did, closed: { key: cold.id, seed, archive: held! } }; } finally { await cold.close(); }
+}
+
+/** Found this home's circle: a cold key drawn by chance wakes, seats this device and closes. The caller zero-fills the seed. */
+export async function foundNexusCircle(hive: Hive): Promise<{ readonly circle: string; readonly cold: ColdCircle }> {
+  const { did, closed } = await wake(crypto.getRandomValues(new Uint8Array(32)), null, async (cold) => {
     await cold.meet(await hive.card()); await hive.meet(await cold.card());
     const circle = await cold.circleBorn(hive.id);
     await hive.hear(await cold.eventsFor(hive.id));
     return circle;
-  } finally { await cold.close(); }
+  });
+  return { circle: did, cold: closed };
 }
 
-/** The circle somebody named never seated this home: another face founded it, or this device lost the rest that knew it. */
-export class NexusCircleUnknown extends Error {
-  constructor(nexus: string) { super(`nexus-circle-unknown: this face's home at ${nexus} never sat in the circle named for it`); this.name = "NexusCircleUnknown"; }
+type AtColdCircle = { readonly cold: ColdCircle; readonly circle: string; /** What the key missed since it closed. */ readonly missed: readonly Uint8Array[] };
+/** Seat a device by the cold key alone, where no other device of the circle answers; the events seat it. */
+export async function seatByCold({ cold: { seed, archive }, circle, missed }: AtColdCircle, card: Uint8Array): Promise<{ readonly events: readonly Uint8Array[]; readonly closed: ColdCircle }> {
+  const { did, closed } = await wake(seed, archive, async (cold) => {
+    await cold.hear(missed);
+    const home = await cold.meet(card);
+    if (!(await cold.seats(circle)).has(home)) await cold.seat(circle, home, "edit");
+    return cold.eventsFor(home);
+  });
+  return { events: did, closed };
+}
+/** End one home's seat by the cold key. Whoever it invited stays. `news` holds what each home that stays needs to hear. */
+export async function unseatByCold({ cold: { seed, archive }, circle, missed }: AtColdCircle, lost: string): Promise<{ readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly closed: ColdCircle }> {
+  const { did, closed } = await wake(seed, archive, async (cold) => {
+    await cold.hear(missed);
+    const stays = [...(await cold.seats(circle)).keys()].filter((who) => who !== lost && who !== cold.id), news = new Map<string, readonly Uint8Array[]>();
+    if ((await cold.seats(circle)).has(lost)) await cold.unseat(circle, lost, stays);
+    for (const who of stays) news.set(who, await cold.eventsFor(who));
+    return news;
+  });
+  return { news: did, closed };
+}
+
+/** The circles among `named` this hive sits in, in the order named. */
+export async function circlesSat(hive: Hive, named: Iterable<string>): Promise<readonly string[]> {
+  const out: string[] = [];
+  for (const circle of named) if (await hive.knows(circle) && (await hive.seats(circle)).has(hive.id)) out.push(circle);
+  return out;
+}
+
+/** This home sits in no circle of its face there yet: another device of the face seats it, or its person accepts here. */
+export class NexusSeatWaits extends Error {
+  constructor(nexus: string) { super(`nexus-seat-waits: this device's home at ${nexus} waits for a seat from another device of the face`); this.name = "NexusSeatWaits"; }
 }
 
 /** What a guest hands the keeper of a register. */
@@ -77,8 +117,14 @@ export interface HomeAbroad extends LitHome {
   card(): Promise<NexusCard>;
   /** The keeper seated this home's circle on the register. Said again at each start. */
   admitted(register: string, admission: NexusAdmission): Promise<void>;
+  /** Resolves once this device holds a key to the register. A seat a sibling gave while the keeper answered brings the key a step later. */
+  readonly opens: Promise<void>;
   /** The devices of every circle seated on the register: whom the dial seeks. */
   seeks(): Promise<readonly string[]>;
+  /** The face's other devices here, by the homes they keep. */
+  siblings(): Promise<readonly string[]>;
+  /** Wait for a document of this Nexus here, and hold it for the siblings that link through this home, whether or not anybody opens it. */
+  keeps(url: string): Promise<void>;
 }
 
 /** The register's circles, as one hive reads them: every group seated on a lock, with who sits in it. */
@@ -93,8 +139,27 @@ export async function registerCircles(hive: Pick<Hive, "seats">, locks: Iterable
 }
 
 /** The parts of a Nexus home that read its hive; `locks` fills as the admission arrives. */
-export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>): Pick<HomeAbroad, "card" | "admitted" | "seeks"> {
+export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>, fault: (error: unknown) => void): Pick<HomeAbroad, "card" | "admitted" | "opens" | "seeks" | "siblings" | "keeps"> {
+  const keeps = async (url: string): Promise<void> => {
+    const id = documentIdOfUrl(url);
+    if (!id) throw new Error(`nexus-document-malformed: "${url}" names no document`);
+    await begins(id); await backend.carry(addressOfDocument(id));
+  };
+  // EACH MOVE OF THE HIVE TRUES THE KEYS: a gap between a sibling's seat and a lock closes here, and this home learns when its own closed.
+  let opened = (): void => {}, open = false, owed = false;
+  const opens = new Promise<void>((resolve) => { opened = resolve; }), stop = hive.onMoved(() => { void trued(); });
+  const trued = async (): Promise<void> => {
+    if (owed) return;
+    owed = true;
+    try {
+      await null; owed = false;
+      if (await hive.mend(circle)) await backend.news();
+      if (open) return;
+      for (const lock of locks) if (await hive.keyed(lock)) { open = true; opened(); return; }
+    } catch (error) { if (/^hive-shut/.test((error as Error).message)) stop(); else fault(error); }
+  };
   return {
+    keeps, opens,
     card: async () => ({ circle, card: await hive.card(), records: await hive.eventsFor(hive.id) }),
     admitted: async (register, admission) => {
       const id = documentIdOfUrl(register);
@@ -102,9 +167,11 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
       for (const lock of admission.locks) locks.add(lock);
       await hive.hear(admission.records);
       await backend.handed(addressOfDocument(id), admission.locks);
-      await begins(id);
+      await trued();
+      await keeps(register);
     },
     seeks: async () => [...new Set([...(await registerCircles(hive, locks)).values()].flat())].filter((one) => one !== hive.id),
+    siblings: async () => [...await hive.seats(circle)].flatMap(([who, power]) => who === hive.id || power === "admin" ? [] : [who]),
   };
 }
 

@@ -972,6 +972,10 @@
       "import": "./dist/aside-devices.js",
       "types": "./dist/aside-devices.d.ts"
     },
+    "./face-abroad": {
+      "import": "./dist/face-abroad.js",
+      "types": "./dist/face-abroad.d.ts"
+    },
     "./face-devices": {
       "import": "./dist/face-devices.js",
       "types": "./dist/face-devices.d.ts"

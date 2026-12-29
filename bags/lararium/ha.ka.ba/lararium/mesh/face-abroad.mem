@@ -1,0 +1,32 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/face-abroad`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "where a face went beyond its own hearth, as its devices tell each other, and the cold keys only its card opens"
+source-file   = "packages/lararium-mesh/src/face-abroad.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/face-abroad"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/face-abroad"
+source-sha256 = "sha256:e926bbb32bc27d1fc0990d3b0176e475ea5fd67b3b82eca6eb2115289c30d9ad"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''One device accepts, and every device goes.'' For each other Nexus, the face's own sealed record holds the charter, the consent and the keeper's answer; the circles the face founded there; the card of each device's home; and the news a home needs to hear before it sits. Every device of the face reads it, and nobody else does.
+
+''The record joins what no gate may join.'' It names a device's key in the face beside that device's home elsewhere. So it never leaves the face's own home.
+
+''The cold key rests closed to the card.'' Its seed seals to the public half of the card's circle key, bound to the Nexus and the circle. Any device keeps it; none wakes it. A thief who takes the device that joined takes no power over the others.
+
+''The smallest circle name speaks first.'' Two devices that each accepted while apart founded one circle each. Every reader puts them in the same order.
+
+The acts over it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>. Proof: `packages/lararium-mesh/tests/face-abroad.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FXA5ct85VzpaBlZh_qbtFb72ZuAFW_tnc10gdRMnBoo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

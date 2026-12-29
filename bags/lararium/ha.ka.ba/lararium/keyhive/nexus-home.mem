@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:3d8e565598a35af5d77bd16b3df5083aedcac16a82f872b30d5e9d2f82e40991"
+source-sha256 = "sha256:f35d3f7e31061d85fc09fb3b96b8469133097db29d9589470ec4d1962afbf1d8"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -15,9 +15,9 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 <<~ ahu slot=`#/contract`>>
 
-''A face shows each Nexus a key of its own.'' Its first home answers its own devices and its own Nexus. At a Nexus another hearth founded it keeps a second home: a hive, a circle, rests and a link of its own. Two gates that compare all they hold find no value in common. The second home answers at no gate of its own vessel and links to no sibling there.
+''A face shows each Nexus a key of its own.'' Its first home answers its own devices and its own Nexus. At a Nexus another hearth founded it keeps a second home: a hive, a circle, rests and a link of its own. Two gates that compare all they hold find no value in common. The second home answers one caller at its own vessel's gate: another device of the same face, seeking it by name. Nobody else learns that it stands.
 
-''Its seed grows one way'' out of the device's seed and the Nexus's name, and the cold key of its circle grows out of that. The circle's name draws at random, so whoever stands the home again brings that name along.
+''Its seed grows one way'' out of the device's seed and the Nexus's name. The circle's name and its cold key both come by chance. No device keeps the cold key: the founding closes it to the face's card, and only the card wakes it, to end a lost device's seat or to seat a new device where no other answers.
 
 ''Two people seat each other by hand, once.'' The guest's card names the circle, the device and the records behind them. The keeper seats the circle on the register with `edit`, since a hand asks to keep a book in its own words, and answers with an admission: the keeper's circle, the register's locks, the records that open it. The guest trusts those locks before the register opens. A guest who opened it first would begin a second register nobody else reads.
 
@@ -25,12 +25,14 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `read` for a member, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A book this keeper's circle holds no `admin` on stays untouched.
 
-''A second device of one guest'' brings a circle of its own today: nothing carries the first circle's name to it.
+''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
+
+''A seat and a lock given apart leave a gap.'' One hand seats a new device in the circle while another seats that circle on a book. Neither knew of the other's act, so the device sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. A device opens the register only after its own key came (`opens`): a word written there before that would refuse.
 
 The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>. Proof: `packages/lararium-node/tests/nexus-home.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KCwsKWUyorUhoCvMb4xD38Ijpk24ImPArjQgOztAcu4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Lt-LZGGw7-wgx2mL4--_pFoEvKaXiM7jEBoA0kMnN8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

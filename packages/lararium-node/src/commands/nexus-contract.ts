@@ -134,7 +134,7 @@ import { FaceNotNamed } from "../face-selector.js";
 import { selectHeldQuorumSigners } from "../held-quorum.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldNexusLeaves, mintNexusLeaf } from "../nexus-leaf.js";
-import { charterHomeFor, primaryNexusAid, readConsent, writeConsent, type CarriageConsent } from "../carried-set.js";
+import { charterHomeFor, primaryNexusAid, writeConsent, type CarriageConsent } from "../carried-set.js";
 import { heldSeatSigners } from "../held-quorum.js";
 import { contractInText, nexusCardOf, readContractIn, seatJoiner } from "../nexus-seats.js";
 import { judgeStillBeforeWrite } from "../partial-landing.js";
@@ -1162,12 +1162,11 @@ export async function runNexusAcceptCarriage(opts: {
   const sig  = await signCarriageContract(nym, roster.sealEpochCid, ed25519SignerFromSeed(leaf.seed));
   // KEEP IT. The signature travels to the founding kahu, and a copy stays here so this vessel can read
   // its own half of the relation without a partner's board.
-  const prior = readConsent(opts.sealHome, aid);
-  const seat = opts.repo ? await nexusCardOf(opts.repo, opts.handleIndex, aid, prior?.nym === nym ? prior.circle ?? null : null) : null;
-  const consent: CarriageConsent = { nym, sealEpochCid: roster.sealEpochCid, contractSig: sig.sig, ...(seat ? { circle: seat.circle } : {}) };
+  const consent: CarriageConsent = { nym, sealEpochCid: roster.sealEpochCid, contractSig: sig.sig };
+  const card = opts.repo ? await nexusCardOf(opts.repo, opts.sealHome, opts.handleIndex, aid, consent) : null;
   writeConsent(opts.sealHome, aid, consent);
 
-  return { aid, nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(sig.sig, seat?.card ?? null) };
+  return { aid, nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(sig.sig, card) };
 }
 
 export interface NexusMembersListResult {
