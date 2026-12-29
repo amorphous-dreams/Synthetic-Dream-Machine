@@ -10,8 +10,11 @@ module-type: startup
  *
  * AT ARRIVAL TOO. TiddlyWiki's import (a JSON file, a paste, a drag from another wiki) lands each tiddler through
  * `th-importing-tiddler` and never through the check mark; the same cutter hears that hook, so a memetic page that arrives with
- * its sections inside its text lands cut (lar:///ha.ka.ba/kina/an-uncut-meme-draws-empty-sections). A bare `addTiddler` from
- * code passes neither hook and lands as written.
+ * its sections inside its text lands cut (lar:///ha.ka.ba/kina/an-uncut-meme-draws-empty-sections).
+ *
+ * AND BY KILO, WHERE NO HOOK SPEAKS. A stock TiddlyWiki server takes a save over HTTP, and code calls `addTiddler`, past both hooks.
+ * There kilo's `sections` pass hears the page land and hands it to this same cutter. It runs where the wiki's pointer names it, and
+ * reads every standing page once as that pointer moves. A house wiki names no such pass: its shore cuts each page on the way in.
  *
  * A WHOLE FILE SAVES AS THE PAGE IT DESCRIBES. A raw draft holds a file's own text, its declaration, header and closing marks
  * included. Where that text's frame reads whole, the deserializer that reads files answers the page, its fields and its sections.
@@ -31,17 +34,22 @@ module-type: startup
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { frameShape } from "@lararium/memetic-frame";
 import { deserializeCarrier, splitBodyTiddler } from "../deserializer.js";
+import { KILO_POINTER } from "../kilo-place.js";
+import type { KiloPass } from "./kilo.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 interface Saved { readonly fields: Fields }
-interface Store { getTiddler(title: string): Saved | undefined; addTiddler(tiddler: unknown): void; deleteTiddler(title: string): void }
+interface Store { filterTiddlers(filter: string): string[]; getTiddler(title: string): Saved | undefined; addTiddler(tiddler: unknown): void; deleteTiddler(title: string): void }
 
 declare const $tw: {
   readonly wiki: Store;
-  readonly lares?: { readonly wikis?: { list(): ReadonlyArray<{ readonly wiki: Store }> } };
+  lares?: { kiloPasses?: KiloPass[]; readonly wikis?: { list(): ReadonlyArray<{ readonly wiki: Store }> } };
   readonly hooks: { addHook(name: "th-saving-tiddler" | "th-importing-tiddler", hear: (next: Saved, draft?: Saved) => Saved): void };
   readonly Tiddler: new (...parts: unknown[]) => Saved;
 };
+
+/** The pass's name in a kilo pointer's `passes`. */
+export const SECTIONS_PASS = "sections";
 
 export const name = "lararium-save-cuts-sections";
 export const after = ["load-modules"];
@@ -74,4 +82,18 @@ export function startup(): void {
   $tw.hooks.addHook("th-saving-tiddler", cut);
   // An import lands each tiddler through its own hook and names no draft: the page arrives in the page's own store.
   $tw.hooks.addHook("th-importing-tiddler", (next) => cut(next));
+  const passes = (($tw.lares ??= {}).kiloPasses ??= []);
+  if (passes.some((pass) => pass.name === SECTIONS_PASS)) return;
+  const carrier = (title: string): boolean => $tw.wiki.getTiddler(title)?.fields["type"] === CARRIER_TYPE;
+  passes.push({
+    name: SECTIONS_PASS,
+    hears: (titles) => titles.some((title) => title === KILO_POINTER || carrier(title)),
+    run: (_view, titles) => {
+      for (const title of titles.includes(KILO_POINTER) ? $tw.wiki.filterTiddlers(`[type[${CARRIER_TYPE}]]`) : titles.filter(carrier)) {
+        const stands = $tw.wiki.getTiddler(title)!, page = cut(stands);
+        // The page lands last, so no reader meets a call before the section it names. A page that holds no section comes back as it stood.
+        if (page !== stands) $tw.wiki.addTiddler(page);
+      }
+    },
+  });
 }

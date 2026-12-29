@@ -66,7 +66,7 @@ describe.skipIf(!present)("kilo stands inside a stock TiddlyWiki server", () => 
     mkdirSync(path.join(home, "tiddlers"));
     writeFileSync(path.join(home, "tiddlywiki.info"), JSON.stringify({ plugins: ["tiddlywiki/tiddlyweb", "tiddlywiki/filesystem"], themes: ["tiddlywiki/vanilla", "tiddlywiki/snowwhite"] }));
     for (const skin of SKINS) copyFileSync(path.join(PKG, "dist-plugin", skin), path.join(home, "tiddlers", skin));
-    writeFileSync(path.join(home, "tiddlers/pointer.tid"), `title: ${KILO_POINTER}\nkumu: kilo\npasses: grade\n\n`);
+    writeFileSync(path.join(home, "tiddlers/pointer.tid"), `title: ${KILO_POINTER}\nkumu: kilo\npasses: grade sections\n\n`);
     const port = await freePort();
     base = `http://127.0.0.1:${port}`;
     child = spawn(process.execPath, [TW5_JS, home, "--listen", `port=${port}`, "host=127.0.0.1"], { stdio: ["ignore", "pipe", "pipe"] });
@@ -96,6 +96,21 @@ describe.skipIf(!present)("kilo stands inside a stock TiddlyWiki server", () => 
     expect((await read(SECTION))!.text, "kilo speaks and changes no words").toBe(torn);
     expect(await save(SECTION, "! a mended")).toBe(204);
     await until(() => read(memeAlertTitle(ROOT)), (got) => got === null);
+  });
+
+  const PAGE = "lar:///t/whole", ahu = (slot: string, words: string): string => `<<~ ahu slot=\`${slot}\`>>\n\n${words}\n\n<<~/ahu>>`;
+  const words = async (title: string): Promise<string> => String((await read(title))?.text ?? "");
+
+  test.each([
+    ["typed text", (body: string) => body],
+    ["a whole file's text", (body: string) => `<<^ code=\`&#x0001;\` from=\`?\` to=\`${PAGE}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/whole"\n\`\`\`\n\n${body}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`],
+  ])("a whole page saved as one tiddler, %s, lands as a page and one tiddler a section, and a second save moves only what it says", async (_kind, shape) => {
+    expect(await save(PAGE, shape(`! Soup\n\n${ahu("#/salt", "Two salts.")}\n\n${ahu("#/pot", `A pot.\n\n${ahu("#/pot/lid", "Its lid.")}`)}`))).toBe(204);
+    await until(() => words(PAGE), (text) => text.includes("kahea ahu") && !text.includes("Two salts."));
+    expect([await words(`${PAGE}#/salt`), await words(`${PAGE}#/pot/lid`)]).toEqual([expect.stringContaining("Two salts."), expect.stringContaining("Its lid.")]);
+    expect(await save(PAGE, shape(`! Soup\n\n${ahu("#/salt", "One salt.")}`))).toBe(204);
+    await until(() => words(`${PAGE}#/salt`), (text) => text.includes("One salt."));
+    expect(await words(`${PAGE}#/pot/lid`), "a section the new text omits stays").toContain("Its lid.");
   });
 
   test("CONTROL: a plain tiddler saves as TiddlyWiki saves it, and nothing speaks", async () => {

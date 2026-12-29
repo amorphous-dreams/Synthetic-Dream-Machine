@@ -37,6 +37,22 @@ describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`a meme cuts at ar
     expect(html).toContain("Second words.");
   });
 
+  test("kilo's `sections` pass cuts a page no hook heard, once, and leaves every other record as it stands", () => {
+    const at = `${PAGE}/unheard`, passes = (tw as unknown as { lares: { kiloPasses: Array<{ name: string; hears(titles: string[], view: unknown): boolean; run(view: unknown, titles: string[]): void }> } }).lares.kiloPasses;
+    const pass = passes.find((one) => one.name === "sections")!, count = (title: string) => (e.wiki as unknown as { getChangeCount(title: string): number }).getChangeCount(title);
+    const drafted = { title: "Draft of 'y'", "draft.of": "y", type: TYPE, text: ahu("#/one", "Still typing.") };
+    e.setTiddler({ title: at, type: TYPE, text: `! Unheard\n\n${ahu("#/one", "First words.")}` }); e.setTiddler(drafted);
+    expect(pass.hears(["Plain words"], null)).toBe(false);
+    expect(pass.hears([at], null)).toBe(true);
+    pass.run(null, [at, drafted.title]);
+    expect(get(`${at}#/one`)?.["text"]).toContain("First words.");
+    expect(String(get(at)?.["text"])).not.toContain("First words.");
+    expect(get(drafted.title)?.["text"]).toBe(drafted.text);
+    const stood = count(at);
+    pass.run(null, [at, `${at}#/one`]);
+    expect(count(at), "a page already cut takes no write").toBe(stood);
+  });
+
   test("a page of another type, a draft and a page with no section arrive as sent", () => {
     const plain = `! Plain\n\n${ahu("#/one", "Stays inline.")}`;
     expect(arrive({ title: "Plain arrival", type: "text/vnd.tiddlywiki", text: plain })["text"]).toBe(plain);
