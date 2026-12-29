@@ -59,7 +59,9 @@ export function seatStockPage(options: SeatPageOptions) {
   // core counts nothing; here `isDirty` answers from what this page still owes.
   const saver = (tw as { saverHandler?: { isDirty(): boolean; updateDirtyStatus(): void } }).saverHandler;
   if (saver) {
-    saver.isDirty = () => !closed && unkept().length > 0;
+    // The wikis shown beside keep words of their own on the way, and a reload loses those too.
+    const beside = (): number => (lares["wikis"] as { unkept?: () => readonly string[] } | undefined)?.unkept?.().length ?? 0;
+    saver.isDirty = () => !closed && (unkept().length > 0 || beside() > 0);
     const repaint = (): void => { if (!closed) saver.updateDirtyStatus(); };
     stops.push(options.onRested(repaint));
     // Repaint once now and once after the writer's own microtasks ran.

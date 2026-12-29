@@ -1,4 +1,4 @@
 title: $:/language/PluginReloadWarning
 type: text/vnd.tiddlywiki
 
-Please reload {{$:/core/ui/Buttons/refresh}} to allow changes to ~JavaScript plugins to take effect
+The code you approved runs once this page reloads {{$:/core/ui/Buttons/refresh}}. <span class="lar-reload-rested">Everything you wrote already rests in the house.</span><span class="lar-reload-owed">Some words still wait in this page: let them land before you reload.</span>

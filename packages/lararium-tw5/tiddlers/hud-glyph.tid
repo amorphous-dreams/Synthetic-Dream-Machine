@@ -6,6 +6,9 @@ type: text/vnd.tiddlywiki
      saving line's entries and every draft; a kept copy waits in the panel's list and joins no count) in the palette's dirty colour, its words give the reason, and its one mark breathes
      with the keeper's state. A press opens the HUD at beat, and shuts an open one (templates/hud/panel).
 
+     A NOTICE (an alert carrying `alert-kind`) draws one more quiet mark beside them, with its count; its words stand on the board a
+     press opens (ui/notices-board).
+
      A STANDING WAIT (`$:/temp/lares/waits/`) draws a second quiet mark beside the glyph, with its count; the glyph's own count
      keeps to what this page owes. Its words stand on the hover, and a press opens the wait board (ui/wait-board) or shuts it.
 
@@ -21,6 +24,16 @@ type: text/vnd.tiddlywiki
 <$action-deletetiddler $tiddler="$:/temp/lares/waits-open"/>
 <%else%>
 <$action-setfield $tiddler="$:/temp/lares/waits-open" list={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]format:titlelist[]join[ ]] }}}/>
+<%endif%>
+</$let>
+\end
+\procedure lar-notices-press()
+<$let _unseen={{{ [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]] -[list[$:/temp/lares/notices-open]] +[count[]] }}}>
+<%if [[$:/temp/lares/notices-open]is[tiddler]] :filter[<_unseen>match[0]] %>
+<$action-deletetiddler $tiddler="$:/temp/lares/notices-open"/>
+<%else%>
+<$action-deletetiddler $tiddler="$:/temp/lares/waits-open"/>
+<$action-setfield $tiddler="$:/temp/lares/notices-open" list={{{ [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]format:titlelist[]join[ ]] }}}/>
 <%endif%>
 </$let>
 \end
@@ -48,6 +61,13 @@ type: text/vnd.tiddlywiki
 <$button class="tc-btn-invisible lar-waits-mark" actions=<<lar-waits-press>> tooltip=<<_says>> aria-label=<<_says>>>⧗<span class="lar-hud-count"><$text text=<<_stands>>/></span></$button>
 </$let>
 </$let>
+</$let>
+</$let>
+<%endif%>
+<%if [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]limit[1]] %>
+<$let _notices={{{ [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]count[]] }}}>
+<$let _noticesays={{{ [<_notices>match[1]then[1 notice stands]] ~[<_notices>addsuffix[ notices stand]] }}}>
+<$button class="tc-btn-invisible lar-notices-mark" actions=<<lar-notices-press>> tooltip=<<_noticesays>> aria-label=<<_noticesays>>>&#9672;<span class="lar-hud-count"><$text text=<<_notices>>/></span></$button>
 </$let>
 </$let>
 <%endif%>
