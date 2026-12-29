@@ -354,7 +354,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
       expect(out["aid"]).toBe(aidP);
       expect(out["represented"]).toBe(true);
       expect(rolled).toEqual([aidP]);
-      expect(existsSync(admitBundlePathFor(sealHome(), aidP))).toBe(true);
+      expect(existsSync(admitBundlePathFor(sealHome(), aidP, String(out["nym"])))).toBe(true);
     } finally { await live.rest(); }
 
     // CONTROL — `storeDoorDirect` (no vessel standing) keeps the identical bundle, `represented: false`, no hook.

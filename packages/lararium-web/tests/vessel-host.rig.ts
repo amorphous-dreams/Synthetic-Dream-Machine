@@ -35,7 +35,7 @@ export function tab(route: string | null) {
   return { heard, scope, all, bind: (r: (msg: PageToVessel) => void) => { receive = r; }, asks: () => all("ask"), admitted: () => stoodIn({ heard }) };
 }
 
-export const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", daemonWorkerUrl: "about:blank", workerScriptUrl: "about:blank" } as unknown as VesselBoot);
+export const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", workerScriptUrl: "about:blank" } as unknown as VesselBoot);
 
 /** The vessel a host lights, standing in for the real one; `log` hears its faces light and drop, and its close. */
 export function fakeVessel(log: string[] = []) {
@@ -52,6 +52,7 @@ export function fakeVessel(log: string[] = []) {
         trailKey: () => (face === null ? null : face === v["face"] ? "0123456789ab" : `trail of ${face}`),
         place: (surface: string, binding: string, msg: unknown) => v["ports"].place(surface, binding, msg, face), wake: (surface: string, binding: string) => v["ports"].wake(surface, binding, face),
         openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
+        proven: (verb: string, args: Record<string, unknown>) => v["proven"]?.(face, verb, args),
         activeSurface: () => v["activeSurface"]?.(face) ?? "daemon", setActiveSurface: (surface: string) => v["setActiveSurface"]?.(surface, face),
       };
     },

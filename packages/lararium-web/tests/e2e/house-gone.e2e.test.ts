@@ -21,9 +21,9 @@ import { chromium } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 let house: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -45,13 +45,13 @@ const PEER_ALERT = "$:/temp/lares/alert/page/peer";
 
 /** The stock story painted and the wiki seated. */
 const stands = (page: Walked): Promise<unknown> =>
-  page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT });
+  page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: LIMIT });
 const write = (page: Walked, title: string, text: string): Promise<void> =>
   page.evaluate(([t, x]) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: t!, text: x! }); }, [title, text]);
 /** The page's writes all landed at the vessel: the page holds none of them alone. */
 const landed = (page: Walked, what: string): Promise<unknown> =>
   pageRested(page)
-    .catch(() => { throw new Error(`${what}: the write never landed at the vessel (this page still holds it alone)`); });
+    .catch((late: unknown) => { throw new Error(`${what}: the write never landed at the vessel (this page still holds it alone)`, { cause: late }); });
 const textOf = (page: Walked, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
 const peerAlert = (page: Walked): Promise<string | null> =>
@@ -61,7 +61,7 @@ const peerAlert = (page: Walked): Promise<string | null> =>
   }, PEER_ALERT);
 
 test("G1-G4: the seeding peer gone, a reload paints from the kept build, the earlier tiddler stands, no alert shows, and a second tiddler lands", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "house-gone");
   const page = await context.newPage();
   const said: string[] = [];
@@ -81,14 +81,14 @@ test("G1-G4: the seeding peer gone, a reload paints from the kept build, the ear
     await write(page, "Before Dark", "written while the house stood");
     await landed(page, "CONTROL");
     // The vessel's own code rests whole before the peer leaves: the boot's own note says so, or names why it kept none.
-    await page.waitForFunction(() => (window as unknown as PageHouse).lares.boot.state().notes["kept-build"] !== undefined, undefined, { timeout: WAIT });
+    await page.waitForFunction(() => (window as unknown as PageHouse).lares.boot.state().notes["kept-build"] !== undefined, undefined, { timeout: LIMIT });
     const kept = await page.evaluate(() => (window as unknown as PageHouse).lares.boot.state().notes["kept-build"]!);
     assert.equal(kept.tone, "info", `the vessel keeps its own code (${kept.text})`);
     const build = await page.evaluate(() => (window as unknown as PageHouse).lares.boot.state().build);
     assert.ok(build?.standing && build.waiting === null, `CONTROL: one build stands and none waits (${JSON.stringify(build)})`);
     assert.equal(await page.evaluate(() => (window as unknown as PageHouse).lares.boot.state().seed), "served", "CONTROL: the peer served the seed");
     assert.equal(await peerAlert(page), null, "CONTROL: the peer standing, no alert shows");
-    await page.waitForTimeout(2_000);   // the save rests
+    await landed(page, "CONTROL");
     // OWN CODE FIRST: the peer still stands, and the reload's document already comes from the kept build.
     await page.reload();
     await stands(page);
@@ -116,7 +116,6 @@ test("G1-G4: the seeding peer gone, a reload paints from the kept build, the ear
     leg = "G4";
     await write(page, "While Dark", "written with the house gone");
     await landed(page, "G4");
-    await page.waitForTimeout(2_000);   // the save rests
     await page.reload();
     await stands(page);
     assert.equal(await textOf(page, "While Dark"), "written with the house gone", "G4: the tiddler written with the house gone stands after one more reload");

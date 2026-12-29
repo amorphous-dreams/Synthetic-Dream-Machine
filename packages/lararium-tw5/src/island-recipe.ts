@@ -24,8 +24,8 @@ import {
   expandRecipe,
   isHermWiki,
   recipeLayerIndex,
+  slotsUnread,
   slotLayerFlags,
-  wikiSlotKindOf,
   wikiSlotUri,
   FLOOR_BAG,
   type WikiRecipe,
@@ -225,11 +225,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
       stores.push({ slot, store: layer.store });
       fresh.push(layer.store);
     }
-    // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
-    // not reach, a library the island does not hold, the daemon document a sibling's engine leaves out) may hold
-    // any title, and another face's composition of the same recipe reads it: a delete above it raises a kāpae, never a plain
-    // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
-    composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !composite.hasBag(slot) && wikiSlotKindOf(slug, slot) === null));
+    const { order, unread } = slotsUnread(over, (slot) => composite.hasBag(slot));
+    composite.markUnreached(order, unread);
     return Promise.all(landed).then(() => fresh);
   };
   void stand(ready);
@@ -268,6 +265,31 @@ export function layerPointersOf(slug: string, laid: Pick<LaidComposition, "compo
 }
 
 /**
+ * Resolves once the wiki reads the layer it saves in as its write-layer pointer. A layer that joins stands in the composite first and
+ * its name lands through the shore's queue after, so a write routed between the two refuses as unrouted: a hand's, and a rescued
+ * draft's alike. The wait rides the wiki's own change event, never a timer. Where no layer takes a save there is nothing to wait for.
+ */
+export function saveLayerNamed({ composite, recipe, tw5 }: { readonly composite: CompositeStore; readonly recipe: Pick<WikiRecipe, "wikiSlug">; readonly tw5: Pick<TW5Engine, "$tw"> }): Promise<void> {
+  const pointer = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
+  if (composite.defaultWritableBagId() === null || !composite.hasWritableBag(wikiSlotUri(recipe.wikiSlug, "temp"))) return Promise.resolve();
+  const wiki = tw5.$tw.wiki as unknown as {
+    getTiddlerText(title: string, fallback?: string): string | undefined;
+    addEventListener(event: string, hear: (changes: Record<string, unknown>) => void): void;
+    removeEventListener(event: string, hear: (changes: Record<string, unknown>) => void): void;
+  };
+  const named = (): boolean => wiki.getTiddlerText(pointer, "") === composite.defaultWritableBagId();
+  if (named()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const hear = (changes: Record<string, unknown>): void => {
+      if (!(pointer in changes) || !named()) return;
+      wiki.removeEventListener("change", hear);
+      resolve();
+    };
+    wiki.addEventListener("change", hear);
+  });
+}
+
+/**
  * EVERY LATER LAYER TAKES THE START'S OWN PROCEDURE (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure): `laid.stand`
  * walks the recipe again and lays what stands unlaid, so nothing a layer carries hangs on when it came. The pointers then name
  * the layer that takes the saves now. `handles` names each laid document for the island's readers.
@@ -280,7 +302,7 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
     for (const [title, text] of Object.entries(layerPointersOf(laid.recipe.wikiSlug, laid))) {
       if ((tiddlerText(await tempStore?.get(title) ?? null) ?? "") !== text) await tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-stand" });
     }
-    readLostWords(laid);
+    await readLostWords(laid);
   };
 }
 
@@ -288,17 +310,20 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
  *  (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). It rests in memory alone. */
 export const USER_NAME = "$:/status/UserName";
 
-/** Each composition whose shore reads drafts, and the layers it asked. */
-const askedLayers = new WeakMap<LaidComposition, WeakSet<LarTiddlerStore>>();
+/** Each composition whose shore reads drafts: its engine, and the layers it asked. */
+const askedLayers = new WeakMap<LaidComposition, { readonly tw5: TW5Engine; readonly asked: WeakSet<LarTiddlerStore> }>();
 
 /**
  * A WIKI THAT OPENS ASKS EACH LAYER IT WRITES WHAT ITS HISTORY LOST (`AutomergeDocStore.surfaceLost`), on every vessel alike and whether or
  * not a folder mirrors the layer. Each answer lands beside its page, and the layer remembers the ones a hand closed; a layer that joins later
- * gets asked as it joins. A wiki that writes no layer asks nothing.
+ * gets asked as it joins. A wiki that writes no layer asks nothing. THE ASK WAITS FOR A PLACE TO LAND THE ANSWER (`saveLayerNamed`): each
+ * layer gets asked once an opening, so an answer with no layer to land in would leave its words unheard until the next.
  */
-function readLostWords(laid: LaidComposition): void {
-  const { composite } = laid, asked = askedLayers.get(laid);
-  if (!asked || composite.defaultWritableBagId() === null) return;
+async function readLostWords(laid: LaidComposition): Promise<void> {
+  const { composite, recipe } = laid, reads = askedLayers.get(laid);
+  if (!reads || composite.defaultWritableBagId() === null) return;
+  await saveLayerNamed({ composite, recipe, tw5: reads.tw5 });
+  const { asked } = reads;
   for (const bagId of composite.layerIds) {
     const store = composite.writableStoreForBag(bagId) as (LarTiddlerStore & { surfaceLost?: () => void }) | null;
     if (!store?.surfaceLost || asked.has(store)) continue;
@@ -391,8 +416,8 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
       if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});
     }
-    askedLayers.set(laid, new WeakSet());
-    readLostWords(laid);
+    askedLayers.set(laid, { tw5, asked: new WeakSet() });
+    return readLostWords(laid);
   });
   seedCheckpoints.set(tw5, checkpoint);
   seatShore(tw5, adaptor);

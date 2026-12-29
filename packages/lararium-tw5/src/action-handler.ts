@@ -1077,7 +1077,7 @@ type CarrierAhead = {
 };
 
 /** The named state a face outside the Kahu cabal reads for a house canon bag: no write, the floor snapshot. */
-export const HOUSE_CANON_READS_FLOOR = "house canon, written by the Kahu steward (h0); this face reads the floor" as const;
+export const HOUSE_CANON_READS_FLOOR = "house canon, written by a face the Kahu cabal admitted; this face reads the floor" as const;
 
 /**
  * CREATE over a HOUSE CANON bag (`isHouseCanonBag`): it mints nothing and registers nothing, for any hand. The steward's

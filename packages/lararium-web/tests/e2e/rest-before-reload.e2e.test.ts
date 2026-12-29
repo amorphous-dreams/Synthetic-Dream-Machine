@@ -28,9 +28,9 @@ import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { helloName, logged, watchName } from "./tab-name-watch.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -45,7 +45,7 @@ type PageHouse = { __larLeft?: boolean; lares: { page?: { unkept(): string[] } }
 
 /** The document that stands now painted its story and seated its port; a document the walk marked as left never answers. */
 const stands = (page: Page, what: string): Promise<unknown> =>
-  page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares?.page !== undefined, undefined, { timeout: WAIT })
+  page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .catch((error: unknown) => { throw new Error(`${what}: no page stood: ${String(error)}`); });
 async function stoodPage(context: BrowserContext, label: string): Promise<Page> {
   const page = await context.newPage();
@@ -72,7 +72,7 @@ async function changeThenReload(page: Page, change: { title: string; text?: stri
 }
 
 async function inContext(label: string, walk: (context: BrowserContext) => Promise<void>): Promise<void> {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 }
@@ -118,7 +118,7 @@ test("R4: the tab ends with no pagehide; another tab of this browser reads the w
   void cdp.send("Page.crash").catch(() => { /* the renderer ended, and the answer with it */ });
   await crashed;
   const second = await stoodPage(context, "second");
-  await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: 60_000 })
+  await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: LIMIT })
     .catch(() => { throw new Error("R4: the second tab never read the write the ended tab left"); });
   await pageRested(second);
   assert.equal(await textOf(second, "Reload Crash"), "typed, then the tab ended", "R4: the second tab reads the write");
@@ -153,12 +153,12 @@ test("R9: an edit left for a wiki this page has not opened stands on the line, a
   await leaveEntry(page, "library", { title: "Reload Left", fields: { text: "typed in another wiki" } });
   await reload(page, "R9 reloaded");
   const line = page.locator('.lar-saving-left[data-lar-saving="lar://library/#Reload%20Left"]');
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^waits for its wiki: lar:\/\/library\/#Reload%20Left Open its wiki/, "R9: the line names the full address");
   await shot(page, "left");
   await line.getByRole("button", { name: "Open its wiki" }).click();
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error("R9: the press opened no wiki"); });
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error("R9: the press opened no wiki", { cause: late }); });
 }));
 
 /**
@@ -169,7 +169,7 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
   const named = async (label: string, walk: (context: BrowserContext, page: Page) => Promise<void>): Promise<void> => {
     const launched = await type.launch({ headless: true });
     try {
-      const context = await launched.newContext();
+      const context = reportsWaits(await launched.newContext());
       await armTestCustody(context, `${label}-${engine}`);
       await context.addInitScript(watchName);
       const page = await context.newPage();
@@ -197,7 +197,7 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
     // Reloads the page asks of itself, the turn its own hello left.
     for (let i = 0; i < 10; i++) {
       await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; location.reload(); }).catch(() => {});
-      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: WAIT });
+      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: LIMIT });
     }
     const claims = await logged(page, "walk:claims");
     console.log(`[T-c ${engine}] documents that asked to hold the stored name: ${claims.length}, found it held: ${claims.filter((c) => c === "held").length}, names minted: ${(await logged(page, "walk:minted")).length}`);

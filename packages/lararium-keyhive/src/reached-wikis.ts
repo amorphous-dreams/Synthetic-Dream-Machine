@@ -7,7 +7,16 @@
  * A lit sibling's own catalog stays shut here (its sealed half opens on the visit), so a sibling's wikis list off the vessel's working
  * layer ledger, which binds every slug a face of this vessel ever stood.
  */
-import type { ReachedWiki, WikiDirectory } from "@lararium/tw5";
+import { effectiveRecipeOf, makeCatalogAccessor, RECIPE_PLANES, recipeSlugsOf, type ReachedWiki, type WikiDirectory } from "@lararium/tw5";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import type { RealmWord } from "@lararium/mesh/island";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
+import type { BindingContext, FaceBindings } from "./face-bindings.js";
+import { sharedLayers } from "./layer-standing.js";
+import { mintedWiki } from "./share-apply.js";
 import type { AddressFoldContext } from "@lararium/mesh/address-fold";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 
@@ -95,5 +104,50 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
     asker: nameOf(caller),
     reach: { faces: named ? { [own]: "default" } : {}, visits },
     stands: (name) => ports.stands(faceOf.get(name) ?? null),
+  };
+}
+
+/** What a census reads of the house it stands in. */
+export interface CensusPorts {
+  readonly ctx: BindingContext;
+  readonly bindings: Pick<FaceBindings, "catalogOfFace" | "litFaceOf" | "wikisOfFace" | "doorOf">;
+  readonly worn: Face;
+  readonly siblings: readonly number[];
+  readonly realms: readonly RealmWord[];
+}
+
+/** The wikis and the seats a census counts, read off the lit faces' own catalogs and hives, with no engine. */
+export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "same" | "seated" | "realmOf">> {
+  // EACH LIT FACE'S OWN CATALOG says which wikis it minted and which another face shared with it; its own hive says which shares open.
+  const catalogs = new Map<number, LarDoc | null>();
+  for (const face of [...(worn === null ? [] : [worn]), ...siblings]) catalogs.set(face, (await catalogOfFace(ctx, litFaceOf(ctx, face)).catch(() => null))?.doc() ?? null);
+  const shelves = new Map<number, NonNullable<Awaited<ReturnType<typeof wikisOfFace>>>>();
+  for (const face of catalogs.keys()) { const held = await wikisOfFace(ctx, face).catch(() => null); if (held) shelves.set(face, held); }
+  const handedAll = new Map([...shelves.values()].flatMap((shelf) => shelf.handed.map((one) => [one.slug, one] as const)));
+  // A wiki goes by the slug its key computes wherever a reader could hold it, so its maker's word and a reader's slug meet in one card.
+  const madeWords = new Map([...shelves.values()].flatMap(({ relation, catalog }) => relation === null ? []
+    : recipeSlugsOf(catalog.tiddlers, "catalog").filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(bagUri(slug)) && !isPlaceWiki(slug)).map((slug) => [handedSlugOf(relation, slug), { relation, slug }] as const)));
+  const same = {
+    id: (face: number | null, slug: string) => { const relation = face === null ? null : shelves.get(face)?.relation ?? null, made = relation === null ? "" : handedSlugOf(relation, slug); return madeWords.has(made) ? made : slug; },
+    at: (face: number | null, id: string) => { const made = madeWords.get(id); return made !== undefined && face !== null && shelves.get(face)?.relation === made.relation ? made.slug : id; },
+    word: (id: string) => madeWords.get(id)?.slug ?? handedAll.get(id)?.word ?? id,
+  };
+  return {
+    recipes: async () => {
+      const planes = { catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null };
+      const slugs = new Set<string>();
+      for (const plane of RECIPE_PLANES) for (const slug of recipeSlugsOf((await planes[plane]?.handle().catch(() => null))?.doc()?.tiddlers, plane)) slugs.add(slug);
+      const out = new Map<string, Readonly<Record<string, unknown>>>();
+      for (const slug of slugs) { const recipe = await effectiveRecipeOf(slug, planes); if (recipe !== null) out.set(slug, recipe.record.tiddler); }
+      return out;
+    },
+    bound: async () => [...new Set([...catalogs].flatMap(([face, catalog]) => [...sharedWikiSlugs(catalog), ...recipeSlugsOf(catalog?.tiddlers, "catalog")].map((slug) => same.id(face, slug))))],
+    same,
+    seated: async (face, slug) => {
+      if (face === null || !catalogs.has(face)) return false;
+      const catalog = catalogs.get(face);
+      return mintedWiki(catalog, slug) || (await sharedLayers({ catalog, hive: () => doorOf(litFaceOf(ctx, face).key) }, slug)).length > 0;
+    },
+    realmOf: (id) => (realms.find((label) => label.maker !== true && (label.space ?? label.slug) === id) ?? realms.find((label) => label.space === id))?.owner ?? null,
   };
 }

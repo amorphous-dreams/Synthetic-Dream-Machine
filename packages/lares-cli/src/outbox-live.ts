@@ -108,8 +108,8 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
       result = await ask(intent.verb, intent.args, { requestId: entry.requestId });
     }
     const outcome = readVerbOutcome(result);
-    // OWED: the write ran and its save waits unsealed (sealed-store#/owed). A stop before the seal loses it, so the entry keeps.
-    if (!outcome.ok && outcome.code === "owed") return { state: "owed", message: outcome.error ?? "owed" };
+    // OWED: the write ran and its words rest on no disk. A stop loses them, so the entry keeps.
+    if (!outcome.ok && outcome.code === "owed") return { state: "owed", message: outcome.error ?? "owed", ran: true };
     if (!outcome.ok && writer !== undefined && outcome.named === "face-not-open") return { state: "waiting", message: outcome.error! };
     const verb = typeof intent.args["verb"] === "string" ? intent.args["verb"] : intent.verb;
     return callPourAnswer({ ok: outcome.ok, output: outcome.output, named: outcome.named ?? null, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) }, verb);

@@ -16,8 +16,6 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { DAEMON_SURFACE_ID } from "@lararium/browser";
-import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
-import { OUTCOME_URI_PREFIX, VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { answerAt, boundFace, fakeVessel, hostOver, ROUTE, until } from "./vessel-host.rig.js";
 
 const workers: Worker[] = [];
@@ -30,7 +28,7 @@ type Seams = {
   glassHand: (ask: { verb: string; args: Record<string, unknown>; act: string }, pressed: string) => void;
 };
 
-/** Two tabs of one face over a vessel that keeps the host's glass seams; its daemon keeps each hand act's painted states. */
+/** Two tabs of one face over a vessel that keeps the host's glass seams; each hand act's state keeps the face it paints for. */
 async function scene(label: string, beside = false) {
   const idbName = `host-which-${label}-${crypto.randomUUID()}`;
   const face = await boundFace(idbName), second = beside ? await boundFace(idbName) : face;
@@ -39,17 +37,8 @@ async function scene(label: string, beside = false) {
   const { port1, port2 } = new MessageChannel();
   worker.postMessage({ t: "vessel", image: "c".repeat(64) }, [port2]);
 
-  const states: Array<{ state: string; code?: string }> = [];
-  const answers = answerStore();
-  const acted: Array<{ verb: string; requestedBy?: string; ordinal?: number }> = [];
-  const daemon = {
-    answers,
-    placeVerb: (o: { verb: string; requestId: string; requestedBy?: string; ordinal?: number; args: { state?: string; code?: string } }) => {
-      if (o.verb === "hand-state") { states.push({ state: o.args.state!, ...(o.args.code ? { code: o.args.code } : {}) }); return; }
-      acted.push({ verb: o.verb, ...(o.requestedBy ? { requestedBy: o.requestedBy } : {}), ...(o.ordinal !== undefined ? { ordinal: o.ordinal } : {}) });
-      queueMicrotask(() => answerRingOf(answers).put({ tiddler: { title: `${OUTCOME_URI_PREFIX}${o.requestId}`, status: "done", results: JSON.stringify({ [VERB_RESULT_KEY]: { output: {} } }) } }));
-    },
-  };
+  const states: Array<{ face: string; state: string }> = [];
+  const acted: Array<{ face: string; verb: string }> = [];
   const placed: string[] = [];
   const switched: string[] = [];
   let seams!: Seams;
@@ -58,7 +47,8 @@ async function scene(label: string, beside = false) {
     return {
       ...(await fakeVessel()(o)),
       litFaces: () => [...new Set([face, second])],
-      daemon,
+      proven: async (at: string, verb: string) => { acted.push({ face: at, verb }); return {}; },
+      paintPanel: (at: string, verb: string, args: { state?: string }) => { if (verb === "hand-state") states.push({ face: at, state: args.state! }); },
       activeSurface: () => "s",
       setActiveSurface: (surface: string) => { switched.push(surface); },
       ports: { place: (_surface: string, binding: string) => { placed.push(binding); return { ok: true }; }, close: () => undefined, wake: async () => null },
@@ -122,7 +112,7 @@ describe("the vessel answers the tab that asked", () => {
     stop();
     expect(hands(s.a), "tab A hears no ask").toEqual([]);
     expect(hands(s.b), "tab B hears all three").toHaveLength(3);
-    expect(s.states.at(-1)).toEqual({ state: "landed" });
+    expect(s.states.at(-1)).toEqual({ face: s.face, state: "landed" });
   });
 
   test("WT2 RED the asking tab closes while its ask stands: the rekey ends, tab A hears nothing of it, the vessel stands", async () => {
@@ -177,25 +167,25 @@ describe("the vessel answers the tab that asked", () => {
     stop();
     expect(hands(s.a)).toEqual([]);
     expect(hands(s.b)).toHaveLength(1);
-    expect(s.states.at(-1)).toEqual({ state: "landed" });
+    expect(s.states.at(-1)).toEqual({ face: s.face, state: "landed" });
   });
 
-  test("WT7 RED a hand act a second face pressed names that face, and paints no state in the booted face's wiki — CONTROL: the booted face's act keeps the glass's own name", async () => {
+  test("WT7 RED a hand act a second face pressed names that face, and paints its state in that face's wiki alone — CONTROL: the booted face's act runs under its own", async () => {
     const s = await scene("second", true);
     await press(s, s.b, "promote-commit", { recipe: "daemon" });
     const stopB = ceremony(s.b, [ROUTE]);
     s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.second);
-    await until("the second face's act lands", () => s.acted.length > 0 || s.states.some((x) => x.state === "refused"));
+    await until("the second face's act lands", () => s.states.some((x) => x.state === "landed" || x.state === "refused"));
     stopB();
-    expect(s.acted).toEqual([{ verb: "promote-commit", requestedBy: `0x${s.second}`, ordinal: 1 }]);
-    expect(s.states).toEqual([]);
+    expect(s.acted).toEqual([{ face: s.second, verb: "promote-commit" }]);
+    expect([...new Set(s.states.map((x) => x.face))], "the booted face's wiki hears nothing").toEqual([s.second]);
     expect([hands(s.a).length, hands(s.b).length]).toEqual([0, 1]);
     await press(s, s.a, "promote-commit", { recipe: "daemon" });
     const stopA = ceremony(s.a, [ROUTE]);
     s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.face);
-    await until("the booted face's act lands", () => s.states.some((x) => x.state === "landed" || x.state === "refused"));
+    await until("the booted face's act lands", () => s.states.some((x) => x.face === s.face && (x.state === "landed" || x.state === "refused")));
     stopA();
-    expect(s.acted[1]).toEqual({ verb: "promote-commit", requestedBy: "glass" });
+    expect(s.acted[1]).toEqual({ face: s.face, verb: "promote-commit" });
   });
 
   test("WT5 RED two tabs holding one ask: neither gets guessed; the next press lands on its own tab", async () => {

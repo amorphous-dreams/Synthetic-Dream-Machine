@@ -96,7 +96,7 @@ export const BROWSER_LIT = Object.freeze([
   "tests/browser-persona-petname.test.ts",
   "tests/browser-place-kel.test.ts",
   "tests/browser-place-lift.test.ts",
-  "tests/browser-island-dyad-ask.test.ts",
+  "tests/browser-dyad-door.test.ts",
   // bytes this origin cannot vouch for never join a wiki
   "tests/browser-island-pool-plugin-resolution.test.ts",
   // the engine's own seams: a failed boot gives its lock back, a wiki worker opens its document and ends in order

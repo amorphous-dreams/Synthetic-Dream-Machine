@@ -80,15 +80,16 @@ async function invokeInSession(
   const requestId = opts.requestId;
   try {
     const { answer } = await session.act(verb, args, { requestId });
-    // NO SILENT LOSS, THE SAME STAMP: an act whose own changes wait unsealed refuses `owed` (exit 6), its receipt in the line.
-    const owed = owedLine({ rest: answer["rest"] });
-    if (owed !== null) throw new RoutedVerbRefused(owed, "owed");
     if (answer["status"] === "error") {
       const reason = typeof answer["reason"] === "string" ? answer["reason"] : undefined;
       throw new RoutedVerbRefused(typeof answer["errorMessage"] === "string" ? answer["errorMessage"] : reason ?? `${verb} failed`, reason);
     }
     const output = answer["output"];
-    return output !== null && typeof output === "object" && !Array.isArray(output) ? output as Record<string, unknown> : {};
+    const said = output !== null && typeof output === "object" && !Array.isArray(output) ? output as Record<string, unknown> : {};
+    // NO SILENT LOSS, ONE READING: an act whose words rest nowhere refuses `owed` (exit 6).
+    const owed = owedLine(said);
+    if (owed !== null) throw new RoutedVerbRefused(owed, "owed");
+    return said;
   }
   catch (e) {
     if (e instanceof UdsUnreachable) throw new SessionActAnswerLost(verb, face, requestId);

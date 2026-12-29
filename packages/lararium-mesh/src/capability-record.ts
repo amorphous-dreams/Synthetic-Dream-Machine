@@ -96,7 +96,7 @@ export async function answerPluginsAsk(caps: CapabilityRecord, ask: Pick<IslandM
  * member (`answerDyad`), off the fleet board it folds into the edge ledger its own Repo keeps. The island keeps no ledger:
  * custody follows the keys, and the ledger seals nothing. An answer naming no standing the island knows reads `aside`, and
  * a post that fails reads `aside` at once. The node's daemon island asks through this over its `worker_threads` channel
- * (`vesselDyadAsker`), and a browser daemon island asks through it over its worker port.
+ * (`vesselDyadAsker`). A browser vessel runs no such island and reads its own fold.
  */
 export function islandDyadAsker(
   port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): unknown },

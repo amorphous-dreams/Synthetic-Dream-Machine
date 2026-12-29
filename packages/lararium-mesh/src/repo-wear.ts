@@ -2,7 +2,8 @@
  * repo-wear — THE REACH A DAEMON WIKI GIVES, seated on the Repo it stands over: a grant names the mark it was read under, and a
  * mark that turned serves no more.
  */
-import type { DaemonMsg_ReachStands, WikiGrantStanding, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "./island-protocol.js";
+import type { DaemonMsg_ReachStands, WikiGrantStanding, WikiMsg_CallAnswer, WikiMsg_CallAsk, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "./island-protocol.js";
+import { isVerbRefusal } from "./verb-refusal.js";
 
 const reaches = new WeakMap<object, { readonly mark: string; readonly left: Map<string, number> }>();
 
@@ -59,15 +60,26 @@ function reachStanding(repo: object | null, under: string): WikiGrantStanding {
   return under.slice(0, face) === reach.mark && under.slice(at + 1) === String(reach.left.get(under.slice(face + 1, at)) ?? 0) ? "stands" : "stale";
 }
 
+/** Runs one verb for a call that runs in a wiki's island, as the asker the vessel recorded for that call (`WikiMsg_CallAsk`). */
+export type CallRoad = (ask: Omit<WikiMsg_CallAsk, "type" | "requestId">) => Promise<Record<string, unknown>>;
+const callRoads = new WeakMap<object, CallRoad>();
+
+/** Seat the road a wiki island's calls take out of their wiki, on the vessel's Repo. Answers the unseat. */
+export function seatCallRoad(repo: object, road: CallRoad): () => void {
+  callRoads.set(repo, road);
+  return () => { if (callRoads.get(repo) === road) callRoads.delete(repo); };
+}
+
 /**
- * THE VESSEL ANSWERS A WIKI ISLAND'S ASK, one answerer for every vessel: whether the reach a grant was read under still stands. Each vessel's pool hangs it on the island's channel as the island spawns. An island
+ * THE VESSEL ANSWERS A WIKI ISLAND'S ASK, one answerer for every vessel: whether the reach a grant was read under still stands,
+ * and what a verb the island does not hold answers for a call that runs there (`seatCallRoad`). Each vessel's pool hangs it on the island's channel as the island spawns. An island
  * handed no Repo (a session's own) draws a refusal, so no ask waits on silence. Answers the detach.
  *
  * A REACH THE VESSEL VOUCHED FOR GETS ONE MORE WORD, unasked, the moment it turns: the last ask's answer crosses again with what the
  * reach reads now. So a verb still running on the island hears its face turn, and a watch nobody moves ends.
  */
 export function answerWikiIslandAsks(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, repo: object | null): () => void {
-  const post = (msg: WikiMsg_GrantAnswer): void => { try { port.post(msg); } catch { /* the island went away */ } };
+  const post = (msg: WikiMsg_GrantAnswer | WikiMsg_CallAnswer): void => { try { port.post(msg); } catch { /* the island went away */ } };
   /** Each mark vouched for and still standing, by the ask that last read it. */
   const vouched = new Map<string, string>();
   const unhear = repo === null ? () => {} : onRepoReach(repo, () => {
@@ -79,8 +91,15 @@ export function answerWikiIslandAsks(port: { post(msg: unknown): void; listen(cb
     }
   });
   const unlisten = port.listen((raw) => {
-    const ask = raw as Partial<WikiMsg_GrantAsk> | null;
+    const ask = raw as Partial<WikiMsg_GrantAsk> | Partial<WikiMsg_CallAsk> | null;
     if (typeof ask?.requestId !== "string") return;
+    if (ask.type === "wiki:call-ask") {
+      const { type: _type, requestId, ...asked } = ask as WikiMsg_CallAsk, road = repo === null ? undefined : callRoads.get(repo);
+      if (!road) { post({ type: "wiki:call-answer", requestId, refusal: "call-needs-daemon", error: `call-needs-daemon: ${asked.verb} runs past this wiki, and no road leads out of it here; nothing landed` }); return; }
+      void Promise.resolve().then(() => road(asked)).then(
+        (result) => post({ type: "wiki:call-answer", requestId, result }),
+        (fault: unknown) => post({ type: "wiki:call-answer", requestId, error: fault instanceof Error ? fault.message : String(fault), ...(isVerbRefusal(fault) ? { refusal: fault.reason } : {}) }));
+    }
     if (ask.type === "wiki:grant-ask") {
       const under = String(ask.under), standing = reachStanding(repo, under);
       if (standing === "stands") vouched.set(under, ask.requestId);

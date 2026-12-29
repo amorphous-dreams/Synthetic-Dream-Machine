@@ -15,9 +15,9 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -32,13 +32,13 @@ const stoodPage = async (context: BrowserContext, hash = ""): Promise<Page> => {
   const page = await context.newPage();
   page.on("pageerror", (e) => console.error(`[page] ${e.message}`));
   await page.goto(baseUrl + hash);
-  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as { lares?: { page?: unknown } }).lares?.page !== undefined, undefined, { timeout: WAIT });
+  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as { lares?: { page?: unknown } }).lares?.page !== undefined, undefined, { timeout: LIMIT });
   return page;
 };
 
 type Tw = { $tw: any; lares: any };
 const inContext = async (label: string, walk: (context: BrowserContext) => Promise<void>): Promise<void> => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 };
@@ -51,13 +51,13 @@ test("H2 (L8): a pasted house address opens its record, and a permalink carries 
   assert.ok((await story()).includes(LAW_PAGE), `a pasted address opens its record (story: ${(await story()).join(", ")})`);
   // OUT: the core's permalink message, as a tiddler's toolbar sends it, writes the address bar with the wiki named.
   await page.evaluate((title) => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-permalink", widget: tw.rootWidget, param: title, tiddlerTitle: title }); }, LAW_PAGE);
-  await page.waitForFunction(() => decodeURIComponent(location.hash) === "#lar://herm/ha.ka.ba/lararium/tw5/tw5-browser-surface", undefined, { timeout: 10_000 })
-    .catch(async () => { throw new Error(`a permalink carries no wiki: the address bar reads ${await page.evaluate(() => location.hash)}`); });
+  await page.waitForFunction(() => decodeURIComponent(location.hash) === "#lar://herm/ha.ka.ba/lararium/tw5/tw5-browser-surface", undefined, { timeout: LIMIT })
+    .catch(async (late: unknown) => { throw new Error(`a permalink carries no wiki: the address bar reads ${await page.evaluate(() => location.hash)}`, { cause: late }); });
   // ROUND TRIP: the link the core wrote (encoded) opens the same record on a fresh page.
   const link = await page.evaluate(() => location.href);
   const second = await context.newPage();
   await second.goto(link);
-  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, { timeout: WAIT });
+  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, { timeout: LIMIT });
   assert.ok((await second.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"))).includes(LAW_PAGE), "the copied link opens its record");
   // CONTROL: a plain title's permalink stays a plain core permalink where the title carries no path.
   assert.equal(await second.evaluate(() => (window as unknown as Tw).$tw.locationHash.includes(":")), false, "the folded hash carries no raw colon for the core to split at");
@@ -82,7 +82,7 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   // A load that began and never painted: its key stands (set here as the dead tab left it).
   await first.evaluate(() => localStorage.setItem("lares:boot-began", "1"));
   await first.reload();
-  await first.waitForFunction(() => (window as unknown as { __larSplash?: unknown }).__larSplash !== undefined, undefined, { timeout: 60_000 });
+  await first.waitForFunction(() => (window as unknown as { __larSplash?: unknown }).__larSplash !== undefined, undefined, { timeout: LIMIT });
   const after = await splashOf(first);
   assert.equal(after.offered, true, "the next load offers safe mode");
   assert.match(after.line, /ended before the wiki painted/, "and says the last load ended unpainted");
@@ -90,16 +90,16 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   // the documents (`safe-boot.ts`).
   const safe = await context.newPage();
   await safe.goto(baseUrl + "/#:safe");
-  await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT })
+  await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .catch(async () => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`); });
-  const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("$:/plugins/lares/page/links.js"), painted: document.querySelector(".tc-page-container") !== null }; });
+  const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("lar:///ha.ka.ba/lararium/tw5/modules/wiki-links"), painted: document.querySelector(".tc-page-container") !== null }; });
   assert.deepEqual(mode, { safe: true, plugin: true, painted: true }, "safe mode stands and paints, with the house's page plugin left on beside the core");
 }));
 
 test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", () => inContext("house-info", async (context) => {
   const page = await stoodPage(context);
-  await page.waitForFunction(() => { const t = (window as unknown as Tw).$tw.wiki.getTiddler("$:/info/lares/storage"); return t !== undefined && t.fields.persisted !== "unasked"; }, undefined, { timeout: 60_000 })
-    .catch(() => { throw new Error("the browser's storage answer never landed as $:/info/lares/storage"); });
+  await page.waitForFunction(() => { const t = (window as unknown as Tw).$tw.wiki.getTiddler("$:/info/lares/storage"); return t !== undefined && t.fields.persisted !== "unasked"; }, undefined, { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error("the browser's storage answer never landed as $:/info/lares/storage", { cause: late }); });
   const read = await page.evaluate(() => {
     const wiki = (window as unknown as Tw).$tw.wiki;
     const storage = wiki.getTiddler("$:/info/lares/storage").fields;
@@ -121,8 +121,8 @@ test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer l
   const page = await stoodPage(context);
   assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/waits")), false, "CONTROL: no wait stands, so no waits alert does");
   await page.evaluate(() => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-lares-end-wait", widget: tw.rootWidget, param: "wiki/no-such-wiki" }); });
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/wait-ended/wiki/no-such-wiki"), undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error("the end-wait message raised no answer"); });
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/wait-ended/wiki/no-such-wiki"), undefined, { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error("the end-wait message raised no answer", { cause: late }); });
   const answer = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/alert/wait-ended/wiki/no-such-wiki").fields);
   assert.ok(["ended", "refused"].includes(answer.outcome), `the vessel answered the end (${answer.outcome}: ${answer.text})`);
   assert.notEqual(answer.outcome, "no-vessel");
@@ -163,6 +163,6 @@ test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core
   assert.equal(during.leave, during.stock, "the core's own unload task warns in TiddlyWiki's own words");
   assert.equal(during.tasks, 2, "no unload task of the page's own stands beside the core's");
   await pageRested(page);
-  await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: 10_000 }).catch(() => { throw new Error("the landed change left the body dirty"); });
+  await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: LIMIT }).catch((late: unknown) => { throw new Error("the landed change left the body dirty", { cause: late }); });
   assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "the landed change reads clean again");
 }));

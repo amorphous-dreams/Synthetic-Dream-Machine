@@ -52,29 +52,68 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
   const open: Array<() => Promise<void>> = [];
   afterEach(async () => { for (const end of open.splice(0)) await end(); });
 
-  /** One opening of the wiki at a device, and its close. `late` binds the personal layer only once the wiki stands. */
-  const opens = async (docs: Docs, { late = false }: { late?: boolean } = {}): Promise<void> => {
-    const composite = new CompositeStore(), personal = { slot: PERSONAL, handle: docs.personal };
-    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: docs.working }, ...(late ? [] : [personal])] });
+  /** One opening of the wiki at a device, and its close. `late` names the layers that join only once the wiki stands. */
+  const opens = async (docs: Docs, { late = [], during }: { late?: readonly (keyof Docs)[]; during?: (settled: () => Promise<void>) => Promise<void> } = {}): Promise<void> => {
+    const composite = new CompositeStore(), layers = (["working", "personal"] as const).map((kind) => ({ kind, slot: kind === "working" ? WORKING : PERSONAL, handle: docs[kind] }));
+    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: layers.filter(({ kind }) => !late.includes(kind)) });
     const seed = await readIslandSeed(composite, []);
     const tw5 = await bootTestWiki({ seed: seed.preloads });
     const { adaptor } = mountIslandShore(tw5, laid, seed);
     const end = async (): Promise<void> => { await adaptor.stop(); tw5.dispose(); };
     open.push(end);
     await seedDrained(tw5);
-    if (late) await standLayersOf(laid, new Map())([personal]);
+    if (late.length > 0) await standLayersOf(laid, new Map())(layers.filter(({ kind }) => late.includes(kind)));
+    await during?.(async () => { await new Promise((done) => setTimeout(done, 0)); await adaptor.handsRested(); });
     open.pop();
     await end();
   };
 
-  test("the words stand as a draft at the opening, though the personal layer joins after the wiki stands", async () => {
-    for (const late of [false, true]) {
+  test("RED: the words stand as a draft at the opening, though a layer joins after the wiki stands, the one that takes the saves included", async () => {
+    for (const late of [[], ["personal"], ["working", "personal"]] as const) {
       const { desk, phone } = await apart();
       await hears(desk, phone);
       expect(await standing(desk)).toEqual([]);
       await opens(desk, { late });
-      expect([await store(desk, "working").get(PAGE), await standing(desk)], `late ${late}`).toEqual([null, ["written at the desk"]]);
+      expect([await store(desk, "working").get(PAGE), await standing(desk)], `late ${late.join(" and ")}`).toEqual([null, ["written at the desk"]]);
     }
+  });
+
+  test("RED: an edit that reaches an open wiki after its delete stands as one draft, though it arrives in pieces", async () => {
+    const { desk, phone } = await apart();
+    await opens(phone, { during: async (settled) => {
+      for (const text of ["written at the desk", "written at the desk, and on", "written at the desk, and on to the end"]) {
+        await save(desk, text); await hears(phone, desk); await settled();
+        expect(await standing(phone), text).toEqual([text]);
+      }
+    } });
+    await hears(desk, phone); await opens(desk);
+    expect(await standing(desk), "the desk finds that same draft").toEqual(["written at the desk, and on to the end"]);
+  });
+
+  test("a draft a person wrote on in stands beside the fuller words", async () => {
+    const { desk, phone } = await apart();
+    await opens(phone, { during: async (settled) => {
+      await hears(phone, desk); await settled();
+      const [title] = await waiting(phone), drafts = store(phone, "working");
+      await drafts.put({ tiddler: { ...(await drafts.get(title!))!.tiddler, text: "a person went on here" } }, origin);
+      await save(desk, "written at the desk, and on"); await hears(phone, desk); await settled();
+      expect((await standing(phone)).sort()).toEqual(["a person went on here", "written at the desk, and on"]);
+    } });
+  });
+
+  test("a device that heard less never puts its shorter words in the place of the whole ones", async () => {
+    const { desk, phone } = await apart();
+    await hears(phone, desk);
+    const away = openRepo({ backend: new MemoryBackend() }), slow = { working: await away.clone(phone.working), personal: await away.clone(phone.personal) };
+    await save(desk, "written at the desk, and on"); await hears(phone, desk);
+    await opens(phone);
+    // The slow device hears the phone's draft with every change that stands beneath it, and its own shorter one gives way.
+    await opens(slow);
+    expect(await standing(slow)).toEqual(["written at the desk"]);
+    await hears(slow, phone); await opens(slow);
+    expect(await standing(slow)).toEqual(["written at the desk, and on"]);
+    await hears(phone, slow); await opens(phone);
+    expect(await standing(phone)).toEqual(["written at the desk, and on"]);
   });
 
   test("a closed draft stays closed over a restart, and on the other device", async () => {

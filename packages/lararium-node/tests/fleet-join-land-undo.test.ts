@@ -20,9 +20,9 @@ import { tmpdir } from "node:os";
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
 const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], charterPath: "", outcome: "landed" as "landed" | "same" | "extended", takeFails: false }));
 
-const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
+const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 vi.mock("../src/face-household-admit.js", () => ({ ensureFaceHouseholdLeaf: async () => ({ seed: new Uint8Array(32) }), ensureFaceHouseholdAdmit: async () => HOUSEHOLD }));
-vi.mock("../src/admit-bundle.js", () => ({ admitBundlePathFor: (h: string, aid: string) => `${h}/nexus/carriage-admit/${aid}.json`, takeAdmitBundle: async () => { if (seam.takeFails) throw new Error("the admit names no leaf this vessel holds"); seam.writes.push("bundle"); } }));
+vi.mock("../src/admit-bundle.js", () => ({ takeAdmitBundle: async () => { if (seam.takeFails) throw new Error("the admit names no leaf this vessel holds"); seam.writes.push("bundle"); } }));
 vi.mock("../src/hearth-sovereign-pin.js", () => ({ stoodFloorPins: () => [] }));
 vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstrapPath, parseNexusDoc: () => ({}) }));
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => { seam.writes.push("floor-pins"); } }));
@@ -31,7 +31,7 @@ const fs = await vi.hoisted(async () => await import("node:fs"));
 vi.mock("../src/carried-set.js", () => ({ importCarriedCharter: () => {
   seam.writes.push("charter");
   fs.writeFileSync(seam.charterPath, "the incoming charter");
-  return { aid: "nexus-a", sealEpochCid: "head", outcome: seam.outcome, path: seam.charterPath };
+  return { aid: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", sealEpochCid: "head", outcome: seam.outcome, path: seam.charterPath };
 }, readCarriedCharters: () => new Map(), primaryNexusAid: () => null }));
 vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async () => null }));
 vi.mock("../src/face-key-custody.js", () => ({ nodeFaceKeyCustody: {}, nodeVesselFaceKeyCustody: {} }));
@@ -64,15 +64,15 @@ const meshStubs = vi.hoisted(() => {
       ownEntry: (map: Record<string, unknown> | null | undefined, key: string) => (map && key !== "__proto__" && Object.hasOwn(map, key) ? map[key] : undefined),
       gateBundleDigest: (pin: unknown) => JSON.stringify(pin),
       admitGatePinDigest: () => "a".repeat(64),
-      nexusAidOf: () => "nexus-a",
-      heldNexusRoot: () => ({ nexus: "nexus-a" }),
+      nexusAidOf: () => "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      heldNexusRoot: () => ({ nexus: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }),
       makeMultiSigQuorumVerifier: () => ({}),
       verifySignedAdmitBundle: async () => ({ carriage: {} }),
       readGateBundlePin: () => ({ refusal: "pin-malformed" }),
       readFleetJoinOffer: () => ({ personaGroup: "group-two", rootKey: "root" }),
       readFleetJoinRequest: () => ({ nonce: "n" }),
       readFleetJoinAnswer: () => ({ answer: {
-        personaGroup: "group-two", certificates: [], grants: [], edge: { hearthTrueName: "nexus-a" }, carriage: { gatePin: { signingKey: "k" }, canon: {} },
+        personaGroup: "group-two", certificates: [], grants: [], edge: { hearthTrueName: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, carriage: { gatePin: { signingKey: "k" }, canon: {} },
         reach: { syncUrl: null }, charter: "charter", admit: { admit: { nym: "d" }, lineage: [], salt: "s" }, floorPins: [],
       }, addressSecret: new Uint8Array(32) }),
     };

@@ -57,6 +57,8 @@ export interface ParallelDraftsChange {
   readonly title:  string;
   readonly bag:    string | undefined;
   readonly drafts: readonly LarTiddlerRecord[];
+  /** The words (`lar-conflict-words`) the same lost page read as while fewer of its edits had arrived, off the history. A draft that holds them gives way. */
+  readonly earlier?: () => readonly string[];
 }
 
 /**
@@ -105,6 +107,13 @@ export function wordsOf(fields: Record<string, unknown>, only?: readonly string[
 
 /** What a draft's words hash to: the operations that wrote them, and the fields that clashed (every field where a whole record did). */
 export const conflictWords = (ops: readonly string[], fields: Record<string, unknown>, only?: readonly string[]): string => sha256HexSync(`${ops.join(" ")}\n${wordsOf(fields, only)}`).slice(0, 32);
+
+/** Whether a draft of words a delete never saw still says what the history gave it: a hand that wrote on in it, or gave it another name, makes it that hand's own. */
+export function untouchedRescue(draft: Readonly<Record<string, unknown>>): boolean {
+  if (draft["lar-conflict-fields"] !== "*" || draft["lar-conflict-live"] || typeof draft["lar-conflict-ops"] !== "string" || draft["draft.title"] !== draft["draft.of"]) return false;
+  const said = Object.fromEntries(Object.entries(draft).filter(([field]) => !field.startsWith("lar-conflict-") && field !== "draft.of" && field !== "draft.title"));
+  return conflictWords([draft["lar-conflict-ops"]], { ...said, title: draft["draft.of"] }) === draft["lar-conflict-words"];
+}
 
 /**
  * The page a clash's draft means. Words lost inside a draft are words for that draft's own page, so they stand beside it as another draft of

@@ -113,6 +113,19 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     post(make(callId), transfer);
   });
 
+  // A CALL STILL OPEN WHEN ITS VESSEL GOES may have run, and asked twice it could write twice: it refuses by name, and no later vessel hears it.
+  const openCalls = new Set<string>();
+  let gone = false;
+  const movedAnswer = (detail: string): GlassCallAnswer => ({ status: "refused", reason: "vessel-moved", detail });
+  const go = (): void => {
+    gone = true;
+    for (const callId of [...openCalls]) {
+      const open = calls.get(callId);
+      calls.delete(callId);
+      open?.resolve(movedAnswer("the vessel that heard this call left before it answered. It may have run: look before you press again"));
+    }
+  };
+
   worker.addEventListener("message", (e: MessageEvent) => {
     const msg = e.data as VesselToPage;
     switch (msg.t) {
@@ -163,7 +176,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
         if (msg.ok) pending.resolve(msg.value); else pending.reject(new VesselRefused(msg.error));
         return;
       }
-      case "ended": handlers.onEnded?.(msg.why, msg.stage, msg.refusal); return;
+      case "ended": go(); handlers.onEnded?.(msg.why, msg.stage, msg.refusal); return;
     }
   });
   worker.addEventListener("error", (e: Event) => handlers.onEnded?.(`the vessel worker failed: ${(e as ErrorEvent).message ?? "error"}`, "open"));
@@ -204,7 +217,12 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     /** Stand this tab's own wiki on the page: the vessel takes one end of its island's channel. */
     standWiki: (surface: string, port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, surface, port }), [port]),
     /** Run one call as this tab's face, wherever its words lead. */
-    callWiki: (surface: string, subject: string, args: Readonly<Record<string, unknown>>) => call<GlassCallAnswer>((callId) => ({ t: "wiki:call", callId, surface, subject, args })),
+    callWiki: async (surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<GlassCallAnswer> => {
+      if (gone) return movedAnswer("no vessel stands for this page now. Nothing ran: press again once one stands");
+      let mine = "";
+      try { return await call<GlassCallAnswer>((callId) => { openCalls.add(mine = callId); return { t: "wiki:call", callId, surface, subject, args }; }); }
+      finally { openCalls.delete(mine); }
+    },
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
@@ -234,7 +252,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     // ── /leaf-fleet ──
     /** The console door's road: one held verb's argv path to the vessel's own table; a refusal rejects by name (`VesselRefused`). */
     verb: (argv: readonly string[], readFace: string) => call<unknown>((callId) => ({ t: "verb", callId, argv: [...argv], readFace })),
-    restartDaemonIsland: (reason: string) => call<{ restarts: number; leg: string }>((callId) => ({ t: "walk:restart", callId, reason })),
     /** A harness-only door (the walk build): the vessel says `ended` to this page by its own post. */
     walkEnd(why: string): void { post({ t: "walk:end", why }); },
     /** A harness-only door (the walk build): one ward act over `bytes`, its passphrase asked through the ceremony. */
@@ -244,7 +261,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       getSnapshot(): BrowserConnectionSnapshot { return connection ?? { status: "local" }; },
       subscribe(listener: BrowserConnectionListener): () => void { connectionListeners.add(listener); return () => { connectionListeners.delete(listener); }; },
     },
-    terminate(): void { endLife?.(); endLife = null; worker.terminate(); },
+    terminate(): void { go(); endLife?.(); endLife = null; worker.terminate(); },
   };
 }
 

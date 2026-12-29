@@ -113,6 +113,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   // a typed page cuts its sections at the check mark, as a carrier does when it arrives
   "modules/save-cuts-sections",
   "modules/save-keeps-its-body",
+  // a page of another wiki stands in neither half of is[system]
+  "modules/is-system",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
   // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)
@@ -136,6 +138,9 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude", "widgets/rename-forwards", "widgets/lar-draft-home", "widgets/image-by-cid", "modules/link-rests",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
+  // what a house surface adds, in every wiki on every vessel: links that name their wiki, the face form, waits, the boot's
+  // info readings, and saving by the port. A module that touches a window names `platforms` or asks for one.
+  "modules/wiki-links", "modules/found-face", "modules/boot-info", "modules/end-waits", "modules/saves-through-port",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The forge's modules: its kilo passes, then the laws its hands read, one to a tiddler (`src/raise/`, `src/breath/`). */

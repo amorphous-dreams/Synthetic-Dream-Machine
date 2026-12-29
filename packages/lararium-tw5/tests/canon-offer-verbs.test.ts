@@ -21,7 +21,7 @@ import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { OfferSigner } from "@lararium/mesh/canon-offer";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "../src/canon-offer-verbs.js";
+import { makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, offerCanonOf, type CanonOfferVerbOptions } from "../src/canon-offer-verbs.js";
 import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
@@ -73,7 +73,7 @@ async function rig() {
   await working.put({ tiddler: { title: "lar:///ha.ka.ba/bags/daemon/cap/x", text: "k" } }, hand);
   const boardHandle = await repo.create<LarDoc>(emptyLarDoc());
   const opts = (reach: KahuReachSource | undefined, face: OfferSigner | null, shore: string | null = NEXUS): CanonOfferVerbOptions => ({
-    composite, tw5, floorCanon: (bag) => (bag === CANON ? floor : null), ...(reach ? { kahuReach: reach } : {}),
+    composite, tw5, canon: offerCanonOf({ composite, tw5, floorCanon: (bag) => (bag === CANON ? floor : null) }), ...(reach ? { kahuReach: reach } : {}),
     nexus: async () => shore,
     board: async () => ({ doc: () => boardHandle.doc(), change: (fn) => { boardHandle.change(fn); } }),
     signer: () => (face ? async () => face : null),

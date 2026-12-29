@@ -21,6 +21,38 @@
       "import": "./dist/src/lease-frontier.js",
       "types": "./dist/src/lease-frontier.d.ts"
     },
+    "./wiki-grants": {
+      "import": "./dist/src/wiki-grants.js",
+      "types": "./dist/src/wiki-grants.d.ts"
+    },
+    "./face-votums": {
+      "import": "./dist/src/face-votums.js",
+      "types": "./dist/src/face-votums.d.ts"
+    },
+    "./face-join-effect": {
+      "import": "./dist/src/face-join-effect.js",
+      "types": "./dist/src/face-join-effect.d.ts"
+    },
+    "./face-intent-door": {
+      "import": "./dist/src/face-intent-door.js",
+      "types": "./dist/src/face-intent-door.d.ts"
+    },
+    "./wiki-call-road": {
+      "import": "./dist/src/wiki-call-road.js",
+      "types": "./dist/src/wiki-call-road.d.ts"
+    },
+    "./verb-gate": {
+      "import": "./dist/src/verb-gate.js",
+      "types": "./dist/src/verb-gate.d.ts"
+    },
+    "./reached-wikis": {
+      "import": "./dist/src/reached-wikis.js",
+      "types": "./dist/src/reached-wikis.d.ts"
+    },
+    "./house-reads": {
+      "import": "./dist/src/house-reads.js",
+      "types": "./dist/src/house-reads.d.ts"
+    },
     "./house-verbs": {
       "import": "./dist/src/house-verbs.js",
       "types": "./dist/src/house-verbs.d.ts"

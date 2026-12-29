@@ -115,12 +115,14 @@ export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-
 export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "./wiki-engine.js";
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
+export { islandShore, wordsOwed, WORDS_OWED_VERB } from "./words-owed.js";
+export type { OwedWords, OwingShore } from "./words-owed.js";
 export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
 export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeOverrideBasesReactor, carrierPour, type CarrierPour } from "./action-handler.js";
-export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCanonOfferVerbs, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
+export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerOfferReads, offerCanonOf, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferReads, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
 export type { FaceTargetResolver, IngestAlert } from "./action-handler.js";
 export { fresherThanBase, fresherAfterChange, fresherOfLayers, seatFresher, type FresherCanon, type FresherOf, type FresherWord } from "./override-bases.js";
 export type { Tw5Deserializer } from "./action-handler.js";
@@ -161,7 +163,7 @@ export { planCall, resolveCall, bindCall, stampAnswer, callReaderOf, callOfSigil
 export { readMu, isMuFault, muWordsOf, canonicalCarry, MU_CARRIES, MU_CARRY_ORDER, MU_TOOLS, type MuCarry, type MuFault } from "./modules/mu.js";
 export { readAperture, isApertureFault, apertureWords, reachesWhole, APERTURE_RANKS, APERTURE_BANDS, type Aperture, type ApertureFault, type ApertureRank } from "./modules/aperture.js";
 export type { VerbContext, VerbReactor, VerbDispatcherOptions, VerbSpec, VerbFence, SessionWorn, LeaveInput, LeaveAnswer } from "./verb-dispatcher.js";
-export { runLocalVerb, makeCapVerify } from "./verb-local-dispatch.js";
+export { runLocalVerb, makeCapVerify, gateRoutedVerb, refuseSeatCanonRouted, routedAddressesWiki } from "./verb-local-dispatch.js";
 export type { CapVerify, RunLocalVerbOptions } from "./verb-local-dispatch.js";
 export { makeDaemonBehavior } from "./daemon-behavior.js";
 export type { DaemonBehaviorOptions } from "./daemon-behavior.js";
@@ -174,8 +176,7 @@ export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seatPagePanels } from "./page-panels.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
-export { OFFER_SHOWS_SEAT } from "./offer-card-seat.js";
-export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
+export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, paintIntents, type IntentSeat, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
 export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js";
 
 export { IslandKernel } from "./island-kernel.js";
@@ -188,7 +189,7 @@ export {
 } from "./vessel-residency-wiring.js";
 export type {
   HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
-  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
+  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, WiredDaemon, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
@@ -206,8 +207,7 @@ export type { CircleVerbOptions, ResolveCirclesStore } from "./circle-verbs.js";
 // The OWN-PERSONA names on the persona plane — the fleet-riding pet-name + declared Handle (the `seat` claim
 // stays local to whichever node holds it). Store-level moves alone: no verb answers them, and the vessel's main
 // thread calls them from its custody door.
-export { readPersonaSelves, writePersonaSelfName } from "./persona-selves-plane.js";
-export type { PersonaSelfEntry } from "./persona-selves-plane.js";
+export { readPersonaSelf, writePersonaSelfName } from "./persona-selves-plane.js";
 // The CABAL-REALM verbs over daemon-plane — the OFFERING that feeds a realm, and the verdict-free capture-clock.
 export { makeCabalRealmReactors, makeRealmFeedReactor, makeRealmClockReactor } from "./cabal-realm-verbs.js";
 export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-verbs.js";
@@ -221,7 +221,7 @@ export type { MemeVerbOptions } from "./meme-verbs.js";
 export {
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
-  TIDDLER_CALL_SEATS, addressBookFor, asksAVisit, askedAtDoor, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
+  TIDDLER_CALL_SEATS, addressBookFor, asksAVisit, askedAtDoor, asksForCards, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
@@ -229,7 +229,7 @@ export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
 export { callReaderOfPack, type CallPack } from "./modules/call.js";
 export { keepPacks } from "./kept-packs.js";
-export type { WikiCrossing } from "./verb-dispatcher.js";
+export { crossGranted, type GrantedRoads, type WikiCrossing } from "./verb-dispatcher.js";
 export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
 export type { NamedWikiEngine, TiddlerVerbOptions, VisitedEngine } from "./tiddler-verbs.js";
@@ -270,7 +270,7 @@ export {
   CORE_CAP,
 } from "./core-caps.js";
 export type {
-  VesselOrchestration, VesselCoreResult, VesselDaemonVm, VesselWikiSlot,
+  VesselOrchestration, VesselCoreResult, VesselDaemonSeat, VesselDaemonVm, VesselWikiSlot,
   WikiSlotComponent, DaemonCapDeps,
 } from "./core-caps.js";
 export { openDaemonVmCore } from "./daemon-vm-core.js";
@@ -278,6 +278,7 @@ export { holdDaemonVm, placeOrDrop, DaemonRestarting, KAPAE_EMERGENCY_REASON, PR
 export type { DaemonVmHolder } from "./daemon-vm-holder.js";
 export type {
   DaemonVmHost,
+  GrantedVerbRoad,
   DaemonVmCore,
   DaemonVmCoreOptions,
   VesselPlaceVerbRequest,
@@ -341,7 +342,8 @@ export {
 } from "./carrier-lifecycle.js";
 export type { CarrierLifecycle, LifecycleStage } from "./carrier-lifecycle.js";
 
-export { placedAskIsLocal } from "./daemon-behavior.js";
+export { DAEMON_HAND_ONLY_CODES, placedAskIsLocal } from "./daemon-behavior.js";
+export { HOUSE_CALL_SEATS, LEAVE_FOR_FACE, grantedReads, needsGrant } from "./wiki-granted-verbs.js";
 
 export { makePromoteStateReactor, seedPromoteUiTiddlers, PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE } from "./promote-ui-tiddlers.js";
 export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./share-verbs.js";

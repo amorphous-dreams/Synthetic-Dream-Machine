@@ -131,6 +131,8 @@ export interface PrimaryMountInputs {
    *  the vessel holds no live document for it. The slot bindings key on it; the island's `wikiUrl` grant carries it only
    *  where it names a document. */
   wikiUrl:      string;
+  /** The canon the worn face reads its own daemon wiki by, which no catalog names. Absent, `wikiUrl` alone names canon. */
+  faceCanon?:   { readonly bag: string; readonly url: string };
   /** catalog registry doc url — the island's ACCESS grant (recipe-watch + library
    *  resolution live island-side; without this the island cannot watch its recipe). */
   catalogUrl:   string;
@@ -205,7 +207,7 @@ export async function buildWikiMountSpec(
     ...(workingUrl      ? { workingUrl  } : {}),
     // A face that holds no writer's seat in the wiki's working layer writes its own `personal` slot (cabal-realm#/the-working-layer).
     ...(writeSlot       ? { writeSlot   } : {}),
-    ...(hat?.canonUrl   ? { canonUrl: hat.canonUrl } : {}),
+    ...(hat?.canonUrl   ? { canonUrl: hat.canonUrl } : inputs.faceCanon ? { canonUrl: inputs.faceCanon.url } : {}),
     ...(inputs.floorJudge ? { floorJudge: true as const } : {}),
   };
   // Designate the wiki's OWN canon (@{slug}) for disk projection alongside the
@@ -215,7 +217,9 @@ export async function buildWikiMountSpec(
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
     ...(named ? recipeFromRecord(named.record, wikiSlug) : inputs.recipe),
-    ...(hat?.canonBag ? { canonBag: hat.canonBag as SlotUri } : {}),
+    ...(hat?.canonBag ? { canonBag: hat.canonBag as SlotUri } : inputs.faceCanon ? { canonBag: inputs.faceCanon.bag as SlotUri } : {}),
+    // THE DAEMON DOCUMENT STAYS THE VESSEL'S OWN: a daemon wiki that mounts beside the daemon island gets no grant on it, for good.
+    ...(!named && (hat?.canonBag || inputs.faceCanon) && isFloorCanonAddress(wikiUrl) ? { withheld: [wikiBagUri(wikiSlug)] } : {}),
     // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
     // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,

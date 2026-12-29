@@ -25,7 +25,6 @@ export const PORT_PRESENCE = "port:presence";
 export const PORT_CLOSE    = "port:close";
 export const PORT_LEASE    = "port:lease";
 export const PORT_GONE     = "port:gone";
-export const PORT_BOOT     = "port:boot";
 export const PORT_SNAPSHOT = "port:snapshot";
 export const PORT_CHANGES  = "port:changes";
 export const PORT_RESET    = "port:reset";
@@ -33,7 +32,7 @@ export const PORT_WRITTEN  = "port:written";
 export const PORT_ANSWER   = "port:answer";
 
 export type PortVesselKind = typeof PORT_OPEN | typeof PORT_WRITE | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_LEASE | typeof PORT_GONE;
-export type PortIslandKind = typeof PORT_BOOT | typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_WRITTEN | typeof PORT_ANSWER | typeof PORT_PRESENCE;
+export type PortIslandKind = typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_WRITTEN | typeof PORT_ANSWER | typeof PORT_PRESENCE;
 
 export type PortWidthName = "full" | "skinny" | "story" | "none";
 export type PortAskKind = "filter" | "render" | "load" | "verb" | "call" | "cas" | "invoke";
@@ -93,11 +92,6 @@ export interface PortMsg_Open {
   renders?: PortRenderForm[];
   edits?: boolean;
   presence?: boolean;
-  /**
-   * The projection boots an engine of its own from this open: the island hands its boot set (the engine blob and each plugin blob
-   * it booted from, verbatim, by CID) as `port:boot` chunks ahead of the snapshot, the way a server hands a browser its store.
-   */
-  boot?: boolean;
   /** What one chunk of the snapshot weighs before the next begins. A record heavier than this rides a chunk alone, and no size refuses one. */
   maxBatchBytes: number;
 }
@@ -116,9 +110,9 @@ export interface PortMsg_Open {
 export type PortLeaveMode = DeleteMode;
 /**
  * `at` SAYS WHERE A PAGE'S EDIT BEGAN: the heads of the copy the page last showed, as the island named them. The island lands the write
- * there, so Automerge merges it with whatever the page had yet to hear. A draft also carries `of`, the reading its page showed: its save begins there.
+ * there, so Automerge merges it with whatever the page had yet to hear.
  */
-export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[]; of?: readonly PortHeads[] }
+export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[] }
   & ({ tombstone: true; mode: PortLeaveMode; from?: string } | { tombstone?: never; mode?: never; from?: never });
 
 export interface PortMsg_Write {
@@ -164,22 +158,6 @@ export interface PortMsg_Close {
   portId: string;
 }
 
-/**
- * One chunk of one boot-set member, verbatim bytes as the island's CAS holds them. `member` of `members` orders the set (the engine
- * first, then each plugin blob in the island's own boot order); `i` of `n` orders the member's chunks. A receiver hashes the joined
- * bytes against `cid` and against the names its vessel gave it; the island re-hashed them before it sent.
- */
-export interface PortMsg_Boot {
-  type: typeof PORT_BOOT;
-  portId: string;
-  cid: string;
-  role: "engine" | "plugin";
-  member: number;
-  members: number;
-  i: number;
-  n: number;
-  bytesBase64: string;
-}
 export interface PortMsg_Snapshot {
   type: typeof PORT_SNAPSHOT;
   portId: string;
@@ -224,7 +202,7 @@ export interface PortMsg_Answer {
 export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Lease | PortMsg_Gone;
 /** What a port's holder hears: its island's own answers, and the vessel's word that the island left. */
 export type PortHolderMsg = PortIslandToVesselMsg | PortMsg_Gone;
-export type PortIslandToVesselMsg = PortMsg_Boot | PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Written | PortMsg_Answer | PortMsg_Presence;
+export type PortIslandToVesselMsg = PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Written | PortMsg_Answer | PortMsg_Presence;
 
 // ── Readers ─────────────────────────────────────────────────────
 
@@ -244,9 +222,6 @@ const isHeadsList = (v: unknown): v is PortHeads[] => Array.isArray(v) && v.leng
 const isArgs = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 64
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 65_536);
 const PORT_BYTES_MAX = 16 * 1024 * 1024;
-/** The raw bytes one `port:boot` chunk carries, and the base64 length that bound reads as on the wire. */
-export const PORT_BOOT_CHUNK_BYTES = 196_608;
-const PORT_BOOT_CHUNK_BASE64_MAX = Math.ceil(PORT_BOOT_CHUNK_BYTES / 3) * 4;
 const WIDTHS: ReadonlySet<string> = new Set<PortWidthName>(["full", "skinny", "story", "none"]);
 const ASKS: ReadonlySet<string> = new Set<PortAskKind>(["filter", "render", "load", "verb", "call", "cas", "invoke"]);
 const FORMS: ReadonlySet<string> = new Set<PortRenderForm>(["html", "text", "blocks", "label-html"]);
@@ -291,14 +266,13 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (v["renders"] !== undefined && !(Array.isArray(v["renders"]) && v["renders"].length <= 4 && v["renders"].every((f) => typeof f === "string" && FORMS.has(f)))) return null;
       if (v["edits"] !== undefined && typeof v["edits"] !== "boolean") return null;
       if (v["presence"] !== undefined && typeof v["presence"] !== "boolean") return null;
-      if (v["boot"] !== undefined && typeof v["boot"] !== "boolean") return null;
       if (!isCount(v["maxBatchBytes"]) || v["maxBatchBytes"] < 1 || v["maxBatchBytes"] > PORT_BYTES_MAX) return null;
       return v as unknown as PortMsg_Open;
     case PORT_WRITE:
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
         && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
-        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])) && (r["of"] === undefined || isHeadsList(r["of"])))) return null;
+        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
@@ -341,12 +315,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
 export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
   if (!isRecord(v) || typeof v["type"] !== "string" || !isName(v["portId"])) return null;
   switch (v["type"]) {
-    case PORT_BOOT:
-      if (typeof v["cid"] !== "string" || !/^[a-f0-9]{64}$/.test(v["cid"]) || (v["role"] !== "engine" && v["role"] !== "plugin")) return null;
-      if (!isCount(v["member"]) || !isCount(v["members"]) || v["member"] < 1 || v["member"] > v["members"] || v["members"] > 4096) return null;
-      if (!isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
-      if (typeof v["bytesBase64"] !== "string" || v["bytesBase64"].length > PORT_BOOT_CHUNK_BASE64_MAX) return null;
-      return v as unknown as PortMsg_Boot;
     case PORT_SNAPSHOT:
       if (!isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
       if (!Array.isArray(v["records"]) || v["records"].length > 4096 || !v["records"].every(wireRecord) || (v["at"] !== undefined && !isHeadsList(v["at"]))) return null;
@@ -374,7 +342,6 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
 
 // ── Factories ───────────────────────────────────────────────────
 
-export const mkPortBoot = (m: Omit<PortMsg_Boot, "type">): PortMsg_Boot => ({ type: PORT_BOOT, ...m });
 export const mkPortSnapshot = (m: Omit<PortMsg_Snapshot, "type">): PortMsg_Snapshot => ({ type: PORT_SNAPSHOT, ...m });
 export const mkPortChanges = (m: Omit<PortMsg_Changes, "type">): PortMsg_Changes => ({ type: PORT_CHANGES, ...m });
 export const mkPortReset = (m: Omit<PortMsg_Reset, "type">): PortMsg_Reset => ({ type: PORT_RESET, ...m });

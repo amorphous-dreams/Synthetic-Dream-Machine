@@ -4,11 +4,14 @@ import { describe, expect, test, vi } from "vitest";
 import { mkManifest, mkTeardown, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { runSovereignKernel, type IslandHostShore } from "../src/sovereign-kernel.js";
 import type { IslandBehavior } from "../src/island-context.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 
-const fake = vi.hoisted(() => ({ adaptor: null as any, handle: null as any, flush: null as any }));
+const fake = vi.hoisted(() => ({ adaptor: null as any, handle: null as any, flush: null as any, repo: null as any }));
 vi.mock("@lararium/mesh/island-repo-door", async (original) => {
   const mesh = await original<typeof import("@lararium/mesh/island-repo-door")>();
-  return { ...mesh, makeIslandRepo: () => ({ on: () => {}, flush: (ids: string[]) => fake.flush(ids), shutdown: async () => {} }), replicaHeads: () => ["head-1"] };
+  return { ...mesh, makeIslandRepo: () => fake.repo ?? ({ on: () => {}, flush: (ids: string[]) => fake.flush(ids), shutdown: async () => {} }), replicaHeads: () => ["head-1"] };
 });
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 // Wave zero: the composition lays before boot, the seed reads off it, and the shore mounts on the booted engine.
@@ -41,11 +44,12 @@ const plugin = new TextEncoder().encode('{"title":"plugin"}');
 const pluginCid = createHash("sha256").update(plugin).digest("hex");
 
 /** Stand a wiki, then ask it to leave. Answers how its leaving ended, and the port's own closing. */
-async function leaving(opts: { readonly flush: () => Promise<void>; readonly stop?: () => Promise<string[]>; readonly soleHand?: NonNullable<IslandHostShore["soleHand"]> }) {
+async function leaving(opts: { readonly flush: () => Promise<void>; readonly stop?: () => Promise<string[]>; readonly soleHand?: NonNullable<IslandHostShore["soleHand"]>; readonly held?: { readonly repo: unknown; readonly handle: unknown } }) {
   let deliver!: (message: unknown) => void;
   const port = Promise.withResolvers<() => void>(), stands = Promise.withResolvers<void>(), ended = Promise.withResolvers<string>();
   fake.flush = opts.flush;
-  fake.handle = { documentId: "working-doc", doc: () => ({ blobs: {}, tiddlers: {} }) };
+  fake.repo = opts.held?.repo ?? null;
+  fake.handle = opts.held?.handle ?? { documentId: "working-doc", doc: () => ({ blobs: {}, tiddlers: {} }) };
   fake.adaptor = { routesSave: () => true, keepInEngine: () => {}, caps: {}, receiptRequired: false, awaitWikiDispatch: async () => {}, stop: opts.stop ?? (async () => []) };
   const host: IslandHostShore = {
     ...(opts.soleHand ? { soleHand: opts.soleHand } : {}),
@@ -82,6 +86,22 @@ describe("a wiki leaves once its last words rest", () => {
     expect(await (await leaving({ flush: async () => { throw new Error("disk full"); } })).ended).toContain("the last heads of");
     expect(await (await leaving({ flush: async () => {}, stop: async () => [TITLE] })).ended).toContain(JSON.stringify(TITLE));
     warn.mockRestore();
+  });
+
+  test("words the store refused rest as the wiki leaves, and where it still refuses the vessel hears each title", async () => {
+    const quiet = [vi.spyOn(console, "warn").mockImplementation(() => undefined), vi.spyOn(console, "error").mockImplementation(() => undefined)];
+    for (const heals of [true, false]) {
+      let full = false;
+      const disk = new MemoryBackend(), store = disk.store.bind(disk);
+      disk.store = async (id, batch) => { if (full) throw new Error("disk full"); await store(id, batch); };
+      const repo = openRepo({ backend: disk }), handle = await repo.create<LarDoc>(emptyLarDoc());
+      full = true;
+      await handle.change((doc) => { (doc.tiddlers as Record<string, unknown>)["Seed"] = { tiddler: { title: "Seed", text: "one" } }; }).catch(() => {});
+      full = !heals;
+      const ended = await (await leaving({ flush: async () => {}, held: { repo, handle } })).ended;
+      if (heals) expect(ended).toBe("ack"); else expect(ended).toContain('unsaved at teardown: "Seed"');
+    }
+    for (const spy of quiet) spy.mockRestore();
   });
 
   test("an act that never finished holds the leaving until the vessel's port closes, and no longer", async () => {

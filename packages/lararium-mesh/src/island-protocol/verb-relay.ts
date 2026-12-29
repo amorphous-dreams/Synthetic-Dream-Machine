@@ -97,13 +97,30 @@ export interface WikiGrantAsked {
   readonly lineage?: string;
   /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
   readonly stacking?: readonly string[];
-  /** Every wiki the asker reaches, one card each, where the ask looks at cards. */
-  readonly cards?: { readonly asker: string; readonly wikis: readonly WikiGrantCard[] };
+  /** Every wiki the asker reaches, one card each, where the ask looks at cards or visits every wiki. */
+  readonly cards?: WikiGrantCards;
+  /** Another face asked, and this wiki's own face reads for it: the shared layers alone answer, and nothing lands. */
+  readonly visit?: true;
   /** The titles a watch had answered before its wiki moved under it. */
   readonly answered?: readonly string[];
+  /** The name the vessel gave a whole call while it runs: under it alone the island asks for a verb it does not hold (`wiki:call-ask`). */
+  readonly call?: string;
+  /** The faces beside the asker, as an address names them. */
+  readonly visits?: Pick<import("../address-fold.js").FaceVisits, "self" | "lit" | "dark">;
 }
 /** One wiki as its card tells it (`wiki-directory`). */
-export interface WikiGrantCard { readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly recipe?: Readonly<Record<string, unknown>> }
+export interface WikiGrantCard {
+  readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly runs?: string;
+  readonly recipe?: Readonly<Record<string, unknown>>;
+  /** How a visit asks for this wiki from each face's seat: the slug that face runs it under, and the face, where another holds the seat. */
+  readonly opens?: Readonly<Record<string, { readonly recipe: string; readonly target?: number }>>;
+}
+/** The census one ask took: the wikis, the faces that stand locked, the seats that could not be read, and how the asker names faces. */
+export interface WikiGrantCards {
+  readonly asker: string; readonly wikis: readonly WikiGrantCard[]; readonly locked?: readonly string[];
+  readonly unread?: readonly { readonly wiki: string; readonly reason: string }[];
+  readonly reach?: import("../address-fold.js").AddressFoldContext;
+}
 
 /**
  * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one
@@ -119,6 +136,15 @@ export type WikiGrantStanding = "stands" | "stale" | "unavailable";
 
 /** Vessel → wiki island: the answer. The last ask that read `stands` draws a second one, unasked, when that reach turns. */
 export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; under: string; standing: WikiGrantStanding }
+
+/**
+ * Wiki island → vessel: FOR THE RUNNING CALL `call`, RUN THIS VERB. The vessel placed that call and takes who asks from its own record of it,
+ * so the island names nobody. The call's name dies as the call ends.
+ */
+export interface WikiMsg_CallAsk { type: "wiki:call-ask"; requestId: string; call: string; verb: string; args: Record<string, unknown>; /** The whole address of the wiki a page render names, for its links. */ linksAt?: string }
+
+/** Vessel → wiki island: that verb's answer, or the refusal by its own name. */
+export interface WikiMsg_CallAnswer { type: "wiki:call-answer"; requestId: string; result?: Record<string, unknown>; error?: string; refusal?: string }
 
 /**
  * Vessel → wiki island: a standing wiki takes the slot layers it gained, and the catalog of a face that lit since, each by its granted address. The vessel's own act, and no

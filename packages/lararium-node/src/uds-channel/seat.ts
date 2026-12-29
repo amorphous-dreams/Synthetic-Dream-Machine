@@ -674,6 +674,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       if (sock.destroyed || sock.writableFinished) settleOne(sock);
     }
     const fail = (msg: string, reason?: string) => {
+      // NOTHING RAN, SO THE NEXT COMPOSITION ANSWERS: the ask leaves this seat's count, or its close would wait on it.
+      if (reason === "vessel-composing" && sessionRequestId === undefined && opts.askAgain && !sock.destroyed) { settleOne(sock); opts.askAgain(parsed, sock); return; }
       respond({ status: "error", errorMessage: msg, ...(reason !== undefined && { refusal: { reason } }) });
     };
       if (parsed && typeof parsed === "object" && (parsed as { op?: unknown }).op === "session:open") {

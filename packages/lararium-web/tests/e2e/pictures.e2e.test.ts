@@ -14,9 +14,9 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { pageRested } from "./page-rest.js";
+import { named, pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 type Tw = { $tw: any; lares: any };
 let baseUrl = "", preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>;
 beforeAll(async () => { const stood = await standPreview(process.env["LAR_PAGE_DIST"]); preview = stood.child; baseUrl = stood.baseUrl; browser = await chromium.launch({ headless: true }); });
@@ -28,7 +28,7 @@ const cidOf = (bytes: Buffer): string => createHash("sha256").update(bytes).dige
 const PICTURES = [["lar:///ha.ka.ba/walk/lantern", "image/png", PNG], ["lar:///ha.ka.ba/walk/flame", "image/svg+xml", SVG]] as const;
 
 const stood = async (page: Page): Promise<void> => {
-  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT });
+  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
 };
 const settled = (page: Page): Promise<unknown> => pageRested(page);
 const show = (page: Page, titles: readonly string[]): Promise<void> => page.evaluate((list) => {
@@ -36,13 +36,13 @@ const show = (page: Page, titles: readonly string[]): Promise<void> => page.eval
 }, [...titles]);
 const lineOf = (title: string): string => `[data-tiddler-title="${title}"] .lar-body-waits`;
 /** Each picture's painted width: a browser gives a picture it could not read none. */
-const painted = (page: Page, title: string): Promise<unknown> => page.waitForFunction((name) => {
+const painted = (page: Page, title: string): Promise<unknown> => named(`${title} paints`, page.waitForFunction((name) => {
   const img = document.querySelector<HTMLImageElement>(`[data-tiddler-title="${name}"] .tc-tiddler-body img`);
   return img !== null && img.complete && img.naturalWidth > 0;
-}, title, { timeout: 60_000 }).catch(async () => { throw new Error(`${title} never painted: ${await page.evaluate((name) => document.querySelector(`[data-tiddler-title="${name}"] .tc-tiddler-body`)?.innerHTML.slice(0, 300), title)}`); });
+}, title, { timeout: LIMIT }), () => page.evaluate((name) => document.querySelector(`[data-tiddler-title="${name}"] .tc-tiddler-body`)?.innerHTML.slice(0, 300), title));
 
 test("a picture named by its hash waits by name, then paints; the tab's address stays in the tab, and a second visit paints again", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "pictures");
   try {
     const page = await context.newPage();
@@ -53,7 +53,7 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
     await settled(page);
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) {
-      await page.waitForSelector(lineOf(title), { timeout: 30_000 });
+      await page.waitForSelector(lineOf(title), { timeout: LIMIT });
       assert.match(await page.innerText(lineOf(title)), /: this picture waits for its bytes\.$/);
       assert.equal(await page.locator(`[data-tiddler-title="${title}"] .tc-tiddler-body img`).count(), 0, "no frame stands around nothing");
     }
@@ -63,7 +63,7 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
       for (const { cid, bytes } of list) { const out = await (await cas.getFileHandle(cid, { create: true })).createWritable(); await out.write(new Uint8Array(bytes)); await out.close(); }
     }, PICTURES.map(([, , bytes]) => ({ cid: cidOf(bytes), bytes: [...bytes] })));
     await show(page, []);
-    await page.waitForFunction((name) => document.querySelector(`[data-tiddler-title="${name}"]`) === null, PICTURES[0][0], { timeout: 30_000 });
+    await page.waitForFunction((name) => document.querySelector(`[data-tiddler-title="${name}"]`) === null, PICTURES[0][0], { timeout: LIMIT });
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) await painted(page, title);
     const srcOf = (title: string): Promise<string> => page.getAttribute(`[data-tiddler-title="${title}"] .tc-tiddler-body img`, "src").then(String);
@@ -73,7 +73,7 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
     await settled(page);
     await page.reload();
     await stood(page);
-    const kept = await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields, PICTURES[0][0], { timeout: 60_000 }).then((h) => h.jsonValue()) as Record<string, unknown>;
+    const kept = await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields, PICTURES[0][0], { timeout: LIMIT }).then((h) => h.jsonValue()) as Record<string, unknown>;
     assert.deepEqual([kept["tags"], kept["_canonical_uri"], kept["textCid"]], [["walked"], undefined, cidOf(PNG)], "the island kept the tag and the hash, and no tab's address");
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) await painted(page, title);
@@ -101,10 +101,10 @@ async function frontOf(shelf: ReadonlyMap<string, Buffer>): Promise<{ readonly s
 test("a sound, a text and a picture wait in one tab; a second tab brings them from the house, and the first draws them with nobody's hand on it", async () => {
   const TEXT = Buffer.from("the ''whole'' book"), SOUND = Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0]);
   const held = [["lar:///ha.ka.ba/walk/lamp", "image/png", PNG, "img[src^='blob:']"], ["lar:///ha.ka.ba/walk/book", "text/vnd.tiddlywiki", TEXT, "strong"], ["lar:///ha.ka.ba/walk/bell", "audio/mpeg", SOUND, "audio[src^='blob:']"]] as const;
-  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = await browser.newContext();
+  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "pictures-two-tabs");
   const titles = held.map(([title]) => title);
-  const drawn = (page: Page, title: string, mark: string): Promise<unknown> => page.waitForSelector(`[data-tiddler-title="${title}"] .tc-tiddler-body ${mark}`, { state: "attached", timeout: 60_000 });
+  const drawn = (page: Page, title: string, mark: string): Promise<unknown> => page.waitForSelector(`[data-tiddler-title="${title}"] .tc-tiddler-body ${mark}`, { state: "attached", timeout: LIMIT });
   try {
     const first = await context.newPage();
     await first.goto(front.url);
@@ -116,10 +116,10 @@ test("a sound, a text and a picture wait in one tab; a second tab brings them fr
     const second = await context.newPage();
     await second.goto(front.url);
     await stood(second);
-    await second.waitForFunction((list) => list.every((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)), titles, { timeout: 60_000 });
+    await second.waitForFunction((list) => list.every((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)), titles, { timeout: LIMIT });
     // Both tabs stand and nothing moves; the house gets the bodies, and the second tab alone opens the pages.
     await settled(second);
-    for (const title of titles) await first.waitForSelector(lineOf(title), { timeout: 30_000 });
+    for (const title of titles) await first.waitForSelector(lineOf(title), { timeout: LIMIT });
     for (const [, , bytes] of held) shelf.set(cidOf(bytes), bytes);
     await show(second, titles);
     for (const [title, , , mark] of held) await drawn(second, title, mark);
@@ -130,7 +130,7 @@ test("a sound, a text and a picture wait in one tab; a second tab brings them fr
 
 test("a long text opened for editing shows no box until its words come; one line typed then keeps every word, across a reload", async () => {
   const TITLE = "lar:///ha.ka.ba/walk/almanac", WORDS = "First light.\nHigh water.\nLast light.", BYTES = Buffer.from(WORDS);
-  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = await browser.newContext();
+  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "pictures-edit");
   const frame = `.tc-tiddler-edit-frame[data-tiddler-title*="${TITLE}"]`;
   try {
@@ -140,33 +140,33 @@ test("a long text opened for editing shows no box until its words come; one line
     await page.evaluate((fields) => { const { wiki, Tiddler } = (window as unknown as Tw).$tw; wiki.addTiddler(new Tiddler(fields)); }, { title: TITLE, type: "text/plain", textCid: cidOf(BYTES), size: String(BYTES.length) });
     await settled(page);
     await show(page, [TITLE]);
-    await page.waitForSelector(lineOf(TITLE), { timeout: 30_000 });
+    await page.waitForSelector(lineOf(TITLE), { timeout: LIMIT });
     // TiddlyWiki's own messages, as the pencil and the check mark send them.
     const send = (type: string, title: string): Promise<void> => page.evaluate(([kind, name]) => {
       const find = (w: any): any => w.getStoryList && w.storyTitle ? w : (w.children ?? []).map(find).find(Boolean);
       find((window as unknown as Tw).$tw.rootWidget).dispatchEvent({ type: kind, param: name, tiddlerTitle: name });
     }, [type, title] as const);
     await send("tm-edit-tiddler", TITLE);
-    await page.waitForSelector(`${frame} .lar-draft-body-waits .lar-body-waits`, { timeout: 30_000 });
+    await page.waitForSelector(`${frame} .lar-draft-body-waits .lar-body-waits`, { timeout: LIMIT });
     assert.equal(await page.locator(`${frame} .tc-tiddler-editor`).count(), 0, "no box stands over words nobody can see");
     shelf.set(cidOf(BYTES), BYTES);
     const second = await context.newPage();
     await second.goto(front.url);
     await stood(second);
-    await second.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title), TITLE, { timeout: 60_000 });
+    await second.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title), TITLE, { timeout: LIMIT });
     await show(second, [TITLE]);
     await page.bringToFront();
-    await page.waitForSelector(`${frame} .tc-tiddler-editor`, { timeout: 60_000 });
+    await page.waitForSelector(`${frame} .tc-tiddler-editor`, { timeout: LIMIT });
     const framed = await page.$(`${frame} .tc-tiddler-editor iframe`);
     const box = framed ? (await (await framed.contentFrame())!.waitForSelector("textarea")) : await page.waitForSelector(`${frame} .tc-tiddler-editor textarea`);
     assert.equal(await box.inputValue(), WORDS, "the box holds the whole text before a letter lands");
     await box.focus(); await page.keyboard.press("Control+End"); await page.keyboard.type("\nMara was here.");
-    await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler((window as unknown as Tw).$tw.wiki.findDraft(title))?.fields.text.endsWith("Mara was here."), TITLE, { timeout: 30_000 });
+    await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler((window as unknown as Tw).$tw.wiki.findDraft(title))?.fields.text.endsWith("Mara was here."), TITLE, { timeout: LIMIT });
     await send("tm-save-tiddler", await page.evaluate((title) => (window as unknown as Tw).$tw.wiki.findDraft(title) as string, TITLE));
     await settled(page);
     await page.reload();
     await stood(page);
-    const kept = await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields, TITLE, { timeout: 60_000 }).then((h) => h.jsonValue()) as Record<string, unknown>;
+    const kept = await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields, TITLE, { timeout: LIMIT }).then((h) => h.jsonValue()) as Record<string, unknown>;
     assert.deepEqual([kept["text"], kept["textCid"]], [`${WORDS}\nMara was here.`, undefined]);
   } finally { await context.close(); front.server.close(); }
 });

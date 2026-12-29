@@ -24,14 +24,14 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { pageRested } from "./page-rest.js";
+import { named, pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const SHOTS = process.env["LAR_FACED_SHOTS"];
 type Tw = { $tw: any; lares: any };
 const PAGE = "ha.ka.ba/lares/api/pono/local-first", CANON = `lar:///${PAGE}`, AT_HERM = `lar://herm/${PAGE}`, AT_LARARIUM = `lar://lararium/${PAGE}`;
 const HOME = "lar:///ha.ka.ba/lares/docs/welcome", MINE = "A walk with a face", OWN_PAGE = "lar:///walk.notes.words/page";
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
-const FOREVER = { timeout: 0 };
 
 let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, context: BrowserContext, page: Page, baseUrl = "";
 
@@ -39,10 +39,9 @@ beforeAll(async () => {
   const house = await standPreview();
   preview = house.child; baseUrl = house.baseUrl;
   browser = await chromium.launch({ headless: true });
-  context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, permissions: ["clipboard-read", "clipboard-write"] });
+  context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 }, permissions: ["clipboard-read", "clipboard-write"] }));
   await armTestCustody(context, "faced-walk");
   page = await context.newPage();
-  page.setDefaultTimeout(0);
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
@@ -53,13 +52,13 @@ const stood = async (): Promise<void> => {
     if (document.querySelector(".tc-story-river") !== null && house?.page !== undefined) return "stood";
     const line = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
     return /did not stand/.test(line) ? line : false;
-  }, undefined, FOREVER).then((handle) => handle.jsonValue());
+  }, undefined, { timeout: LIMIT }).then((handle) => handle.jsonValue());
   assert.equal(said, "stood");
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
-const hermOpen = () => page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis?.get("herm")?.status === "open", undefined, FOREVER);
+const hermOpen = () => page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis?.get("herm")?.status === "open", undefined, { timeout: LIMIT });
 /** Nothing waits to leave on any port, and the saving line shows no word. */
-const quiet = (): Promise<void> => pageRested(page, { ...FOREVER, line: true });
+const quiet = (): Promise<void> => pageRested(page, { line: true });
 const story = (...list: string[]) => page.evaluate((titles) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: titles })); }, list);
 const storyList = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
 const alerts = (): Promise<string[]> => page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t: string) => $tw.wiki.getTiddlerText(t)); });
@@ -74,7 +73,7 @@ const typeAtEnd = async (within: Locator, wiki: string, words: string): Promise<
   await within.frameLocator("iframe.tc-edit-texteditor").locator("textarea").click();
   await page.keyboard.press("Control+End"); await page.keyboard.type(words);
   await page.waitForFunction(([word, w]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
-    return store.filterTiddlers("[has[draft.of]]").some((t: string) => store.getTiddlerText(t, "").includes(w)); }, [wiki, words.trim()] as const, FOREVER);
+    return store.filterTiddlers("[has[draft.of]]").some((t: string) => store.getTiddlerText(t, "").includes(w)); }, [wiki, words.trim()] as const, { timeout: LIMIT });
 };
 const shot = async (name: string): Promise<void> => {
   if (!SHOTS) return;
@@ -113,7 +112,7 @@ test("F1 an address that names the herm's page draws it beside the face, and its
   assert.deepEqual(await alerts(), []);
   await beside(AT_HERM).locator('button[class*="more-tiddler-actions"]').first().click();
   await page.locator('button[class*="Buttons%2Fpermalink"]:visible').first().click();
-  await page.waitForFunction((address) => decodeURIComponent(location.hash.slice(1)) === address, AT_HERM, FOREVER);
+  await page.waitForFunction((address) => decodeURIComponent(location.hash.slice(1)) === address, AT_HERM, { timeout: LIMIT });
   await shot("f1-herm-address");
 });
 
@@ -129,7 +128,7 @@ test("F2 · F3 a typed tiddler previews, follows its own link, and rests across 
   assert.equal(await pane.locator("strong").innerText(), "strong", "the pane draws the draft's marks");
   await shot("f3-preview");
   await pane.locator("a", { hasText: "link home" }).click();
-  await page.waitForFunction((home) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/HistoryList")?.fields["current-tiddler"] === home, HOME, FOREVER);
+  await page.waitForFunction((home) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/HistoryList")?.fields["current-tiddler"] === home, HOME, { timeout: LIMIT });
   assert.equal(await draft.count(), 1, "the draft stands while its link opens");
   await press(draft, "save");
   await tile(MINE).locator("strong").waitFor(); await quiet();
@@ -152,20 +151,16 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
   await choose("summon", "face.spirit.wakes");
   await card.getByText("This act runs at a terminal.").first().waitFor();
   await card.locator(".lar-act-copy").click();
-  await page.waitForFunction(async () => /^lares spirit om/.test(await navigator.clipboard.readText()), undefined, FOREVER);
+  await page.waitForFunction(async () => /^lares spirit om/.test(await navigator.clipboard.readText()), undefined, { timeout: LIMIT });
   await shot("f4-terminal");
 });
 
-/** Each wait of the note step carries a limit and says what it waited for, so a stall names itself. */
-const SOON = { timeout: 120_000 };
-const named = <T>(what: string, wait: Promise<T>): Promise<T> =>
-  wait.catch((error: unknown) => { throw new Error(`F5: waited for ${what}: ${error instanceof Error ? error.message : String(error)}`); });
 
 test("F5 chosen words on the face's own page take a note that rests in the daemon wiki", async () => {
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "These plain words of mine wait for a note beside them, on a page the face owns." }, $tw.wiki.getCreationFields())); }, OWN_PAGE);
   await story(OWN_PAGE);
-  const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await named("the own page's first annotation chunk", chunk.waitFor(SOON));
-  await named("every running animation to finish", page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, SOON));
+  const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await named("the own page's first annotation chunk", chunk.waitFor());
+  await named("every running animation to finish", page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT }));
   const at = await chunk.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walker.nextNode();
     while (node && !(node.textContent ?? "").includes("plain words")) node = walker.nextNode();
@@ -173,12 +168,12 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
     const box = range.getBoundingClientRect(); return { left: box.left + 1, right: box.right - 1, y: box.top + box.height / 2 };
   });
   await page.mouse.move(at.left, at.y); await page.mouse.down(); await page.mouse.move(at.right, at.y, { steps: 12 }); await page.mouse.up();
-  await named("the Note this button", page.locator(".lar-note-this:visible").first().click(SOON));
+  await named("the Note this button", page.locator(".lar-note-this:visible").first().click());
   const card = page.locator(".lar-note-card").first();
-  await named("the note card's box", card.locator("textarea").click(SOON)); await page.keyboard.type("The faced walk's note.");
-  await named("a draft whose text holds the typed note", page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, SOON));
-  await named("the card's Save button", card.locator(".lar-note-save").click(SOON));
-  await named("the landed note's badge", page.locator(".lar-note-badge").first().waitFor(SOON)); await quiet(); await shot("f5-note");
+  await named("the note card's box", card.locator("textarea").click()); await page.keyboard.type("The faced walk's note.");
+  await named("a draft whose text holds the typed note", page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, { timeout: LIMIT }));
+  await named("the card's Save button", card.locator(".lar-note-save").click());
+  await named("the landed note's badge", page.locator(".lar-note-badge").first().waitFor()); await quiet(); await shot("f5-note");
   const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);
   assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/working"], text: "The faced walk's note." });
@@ -199,7 +194,7 @@ test("F6 the herm stays beneath through a link, and a wiki pinned by its word ta
   await shot("f6-editing"); await press(beside(AT_LARARIUM), "save");
   await beside(AT_LARARIUM).getByText("A line from a faced page.").first().waitFor(); await quiet(); await shot("f6-lararium-saved");
   // The vessel names a new record's bag on the wave that follows its landing.
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki.filterTiddlers(`[[${t}]lar.bag[]]`).length > 0, CANON, FOREVER);
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki.filterTiddlers(`[[${t}]lar.bag[]]`).length > 0, CANON, { timeout: LIMIT });
   const [there, herm, face] = [await rests("lararium", CANON), await rests("herm", CANON), await rests("daemon", CANON)];
   assert.match(there.text, /A line from a faced page\./); assert.deepEqual(there.bag, ["lar:///ha.ka.ba/wikis/lararium/working"]);
   assert.doesNotMatch(herm.text, /A line from a faced page\./); assert.equal(face.stands, false);

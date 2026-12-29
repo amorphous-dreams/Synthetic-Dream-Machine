@@ -88,7 +88,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     const share = await lar.cli(["wiki", "share", SLUG, "read=h0 h2", "write=h2", "json=false"]);
     say("h0 wiki share", share);
     expect(share.code, said(share)).toBe(0);
-    expect(said(share), "the house canon wiki's hand-over counts as a landed grant that carries to the referee's next wear").toMatch(/landed: 1 grant\(s\); 1 of them reach the grantee's catalog/);
+    expect(said(share), "the house canon wiki's hand-over lands whole beside the seat, and nothing waits").toMatch(/landed: 1 grant\(s\)(?!; \d+ wait)/);
     await wear(2);
     const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h2 wiki status after the share", status);
@@ -103,6 +103,8 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
 
   test("RED: a wear onto the face already worn replays the landing and moves nothing more; the referee still reaches the wiki", async () => {
     await wear(2);
+    // The test door wears a face and lands no share: the command's first wear lands what waited, and its second one replays.
+    say("h2 lares wear 2, landing", await lar.cli(["wear", "2", "json=false"]));
     const again = await lar.cli(["wear", "2", "json=false"]);
     say("h2 lares wear 2 (worn already)", again);
     expect(again.code, said(again)).toBe(0);

@@ -13,10 +13,12 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
 import { composeWikiEngine, composeWikiEngineSource, type WikiEngine } from "../src/wiki-engine.js";
-import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
+import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, visitedOptions, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
 import { wikiCard, type ReachedWiki, type WikiDirectory } from "../src/wiki-directory.js";
 import { addressedAnswer } from "../src/answer-address.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { makeGrantAsker, serveGranted } from "../src/wiki-granted-verbs.js";
+import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -237,5 +239,59 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
       expect(await get({ recipe: "default", title }, ctx()), title).toMatchObject({ tiddler: { fields: { title: "garden:lar:///ha.ka.ba/wikis/notes", wiki: "notes", face: "mara engineer" } } });
     }
     await expect(makeTiddlerPutReactor(h.opts)({ recipe: "default", title: "lar:///ha.ka.ba/wikis/notes", text: "mine" }, ctx())).rejects.toMatchObject({ reason: "wiki-card-derived" });
+  });
+});
+
+/**
+ * A VISIT IN THE VISITED WIKI'S OWN ISLAND (`WikiGrantAsked.visit`), and a census that crossed as cards: the island serves both over the
+ * one engine that stands for the wiki, under a grant whose every bag says yes, so what stays hidden stays hidden by the visit alone.
+ */
+describe.skipIf(wikiSkip)(`a visit in the visited wiki's own island${skipNote}`, () => {
+  const island = async (h: Awaited<ReturnType<typeof house>>, slug: string) => {
+    const road = await h.directory.wikis.find((w) => w.slug === slug && w.realm !== "mara")!.open("engineer") as unknown as Extract<VisitedEngine, { readonly ask?: undefined }>;
+    const { tw5, composite } = road.opts;
+    return async (verb: string, args: Record<string, unknown>, ask: object, run?: (msg: { verb: string; args: Record<string, unknown> }) => Promise<Record<string, unknown>>): Promise<Record<string, any>> => {
+      const grant = await wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: slug, libraryBags: [SHELF] }), place: { key: "place", cap: async () => ({ ok: true }) },
+        face: { group: "engineer", under: "reach", locked: false, presenter: "engineer", cap: async () => ({ ok: true }) } });
+      return serveGranted({ recipe: { wikiSlug: slug }, wikiUri: slug, tw5, composite } as never, { ...makeGrantAsker(() => {}), standing: async () => "stands", ...(run ? { run: run as never } : {}) },
+        verb, args, { ...grant, ask: { act: { action: verb, requestId: "r" }, ...ask } }, { requestId: "r", args } as never);
+    };
+  };
+  const PRIVATE: WikiSpec = { ...NOTES, layers: { ...NOTES.layers, personal: [boat("Notes boat", "a private word"), boat("A secret boat")] } };
+
+  test("RED: another face reads the shared layers alone, one page covered by a private one among them, and writes nothing", async () => {
+    const serve = await island(await house([PRIVATE]), "notes"), said = async (title: string, ask: object) => JSON.stringify((await serve("tiddler-get", { recipe: "notes", title }, ask))["tiddler"]);
+    expect(await said("Notes boat", {}), "CONTROL: its own face").toContain("a private word");
+    expect(await said("Notes boat", { visit: true })).toContain("a boat in Notes boat");
+    expect([await said("A secret boat", { visit: true }), await said("A secret boat", {})]).toEqual(["null", expect.stringContaining("A secret boat")]);
+    expect((await serve("wiki-filter", { recipe: "notes", filter: "[search[boat]sort[title]]" }, { visit: true }))["titles"]).toEqual(["lar:///ha.ka.ba/boats/skiff", "Notes boat", "Notes canon boat", "Shelf boat"]);
+    await expect(serve("tiddler-put", { recipe: "notes", title: "Notes boat", text: "mine" }, { visit: true })).rejects.toMatchObject({ reason: "cross-face-write-refused" });
+  });
+
+  test("RED: a visit to a daemon wiki reads, though the layer it saves in goes by a name in the temp layer no visit reads; a write there and its preview refuse alike", async () => {
+    const road = await (await house([])).directory.wikis.find((w) => w.realm === "engineer")!.open("engineer") as Extract<VisitedEngine, { readonly ask?: undefined }>;
+    const { opts, end } = await visitedOptions(road.opts); downs.push(end);
+    const read = async (from: TiddlerVerbOptions, title: string) => JSON.stringify((await makeTiddlerGetReactor(from)({ recipe: "default", title }, ctx()))["tiddler"]);
+    const pointer = "lar:///ha.ka.ba/lararium/config/current-wiki-bag", title = "Engineer's boat";
+    expect([await read(road.opts, pointer), await read(road.opts, "Engineer's own boat")], "CONTROL: its own face").toEqual([expect.stringContaining("/working"), expect.stringContaining("own boat")]);
+    expect([await read(opts, pointer), await read(opts, "Engineer's own boat"), await read(opts, title)]).toEqual(["null", "null", expect.stringContaining("a boat in Engineer's boat")]);
+    const put = (more: object) => makeTiddlerPutReactor(opts)({ recipe: "default", title, text: "mine", ...more }, ctx()).then(() => "landed", (cause: Error) => cause.message);
+    expect(await put({})).toContain("no default writable layer stands");
+    expect(await put({ dry: "summary" })).toBe(await put({}));
+  });
+
+  test("RED: cards that crossed answer `:visit`: the island asks back for each wiki by the seat its card names", async () => {
+    const h = await house([PRIVATE]), serve = await island(h, "notes"), asked: Record<string, unknown>[] = [];
+    const cards = { asker: "engineer", reach: { visits: { self: 1, lit: { mara: 0 }, dark: [] } }, wikis: [
+      { realm: "engineer", slug: "daemon", place: "engineer:lar:///", faces: ["engineer"], opens: { engineer: { recipe: "default" } } },
+      { realm: "mara", slug: "daemon", place: "mara:lar:///", faces: ["mara"], opens: { mara: { recipe: "default", target: 0 } } },
+    ] };
+    const out = await serve("wiki-filter", { recipe: "notes", filter: "[all[wikis]] :visit[search[boat]]" }, { cards, call: "c1" }, async ({ verb, args }) => {
+      asked.push({ verb, recipe: args["recipe"], target: args["target"] });
+      return { withheld: 0, found: [{ title: `Boat ${String(args["target"])}`, stands: true, bag: "b", print: String(args["target"]), built: false }] };
+    });
+    expect(asked).toEqual([{ verb: "wiki-visited", recipe: "default", target: undefined }, { verb: "wiki-visited", recipe: "default", target: 0 }]);
+    expect(out["titles"]).toEqual(["Boat undefined", "mara:lar:///#Boat%200"]);
+    expect(out["visited"]).toMatchObject({ asked: 2, failed: [] });
   });
 });

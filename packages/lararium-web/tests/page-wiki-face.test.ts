@@ -1,14 +1,12 @@
 /**
- * page-wiki-face — the face module as the page's packed plugin carries it (`packPageWiki`), started over a small stand-in for `$tw`, with the page's own founding door
+ * page-wiki-face — the face module as the house plugin carries it, started over a small stand-in for `$tw`, with the page's own founding door
  * (`found-face.ts`) behind it over a stand-in for the tab's sessionStorage: `tm-lares-found-face` with a pet name carries one
  * founding act to the next boot, whose hello asks the vessel for a face wearing that name, and the page says `<name>@daemon`;
  * a blank name carries nothing and the page says why. (The vessel's own founding rides `openBrowserVessel`; its suites walk it.)
  */
 import { expect, test } from "vitest";
-import { packPageWiki } from "../scripts/pack-page-wiki.mjs";
+import { houseTiddlers, moduleText } from "./house-pack.js";
 import { foundingHello, makeFoundingDoor, takeStashedFounding } from "../src/page/found-face.js";
-
-const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<string, { text: string }> };
 
 type Fields = Record<string, unknown>;
 const SAID = "$:/temp/lares/face/said";
@@ -34,7 +32,7 @@ function rig(standing: readonly string[] | Error = [], page?: { alert(subject: s
   };
   const window = { lares: { foundFace: door, ...(page ? { page } : {}) } };
   const exports: { startup?: () => void } = {};
-  new Function("exports", "$tw", "window", packed.tiddlers["$:/plugins/lares/page/face.js"]!.text)(exports, tw, window);
+  new Function("exports", "$tw", "window", moduleText("found-face"))(exports, tw, window);
   exports.startup!();
   const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
   return { store, storage, send: async (event: Fields) => { listeners.get("tm-lares-found-face")!(event); await settle(); }, reloads: () => reloads };
@@ -59,8 +57,8 @@ test("a face made beside the faces that stand names them, and still wears its ow
   expect(foundingHello(takeStashedFounding(r.storage)!)).toEqual({ foundFace: { beside: ["group-a", "group-b"] }, faceName: "moth" });
 });
 
-test("the packed plugin carries the form that sends the message", () => {
-  const form = packed.tiddlers["lar:///ha.ka.ba/lararium/tw5/ui/page-face"]?.text ?? "";
+test("the house plugin carries the form that sends the message", () => {
+  const form = houseTiddlers["lar:///ha.ka.ba/lararium/tw5/ui/page-face"]?.text ?? "";
   expect(form).toContain('message="tm-lares-found-face"');
   expect(form).toContain("<$edit-text");
 });

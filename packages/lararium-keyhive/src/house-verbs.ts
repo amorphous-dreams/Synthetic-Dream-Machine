@@ -5,20 +5,18 @@
  * keeps its circles here. It reads documents, catalogs and hives through `face-bindings`, and holds no engine: a circle's answer
  * names its members, and whoever holds an engine paints them.
  *
- * ONE STAND PER VESSEL. On a node the daemon island stands it on its own table. In a browser the vessel worker stands it, and the
- * daemon island keeps each name on its table and hands the run on (`forwardHouseVerbs`).
+ * ONE STAND PER VESSEL. On a node the daemon island stands it on its own table. In a browser the vessel worker stands it.
  *
- * THE DAEMON ISLAND ADMITS EVERY ASK. The vessel's own table checks nothing: main trusts the road from the island, whose fence, hand
- * codes and verifier stand in front. So each name in `HOUSE_VERBS` stands on the island's table too, and what crosses is the presenter
- * that island settled, by which `callingFace` reads the face that asks.
+ * WHOEVER STANDS IT ADMITS EVERY ASK FIRST: this table checks nothing, so the fence, the hand codes and the verifier stand in front
+ * (a node's daemon island, a browser's call road), and `callingFace` reads the face that asks off the presenter they settled.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
 import {
-  VERB_SURFACE, admitCensus, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
+  VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
   makeShareListReactor, makeShareSetReactor, findOrThrow, readShareEntries, vesselStateOf,
-  type HouseAsk, type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
+  type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
 } from "@lararium/tw5";
 import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
@@ -40,6 +38,7 @@ import type { CapTier } from "@lararium/mesh/cap-tier";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { bareId as bareKey } from "./bare-id.js";
 import type { BindingContext, FaceBindings } from "./face-bindings.js";
+import { LEAVE_WIKI_SPEC, endHandedWiki, guestHalfOf, makeLeaveWikiReactor, watchLeftWikis, type GuestWikiPorts } from "./guest-wiki.js";
 import { followHandedBags } from "./handed-bags.js";
 import { landsUnderAHand } from "./layer-seats.js";
 import { watchLateWords } from "./late-words.js";
@@ -68,6 +67,7 @@ export const lightAFace = (verb: string): VerbReactor => async () => {
 const SPECS = {
   "init-wiki": undefined,
   "retire-wiki": { summary: "Retire a wiki shell the worn face minted (its catalog entries) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] },
+  "leave-wiki": LEAVE_WIKI_SPEC,
   "list-wikis": undefined,
   "wiki-survey": { summary: "Read the wiki catalog, the live wikis under the hold budget and the grains the vessel holds, as one answer. Read-only.", surfaces: [VERB_SURFACE.cli] },
   "add-bag": undefined,
@@ -95,6 +95,10 @@ export const wikiIdAt = (auth: DaemonAuth, asker: DaemonAuth | JoinedFaceAuth | 
 
 /** What the island that holds the engines does once a verb of the house answered. */
 export type AnsweredHouse = (verb: HouseVerb, answer: Readonly<Record<string, unknown>>, context: VerbContext) => Promise<void>;
+
+/** Did this answer move a seat a named wiki's engine stands on? A listing, and an ask that met its wish already standing, moved none. */
+export const movesASeat = (verb: string, answer: Readonly<Record<string, unknown>>): boolean => verb === "share-apply"
+  || (verb === "leave-wiki" && (answer["status"] === "left" || answer["status"] === "back")) || (verb === "retire-wiki" && answer["status"] === "retired");
 
 /** What the verbs ask of the place that stands them. */
 export interface HouseVerbPorts {
@@ -217,6 +221,21 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     return { catalog: await ask("list-wikis"), activation: await ask("wiki-active"), residency: { scope: "vessel", ...await ask("residency") } };
   });
 
+  const litAt = (face: number): DaemonAuth | JoinedFaceAuth | undefined =>
+    auth.handleIndex === face ? auth : [...ports.siblings().values()].find((lit) => lit.handleIndex === face);
+  /** One lit face as a guest of the wikis others shared with it (`guest-wiki`): its own catalog half, its own layers, its own canon home. */
+  const guestAt = (who: DaemonAuth | JoinedFaceAuth, half: GuestWikiPorts["half"]): GuestWikiPorts => {
+    const secret = who.faceAddressSecret, key = who.atom!.key;
+    return {
+      half, ...canonHomeAt(ctx, key, () => secret), moved: (slug) => { ports.left(wikiIdAt(auth, who, slug)); },
+      layer: async (slug, kind) => {
+        if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
+        const url = ownLayerUrl(secret, slug, kind);
+        return await restsWith(key)(url) ? await findOrThrow(ctx.repo, url, "a guest's own layer of a shared wiki") as DocHandle<LarDoc> : null;
+      },
+    };
+  };
+
   // Every other daemon verb reaches USER registry data in the catalog plane (wiki oracles,
   // recipes) via the accessor over ctx.repo/ctx.catalogUrl — access≠load. The daemon
   // recipe NEVER loads the catalog registry as tiddlers. All ride the verify-then-delegate gate.
@@ -322,6 +341,14 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         }),
       })(args, vctx);
     } : lightAFace("retire-wiki"));
+    // A GUEST LEAVES A SHARED WIKI (`guest-wiki`), and a word that came late to an ended share stands its wiki again.
+    register("leave-wiki", faceStands ? async (args, vctx) => makeLeaveWikiReactor(guestAt(besideTheSeat(vctx)?.lit ?? auth, guestHalfOf(askingFace(vctx).catalog)))(args, vctx) : lightAFace("leave-wiki"));
+    if (faceStands) void catalog.handle().then((handle) => {
+      const said = (slug: string, error: unknown): void => { console.warn(`[guest-wiki] "${slug}" waits: ${String(error)}`); };
+      const watch = watchLeftWikis(guestAt(auth, guestHalfOf(catalog)), handle, said);
+      ports.onStop(watch.stop);
+      return watch.read();
+    }).catch((error: unknown) => { console.warn(`[guest-wiki] the catalog opened for no left wiki: ${String(error)}`); });
     const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
@@ -459,27 +486,15 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
       ...(unshare.length > 0 ? { unshare } : {}),
       ...(retract.length > 0 ? { retract } : {}),
+      ended: async (grantee, slug, maker) => {
+        const who = litAt(grantee);
+        if (!who) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
+        return endHandedWiki(guestAt(who, () => catalogOfFace(ctx, litFaceOf(ctx, grantee))), slug, maker);
+      },
+      standsAgain: (grantee, slug) => { const who = litAt(grantee); if (who) ports.left(wikiIdAt(auth, who, slug)); },
       revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
       grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access }),
     }));
     return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
   });
-}
-
-/**
- * THE NAMES ON A DAEMON ISLAND WHOSE VESSEL STANDS THE VERBS: each ask meets this table's hand codes, fence and face hold as it did
- * when the verb ran here, then `house` hands it on under the presenter this island settled.
- */
-export function forwardHouseVerbs(registry: VerbTable, at: { readonly house: HouseAsk; readonly facesSettled: () => Promise<void>; readonly answered: AnsweredHouse }): void {
-  for (const verb of Object.keys(HOUSE_VERBS) as HouseVerb[]) {
-    registry.register(verb, async (args, context) => {
-      // The one cap a verb here asks of a named bag: this island's verifier answers it, since the vessel's table asks nobody.
-      if (verb === "bag-census") await admitCensus(args, context);
-      // A share counts the lit faces, so it waits for the ones still lighting here.
-      if (verb === "share-apply") await at.facesSettled();
-      const answer = await at.house(verb, args, context);
-      await at.answered(verb, answer, context);
-      return answer;
-    }, HOUSE_VERBS[verb]);
-  }
 }

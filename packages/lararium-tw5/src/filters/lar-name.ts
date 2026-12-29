@@ -19,6 +19,7 @@ module-type: filteroperator
  *
  * A DRAFT GOES BY WHOSE DRAFT IT HOLDS: "draft of" and the name of the page its `draft.of` field names, read one step deep.
  * The step leads the declared name, since a draft copies its page's fields and would otherwise wear its page's name whole.
+ * A KEPT COPY (`lar-conflict-words`) holds words a person has yet to place, and goes by "kept copy of" its page.
  *
  * Every title answers exactly one name, so a list keeps its length. A title outside the address grammar, a `$:/` title and a
  * title that holds no page each answer themselves; an address that holds no page still answers its last segment.
@@ -37,10 +38,14 @@ export interface NamingWiki { getTiddler(title: string): { fields: Record<string
 /** The words that lead a draft's name. */
 export const DRAFT_LEAD = "draft of ";
 
-/** The name of one title: a draft's lead and its page's name, else the name the page itself goes by. */
+/** The words that lead a kept copy's name. */
+export const KEPT_LEAD = "kept copy of ";
+
+/** The name of one title: a draft's or kept copy's lead and its page's name, else the name the page itself goes by. */
 export function nameOfTitle(wiki: NamingWiki, title: string): string {
-  const began = wiki.getTiddler(title)?.fields["draft.of"];
-  return typeof began === "string" && began !== "" ? `${DRAFT_LEAD}${ownName(wiki, began)}` : ownName(wiki, title);
+  const fields = wiki.getTiddler(title)?.fields, began = fields?.["draft.of"];
+  if (typeof began !== "string" || began === "") return ownName(wiki, title);
+  return `${fields?.["lar-conflict-words"] === undefined ? DRAFT_LEAD : KEPT_LEAD}${ownName(wiki, began)}`;
 }
 
 /** A page's own name: the declared name, the address's last segment and fragment, or the title itself. */

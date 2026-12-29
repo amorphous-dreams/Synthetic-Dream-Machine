@@ -1,7 +1,7 @@
 /**
  * The node dyad capability: the daemon island asks the vessel's main thread for its live fleet-edge standing, through
  * the `dyad` member of the capability record the vessel handed it.
- * The browser daemon island asks its vessel worker the same way; the vessel keeps the edge ledger and reads the board for sibling sync too.
+ * A browser vessel runs no daemon island and reads its own fold; the vessel keeps the edge ledger and reads the board for sibling sync too.
  *
  *   D1 no `dyad` standing answers aside. control: clear and all four valid standings pass through unchanged.
  *   D2 throws, an unknown standing, and a non-string ask field answer aside. control: a valid ask returns the capability's standing.

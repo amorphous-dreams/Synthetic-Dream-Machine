@@ -24,7 +24,7 @@ const PLACE = "an entry of the place: acts as the place, never as a face";
 /** The verbs a session of a face other than the mount still places, each with its reason; every other verb reads as a chore. */
 export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze({
   // The daemon island's reads (its content fence still judges each presenter).
-  "where": READ, "unbound-docs": READ, "canon-layer": READ,
+  "where": READ, "unbound-docs": READ, "canon-layer": READ, "words-owed": READ,
   "meme-list": READ, "meme-project": "renders a meme root to text and answers it; writes nothing",
   "wiki-filter": READ, "tiddler-get": READ, "wiki-render": READ, "wiki-parse": READ, "wiki-status": READ, "wiki-survey": READ, "circle-list": READ,
   "filter-watch": "holds a filter subscription over the caller's reader view; its one record (`$:/state/lares/watch/<id>`) never persists",
@@ -42,11 +42,11 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
 /**
  * EACH HAT REACHED BY NAME: the chores a LIT sibling's own session carries as ITSELF, on its own lane (the island's per-face
  * lane writes that face's own document, sealed under its own chain): the one put, the one delete, the one rename, a msg and the oracle
- * cast, and the founding, retiring and sharing of a wiki in its own catalog, by the verb the island registers for each (the call's seats dispatch to these), which land through that face's own engine in its
+ * cast, and the founding, retiring, leaving and sharing of a wiki in its own catalog, by the verb the island registers for each (the call's seats dispatch to these), which land through that face's own engine in its
  * own working document, or in its own lane's document where the call names that bag. Every other chore still spends the
  * mount's authority alone and refuses from a sibling's session.
  */
-export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "retire-wiki", "share-set", "share-apply"]);
+export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "retire-wiki", "leave-wiki", "share-set", "share-apply"]);
 
 /**
  * The chore-free verbs that still write into a face's daemon layer, each with its reason. A chore-free verb passes the chore

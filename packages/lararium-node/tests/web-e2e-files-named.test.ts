@@ -29,7 +29,7 @@ describe("the web e2e files are each named by one project", () => {
 
   test("the directory holds e2e files (a zero here reads red)", () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toContain("daemon-island-reopen.e2e.test.ts");
+    expect(files).toContain("page-stands.e2e.test.ts");
   });
 
   test("each file stands in exactly one include", () => {

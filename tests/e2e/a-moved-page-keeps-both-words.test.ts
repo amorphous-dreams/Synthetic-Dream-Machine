@@ -155,10 +155,10 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     say("h0 reads the page", visited);
     const asked = await bound("the visitor filters drafts", lar.cli(["get", "title=engineer:lar:///", "filter=[has[draft.of]]", "fields=title,text", "all=true", "json=false"]), 90_000);
     say("h0 filters the engineer's drafts", asked);
-    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*draft/);
+    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*temp/);
     const names = /"(Draft of [^"]+)"/.exec(said(second))?.[1];
     expect(names, `the save names the draft: ${said(second)}`).toBeDefined();
-    expect(said(second)).toMatch(/(your text reads live, and steward's|steward's text reads live, and yours) rests whole as the draft .*engineer alone opens/);
+    expect(said(second)).toMatch(/(your text reads live, and steward's|steward's text reads live, and yours) rests whole as the draft .*whoever reads that layer may open it/);
     const way = /lares get (title=engineer:lar:\S+)((?: \S+=\S+)*) at=(heads:[\w,]+)/.exec(said(second).replaceAll('"', ""));
     if (way !== null) {
       const met = await bound("the visitor follows the read the save named", lar.cli(["get", way[1]!, ...way[2]!.trim().split(" ").filter(Boolean), `at=${way[3]!}`, "json=false"]), 90_000);
@@ -177,7 +177,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     await wear(0);
     const late = await leaveStale("m3-owner", `the visitor's late words ${PID}`, stood);
     console.log(`[walk] LATE SAVE HEARS: ${said(late)}`);
-    expect(said(late)).toMatch(/rests whole as the draft .*engineer alone opens/);
+    expect(said(late)).toMatch(/rests whole as the draft .*whoever reads that layer may open it/);
     await wear(1);
     const elsewhere = await bound("the owner's next call, another page", lar.cli(["get", `title=lar:///${pageOf("m3")}`, "json=false"]), 90_000);
     console.log(`[walk] OWNER HEARS, ANOTHER PAGE: ${said(elsewhere)}`);

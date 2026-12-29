@@ -20,8 +20,8 @@ import { chromium, type Page } from "playwright";
 import { pageRested } from "./page-rest.js";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000), STEP = 60_000;
 const SHOTS = process.env["LAR_SHOTS"];
 const FRIEND = "123456789abc", NAME = "Tita", MINE = "Me Myself";
 
@@ -49,14 +49,14 @@ const story = (page: Page, ...titles: string[]): Promise<void> => page.evaluate(
   const { $tw } = window as unknown as Tw;
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList(list) }));
 }, titles);
-const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares.page !== undefined, undefined, { timeout: WAIT });
+const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares.page !== undefined, undefined, { timeout: LIMIT });
 const frame = (page: Page, title: string) => page.locator(`.tc-story-river [data-tiddler-title="${title}"]`).first();
 const reads = async (page: Page, selector: string, words: string): Promise<void> => {
-  await page.locator(selector, { hasText: words }).first().waitFor({ state: "visible", timeout: STEP });
+  await page.locator(selector, { hasText: words }).first().waitFor({ state: "visible", timeout: LIMIT });
 };
 
 test("N1-N7: keys rest, names draw, and a typed name saves as its key", async () => {
-  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" }));
   await armTestCustody(context, "key-reads-as-name");
   const said: string[] = [];
   const open = async (): Promise<Page> => {
@@ -103,8 +103,8 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
 
     step = "N3 the info fields draw creator and modifier";
     await put(page, { title: "$:/config/ViewToolbarButtons/Visibility/$:/core/ui/Buttons/info", text: "show" });
-    await frame(page, "Note").locator(`button[class*="Buttons%2Finfo"]`).first().click({ timeout: STEP });
-    await page.locator(`.tc-tiddler-info button`, { hasText: "Fields" }).first().click({ timeout: STEP });
+    await frame(page, "Note").locator(`button[class*="Buttons%2Finfo"]`).first().click({ timeout: LIMIT });
+    await page.locator(`.tc-tiddler-info button`, { hasText: "Fields" }).first().click({ timeout: LIMIT });
     await reads(page, ".tc-tiddler-info .tc-view-field-table", NAME);
     const fields = await page.locator(".tc-tiddler-info .tc-view-field-table").first().innerText();
     assert.match(fields, new RegExp(`creator:?\\s+${NAME}`), fields);
@@ -113,8 +113,8 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await shot("n3-info-fields");
 
     step = "N4 the sidebar Drafts tab draws the reader's own draft";
-    await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: STEP });
-    await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: STEP });
+    await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: LIMIT });
+    await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: LIMIT });
     await reads(page, ".tc-sidebar-lists a.tc-tiddlylink", "draft of Stew");
     const tab = await page.locator(".tc-sidebar-lists").first().innerText();
     assert.ok(!tab.includes(me), `no raw key on the tab: ${tab}`);
@@ -123,24 +123,24 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
 
     step = "N6 a typed name in a link saves as the bare key";
     await story(page, "Letter");
-    await frame(page, "Letter").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: STEP });
-    const draft = String(await (await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Letter"), undefined, { timeout: STEP })).jsonValue());
+    await frame(page, "Letter").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: LIMIT });
+    const draft = String(await (await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Letter"), undefined, { timeout: LIMIT })).jsonValue());
     const edit = page.locator(`.tc-tiddler-edit-frame[data-tiddler-title="${draft}"]`);
     const box = edit.frameLocator("iframe.tc-edit-texteditor").locator("textarea");
-    await box.click({ timeout: STEP });
+    await box.click({ timeout: LIMIT });
     await page.keyboard.press("Control+End");
     await page.keyboard.type(`[[${NAME}]]`);
-    await page.waitForFunction(({ t, w }) => String((window as unknown as Tw).$tw.wiki.getTiddlerText(t)).includes(w), { t: draft, w: `[[${NAME}]]` }, { timeout: STEP });
+    await page.waitForFunction(({ t, w }) => String((window as unknown as Tw).$tw.wiki.getTiddlerText(t)).includes(w), { t: draft, w: `[[${NAME}]]` }, { timeout: LIMIT });
     await shot("n6a-typed");
-    await edit.locator(`button[class*="Buttons%2Fsave"]`).first().click({ timeout: STEP });
-    await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: STEP });
+    await edit.locator(`button[class*="Buttons%2Fsave"]`).first().click({ timeout: LIMIT });
+    await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: LIMIT });
     await reads(page, `.tc-story-river [data-tiddler-title="Letter"] .tc-tiddler-body a`, NAME);
     await pageRested(page);
     await page.close();
     page = await open();
     await put(page, { title: "$:/status/UserName", text: me });
     await story(page, "Letter");
-    await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: STEP });
+    await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: LIMIT });
     await reads(page, `.tc-story-river [data-tiddler-title="Letter"] .tc-tiddler-body a`, NAME);
     await shot("n6b-reopened");
 
@@ -156,7 +156,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
 });
 
 test("N8: a worn face signs by its key, and its own draft lists with no name", async () => {
-  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" }));
   await armTestCustody(context, "key-reads-as-name-worn");
   const said: string[] = [];
   const page = await context.newPage();
@@ -176,13 +176,13 @@ test("N8: a worn face signs by its key, and its own draft lists with no name", a
     await put(page, { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${FRIEND}]].` },
       { title: `Draft of 'Soup' by ${FRIEND}`, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" }, { title: "$:/config/AnimationDuration", text: "0" });
     await story(page, "Stew", "Friends");
-    await frame(page, "Stew").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: STEP });
-    const draft = String(await (await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Stew"), undefined, { timeout: STEP })).jsonValue());
+    await frame(page, "Stew").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: LIMIT });
+    const draft = String(await (await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Stew"), undefined, { timeout: LIMIT })).jsonValue());
     assert.equal(draft, `Draft of 'Stew' by ${me.name}`);
     await reads(page, `.tc-story-river [data-tiddler-title="Friends"] .tc-tiddler-body a`, NAME);
     step = "N8 the Drafts tab draws the face's own draft with no name";
-    await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: STEP });
-    await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: STEP });
+    await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: LIMIT });
+    await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: LIMIT });
     await reads(page, ".tc-sidebar-lists a.tc-tiddlylink", "draft of Stew");
     const tab = await page.locator(".tc-sidebar-lists").first().innerText();
     assert.ok(!tab.includes(me.name), `no key on the tab: ${tab}`);

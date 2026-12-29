@@ -8,6 +8,7 @@ import { standRefusedWords } from "../src/refused-words.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { IslandContext } from "../src/island-context.js";
 import { readPortVesselMsg } from "@lararium/mesh/record-port";
+import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki } from "./test-wiki.js";
 import { BAGS, shore, turns } from "./wiki-shore-rig.js";
 
@@ -53,8 +54,8 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     }
   }
   /** One stock page. `person` signs its edits; `journal` rests its unanswered writes outside it, as a browser's storage does. */
-  async function page(id: string, more: { person?: string; journal?: GlassJournal } = {}) {
-    const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
+  async function page(id: string, more: { person?: string; journal?: GlassJournal; /** Typed before the island's first word reaches the page. */ early?: readonly Record<string, unknown>[]; /** The page reads this island as another wiki beside its own, through the view (`wiki-view.ts`). */ beside?: string } = {}) {
+    const engine = await bootTestWiki(), wiki = (more.beside ? viewWiki(engine.$tw as any, more.beside).wiki : engine.$tw.wiki) as any, Tiddler = engine.$tw.Tiddler as any;
     let listener: (msg: any) => void = () => {}, clock = 0;
     const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
     const waiting: any[] = [], writes: any[] = [], count = { opens: -1, posts: 0 };   // the page's own first open stands uncounted
@@ -69,6 +70,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
           setImmediate(() => island.signal(msg));
         },
         onMessage(next) { listener = next; return () => { listener = () => {}; }; } } });
+    for (const fields of more.early ?? []) wiki.addTiddler(new Tiddler(fields));
     const words = standRefusedWords(engine.$tw as never);
     adaptor.onRefused(words.keep);
     // TiddlyWiki's own navigator, the widget the page template stands around the story: its messages open and save a draft.
@@ -80,7 +82,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     const say = (type: string, param: string): void => { navigator.dispatchEvent({ type, param, tiddlerTitle: param }); };
     const stamp = () => ({ modified: `202612240000${String(++clock).padStart(5, "0")}`, modifier: more.person ?? id });
     const self = {
-      id, wiki, Tiddler, adaptor, road, writes, stamp, opens: () => count.opens, posts: () => count.posts,
+      id, wiki, Tiddler, document: engine.$tw.fakeDocument as any, utils: engine.$tw.utils as any, adaptor, road, writes, stamp, opens: () => count.opens, posts: () => count.posts,
       post: (msg: any) => { if (road.lose) return; if (road.holdsPosts) waiting.push(msg); else listener(msg); },
       hear: () => { road.holdsPosts = false; for (const msg of waiting.splice(0)) listener(msg); },
       /** Another vessel stands under the page, and the road serves again. */

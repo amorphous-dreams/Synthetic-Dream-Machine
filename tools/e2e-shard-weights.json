@@ -1,5 +1,5 @@
 {
-  "_measured": "CI run 52456593472, the seconds vitest prints for each file; the node set's own wall there, 1380 s. Four files keep estimates until a CI run prints them: a-newcomer-opens-what-a-sibling-began (cut at the step's limit), two-founders-read-each-others-books (647 s on a loaded desk, over 2.6), docs-library-reads and working-loop.",
+  "_measured": "CI run 52456593472, the seconds vitest prints for each file; the node set's own wall there, 1380 s. Five files keep estimates until a CI run prints them: a-founded-face-sits-beside-a-joined-one (490 s on a loaded desk, over 2.6), a-newcomer-opens-what-a-sibling-began (cut at the step's limit), two-founders-read-each-others-books (647 s on a loaded desk, over 2.6), docs-library-reads and working-loop.",
   "_companions": {
     "node": 1380
   },
@@ -12,6 +12,7 @@
     "a-lit-face-takes-the-delete.test.ts": 163,
     "a-lost-device-loses-its-seat.test.ts": 240,
     "a-moved-page-keeps-both-words.test.ts": 291,
+    "a-founded-face-sits-beside-a-joined-one.test.ts": 190,
     "a-newcomer-opens-what-a-sibling-began.test.ts": 210,
     "a-saved-word-outlives-the-plug.test.ts": 139,
     "a-vessel-stands-whole-on-its-hives.test.ts": 128,

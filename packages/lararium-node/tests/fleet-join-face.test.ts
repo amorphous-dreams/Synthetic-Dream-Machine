@@ -22,7 +22,7 @@ const seam = vi.hoisted(() => ({
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 vi.mock("../src/face-household-admit.js", () => ({ ensureFaceHouseholdLeaf: async (_s: string, face: number) => { seam.asked.push(["household-leaf", face]); return { seed: new Uint8Array(32) }; }, ensureFaceHouseholdAdmit: async (o: { face: number }) => { seam.asked.push(["household-admit", o.face]); return HOUSEHOLD; } }));
-vi.mock("../src/admit-bundle.js", () => ({ admitBundlePathFor: (h: string, aid: string) => `${h}/nexus/carriage-admit/${aid}.json`, takeAdmitBundle: async () => {  } }));
+vi.mock("../src/admit-bundle.js", () => ({ takeAdmitBundle: async () => {  } }));
 vi.mock("../src/hearth-sovereign-pin.js", () => ({ stoodFloorPins: () => [] }));
 vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstrapPath, parseNexusDoc: () => ({}) }));
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => {  } }));

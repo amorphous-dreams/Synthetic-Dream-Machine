@@ -13,6 +13,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { describe, expect, it } from "vitest";
+import type { FaceEngine } from "@lararium/tw5";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/island";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
@@ -41,7 +42,7 @@ describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
     expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
-    expect([...FACE_CATALOG_VERBS].sort()).toEqual(["init-wiki", "list-wikis", "retire-wiki", "share-apply", "share-list", "share-set"]);
+    expect([...FACE_CATALOG_VERBS].sort()).toEqual(["init-wiki", "leave-wiki", "list-wikis", "retire-wiki", "share-apply", "share-list", "share-set"]);
     expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_CATALOG_VERBS, ...FACE_ENGINE_VERBS].sort());
   });
 
@@ -269,7 +270,7 @@ describe("a lit face receives visits: a read names another lit face as its targe
     const views = new Map([[1, { tw5: { name: "view-h1" }, composite: { name: "view-composite-h1" } }], [0, { tw5: { name: "view-h0" }, composite: { name: "view-composite-h0" } }]]);
     const standing = new Set<number>([0, 1]);
     const during: Array<() => void> = [];
-    const reactor = crossFaceReactor(verb,
+    const reactor = crossFaceReactor<Pick<FaceEngine, "tw5" | "composite">>(verb,
       async (args) => { ran.push(`routed:${JSON.stringify(args)}`); return { decision: "read", face: 0 }; },
       (view) => async (args, ctx) => {
         ran.push(`view:${(view.tw5 as unknown as { name: string }).name}:${JSON.stringify(args)}`);

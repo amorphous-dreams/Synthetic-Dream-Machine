@@ -4,7 +4,7 @@
  * CID and title; corrupt bytes refuse by name.
  */
 import { describe, expect, it } from "vitest";
-import { cutFloor, floorCutMembers, resolveFloor } from "../src/floor-manifest.js";
+import { cutFloor, floorCutMembers, floorPagesOf, resolveFloor } from "../src/floor-manifest.js";
 import { floorReadFace } from "../src/floor-bag.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
@@ -86,5 +86,23 @@ describe("the floor mounts whole", () => {
     expect(floor.bags["ledger"]!.arriving).toEqual({ version: cut.manifest.records["ledger"], titles: [] });
     held.set(floorEnvelopeCid(meme[slot]!), new TextEncoder().encode("{}"));
     expect(await resolveFloor(cut.manifestCid, read, { partial: true })).toMatchObject({ refusal: "floor-envelope-cid-mismatch" });
+  });
+});
+
+describe("one bag of a floor reads a page at a time", () => {
+  const LEDGER = "lar:///ha.ka.ba/bags/ledger";
+  it("a page opens its bag's index and its own envelope alone; a title or a bag the floor carries none of reads null", async () => {
+    const { cut, fetched, resolveByCid } = shoreOf();
+    const pages = await floorPagesOf(cut.manifestCid, resolveByCid, LEDGER);
+    expect((await pages!.get(A))?.tiddler).toEqual(tiddlerA.tiddler);
+    expect(fetched).toEqual([cut.manifestCid, cut.manifest.records["ledger"], floorEnvelopeCid(tiddlerA)]);
+    expect(await pages!.get("lar:///none")).toBeNull();
+    expect(await floorPagesOf(cut.manifestCid, resolveByCid, "lar:///ha.ka.ba/bags/none")).toBeNull();
+  });
+  it("RED: bytes that never came, or that lie, refuse by name and never read as a page canon lacks", async () => {
+    const lost = shoreOf({ drop: [floorEnvelopeCid(tiddlerA)] }), forged = shoreOf({ corrupt: [floorEnvelopeCid(tiddlerA)] });
+    await expect((await floorPagesOf(lost.cut.manifestCid, lost.resolveByCid, LEDGER))!.get(A)).rejects.toMatchObject({ reason: "floor-absent" });
+    await expect((await floorPagesOf(forged.cut.manifestCid, forged.resolveByCid, LEDGER))!.get(A)).rejects.toMatchObject({ reason: "floor-manifest-malformed" });
+    await expect(floorPagesOf("a".repeat(64), lost.resolveByCid, LEDGER)).rejects.toMatchObject({ reason: "floor-absent" });
   });
 });

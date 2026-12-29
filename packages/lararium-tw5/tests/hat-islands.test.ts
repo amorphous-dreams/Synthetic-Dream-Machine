@@ -7,10 +7,15 @@
 import { describe, expect, test } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, hatOfWikiId, hatWikiId, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { floorCanonAddress } from "@lararium/mesh/house-canon-doc";
+import { layIslandComposition } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
-import { serveGranted } from "../src/wiki-granted-verbs.js";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { bootTestWiki, wikiSkip } from "./test-wiki.js";
+import { makeGrantAsker, serveGranted } from "../src/wiki-granted-verbs.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 let n = 0;
@@ -28,6 +33,19 @@ describe("an unworn hat's daemon wiki mounts by its own id", () => {
     expect([spec.recipe.wikiSlug, spec.recipe.canonBag, spec.grants.canonUrl, spec.grants.workingUrl, spec.hat]).toEqual(["daemon", canonBag, canonUrl, workingUrl, { diskMirrors: [folder], hearth: "one" }]);
     await expect(buildWikiMountSpec(daemon() as never, ask)).rejects.toThrow("hat-not-lit");
     expect((await buildWikiMountSpec(binding, inputs("notes"))).spec.hat, "CONTROL").toBeUndefined();
+  });
+
+  test("RED: beneath a second face's daemon wiki the vessel's own daemon document counts as withheld, so a delete there meets no unread layer; CONTROL: the worn face still counts it while it travels", async () => {
+    const canonBag = "lar:///ha.ka.ba/bags/daemon-one", working = wikiSlotUri("daemon", "working");
+    const hatDaemon = { resolveBinding: async () => ({ personalUrl: null, workingUrl: url(), hat: { canonBag, canonUrl: url(), hearth: "one" } }) };
+    const { spec } = await buildWikiMountSpec(hatDaemon as never, { ...inputs("daemon"), activeWikiId: hatWikiId("key1"), wikiUrl: floorCanonAddress(wikiBagUri("daemon")) });
+    const unreadUnder = (recipe: WikiRecipe): readonly unknown[] => {
+      const composite = new CompositeStore(), store = new MemoryTiddlerStore();
+      layIslandComposition({ composite, recipe, ready: [FLOOR_BAG, canonBag, working].map((slot) => ({ slot, store })) as never });
+      return composite.unreadBeneath(working);
+    };
+    expect(unreadUnder(spec.recipe)).toEqual([]);
+    expect(unreadUnder({ wikiSlug: "daemon", canonBag } as never)).toEqual([{ bag: wikiBagUri("daemon"), why: "not-mounted" }]);
   });
 });
 
@@ -60,7 +78,7 @@ describe("a grant that opens one hat's daemon wiki", () => {
   /** An island whose engine throws at a touch: a grant refused at the door reaches none of it. */
   const at = (wikiUri: string) => serveGranted(
     { recipe: { wikiSlug: "daemon" }, wikiUri, get tw5(): never { throw new Error("reached the engine"); } } as never,
-    { standing: async () => "stands", turned: () => null, onTurn: () => () => {}, answer: () => {}, close: () => {} }, "wiki-filter", {}, grant, {} as never);
+    { ...makeGrantAsker(() => {}), standing: async () => "stands" }, "wiki-filter", {}, grant, {} as never);
   let grant: Awaited<ReturnType<typeof grantTo>>;
 
   test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {
@@ -72,6 +90,17 @@ describe("a grant that opens one hat's daemon wiki", () => {
     grant = await grantTo();
     expect(islandOfGrant(grant)).toBe("daemon");
     await expect(at(hatWikiId("key1"))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+  });
+
+  test.skipIf(!!wikiSkip)("RED: the worn face's own daemon wiki answers as `default`, as a hat's does; a wiki beside it still refuses `default`", async () => {
+    const tw5 = await bootTestWiki({ tiddlers: [{ title: "Soup", text: "leek" },
+      { title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: "lar:///ha.ka.ba/wikis/daemon/working" }] }), composite = new CompositeStore();
+    const read = async (wikiSlug: string, wikiUri: string, recipe: string, hat?: string) => serveGranted(
+      { recipe: { wikiSlug }, wikiUri, tw5, composite } as never, { ...makeGrantAsker(() => {}), standing: async () => "stands" },
+      "wiki-filter", { recipe, filter: "[title[Soup]get[text]]" }, wikiSlug === "daemon" ? await grantTo(hat) : { ...await grantTo(hat), wiki: wikiSlug } as never, { requestId: "r", args: {} } as never).then((answer) => JSON.stringify(answer), (e: Error) => e.message);
+    expect(await read("daemon", "daemon", "default"), "worn").toContain("leek");
+    expect(await read("daemon", hatWikiId("key1"), "default", "key1"), "beside").toContain("leek");
+    expect(await read("forge", "forge", "default")).toContain("wiki-not-anchored");
   });
 
   test("RED: its verb wakes that hat's island and runs there; a hat that closed refuses", async () => {

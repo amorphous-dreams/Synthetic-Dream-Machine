@@ -57,8 +57,8 @@ import { asksAVisit, bagUriOf, type FaceEngine, type VerbContext, type VerbReact
 export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
-/** The verbs a lit sibling runs over its own catalog, home and layers: it founds, lists, retires and shares wikis of its own. */
-export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "list-wikis", "retire-wiki", "share-list", "share-set", "share-apply"]);
+/** The verbs a lit sibling runs over its own catalog, home and layers: it founds, lists, retires and shares wikis of its own, and leaves one shared with it. */
+export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "list-wikis", "retire-wiki", "leave-wiki", "share-list", "share-set", "share-apply"]);
 /** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine, the catalog verbs in its own catalog. */
 export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
 
@@ -176,18 +176,18 @@ export function faceEngineReactor(
 }
 
 /** The ports a visit reads: who the presenter names, which faces stand lit, a target's cross-face view and its standing read. */
-export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking"> {
+export interface CrossFacePorts<V = Pick<FaceEngine, "tw5" | "composite">> extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking"> {
   /** Whether `face` stands lit on this island now (the mount, or a lit sibling). */
   stands(face: number): boolean;
-  /** The target's cross-face view over its daemon wiki, or null where none composes. */
-  view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /** The target's cross-face view over its daemon wiki, or null where none composes. Where that wiki's own island answers, `V` names the wiki. */
+  view(face: number): Promise<V | null>;
   /**
    * A LIT FACE'S NAMED WIKI, composed under THAT face's own catalog and standing (never the worn face's): the engine of the wiki
    * `slug` as the target sees its shared layers, read-only. It refuses by name where the place holds the wiki's working layer
    * (`cross-face-wiki-unseated`) or the house cannot reach it (`cross-face-wiki-unreached`). Absent, a named wiki refuses
    * `cross-face-wiki-unreached`, as before.
    */
-  wikiView?(face: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">>;
+  wikiView?(face: number, slug: string): Promise<V>;
   /** The target's standing read: the cap a visit's door asks, which answers a read alone. */
   readAs(face: number): VerbContext["cap"];
   /** The door's one address fold: the wiki a title names reads as the call's container, and another lit face's as its `target`. Absent, the args ride as given. */
@@ -213,11 +213,11 @@ const visitAnswer = (verb: string, out: Record<string, unknown>, target: number,
  * face; `routed` (the face's own route: the mount's reactor, or a sibling's lane or engine) answers every call that names no
  * other face. See the module comment for the door's order.
  */
-export function crossFaceReactor(
+export function crossFaceReactor<V = Pick<FaceEngine, "tw5" | "composite">>(
   verb: string,
   routed: VerbReactor,
-  viewOf: (view: Pick<FaceEngine, "tw5" | "composite">) => VerbReactor,
-  ports: CrossFacePorts,
+  viewOf: (view: V) => VerbReactor,
+  ports: CrossFacePorts<V>,
 ): VerbReactor {
   return async (spoken, ctx) => {
     // THE ADDRESS FOLDS FIRST, for the mount, a lit sibling and a visit alike.
