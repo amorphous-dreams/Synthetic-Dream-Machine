@@ -10,12 +10,13 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
+import { oneMerge } from "@lararium/mesh/one-merge";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
-import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
+import { draftBaseFields, followedBase, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
 import { closedLayer, closedOver, draftFields, savesPrivate, sayWaiting, waitingDraft, type Waiting } from "./closed-layer.js";
 import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
@@ -235,9 +236,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    */
   const draftBegan = async (ctx: IslandContext, port: OpenPort, title: string, of: string, said?: readonly PortHeads[]): Promise<DraftBase | undefined> => {
     const held = await ctx.composite.get(title);
-    // A draft that followed its page to another name began on that page, so the base it carries names the wrong one.
-    const kept = held && !held.meta?.deleted && held.tiddler["draft.of"] === of ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
-    if (kept) return kept;
+    const kept = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined, earlier = String(held?.tiddler["draft.of"] ?? "");
+    if (kept && earlier !== "") return followedBase(kept, earlier, of);
     const page = await ctx.composite.resolveLayered(of), bag = landingBag(ctx, of, page?.bagId), shown = bag === null ? undefined : readingOf(ctx, port, of, bag, said);
     const from = shown ? { bag: bag!, heads: shown } : headsOf(ctx, bag);
     return from && { baseBag: from.bag, baseHeads: from.heads, absent: page === null || page.record.meta?.deleted === true };
@@ -522,17 +522,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const record = await ctx.composite.get(title), of = record?.tiddler["draft.of"], base = record && !record.meta?.deleted ? readDraftBase(record.tiddler as Record<string, unknown>) : undefined;
         if (typeof of === "string" && base) drafted.set(of, base);
       }
-      // A draft that follows its page to another name keeps its beginning, unless that name says the words it began from; its save then meets
-      // whatever was written since. Read before any layer lands, while the page still stands under its former name.
-      const followed = new Map<string, DraftBase>();
-      for (const { title, fields } of stands().filter(record => !record.tombstone && record.fields["draft.of"] !== undefined)) {
-        const held = await ctx.composite.get(title), earlier = String(held?.tiddler["draft.of"] ?? ""), of = String(fields["draft.of"]);
-        const base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
-        if (!base?.baseBag || earlier === "" || earlier === of) continue;
-        const began = ctx.composite.storeForBag(base.baseBag)?.getAt?.(earlier, base.baseHeads)?.tiddler;
-        const now = stands().find(record => record.title === of && !record.tombstone)?.fields ?? (await ctx.composite.get(of))?.tiddler;
-        const words = (page: Readonly<Record<string, unknown>>) => String(page["text"] ?? "").split(earlier).join(of);
-        if (began && now && words(began) !== words(now)) followed.set(title, base);
+      // A DRAFT THAT FOLLOWED ITS PAGE MEETS WHAT THE PAGE SAYS NOW (lar:///ha.ka.ba/kina/a-moved-draft-guesses-where-it-began). The two
+      // names share no history, so the words it began from weave the save with the page here, and it builds on the page as it stands. Where
+      // both claimed one place, the save keeps its old beginning and stands beside the page as any clash does.
+      for (const [of, base] of drafted) {
+        const save = stands().find(record => record.title === of && !record.tombstone), page = await ctx.composite.get(of);
+        const began = base.title && base.baseBag ? ctx.composite.storeForBag(base.baseBag)?.getAt?.(base.title, base.baseHeads)?.tiddler : undefined;
+        const now = headsOf(ctx, base.baseBag ?? null);
+        if (!save || !began || !now || !page || page.meta?.deleted) continue;
+        const { merged, conflicts } = oneMerge(of, withoutDraftBase(began as Record<string, unknown>), page.tiddler, save.fields), fields = fieldStringsOf(merged as never);
+        if (conflicts.length > 0) continue;
+        for (const name of Object.keys(save.fields)) if (fields[name] === undefined) delete (save.fields as Record<string, string>)[name];
+        Object.assign(save.fields, fields);
+        drafted.set(of, { baseBag: now.bag, baseHeads: now.heads, absent: false });
       }
       for (const [bag, all] of layers) {
         if (!faceHolds(ctx, port)) return;
@@ -542,7 +544,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         try {
           // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
           for (const put of puts) {
-            const of = put["draft.of"], opened = of ? followed.get(put.title) ?? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
+            const of = put["draft.of"], opened = of ? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
             if (opened) Object.assign(put, draftBaseFields(opened));
           }
           landing = true;
