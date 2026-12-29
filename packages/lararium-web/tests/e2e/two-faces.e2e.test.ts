@@ -1,0 +1,141 @@
+/**
+ * e2e/two-faces — ONE PERSON, TWO TABS, TWO FACES, in a real Chromium on a scratch profile
+ * (lar:///ha.ka.ba/memory/rulings/a-tab-wears-the-vessel-lights).
+ *
+ *   W1  two tabs of one browser stand side by side, one wearing `gecko` and one `newt`; each writes a tiddler in its own daemon wiki
+ *       and neither holds the other's.
+ *   W2  with a draft open in newt's tab, gecko's tab chooses newt by `vessel wear`: that tab alone loads again and shows newt's
+ *       words. Newt's tab loads nothing, hears nothing, keeps its draft, and saves it.
+ *   W3  the choosing tab turns back, and gecko's words stand there. Both tabs load again and both faces' words rest.
+ *
+ * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/two-faces.e2e.test.ts --maxWorkers=1
+ */
+import assert from "node:assert/strict";
+import type { ChildProcess } from "node:child_process";
+import { afterAll, beforeAll, test } from "vitest";
+import { chromium, type BrowserContext, type Page } from "playwright";
+import { standPreview } from "./preview.js";
+import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+
+type Tw = { $tw: any; lares: any; heard?: string[] };
+// clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
+const FOREVER = { timeout: 0 };
+let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, context: BrowserContext, one: Page, two: Page, baseUrl = "";
+const loads = new Map<Page, number>();
+
+const open = async (): Promise<Page> => {
+  const page = await context.newPage();
+  page.setDefaultTimeout(0); loads.set(page, 0);
+  page.on("load", () => loads.set(page, loads.get(page)! + 1));
+  page.on("console", (m) => { if (process.env["LAR_WALK_SAYS"]) console.log(`[${page === one ? "one" : "two"}] ${m.text().slice(0, 400)}`); });
+  return page;
+};
+const stood = async (page: Page): Promise<void> => {
+  const said = await page.waitForFunction(() => {
+    const house = (window as unknown as Tw).lares;
+    if (document.querySelector(".tc-story-river") !== null && house?.page !== undefined) return "stood";
+    const line = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
+    return /did not stand/.test(line) ? line : false;
+  }, undefined, FOREVER).then((handle) => handle.jsonValue());
+  assert.equal(said, "stood");
+  await page.evaluate(() => (window as unknown as Tw).lares.painted);
+};
+const quiet = (page: Page) => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw;
+  return lares.page.adaptor.quiescent() && $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/saving/]]").length === 0; }, undefined, FOREVER);
+const words = (page: Page, title: string): Promise<string | null> => page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) ? $tw.wiki.getTiddlerText(t) : null; }, title);
+const write = async (page: Page, title: string, text: string): Promise<void> => {
+  await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: t, text: x }, $tw.wiki.getCreationFields())); }, [title, text] as const);
+  await quiet(page);
+};
+const story = (page: Page, ...list: string[]) => page.evaluate((titles) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: titles })); }, list);
+const alerts = (page: Page): Promise<string[]> => page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t: string) => $tw.wiki.getTiddlerText(t)); });
+const verb = (page: Page, ...argv: string[]): Promise<any> => page.evaluate((line) => (window as unknown as Tw).lares.boot.state().stood.vessel.verb(line, location.origin), argv);
+const worn = (page: Page): Promise<string | null> => page.evaluate(() => sessionStorage.getItem("lares:tab-face"));
+/** Control Panel, Info, Face: type a pet name and press the button; the page loads again once. */
+const foundByForm = async (page: Page, name: string): Promise<void> => {
+  await story(page, "$:/ControlPanel");
+  const panel = page.locator('.tc-tiddler-frame[data-tiddler-title="$:/ControlPanel"]');
+  await panel.locator(".tc-tab-buttons button", { hasText: /^Info$/ }).first().click();
+  await panel.locator(".tc-tab-buttons button", { hasText: /^Face$/ }).first().click();
+  await panel.locator('input[placeholder="a pet name"]').click(); await page.keyboard.type(name);
+  await Promise.all([page.waitForEvent("load"), panel.locator("button", { hasText: "Make a face with this name" }).click()]);
+  await stood(page);
+};
+/** Press a face's line at the console door; the page that pressed loads again under it. */
+const choose = async (page: Page, ordinal: number): Promise<void> => {
+  const load = page.waitForEvent("load");
+  await verb(page, "vessel", "wear", `h${ordinal}`).catch((err: unknown) => { if (!/context was destroyed|navigation/.test(String(err))) throw err; });
+  await load; await stood(page);
+};
+
+beforeAll(async () => {
+  const house = await standPreview();
+  preview = house.child; baseUrl = house.baseUrl;
+  browser = await chromium.launch({ headless: true });
+  context = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  await armTestCustody(context, "two-faces");
+  // Each page keeps the kinds of word its vessel says to it; a heartbeat and the wait board speak to every tab.
+  await context.addInitScript(() => {
+    const at = window as unknown as Tw; at.heard = [];
+    const kinds = ["ended", "status", "frame", "home", "phase", "ask", "control-result", "port:refused", "port-msg"];
+    for (const road of [MessagePort, Worker]) {
+      const add = road.prototype.addEventListener;
+      road.prototype.addEventListener = function (this: MessagePort & Worker, kind: string, hear: any, opts?: any) {
+        if (kind === "message") add.call(this, kind, (e: any) => { if (kinds.includes(e.data?.t)) at.heard!.push(e.data.t); });
+        return add.call(this, kind, hear, opts);
+      } as never;
+    }
+  });
+  one = await open();
+});
+afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
+
+let gecko = "", newt = "";
+
+test("W1 two tabs stand under two faces, and each writes in its own daemon wiki", async () => {
+  await one.goto(baseUrl); await stood(one);
+  await foundByForm(one, "gecko");
+  gecko = (await verb(one, "vessel", "read")).faces.worn;
+  await foundByForm(one, "newt");
+  newt = (await worn(one))!;
+  assert.notEqual(newt, gecko);
+  // One tab goes back to gecko; a second tab wears newt beside it.
+  await one.evaluate((face) => sessionStorage.setItem("lares:tab-face", face), gecko); await one.reload(); await stood(one);
+  two = await open();
+  await two.goto(baseUrl); await stood(two);
+  assert.ok((await two.evaluate(() => (window as unknown as Tw).heard!)).length > 0, "CONTROL: the page's ear hears its vessel");
+  if ((await worn(two)) !== newt) { await two.evaluate((face) => sessionStorage.setItem("lares:tab-face", face), newt); await two.reload(); await stood(two); }
+  assert.deepEqual([await worn(one), await worn(two)], [gecko, newt]);
+  assert.deepEqual([await one.evaluate(() => (window as unknown as Tw).lares.here), await two.evaluate(() => (window as unknown as Tw).lares.here)], ["daemon", "daemon"]);
+  await write(one, "Gecko's own", "a gecko wrote this"); await write(two, "Newt's own", "a newt wrote this");
+  assert.deepEqual([await words(one, "Gecko's own"), await words(one, "Newt's own")], ["a gecko wrote this", null]);
+  assert.deepEqual([await words(two, "Gecko's own"), await words(two, "Newt's own")], [null, "a newt wrote this"]);
+  assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
+});
+
+test("W2 one tab changes face; the other loads nothing, hears nothing, keeps its draft and saves it", async () => {
+  await two.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "Draft of 'Half a thought'", "draft.of": "Half a thought", "draft.title": "Half a thought", text: "still typing" })); });
+  await story(two, "Draft of 'Half a thought'");
+  await two.evaluate(() => { (window as unknown as Tw).heard = []; });
+  const before = loads.get(two)!;
+  const index = (await verb(one, "vessel", "read")).faces.named.indexOf(newt);
+  assert.ok(index >= 0);
+  await choose(one, index);
+  assert.equal(await worn(one), newt);
+  assert.deepEqual([await words(one, "Newt's own"), await words(one, "Gecko's own")], ["a newt wrote this", null]);
+  assert.equal(loads.get(two), before, "the quiet tab loads nothing");
+  assert.deepEqual(await two.evaluate(() => (window as unknown as Tw).heard), [], "the quiet tab hears nothing");
+  assert.equal(await words(two, "Draft of 'Half a thought'"), "still typing");
+  await two.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click(); await quiet(two);
+  assert.equal(await words(two, "Half a thought"), "still typing");
+  assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
+});
+
+test("W3 the tab turns back, and every face's words rest across a load of both tabs", async () => {
+  await choose(one, (await verb(one, "vessel", "read")).faces.named.indexOf(gecko));
+  assert.equal(await worn(one), gecko);
+  assert.equal(await words(one, "Gecko's own"), "a gecko wrote this");
+  await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
+  assert.deepEqual([await words(one, "Gecko's own"), await words(one, "Half a thought")], ["a gecko wrote this", null]);
+  assert.deepEqual([await words(two, "Newt's own"), await words(two, "Half a thought"), await words(two, "Gecko's own")], ["a newt wrote this", "still typing", null]);
+});

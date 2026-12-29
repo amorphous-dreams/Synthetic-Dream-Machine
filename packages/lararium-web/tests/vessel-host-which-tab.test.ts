@@ -25,9 +25,9 @@ const timers: Array<ReturnType<typeof setInterval>> = [];
 afterEach(() => { for (const t of timers.splice(0)) clearInterval(t); for (const w of workers.splice(0)) w.terminate(); });
 
 type Seams = {
-  glassRekey: () => Promise<unknown>;
-  glassWear: (face: string) => void;
-  glassHand: (ask: { verb: string; args: Record<string, unknown>; act: string }) => void;
+  glassRekey: (pressed: string) => Promise<unknown>;
+  glassWear: (face: string, pressed: string) => void;
+  glassHand: (ask: { verb: string; args: Record<string, unknown>; act: string }, pressed: string) => void;
 };
 
 /** Two tabs of one face over a vessel that keeps the host's glass seams; its daemon keeps each hand act's painted states. */
@@ -115,7 +115,7 @@ describe("the vessel answers the tab that asked", () => {
     gesture(s.a);
     await press(s, s.b, "custody-rekey");
     const stop = ceremony(s.b, [ROUTE, "a fresh fire", "a fresh fire"]);
-    const out = watch(s.seams().glassRekey());
+    const out = watch(s.seams().glassRekey(s.face));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);
     stop();
     expect(hands(s.a), "tab A hears no ask").toEqual([]);
@@ -127,7 +127,7 @@ describe("the vessel answers the tab that asked", () => {
     const s = await scene("closes");
     gesture(s.a);
     await press(s, s.b, "custody-rekey");
-    const out = watch(s.seams().glassRekey());
+    const out = watch(s.seams().glassRekey(s.face));
     await until("tab B's ask stands", () => hands(s.b).length > 0 || hands(s.a).length > 0);
     s.b.send({ t: "page:life", life: "pagehide" });
     await until("the closed tab's rekey ends", () => out.value !== undefined);
@@ -145,10 +145,10 @@ describe("the vessel answers the tab that asked", () => {
     s.a.send({ t: "set-surface", surface: "after-the-close" });
     await until("the close settled", () => s.switched.includes("after-the-close"));
     await new Promise((r) => setTimeout(r, 100));
-    const out = watch(s.seams().glassRekey());
+    const out = watch(s.seams().glassRekey(s.face));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);
     expect(out.value).toEqual({ refused: "hand-no-glass" });
-    s.seams().glassWear("another-face");
+    s.seams().glassWear("another-face", s.face);
     expect(hands(s.a)).toEqual([]);
     expect(turns(s.a)).toEqual([]);
   });
@@ -159,7 +159,8 @@ describe("the vessel answers the tab that asked", () => {
     gesture(s.a);
     s.a.send({ t: "set-surface", surface: "after-the-gesture" });
     await until("tab A's gesture landed", () => s.switched.includes("after-the-gesture"));
-    s.seams().glassWear("another-face");
+    s.seams().glassWear("another-face", s.face);
+    await until("tab B turns", () => turns(s.b).length > 0);
     expect(turns(s.a)).toEqual([]);
     expect(turns(s.b)).toEqual(["another-face"]);
   });
@@ -169,7 +170,7 @@ describe("the vessel answers the tab that asked", () => {
     gesture(s.a);
     await press(s, s.b, "retire-wiki", { slug: "notes" });
     const stop = ceremony(s.b, [ROUTE]);
-    s.seams().glassHand({ verb: "retire-wiki", args: { slug: "notes" }, act: "retire-wiki" });
+    s.seams().glassHand({ verb: "retire-wiki", args: { slug: "notes" }, act: "retire-wiki" }, s.face);
     await until("the hand act ends", () => s.states.some((x) => x.state === "landed" || x.state === "refused") || hands(s.a).length > 0);
     stop();
     expect(hands(s.a)).toEqual([]);
@@ -181,11 +182,11 @@ describe("the vessel answers the tab that asked", () => {
     const s = await scene("both");
     await press(s, s.a, "custody-rekey");
     await press(s, s.b, "custody-rekey");
-    const out = watch(s.seams().glassRekey());
+    const out = watch(s.seams().glassRekey(s.face));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length + hands(s.b).length > 0);
     expect(out.value).toEqual({ refused: "hand-no-glass" });
     await press(s, s.a, "custody-rekey");
-    void s.seams().glassRekey();
+    void s.seams().glassRekey(s.face);
     await until("the later press raises its ask", () => hands(s.a).length + hands(s.b).length > 0);
     expect([hands(s.a).length, hands(s.b).length]).toEqual([1, 0]);
   });
@@ -195,10 +196,10 @@ describe("the vessel answers the tab that asked", () => {
     gesture(s.a);
     s.a.send({ t: "set-surface", surface: "after-the-gesture" });
     await until("tab A's gesture landed", () => s.switched.includes("after-the-gesture"));
-    const out = watch(s.seams().glassRekey());
+    const out = watch(s.seams().glassRekey(s.face));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);
     expect(out.value).toEqual({ refused: "hand-no-glass" });
-    s.seams().glassWear("another-face");
+    s.seams().glassWear("another-face", s.face);
     expect(turns(s.a)).toEqual([]);
   });
 });

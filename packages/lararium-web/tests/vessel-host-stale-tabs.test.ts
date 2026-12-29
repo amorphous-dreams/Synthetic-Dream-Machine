@@ -1,25 +1,22 @@
 /**
- * vessel-host-stale-tabs — A TAB WHOSE FACE LEFT THE WORN SEAT HEARS SO (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
+ * vessel-host-stale-tabs — A TAB LIVES WHILE ITS FACE STANDS LIT, whichever face the vessel booted
+ * (lar:///ha.ka.ba/memory/rulings/a-tab-wears-the-vessel-lights).
  *
- *   SB0 RED the protocol's table carries `unworn` on a status, as an optional field.
- *   SB1 RED a wear to a sibling's face: the tab whose face stays lit hears `unworn: true` and lives, and hears no `status{face}`
- *       and no `wearNext`; the newly worn face's tab hears `unworn: false`.
- *   SB2 RED a wear that leaves a tab's face dark ends that tab by `face-not-worn`. CONTROL: the worn face's tab lives.
- *   SB3 RED the reading waits for the sibling's own provider: nothing reaches its tab while that provider still lights.
- *   SB4 RED a wear back tells the first tab `unworn: false` and the other `unworn: true`.
- *   SB5 RED the page's readings say it in plain words, with no face id.
+ *   SB1 RED a face lit beside the booted one stands on its own surface: its tab hears no `unworn` and no end.
+ *   SB2 a face whose provider refuses ends its tab by `face-not-worn`, with no face id in the words. CONTROL: the booted face's
+ *       tab lives.
+ *   SB3 nothing reaches that tab while its provider still lights.
  *
- * The vessel the host lights stands in for the real one: each vessel it opens lights its own sibling set, one provider at a time.
+ * The vessel the host lights stands in for the real one: it lights its own sibling set, one provider at a time.
  */
 import { describe, expect, test } from "vitest";
-import { makeVesselReadings } from "../src/page/vessel-readings.js";
-import { VESSEL_PROTOCOL_TABLE } from "../src/vessel-protocol.js";
-import { boundFace, fakeVessel, hostOver, until } from "./vessel-host.rig.js";
+import { boot, boundFace, fakeVessel, hostOver, nameFaces, until } from "./vessel-host.rig.js";
 
 /** Two faces, the first worn and the second lit beside it; `dark` names faces whose provider refuses, `held` one that waits. */
 async function twoLit(label: string) {
   const idbName = `host-stale-${label}-${crypto.randomUUID()}`;
   const worn = await boundFace(idbName), sibling = await boundFace(idbName);
+  await nameFaces(idbName, [worn, sibling]);
   const log: string[] = [];
   const dark = new Set<string>();
   const held = new Map<string, Promise<void>>();
@@ -52,69 +49,29 @@ async function twoLit(label: string) {
 
 type Tab = Awaited<ReturnType<typeof twoLit>>["a"];
 const unworn = (t: Tab): boolean[] => t.all("status").flatMap((m) => (m.status.unworn !== undefined ? [m.status.unworn] : []));
-const named = (t: Tab): string[] => t.all("status").flatMap((m) => [m.status.face, m.status.wearNext].filter((f): f is string => f !== undefined));
-const wearSend = (t: Tab, ordinal: number): void => t.send({ t: "verb", callId: crypto.randomUUID(), argv: ["vessel", "wear", `h${ordinal}`], readFace: "http://127.0.0.1:1" });
 
-describe("the status says a tab's face stands unworn", () => {
-  test("SB0 RED the table carries the optional field", () => {
-    expect((VESSEL_PROTOCOL_TABLE.records.VesselStatus as Record<string, number>)["unworn"]).toBe(0);
-  });
-
-  test("SB1 RED a wear to the sibling tells the left tab `unworn` and no face; the newly worn tab hears `unworn: false`", async () => {
+describe("a tab lives while its face stands lit", () => {
+  test("SB1 RED a lit sibling's tab hears no word of standing apart", async () => {
     const s = await twoLit("lit");
-    await until("the sibling tab hears it stands unworn", () => unworn(s.b).length > 0);
-    expect(unworn(s.a), "CONTROL: the worn face's tab hears nothing of it").toEqual([]);
-    const before = named(s.a).length;
-    wearSend(s.b, 1);
-    await until("the left tab hears it", () => unworn(s.a).length > 0);
-    await until("the worn tab hears it", () => unworn(s.b).at(-1) === false);
-    expect(unworn(s.a)).toEqual([true]);
-    expect(named(s.a).slice(before), "no face named to the left tab").toEqual([]);
-    expect(s.a.all("ended")).toEqual([]);
+    await new Promise((r) => setTimeout(r, 150));
+    expect([unworn(s.a), unworn(s.b), s.a.all("ended"), s.b.all("ended")]).toEqual([[], [], [], []]);
   });
 
-  test("SB2 RED a wear that leaves a face dark ends its tab by face-not-worn — CONTROL: the worn face's tab lives", async () => {
+  test("SB2 SB3 a face that goes dark as the vessel lights again ends its tab once its provider settles, and never before — CONTROL: the booted face's tab lives", async () => {
     const s = await twoLit("dark");
-    s.dark.add(s.worn);
-    const before = named(s.a).length;
-    wearSend(s.b, 1);
-    await until("the dark tab hears its end", () => s.a.all("ended").length > 0);
-    expect(s.a.all("ended").map((m) => m.refusal)).toEqual(["face-not-worn"]);
-    expect(s.a.all("ended")[0]!.why, "no face id in a page's words").not.toContain(s.sibling);
-    expect(unworn(s.a)).toEqual([]);
-    expect(named(s.a).slice(before)).toEqual([]);
-    expect(s.b.all("ended")).toEqual([]);
-  });
-
-  test("SB3 RED a sibling's reading waits for its own provider to settle", async () => {
-    const s = await twoLit("held");
     let release!: () => void;
-    s.held.set(s.worn, new Promise<void>((r) => { release = r; }));
-    wearSend(s.b, 1);
-    await until("the first face's provider lights again", () => s.log.includes(`lighting ${s.worn} under ${s.sibling}`));
+    s.dark.add(s.sibling);
+    s.held.set(s.sibling, new Promise<void>((r) => { release = r; }));
+    const lights = s.log.filter((l) => l === `lighting ${s.sibling} under ${s.worn}`).length;
+    // A founding lights the vessel again under every standing tab.
+    s.sit({ face: s.worn, hello: { boot: { ...boot(s.idbName), foundFace: { beside: [s.worn, s.sibling] }, faceName: "vole" } } });
+    await until("the sibling's provider lights again", () => s.log.filter((l) => l === `lighting ${s.sibling} under ${s.worn}`).length > lights);
     await new Promise((r) => setTimeout(r, 100));
-    expect([unworn(s.a), s.a.all("ended")], "nothing said while its provider lights").toEqual([[], []]);
+    expect(s.b.all("ended"), "nothing said while its provider lights").toEqual([]);
     release();
-    await until("the left tab hears it", () => unworn(s.a).length > 0);
-    expect(unworn(s.a)).toEqual([true]);
+    await until("the dark tab hears its end", () => s.b.all("ended").length > 0);
+    expect(s.b.all("ended").map((m) => m.refusal)).toEqual(["face-not-worn"]);
+    expect(s.b.all("ended")[0]!.why).not.toContain(s.sibling);
     expect(s.a.all("ended")).toEqual([]);
-  });
-
-  test("SB4 RED a wear back tells the first tab `unworn: false` and the other `unworn: true`", async () => {
-    const s = await twoLit("back");
-    wearSend(s.b, 1);
-    await until("the first tab unworn", () => unworn(s.a).at(-1) === true);
-    await until("the second tab worn", () => unworn(s.b).at(-1) === false);
-    wearSend(s.a, 0);
-    await until("the first tab worn again", () => unworn(s.a).at(-1) === false);
-    await until("the second tab unworn", () => unworn(s.b).at(-1) === true);
-  });
-
-  test("SB5 RED the readings say it in plain words", () => {
-    const readings = makeVesselReadings(() => 0);
-    readings.hear({ kind: "status", status: { unworn: true } } as never);
-    expect(readings.readings()).toEqual([{ k: "drawn", v: "lit, not drawn here", tone: "warn" }]);
-    readings.hear({ kind: "status", status: { unworn: false } } as never);
-    expect(readings.readings()).toEqual([{ k: "drawn", v: "drawn here", tone: "ok" }]);
   });
 });
