@@ -27,7 +27,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { gateBundleDigest, type CustodyRootDoor } from "@lararium/mesh/gate-bundle-door";
 import { heldNexusRoot, verifySignedAdmitBundle } from "@lararium/mesh/held-nexus-root";
 import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
-import { admitBundlePathFor, isAdmitBundle, type AdmitBundle } from "./admit-bundle.js";
+import { isAdmitBundle, type AdmitBundle } from "./admit-bundle.js";
 import { primaryNexusAid } from "./carried-set.js";
 import { admitCanonDocs, faceCustodyGroup } from "./kahu-realm.js";
 import { runNexusContract } from "./commands/nexus-contract.js";
@@ -54,7 +54,7 @@ function householdAid(sealHome: string): string {
 /** Where the root holder keeps face `nym`'s admit at `aid`. */
 export function faceHouseholdAdmitPath(sealHome: string, aid: string, nym: string): string {
   if (!/^[0-9a-f]{64}$/.test(nym)) throw new FaceHouseholdAdmitRefused("admit-unminted", "the face's leaf reads as no key.");
-  return join(dirname(admitBundlePathFor(sealHome, aid)), "..", "face-admit", aid, `${nym}.json`);
+  return join(sealHome, "nexus", "face-admit", aid, `${nym}.json`);
 }
 
 /** The face's leaf at its household Nexus, minted where none stands. The caller zero-fills its seed. */

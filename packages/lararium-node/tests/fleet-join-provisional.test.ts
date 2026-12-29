@@ -27,7 +27,7 @@ vi.mock("../src/face-household-admit.js", () => {
     ensureFaceHouseholdAdmit: async () => { noCharter(); seam.household(); return HOUSEHOLD; },
   };
 });
-vi.mock("../src/admit-bundle.js", () => ({ admitBundlePathFor: (h: string, aid: string) => `${h}/nexus/carriage-admit/${aid}.json`, takeAdmitBundle: async () => {  } }));
+vi.mock("../src/admit-bundle.js", () => ({ takeAdmitBundle: async () => {  } }));
 vi.mock("../src/hearth-sovereign-pin.js", () => ({ stoodFloorPins: () => [] }));
 vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstrapPath, parseNexusDoc: () => ({}) }));
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => {  } }));

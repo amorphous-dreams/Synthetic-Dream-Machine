@@ -43,7 +43,7 @@ import { readNexusDoc, parseNexusDoc, nexusCharterDocRelPath } from "./nexus-doc
 import { heldNexusLeaves } from "./nexus-leaf.js";
 import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
-import { admitBundleHolds, readKeptAdmitBundle } from "./admit-bundle.js";
+import { admitBundleHolds, readKeptAdmitsAt, type AdmitBundle } from "./admit-bundle.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { readFaceJoinRecord } from "./fleet-join-custody.js";
 import { nodeFaceTarget } from "./node-face-presentation.js";
@@ -342,10 +342,15 @@ export async function contractedInto(sealHome: string, aid: string): Promise<boo
   const reading = (await carriedReadings(sealHome)).find((entry) => entry.aid === aid);
   if (reading?.seated) return true;
   const consent = readConsent(sealHome, aid);
-  const bundle = readKeptAdmitBundle(sealHome, aid);
-  const home = charterHomeFor(sealHome, aid);
-  if (!bundle || !home || !(await admitBundleHolds(bundle, readNexusDoc(home)))) return false;
-  if (reading?.consented && consent && bundle.admit.nym.toLowerCase() === consent.nym) return true;
+  for (const bundle of readKeptAdmitsAt(sealHome, aid)) if (await admitContracts(sealHome, bundle, reading?.consented ? consent : null)) return true;
+  return false;
+}
+
+/** One kept admit, with a consent of its own face or the join that landed it. */
+async function admitContracts(sealHome: string, bundle: AdmitBundle, consent: CarriageConsent | null): Promise<boolean> {
+  const { aid } = bundle, home = charterHomeFor(sealHome, aid);
+  if (!home || !(await admitBundleHolds(bundle, readNexusDoc(home)))) return false;
+  if (consent && bundle.admit.nym.toLowerCase() === consent.nym) return true;
   if (!bundle.opening) return false;
   // Read the landed join and its held key directly. A realm refresh must never compose a dial.
   const root = heldNexusRoot({ nexus: aid, charter: readNexusDoc(home), denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
