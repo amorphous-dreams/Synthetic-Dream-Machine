@@ -33,8 +33,9 @@ export interface GlassTransport {
   onMessage(listener: (message: PortHolderMsg | GlassRoadMsg) => void): () => void;
 }
 /** One write at rest in the journal. `refused` names the code the house turned it down with: such a write goes again only at a person's word. `beside` names the titles refused with it.
+ *  `begins` says its `at` names where a draft began, a reading that stands until the island takes the write.
  *  `lost` weighs, in bytes, a refused save too large for the journal's store: the entry stands with no fields, since its words rested nowhere. */
-export type KeptWrite = PortWriteRecord & { readonly refused?: string; readonly beside?: readonly string[]; readonly lost?: number };
+export type KeptWrite = PortWriteRecord & { readonly refused?: string; readonly beside?: readonly string[]; readonly lost?: number; readonly begins?: boolean };
 /**
  * WHERE A WRITE RESTS UNTIL THE HOUSE ANSWERS IT, outside the page's memory (`unsent-writes.ts` seats one in the page's own
  * storage). The page's workers end with the page, so a write on its way dies with a reload, a closed tab or a tab the phone
@@ -223,7 +224,10 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    * that page moves `heard` and leaves this one, so a draft that waits on a shut road still names the words it opened on.
    */
   const began = new Map<string, { readonly page: string; readonly of: readonly PortHeads[]; readonly sections: ReadonlyMap<string, readonly PortHeads[]> }>();
-  /** A section a whole-file draft's save wrote, waiting to leave: it names the reading this page held of it when that draft first showed. */
+  /**
+   * A section a whole-file draft's save wrote: every send of it names the reading this page held of it when that draft first showed,
+   * until the island takes the write. A send whose answer gets lost leaves once more naming it, and so does a turned-down write a person presses.
+   */
   const sectionBegan = new Map<string, readonly PortHeads[]>();
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
@@ -299,7 +303,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const turnDown = (record: KeptWrite, title: string, code: string, beside: readonly string[]): void => {
     turnedDown.set(title, { act: !record.tombstone ? "save" : record.mode === "kapae" ? "hide" : "delete", code, beside, ...(record.lost === undefined ? {} : { lost: record.lost }) });
     replays.delete(title); releasing.delete(title);
-    opts.journal?.keep({ ...record, title, refused: code, ...(beside.length ? { beside } : {}) });
+    opts.journal?.keep({ ...record, title, refused: code, ...(beside.length ? { beside } : {}), ...(sectionBegan.has(title) ? { begins: true } : {}) });
   };
 
   // THE ONE DOOR: the crest's land hand while a message lands inside the engine's crest, or the form written bare where no door stands.
@@ -384,7 +388,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const closes = ({ page, of, sections }: { readonly page: string; readonly of: readonly PortHeads[]; readonly sections: ReadonlyMap<string, readonly PortHeads[]> }): void => {
     for (const section of sectionsOf(page)) {
       if (!typed(section)) continue;
-      sectionBegan.set(section, sections.get(section) ?? of);
+      // A beginning still standing stays: the words this draft opened on grew from a write the island has yet to take.
+      if (!sectionBegan.has(section)) sectionBegan.set(section, sections.get(section) ?? of);
       rest(section);
     }
   };
@@ -422,7 +427,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     for (const title of held) { turnDown(records.get(title)!, title, "save-refused", others(title)); records.delete(title); ask(title); }
     const leaves = [...records.keys()].filter((title) => !real(title));
     const wire = [...[...records.keys()].filter(real), ...leaves].map((title) => ({ title, record: records.get(title)! }));
-    for (const { title } of wire) { sent.set(title, (sent.get(title) ?? 0) + 1); sectionBegan.delete(title); }
+    for (const { title } of wire) { sent.set(title, (sent.get(title) ?? 0) + 1); }
     for (const batch of portBatches(wire, PORT_MESSAGE_BYTES)) if ((road as string) === "open") transport.send({ type: "port:write", portId, records: batch.map(({ record }) => record) });
     const behind = titles.filter((title) => !real(title) && !hiding.has(title));
     for (const word of turned) refusal({ ...word, behind });
@@ -430,7 +435,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
 
   /** Keep a title's word as it stands now where a later page finds it. */
-  const rest = (title: string): void => { opts.journal?.keep({ ...recordOf(title), title }); };
+  const rest = (title: string): void => { opts.journal?.keep({ ...recordOf(title), title, ...(sectionBegan.has(title) ? { begins: true } : {}) }); };
   // A HAND'S CHANGE RESTS IN THE TURN IT HAPPENS. A record the island hands over lands inside a crest (`hand`), and the island
   // already holds it; a shadow's change and a title this port never carries rest nowhere.
   const untap = opts.journal ? tapStore(wiki, (title, isShadow) => { if (!closed && !isShadow && hand === null && !mute(title)) { replays.delete(title); pressed.delete(title); rest(title); } }) : false;
@@ -478,6 +483,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const word = recordOf(title);
     const hides = hiding.get(title);
     hiding.delete(title);
+    // The island took the write, so the next one reads from what the page hears. A turned-down write keeps its beginning for a press.
+    if (refused === undefined) sectionBegan.delete(title);
     for (const settle of hides ?? []) settle(refused === undefined ? { status: "answered", answer: { title, mode: "kapae" } } : { status: "refused", reason: refused });
     if (waiting.has(title) || typed(title)) { heldBack(record, record.at && [record.at]); return; }   // a later word of this title goes out next
     const kept = refused === undefined || (record.deleted === true && word.tombstone === true);   // a refused leave of a title gone anyway asks nothing more
@@ -548,7 +555,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const release = (title: string, house?: PortWireRecord): void => {
     const down = turnedDown.get(title);
     if (!down) return;
-    turnedDown.delete(title); unkept.delete(title); opts.journal?.drop(title);
+    turnedDown.delete(title); unkept.delete(title); sectionBegan.delete(title); opts.journal?.drop(title);
     // Words that left with an earlier page never stood on this one: the house's own copy already shows.
     if (down.act === "save" && down.lost === undefined) show(house ?? { title, fields: {}, deleted: true });
     tell(title);
@@ -620,8 +627,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    */
   let replayed = false;
   /** The readings an earlier page kept beside a write: the title's own, and where its draft began. */
-  function restore({ title, at, of, fields }: KeptWrite): void {
+  function restore({ title, at, of, fields, begins }: KeptWrite): void {
     if (at) heard.set(title, at);
+    if (at && begins) sectionBegan.set(title, at);
     const page = fields["draft.of"];
     if (page && of) began.set(title, { page, of, sections: new Map() });
   }
