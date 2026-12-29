@@ -12,7 +12,6 @@ tags: $:/tags/Stylesheet
 	justify-content: center;
 	min-width: 32px;
 	min-height: 32px;
-	cursor: pointer;
 }
 
 .lar-hud-mark svg {
@@ -65,11 +64,6 @@ tags: $:/tags/Stylesheet
 	line-height: 15px;
 }
 
-.lar-hud-corner {
-	display: inline-block;
-	vertical-align: middle;
-}
-
 @media (min-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
 	.lar-hud-beside-sidebar {
 		display: none;
@@ -95,7 +89,6 @@ tags: $:/tags/Stylesheet
 	border: 1px solid <<colour tiddler-border>>;
 	border-radius: 4px;
 	background: <<colour tiddler-background>>;
-	color: <<colour foreground>>;
 	font-size: 0.9em;
 	line-height: 1.5;
 }
@@ -148,9 +141,4 @@ tags: $:/tags/Stylesheet
 .lar-hud-keeper {
 	margin: 0.4em 0;
 	color: <<colour muted-foreground>>;
-}
-
-.lar-hud button.lar-hud-door {
-	cursor: pointer;
-	color: <<colour primary>>;
 }

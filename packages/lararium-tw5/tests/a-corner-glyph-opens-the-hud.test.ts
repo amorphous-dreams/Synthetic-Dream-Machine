@@ -114,4 +114,11 @@ describe.skipIf(wikiSkip)(`the corner glyph and its HUD${skipNote}`, () => {
       expect(foot(), rank).not.toContain("lar-saving");
     }
   });
+
+  test("the two house stylesheets restate nothing the core's invisible button already gives, and one glyph wears one dress at both seats", () => {
+    const css = ["templates/hud/style", "tw5/styles/faces-pane"].map((name) => String(e.wiki.getTiddlerText(`lar:///ha.ka.ba/lararium/${name}`))).join("\n");
+    expect(css).not.toMatch(/cursor: pointer|background: none|border: none;\n\tpadding/);
+    expect(css).not.toContain(".lar-faces-head button");
+    expect(css).not.toContain(".lar-faces-head svg");
+  });
 });

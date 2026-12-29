@@ -45,7 +45,7 @@ type: text/vnd.tiddlywiki
 </div>
 <%endif%>
 <%if [<grain>match[theme]] %>
-<$button class="tc-btn-invisible lar-hud-door">
+<$button class="tc-btn-invisible tc-tiddlylink lar-hud-door">
 <$action-setfield $tiddler="$:/state/tab-1749438307" text="lar:///ha.ka.ba/lararium/templates/faces-pane/pane"/>
 <$action-setfield $tiddler="$:/temp/lares/aperture/hud" text="pulse"/>
 <$action-navigate $to="$:/ControlPanel"/>

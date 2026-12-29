@@ -30,7 +30,6 @@ tags: $:/tags/Stylesheet
 	width: 1.2em;
 	justify-content: center;
 	color: <<colour muted-foreground>>;
-	cursor: default;
 }
 
 .lar-face-mark svg.tc-image-button {
@@ -79,31 +78,21 @@ tags: $:/tags/Stylesheet
 .lar-face-press svg {
 	width: 1em;
 	height: 1em;
-	color: <<colour muted-foreground>>;
-	fill: currentColor;
+	fill: <<colour muted-foreground>>;
 }
 
 button.lar-face-press:hover svg,
 button.lar-face-press:focus-visible svg {
-	color: <<colour primary>>;
+	fill: <<colour primary>>;
 }
 
 .lar-faces-found button.lar-faces-unfold {
 	min-height: 32px;
-	padding: 0;
-	cursor: pointer;
 }
 
-.lar-faces-found .lar-face-mark svg {
-	width: 1em;
-	height: 1em;
-	margin: 0;
-	fill: <<colour muted-foreground>>;
-}
-
-.lar-faces-found button.lar-faces-unfold:hover svg,
-.lar-faces-found button.lar-faces-unfold:focus-visible svg {
-	fill: <<colour primary>>;
+.lar-faces-found button.lar-faces-unfold:hover,
+.lar-faces-found button.lar-faces-unfold:focus-visible {
+	color: <<colour primary>>;
 }
 
 .lar-faces .lar-faces-input {
@@ -146,34 +135,10 @@ button.lar-face-press:focus-visible svg {
 	color: <<colour foreground>>;
 }
 
-/* THE MARK AT THE SIDEBAR'S HEAD: the sidebar's own quiet ink, the primary colour under a hand. */
-.lar-faces-head button {
-	padding: 0;
-	color: <<colour sidebar-controls-foreground>>;
-}
-
-.lar-faces-head button:hover,
-.lar-faces-head button:focus-visible {
-	color: <<colour primary>>;
-}
-
-.lar-faces-head svg.tc-image-button {
-	width: 1.2em;
-	height: 1.2em;
-	margin: 0;
-	fill: currentColor;
-}
-
-/* THE MARK IN THE TRAIL (`$:/config/lares/FaceMarkSeat` = trail): the line's first mark, no taller than its crumbs. */
-.lar-trail-face button {
+/* THE GLYPH IN THE TRAIL (`$:/config/lares/FaceMarkSeat` = trail): the line's first mark, no taller than its crumbs. */
+.lar-trail-face .lar-hud-glyph {
+	min-width: 0;
+	min-height: 0;
 	margin: 0 0.5em 0 0;
-	padding: 0;
 	vertical-align: -0.12em;
-}
-
-.lar-trail-face svg.tc-image-button {
-	width: 1em;
-	height: 1em;
-	margin: 0;
-	fill: currentColor;
 }
