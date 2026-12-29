@@ -1,4 +1,0 @@
-title: $:/language/Draft/Title
-type: text/vnd.tiddlywiki
-
-Draft of '<<draft-title>>'<%if [{$:/temp/lares/face-key}!is[blank]] %> by {{$:/temp/lares/face-key}}<%endif%>

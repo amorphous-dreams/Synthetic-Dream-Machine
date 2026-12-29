@@ -43,7 +43,7 @@ const by = (source: Source): string[] => {
   return out;
 };
 const mine = (source: Source, _operator: Operator, options: Options): string[] => {
-  const me = options.wiki?.getTiddlerText?.("$:/temp/lares/face-key"), out: string[] = [];
+  const me = options.wiki?.getTiddlerText?.("$:/status/UserName"), out: string[] = [];
   source((tiddler, title) => {
     const drafts = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields?.["draft.of"] !== undefined, key = drafterOf(title);
     if (drafts && (key === null || key === me)) out.push(title);
