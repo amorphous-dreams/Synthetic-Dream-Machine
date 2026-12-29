@@ -156,11 +156,16 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
   await shot("f4-terminal");
 });
 
+/** Each wait of the note step carries a limit and says what it waited for, so a stall names itself. */
+const SOON = { timeout: 120_000 };
+const named = <T>(what: string, wait: Promise<T>): Promise<T> =>
+  wait.catch((error: unknown) => { throw new Error(`F5: waited for ${what}: ${error instanceof Error ? error.message : String(error)}`); });
+
 test("F5 chosen words on the face's own page take a note that rests in the daemon wiki", async () => {
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "These plain words of mine wait for a note beside them, on a page the face owns." }, $tw.wiki.getCreationFields())); }, OWN_PAGE);
   await story(OWN_PAGE);
-  const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await chunk.waitFor();
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, FOREVER);
+  const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await named("the own page's first annotation chunk", chunk.waitFor(SOON));
+  await named("every running animation to finish", page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, SOON));
   const at = await chunk.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walker.nextNode();
     while (node && !(node.textContent ?? "").includes("plain words")) node = walker.nextNode();
@@ -168,12 +173,12 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
     const box = range.getBoundingClientRect(); return { left: box.left + 1, right: box.right - 1, y: box.top + box.height / 2 };
   });
   await page.mouse.move(at.left, at.y); await page.mouse.down(); await page.mouse.move(at.right, at.y, { steps: 12 }); await page.mouse.up();
-  await page.locator(".lar-note-this:visible").first().click();
+  await named("the Note this button", page.locator(".lar-note-this:visible").first().click(SOON));
   const card = page.locator(".lar-note-card").first();
-  await card.locator("textarea").click(); await page.keyboard.type("The faced walk's note.");
-  await page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, FOREVER);
-  await card.locator(".lar-note-save").click();
-  await page.locator(".lar-note-badge").first().waitFor(); await quiet(); await shot("f5-note");
+  await named("the note card's box", card.locator("textarea").click(SOON)); await page.keyboard.type("The faced walk's note.");
+  await named("a draft whose text holds the typed note", page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, SOON));
+  await named("the card's Save button", card.locator(".lar-note-save").click(SOON));
+  await named("the landed note's badge", page.locator(".lar-note-badge").first().waitFor(SOON)); await quiet(); await shot("f5-note");
   const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);
   assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/working"], text: "The faced walk's note." });
