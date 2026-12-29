@@ -74,7 +74,7 @@ import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
-import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk } from "./glass-hand.js";
+import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk, type GlassHandDeps } from "./glass-hand.js";
 import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
@@ -375,10 +375,20 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const lit = litVessel;
     if (!lit) return;
     const conn = askingTab(askKey(ask.verb, ask.args), pressed);
+    // A LIT SIBLING'S HAND ACT NAMES THAT SIBLING, so the act lands with the face whose password opened it. Its states paint in the booted
+    // face's daemon wiki alone, so they rest in this log, never on another face's page.
+    const presenter = lit.surfaceOf(pressed)?.presenter() ?? null;
+    const daemon: GlassHandDeps["daemon"] = presenter === null ? lit.daemon : {
+      answers: lit.daemon.answers,
+      placeVerb: (o) => {
+        if (o.verb === "hand-state") { console.log(`[vessel] a second face's hand act: ${String(o.args["text"])}`); return; }
+        lit.daemon.placeVerb({ ...o, ...presenter });
+      },
+    };
     await runGlassHand(ask, {
       glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
-      daemon: lit.daemon,
+      daemon,
     });
   };
 

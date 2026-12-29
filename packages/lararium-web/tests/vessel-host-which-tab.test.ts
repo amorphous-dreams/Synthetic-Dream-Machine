@@ -31,9 +31,9 @@ type Seams = {
 };
 
 /** Two tabs of one face over a vessel that keeps the host's glass seams; its daemon keeps each hand act's painted states. */
-async function scene(label: string) {
+async function scene(label: string, beside = false) {
   const idbName = `host-which-${label}-${crypto.randomUUID()}`;
-  const face = await boundFace(idbName);
+  const face = await boundFace(idbName), second = beside ? await boundFace(idbName) : face;
   const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
   workers.push(worker);
   const { port1, port2 } = new MessageChannel();
@@ -41,10 +41,12 @@ async function scene(label: string) {
 
   const states: Array<{ state: string; code?: string }> = [];
   const answers = answerStore();
+  const acted: Array<{ verb: string; requestedBy?: string; ordinal?: number }> = [];
   const daemon = {
     answers,
-    placeVerb: (o: { verb: string; requestId: string; args: { state?: string; code?: string } }) => {
+    placeVerb: (o: { verb: string; requestId: string; requestedBy?: string; ordinal?: number; args: { state?: string; code?: string } }) => {
       if (o.verb === "hand-state") { states.push({ state: o.args.state!, ...(o.args.code ? { code: o.args.code } : {}) }); return; }
+      acted.push({ verb: o.verb, ...(o.requestedBy ? { requestedBy: o.requestedBy } : {}), ...(o.ordinal !== undefined ? { ordinal: o.ordinal } : {}) });
       queueMicrotask(() => answerRingOf(answers).put({ tiddler: { title: `${OUTCOME_URI_PREFIX}${o.requestId}`, status: "done", results: JSON.stringify({ [VERB_RESULT_KEY]: { output: {} } }) } }));
     },
   };
@@ -55,6 +57,7 @@ async function scene(label: string) {
     seams = o;
     return {
       ...(await fakeVessel()(o)),
+      litFaces: () => [...new Set([face, second])],
       daemon,
       activeSurface: () => "s",
       setActiveSurface: (surface: string) => { switched.push(surface); },
@@ -68,11 +71,11 @@ async function scene(label: string) {
   const offA = ceremony(a, []);
   await until("tab A admitted", a.admitted);
   offA();
-  const b = sit({ face, route: null });
+  const b = sit({ face: second, route: null });
   const offB = ceremony(b, []);
   await until("tab B admitted", b.admitted);
   offB();
-  return { a, b, idbName, face, placed, switched, states, seams: () => seams };
+  return { a, b, idbName, face, second, acted, placed, switched, states, seams: () => seams };
 }
 
 type Tab = Awaited<ReturnType<typeof scene>>["a"];
@@ -176,6 +179,24 @@ describe("the vessel answers the tab that asked", () => {
     expect(hands(s.a)).toEqual([]);
     expect(hands(s.b)).toHaveLength(1);
     expect(s.states.at(-1)).toEqual({ state: "landed" });
+  });
+
+  test("WT7 RED a hand act a second face pressed names that face, and paints no state in the booted face's wiki — CONTROL: the booted face's act keeps the glass's own name", async () => {
+    const s = await scene("second", true);
+    await press(s, s.b, "promote-commit", { recipe: "daemon" });
+    const stopB = ceremony(s.b, [ROUTE]);
+    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.second);
+    await until("the second face's act lands", () => s.acted.length > 0 || s.states.some((x) => x.state === "refused"));
+    stopB();
+    expect(s.acted).toEqual([{ verb: "promote-commit", requestedBy: `0x${s.second}`, ordinal: 1 }]);
+    expect(s.states).toEqual([]);
+    expect([hands(s.a).length, hands(s.b).length]).toEqual([0, 1]);
+    await press(s, s.a, "promote-commit", { recipe: "daemon" });
+    const stopA = ceremony(s.a, [ROUTE]);
+    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.face);
+    await until("the booted face's act lands", () => s.states.some((x) => x.state === "landed" || x.state === "refused"));
+    stopA();
+    expect(s.acted[1]).toEqual({ verb: "promote-commit", requestedBy: "glass" });
   });
 
   test("WT5 RED two tabs holding one ask: neither gets guessed; the next press lands on its own tab", async () => {
