@@ -6,14 +6,26 @@ type: text/vnd.tiddlywiki
      saving line's entries and every draft) in the palette's dirty colour, its words give the reason, and its one mark breathes
      with the keeper's state. A press opens the HUD at beat, and shuts an open one (templates/hud/panel).
 
+     A STANDING WAIT (`$:/temp/lares/waits/`) draws a second quiet mark beside the glyph, with its count; the glyph's own count
+     keeps to what this page owes. Its words stand on the hover, and a press opens the wait board (ui/wait-board) or shuts it.
+
      THE KEEPER'S STATE: the vessel readings say when the vessel ended. No reading says whether the keeper holds the keys, so
      `$:/config/lares/hud/keeper-stub` (`holds`, `ended` or `unread`) stands in for that word. -->
 \whitespace trim
 \procedure lar-hud-press()
 <$action-setfield $tiddler="$:/temp/lares/aperture/hud" text={{{ [[$:/temp/lares/aperture/hud]get[text]!match[pulse]!is[blank]then[pulse]] ~[[beat]] }}}/>
 \end
+\procedure lar-waits-press()
+<$let _unseen={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]] -[list[$:/temp/lares/waits-open]] +[count[]] }}}>
+<%if [[$:/temp/lares/waits-open]is[tiddler]] :filter[<_unseen>match[0]] %>
+<$action-deletetiddler $tiddler="$:/temp/lares/waits-open"/>
+<%else%>
+<$action-setfield $tiddler="$:/temp/lares/waits-open" list={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]format:titlelist[]join[ ]] }}}/>
+<%endif%>
+</$let>
+\end
 <$let writes={{{ [all[tiddlers]prefix[$:/temp/lares/saving/]count[]] }}}
-	drafts={{{ [all[tiddlers]has[draft.of]count[]] }}}
+	drafts={{{ [all[tiddlers]has[draft.of]lar.draft.mine[]count[]] }}}
 	count={{{ [<writes>add<drafts>] }}}
 	keeper={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[ended]] ~[[$:/config/lares/hud/keeper-stub]get[text]] ~[[unread]] }}}>
 <%if [[$:/temp/lares/faces/reading]is[tiddler]] :else[<count>compare:number:gt[0]] :else[<keeper>match[ended]] %>
@@ -28,3 +40,14 @@ type: text/vnd.tiddlywiki
 </$let>
 <%endif%>
 </$let>
+<%if [all[tiddlers]prefix[$:/temp/lares/waits/]limit[1]] %>
+<$let _stands={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]count[]] }}}>
+<$let _lead={{{ [<_stands>match[1]then[1 wait stands: ]] ~[<_stands>addsuffix[ waits stand: ]] }}}>
+<$let _waits={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]sort[]get[waits-on]] :map[lar.wait.short<currentTiddler>] +[join[; ]] }}}>
+<$let _says={{{ [<_lead>addsuffix<_waits>] }}}>
+<$button class="tc-btn-invisible lar-waits-mark" actions=<<lar-waits-press>> tooltip=<<_says>> aria-label=<<_says>>>⧗<span class="lar-hud-count"><$text text=<<_stands>>/></span></$button>
+</$let>
+</$let>
+</$let>
+</$let>
+<%endif%>

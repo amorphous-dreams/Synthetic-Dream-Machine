@@ -37,7 +37,7 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 \procedure lar-note-draft()
-<$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}} name={{{ [<currentTiddler>addsuffix<cut>sha256[12]addprefix[note ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']] }}}>
+<$let cut={{{ [<lar-note-select>addsuffix[/cut]get[text]] }}} name={{{ [<currentTiddler>addsuffix<cut>sha256[12]addprefix[note ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']addsuffix<lar.draft.tail>] }}}>
 <$list filter="[<draft>!is[tiddler]]" variable="-">
 <$action-createtiddler $basetitle=<<draft>> draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" note-of=<<currentTiddler>> annotate-text={{{ [<cut>jsonget[text]] }}} annotate-prefix={{{ [<cut>jsonget[prefix]] }}} annotate-suffix={{{ [<cut>jsonget[suffix]] }}} text=""/>
 </$list>
@@ -88,7 +88,7 @@ type: text/vnd.tiddlywiki
 <%endif%>
 </$let>
 </$list>
-<$list filter="[<of>lar.notes:writing[]]" variable="draft">
+<$list filter="[<of>lar.notes:writing[]lar.draft.mine[]]" variable="draft">
 <div class="lar-note-aside" data-lar-note=<<draft>>><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/card" $mode="block"/></div>
 </$list>
 </$lar-note-rail>
