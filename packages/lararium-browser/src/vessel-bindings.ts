@@ -47,6 +47,8 @@ export interface VesselBindings {
   stand(): void;
   /** The two shores a vessel's wikis read their layers by. */
   readonly shores: Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved">;
+  /** The layers of the daemon wiki a face's own page stands: they begin here, for the worn face and a face beside it alike. A page's mount asks this alone. */
+  readonly pageSeat: Pick<DaemonVmCore, "resolveBinding">;
   /** A face lit beside the worn one, and one that left. */
   lit(face: JoinedFaceAuth): void;
   dark(atomKey: string): void;
@@ -120,6 +122,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         });
       },
     },
+    pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
     lit: (face) => { siblings.set(bareId(face.atom.key), face); },
     dark: (atomKey) => { const key = bareId(atomKey); bindings.faceLeft(key); siblings.delete(key); owned.delete(key); },
     retell: () => { for (const [key, { bags, laid }] of owned) tell(key, [...bags], [...laid]); },

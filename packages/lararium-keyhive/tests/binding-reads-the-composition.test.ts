@@ -310,6 +310,8 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("the vessel worker begins the worn face's own daemon wiki where its layers never stood, and names a face beside it by its canon", async () => {
     const beside = { handleIndex: 7, personaGroupId: "0x" + "9c".repeat(32), faceRelation: "9d9d9d9d-9d9d-4d9d-9d9d-9d9d9d9d9d9d", faceAddressSecret: "9e".repeat(32), atom: { key: "9f".repeat(32) } };
     const rig = await wornHive(), other = await faceHivePort({ atom: { seed: "91".repeat(32), key: beside.atom.key }, holds: () => false });
+    let seated = false;
+    const hiveBeside = other.hives.get(beside.atom.key)!, know = vi.spyOn(hiveBeside, "knows").mockImplementation(async () => seated);
     const homes = { ...rig.homes, face: (key: string) => rig.homes.face(key) ?? other.homes.face(key) };
     const { vessel, bind } = await vesselAndIsland({ port: rig.port, homes }, 0x5b), layers = [ownFaceLayerUrl("daemon", "personal", 0x5b), ownFaceLayerUrl("daemon", "draft", 0x5b), ownLayerUrl("daemon", 0x5b)];
     const held = () => layers.map((url) => Object.hasOwn(repo.handles, url.replace("automerge:", "")));
@@ -323,9 +325,18 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await expect(bind(wiki), "a face that stands shut").rejects.toThrow(/face-not-open/);
     vessel.lit(beside as never);
     expect((await bind(wiki)).hat).toMatchObject({ hearth: hearthName(beside.atom.key), canonBag: daemonFaceCanonBag(beside.faceRelation) });
+    const seen = await bind(wiki);
+    expect([seen.personalUrl, seen.draftUrl, seen.workingUrl], "a look begins nothing").toEqual([null, null, null]);
+    const opens = () => vessel.pageSeat.resolveBinding("fingerprint", { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] }, wiki);
+    await expect(opens(), "a face its circle never seated here").rejects.toThrow(/face-unseated/);
+    seated = true;
+    const page = await opens();
+    expect([page.personalUrl, page.workingUrl], "the face's own page begins them").toEqual([ownFaceLayerUrl("daemon", "personal", 0x9e), ownLayerUrl("daemon", 0x9e)]);
+    expect(page.hat).toEqual(seen.hat);
+    expect(await repo.find<LarDoc>(page.workingUrl as AutomergeUrl).then((layer) => layer.isReady())).toBe(true);
     vessel.dark(beside.atom.key);
     await expect(bind(wiki)).rejects.toThrow(/face-not-open/);
-    vessel.stop(); rig.shut(); other.shut();
+    vessel.stop(); rig.shut(); other.shut(); know.mockRestore();
   });
 
   test.each(PLACES)("bound at %s, retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async (_at, place) => {
