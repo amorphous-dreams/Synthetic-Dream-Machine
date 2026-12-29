@@ -51,6 +51,16 @@ describe.skipIf(!!wikiSkip)(`a hand on the island, with no writer's seat${skipNo
     expect([waiting(s, SOUP).map((t) => [s.says(t), s.held("draft", t)]), s.alerts()]).toEqual([[["no salt", "no salt"]], [`waiting-draft/${SOUP}`]]);
   });
 
+  test("a small edit of the page after a waiting save keeps the words that wait, and takes away only what the hand took away", async () => {
+    const s = await seatless(), fields = (t: string) => s.wiki.getTiddler(t)!.fields as Record<string, unknown>;
+    s.type(SOUP, "a whole paragraph"); await s.rest();
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(SOUP)!.fields, { tags: ["seen"] })); await s.rest();
+    const [draft] = waiting(s, SOUP);
+    expect([waiting(s, SOUP).length, s.says(draft!), fields(draft!)["tags"], fields(draft!)["caption"]]).toEqual([1, "a whole paragraph", ["seen"], "ours"]);
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(SOUP)!.fields, { caption: undefined })); await s.rest();
+    expect([s.says(draft!), fields(draft!)["tags"], fields(draft!)["caption"], s.says(SOUP)]).toEqual(["a whole paragraph", ["seen"], undefined, "two salts"]);
+  });
+
   test("a waiting draft a person wrote on in stays theirs, and a later save stands beside it under the one alert", async () => {
     const s = await seatless();
     s.type(SOUP, "one salt"); await s.rest();
@@ -99,6 +109,19 @@ describe.skipIf(!!wikiSkip)(`a page of the wiki, with no writer's seat${skipNote
     expect([h.s.held("personal", SOUP), h.s.held("draft", draft), h.held(SOUP, "text"), p.unsent()]).toEqual([null, "one salt", "two salts", []]);
     const [alert] = p.alerts();
     expect([p.field(alert!, "page"), p.field(alert!, "draft"), p.field(alert!, "waits-for")]).toEqual([SOUP, draft, workingBag]);
+    await h.close();
+  });
+
+  test("a box ticked on the page after the tick button leaves the paragraph waiting", async () => {
+    const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
+    const draft = p.open(SOUP);
+    p.draftType(draft, { text: "a whole paragraph" });
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    p.type(SOUP, { caption: "ticked" });
+    await h.idle();
+    expect([p.drafts(SOUP), p.field(draft, "caption"), p.text(SOUP)]).toEqual([{ [draft]: "a whole paragraph" }, "ticked", "two salts"]);
     await h.close();
   });
 

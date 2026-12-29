@@ -1823,7 +1823,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private async _waitsAsDraft(title: string, fields: Record<string, string>, state: unknown, act: string): Promise<boolean> {
     const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore, closed = await closedOver(layers, wiki, title);
     if (closed === null) return false;
-    const { waitsFor, rests } = closed, draft = await waitingDraft(layers, this.tw5, title, fields);
+    const { waitsFor, rests, shows } = closed, draft = await waitingDraft(layers, this.tw5, title, fields, shows);
     if (!draft.stood) {
       const bag = this._settle(draft.title, this._routeBag(draft.title, draft.fields));
       if (bag === null) return false;
