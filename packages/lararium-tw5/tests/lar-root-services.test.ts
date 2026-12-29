@@ -1,50 +1,21 @@
 /**
- * lar-root-services — the island's root `tm-*` services (dreamdom#/host-services, open ruling 9 as the house reads it).
- *
- * The house plugin's `lar-root-services` startup module registers the root-widget listeners a worker island
- * otherwise lacks (stock TW5 binds them under `platforms: ["browser"]` alone), split in two:
- *
- *   - PURE WIKI LOGIC the island runs itself: `tm-rename-tiddler`, `tm-relink-tiddler`, `tm-home`, `tm-modal`,
- *     `tm-show-switcher`, `tm-notify`; `tm-scroll` and `tm-focus-selector` ride as HINTS the frame carries
- *     (`data-lar-scroll-to` / `data-lar-focus` beside a rising `data-lar-hint`, in the root layer of the
- *     `lar:surface` key), so the page scrolls and focuses and the island never measures.
- *   - HOST DOORS the surface opens: `tm-copy-to-clipboard`, `tm-download-file`, `tm-open-window`,
- *     `tm-open-external-window`, `tm-print`, `tm-full-screen` post `lar:service{requestId, kind, args,
- *     userActivation: true}` through `ctx.post`, gated at once by the manifest the surface opened with
- *     (`lar:resend{manifest}`; absent one, `LAR_SURFACE_DEFAULT_SERVICES`). A kind outside it answers the act
- *     `refused: page-action-unavailable` and raises `$:/temp/lares/alert/refused/<kind>`; no ask crosses.
- *   - `tm-http-request` refuses by name under the Web3-only law: `$:/temp/lares/alert/refused/http-request`.
- *
- * `lar:service-result` correlates by `requestId`: `ok` runs the asking message's success leg (the clipboard's
- * notification), a named refusal raises the kind's alert, and an id the island never minted answers
- * `refused: unknown-request`.
+ * lar-root-services — the root `tm-*` messages an island with no browser answers itself: rename, relink, home, the modal, notice and
+ * hint records the root layer paints, and the host doors it asks through `$tw.lares.serviceDoor`. A door that refuses, and an
+ * island where no host seated one, raise `$:/temp/lares/alert/refused/<kind>`; `tm-http-request` always refuses.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import {
-  LAR_CAMERA_STORY,
-  LAR_SERVICE,
-  mkLarResend,
-  readLarService,
-  type LarMsg_Service,
-  type LarServiceKind,
-} from "@lararium/mesh/lar-camera";
-import { dispatchLarControlEvent, resendLarCamera } from "../src/tw5-projection.js";
-import { htmlOf, mountSurface, type Surface } from "./projection-surface.js";
+import { recordSurface, type RecordedSurface } from "./recorded-surface.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const T = (n: string): string => `lar:///t/services/${n}`;
-const asks = (s: Surface): LarMsg_Service[] => s.others.map(readLarService).filter((m): m is LarMsg_Service => m !== null);
-const alert = (s: Surface, kind: string): Record<string, unknown> | undefined => s.wiki.getTiddler(`$:/temp/lares/alert/refused/${kind}`)?.fields;
-
-/** Open the surface with a manifest, the way a page opens: a resend carrying the kinds it carries. */
-async function open(s: Surface, services: readonly LarServiceKind[]): Promise<void> {
-  resendLarCamera(mkLarResend(LAR_CAMERA_STORY, { services }), s.ctx.wikiUri);
-  await s.flush();
+const alert = (s: RecordedSurface, kind: string): Record<string, unknown> | undefined => s.wiki.getTiddler(`$:/temp/lares/alert/refused/${kind}`)?.fields;
+type Ask = { kind: string; args: Record<string, unknown>; settle: (status: string) => void };
+/** Seat a host door that records each ask. */
+function door(s: RecordedSurface): Ask[] {
+  const asks: Ask[] = [], tw = s.engine.$tw as unknown as { lares: Record<string, unknown> };
+  tw.lares["serviceDoor"] = { ask: (kind: string, args: Record<string, unknown>, settle: Ask["settle"]) => { asks.push({ kind, args, settle }); } };
+  return asks;
 }
-const click = (s: Surface, cls: string) => dispatchLarControlEvent(s.event(cls, { kind: "lar:act", action: "lar:click" }));
-const answer = (s: Surface, requestId: string, status: string) => dispatchLarControlEvent(s.event("", {
-  kind: "lar:service-result", action: "lar:service-result", controlId: "lar:document", requestId, status: status as "ok",
-}));
 
 /** A button whose actions send one message, with `$param` and the named parameters a stock caller passes. */
 const send = (cls: string, message: string, params: Record<string, string> = {}): string =>
@@ -62,99 +33,73 @@ const BUTTONS = [
 const WORLD = [{ title: T("text"), text: "copy me" }];
 
 describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
-  let s: Surface | undefined;
+  let s: RecordedSurface | undefined;
   afterEach(() => { s?.stop(); s = undefined; });
+  const stand = (root: string, tiddlers?: Parameters<typeof recordSurface>[1]) => recordSurface(`<div>${root}</div>{{lar:///ha.ka.ba/lararium/templates/root-layer}}`, tiddlers);
 
-  test("RED: a copy button asks lar:service clipboard with its text under a person's activation, and the act applies — CONTROL: no ask crosses before the click", async () => {
-    s = await mountSurface(BUTTONS, WORLD);
-    expect(asks(s), "nothing asks a door before a person acts").toEqual([]);
-    expect(click(s, "copy")).toMatchObject({ status: "applied" });
-    const [ask] = asks(s);
-    expect(ask).toMatchObject({ type: LAR_SERVICE, wikiUri: s.ctx.wikiUri, kind: "clipboard", args: { text: "copy me" }, userActivation: true });
-    expect(ask!.requestId).toMatch(/\S/);
-  });
-
-  test("RED: print outside the default manifest refuses at once — page-action-unavailable on the act, the alert raised, no ask — CONTROL: download and clipboard, inside it, ask", async () => {
-    s = await mountSurface(BUTTONS, WORLD);
-    expect(click(s, "print")).toMatchObject({ status: "refused", reason: "page-action-unavailable" });
-    await s.flush();
-    expect(asks(s), "a refused door asks nothing").toEqual([]);
-    expect(alert(s, "print")).toMatchObject({ tags: ["$:/tags/Alert"] });
-    for (const cls of ["full", "ext"]) expect(click(s, cls), `${cls} stands outside the default manifest`).toMatchObject({ status: "refused", reason: "page-action-unavailable" });
-    expect(click(s, "dl")).toMatchObject({ status: "applied" });
-    expect(asks(s).map((a) => a.kind)).toEqual(["download"]);
-    expect(asks(s)[0]!.args).toMatchObject({ filename: T("text"), text: "copy me", type: "text/plain" });
-  });
-
-  test("RED: the manifest the surface opened with gates the doors — CONTROL: a manifest naming print, fullscreen, open-surface and open-external asks each, and one lacking clipboard refuses it", async () => {
-    s = await mountSurface(BUTTONS, WORLD);
-    await open(s, ["print", "fullscreen", "open-surface", "open-external"]);
-    for (const cls of ["print", "full", "win", "ext"]) expect(click(s, cls), cls).toMatchObject({ status: "applied" });
-    expect(asks(s).map((a) => [a.kind, a.args])).toEqual([
-      ["print", {}],
-      ["fullscreen", { mode: "enter" }],
-      ["open-surface", { title: T("text") }],
-      ["open-external", { url: "https://example.org/" }],
+  test("each host message asks its own door with its arguments", async () => {
+    s = await stand(BUTTONS, WORLD);
+    const asks = door(s);
+    for (const cls of ["copy", "dl", "print", "full", "win", "ext"]) s.click(cls);
+    expect(asks.map((a) => [a.kind, a.args])).toMatchObject([
+      ["clipboard", { text: "copy me" }], ["download", { filename: T("text"), text: "copy me", type: "text/plain" }], ["print", {}],
+      ["fullscreen", { mode: "enter" }], ["open-surface", { title: T("text") }], ["open-external", { url: "https://example.org/" }],
     ]);
-    expect(click(s, "copy")).toMatchObject({ status: "refused", reason: "page-action-unavailable" });
-    await s.flush();
-    expect(alert(s, "clipboard")).toBeDefined();
   });
 
-  test("RED: service-result ok correlates by requestId and paints the clipboard's success notification — CONTROL: a refusal raises the kind's alert, an unknown id refuses unknown-request", async () => {
-    s = await mountSurface(BUTTONS, WORLD);
-    click(s, "copy");
-    const first = asks(s)[0]!;
-    expect(answer(s, first.requestId, "ok")).toMatchObject({ status: "applied" });
+  test("a copy that landed paints its notice; a refused one raises the kind's alert", async () => {
+    s = await stand(BUTTONS, WORLD);
+    const asks = door(s);
+    s.click("copy"); asks[0]!.settle("ok");
     await s.flush();
-    expect(htmlOf(s.last())).toContain("Copied to clipboard!");
-    expect(alert(s, "clipboard"), "an ok raises no alert").toBeUndefined();
-    expect(answer(s, first.requestId, "ok"), "an answered request leaves the ledger").toMatchObject({ status: "refused", reason: "unknown-request" });
-    click(s, "copy");
-    const second = asks(s)[1]!;
-    expect(answer(s, second.requestId, "page-action-unavailable")).toMatchObject({ status: "applied" });
+    expect(s.html()).toContain("Copied to clipboard!");
+    expect(alert(s, "clipboard")).toBeUndefined();
+    s.click("copy"); asks[1]!.settle("page-action-unavailable");
     await s.flush();
     expect(alert(s, "clipboard")).toMatchObject({ tags: ["$:/tags/Alert"] });
-    expect(htmlOf(s.last())).toContain("Failed to copy to clipboard!");
-    expect(answer(s, "lar:service:never-minted", "ok")).toMatchObject({ status: "refused", reason: "unknown-request" });
+    expect(s.html()).toContain("Failed to copy to clipboard!");
   });
 
-  test("notification persists until dismissed or superseded", async () => {
-    s = await mountSurface([
+  test("where no host seated a door, the ask raises its alert", async () => {
+    s = await stand(BUTTONS, WORLD);
+    s.click("print");
+    expect(alert(s, "print")).toMatchObject({ tags: ["$:/tags/Alert"] });
+  });
+
+  test("a notice stands until dismissed or superseded", async () => {
+    s = await stand([
       `<$button class="note-one" message="tm-notify" param="${T("one")}">one</$button>`,
       `<$button class="note-two" message="tm-notify" param="${T("two")}">two</$button>`,
     ].join(""), [{ title: T("one"), text: "First notice" }, { title: T("two"), text: "Second notice" }]);
-    click(s, "note-one");
+    s.click("note-one");
     await s.flush();
-    expect(htmlOf(s.last())).toContain("First notice");
-    click(s, "note-two");
+    expect(s.html()).toContain("First notice");
+    s.click("note-two");
     await s.flush();
-    expect(htmlOf(s.last())).not.toContain("First notice");
-    expect(htmlOf(s.last())).toContain("Second notice");
-    expect(click(s, "lar-notify-dismiss")).toMatchObject({ status: "applied" });
+    expect(s.html()).not.toContain("First notice");
+    expect(s.html()).toContain("Second notice");
+    s.click("lar-notify-dismiss");
     await s.flush();
-    expect(htmlOf(s.last())).not.toContain("Second notice");
+    expect(s.html()).not.toContain("Second notice");
   });
 
-  test("RED: tm-http-request refuses by name under the Web3-only law — the alert names it, no ask crosses — CONTROL: the alert stands only after the click", async () => {
-    s = await mountSurface(BUTTONS, WORLD);
+  test("tm-http-request refuses by name and asks no door", async () => {
+    s = await stand(BUTTONS, WORLD);
+    const asks = door(s);
     expect(alert(s, "http-request")).toBeUndefined();
-    click(s, "http");
-    await s.flush();
-    expect(alert(s, "http-request")).toMatchObject({ tags: ["$:/tags/Alert"] });
+    s.click("http");
     expect(String(alert(s, "http-request")!["text"])).toMatch(/tm-http-request/);
-    expect(asks(s)).toEqual([]);
-    expect(s.others, "nothing but frames and answers crossed").toEqual([]);
+    expect(asks).toEqual([]);
   });
 
-  test("RED: rename, relink and home run as wiki logic on the island — CONTROL: the untouched tiddler stands", async () => {
-    s = await mountSurface([
+  test("rename, relink and home run as wiki logic on the island", async () => {
+    s = await stand([
       send("ren", "tm-rename-tiddler", { from: T("a"), to: T("b") }),
       send("rel", "tm-relink-tiddler", { from: T("c"), to: T("d") }),
       `<$button class="home" message="tm-home">home</$button>`,
     ].join(""), [{ title: T("a"), text: "A" }, { title: T("c"), text: "C" }, { title: T("tagged"), text: "", tags: `[[${T("c")}]]` }, { title: T("keep"), text: "K" },
       { title: "$:/DefaultTiddlers", text: `[[${T("keep")}]]` }, { title: "$:/StoryList", list: [T("a")] }]);
-    click(s, "ren"); click(s, "rel"); click(s, "home");
+    s.click("ren"); s.click("rel"); s.click("home");
     await s.flush();
     expect(s.wiki.getTiddler(T("a"))).toBeUndefined();
     expect(s.wiki.getTiddler(T("b"))?.fields["text"]).toBe("A");
@@ -163,38 +108,24 @@ describe.skipIf(wikiSkip)(`the island's root services${skipNote}`, () => {
     expect(s.wiki.getTiddler(T("keep"))?.fields["text"]).toBe("K");
   });
 
-  test("RED: tm-modal and tm-show-switcher paint an aria-modal dialog in the frame's root layer; its close button closes it — CONTROL: the frame carries no modal before", async () => {
-    s = await mountSurface(send("modal", "tm-modal", { $param: T("dialog"), who: "Ana" }),
-      [{ title: T("dialog"), subtitle: "Ask", text: "Hello <<who>>" }]);
-    expect(htmlOf(s.last())).not.toContain('aria-modal="true"');
-    click(s, "modal");
+  test("tm-modal paints an aria-modal dialog with its variables, and its close button closes it", async () => {
+    s = await stand(send("modal", "tm-modal", { $param: T("dialog"), who: "Ana" }), [{ title: T("dialog"), subtitle: "Ask", text: "Hello <<who>>" }]);
+    expect(s.html()).not.toContain('aria-modal="true"');
+    s.click("modal");
     await s.flush();
-    const html = htmlOf(s.last());
-    expect(html).toContain('aria-modal="true"');
-    expect(html).toContain("Hello Ana");
-    expect(html).toContain("Ask");
-    expect(click(s, "lar-modal-close")).toMatchObject({ status: "applied" });
+    for (const part of ['aria-modal="true"', "Hello Ana", "Ask"]) expect(s.html()).toContain(part);
+    s.click("lar-modal-close");
     await s.flush();
-    expect(htmlOf(s.last())).not.toContain('aria-modal="true"');
+    expect(s.html()).not.toContain('aria-modal="true"');
   });
 
-  test("RED: tm-scroll and tm-focus-selector ride as hints the frame carries, each under a rising hint number — CONTROL: no hint before the act", async () => {
-    s = await mountSurface([
-      send("scroll", "tm-scroll", { selector: ".target" }),
-      send("focus", "tm-focus-selector", { $param: ".field" }),
-      `<div class="target">t</div>`,
-    ].join(""));
-    expect(htmlOf(s.last())).not.toMatch(/data-lar-(scroll-to|focus)=/);
-    click(s, "scroll");
+  test("tm-scroll and tm-focus-selector leave hints, each under its own rising number", async () => {
+    s = await stand(send("scroll", "tm-scroll", { selector: ".target" }) + send("focus", "tm-focus-selector", { $param: ".field" }));
+    s.click("scroll"); s.click("focus");
     await s.flush();
-    const scroll = /data-lar-scroll-to="([^"]*)"[^>]*data-lar-hint="(\d+)"|data-lar-hint="(\d+)"[^>]*data-lar-scroll-to="([^"]*)"/.exec(htmlOf(s.last()));
-    expect(scroll, "the scroll hint rides the frame").not.toBeNull();
-    expect(scroll![1] ?? scroll![4]).toBe(".target");
-    click(s, "focus");
-    await s.flush();
-    const html = htmlOf(s.last());
-    expect(html).toMatch(/data-lar-focus="\.field"/);
-    const hints = [...html.matchAll(/data-lar-hint="(\d+)"/g)].map((m) => Number(m[1]));
-    expect(new Set(hints).size, "each hint carries its own number").toBe(hints.length);
+    expect(s.html()).toContain('data-lar-scroll-to=".target"');
+    expect(s.html()).toContain('data-lar-focus=".field"');
+    const hints = [...s.html().matchAll(/data-lar-hint="(\d+)"/g)].map((m) => m[1]);
+    expect(new Set(hints).size).toBe(2);
   });
 });

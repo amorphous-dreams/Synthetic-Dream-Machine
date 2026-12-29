@@ -19,16 +19,11 @@
  * session by its own unlock through the ceremony. The face's first admitted session lights the vessel; every request waits
  * on its own session's admission and answers by name where none stands (`session-unadmitted`) or where the vessel rests at
  * its floor (`signer-unavailable`). The face's last admitted session closing (`pagehide`, a lost port, the house's liveness
- * budget) runs the lock and the vessel returns to its floor. Surface traffic (frames, phases, coherence and control
- * results without a known sender) reaches every admitted session wearing the lit vessel's face over its own port. Control
- * results with a known sender return to that session alone. A session admitted after the light hears the shown surface
- * whole from the frames already sent, folded (`foldLarFrame`), over its own port alone: one tab's arrival moves no epoch,
- * so no other tab's act answers stale-target. The fold ends with the lit vessel: the lock and each new light
- * retire both. Port traffic rides its binding
+ * budget) runs the lock and the vessel returns to its floor. Surface traffic (phases and coherence) reaches every
+ * admitted session wearing the lit vessel's face over its own port. Port traffic rides its binding
  * to its opening session alone; another session's place refuses `binding-not-owned`. Session loss closes only its own bindings.
- * INBOUND SURFACE ACTS WEAR THEIR SESSION'S FACE: a control event, a surface switch, a port and a mirror read each reach the
- * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`; a control event under an
- * eventId still pending refuses.
+ * INBOUND SURFACE ACTS WEAR THEIR SESSION'S FACE: a surface switch, a port and an address read each reach the
+ * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
  * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): a daemon surface button writes its summon
@@ -58,10 +53,9 @@ import {
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
-  type BrowserVesselResult, type FaceSurface, type SessionFace, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
+  type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
-import { foldLarFrame, readLarFrame } from "@lararium/mesh/lar-camera";
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { readPortVesselMsg, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -149,22 +143,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   waits.onMoved((standing) => { for (const conn of conns.values()) conn.post({ t: "waits", waits: standing }); });
   /** The lit vessel's pool, heard by the board while it stands. */
   let offPoolWaits: (() => void) | null = null;
-  /** The session whose admission lit the vessel: it heard every frame live. A later session of the face missed them. */
-  let litBy: string | null = null;
   const bindings = new Map<string, string>();
   /** The last placement each binding still waits on (`port:place`). */
   const placing = new Map<string, Promise<void>>();
-  /** Per face, surface and camera, the frames already sent folded to one (`foldLarFrame`): a late session's catch-up. */
-  const shownFrames = new Map<SessionFace, Map<string, ProjectionSurfaceFrame>>();
-  const holdFrame = (frame: ProjectionSurfaceFrame, faces: readonly SessionFace[]): void => {
-    if (readLarFrame(frame) === null || typeof frame.surface !== "string") return;
-    const at = `${frame.surface}\u0000${frame.cameraId}`;
-    for (const face of faces) {
-      const mine = shownFrames.get(face) ?? new Map<string, ProjectionSurfaceFrame>();
-      shownFrames.set(face, mine.set(at, foldLarFrame(mine.get(at), frame)));
-    }
-  };
-  const controlSenders = new Map<string, Conn>();
   /** THE PRESSES THAT WAIT: each summon a tab's port carried to the daemon surface, until the callback for that ask takes it.
    *  A closed tab's press stays, so its own ask takes it and reaches nobody. */
   let presses: Array<{ readonly key: string; readonly conn: Conn; readonly face: SessionFace }> = [];
@@ -197,7 +178,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  listener and its fold together, so a relight (another face on the same surface slug) hands no late session what the last
    *  vessel showed. */
   const retire = (): void => {
-    lightNow = null; litVessel = null; litBy = null; shownFrames.clear(); presses = [];
+    lightNow = null; litVessel = null; presses = [];
     offPoolWaits?.(); offPoolWaits = null; waits.moved();
     const end = endConnection;
     endConnection = null;
@@ -428,7 +409,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const ofThisLight = <A extends unknown[]>(f: (...args: A) => void) => (...args: A): void => { if (lightNow === mine) f(...args); };
     lighting = conn;
     lightingFace = first.face;
-    litBy = first.sessionId;
     let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
     // The faces that stand before a founding beside them: the one this light adds is the one its tab turns to.
@@ -457,15 +437,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         waits.moved();
       },
       onTeardownWait: (wait) => { teardownWait = wait; waits.moved(); },
-      onFrame: ofThisLight((frame, faces) => { holdFrame(frame, faces); faceFanout(faces, { t: "frame", frame }); }),
       onHome: ofThisLight((face) => faceFanout([face], { t: "home" })),
-      onControlResult: ofThisLight((surfaceId, result, faces) => {
-        const sender = controlSenders.get(result.eventId);
-        controlSenders.delete(result.eventId);
-        const msg = { t: "control-result", surface: surfaceId, result } as const;
-        if (sender) sender.post(msg);
-        else faceFanout(faces, msg);
-      }),
       onCoherence: ofThisLight((frame, faces) => faceFanout(faces, { t: "coherence", frame })),
       onPortMessage: ofThisLight((binding, islandKey, msg) => {
         const owner = bindings.get(binding);
@@ -625,7 +597,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         const conn = conns.get(s.sessionId);
         if (conn) conn.session = null;
         void litVessel?.endPageWiki(s.sessionId, why).catch((err: unknown) => console.warn("[vessel] a page's wiki closed badly:", err));
-        for (const [eventId, sender] of controlSenders) if (sender === conn) controlSenders.delete(eventId);
         // A HAND ASK ENDS WITH ITS TAB: no ceremony window stands to answer it, so its act refuses and the vessel moves on.
         for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand") conn!.door.refused(ask.askId, "glass-closed");
         for (const [binding, owner] of bindings) {
@@ -701,12 +672,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     statusTo(conn, vesselStatus(result, session.face));
     // THE CANON THIS VESSEL STANDS ON, and the floor that waits where its seeding peer offers another: the page shows both.
     void result.canonStanding?.().then((canon) => statusTo(conn, { canon }), () => { /* a standing that does not read says nothing; the boot's own line names the offer */ });
-    // A LATE SESSION MISSED THE FRAMES ALREADY SENT: the shown surface's folded frame reaches it over its own port alone,
-    // under the epoch the other sessions act under. The vessel repaints nothing, so no other session's act goes stale.
-    if (litVessel && litBy !== session.sessionId && servesLitFace(conn)) {
-      const shown = litVessel.surfaceOf(session.face)?.activeSurface();
-      for (const frame of shownFrames.get(session.face)?.values() ?? []) if (frame.surface === shown) conn.post({ t: "frame", frame });
-    }
     void seedRestOf(idbName, session.face).then((s) => statusTo(conn, s), () => { /* an unreadable slot reads its own refusal elsewhere */ });
     return result;
   };
@@ -890,22 +855,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // A LEAVING PAGE CLOSES ITS SESSION; the face's last one runs the lock. A hidden page keeps its session.
               if (msg.life === "pagehide") close("pagehide");
               return;
-            case "control-event": {
-              const sessionId = conn.session?.sessionId;
-              const eventId = msg.ev.eventId;
-              // AN EVENTID NAMES ONE PENDING ACT: a second event under it would take the first one's result. The resend draws a
-              // named, causal reply instead (dreamdom-port-contract #/retry-law): the act still waits here, so the page's retry
-              // bound counts that send as acknowledged. The act holds its id from the moment it arrives, before the lit vessel
-              // answers, so a resend that lands while the first send still waits on the light reads it pending too.
-              if (controlSenders.has(eventId)) { conn.post({ t: "control-pending", surface: msg.surface, eventId }); return; }
-              controlSenders.set(eventId, conn);
-              const release = (): void => { if (controlSenders.get(eventId) === conn) controlSenders.delete(eventId); };
-              void ownSurface().then((v) => {
-                if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted");
-                v.sendControlEvent(msg.surface, msg.ev);
-              }).catch((err: unknown) => { release(); refusedQuietly("a control event")(err); });
-              return;
-            }
             case "relay-connect": void ownSurface().then(vessel).then((v) => v.reconnect()).catch(refusedQuietly("a relay connect")); return;
             case "set-surface": void ownSurface().then((v) => v.setActiveSurface(msg.surface)).catch(refusedQuietly("a surface switch")); return;
             case "port:place": {
@@ -960,7 +909,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               catch (err) { msg.port.close(); throw err; }
             }); return;
             case "wiki:call": reply(msg.callId, async () => (await ownSurface()).call(msg.surface, msg.subject, msg.args)); return;
-            case "read:mirror-inputs": reply(msg.callId, async () => (await ownSurface()).mirrorInputs(msg.surface)); return;
             case "open-wiki": reply(msg.callId, async () => (await ownSurface()).openWiki(msg.surface)); return;
             case "read:address": reply(msg.callId, async () => (await ownSurface()).readAddress(msg.address)); return;
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;

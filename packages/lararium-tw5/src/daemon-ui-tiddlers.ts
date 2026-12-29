@@ -182,10 +182,8 @@ export const DAEMON_UI_TIDDLERS: readonly TiddlerSpec[] = [
  * Seed the born-from-source daemon UI tiddlers into the live TW5 wiki's shadow layer.
  * Idempotent (each call re-lays the shadow plugin).
  *
- * MUST run BEFORE the projection camera's first render (the daemon island's onEa,
- * ahead of mountProjection): the wrapper rides `$:/tags/AboveStory`, so seeded
- * pre-render the switcher paints like any boot content.
- * On a headless node daemon (no projection) the tiddlers simply rest, never painting.
+ * MUST run before the first render (the daemon island's onEa): the wrapper rides `$:/tags/AboveStory`, so seeded
+ * pre-render the switcher paints like any boot content. On a headless daemon the tiddlers simply rest.
  */
 export function seedDaemonUiTiddlers(tw5: TW5Engine): void {
   seedShadows(tw5, "ui", DAEMON_UI_TIDDLERS);

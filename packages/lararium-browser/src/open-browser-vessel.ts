@@ -110,12 +110,6 @@ import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } f
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
 import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
-import { makeSurfaceReturnLeg, type ReturnLegVerdict } from "./surface-return-leg.js";
-import {
-  type LarMsg_ControlEvent,
-  type LarMsg_ControlResult,
-  type LarMsg_Frame,
-} from "@lararium/mesh/lar-camera";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { createBrowserConnectionState, crossingStandingOf } from "./browser-connection-state.js";
 import type { BrowserConnectionState } from "./browser-connection-state.js";
@@ -539,13 +533,8 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * dials, and a leaving page closes its shared holder session. Absent, no drain rides a page signal.
    */
   pageLife?: PageLifeFeed;
-  /** Camera sink: a keyed `lar:frame`, its surface named by the page's own word. Each surface sink says which faces' sessions hear it:
-   *  a face's own wiki speaks to that face, and a shared wiki to the faces showing it (`face-surfaces`). */
-  onFrame?:         (frame: ProjectionSurfaceFrame, faces: readonly SessionFace[]) => void;
   /** The daemon got picked from the console's own wiki list: the page opens its pages (home), beside the console that painted the list. */
   onHome?:          (face: SessionFace) => void;
-  /** Answer rail: a `lar:control-result`; the page correlates it by event id. */
-  onControlResult?: (surface: string, result: LarMsg_ControlResult, faces: readonly SessionFace[]) => void;
   /** Coherence-nalu sink: a `coherence:frame` (the wiki's own consistency-radius read as an indicator
    *  frame) from the hot wiki island. The web surface applies it to a DOM coherence indicator via
    *  The web surface's DOM sink may render it over the tiddler-view. */
@@ -564,8 +553,6 @@ export interface FaceSurface {
   /** The key-id this face's notes stand under (`lar:///ha.ka.ba/shrine/daemon/<key-id>`), one on every device that wears it; null
    *  where no face stands worn. */
   trailKey(): string | null;
-  /** Relay a `lar:control-event` to the surface that PAINTED its target, whatever surface this face shows. */
-  sendControlEvent(surface: string, ev: LarMsg_ControlEvent): ReturnLegVerdict;
   place(surface: string, binding: string, msg: unknown): PortPlacement;
   /** Stand a wiki this vessel already knows, for a port about to open on it: a cooled, reloading or moving wiki answers once it
    *  stands. The binding answers the port's own policy first, so no refused page warms a wiki. Answers null once the wiki
@@ -576,11 +563,6 @@ export interface FaceSurface {
   standWiki(session: string, surface: string, port: MessagePort): Promise<void>;
   /** Run one call of this face's page as this face, wherever its words lead: the road a terminal takes (`page-call`). */
   call(surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer>;
-  /** The core hash and plugin CIDs a surface's island boots from, for the page's own engine; null for an unmounted surface, or
-   *  inputs the vessel cannot name. */
-  mirrorInputs(surface: string): Promise<{ coreCid: string; pluginCids: readonly string[] } | null>;
-  /** Ask a surface's island to paint whole under a fresh mount epoch (`lar:resend`). */
-  resend(surface: string): ReturnLegVerdict;
   /** The surface this face shows now: its daemon wiki, or a wiki's slug. */
   activeSurface(): string;
   /** Show another surface to this face alone. No boot pointer keeps the choice; a face's home preference
@@ -594,8 +576,6 @@ export interface FaceSurface {
   presenter(): { readonly requestedBy: string; readonly ordinal: number } | null;
 }
 
-/** A keyed `lar:frame` plus the SURFACE (transport id) whose island emitted it. */
-export type ProjectionSurfaceFrame = LarMsg_Frame & { readonly surface: string };
 
 /** The ONE shared VesselResult (no vessel-by-type) + browser's one substrate extra. */
 export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPool, DaemonVmCore> {
@@ -727,7 +707,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     idbName = "lares:vessel", displayName, onPhase, placeFoundingCard,
     genesisSeed,
     genesisCasBaseUrl,
-    daemonWorkerUrl, workerScriptUrl, onFrame, onControlResult, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
+    daemonWorkerUrl, workerScriptUrl, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
     admit, walkInvite,
   } = opts;
   // THE SEED THIS BOOT HEARS (`browser-seed-follow`): once the served seed's files rest whole, the floor that seed names stands
@@ -1607,10 +1587,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const url = face === null ? undefined : siblingCatalogs.get(face);
     return url === undefined ? null : heldDocOf(repo, url);
   };
-  /** Point one face's gate at one surface. Its frames dropped at the gate until now, so it paints whole under a fresh epoch. */
-  const showSurface = (surfaceId: string, face: SessionFace = wornFace()): void => {
-    if (islands.show(face, surfaceId) && islands.islandOf(face, surfaceId) !== DAEMON_SURFACE_ID) returnLegOf(face).resend(surfaceId);
-  };
+  /** Point one face at one surface. */
+  const showSurface = (surfaceId: string, face: SessionFace = wornFace()): void => { islands.show(face, surfaceId); };
   /** Wake a wiki and show it to one face: null once it shows, else why it stays shut, whether the wake refuses or throws. The booted
    *  face's switcher list, which the daemon island paints, says it too. */
   const openWiki = async (slug: string, face: SessionFace = wornFace()): Promise<string | null> => {
@@ -2609,18 +2587,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // AN ISLAND THAT FAULTED BEFORE ITS EA says so to the page on the boot's own phase road: the wiki and the fault's first line.
         onIslandFault: (id, error) => emit(islandFaultPhase(id, error)),
         onWorkerEvent: (_id, msg) => {
-          // The camera's traffic reaches here the way an `event` does. A frame paints ONLY for the faces showing its surface:
-          // the gate keys on the transport id (never a payload claim), so one face's switch supersedes its previous surface's
-          // frames with no explicit teardown (the wlroots seat / tmux active-pane rhyme: one gate per face, N emitters). An
-          // answer passes ungated: the page drops one whose surface or epoch it stops showing. A host-door ask waits on the
-          // root-services slice.
-          if (msg.type === "lar:frame") {
-            const faces = islands.hearersOf(_id);
-            if (faces.length) onFrame?.({ ...msg, surface: islands.wordOf(_id) }, faces);
-            return;
-          }
-          if (msg.type === "lar:control-result") { onControlResult?.(islands.wordOf(_id), msg, facesOf(_id)); return; }
-          if (msg.type !== "event") return;
           // Coherence-nalu frame → the DOM coherence indicator. `obstructing` rode the wire as JSON
           // (the event payload admits only scalars); parse it back for the sink.
           if (msg.listenable === COHERENCE_FRAME) {
@@ -2757,16 +2723,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
   }, whoExtraCaps);
 
-  /** One face's return leg: each of its page's words routes to that face's own island. */
-  const returnLegOf = (face: SessionFace) => makeSurfaceReturnLeg({
-    pool:   () => ({
-      has: (word) => { const island = islands.islandOf(face, word); return island !== null && vmManager.has(island); },
-      placeControlEvent: (word, ev) => vmManager.placeControlEvent(islands.islandOf(face, word)!, ev),
-      resendProjection: (word, cameraId) => vmManager.resendProjection(islands.islandOf(face, word)!, cameraId),
-    }),
-    // A refused act answers on the same rail an island's answer rides, so the page hears every act it relayed.
-    answer: (surface, result) => onControlResult?.(surface, result, [face]),
-  });
   /** One page's call, run as the face its session wears. `surface` names the wiki the button stands in. */
   const callAs = (face: SessionFace, surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer> => {
     const hat = islands.hatOf(face), key = hat?.atom?.key;
@@ -2780,10 +2736,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args),
     presenter: () => { const hat = face === wornFace() ? null : islands.hatOf(face); return hat?.atom ? { requestedBy: `0x${bareAtom(hat.atom.key)}`, ordinal: hat.ordinal } : null; },
     trailKey: () => { const hat = islands.hatOf(face); const prefix = face === wornFace() ? hat?.proof?.kel.prefix : hat?.mount.personaKelPrefix; return prefix ? trailKeyOf(prefix) : null; },
-    // The return leg routes each event to the surface that painted its target; what the face shows now plays no
-    // part, so a switch between the person's act and its arrival never moves the event to another island.
-    sendControlEvent: (surface, ev) => returnLegOf(face).sendControlEvent(surface, ev),
-    resend: (surface) => returnLegOf(face).resend(surface),
     place: (surface, binding, msg) => {
       const island = islands.islandOf(face, surface);
       if (island === null) return { ok: false, reason: "surface-unknown" };
@@ -2817,17 +2769,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           : new PageWikiRefused("surface-unknown", `a page stands its face's daemon wiki or the herm, and ${surface} runs in its own worker`);
       }
       await pageWikis.stand(session, wiki, port);
-    },
-    // The page's own engine boots from these names: the core and plugin CIDs its island booted from.
-    mirrorInputs: async (surface) => {
-      const island = islands.islandOf(face, surface);
-      if (island === DAEMON_SURFACE_ID) return daemon.mountInputs();
-      if (island === null) return null;
-      if (island !== surface) {
-        const refused = activationRefusal(await wikiActivation.ensureActive(island));
-        if (refused !== null) throw new Error(`this face's own wiki stays shut: ${refused}`);
-      }
-      return vmManager.has(island) ? vmManager.mountInputsOf(island) : null;
     },
     activeSurface: () => islands.shownBy(face),
     openWiki: (slug) => openWiki(slug, face),

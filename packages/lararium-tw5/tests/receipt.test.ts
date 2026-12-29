@@ -2,16 +2,16 @@
  * receipt — an act that writes answers `applied` once its words rest (dreamdom#/what-a-sink-keeps, "the edit that unloads before it
  * rests"). The island's own flush carries the word, over the port its vessel handed it.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { makeReceiptCapability } from "../src/receipt.js";
-import { mountSurface, settle, type Surface } from "./projection-surface.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
+const settle = async (): Promise<void> => { for (let i = 0; i < 8; i++) await new Promise<void>((resolve) => process.nextTick(resolve)); };
 const SLOT = "lar:///ha.ka.ba/wikis/lararium/working";
 const handles = () => new Map([[SLOT, { documentId: "one" }]]);
 /** A capability whose flush ends when the test says so. */
@@ -84,47 +84,6 @@ describe("a save's receipt", () => {
     expect(await lost).toBe(false);
     expect(receipt.unrested()).toEqual(["A"]);
     stop();
-    warn.mockRestore();
-  });
-});
-
-describe.skipIf(wikiSkip)(`a control result waits on the receipt${skipNote}`, () => {
-  let s: Surface | undefined;
-  afterEach(() => { s?.stop(); s = undefined; });
-  const button = `<$button class="go" actions="""<$action-setfield $tiddler="lar:///t/receipt/n" text="x"/>""">go</$button>`;
-
-  test("RED: an applied act holds its lar:control-result while a receipt waits — CONTROL: the same act with nothing waiting answers at once", async () => {
-    const { flush, receipt } = heldReceipt();
-    s = await mountSurface(button, [], "lar:///test/projection-surface", receipt);
-    const { dispatchLarControlEvent } = await import("../src/tw5-projection.js");
-    // CONTROL: nothing waits, so the answer crosses ctx.post inside the dispatch.
-    dispatchLarControlEvent(s.event("go", { kind: "lar:act", action: "lar:click" }));
-    expect(s.results.map((r) => r.status)).toEqual(["applied"]);
-    // RED: an act began a receipt request in the turn of its dispatch, so the answer waits for the vessel's word.
-    const hold = receipt.begin();
-    dispatchLarControlEvent(s.event("go", { kind: "lar:act", action: "lar:click" }));
-    await s.flush();
-    expect(s.results.map((r) => r.status), "the held result has not crossed").toEqual(["applied"]);
-    void hold.done([SLOT]);
-    await settle();
-    expect(s.results.map((r) => r.status), "still waiting for the flush").toEqual(["applied"]);
-    flush.resolve();
-    await s.flush();
-    expect(s.results.map((r) => r.status), "the vessel answered: the result leaves").toEqual(["applied", "applied"]);
-  });
-
-  test("F2: an act whose receipt the vessel refuses answers refused by name, never applied — CONTROL: the issued act above answers applied", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { flush, receipt } = heldReceipt();
-    s = await mountSurface(button, [], "lar:///test/projection-surface", receipt);
-    const { dispatchLarControlEvent } = await import("../src/tw5-projection.js");
-    const hold = receipt.begin();
-    dispatchLarControlEvent(s.event("go", { kind: "lar:act", action: "lar:click" }));
-    void hold.done([SLOT]);
-    await settle();
-    flush.reject(new Error("refused"));
-    await s.flush();
-    expect(s.results.map((r) => [r.status, r.reason])).toEqual([["refused", "receipt-refused"]]);
     warn.mockRestore();
   });
 });

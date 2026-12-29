@@ -34,7 +34,7 @@ import { originAskRecord } from "./ceremony/reset-core.js";
 import { standResetTab } from "./reset-tab.js";
 import { paintJoinsWaiting, type JoinWaitingDoors } from "./fleet/join-waiting.js";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { LAR_WHOLE_VALUE_MAX_CHARS } from "@lararium/mesh/lar-camera";
+const LAR_WHOLE_VALUE_MAX_CHARS = 65_536;
 import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import { createProjectionSink } from "./projection-sink.js";
 import { pageLifeOf, paintRest } from "./page-life.js";

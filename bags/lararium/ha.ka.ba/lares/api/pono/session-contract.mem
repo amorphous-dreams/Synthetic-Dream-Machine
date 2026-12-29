@@ -178,12 +178,10 @@ The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers
 | `session:call` → `session:result` | A request id, a bounded verb and its arguments. The worker-held facet decides; the holder unicasts the result. |
 | `session:surface-open` → `session:surface-ready` | A surface kind and a wiki or camera reference. The owner resolves the recipe, opens a scoped view, then leases the island. |
 | `session:surface-close` | Releases that surface's lease, its pending controls and its scoped channel. |
-| `lar:frame` | Session, surface, camera, mount epoch, the keys each whole under its own revision, a membership key and the sensed revision. |
-| `lar:control-event` → `lar:control-result` | The control event carried whole beside the envelope: event and control ids, the frame revision seen, the local revision, the whole current value, and act-time geometry where the act carries it. Every event gets `applied`, `stale-target` or `refused` with a named reason. |
 | `session:switch` → `session:switch-result` | The expected generation and the target face reference. It advances this session alone. |
 | `session:revoke` · `session:close` → `session:closed` | An observed causal reason, or a local close cause. Facets, dials, scoped views, routes and leases all drop. |
 
-''The control-event leg carries every act a person makes on a surface'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/page-controls#/the-wire`>>; the kinds stand at `lar:///ha.ka.ba/lararium/mesh/lar-camera`). No `wiki:dom-event` or `wiki:dom-input` kind passes a door. A daemon panel, a wiki and any later camera each open a surface under a named session, and none consults a vessel-wide active face or active surface.
+A daemon panel, a wiki and any later camera each open a surface under a named session, and none consults a vessel-wide active face or active surface.
 
 <<~/ahu>>
 
@@ -339,6 +337,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXH65LxqYLYBOWbQpXl4iTsFUHu3Rx24iHmD9EI_GPo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UReOWgYBfOse5AUBQyXLj3SKxVxdWIxX12UBR-V2Ow4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

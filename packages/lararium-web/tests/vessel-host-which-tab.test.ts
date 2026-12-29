@@ -61,7 +61,6 @@ async function scene(label: string, beside = false) {
       daemon,
       activeSurface: () => "s",
       setActiveSurface: (surface: string) => { switched.push(surface); },
-      sendControlEvent: () => undefined,
       ports: { place: (_surface: string, binding: string) => { placed.push(binding); return { ok: true }; }, close: () => undefined, wake: async () => null },
     };
   };
@@ -80,8 +79,8 @@ async function scene(label: string, beside = false) {
 
 type Tab = Awaited<ReturnType<typeof scene>>["a"];
 let pressed = 0;
-/** The tab's painted surface takes one control event: the gesture a host once read as "the tab that asked". */
-const gesture = (t: Tab): void => t.send({ t: "control-event", surface: "s", ev: { eventId: `ev-${++pressed}` } });
+/** The tab turns its surface: the gesture a host once read as "the tab that asked". */
+const gesture = (t: Tab): void => t.send({ t: "set-surface", surface: "s" });
 /** A daemon-surface `<$button>`: the summon tiddler it writes crosses this tab's own port. */
 async function press(s: Awaited<ReturnType<typeof scene>>, t: Tab, verb: string, args: Record<string, string> = {}): Promise<void> {
   const binding = `press-${++pressed}`, title = `lar:///lararium.local.vm/verb/${verb}`;
