@@ -108,7 +108,7 @@ import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { bookRecordsFor, type FaceWikis } from "./island-book-cap.js";
 import type { IslandBook } from "@lararium/mesh/island";
@@ -122,7 +122,7 @@ import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG, defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -586,7 +586,8 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
 /** The container law, then the anchor: the daemon wiki, or the named wiki these options compose. */
 function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, verb: string, write = false): Anchor {
   const { recipe, slug } = wikiOf(opts, args, verb);
-  if (!opts.wiki) return { engine: engineOf(opts), bag: anchorBagOf(opts), recipe, slug };
+  // A READ NEEDS NO LAYER TO SAVE IN: a visit reads past the temp layer that names it, so the daemon wiki's shared layer gates the read.
+  if (!opts.wiki) return { engine: engineOf(opts), bag: write ? anchorBagOf(opts) : writeBagOf(opts) || defaultWritableSlot(DAEMON_WIKI_SLUG), recipe, slug };
   // The herm's own records take the herm's layer; every other title takes the bag the wiki's cascade names.
   const herm = String(args["title"] ?? "").startsWith(HERM_RECORDS) ? (engineOf(opts).wiki as { getTiddlerText?: (t: string, d?: string) => string }).getTiddlerText?.(CURRENT_WIKI_HERM, "") : "";
   const layer = herm || writeBagOf(opts);
@@ -895,13 +896,13 @@ async function entriesOver(opts: TiddlerVerbOptions, window: readonly string[], 
 // ── :visit ────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The layers a visit leaves unsearched: what one face keeps for itself, its unsaved edits, and one engine's own session. */
-const unsearched = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
+const keptBack = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
 
 /**
  * A WIKI AS ITS SHARED LAYERS READ IT: each record a personal or temp layer answered (or hid under a tombstone) reads from the
  * next shared layer beneath it, or reads absent. A wiki those layers leave untouched answers itself.
  */
-async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<Anchor> {
+async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor, unsearched: (bag: string) => boolean = keptBack): Promise<Anchor> {
   const { engine } = anchor, { wiki } = engine, composite = opts.composite;
   const layers = [...composite.layerIds].reverse();
   const shared = layers.filter((bag) => !unsearched(bag));
@@ -948,6 +949,17 @@ async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<A
   view["globalCache"] = Object.create(null);
   view[FLEETING] = true;
   return { ...anchor, engine: Object.create(engine, { wiki: { value: view } }) as Engine };
+}
+
+/**
+ * THE OPTIONS ANOTHER FACE'S VISIT READS BY, in the engine that stands for the wiki: its shared layers alone, over a composition that
+ * holds no other. The daemon document stays out as well, since it holds the vessel's own state. `end` lets the composition go.
+ */
+export async function visitedOptions<O extends TiddlerVerbOptions>(opts: O): Promise<{ readonly opts: O; readonly end: () => void }> {
+  const hidden = (bag: string): boolean => keptBack(bag) || bag === DAEMON_BAG_ID;
+  const { engine } = await sharedWikiOf(opts, anchorOf(opts, { recipe: opts.wiki?.slug ?? "default" }, "wiki-visited"), hidden);
+  const { view, end } = opts.composite.viewOver(opts.composite.layerIds.filter((bag) => !hidden(bag)));
+  return { opts: { ...opts, composite: view, tw5: { $tw: engine as unknown as TW5Engine["$tw"] } }, end };
 }
 
 /** One record a visit found in a wiki, as that wiki tells it: `print` names its fields whole, `built` an address the filter only spelled. */
@@ -3808,12 +3820,6 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
         const rests = layers.of.get(kept)?.find((layer) => layer.state === "live")?.bag ?? bag ?? "a lower layer";
         return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`);
       }
-      // AN UNREAD LAYER BENEATH COUNTS AS HOLDING THE TITLE: a recipe slot the composer could not reach, or a stand-in for a
-      // document the vessel has not read, may hold any record (recipe-layer-model#/the-delete), so the plain delete asks.
-      const unread = read.acts.find((entry) => entry.act === "retract" && opts.composite.unknownBeneath?.(entry.bag ?? anchor.bag) === true);
-      if (unread !== undefined) {
-        return refused("delete-mode-needed", `"${unread.title}" may also stand in an unread layer beneath ${unread.bag ?? anchor.bag} (a recipe slot this composition could not reach, or a document this vessel has not read yet), so this delete must name what happens to it: \`way=kapae\` raises a tombstone that keeps any such record hidden; \`way=reveal\` removes the record in ${unread.bag ?? anchor.bag} and lets whatever stands beneath surface. Nothing moved.`);
-      }
     }
     if (read.refusals.length > 0) {
       const first = read.refusals[0]!;
@@ -3830,6 +3836,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A record no mounted layer holds (the engine's own, or a wiki with no store beneath it) has nothing to retract.
     const unheld = named === "reveal" ? read.acts.find((entry) => entry.act === "retract" && (entry.holds?.length ?? 0) === 0) : undefined;
     if (unheld) return refused("reveal-top-unwritable", `no mounted layer holds a record of "${unheld.title}", so a reveal has nothing to retract; \`mode: "kapae"\` removes it. Nothing moved.`);
+    // AN UNREAD LAYER BENEATH HOLDS UP NO PLAIN DELETE (recipe-layer-model#/the-delete): my copy leaves, a copy down there would show once
+    // somebody reads that layer, as any copy beneath does, and the answer says so ahead of it.
+    const unread = named === null && shows === null && read.acts.some((entry) => entry.act === "retract" && opts.composite.unknownBeneath?.(entry.bag ?? anchor.bag) === true);
     // A DELETE LANDS AT THE HEADS IT READ: heads this wiki's layer holds name the version the shore removes the record from.
     const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
     const givenHeads = base !== null ? headsOfBase(base) : null;
@@ -3838,6 +3847,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
+      ...(unread ? { note: `a layer beneath stands unread here; where it holds a copy of "${title}", that copy shows once the layer gets read (\`way=kapae\` hides it)` } : {}),
       tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
       hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
@@ -3849,8 +3859,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A PLAIN DELETE RIDES TW5: the wiki's own `deleteTiddler` removes the
     // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
     // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
-    // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.
-    if (named === null && read.position === "plain" && mark === undefined && shows === null) {
+    // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage. Over an unread layer the shore would raise a
+    // kāpae for a hand's delete, so that one names its retract below.
+    if (named === null && !unread && read.position === "plain" && mark === undefined && shows === null) {
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);

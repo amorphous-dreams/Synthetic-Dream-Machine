@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "island message envelope schema: all vessel ↔ causal-island message types, the nine-clause Island Sovereignty Law, IslandGrants (typed ocap manifest capabilities), and envelope factories"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:dcc700435a60d678d80cc8e6a780b0160e200d9cb6304f37134b78a6a1dd91d8"
+source-sha256 = "sha256:f924887b8f644f9251a5f9e3fafd37350016960e98982526d6a2ed1ffe818c53"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol"
@@ -121,6 +121,6 @@ No manifest names a document store: every island reaches its documents through `
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7XGltZlVpY2qBS1ZnAWEXuXX7VxOq5amzhEK3gLdSPM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g66J7SML11QFOFkOcHg1NpBt2g0kXyOzmf4SR5p_W7A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,12 +1,8 @@
 import { afterEach, expect, test } from "vitest";
 import { FACE_LANE_VERBS, FACE_NEUTRAL_VERBS, operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
-import { makeCapVerify, runLocalVerb, VerbDispatcher, VerbTable } from "@lararium/tw5";
-import { faceBindings } from "@lararium/keyhive/face-bindings";
-import { hivesOverPort } from "@lararium/keyhive/hive-port";
-import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { makeCapVerify, VerbDispatcher, VerbTable } from "@lararium/tw5";
+import { HOUSE_VERBS } from "@lararium/keyhive/house-verbs";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
-import { hatWikiId } from "@lararium/mesh/wiki-recipe";
-import { hearthName } from "@lararium/mesh/hearth-roster";
 import * as ed25519 from "@noble/ed25519";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
@@ -16,7 +12,8 @@ import { DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
+import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
+import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
@@ -28,15 +25,15 @@ const entry = (auth: any) => {
 };
 
 /** One founded island with a sibling face lit beside the mounted one, and the daemon's verbs wired onto a table. */
-async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({}), house?: (...args: any[]) => Promise<Record<string, unknown>>) {
+async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({}), beside: object = {}, holds?: (address: string) => boolean) {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)], ...facts } } as never,
-    { dyadReading: () => "clear", hivePort: await foundedHivePort() });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [{ ...entry(b.daemonAuth), ...beside }], ...facts } } as never,
+    { dyadReading: () => "clear", hivePort: await foundedHivePort(holds) });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
-  opts.wireWorkerVerbs!(registry, a.ctx, cross, house as never);
+  opts.wireWorkerVerbs!(registry, a.ctx, cross);
   // `bound` names a session's proof subject on the invocation, as the vessel's session door books it; a one-shot carries none.
   const ctxOf = (presenter?: string, local = false, bound = false) => ({ daemon: {} as never, invocation: { requestId: "r1", args: {}, ...(bound ? { face: "proof-session" } : {}) } as never, cap: async () => ({ ok: true }), local, ...(presenter === undefined ? {} : { presenter }) }) as never;
   const call = (verb: string, presenter: string | undefined, args: Record<string, unknown>, local = false, bound = false) =>
@@ -98,52 +95,34 @@ test("a verb of the house asked from inside the island meets the fence, the hand
   expect(routed).toHaveLength(1);
 });
 
-test("a vessel's own table runs a wiki verb for the face that asked, after the island's hand, fence and cap answered", async () => {
-  let door!: VerbDispatcher;
-  const island = await standTwoFaces({ bindsAtVessel: true }, undefined, (verb, args, context) => door.routeHouse(verb, args, context));
-  const { a, b, ctx, registry, composite, sibling, mounted } = island;
-  // THE VESSEL: the same module over the same documents, on a table that checks nothing.
-  const siblings = new Map<string, any>([[b.daemonAuth.atom.key, { ...entry(b.daemonAuth), handleIndex: 1 }]]);
+test("a wiki verb runs for the face that asked, once this island's hand, fence and cap answered", async () => {
+  // The homes hold no layer yet, so what the verbs begin rests nowhere else.
+  const island = await standTwoFaces({ handleIndex: 0 }, undefined, { handleIndex: 1 }, () => false), { b, opts, ctx, registry, sibling, mounted } = island;
+  await opts.facesSettled();
   await foundFaceCatalog(b.daemonAuth.faceAddressSecret as string, { repo: ctx.repo, begins: async () => {} });
-  const vessel = new VerbTable(), posted: any[] = [], crossed: string[] = [];
-  // The fixture's homes answer that they hold every address; no canon of this test stands yet.
-  const hives = hivesOverPort(await foundedHivePort()), hiveDoor = async (key: string | null) => ({ ...await hives(key), holds: async () => false });
-  const bindings = faceBindings({ auth: a.daemonAuth as never, siblings: () => siblings, hiveDoor, dyadReading: () => "clear",
-    owns: () => {}, custody: async () => {}, layersStand: async () => {}, seatsMoved: () => {}, onStop: (stop) => { teardown.push(stop); } });
-  standHouseVerbs(vessel, { ctx, auth: a.daemonAuth as never, bindings, siblings: () => siblings, stands: (key) => siblings.has(key), facesSettled: async () => {},
-    post: (msg) => { posted.push(msg); }, left: () => {}, asks: () => async () => ({}), onStop: (stop) => { teardown.push(stop); } });
-  door = new VerbDispatcher({ daemon: composite, registry, verifier: { verify: async () => ({ ok: false, reason: "no grant" }) },
-    // Main hears `requestedBy` alone, as a delegate carries it.
-    routeFn: async (inv: any) => { crossed.push(inv.action); return runLocalVerb(inv, { daemon: composite, registry: vessel }); } } as never);
   /** One ask at the island, whose envelope claims the worn face whoever presents it. */
   const ask = (verb: string, presenter: string, args: object, more: object = {}) => registry.get(verb)!(args as never,
     { ...(island.ctxOf(presenter, true, true) as any), invocation: { requestId: "r1", action: verb, args, requestedBy: mounted, face: "proof-session" }, asker: "cli", ...more });
 
-  expect(Object.keys(HOUSE_VERBS).filter((verb) => !registry.has(verb) || !vessel.has(verb)), "each name stands on both tables").toEqual([]);
+  expect(Object.keys(HOUSE_VERBS).filter((verb) => !registry.has(verb)), "each name stands on the table").toEqual([]);
   // THE SIBLING'S WIKI IS THE SIBLING'S: its own catalog names it, the worn face's never does.
   expect(await ask("init-wiki", sibling, { slug: "hers" })).toMatchObject({ slug: "hers", status: "minted" });
-  expect(posted.at(-1)).toMatchObject({ type: "daemon:wiki-seats-moved", founded: [hatWikiId(hearthName(b.daemonAuth.atom.key), "hers")] });
   const slugs = async (who: string) => JSON.stringify(await ask("list-wikis", who, {}));
   expect(await slugs(sibling)).toContain("hers");
   expect(await slugs(mounted)).not.toContain("hers");
-  // WHAT THE ISLAND REFUSES NEVER CROSSES: a verb outside a sibling's lane, a seat's census of a bag it may not read.
-  crossed.length = 0;
-  await expect(ask("circle-list", sibling, {})).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await expect(ask("circle-list", sibling, {}), "a verb outside a sibling's lane").rejects.toMatchObject({ reason: "content-mounted-only" });
   await expect(ask("add-bag", sibling, { slug: "hers", bagUrl: BAG })).rejects.toMatchObject({ reason: "content-mounted-only" });
   await expect(ask("bag-census", mounted, { bagUrl: BAG }, { asker: "seat", cap: async () => ({ ok: false, reason: "no grant" }) })).rejects.toMatchObject({ reason: "cap-denied" });
-  expect(crossed).toEqual([]);
-  // A FACE THAT WENT DARK ON THE WAY refuses at the vessel; its ask never falls to the worn face.
-  siblings.clear();
-  await expect(ask("list-wikis", sibling, {})).rejects.toMatchObject({ reason: "face-not-open" });
-  await expect(ask("share-list", sibling, { slug: "hers" })).rejects.toMatchObject({ reason: "face-not-open" });
 });
 
-test("a circle's answer comes from the vessel and paints in the engine of the island that asked", async () => {
-  const { registry, ctx, ctxOf, mounted } = await standTwoFaces({ bindsAtVessel: true }, undefined, async (verb, args) => ({ verb, circle: args.circle, members: ["nym-a"] }));
+test("a circle's answer paints in the engine beside the table that ran it", async () => {
+  const { a, registry, ctx, ctxOf, mounted } = await standTwoFaces();
+  const { circles } = personaSiblingBagIds(personaBagIdFor(a.daemonAuth.personaGroupId as string))!, plane = await ctx.repo.create(emptyLarDoc());
+  (await ctx.repo.find(ctx.faceCatalogUrl ?? ctx.catalogUrl)).change((d: LarDoc) => { d.tiddlers[circles] = storedLarRecord(circles, { text: plane.url }, "test"); });
   const painted: any[] = [];
   ctx.tw5.setTiddler = (fields: object) => { painted.push(fields); };
-  expect(await registry.get("circle-list")!({ circle: "following" }, ctxOf(mounted, true))).toMatchObject({ members: ["nym-a"] });
-  expect(painted).toEqual([expect.objectContaining({ title: "$:/temp/lares/circles", circle: "following", "nym-0": "nym-a" })]);
+  expect(await registry.get("circle-list")!({ circle: "following" }, ctxOf(mounted, true))).toMatchObject({ circle: "following" });
+  expect(painted).toEqual([expect.objectContaining({ title: "$:/temp/lares/circles", circle: "following" })]);
 });
 
 test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {

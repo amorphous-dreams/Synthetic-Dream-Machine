@@ -5,8 +5,7 @@
  * on the face's own turn, and pays it as that face: `run` lands the verb in the wiki it names, wherever that wiki's engine stands. A thing
  * one face leaves for another crosses the same doors (`leave`).
  *
- * One shore answers them: the vessel where it binds its wikis, else the daemon island. The other seats the same planes to read and vow by
- * (`answers`), so no votum pays twice.
+ * One shore per vessel answers them: a node's daemon island, a browser's vessel worker. So no votum pays twice.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-votums
  */
@@ -54,8 +53,6 @@ export interface FaceOrdinal { readonly handleIndex: number; readonly relation: 
 export interface WornVota { readonly group: string; readonly door: ReturnType<typeof makeFaceIntentDoor>; readonly atom: IntentSigner; readonly plane: DocHandle<LarDoc> }
 
 export interface FaceVotumPorts<C> {
-  /** False where another shore answers these doors: each face's planes seat here to read and vow by, and nothing pays. */
-  readonly answers?: boolean;
   readonly auth: DaemonAuth;
   readonly siblings: () => ReadonlyMap<string, JoinedFaceAuth>;
   readonly callingFace: FaceBindings["callingFace"];
@@ -98,6 +95,8 @@ export interface FaceVotums<C> {
   readonly heedWorn: () => void;
   /** Every door heeds again: a leave that waited on a face's light waits on a door's next pass. */
   readonly flush: () => Promise<void>;
+  /** What that face's own door shows of its plane (`intentShowModel`), or null while no door of it stands. */
+  readonly shows: (group: string) => ((target?: string) => Promise<Record<string, unknown>>) | null;
   /** A face went dark: nothing here vows or pays for it. */
   readonly left: (group: string) => void;
 }
@@ -120,7 +119,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
    */
   const vowSeats = new Map<string, FaceVowSeat>();
   /** Each lit face's own door by PersonaGroup, kept while that door stands: a vower reads the outcome of a votum it left off the receiving face's own drain. */
-  const leaveDoors = new Map<string, { readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly outcomeNow: (id: string) => Promise<VotumOutcome>; readonly onSettled: (id: string, wake: () => void) => void; readonly heed: () => Promise<void> }>();
+  const leaveDoors = new Map<string, { readonly show: (target?: string) => Promise<Record<string, unknown>>; readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly outcomeNow: (id: string) => Promise<VotumOutcome>; readonly onSettled: (id: string, wake: () => void) => void; readonly heed: () => Promise<void> }>();
   /** The groups of faces this island has seated: a vower whose face stands among them yet locked now WAITS at the drain, never refuses (its atom reads again when it lights). */
   const seenGroups = new Set<string>();
   /** The vow a writer lays on another lit face's plane, under its own atom. */
@@ -287,7 +286,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
       },
       log: ports.log,
     });
-    return ports.answers === false ? { ...door, heed: async () => {}, attach: () => () => {}, outcomeOf: door.outcomeNow } : door;
+    return door;
   };
   /**
    * A LIT SIBLING'S OWN DOOR, stood at its light: the pair its own signed log named when the vessel proved it (`facePlanes`)
@@ -405,7 +404,6 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
         });
         let summonsSaid: string | null = null;
         const summon = (): void => {
-          if (ports.answers === false) return;
           void summons.summon().then((answer) => {
             if (answer === "issued" || answer === "seated" || answer === summonsSaid) return;
             summonsSaid = answer;
@@ -432,6 +430,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
   };
   return {
     doors: intentDoors, litFaces, leave: leaveOver, shoreVow, standSibling: standSiblingDoor, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
+    shows: (group) => leaveDoors.get(group)?.show ?? null,
     left: (group) => { vowSeats.delete(group); leaveDoors.delete(group); },
   };
 }

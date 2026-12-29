@@ -43,11 +43,10 @@
  *      `worker_threads`, browser `Web Worker`, future WASM/UE5 runtimes). The main thread holds
  *      `DocHandle` references and `CompositeStore` layers; it does not hold or reference a
  *      sovereign `TW5Engine`. Any code that calls `bootTw5()` or instantiates `TW5Engine`
- *      outside a Worker constitutes a sovereignty violation, save the page mirror: a camera
- *      booted through its one private door, fed by the port alone, holding no truth and no key.
- *      Boot sites (all inside Workers): `node-daemon-island.ts` (Node daemon),
- *      `node-wiki-island.ts` (Node wiki), `browser-wiki-worker.ts` (browser wiki),
- *      `browser-daemon-island.ts` (browser daemon). Main-thread entry files carry no TW5 import.
+ *      outside a Worker constitutes a sovereignty violation, save one: a browser page, which
+ *      stands as its worn face's daemon wiki over its own port (`page-island.ts`) and holds no key.
+ *      Boot sites inside Workers: `node-daemon-island.ts` (Node daemon),
+ *      `node-wiki-island.ts` (Node wiki), `browser-wiki-worker.ts` (browser wiki).
  *
  * GP-1: every message names its `type`, and no version counter rides beside it: a vessel and its islands run
  *       one build, so a frame shape changes once, everywhere, in one commit.

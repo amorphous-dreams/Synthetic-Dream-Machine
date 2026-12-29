@@ -13,6 +13,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { describe, expect, it } from "vitest";
+import type { FaceEngine } from "@lararium/tw5";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/island";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
@@ -269,7 +270,7 @@ describe("a lit face receives visits: a read names another lit face as its targe
     const views = new Map([[1, { tw5: { name: "view-h1" }, composite: { name: "view-composite-h1" } }], [0, { tw5: { name: "view-h0" }, composite: { name: "view-composite-h0" } }]]);
     const standing = new Set<number>([0, 1]);
     const during: Array<() => void> = [];
-    const reactor = crossFaceReactor(verb,
+    const reactor = crossFaceReactor<Pick<FaceEngine, "tw5" | "composite">>(verb,
       async (args) => { ran.push(`routed:${JSON.stringify(args)}`); return { decision: "read", face: 0 }; },
       (view) => async (args, ctx) => {
         ran.push(`view:${(view.tw5 as unknown as { name: string }).name}:${JSON.stringify(args)}`);

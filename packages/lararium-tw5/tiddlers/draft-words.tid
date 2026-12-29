@@ -5,7 +5,8 @@ type: text/vnd.tiddlywiki
 <!-- WHAT A NOTICE SAYS, AND WHEN A SAVE WAITS ON IT. One state, one quiet glyph, one line of words: the frame's mark, the red pencil and the
      bottom drafts line all read them here. The answers come from the store half, `[<draft>lar.draft.state[]]` and its kin (filters/lar-draft):
      the page moved in `moved`, `clash` and `page-gone`, and those alone hold a save; `no-fork-point`, where nobody can say, draws one quiet line
-     and holds nothing; `still` and `copy` draw nothing, and so does a wiki no layers feed.
+     and holds nothing; `still`, `copy` and `renamed` draw nothing (a renamed page speaks through templates/draft/page-moved), and so does a wiki no layers
+     feed. The state filter names each state it draws, so a state it does not name draws nothing.
 
      The save gate (`lar-draft-save-gate`) answers a `tm-save-tiddler` a messagecatcher holds (templates/draft/frame, templates/ahu/edit). Under a
      waiting notice it opens the preview, holding the reading that preview draws (`lar.draft.seen`), and writes nothing; else it sends the same

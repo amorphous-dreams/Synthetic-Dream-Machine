@@ -46,7 +46,7 @@ Each island lands inbound changes through its own landing queue (`packages/larar
 A browser that booted holds its own canon and its own records and boots from its own kept code. Newer canon from a seeding peer arrives as an offer, and only its person's act takes it or goes back (`packages/lararium-browser/src/browser-seed-follow.ts`, `packages/lararium-web/src/page/canon-standing.ts`).
 
 ''BV-9 — Worker boot requires `Content-Security-Policy: worker-src 'self'`.''
-The worker URLs the vessel passes (`workerScriptUrl`, `daemonWorkerUrl`) create a script-injection sink. A deployment MUST emit a `Content-Security-Policy` response header containing `worker-src 'self'` from its serving layer, so no cross-origin script loads as a worker. `@lararium/browser` sets no header itself: it operates inside the browser's security model, and the obligation sits at the serving edge.
+The worker URL the vessel passes (`workerScriptUrl`) creates a script-injection sink. A deployment MUST emit a `Content-Security-Policy` response header containing `worker-src 'self'` from its serving layer, so no cross-origin script loads as a worker. `@lararium/browser` sets no header itself: it operates inside the browser's security model, and the obligation sits at the serving edge.
 
 <<~/ahu>>
 
@@ -87,6 +87,6 @@ Code enters `@lararium/browser` only when it satisfies ''all three'' tests:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Su48D-2AIvOaG2nQNLZaTen8RPGulAZBnt6pL3R66xc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jxeYqyQsPNLyODtFjxM_fosstoSuH1EKR3V1br0vijs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

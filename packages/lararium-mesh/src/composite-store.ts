@@ -171,19 +171,18 @@ export class CompositeStore implements LarTiddlerStore {
    * Either may hold any title, so a delete in `bagId` counts it as holding one (a kāpae, never a plain retract). A view reads
    * a layer it may not hold the same way.
    */
-  unknownBeneath(bagId: string): boolean {
-    if (this.over) {
-      const { whole, bags } = this.over;
-      if (whole.unknownBeneath(bagId) || whole.layers.slice(0, Math.max(0, whole.layerIndexOf(bagId))).some((layer) => !bags.has(layer.bagId))) return true;
-    }
-    const at = this.layerIndexOf(bagId);
-    if (at > 0 && this.layers.slice(0, at).some((layer) => layer.store.unknown?.() === true)) return true;
-    if (this.unreached) {
-      const { order, slots } = this.unreached;
-      const pos = order.indexOf(bagId);
-      if (pos >= 0 && [...slots].some((slot) => order.indexOf(slot) > pos)) return true;
-    }
-    return false;
+  unknownBeneath(bagId: string): boolean { return this.unreadBeneath(bagId).length > 0; }
+
+  /** The layers beneath `bagId` that stand unread (`unknownBeneath`), each by its bag and why. */
+  unreadBeneath(bagId: string): ReadonlyArray<{ readonly bag: string; readonly why: "not-mounted" | "document-unread" | "outside-this-view" }> {
+    const at = this.layerIndexOf(bagId), pos = this.unreached?.order.indexOf(bagId) ?? -1;
+    const whole = this.over?.whole, bags = this.over?.bags;
+    return [
+      ...(whole ? whole.unreadBeneath(bagId) : []),
+      ...(whole ? whole.layers.slice(0, Math.max(0, whole.layerIndexOf(bagId))).filter((layer) => !bags!.has(layer.bagId)).map((layer) => ({ bag: layer.bagId, why: "outside-this-view" as const })) : []),
+      ...this.layers.slice(0, Math.max(0, at)).filter((layer) => layer.store.unknown?.() === true).map((layer) => ({ bag: layer.bagId, why: "document-unread" as const })),
+      ...(pos >= 0 ? [...this.unreached!.slots].filter((slot) => this.unreached!.order.indexOf(slot) > pos).map((bag) => ({ bag, why: "not-mounted" as const })) : []),
+    ];
   }
 
   /**

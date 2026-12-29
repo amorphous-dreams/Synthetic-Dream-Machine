@@ -41,7 +41,7 @@ import { contentEquals, mergeRecord, restingMeta, type MutableLarTiddlerRecord }
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { joinsOwed } from "./automerge-doc-store/made-apart.js";
 import { isContainer } from "./field-form.js";
-import { lostInHistory, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
+import { lostInHistory, lostLate, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
 import { landOn } from "./land-on.js";
 import { restOwed } from "./repo-mending.js";
@@ -188,13 +188,26 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) || _writtenAnew(p.path, patchInfo.before!) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
+    // AN EDIT THAT REACHES A PAGE ALREADY GONE moves nothing a reader sees, so no `change` names it: the heads alone say it came.
+    this._onHeads = () => {
+      const doc = this.handle.doc(), before = this._heardHeads;
+      this._heardHeads = doc ? getHeads(doc) : [];
+      if (doc && this._applying === undefined && this._draftListeners.size + this._beneathListeners.size > 0) this._raiseUnseen(lostLate(doc, before, _wordsOf));
+    };
+    const standing = handle.doc();
+    if (standing) this._heardHeads = getHeads(standing);
+    handle.on("heads-changed", this._onHeads);
   }
+
+  private readonly _onHeads: () => void;
+  /** The heads this store last heard the document at. */
+  private _heardHeads: readonly string[] = [];
 
   /** The handle's change listener this store holds. */
   private readonly _onChange: (payload: { patches?: readonly { path: unknown }[]; patchInfo?: { readonly before?: LarDoc } }) => void;
 
   /** Stop hearing the handle: a layer that leaves the cascade (a remount over the same handle) drops its listener. */
-  dispose(): void { this.handle.off("change", this._onChange as never); }
+  dispose(): void { this.handle.off("change", this._onChange as never); this.handle.off("heads-changed", this._onHeads as never); }
 
   private _own<T>(origin: ChangeOrigin, apply: () => T): T {
     const held = this._applying;
@@ -299,7 +312,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * a second delete that arrives later finds the same draft, and a page made anew takes a draft of its own.
    */
   private _raiseUnseen(lost: readonly UnseenWords[]): void {
-    for (const { title, page, record, actor, marked } of lost) {
+    for (const { title, page, record, actor, marked, earlier } of lost) {
       const fields = plainRecord(record as unknown as StoredLarRecord).tiddler as Record<string, unknown>;
       const words = conflictWords([page], fields);
       // A MARK MAKES NO DRAFT: the words rest beneath it, and whoever listens says so.
@@ -314,7 +327,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
         "lar-conflict-live": "",
         "lar-conflict-words": words,
       }) }) as LarTiddlerRecord;
-      for (const fn of this._draftListeners) void fn({ title, bag: this.bagId, drafts: [draft] });
+      for (const fn of this._draftListeners) void fn({ title, bag: this.bagId, drafts: [draft],
+        earlier: () => earlier().map((read) => conflictWords([page], plainRecord(read as unknown as StoredLarRecord).tiddler as Record<string, unknown>)) });
     }
   }
 

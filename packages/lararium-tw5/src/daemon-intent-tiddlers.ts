@@ -3,7 +3,7 @@ import { LARES_DISPATCH_FIELD } from "@lararium/mesh/lar-uris";
 import type { IntentPaneModel } from "@lararium/mesh/intent-view";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { TW5Engine } from "./tw5-vm.js";
-import type { VerbReactor } from "./verb-dispatcher.js";
+import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { LARES_SURFACE_STATE, LARES_SURFACE_TAG, seedShadows } from "./daemon-ui-tiddlers.js";
 
 export const INTENT_VIEW_CAP = "$:/temp/lares/caps/intent-view";
@@ -55,39 +55,44 @@ export function seedDaemonIntentTiddlers(tw5: TW5Engine): void {
   seedShadows(tw5, "intent", DAEMON_INTENT_TIDDLERS);
 }
 
-/** Only a verifier-approved read fills the local state slot; a denial removes stale data. */
-export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describe: () => Promise<IntentPaneModel>,
-  seat: { readonly show: (target?: string) => Promise<Record<string, unknown>>; readonly face: () => number | null } | null = null): VerbReactor {
+/**
+ * PAINT ONE FACE'S INTENTS on the pane's volatile state, in the engine of whoever holds one: the verb answers data alone. Null says the
+ * face holds no read there, and clears what an earlier answer left.
+ */
+export function paintIntents(tw5: Pick<TW5Engine, "setTiddler">, answer: Readonly<Record<string, unknown>> | null): void {
+  tw5.setTiddler({ title: INTENT_VIEW_CAP, text: answer === null ? "0" : "1" });
+  if (answer === null) { tw5.setTiddler({ title: INTENT_STATE_TITLE, text: "", list: "", strays: "", refused: "" }); return; }
+  const { entries = [], strayAnswers = [], refused = [] } = answer as { entries?: IntentPaneModel["entries"]; strayAnswers?: readonly string[]; refused?: readonly { readonly refusal: string }[] };
+  const fields: Record<string, string> = {
+    title: INTENT_STATE_TITLE, list: entries.map((_, n) => String(n)).join(" "),
+    strays: strayAnswers.join(" "), refused: refused.map((one) => one.refusal).join(" "),
+  };
+  entries.forEach((entry, n) => {
+    fields[`id-${n}`] = entry.id.slice(0, 12);
+    fields[`verb-${n}`] = entry.verb;
+    fields[`status-${n}`] = entry.status;
+    fields[`count-${n}`] = String(entry.outcomeCount);
+    fields[`reason-${n}`] = entry.unknownReason ?? "";
+    fields[`winners-${n}`] = entry.unknown ? "" : entry.winners.join(" ");
+    fields[`duplicates-${n}`] = entry.duplicates.join(" ");
+    fields[`unknown-${n}`] = entry.unknownOutcomes.join(" ");
+    fields[`void-${n}`] = entry.voidAfterAct.join(" ");
+  });
+  tw5.setTiddler(fields);
+}
+
+/** The intent plane a caller's own face holds: its bag, its index, and the whole fold of it (`intentShowModel`). */
+export interface IntentSeat { readonly bag: string; readonly face: number | null; readonly show: (target?: string) => Promise<Record<string, unknown>> }
+
+/** `intent-view`: the caller's own face reads the plane of what it vowed, once its read cap on that bag stands. */
+export function makeIntentViewReactor(seatOf: (context: VerbContext) => IntentSeat): VerbReactor {
   return async (args, context) => {
-    const proof = await context.cap("read", intentBag);
-    if (!proof.ok) {
-      tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "0" });
-      tw5.setTiddler({ title: INTENT_STATE_TITLE, text: "", list: "", strays: "", refused: "" });
-      throw new Error("intent-view-no-capability");
-    }
-    // `face=` names the face whose plane the store holder reads; this verb holds the worn face's plane alone.
-    if (args["face"] !== undefined && Number(args["face"]) !== seat?.face())
-      throw new VerbRefusal("face-not-worn", `face-not-worn: this house reads the worn face's intent plane; \`lares intent show face=${String(args["face"])}\` reads another from the terminal`);
-    const pane = await describe();
-    const fields: Record<string, string> = {
-      title: INTENT_STATE_TITLE, list: pane.entries.map((_, n) => String(n)).join(" "),
-      strays: pane.strayAnswers.join(" "), refused: pane.refused.join(" "),
-    };
-    pane.entries.forEach((entry, n) => {
-      fields[`id-${n}`] = entry.id.slice(0, 12);
-      fields[`verb-${n}`] = entry.verb;
-      fields[`status-${n}`] = entry.status;
-      fields[`count-${n}`] = String(entry.outcomeCount);
-      fields[`reason-${n}`] = entry.unknownReason ?? "";
-      fields[`winners-${n}`] = entry.unknown ? "" : entry.winners.join(" ");
-      fields[`duplicates-${n}`] = entry.duplicates.join(" ");
-      fields[`unknown-${n}`] = entry.unknownOutcomes.join(" ");
-      fields[`void-${n}`] = entry.voidAfterAct.join(" ");
-    });
-    tw5.setTiddler(fields);
-    tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "1" });
+    const seat = seatOf(context);
+    if (!(await context.cap("read", seat.bag)).ok) throw new VerbRefusal("intent-view-no-capability", "intent-view-no-capability: this face holds no read on its own intents");
+    // `face=` names the face whose plane the store holder reads; this verb holds the asking face's plane alone.
+    if (args["face"] !== undefined && Number(args["face"]) !== seat.face)
+      throw new VerbRefusal("face-not-worn", `face-not-worn: this house reads the asking face's own intent plane; \`lares intent show face=${String(args["face"])}\` reads another from the terminal`);
     // THE ANSWER A CARD'S PAGE DRAWS: the whole fold, narrowed to `target` where the call names one.
-    const target = typeof args["target"] === "string" && args["target"] !== "" ? args["target"] : undefined;
-    return { title: INTENT_STATE_TITLE, ...(seat ? await seat.show(target) : { entries: pane.entries }) };
+    return { title: INTENT_STATE_TITLE, ...(await seat.show(typeof args["target"] === "string" && args["target"] !== "" ? args["target"] : undefined)) };
   };
 }

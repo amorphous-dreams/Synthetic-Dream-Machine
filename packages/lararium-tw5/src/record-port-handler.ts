@@ -1,4 +1,5 @@
 /** The record port binds one island's store, asks, and clockless presence. It keeps no log: a page a thread away hears each change as it lands. */
+import { holdsOwnCopies, sayPages } from "./own-copy.js";
 import { wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
@@ -392,6 +393,17 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     return ctx.tw5.$tw !== undefined && wikiHoldsHand(ctx.tw5, title);
   };
   /**
+   * A PAGE THIS FACE MAY NOT TAKE AWAY STAYS, and the person hears so (`own-copy.ts`): the leave named the copy that shows, in `bag`. Where a save
+   * of this face would rest in its own private layer, others share the page; where it would rest in the wiki's, the page came with the wiki, from
+   * a layer beneath. A `$:/` title holds a view's own state and gets no word.
+   */
+  const stillStands = async (title: string, bag: string | null, ctx: IslandContext): Promise<"still-stands" | "shipped-stands" | null> => {
+    const saves = title.startsWith("$:/") ? null : ctx.saveBagOf?.(title) ?? null;
+    if (saves === null || bag === null || ctx.composite.layerIndexOf(bag) >= ctx.composite.layerIndexOf(saves)) return null;
+    const shows = await ctx.composite.resolveLayered(title);
+    return shows?.bagId !== bag || shows.record.meta?.deleted === true ? null : holdsOwnCopies(saves) ? "still-stands" : "shipped-stands";
+  };
+  /**
    * ONE WRITE, WHAT ONE TICK OF A PAGE CHANGED: each title lands in its own layer or gets refused by name, and the answer brings every
    * title back whole as the wiki holds it then. Any refused save holds back the write's leaves, so a rename loses no words.
    */
@@ -431,12 +443,16 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
       // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
       const working = ctx.composite.defaultWritableBagId();
-      const layers = new Map<string | null, PortMsg_Write["records"]>(), origins = new Map<string | null, Pick<ChangeOrigin, "face" | "fence">>();
+      const layers = new Map<string | null, PortMsg_Write["records"]>(), origins = new Map<string | null, Pick<ChangeOrigin, "face" | "fence">>(), staying = new Map<string, { kind: "still-stands" | "shipped-stands"; titles: string[] }>();
       for (const record of stands()) {
         try {
           const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
             : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
-          if (record.mode === "reveal" && !(await retractable(record, bag, ctx))) continue;
+          if (record.mode === "reveal" && !(await retractable(record, bag, ctx))) {
+            const kind = await stillStands(record.title, bag, ctx);
+            if (kind !== null) staying.set(bag!, { kind, titles: [...staying.get(bag!)?.titles ?? [], record.title] });
+            continue;
+          }
           if (bag === null && ctx.saveBagOf) { refuse([record], "unrouted-save"); continue; }
           if (opts.mayLand && bag !== null && !origins.has(bag)) origins.set(bag, opts.mayLand(bag));
           layers.set(bag, [...layers.get(bag) ?? [], record]);
@@ -445,6 +461,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       const parts = (records: PortMsg_Write["records"]) => ({ puts: records.filter(record => !record.tombstone).map(record => ({ ...record.fields, title: record.title } as Record<string, string> & { title: string })),
         leaves: records.filter(record => record.tombstone).map(record => record.title), retracts: records.filter(record => record.mode === "reveal").map(record => record.title) });
       const option = (bag: string | null) => bag === null || bag === working ? undefined : { bag };
+      for (const [bag, { kind, titles }] of staying) await sayPages(ctx.tw5, ctx.composite, kind, bag, titles);
       for (const [bag, records] of layers) {
         const { puts, leaves } = parts(records);
         try { await ctx.composite.precheckFamily(puts.map(tiddler => ({ tiddler })), leaves, option(bag)); } catch (error) { refuse(records, reasonOf(error)); }

@@ -47,8 +47,6 @@ export interface HouseVerifierPorts extends LitHouse {
   readonly lightRefused?: (key: string) => string | undefined;
   /** Whether the vessel's books name a bag as that face's own, past what its light brought. */
   readonly owns: (key: string, bag: string) => boolean;
-  /** Whether a wiki of the worn face had its layers laid by another hand than `bindings`. */
-  readonly laid?: (slug: string) => boolean;
 }
 
 /**
@@ -90,7 +88,7 @@ export function houseVerifier(ports: HouseVerifierPorts): CapabilityVerifier {
         owns: (bag) => brought.has(bag) || ports.owns(key, bag),
         // A SIBLING ANSWERS FOR THE LAYER IT STANDS IN: its writes run on its own lane, so none reaches the worn face's.
         ...(face ? { working: async (slug: string) => standsIn(slug) ? bindings.layerOfFace(ctx, face)(slug) : null } : {}),
-        ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || bindings.laid(slug) || ports.laid?.(slug) === true } : {}),
+        ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || bindings.laid(slug) } : {}),
       };
     } }), { lit }),
     ports.kahuReach,

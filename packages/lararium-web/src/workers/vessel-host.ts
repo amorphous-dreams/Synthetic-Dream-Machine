@@ -68,7 +68,7 @@ import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
 import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk, type GlassHandDeps } from "./glass-hand.js";
-import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
+import { dialRoad, seatGrantRoad, teardownRoad, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;
@@ -125,8 +125,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  blocker; the board's `teardown`. Null while no teardown waits. */
   let teardownWait: TeardownWait | null = null;
   /** THE DAEMON ISLAND A PERSON MAY END (sol-deep B-H4/H5): the board's `island` while it waits. Null before a boot opens one. */
-  let daemonIsland: DaemonIslandWaits | null = null;
-  let offIslandWaits: (() => void) | null = null;
   /** The seat grants waiting on the intent door, by the host's own name for each (every connection's): the board's `seat/<n>`. */
   const seatGrants = new Map<string, AbortController>();
   let seatSeq = 0;
@@ -134,7 +132,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  `vessel end <wait>` and `vessel read`, and told to every connection's glass (`waits`) each time the standing moves. */
   const waits = waitBoard((err) => console.error("[vessel] a wait road failed", err));
   waits.stand(teardownRoad(() => teardownWait));
-  waits.stand(daemonIslandRoad(() => daemonIsland));
   waits.stand(() => litVessel?.pool.waitRoad() ?? []);
   // A face plane no source has synced yet stands as `plane/<bag>` until a peer's sync lands it (`open-vessel-core` `mountUnsynced`).
   waits.stand(() => [...(litVessel?.planeWaits() ?? [])]);
@@ -360,16 +357,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const lit = litVessel;
     if (!lit) return;
     const conn = askingTab(askKey(ask.verb, ask.args), pressed);
-    // A LIT SIBLING'S HAND ACT NAMES THAT SIBLING, so the act lands with the face whose password opened it, and its states paint on that face's pages.
-    const presenter = lit.surfaceOf(pressed)?.presenter() ?? null;
-    const daemon: GlassHandDeps["daemon"] = presenter === null ? lit.daemon : {
-      answers: lit.daemon.answers,
-      placeVerb: (o) => { lit.daemon.placeVerb({ ...o, ...presenter }); },
-    };
+    const surface = lit.surfaceOf(pressed);
+    if (!surface) return;
     await runGlassHand(ask, {
       glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
-      daemon,
+      run: (verb, args) => surface.proven(verb, args),
       paint: (args) => lit.paintPanel(pressed, "hand-state", args),
     });
   };
@@ -425,16 +418,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       wikiId: b.wikiId,
       idbName: b.idbName,
       ...(b.genesisSeed ? { genesisSeed: b.genesisSeed, ...(b.genesisCasBaseUrl ? { genesisCasBaseUrl: b.genesisCasBaseUrl } : {}) } : {}),
-      daemonWorkerUrl: new URL(b.daemonWorkerUrl),
       workerScriptUrl: new URL(b.workerScriptUrl),
       pageLife: (listener) => { lifeListeners.add(listener); return () => { lifeListeners.delete(listener); }; },
       onPhase: ofThisLight((phase) => surfaceFanout({ t: "phase", phase })),
-      onDaemonIsland: (island) => {
-        offIslandWaits?.();
-        daemonIsland = island;
-        offIslandWaits = island.onWaits(() => waits.moved());
-        waits.moved();
-      },
       onTeardownWait: (wait) => { teardownWait = wait; waits.moved(); },
       onHome: ofThisLight((face) => faceFanout([face], { t: "home" })),
       onCoherence: ofThisLight((frame, faces) => faceFanout(faces, { t: "coherence", frame })),
@@ -987,11 +973,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   ...(firstBoot ? { faces: () => facesFor(conn), choose: (ordinal: number) => chooseFace(conn, ordinal), wear: (ordinal: number) => wearOf(conn, ordinal) } : {}),
                 })).run(msg.argv);
               });
-              return;
-            case "walk:restart":
-              // A harness-only door, compiled out of every default build.
-              if (!(typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__)) { post({ t: "reply", callId: msg.callId, ok: false, error: { name: "Error", message: "walk-door-absent" } }); return; }
-              reply(msg.callId, async () => (await vessel()).restartDaemonIsland(msg.reason));
               return;
             case "walk:end":
               // A harness-only door, compiled out of every default build: the vessel's own `ended` word leaves by its own post, so

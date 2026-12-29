@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-face-wire"
 role          = "code-meme: names the lit-face settle, light, drop, bag and shore-log messages"
 source-file   = "packages/lararium-mesh/src/island-protocol/face-wire.ts"
-source-sha256 = "sha256:d99aef3493c03ceba4bb8bf53f575dd6c9dfd7b3e1de21835c42ba6b0cded6be"
+source-sha256 = "sha256:1582f4946574c4126a37f9cd025b255b8d1df432e461088d8c707b8023c9e2ad"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-face-wire"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-face-wire"
@@ -29,6 +29,6 @@ The settled answer a face's light, drop and bag ask earns, the lit and drop mess
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aGaBWNPTNpMF4AkF5-lTuoa0rYEha7uh4v-vIARqUcI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LBfheASB5pDCix9CcDynWPgxhnjGV30qZ_rGx1AElkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

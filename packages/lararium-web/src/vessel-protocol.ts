@@ -66,8 +66,6 @@ export interface VesselBoot {
    *  browser stood a vessel before: the vessel then opens on the founding record and the files it holds (`page/seeding-peer.ts`). */
   readonly genesisSeed?: GenesisSeed;
   readonly genesisCasBaseUrl?: string;
-  /** The island workers' built URLs: the vessel worker spawns them nested from its own thread. */
-  readonly daemonWorkerUrl: string;
   readonly workerScriptUrl: string;
   readonly relayUrl?: string;
   readonly floorCard?: string;
@@ -179,7 +177,6 @@ export type PageToVessel =
   /** THE CONSOLE DOOR: one verb by the CLI's own argv path (`["vessel", "read"]`, `["help"]`). The vessel answers it from its own
    *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a record that reads the floor. */
   | { readonly t: "verb"; readonly callId: string; readonly argv: readonly string[]; readonly readFace: string }
-  | { readonly t: "walk:restart"; readonly callId: string; readonly reason: string }
   | { readonly t: "walk:ward"; readonly callId: string; readonly bytes: Uint8Array }
   /** A harness-only door (the walk build): the vessel says `ended` to this page, as it does when it truly ends. */
   | { readonly t: "walk:end"; readonly why: string };
@@ -251,7 +248,6 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-seat:land": { callId: 1, text: 1 },
     "fleet-seat:working-layer": { callId: 1 },
     "verb": { callId: 1, argv: 1, readFace: 1 },
-    "walk:restart": { callId: 1, reason: 1 },
     "walk:ward": { callId: 1, bytes: 1 },
     "walk:end": { why: 1 },
   } satisfies MessageTable<PageToVessel>,
@@ -273,7 +269,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   } satisfies MessageTable<VesselToPage>,
   records: {
     VesselBoot: {
-      idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, daemonWorkerUrl: 1, workerScriptUrl: 1,
+      idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
     VesselStatus: { custody: 0, face: 0, wearNext: 0, unworn: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
@@ -309,7 +305,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-6a00324139ad3e4f95dc7667a790906a5b74497c542555ebd4b53e7f188c500e";
+export const VESSEL_PROTOCOL = "sha256-d66aeff371a732a586ad44e45e9ed2cb3cf14dfcb8001aa29dae54ea291cc504";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

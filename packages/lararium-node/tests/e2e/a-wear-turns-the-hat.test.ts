@@ -33,7 +33,7 @@ import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { DAEMON_CANON_TITLE_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
 import {
-  runInit, runFoundTheFace, foundSeedCharter, loadIdentityAnchors, openNodeVessel, larBootstrapPath,
+  runFoundHearth, runFoundTheFace, loadIdentityAnchors, openNodeVessel, larBootstrapPath,
   larSealHome, readNexusDoc, writeNexusDoc, seatWardGatherer, seatFaceCard, seatFaceRoute,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
@@ -110,11 +110,12 @@ describe("a wear turns the hat over a standing vessel", () => {
     mkdirSync(STORAGE, { recursive: true });
     cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
     release = (await holdLarRoot(ROOT, async () => {
-      await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
-      await foundSeedCharter({ name: "two hats", readBack: async () => {} });
+      // The founding act a small house takes: it lands the house canon in the cabal's realm, admits the first face there, and stands on no
+      // checkout. The second face holds no admission, and turns beside the first all the same.
+      await direct(runFoundHearth)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, name: "one", readBack: async () => {}, placeFoundingCard: { readBack: async () => {} } });
       const charter = readNexusDoc(larSealHome())!;
       nexus = nexusAidOf(charter)!;
-      for (const [handleIndex, petname] of [[0, "one"], [1, "two"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
+      await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex: 1, petname: "two" });
       // The gate answers a foreign key only where its Nexus reads open, so the peer's session stands and its grant decides.
       writeNexusDoc(larSealHome(), { ...charter, federationPosture: "open" });
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
@@ -352,5 +353,26 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect(await wear(1)).toEqual({ turned: true });
     await vessel.poolSettled();
     expect([watches("tide").length, watches("ebb").length], "worn as two").toEqual([1, 0]);
+  });
+
+  test("W8 RED: a small house restarted while the admitted face stays locked reads the canon, so that face takes the seat in place once it opens", async () => {
+    await front.close();
+    await vessel.teardown();
+    release();
+    release = (await holdLarRoot(ROOT, async () => {
+      const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+      const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+      seatCustody(holder);
+      const route = [{ kind: "passphrase" as const, passphrase: TEST_PASSPHRASE }];
+      await holder.unlock(route);
+      await holder.unlockFace({ ordinal: 1 }, route);
+      setMountedFace(1);
+      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS });
+      expect(vessel.mountOrdinal()).toBe(1);
+      expect(await loadIdentityAnchors(0).catch(() => null), "the first face rests locked").toBeNull();
+      await holder.unlockFace({ ordinal: 0 }, route);
+      expect(await wear(0)).toEqual({ turned: true });
+      expect(vessel.mountOrdinal()).toBe(0);
+    })).release;
   });
 });

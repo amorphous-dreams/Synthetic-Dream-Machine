@@ -323,10 +323,9 @@ boot.on((event) => {
     const first = vessel === null;
     const changed = vessel !== null && vessel.vessel !== event.stood.vessel;
     vessel = event.stood;
-    // THE WALK DOOR (walk build only): a harness restarts the daemon island through the vessel that stands now.
+    // THE WALK DOOR (walk build only): a harness ends the vessel that stands now.
     if (typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__) {
       const walk = window as unknown as Record<string, unknown>;
-      walk["__larRestartDaemonIsland"] = (reason: string) => event.stood.vessel.restartDaemonIsland(reason);
       // The vessel says `ended` by its own post, the road a true end takes.
       walk["__larEndVessel"] = (why: string) => event.stood.vessel.walkEnd(why);
     }
