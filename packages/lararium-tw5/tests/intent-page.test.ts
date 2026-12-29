@@ -11,7 +11,7 @@ import { buildIntent } from "@lararium/mesh/intent-issue";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentId } from "@lararium/mesh/intent-entry";
-import { intentPaneModel, intentShowModel } from "@lararium/mesh/intent-view";
+import { intentShowModel } from "@lararium/mesh/intent-view";
 import { readIntentPlane } from "@lararium/mesh/intent-read";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { makeIntentViewReactor } from "../src/daemon-intent-tiddlers.js";

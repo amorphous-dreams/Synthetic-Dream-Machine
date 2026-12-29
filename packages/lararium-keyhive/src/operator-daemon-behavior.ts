@@ -27,7 +27,7 @@ import {
   makeSwitcherStateReactor, makePromoteStateReactor,
   makePersonaStateReactor,
   makeHandStateReactor,
-  makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, MemoryTiddlerStore,
+  runLocalVerb, INTENT_VIEW_CAP, MemoryTiddlerStore,
   makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
   composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
@@ -1218,7 +1218,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // This hearth answers only the intents that pin its own atom, through the effect door (`face-join-operation`'s fence).
         const faceJoinVia = (args: unknown, at: { readonly intentId: string; readonly pinnedAtom: string }): Promise<unknown> =>
           faceJoin ? faceJoin((args ?? {}) as Record<string, unknown>, at) : Promise.reject(new VerbRefusal("waking-floor", "face-join: lightAFace before admitting another atom"));
-        await vota.standWorn(ctx, seatStand, new Map([["face-join", faceJoinVia]]), ({ door, atom, plane, group }) => {
+        await vota.standWorn(ctx, seatStand, new Map([["face-join", faceJoinVia]]), ({ atom, plane, group }) => {
           seatShoreCustody(ctx, group);
           paintIntentCap = () => {
             if (intentVerifier) void intentVerifier.verify({ presenter: atom.key, bagUrl: intentsBag, access: "read", channel: "local" })

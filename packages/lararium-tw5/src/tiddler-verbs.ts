@@ -122,7 +122,7 @@ import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG, defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -585,7 +585,8 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
 /** The container law, then the anchor: the daemon wiki, or the named wiki these options compose. */
 function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, verb: string, write = false): Anchor {
   const { recipe, slug } = wikiOf(opts, args, verb);
-  if (!opts.wiki) return { engine: engineOf(opts), bag: anchorBagOf(opts), recipe, slug };
+  // A READ NEEDS NO LAYER TO SAVE IN: a visit reads past the temp layer that names it, so the daemon wiki's shared layer gates the read.
+  if (!opts.wiki) return { engine: engineOf(opts), bag: write ? anchorBagOf(opts) : writeBagOf(opts) || defaultWritableSlot(DAEMON_WIKI_SLUG), recipe, slug };
   // The herm's own records take the herm's layer; every other title takes the bag the wiki's cascade names.
   const herm = String(args["title"] ?? "").startsWith(HERM_RECORDS) ? (engineOf(opts).wiki as { getTiddlerText?: (t: string, d?: string) => string }).getTiddlerText?.(CURRENT_WIKI_HERM, "") : "";
   const layer = herm || writeBagOf(opts);
