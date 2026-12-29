@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/frame-filter
+tags: $:/tags/StoryTiddlerTemplateFilter
+list-before: $:/config/StoryTiddlerTemplateFilters/draft
+type: text/vnd.tiddlywiki
+
+[has[draft.of]then[lar:///ha.ka.ba/lararium/templates/draft/frame]]
