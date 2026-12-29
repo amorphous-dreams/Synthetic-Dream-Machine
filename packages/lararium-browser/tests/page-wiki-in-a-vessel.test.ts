@@ -10,8 +10,8 @@
  *   V5 a page that stands the herm holds the place's canon and saves into the herm's own working layer
  *   V6 each face's daemon wiki answers from one engine: its page's, or a worker's that an errand wakes and an arriving page sends off
  *   V7 a page that shows a face's daemon wiki beside its own reads it through a worker's port, which an arriving page leaves standing
- *   V8 each face reads the other's daemon and named wikis by address, lists every wiki and searches them all in one ask, none of it at the
- *      daemon island; a visit reads no private layer and writes nothing, and a face that shuts answers no visit
+ *   V8 each face reads the other's daemon and named wikis by address, lists every wiki and searches them all in one ask; a visit
+ *      reads no private layer, and a face that shuts answers none
  *   V9 each face reads its own intents, and a Nexus's offers, with no island of the house between
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *

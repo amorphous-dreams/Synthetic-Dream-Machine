@@ -105,8 +105,9 @@ export function verbGate(house: GatedHouse): VerbFence {
       // EACH ACT MEETS THE FENCE BY ITS OWN NAME: a `call` passes as an envelope, and every verb it runs comes off this
       // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
       if (context.local === true && key !== undefined
-        // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-        && (verb === "call" || verb === "wiki-carriers" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
+        // A `call` reads which act its word names (`wiki-carriers`) before that act runs, and a `:visit` asks each wiki its half
+        // (`wiki-visited`), so both pass as the call did; each wiki's own grant then answers for the face that asks.
+        && (verb === "call" || verb === "wiki-carriers" || verb === "wiki-visited" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
         && (key === mine
           || (siblings.has(key) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
       // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
