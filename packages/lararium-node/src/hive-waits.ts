@@ -24,6 +24,13 @@ export const endHold = (dir: string): void => { holds.delete(dir); };
 export const waitingAt = (dir: string, path: string): string | Uint8Array | undefined => waits.get(dir)?.files.get(path)?.bytes;
 /** Every waiting path of one hive. */
 export const waitingPaths = (dir: string): readonly string[] => [...waits.get(dir)?.files.keys() ?? []];
+/** Try this hive's waiting files once more; answers the disk's reason where any under these folders still waits, or null. */
+export async function stillWaits(dir: string, under: readonly string[]): Promise<string | null> {
+  const held = waits.get(dir);
+  if (!held) return null;
+  const why = await pour(dir, held).then(() => "", (error: unknown) => error instanceof Error ? error.message : String(error));
+  return [...held.files.keys()].some((path) => under.some((folder) => path.startsWith(`${folder}/`))) ? why : null;
+}
 /** Let go of what waits under a path: its store left. */
 export function forgetWaits(dir: string, under: string): void { const files = waits.get(dir)?.files; for (const path of files?.keys() ?? []) if (path.startsWith(`${under}/`)) files!.delete(path); }
 

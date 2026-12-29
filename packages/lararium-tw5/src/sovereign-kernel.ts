@@ -39,6 +39,7 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  * Meme: lar:///ha.ka.ba/lararium/tw5/sovereign-kernel
  */
 
+import { onlyWaits } from "@lararium/mesh/document-backend";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import {
@@ -755,6 +756,7 @@ export function runSovereignKernel(
       await receipt?.idle();
       const refused: string[] = [];
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
+        if (onlyWaits(error)) return;   // the vessel keeps them, sealed, past this wiki
         console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
         // A verb's direct edit rides no owed title, so the Repo names the words it still holds alone.
         const handle = _handles.get(slot), titles = _repo && handle ? owedTitles(_repo, handle.documentId) : [];

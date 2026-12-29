@@ -8,6 +8,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/dreamdom#/what-a-sink-keeps
  */
+import { onlyWaits } from "@lararium/mesh/document-backend";
 export interface ReceiptCapabilityDeps {
   /** The island's Repo: ends once these documents' records rest at the vessel, and throws where they did not. */
   readonly flush: (documentIds: readonly string[]) => Promise<void>;
@@ -18,8 +19,8 @@ export interface ReceiptCapabilityDeps {
 /** What an act names at its end beside its bags: the titles it wrote, and whether one of them already refused. */
 export interface ReceiptActEnd { readonly titles?: readonly string[]; readonly refused?: boolean }
 
-/** A begun act's hold. `done` answers the act's verdict: true once its writes rest, or where it wrote nothing. */
-export interface ReceiptHold { done(slots: readonly string[] | null, end?: ReceiptActEnd): Promise<boolean> }
+/** A begun act's hold. `done` answers the act's verdict: true once its writes rest, or where it wrote nothing; `waits` where the vessel keeps them sealed until the disk takes them. */
+export interface ReceiptHold { done(slots: readonly string[] | null, end?: ReceiptActEnd): Promise<boolean | "waits"> }
 
 export interface ReceiptCapability {
   /** An act that writes begins here, in the turn of its dispatch. */
@@ -72,13 +73,15 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
       if (closed) release(false); else waiting.set(wait, release);
       return {
         done(slots, end) {
+          let sealed = false;   // refused as "waits": the vessel keeps the words past this wiki, so a close owes nothing for them
           void ack(slots ?? []).then(() => release(end?.refused !== true), (error: unknown) => {
             if (!closed) console.warn(`[receipt] an act's writes did not rest: ${String(error)}`);
+            sealed = onlyWaits(error);
             release(false);
           });
           return wait.then((ok) => {
-            for (const title of end?.titles ?? []) { if (ok) unrested.delete(title); else unrested.add(title); }
-            return ok;
+            for (const title of end?.titles ?? []) { if (ok || sealed) unrested.delete(title); else unrested.add(title); }
+            return ok || !sealed ? ok : "waits";
           });
         },
       };
