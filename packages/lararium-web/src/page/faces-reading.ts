@@ -38,6 +38,8 @@ export interface FacesEngine {
 export interface FacesReadingEnv {
   /** The origin the vessel's verbs read the porch at. */
   readonly readFace: () => string;
+  /** The page's unsent writes, once they stand: the worn face takes its ordinal, and the writes waiting for other faces count. */
+  readonly unsent?: () => { seat?(h: number): void; waiting?(): ReadonlyArray<{ readonly h: number | null; readonly n: number }> } | null;
 }
 type Verb = (argv: readonly string[], readFace: string) => Promise<unknown>;
 interface HeldFace { readonly h: number; readonly mine: boolean; readonly lit?: boolean; readonly worn?: boolean; readonly name?: string }
@@ -55,6 +57,13 @@ export function makeFacesReading(env: FacesReadingEnv) {
   const write = (): void => {
     if (!engine || held === null) return;
     const titles = new Set<string>();
+    const kept = env.unsent?.();
+    const mine = held.find((one) => one.mine);
+    if (mine) kept?.seat?.(mine.h);
+    const waiting = kept?.waiting?.() ?? [];
+    const owedTo = (h: number): number => waiting.filter((w) => w.h === h).reduce((sum, w) => sum + w.n, 0);
+    /** The waiting writes no listed line takes: kept under no face. */
+    const bare = waiting.filter((w) => w.h === null || !held!.some((one) => one.h === w.h)).reduce((sum, w) => sum + w.n, 0);
     for (const one of held) {
       const title = `${FACES_PREFIX}h${one.h}`;
       titles.add(title);
@@ -62,6 +71,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
       engine.wiki.addTiddler(new engine.Tiddler({
         title, short: `face h${one.h}`, ordinal: String(one.h), here: one.mine ? "yes" : "no",
         stands: one.lit === undefined ? "unsaid" : one.lit ? "lit" : "dark", key, name: one.name ?? "",
+        ...(owedTo(one.h) > 0 ? { owed: String(owedTo(one.h)) } : {}),
       }));
       if (key !== "" && one.name && !engine.wiki.getTiddler(`${BOOK_PREFIX}${key}`)) {
         engine.wiki.addTiddler(new engine.Tiddler({ title: `${BOOK_PREFIX}${key}`, text: one.name }));
@@ -71,7 +81,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
     written.clear();
     for (const title of titles) written.add(title);
     const elsewhere = held.some((one) => one.mine && one.worn === false);
-    engine.wiki.addTiddler(new engine.Tiddler({ title: FACES_READING, known: "yes", drawn: elsewhere ? "elsewhere" : "here" }));
+    engine.wiki.addTiddler(new engine.Tiddler({ title: FACES_READING, known: "yes", drawn: elsewhere ? "elsewhere" : "here", ...(bare > 0 ? { bare: String(bare) } : {}) }));
   };
   /** Ask the vessel afresh; the latest ask wins, and an ask it refuses leaves the pane as it stood. */
   const read = async (): Promise<void> => {

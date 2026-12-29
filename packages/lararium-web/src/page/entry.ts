@@ -57,7 +57,9 @@ const boot = bootVessel();
  * THE WRITES AN EARLIER PAGE STILL OWED THE HOUSE (`unsent-writes.ts`): this tab names itself and takes what ended tabs left
  * while the vessel boots; each wiki's port sends its own once it stands.
  */
-const unsent = standUnsentWrites();
+/** The face this page's session stands admitted under, as the vessel's status says it ahead of the ports; null before. */
+let admittedFace: string | null = null;
+const unsent = standUnsentWrites(undefined, () => admittedFace);
 let unsentOf: Awaited<typeof unsent> | null = null;
 const house = ((window as unknown as { lares?: Record<string, unknown> }).lares ??= {});
 house["boot"] = boot;
@@ -65,7 +67,8 @@ house["boot"] = boot;
 const readings = makeVesselReadings();
 boot.on(readings.hear);
 /** The faces this browser holds, for the faces pane's `$:/temp` tiddlers (`faces-reading.ts`). */
-const faces = makeFacesReading({ readFace: () => defaultReadFace(location) });
+const faces = makeFacesReading({ readFace: () => defaultReadFace(location), unsent: () => unsentOf });
+boot.on((event) => { if (event.kind === "status" && event.status.face !== undefined) admittedFace = event.status.face; });
 boot.on(faces.hear);
 /** What a keeper waits on (`tools/page-walk.mjs`): `{ painted: true }` once the story river paints, or `{ fault }`. */
 house["painted"] = readings.painted();
