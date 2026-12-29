@@ -1,5 +1,5 @@
 {
-  "_measured": "CI run 52447433347, the seconds vitest prints for each file; the node set's own duration there, 673 s. Three files carry estimates until a CI run prints them: a-newcomer-opens-what-a-sibling-began (536 s on a loaded desk, over 2.6), a-lost-device-loses-its-seat (cut at the shard's limit) and a-browser-reads-the-house-by-hash",
+  "_measured": "CI run 52447433347, the seconds vitest prints for each file; the node set's own duration there, 673 s. Four files carry estimates until a CI run prints them: a-newcomer-opens-what-a-sibling-began (536 s on a loaded desk, over 2.6), two-founders-read-each-others-books (647 s there, likewise), a-lost-device-loses-its-seat (cut at the shard's limit) and a-browser-reads-the-house-by-hash",
   "_companions": {
     "node": 680
   },
@@ -14,6 +14,7 @@
     "a-lost-device-loses-its-seat.test.ts": 300,
     "visit-reads-a-faces-wiki.test.ts": 283,
     "two-devices-write-apart.test.ts": 262,
+    "two-founders-read-each-others-books.test.ts": 250,
     "joinee-offering-inspect.test.ts": 247,
     "nexus-offering-replication.test.ts": 244,
     "herm-reshares-public-blob.e2e.test.ts": 238,
