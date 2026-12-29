@@ -2370,9 +2370,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // EACH APPROVAL LANDS WITH THE FACE THAT PRESSED: its ledger, its board, its ward.
       for (const name of [...PROMOTE_PANEL_VERBS, "promote-refresh"]) registry.register(name, (args, context) => panelOf(context.invocation.requestedBy).verbs[name]!(args), { summary: name, surfaces: [] });
       registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] });
-      // Thin main verb plane (node parity). Every catalog/recipe/residency-mutating
-      // daemon verb lives in the worker now (wireWorkerVerbs) — access≠load, write-then-sync.
-      // Main keeps only residency stats (a read).
+      // THE WIKI, SHARE AND CIRCLE VERBS run here, over the documents this worker holds; the daemon island admits each ask first.
+      bindings?.verbs(registry);
+      // Residency stats, a read.
       registry.register("residency", makeResidencyStatsReactor({ residency }));
 
       // ── The wiki-SWITCHER surface (the FACE over the activation cap) ────────────
@@ -2530,16 +2530,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
 
       // ── The FOLLOW surface (the IoC social-graph door) ──────────────────────────
-      // The follow-graph's SOURCE OF TRUTH rides the sovereign circles doc, held in the daemon WORKER: the
-      // FOLLOW-GRAPH verbs (circle-add / circle-remove / circle-list) live there (registered by the shared
-      // operator-daemon-behavior), reaching the circles doc by access and writing-then-syncing. The circles doc is PRIVATE +
-      // fleet-synced same-operator (a follow shows on ALL the operator's own devices) and NEVER federates. A
-      // projected unfollow click carries the record's nym + circle straight to the WORKER `circle-remove` verb
-      // (verse-event → placeVerb → the worker dispatcher, which shadows any main reactor); it self-renders the
-      // surface from the circles doc. FOLLOWING a NEW nym needs a nym + a self-certifying card (recognition, fail-
+      // The follow graph rests in the sovereign circles doc, which this worker holds, so circle-add, circle-remove and circle-list run
+      // here (`house-verbs`). The doc stays PRIVATE and fleet-synced same-operator (a follow shows on ALL the operator's own devices) and
+      // NEVER federates. A projected unfollow click carries the nym and the circle to the daemon island's `circle-remove`, which hands the
+      // run here and paints the surface from the answer. FOLLOWING a NEW nym needs a nym and a self-certifying card (recognition, fail-
       // closed) — the `lares circle` CLI / the exported composeFollow, never a projected text field.
 
-      // circle-refresh — repaint the follow surface FROM the circles doc (the worker `circle-list` reads + renders it).
+      // circle-refresh — repaint the follow surface FROM the circles doc (the island paints what `circle-list` answers).
       registry.register("circle-refresh", async (args) => {
         const circleId = String(args["circle"] ?? CIRCLE_PANEL_DEFAULT) || CIRCLE_PANEL_DEFAULT;
         pushCircleState(circleId);

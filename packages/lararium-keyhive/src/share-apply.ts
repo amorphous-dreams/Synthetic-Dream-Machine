@@ -241,6 +241,12 @@ export function madeItsOwn(half: LarDoc | undefined, slug: string, handedUrl?: s
   return handedUrl == null || tiddlerText(held) !== handedUrl;
 }
 
+/** Whether a catalog names a wiki's recipe as its face's own mint: an entry a share handed over bears the hand-over's stamp. */
+export function mintedWiki(catalog: LarDoc | null | undefined, slug: string): boolean {
+  const recipe = ownEntry(catalog?.tiddlers, recipeUri("catalog", slug));
+  return recipe !== undefined && !storedDeleted(recipe as never) && !wasHanded(recipe as never);
+}
+
 /**
  * Entries land in a face's catalog half, which every device of the face writes: a title the half lacks lands whole, and one it
  * holds takes only the fields that moved, so what another device moved at the same moment stands beside them.

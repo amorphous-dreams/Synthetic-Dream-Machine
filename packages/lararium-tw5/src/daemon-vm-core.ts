@@ -337,6 +337,8 @@ export interface DaemonVmCore {
    * the pool exists. Fire-and-forget; absent → alerts silently dropped.
    */
   onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => void;
+  /** Say what a verb run at the vessel moved (`house-verbs`), to the listeners that hear the island say the same. */
+  saysHouse: (msg: DaemonMsg_ResidencyOp | DaemonMsg_WikiAlert) => Promise<void>;
   /** Carry a verb that arrives with a grant to its wiki's own island. Without one, such a verb refuses. */
   onGrantedVerb: (fn: GrantedVerbRoad) => void;
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
@@ -382,6 +384,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _residencyHandler: ((op: "register-cold", bagId: string) => Promise<void>) | null = null;
   // Wiki-alert delivery — set via onWikiAlert() after the pool exists.
   let _wikiAlertHandler: ((wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) | null = null;
+  const coolBag = (msg: DaemonMsg_ResidencyOp): Promise<void> => _residencyHandler
+    ? _residencyHandler(msg.op, msg.bagId)
+    : Promise.reject(new Error("no residency handler bound (manager not ready)"));
+  const tellWiki = (msg: DaemonMsg_WikiAlert): void => {
+    _wikiAlertHandler?.(msg.wikiSlug, msg.message, msg.cause, msg.kind, { ...(msg.key ? { key: msg.key } : {}), ...(msg.clear === true ? { clear: true } : {}) });
+  };
   // A granted verb's road to its wiki's island — set via onGrantedVerb() after the pool exists.
   let _grantedHandler: GrantedVerbRoad | null = null;
   // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
@@ -687,10 +695,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // Sovereign-worker: the worker's residency verb (register-cold) granted
       // policy; main executes the mechanism on the BagStowage. Ack regardless.
       const msg = raw as DaemonMsg_ResidencyOp;
-      const run = _residencyHandler
-        ? _residencyHandler(msg.op, msg.bagId)
-        : Promise.reject(new Error("no residency handler bound (manager not ready)"));
-      run
+      coolBag(msg)
         .then(() => worker.post(mkDaemonResidencyOpResult({ requestId: msg.requestId, ok: true })))
         .catch((err: unknown) => worker.post(mkDaemonResidencyOpResult({
           requestId: msg.requestId, ok: false, error: err instanceof Error ? err.message : String(err),
@@ -702,8 +707,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // Sovereign-worker: the worker decided a change needs a reboot to apply and named
       // the affected wiki; main delivers the alert into that wiki's live island (the
       // handler skips unmounted ones). Fire-and-forget — no result back to the worker.
-      const msg = raw as DaemonMsg_WikiAlert;
-      _wikiAlertHandler?.(msg.wikiSlug, msg.message, msg.cause, msg.kind, { ...(msg.key ? { key: msg.key } : {}), ...(msg.clear === true ? { clear: true } : {}) });
+      tellWiki(raw as DaemonMsg_WikiAlert);
       return;
     }
 
@@ -914,6 +918,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => {
       _wikiAlertHandler = fn;
     },
+    saysHouse: (msg) => (msg.type === "daemon:residency-op" ? coolBag(msg) : Promise.resolve(tellWiki(msg))),
     onGrantedVerb: (fn: GrantedVerbRoad) => { _grantedHandler = fn; },
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;

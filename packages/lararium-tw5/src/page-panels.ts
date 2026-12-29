@@ -14,7 +14,7 @@ import { makeSwitcherStateReactor } from "./daemon-ui-tiddlers.js";
 import { makePersonaStateReactor } from "./daemon-persona-tiddlers.js";
 import { makePromoteStateReactor } from "./promote-ui-tiddlers.js";
 import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
-import { renderCircle } from "./circle-verbs.js";
+import { paintCircle } from "./circle-verbs.js";
 
 /** Seed the panels in this page's wiki, and seat the verbs the vessel paints them by. */
 export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (registry, ctx) => {
@@ -23,9 +23,5 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
   registry.register("persona-state", makePersonaStateReactor(ctx.tw5));
   registry.register("promote-state", makePromoteStateReactor(ctx.tw5));
   registry.register("hand-state", makeHandStateReactor(ctx.tw5));
-  registry.register("circle-state", async (args) => {
-    const members = Array.isArray(args["members"]) ? args["members"].filter((nym): nym is string => typeof nym === "string") : [];
-    renderCircle(ctx.tw5, String(args["circle"] ?? ""), members);
-    return { seeded: true };
-  });
+  registry.register("circle-state", async (args) => { paintCircle(ctx.tw5, args); return { seeded: true }; });
 };
