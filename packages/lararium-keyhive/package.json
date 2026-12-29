@@ -21,6 +21,10 @@
       "import": "./dist/src/lease-frontier.js",
       "types": "./dist/src/lease-frontier.d.ts"
     },
+    "./verb-gate": {
+      "import": "./dist/src/verb-gate.js",
+      "types": "./dist/src/verb-gate.d.ts"
+    },
     "./house-verbs": {
       "import": "./dist/src/house-verbs.js",
       "types": "./dist/src/house-verbs.d.ts"

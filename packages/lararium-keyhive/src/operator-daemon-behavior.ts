@@ -143,7 +143,6 @@ import { sharedLayers, type HeldLayer } from "./layer-standing.js";
 import { faceHand, type FaceHand } from "./face-hand.js";
 import { editsCanon, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
-import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
 import { readLeaseUnderFace, type LeaseFrontier } from "./lease-frontier.js";
 import { readFace } from "@lararium/mesh/face-reading";
 import { FloorUnavailable } from "@lararium/mesh/floor-registry";
@@ -168,9 +167,11 @@ import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
-import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
+import { crossFaceReactor, faceEngineReactor, faceLaneReactor, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
+import { verbGate } from "./verb-gate.js";
+export { FACE_INTENT_ENTRIES, FACE_NEUTRAL_VERBS } from "./verb-gate.js";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -1592,73 +1593,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const bound = stands !== null && (stands.owner !== null || await restsWith(daemonAuth.atom!.key)(stands.url));
         return { ok: true, slug, writeSlot: await slotDocsOf(ctx).writeSlot(slug), bound };
       }, { summary: "Read the worn face's write layer for a wiki (`working` where it writes the layer it stands in, `personal` otherwise), and whether it stands in a layer of that wiki here already.", surfaces: [VERB_SURFACE.cli] });
-      // THE CONTENT FENCE DENIES BY DEFAULT. A verb runs on the MOUNTED face's resources (its content keys, its provider,
-      // mint and ledger, its slot documents and catalog) whichever face's provider cleared the verify, so a presenter that
-      // is another face refuses by name before any handler reads. The fence stands before EVERY verb on this table,
-      // registered now or later, except the ones `FACE_NEUTRAL_VERBS` names with their reasons; until each face holds its
-      // own content-key seat and mint (OWED, k19-hive-lane#/the-slices) a sibling's session reaches only those.
-      registry.fence({
-        open: FACE_NEUTRAL_VERBS,
+      // THE CONTENT FENCE (`verb-gate`) stands before every verb on this table, registered now or later.
+      registry.fence(verbGate({
+        worn: daemonAuth.atom ? { key: daemonAuth.atom.key, handleIndex: daemonAuth.handleIndex } : null,
+        siblings: () => litSiblings,
         // A sibling's verb past the fence holds that face's provider until it settles, so its drop waits for it.
-        span: (context, run) => {
-          const key = context.presenter === undefined ? undefined : bareKey(context.presenter);
-          const face = key === undefined || (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) ? undefined : litLives.get(key);
-          return face ? holding(face.life, run()) : run();
-        },
-        // THE FENCE READS A SETTLED HOUSE: an ask from a face still lighting, or one naming such a face as its target, waits on
-        // that face's light; the check then reads it lit, or refuses it by what its light said.
-        ready: async (_verb, context) => {
-          if (context.presenter !== undefined) await lighting.get(bareKey(context.presenter));
-          const target = (context.invocation.args as Record<string, unknown> | undefined)?.["target"];
-          const face = typeof target === "number" ? target : typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target) ? Number(target.replace(/^h/, "")) : null;
-          if (face !== null) await wakingByHandle(face);
-        },
-        check: (verb, context) => {
-          if (!daemonAuth.atom) return;
-          // A LIT FACE RECEIVES VISITS, AND ONLY READS: a tiddler door or meme verb naming another face as its `target` passes
-          // the fence as a designated read to a lit face alone; a write naming another face refuses, and so does a shut target.
-          // The visit itself answers from the target's cross-face view (`crossFaceReactor`), which checks again, private first.
-          const target = CROSS_FACE_TARGET_VERBS.has(verb) ? (context.invocation.args as Record<string, unknown> | undefined)?.["target"] : undefined;
-          if (typeof target === "number" || (typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target))) {
-            const face = typeof target === "number" ? target : Number(target.replace(/^h/, ""));
-            const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
-            const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
-            if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
-              const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
-              if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
-            }
-          }
-          // The vessel's own channel pushes its surfaces under labels (`persona`, `disk-projector`…) that name no face: such a
-          // call passes the fence and meets every cap check as the stranger it reads as. Any claim naming a DID other than the
-          // mounted face's, a label off the channel (a synced summons), and a call naming no presenter refuse.
-          if (context.local === true && context.presenter !== undefined && !namesADid(context.presenter)) return;
-          // EACH HAT REACHED BY NAME: a lane verb from the vessel's own channel passes to its face lane (`face-lane`), which runs
-          // it as the mount, on a lit sibling's own lane, or refuses a shut face `face-not-open`. A synced claim still refuses.
-          // Only a DID naming one of this island's own faces (the mount, or a face joined beside it) reaches the lane: a
-          // stranger's DID names no face here, so it meets the fence below and refuses `content-mounted-only`.
-          // A sibling's DID reaches its lane only on a session the vessel's door bound (`invocation.face`): a one-shot with no bound
-          // session never admits as a face other than the mount (Sol 407c H4).
-          // EACH ACT MEETS THE FENCE BY ITS OWN NAME: a `call` passes as an envelope, and every verb it runs comes off this
-          // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
-          if (context.local === true && context.presenter !== undefined
-            // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-            && (verb === "call" || verb === "wiki-carriers" || FACE_LANE_VERBS.has(verb))
-            && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
-              || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
-          // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
-          // that face's own proven plane and under its own atom. Where the fence reads the entry (a routed entry that addresses a
-          // wiki or rides off the local channel), it clears for a sibling whose door stands (its planes mounted); an entry the fence
-          // never reads binds in main to the session's worn face alone (`worn.ordinal`), so it reaches no other face's plane.
-          if (context.local === true && context.presenter !== undefined && FACE_INTENT_ENTRIES.has(verb)
-            && litSiblings.has(bareKey(context.presenter)) && intentDoors.open(bareKey(context.presenter))) return;
-          // Only the vessel's own channel or a person's surface act wears the mounted face: an unsigned synced claim that
-          // names the mounted atom stays a claim and refuses like any other.
-          if (context.local !== true || context.presenter === undefined || bareKey(context.presenter) !== bareKey(daemonAuth.atom.key)) {
-            throw new VerbRefusal("content-mounted-only", `[daemon] ${verb}: this verb runs on the mounted face's content keys, mint and documents; a presenter that is not the mounted face holds none here.`);
-          }
-        },
-      });
+        span: (key, run) => { const face = litLives.get(key); return face ? holding(face.life, run()) : run(); },
+        light: (key) => lighting.get(key), lightOf: wakingByHandle, intents: (key) => intentDoors.open(key),
+      }));
       // THE VERBS STAND: the lot opens, and every standing door, the worn face's and each sibling's, heeds what waited.
       intentDoors.serve();
       heedIntentDoor?.();
@@ -1964,26 +1906,6 @@ export function makeOperatorDaemonBehavior(manifest: IslandMsg_Manifest, extra: 
   return makeDaemonBehavior(operatorDaemonOptions(manifest, extra));
 }
 
-/**
- * THE CONTENT FENCE'S OPEN LIST: the daemon verbs that touch no mounted face's material, so a sibling face's session
- * reaches them. Every other verb on the daemon's table refuses a presenter that is not the mounted face
- * (`content-mounted-only`); a new verb stands fenced until it joins this list with its one-line reason.
- */
-export const FACE_NEUTRAL_VERBS: Readonly<Record<string, string>> = Object.freeze({
-  "ddate": "reads the house calendar off the date its arguments name; reads no clock and closes over no face's key, provider, mint or slot document",
-  "realm-clock": "reads the realm's public lease slots off the vessel's daemon layer; closes over no face's key, provider, mint or slot document",
-  "realm-feed": "rolls the presenter's own leaf slot on the vessel's daemon layer, its writer bound to the presenter by the face→leaf bond; closes over no face's key, provider, mint or slot document",
-});
-
-/**
- * THE INTENT ENTRIES A LIT SIBLING CLEARS: main's store-door entries that word and read a votum on the session face's own plane,
- * under that face's own atom (`intent-issue`, `intent-show`). Where the fence reads a routed entry (one that addresses a wiki,
- * or rides off the local channel: the dispatcher's `admitRouted`), these clear for a lit sibling only while its door stands,
- * so only while its proven planes mount; every other face entry still meets the fence there. A routed entry the fence does not
- * read clears on its session alone, and main binds it to the session's worn face (`worn.ordinal`), never another face.
- */
-export const FACE_INTENT_ENTRIES: ReadonlySet<string> = new Set(["intent-issue", "intent-show"]);
-
 /** The bare lowercase hex of a DID claim (`0x…` or bare). */
 const bareKey = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
 /**
@@ -2006,9 +1928,6 @@ function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"
   };
   return sha256HexBytesSync(canonicalJsonBytes(fields));
 }
-
-/** True for a claim that names a DID or a bare 32-byte key, false for a label that names no face. */
-const namesADid = (claim: string): boolean => /^did:/i.test(claim.trim()) || /^[0-9a-f]{64}$/.test(bareKey(claim));
 
 /**
  * Who one verb presents as (see `presenterOf` in `operatorDaemonOptions`). A verb that names a PersonaGroup must name

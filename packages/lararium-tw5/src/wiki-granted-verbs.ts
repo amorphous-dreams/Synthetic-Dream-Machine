@@ -8,6 +8,7 @@
 import type { WikiGrant, WikiGrantBags, WikiGrantStanding, WikiGrantVerdict, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
@@ -15,16 +16,28 @@ import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { wikiFencesRequest, wikiHoldsHand, wikiTitlesRested } from "./island-recipe.js";
-import { readContainer, type MemeVerbOptions } from "./meme-verbs.js";
+import { makeMemeListReactor, makeMemeProjectReactor, readContainer, type MemeVerbOptions } from "./meme-verbs.js";
 import { watchBookOf, type WatchEntry, type WatchWiki } from "./modules/watch.js";
-import { makeForgeAshListReactor } from "./forge-ash-list-verb.js";
-import { makeMsgReactor } from "./msg-verbs.js";
-import { makeOracleCastReactor } from "./oracle-cast-verb.js";
+import { FORGE_CALL_SEATS, makeForgeAshListReactor } from "./forge-ash-list-verb.js";
+import { makeMsgReactor, MSG_CALL_SEATS } from "./msg-verbs.js";
+import { makeOracleCastReactor, ORACLE_CALL_SEATS } from "./oracle-cast-verb.js";
+import { makeCourseLeaveReactor } from "./course-leave-verb.js";
+import { makeDraftReactor } from "./wiki-draft-handlers.js";
 import {
   foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
   makeWikiCarriersReactor, makeWikiStatusReactor, makeWikiVisitedReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions,
 } from "./tiddler-verbs.js";
+
+/**
+ * A VERB OF ONE FACE'S DAEMON WIKI: it reads the whole stack it runs in, or the course that rests there, and asks no cap layer by layer. That
+ * suits the wiki whose every layer one face holds; any other wiki refuses it by name.
+ */
+const inDaemonWiki = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor) => (opts: TiddlerVerbOptions): VerbReactor => {
+  if (opts.wiki === undefined) return make(opts);
+  const slug = opts.wiki.slug;
+  return async () => { throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a face's daemon wiki, and "${slug}" runs here; nothing landed`); };
+};
 
 /** The verbs a wiki's own island serves only under a grant, each by the name the daemon's table gives it. */
 const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = new Map(Object.entries({
@@ -46,32 +59,29 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
   "wiki-visited": makeWikiVisitedReactor,
   "oracle-cast": makeOracleCastReactor,
   "msg": makeMsgReactor,
-  "call": (opts) => makeGrantedCallReactor(opts),
+  "course-leave": inDaemonWiki("course-leave", makeCourseLeaveReactor),
+  "draft": inDaemonWiki("draft", (opts) => makeDraftReactor(opts as Parameters<typeof makeDraftReactor>[0])),
+  "meme-list": inDaemonWiki("meme-list", (opts) => makeMemeListReactor(opts as MemeVerbOptions)),
+  "meme-project": inDaemonWiki("meme-project", (opts) => makeMemeProjectReactor(opts as MemeVerbOptions)),
 }));
 
-/** The reads a whole `call` reaches inside this island, with no daemon standing. */
-const CALL_READS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status"]);
+/** The granted verbs no `call` runs here: a read of the cards themselves, a visit's own half, and a watch, whose wait the door holds. */
+const PAST_A_CALL: ReadonlySet<string> = new Set(["wiki-carriers", "wiki-visited", "filter-watch"]);
 
 /**
- * THE ISLAND TAKES A WHOLE CALL (lar:///doors.open-at.the-herm): the call resolves and binds over this island's own engine and
- * reaches the granted reads this island already serves, each on its seat from `TIDDLER_CALL_SEATS`. Every other seated word (a
- * write, a watch) refuses `call-needs-daemon` with its cure, so nothing vanishes; a word no seat names refuses `affordance-unhandled`.
+ * THE ISLAND TAKES A WHOLE CALL (lar:///doors.open-at.the-herm): the call resolves and binds over this island's own engine and runs each
+ * verb this island serves, under the grant that came with the call, on its seat. Every other seated word (a watch, a verb of the house)
+ * refuses `call-needs-daemon` with its cure, so nothing vanishes; a word no seat names refuses `affordance-unhandled`.
  */
-function makeGrantedCallReactor(opts: TiddlerVerbOptions): VerbReactor {
+function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string) => VerbReactor): VerbReactor {
   const table = new VerbTable();
-  for (const verb of CALL_READS) table.register(verb, GRANTED.get(verb)!(opts));
-  const away = new Set<string>();
-  for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) {
-    const verb = (seat as { verb?: unknown }).verb;
-    if (typeof verb !== "string") continue;
-    if (CALL_READS.has(verb)) { table.answer(address, seat); continue; }
-    if (!away.has(verb)) {
-      away.add(verb);
-      table.register(verb, async () => {
-        throw new VerbRefusal("call-needs-daemon", `call-needs-daemon: ${verb} (${address}) runs at the daemon's door, and this island answers reads of its own pages alone; nothing landed. Run the same call again once the house stands (\`lares shore\` tells when)`);
-      });
-    }
-    table.answer(address, { verb });
+  for (const verb of GRANTED.keys()) if (!PAST_A_CALL.has(verb)) table.register(verb, served(verb));
+  for (const [address, seat] of Object.entries({ ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS, ...FORGE_CALL_SEATS })) {
+    const { verb } = seat;
+    if (!table.has(verb)) table.register(verb, async () => {
+      throw new VerbRefusal("call-needs-daemon", `call-needs-daemon: ${verb} (${address}) runs at the daemon's door, and this island serves its own wiki alone; nothing landed. Run the same call again once the house stands (\`lares shore\` tells when)`);
+    });
+    table.answer(address, seat);
   }
   // THE ISLAND'S OWN WIKI ANSWERS WHERE A CALL NAMES NONE: `default` names the daemon wiki, which stands in another engine.
   const base = tiddlerCallSource(opts), own = opts.wiki?.slug;
@@ -83,20 +93,24 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions): VerbReactor {
 }
 
 /** Whether a verb needs the daemon's grant here. */
-export function needsGrant(verb: string): boolean { return GRANTED.has(verb); }
+export function needsGrant(verb: string): boolean { return verb === "call" || GRANTED.has(verb); }
 
 /** The verbs that write, as the daemon's table marks them: neither the catalog nor the TW5 docs takes one. */
-const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename"]);
+const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename", "course-leave", "draft"]);
 
-/** Whether a granted verb reads alone, landing nothing. */
-export const grantedReads = (verb: string, args: Readonly<Record<string, unknown>>): boolean =>
-  !(WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox"));
+/** Whether a granted verb reads alone, landing nothing. A call reads as the verb its word names, and one no table names may land. */
+export const grantedReads = (verb: string, args: Readonly<Record<string, unknown>>): boolean => {
+  const inner = callInnerVerbOf(verb, args);
+  return !(WRITES.has(inner) || inner === "call" || inner === "oracle-cast" || (inner === "msg" && args["read"] !== "inbox"));
+};
 
 /** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets, a `$:/state` or `$:/temp`
  *  title no document rests): their wiki outlasts its quiet after them, until the cap wants its place. */
-export const leavesState = (verb: string, args: Readonly<Record<string, unknown>>): boolean =>
-  verb === "filter-watch" || verb === "wiki-action" || verb === "carrier-act" || verb === "ewer-pour"
-  || (verb === "tiddler-put" && /^\$:\/(state|temp)\//.test(String(args["title"] ?? "")));
+export const leavesState = (verb: string, args: Readonly<Record<string, unknown>>): boolean => {
+  const inner = callInnerVerbOf(verb, args), said = verb === "call" ? (args["params"] ?? {}) as Readonly<Record<string, unknown>> : args;
+  return inner === "call" || inner === "filter-watch" || inner === "wiki-action" || inner === "carrier-act" || inner === "ewer-pour"
+    || (inner === "tiddler-put" && /(?:^|#)\$:\/(state|temp)\//.test(String(said["title"] ?? "")));
+};
 
 /** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers, and speaks again when a reach
  *  it vouched for turns (`answerWikiIslandAsks`). */
@@ -270,8 +284,11 @@ export async function serveGranted(
   };
   try {
     const args = await foldedDoorArgs(opts, verb, rawArgs, context);
-    if (WRITES.has(verb)) for (const name of Object.values(readContainer(args, verb))) { refuseTw5DocsWrite(name, verb); refuseCatalogWrite(name, verb); }
-    const answer = await GRANTED.get(verb)!(opts)(args, context);
+    const served = (name: string): VerbReactor => async (said, at) => {
+      if (WRITES.has(name)) for (const bag of Object.values(readContainer(said, name))) { refuseTw5DocsWrite(bag, name); refuseCatalogWrite(bag, name); }
+      return GRANTED.get(name)!(opts)(said, at);
+    };
+    const answer = await (verb === "call" ? makeGrantedCallReactor(opts, served) : served(verb))(args, context);
     // A WATCH OUTLIVES ITS CALL in the book, and leaves it with the reach it reads under.
     if (face && verb === "filter-watch") {
       const book = watchBookOf(ctx.tw5.$tw.wiki as unknown as WatchWiki), entry = book.entry(String(answer["id"]));

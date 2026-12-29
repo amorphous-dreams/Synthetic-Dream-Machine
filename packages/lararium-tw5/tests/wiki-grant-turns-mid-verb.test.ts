@@ -15,6 +15,7 @@
  *   T11 a verb that broke after its write landed and its face turned answers `partial`, with what landed and why the rest did not
  *   T14 a hearing a later pour moved past stays as that pour left it, though the first pour's face turned
  *   T15 a carrier put into a bag lands whole or not at all
+ *   T16 a whole call runs each verb this wiki serves: it lands under the grant, meets the same walls, and refuses once its face turned
  */
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
@@ -35,8 +36,9 @@ import { watchBookOf, type WatchWiki } from "../src/modules/watch.js";
 import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
+import { CALL_CANON, restCarrier } from "./door-rig.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
-import { wikiSkip, skipNote } from "./test-wiki.js";
+import { houseCarrier, wikiSkip, skipNote } from "./test-wiki.js";
 
 const SLUG = "turning", WORKING = wikiSlotUri(SLUG, "working");
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -100,7 +102,7 @@ async function rig() {
   const wiki = engine.$tw.wiki as unknown as WatchWiki;
   /** The vessel's word that the reach turned, heard by the island at once. */
   const hearTurn = () => { const under = repoReach(repo, "asker")!; turn(); behavior.onSignal!("wiki:grant-answer", { type: "wiki:grant-answer", requestId: "turned", under, standing: "stale" }, ctx); };
-  return { on, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
+  return { on, composite, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
 }
 const heldStill = Symbol("still held");
 const soon = async <T>(run: Promise<T>): Promise<T | typeof heldStill> => Promise.race<T | typeof heldStill>([run, turns(200).then((): typeof heldStill => heldStill)]);
@@ -302,5 +304,18 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
       expect(await refusalOf(r.place(verb, { title: "Walled", to: "lar:///ha.ka.ba/walled", text: "x", ...args })), `${verb} ${JSON.stringify(args)}`).toBe(reason);
     }
     expect(r.wiki.getTiddler("Walled")).toBeUndefined();
+  });
+
+  test("T16 RED: a whole call writes, reads and deletes in this wiki under its grant, and lands nothing past it", async () => {
+    const r = await rig(), call = (verb: string, params: Record<string, unknown>) => r.place("call", { verb, params, here: SLUG });
+    for (const title of CALL_CANON) await restCarrier({ engine: r.engine, composite: r.composite, wiki: r.engine.wiki }, WORKING, title, houseCarrier(title));
+    const put = await call("put", { title: "Spoken", text: "by a call" });
+    expect(put).toMatchObject({ decision: "put" });
+    expect(await call("get", { title: "Spoken" })).toMatchObject({ tiddler: { fields: { text: "by a call" } } });
+    expect(await call("delete", { title: "Spoken", base: put["hash"], way: "kapae" })).toMatchObject({ decision: "removed" });
+    expect(await refusalOf(call("put", { title: "Walled", text: "x", bag: "catalog", because: "custody" }))).toBe("catalog-read-only");
+    r.on.vouched = r.turn;
+    expect(await refusalOf(call("put", { title: "Late", text: "x" }))).toBe("wiki-grant-stale");
+    expect(r.held()).not.toContain("Late");
   });
 });
