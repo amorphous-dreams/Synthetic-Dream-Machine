@@ -185,7 +185,7 @@ describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the in
     const teardown = layLibraryShelf(wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => { laid.push(plugin); e.setShadowTiddlers(plugin, records); }, houseOf([one.bytes, two.bytes]));
     await teardown.settled();
     expect(shelf()).toEqual(["lar:///game-icons.lorc.quill"]);
-    expect(wiki.getTiddler("lar:///game-icons.lorc.quill")?.fields).toMatchObject({ textCid: cid, _is_skinny: "yes", licence: "CC0-1.0", artist: "lorc" });
+    expect(wiki.getTiddler("lar:///game-icons.lorc.quill")?.fields).toMatchObject({ textCid: cid, licence: "CC0-1.0", artist: "lorc" });
     expect(wiki.tiddlerExists("lar:///game-icons.lorc.quill"), "an entry rests as a shadow, never a record").toBe(false);
     const page = renderWikitext(e, wiki.getTiddler(libraryIndexTitle(kind))!.fields["text"] as string);
     expect(page).toContain(cid);

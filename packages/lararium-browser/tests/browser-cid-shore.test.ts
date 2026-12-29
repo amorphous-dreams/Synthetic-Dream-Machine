@@ -7,6 +7,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { hearCasArrivals, sayCasArrived } from "../src/browser-cas-arrivals.js";
 import { browserCidShore } from "../src/browser-cid-shore.js";
 
 const BYTES = new TextEncoder().encode("a floor envelope");
@@ -60,5 +61,32 @@ describe("the browser island's CID shore", () => {
     expect(await browserCidShore({ readLocal: async () => null, land, origin: ORIGIN, fetchFn: house(null, asked) })(CID)).toBeNull();
     // A local read that throws (a corrupt OPFS blob) falls to the house rather than failing the island.
     expect(await browserCidShore({ readLocal: async () => { throw new Error("corrupt-bytes"); }, land, origin: ORIGIN, fetchFn: house(BYTES, []) })(CID)).toEqual(BYTES);
+  });
+
+  test("an island that missed a body hears once as another realm lands it, and hears nothing of a body it never asked for", async () => {
+    const store = new Map<string, Uint8Array>(), heard: number[] = [];
+    const hearing = hearCasArrivals(() => { heard.push(store.size); });
+    const read = hearing.through(browserCidShore({ readLocal: async (cid) => store.get(cid) ?? null, land, origin: null }));
+    expect(await read(CID)).toBeNull();
+    sayCasArrived(["f".repeat(64)]);
+    store.set(CID, BYTES);
+    sayCasArrived([CID]);
+    await expect.poll(() => heard).toEqual([1]);
+    expect(await read(CID)).toEqual(BYTES);
+    sayCasArrived([CID]);
+    await new Promise((next) => setTimeout(next, 20));
+    expect(heard).toEqual([1]);
+    hearing.stop();
+  });
+
+  test("a second page's ask that brings a missed body tells the first page of the same island", async () => {
+    let answer: Uint8Array | null = null, heard = 0;
+    const hearing = hearCasArrivals(() => { heard += 1; });
+    const read = hearing.through(async () => answer);
+    await read(CID); expect(heard).toBe(0);
+    answer = BYTES;
+    expect(await read(CID)).toEqual(BYTES);
+    expect(heard).toBe(1);
+    hearing.stop();
   });
 });

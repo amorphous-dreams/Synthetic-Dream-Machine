@@ -14,6 +14,7 @@
  * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
  * face's pour).
  */
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { keyedShareEntry, parseShareFile, resolveShare, shareEntryBag, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { isFaceLabelRelation } from "@lararium/mesh/face-label";
 import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
@@ -138,7 +139,7 @@ export function mintsAtPour(leaf: DeclaredLeaf): boolean {
 
 /** A catalog as the vessel's own thread reads it: its document, and word of each change. */
 export interface CatalogHearing {
-  doc(): { readonly tiddlers?: Readonly<Record<string, unknown>> } | undefined;
+  doc(): Pick<LarDoc, "tiddlers"> | undefined;
   on(event: "change", listener: () => void): unknown;
   off(event: "change", listener: () => void): unknown;
 }

@@ -267,7 +267,7 @@ export function renderShelfCatalogue(kind: string, entries: readonly LibraryEntr
     const { tags = "", ...told } = e.fields ?? {};
     const pointer = ridesAsPointer(e.mediaType);
     return [titles.get(e.name)!, {
-      ...(pointer ? { type: e.mediaType, _is_skinny: "yes", textCid: e.cid } : { anchor: e.integrity }),
+      ...(pointer ? { type: e.mediaType, textCid: e.cid } : { anchor: e.integrity }),
       ...(e.rests?.path.split("/").at(-1) === e.name ? {} : { name: e.name }),
       size: String(e.size),
       ...(e.rests ? { rests: pin === shared ? e.rests.path : renderRests(e.rests) } : {}),

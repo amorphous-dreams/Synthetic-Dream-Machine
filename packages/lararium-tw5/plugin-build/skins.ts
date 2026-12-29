@@ -102,12 +102,15 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
   // glyphs: the drawing every wiki shares, and the one filter that finds them
   "filters/glyph",
+  // the body a page names by hash, for a filter and a stylesheet
+  "filters/body",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`
   "widgets/edit-lar-text",
   // a typed page cuts its sections at the check mark, as a carrier does when it arrives
   "modules/save-cuts-sections",
+  "modules/save-keeps-its-body",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
   // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)

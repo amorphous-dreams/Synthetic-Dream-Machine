@@ -193,7 +193,7 @@ export interface Tw5Deserializer {
   serializeBundle(records: ReadonlyArray<Record<string, unknown>>, ext: string): string;
   /** Resolve a file extension (".png") to its TW5-NATIVE media-type via `$tw`'s own
    *  `fileExtensionInfo` registry — the same chain `deserialize` defers to. A skinny handle
-   *  stamps the result in its `type` field so a rehydrated body renders native (the operator
+   *  stamps the result in its `type` field so its body renders native (the operator
    *  correction: TW5's `type`, never a `_lar_type` shadow). Undefined for an unknown extension. */
   contentTypeFromExt(ext: string): string | undefined;
   /** A file's record as it lands: words typed into a pointer's file stand as words, and no field names other bytes (`pointer-or-words`). */
@@ -228,7 +228,7 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
         .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
     configText: (title) => engine.$tw.wiki.getTiddlerText(title) || undefined,
     // A pointer's own file holds headers and an empty body, which says nothing was typed.
-    ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(engine.$tw, fields as Record<string, string>) : fields,
+    ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(fields as Record<string, string>) : fields,
     parseFields: (metaText) => {
       const utils = engine.$tw.utils as { parseFields?: (t: string, f?: Record<string, unknown>) => Record<string, unknown> };
       return typeof utils.parseFields === "function" ? (utils.parseFields(metaText) ?? {}) : {};
@@ -948,7 +948,7 @@ export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
  * resolved bytes reproduces the same string. Faults loud on an absent resolver, an absent
  * blob, or a hash mismatch.
  */
-/** The carrier bodies one INGEST wave reads off the corpus CAS at once: a count, never a clock (lazy-resolver.ts reads 16). */
+/** The carrier bodies one INGEST wave reads off the corpus CAS at once: a count, never a clock. */
 const INGEST_BODIES_IN_FLIGHT = 16;
 
 async function resolveCarrierText(
@@ -1201,12 +1201,12 @@ function refuseInlinePointerKind(label: string, ext: string | undefined, meta: s
  * Land a POINTER — the whole-carrier skinny handle. The body stays in the cid/ tier; the CRDT
  * keeps only the reference (cid + integrity + metadata, NEVER the body). This is what keeps a
  * body from materializing as a CRDT scalar-string and OOMing automerge on sync-apply. Never
- * resolves the bytes (the handle points; the read-side resolver rehydrates on render).
+ * resolves the bytes (the handle points; each wiki draws it from its own copy, `bodies-by-cid.ts`).
  *
  * The `.meta` sidecar's fields ride UNDER the pointer's own — TW5's folder-loader law (the
  * sidecar merges over the deserialized record) read for a pointer: `type` from the sidecar wins
  * over the extension's (a `.svg` declared `text/xml`, a `.bin` declared `image/png`), tags and
- * custom fields survive, and the computed `textCid` · `_integrity` · `size` · `_is_skinny` win
+ * custom fields survive, and the computed `textCid` · `_integrity` · `size` win
  * over any stale copy the sidecar carries (a projected `.meta` carries them as ordinary fields).
  * THE BLOB LAW, content-handle.ts.
  */
@@ -1217,6 +1217,7 @@ function skinnyHandleRecord(
   const metaFields: Record<string, unknown> = meta ? { ...tw5.parseFields(meta) } : {};
   delete metaFields["title"];
   delete metaFields["text"];
+  delete metaFields["_is_skinny"];
   const declared = typeof metaFields["type"] === "string" && metaFields["type"] ? (metaFields["type"] as string) : undefined;
   const mediaType = declared ?? tw5.contentTypeFromExt(ext ?? "");
   const handle = skinnyHandleTiddler(title, cid, size, ext, mediaType);

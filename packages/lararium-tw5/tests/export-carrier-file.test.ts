@@ -12,7 +12,6 @@ import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { exportRecordCarrierFile, exportCarrierFile } from "../src/meme-write.js";
-import { shelfRead } from "../src/pointer-or-words.js";
 
 
 describe.skipIf(wikiSkip)(
@@ -41,29 +40,16 @@ describe.skipIf(wikiSkip)(
     // A skinny handle whose body left the CRDT for the cid/ tier — NO text.
     engine.setTiddler({
       title:          "lar:///ha.ka.ba/bags/crossroads/library/skinny-book",
-      _is_skinny:     "yes",
       _canonical_uri: "lar:///ha.ka.ba/cid/deadbeef",
       _integrity:     "ni:///sha-256;deadbeef",
       textCid:        "deadbeef",
       size:           "18000000",
       _source_ext:    ".txt",
     });
-    // A skinny handle the read-side resolver ALREADY rehydrated into the VM (text present) —
-    // the projection MUST still write only the handle, never the whole body.
-    engine.setTiddler({
-      title:          "lar:///ha.ka.ba/bags/crossroads/library/rehydrated-book",
-      _is_skinny:     "yes",
-      _canonical_uri: "lar:///ha.ka.ba/cid/cafef00d",
-      _integrity:     "ni:///sha-256;cafef00d",
-      textCid:        "cafef00d",
-      size:           "18000000",
-      text:           "THE ENTIRE 18MB BOOK BODY THAT MUST NOT REACH DISK ".repeat(4),
-    });
     // A POINTER for a base64 family (THE BLOB LAW): `type` set, NO `_canonical_uri`, NO text —
     // the bytes rest in cid/; the projector writes `photo.png` + `photo.png.meta` from them.
     engine.setTiddler({
       title:       "lar:///ha.ka.ba/lares/api/native/photo",
-      _is_skinny:  "yes",
       _integrity:  "ni:///sha-256;abad1dea",
       textCid:     "abad1dea",
       size:        "3072",
@@ -82,7 +68,6 @@ describe.skipIf(wikiSkip)(
     expect(file!.body).toBe("");
     // the `.meta` carries every field but text — the pointer fields ride as ordinary fields
     const meta = file!.metaBody ?? "";
-    expect(meta).toContain("_is_skinny: yes");
     expect(meta).toContain("textCid: abad1dea");
     expect(meta).toContain("_integrity: ni:///sha-256;abad1dea");
     expect(meta).toContain("type: image/png");
@@ -123,30 +108,17 @@ describe.skipIf(wikiSkip)(
     expect(file).not.toBeNull();
     // small handle file — carries the content-address + integrity + metadata
     expect(file!.body).toContain("deadbeef");
-    expect(file!.body).toContain("_is_skinny");
     // the bytes stay in the cid/ CAS — the size metadata rides, the 18MB body does NOT
     expect(file!.body.length).toBeLessThan(2000);
     expect(file!.encoding).toBeUndefined();
     expect(file!.pointerCid).toBeUndefined();   // a `.tid` handle carries its own bytes
   });
 
-  test("a rehydrated skinny handle STRIPS the body — no re-overflow to disk", () => {
-    const title = "lar:///ha.ka.ba/bags/crossroads/library/rehydrated-book";
-    shelfRead(engine.$tw, "cafef00d", String(engine.$tw.wiki.getTiddler(title)!.fields["text"]));
-    const file = exportCarrierFile(engine, title);
-    expect(file).not.toBeNull();
-    // even with `text` present in the VM, the projected handle omits the body entirely
-    expect(file!.body).not.toContain("THE ENTIRE 18MB BOOK BODY");
-    expect(file!.body).toContain("cafef00d");
-    expect(file!.body).toContain("_is_skinny");
-    expect(file!.body.length).toBeLessThan(2000);
-  });
-
   test.each([["text/plain", ".txt"], ["text/vnd.tiddlywiki", ".tid"]])("a %s record that two devices merged into words beside a hash writes the words to its file", (type, ext) => {
     // One device typed over the pointer while the other changed its hash, and the document kept both.
     const title = "lar:///ha.ka.ba/lares/api/native/merged", cid = "c".repeat(64), other = `ni:///sha-256;${"A".repeat(43)}`;
     for (const names of [{ textCid: cid }, { textCid: cid, _integrity: other }]) {
-      const file = exportRecordCarrierFile(engine, title, new Map([[title, { title, type, caption: "ours", text: "typed over it", ...names, _is_skinny: "yes", size: "9" }]]));
+      const file = exportRecordCarrierFile(engine, title, new Map([[title, { title, type, caption: "ours", text: "typed over it", ...names, size: "9" }]]));
       expect(file).toMatchObject({ ext });
       const whole = `${file!.metaBody ?? ""}${file!.body}`;
       expect(whole).toContain("typed over it");

@@ -3,12 +3,13 @@
  * the catalog, which hears of it a moment later. The wait follows the catalog's own changes, or the composition's end.
  */
 import { describe, expect, test } from "vitest";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { catalogNames } from "../src/founding-pour.js";
 
 const NOTES = "lar:///ha.ka.ba/bags/notes-8a9ef5583c", QUIET = "lar:///ha.ka.ba/bags/quiet-b8517e9de1";
 function catalog(...titles: string[]) {
   const listeners = new Set<() => void>(), tiddlers: Record<string, unknown> = Object.fromEntries(titles.map((t) => [t, {}]));
-  return { listeners, doc: () => ({ tiddlers }), on: (_: "change", f: () => void) => listeners.add(f), off: (_: "change", f: () => void) => listeners.delete(f),
+  return { listeners, doc: () => ({ tiddlers: tiddlers as LarDoc["tiddlers"] }), on: (_: "change", f: () => void) => listeners.add(f), off: (_: "change", f: () => void) => listeners.delete(f),
     names(title: string) { tiddlers[title] = {}; for (const f of [...listeners]) f(); } };
 }
 const never = new Promise<void>(() => {});

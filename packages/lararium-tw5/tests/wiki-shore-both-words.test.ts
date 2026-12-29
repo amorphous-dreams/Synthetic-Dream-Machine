@@ -225,4 +225,12 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       await s.stop();
     }
   });
+
+  test("one act over two pages that says of one only what it opened on: the words saved since stand, on the page and in its layer", async () => {
+    const s = await shore({ working: [{ title: X, text: "old" }, { title: Y, text: "old" }] }), base = [...s.working.headsNow()!];
+    s.type(X, "newer"); await s.rest();
+    await s.adaptor.landWhole({ act: "save#1", bag: workingBag, base, puts: [{ title: X, text: "old" }, { title: Y, text: "mended" }], leaves: [] });
+    await s.rest();
+    expect([s.held("working", X), s.says(X), s.held("working", Y), s.says(Y)]).toEqual(["newer", "newer", "mended", "mended"]);
+  });
 });

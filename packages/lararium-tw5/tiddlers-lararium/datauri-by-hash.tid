@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/tw5/macros/datauri-by-hash
+type: text/vnd.tiddlywiki
+tags: $:/tags/Macro
+caption: a stylesheet loads a font its page names by hash
+
+<!-- The core's `datauri`, reading the page's body where it stands (`lar.body`). While a font's bytes travel the address stays blank and the
+     browser draws its next font; the refresh cycle reads the address again once they land. -->
+\procedure datauri(title)
+<$let datauri-body={{{ [<title>lar.body[]] }}}><%if [<datauri-body>!is[blank]] %><$macrocall $name="makedatauri" type={{{ [<title>get[type]] }}} text={{{ [<datauri-body>get[text]] }}} _canonical_uri={{{ [<datauri-body>get[_canonical_uri]] }}}/><%endif%></$let>
+\end
