@@ -57,6 +57,8 @@ export interface WikiEngineDeps {
   readonly slotStore: (slug: string, kind: WikiSlotKind, bag: string, opts: { mint: boolean }) => Promise<LarTiddlerStore | null>;
   /** The layer this face's saves of the wiki land in: `working`, `personal`, or null where none takes a write. */
   readonly writeSlot?: (slug: string) => Promise<"working" | "personal" | null>;
+  /** Whom this face signs as in the wiki (`userIdOf`), or null where it signs nobody. A visit names none. */
+  readonly userIdOf?: (slug: string) => Promise<string | null>;
   /** A document the island already holds by slot (the oracle, a library it mounts), or null. */
   readonly held?: (slot: string) => DocHandle<LarDoc> | null;
   /** A registered bag's own store, presented as `bag` (the realm plane first, then the registry planes). */
@@ -162,12 +164,14 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
       }).catch((error: unknown) => { console.warn(`[floor] the ${slug} engine keeps its floor: ${error instanceof Error ? error.message : String(error)}`); });
     });
   } : undefined;
+  const userId = (await deps.userIdOf?.(slug)) ?? null;
   return {
     boot: deps.boot(recipe), recipe, ready, gate: wikiCanonOf(recipe),
     ...(floorBags.length > 0 ? { floorBags: hold } : {}),
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.hearth ? { hearth: deps.hearth } : {}),
+    ...(userId ? { userId } : {}),
     ...(deps.flush ? { flush: deps.flush } : {}),
     seat: write,
   };

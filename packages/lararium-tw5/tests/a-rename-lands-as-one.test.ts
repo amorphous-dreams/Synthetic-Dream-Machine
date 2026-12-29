@@ -82,7 +82,7 @@ describe("a rename lands as one change", () => {
   test("a rename another face left in a wiki others may share names nobody, and its votum sent again moves nothing, whatever the holder did since", async () => {
     const { r, boundary } = await stand();
     await save(r, boundary, [{ title: "Old name", text: "first" }]);
-    const left = { title: "Old name", to: "New name", leftBy: "steward", leftKey: "123456789abc", leftId: "v1" };
+    const left = { title: "Old name", to: "New name", leftBy: "steward", leftAs: "123456789abc", leftId: "v1" };
     expect(await rename(r, left)).toMatchObject({ decision: "renamed" });
     expect(inStore(r, "Old name")).toMatchObject({ "forward-to": "New name" });
     expect(inStore(r, "Old name"), "no key joins the two faces").not.toHaveProperty("modifier");

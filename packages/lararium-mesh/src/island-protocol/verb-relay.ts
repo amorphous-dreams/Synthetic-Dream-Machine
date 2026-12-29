@@ -93,8 +93,8 @@ export interface WikiGrantAsked {
   readonly act: { readonly action: string; readonly requestId: string };
   /** The wiki's whole address, where a reader elsewhere takes the render. */
   readonly linksAt?: string;
-  /** The lineage of the face that speaks (its persona KEL's prefix); a card reads its trail key from it. */
-  readonly lineage?: string;
+  /** Whom the face that speaks signs as in this wiki (`userIdOf`), or at home where a place holds this wiki. Absent: nobody. */
+  readonly signsAs?: string;
   /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
   readonly stacking?: readonly string[];
   /** Every wiki the asker reaches, one card each, where the ask looks at cards or visits every wiki. */
@@ -147,10 +147,10 @@ export interface WikiMsg_CallAsk { type: "wiki:call-ask"; requestId: string; cal
 export interface WikiMsg_CallAnswer { type: "wiki:call-answer"; requestId: string; result?: Record<string, unknown>; error?: string; refusal?: string }
 
 /**
- * Vessel → wiki island: a standing wiki takes the slot layers it gained, and the catalog of a face that lit since, each by its granted address. The vessel's own act, and no
+ * Vessel → wiki island: a standing wiki takes the slot layers it gained, the catalog of a face that lit since, and the word that face signs by, each as granted. The vessel's own act, and no
  * verb, so no door names it. The island answers `wiki:verb-result` under the same id.
  */
-export interface WikiMsg_StandAgain { type: "wiki:stand-again"; requestId: string; gained: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string } }
+export interface WikiMsg_StandAgain { type: "wiki:stand-again"; requestId: string; gained: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string; readonly userId?: string } }
 
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.

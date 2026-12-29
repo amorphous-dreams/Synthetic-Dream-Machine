@@ -110,9 +110,10 @@ describe("composition shutdown owns its last wave and store", () => {
 
   test("a signal flushes the main replica and names it on its own line before any producer drains", () => {
     const signal = main.slice(main.indexOf('const shutdown = async (sig: string)', main.indexOf('async function composeHearthStanding(')));
-    const flush = signal.indexOf('await step("main-flush", () => result.repo.flush(), (ms) =>');
+    const flush = signal.indexOf('const rests = await step("main-flush", () => result.repo.flush()');
     expect(flush).toBeGreaterThan(-1);
-    expect(signal).toContain("console.log(`[lararium] main replica flushed durably (main-flush ${ms}ms)`)");
+    // The line claims a durable flush where every word rests, and says so where some only wait.
+    expect(signal).toMatch(/console\.log\(rests \? `\[lararium\] main replica flushed durably \(\$\{spans\.at\(-1\)\}\)` : `[^`]*they wait sealed/);
     expect(flush).toBeLessThan(signal.indexOf('await step("composition"'));
   });
 });

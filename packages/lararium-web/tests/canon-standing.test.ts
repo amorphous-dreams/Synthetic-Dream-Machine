@@ -8,7 +8,7 @@
  * real keeper worker module and the real gate (`gateRoots`) over an in-memory custody record; the session itself stays a stand-in.
  */
 import { afterEach, expect, test, vi } from "vitest";
-import { CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding, nextMountOf, offerOf, readMountedFloor, type WaitingBuild } from "../src/page/canon-standing.js";
+import { ACCEPT_RELEASE_MESSAGE, CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, RELEASE_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding, nextMountOf, offerOf, readMountedFloor, type WaitingBuild } from "../src/page/canon-standing.js";
 
 type Fields = Record<string, unknown>;
 const OLD = "a".repeat(64), NEW = "b".repeat(64), ENGINE = "c".repeat(64), BUILD = "d".repeat(64);
@@ -16,7 +16,7 @@ const PEER = "https://hearth.example";
 const waits = { floor: OLD, engine: ENGINE, waiting: NEW as string | null, peer: NEW as string | null, left: null as string | null, taken: null as string | null };
 const level = { ...waits, waiting: null, peer: OLD };
 
-function rig(opts: { answer?: () => Promise<unknown>; build?: { verified: boolean }; back?: () => Promise<unknown> } = {}) {
+function rig(opts: { answer?: () => Promise<unknown>; build?: { verified: boolean }; back?: () => Promise<unknown>; release?: () => Promise<unknown>; accept?: () => Promise<unknown> } = {}) {
   const store = new Map<string, Fields>();
   const listeners = new Map<string, (event: { param?: string }) => boolean>();
   const did: string[] = [];
@@ -30,7 +30,7 @@ function rig(opts: { answer?: () => Promise<unknown>; build?: { verified: boolea
   };
   const build: WaitingBuild | null = opts.build ? { build: BUILD, verified: opts.build.verified, take: () => { did.push("build"); } } : null;
   const canon = makeCanonStanding(() => { did.push("canon"); return (opts.answer ?? (async () => ({ ok: true, floor: NEW, moved: true })))(); },
-    { build: () => build, reload: () => { did.push("reload"); }, peer: PEER, back: () => { did.push("back"); return (opts.back ?? (async () => ({ ok: true, floor: OLD, leaves: NEW })))(); } });
+    { build: () => build, reload: () => { did.push("reload"); }, peer: PEER, ...(opts.release ? { release: opts.release } : {}), ...(opts.accept ? { accept: () => { did.push("accept"); return opts.accept!(); } } : {}), back: () => { did.push("back"); return (opts.back ?? (async () => ({ ok: true, floor: OLD, leaves: NEW })))(); } });
   const status = (c: typeof waits) => canon.hear({ kind: "status", status: { canon: c } } as never);
   const alerts = () => [...store.keys()].filter((title) => title.startsWith(CANON_WAITING_ALERT_PREFIX));
   const alert = (key: string) => String(store.get(`${CANON_WAITING_ALERT_PREFIX}${key}`)?.["text"] ?? "");
@@ -344,4 +344,55 @@ test("KF4 RED: the page keeps the floor its vessel mounts next: the standing flo
   const withheld = (): never => { throw new DOMException("denied", "SecurityError"); };
   keepMountedFloor(withheld, NEW);
   expect(readMountedFloor(withheld)).toBeNull();
+});
+
+const NEXUS = "e".repeat(64), RELEASE = "f".repeat(64), RELEASED = "9".repeat(64);
+const board = { ok: true, nexus: NEXUS, newest: RELEASE as string | null, fastForward: true, descends: true as boolean | null, fork: null as string[] | null };
+const releases = (r: ReturnType<typeof rig>) => [...r.store.keys()].filter((title) => title.startsWith(RELEASE_WAITING_ALERT_PREFIX));
+const words = (r: ReturnType<typeof rig>) => String(r.store.get(`${RELEASE_WAITING_ALERT_PREFIX}${RELEASE}`)?.["text"] ?? "");
+
+test("RED: a release of the person's own Nexus raises one notice, and the serving device's offer waits behind it; the notice says no way back stands", async () => {
+  const r = rig({ release: async () => board, accept: async () => ({ ok: true, moved: true, pin: { manifest: RELEASED } }) });
+  r.canon.seat(r.engine);
+  r.status(waits);
+  await vi.waitFor(() => expect(releases(r)).toEqual([`${RELEASE_WAITING_ALERT_PREFIX}${RELEASE}`]));
+  expect(r.alerts(), "one notice at a time").toEqual([]);
+  expect(words(r)).toContain(`message="${ACCEPT_RELEASE_MESSAGE}" param="${RELEASE}"`);
+  expect(words(r)).toContain("forward only");
+  expect(r.store.get(CANON_STANDING_TITLE)).toMatchObject({ release: RELEASE, "release-stop": "", waiting: NEW });
+  expect(r.did, "showing it accepts nothing").toEqual([]);
+
+  await r.canon.accept("another release");
+  expect(r.did, "a press for a release that waits no more accepts nothing").toEqual([]);
+  await r.canon.accept(RELEASE);
+  expect(r.did, "the accept alone runs: no take, and the page stays up").toEqual(["accept"]);
+  expect(words(r)).toContain("Accepted.");
+  expect(r.store.get(CANON_STANDING_TITLE)).toMatchObject({ floor: RELEASED, release: "" });
+});
+
+test("RED: an accept the person declined leaves the release waiting, says why, and offers it again", async () => {
+  const r = rig({ release: async () => board, accept: async () => { throw Object.assign(new Error("the person declined floor accept"), { refusal: "hand-declined" }); } });
+  r.canon.seat(r.engine);
+  r.status(level);
+  await vi.waitFor(() => expect(releases(r)).toHaveLength(1));
+  await r.canon.accept(RELEASE);
+  expect(words(r)).toContain("The accept stopped (hand-declined)");
+  expect(words(r)).toContain("Try the accept again");
+  expect(r.store.get(CANON_STANDING_TITLE)).toMatchObject({ floor: OLD, release: RELEASE });
+});
+
+test("CONTROL: no Nexus, a silent board, or a release already accepted raises no notice, and the serving device's offer stands as before; a fork says why nothing can be pressed", async () => {
+  const read = async (release: () => Promise<unknown>) => {
+    const r = rig({ release, accept: async () => ({ ok: true }) });
+    r.canon.seat(r.engine);
+    r.status(waits);
+    await new Promise((done) => setImmediate(done));
+    return { notices: releases(r), offers: r.alerts().length, stop: String(r.store.get(CANON_STANDING_TITLE)?.["release-stop"]) };
+  };
+  expect(await read(async () => ({ ok: false, refusal: "floor-no-nexus" }))).toEqual({ notices: [], offers: 1, stop: "" });
+  expect(await read(async () => { throw new Error("the porch answers nothing"); })).toEqual({ notices: [], offers: 1, stop: "" });
+  expect(await read(async () => ({ ...board, fastForward: false }))).toEqual({ notices: [], offers: 1, stop: "" });
+  const forked = await read(async () => ({ ...board, newest: null, fastForward: false, fork: [RELEASE, RELEASED] }));
+  expect(forked).toMatchObject({ notices: [], offers: 1 });
+  expect(forked.stop).toContain("side by side");
 });

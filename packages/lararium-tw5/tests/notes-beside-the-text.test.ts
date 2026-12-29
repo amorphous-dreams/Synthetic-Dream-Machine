@@ -286,7 +286,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const never: Answer = () => { throw new Error("the page's own door stands empty"); };
     await press({ draft: DRAFT }, "card", "lar-note-save", never);
     note(SECTION, { text: "holds a stone" });
-    lares["trailKey"] = () => "trail";
+    e.wiki.addTiddler({ title: "$:/status/UserName", text: "trail" });
     await letGo(N1, never);
     expect(calls).toEqual([["lar:///face.spirit.breathes", "lar://daemon/ha.ka.ba/shrine/daemon"], ["lar:///engine.record.removes", N1.replace("lar:///", "lar://daemon/")]]);
   });
@@ -368,10 +368,10 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("letting go rides the doors: one's own note, one's own answer, and nothing an answer names", async () => {
     note(SECTION, { text: "holds a stone" });
     unfold(N1);
-    const wears = (key: string | null): void => { (e.$tw as unknown as { lares: Record<string, unknown> }).lares["trailKey"] = () => key; };
+    const wears = (id: string | null): void => { if (id === null) e.wiki.deleteTiddler("$:/status/UserName"); else e.wiki.addTiddler({ title: "$:/status/UserName", text: id }); };
     for (const other of [null, "someone-else", "tra"]) {
       wears(other);
-      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the vessel names ${other}`).toEqual([true, false]);
+      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the wiki names ${other}`).toEqual([true, false]);
     }
     wears("trail");
     expect(rail()).toContain(">Let this note go<");

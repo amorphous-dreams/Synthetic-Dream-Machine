@@ -4,13 +4,12 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
-import { trailKeyOf } from "@lararium/mesh/face-who";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
 import { owedOf, readerOf } from "../src/shrine-hearing.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
+import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig, idOf, speaks } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
 import { vesselNotices } from "../../../tools/vessel-notices.mjs";
@@ -103,8 +102,8 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     r = await callRig({ cards: ["lar:///engine.msg.lands"], wikis: { herm } });
     await r.seatCanon(herm, "lar:///engine.msg.lands");
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
-    const trail = "lar:///ha.ka.ba/shrine/daemon", keys = ["kahu-kel", "guest-kel"].map((lineage) => ({ lineage, cap: everywhere })), [me, other] = keys as [By, By];
-    const mine = trailKeyOf("kahu-kel"), theirs = trailKeyOf("guest-kel"), note = `${trail}/${theirs}/ah/01`;
+    const trail = "lar:///ha.ka.ba/shrine/daemon", keys = ["kahu-kel", "guest-kel"].map((face) => ({ ...speaks(face), cap: everywhere })), [me, other] = keys as [By, By];
+    const mine = idOf("kahu-kel"), theirs = idOf("guest-kel"), note = `${trail}/${theirs}/ah/01`;
     await herm.seat(DAEMON, { title: note, text: "why four seats?", "note-of": "Room 4" });
     const words = "the fifth waits\nfor whoever comes", passage = { "note-of": "Room 4", "annotate-text": " tide " };
     const reply = { stream: "daemon", note: words, "caused-by": note, ...passage };
@@ -211,7 +210,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     const read = await msg({ stream: "ferry", from: FERRY, mu: "?0" });
     expect([read["inbox"].map((entry: Answer) => entry["title"]), read["pets"]]).toEqual([[own], 1]);
     expect(await inbox("ferry")).toEqual([pets]);
-    const me: By = { lineage: "kahu-kel", cap: async () => ({ ok: true }) }, trail = `lar:///ha.ka.ba/shrine/daemon/${trailKeyOf("kahu-kel")}`;
+    const me: By = { ...speaks("kahu-kel"), cap: async () => ({ ok: true }) }, trail = `lar:///ha.ka.ba/shrine/daemon/${idOf("kahu-kel")}`;
     const mine = await send("skein", "for you", { to: trail });
     expect(await inbox("daemon", me)).toEqual([mine]);
     await msg({ stream: "daemon", note: "heard", "caused-by": mine }, me);

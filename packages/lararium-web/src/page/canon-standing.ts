@@ -13,6 +13,12 @@
  * the page's own code where the kept-code door offers one (`window.lares.build`, `$:/temp/lares/build/waiting`). Its button
  * sends `tm-lares-take-canon`; the press records the canon take at the vessel, takes the build, and boots the page again.
  *
+ * A RELEASE OF THE PERSON'S OWN NEXUS COMES FIRST. Where the board their Nexus signs shows a release this vessel can accept, the one
+ * notice speaks for it (`$:/temp/lares/alert/release-waiting/<release>`) and the serving device's offer waits behind it: the later act
+ * decides what mounts (`browser-seed-follow`, `over`), so two notices at once would ask a person to order two acts. Its press sends
+ * `tm-lares-accept-release`. An accept only moves forward along the releases, and the notice says so. The standing tiddler carries
+ * `release` (the one that waits) and `release-stop` (why the board offers none this vessel can accept).
+ *
  * NO ORDER BETWEEN FLOORS. A content address carries no age and no clock decides here, so the offer says "another canon", and
  * names the one floor it can tell apart: the floor this vessel's take left (`canon.left`).
  *
@@ -43,6 +49,8 @@ export const CANON_PLUGINS_WAITING_PREFIX = "$:/temp/lares/canon/plugins-waiting
 export const BUILD_WAITING_TITLE = "$:/temp/lares/build/waiting";
 export const TAKE_CANON_MESSAGE = "tm-lares-take-canon";
 export const CANON_BACK_MESSAGE = "tm-lares-canon-back";
+export const RELEASE_WAITING_ALERT_PREFIX = "$:/temp/lares/alert/release-waiting/";
+export const ACCEPT_RELEASE_MESSAGE = "tm-lares-accept-release";
 
 export type Canon = NonNullable<Extract<VesselBootEvent, { kind: "status" }>["status"]["canon"]>;
 /** A build that waits beside the vessel's own code, and the door that takes it (the caller boots the page again). */
@@ -57,6 +65,19 @@ export interface CanonEngine {
 
 /** What one press would take: the alert's key (a floor's whole CID), and which of canon and build move. Null: nothing to offer. */
 export interface CanonOffer { readonly key: string; readonly canon: string | null; readonly build: WaitingBuild | null; readonly heldBuild: "unverified" | "peer-floor-unread" | null }
+
+/** What the person's Nexus offers this vessel: the release an accept would move to, and why none can be accepted where one can't. */
+export interface ReleaseOffer { readonly nexus: string; readonly release: string | null; readonly stop: string }
+
+/** Read the vessel's floor status as an offer. A vessel in no Nexus, or a board nobody could read, offers nothing. Pure. */
+export function releaseOf(status: unknown): ReleaseOffer | null {
+  const read = status as { ok?: unknown; nexus?: unknown; newest?: unknown; fastForward?: unknown; descends?: unknown; fork?: unknown } | null | undefined;
+  if (read?.ok !== true || typeof read.nexus !== "string") return null;
+  if (Array.isArray(read.fork)) return { nexus: read.nexus, release: null, stop: `Two releases stand side by side on the board (${read.fork.map((head) => short(String(head))).join(", ")}). The cabal settles that before anybody accepts either.` };
+  if (typeof read.newest !== "string") return { nexus: read.nexus, release: null, stop: "" };
+  if (read.fastForward === true) return { nexus: read.nexus, release: read.newest, stop: "" };
+  return { nexus: read.nexus, release: null, stop: read.descends === false ? `Release ${short(read.newest)} follows another line than the one this browser accepted, so it takes no press here.` : "" };
+}
 
 /** Decide the one offer from the standing canon and the waiting build. Pure. */
 export function offerOf(canon: Canon | null, build: WaitingBuild | null): CanonOffer | null {
@@ -152,15 +173,27 @@ export function canonWaitingText(canon: Canon, offer: CanonOffer, peer?: string)
     `{{${CANON_PLUGINS_WAITING_PREFIX}${offer.canon}}}\n\n${buildLine}${whose}${button}`;
 }
 
+/** The notice's words while a release waits. */
+export const releaseWaitingText = (offer: ReleaseOffer): string =>
+  `''The Nexus you follow released a newer house canon.'' Release <code>${short(offer.release)}</code>, signed at Nexus <code>${short(offer.nexus)}</code>, follows the one this browser stands on.\n\n` +
+  `Accepting it asks for your password. Pages read it at once, and code that moved with it runs once this page boots again. ''An accept goes forward only:'' no button here returns to the release before it.\n\n` +
+  `<$button message="${ACCEPT_RELEASE_MESSAGE}" param="${offer.release}">Accept this release</$button>`;
+
 /**
  * `take` asks the vessel to record the waiting floor as taken (the page's `canon take` verb); it answers the vessel's outcome and
  * rejects by name where the door refuses. `seams.build` reads the waiting build at each use; `seams.reload` boots the page again.
  */
 export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonly build?: () => WaitingBuild | null; readonly reload?: () => void;
   /** Ask the vessel to undo its take (the page's `canon back` verb). */ readonly back?: () => Promise<unknown>;
+  /** Read the vessel's floor status, asked once the vessel says its canon and again after an accept. */ readonly release?: () => Promise<unknown>;
+  /** Accept the waiting release (the page's `floor accept` verb, behind the person's password). */ readonly accept?: () => Promise<unknown>;
   /** The seeding peer's origin, as the alert names it. */ readonly peer?: string } = {}) {
   let tw: CanonEngine | null = null;
   let canon: Canon | null = null;
+  let release: ReleaseOffer | null = null;
+  /** The release alert this module raised, and what the person's accept left to say under it. */
+  let raisedRelease: string | null = null;
+  let accepted: { readonly release: string; readonly text: string } | null = null;
   /** The alert this module raised, and what the person's press left to say under its key. */
   let raised: string | null = null;
   let outcome: { readonly key: string; readonly text: string } | null = null;
@@ -175,8 +208,15 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
       ...(canon.taken ? [`Floor ${short(canon.taken)} stands taken: the next boot mounts it.`] : []),
       ...(backSaid ? [backSaid] : [])];
     tw.wiki.addTiddler(new tw.Tiddler({ title: CANON_STANDING_TITLE, floor: canon.floor ?? "", engine: canon.engine ?? "", waiting: canon.waiting ?? "", peer: canon.peer ?? "",
-      left: canon.left ?? "", taken: canon.taken ?? "", offers: seams.peer ?? "", "back-said": backSaid, text: lines.join("\n\n") }));
-    const offer = offerOf(canon, buildNow());
+      left: canon.left ?? "", taken: canon.taken ?? "", offers: seams.peer ?? "", "back-said": backSaid, release: release?.release ?? "", "release-stop": release?.stop ?? "", text: lines.join("\n\n") }));
+    const said = accepted?.release ?? null, spoken = said ?? release?.release ?? null;
+    const releaseTitle = spoken === null ? null : `${RELEASE_WAITING_ALERT_PREFIX}${spoken}`;
+    if (raisedRelease !== null && raisedRelease !== releaseTitle) tw.wiki.deleteTiddler(raisedRelease);
+    raisedRelease = releaseTitle;
+    if (releaseTitle !== null) tw.wiki.addTiddler(new tw.Tiddler({ title: releaseTitle, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), release: spoken, nexus: release?.nexus ?? "",
+      text: accepted?.text ?? releaseWaitingText(release!) }));
+    // ONE NOTICE AT A TIME: the serving device's offer waits behind a release of the person's own Nexus.
+    const offer = releaseTitle !== null && outcome === null ? null : offerOf(canon, buildNow());
     const next = offer ? alertTitle(offer.key) : outcome ? alertTitle(outcome.key) : null;
     if (raised !== null && raised !== next) { tw.wiki.deleteTiddler(raised); raised = null; }
     if (next === null) return;
@@ -185,6 +225,30 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
     const text = outcome?.key === key ? outcome.text : canonWaitingText(canon, offer!, seams.peer);
     tw.wiki.addTiddler(new tw.Tiddler({ title: next, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), floor: key, standing: canon.floor ?? "",
       "takes-canon": offer?.canon ?? "", "takes-build": offer?.build?.build ?? "", offers: seams.peer ?? "", text }));
+  };
+  /** The latest ask alone writes: an answer that a later ask overtook says nothing. */
+  let asked = 0;
+  const readRelease = async (): Promise<void> => {
+    if (!seams.release) return;
+    const mine = ++asked;
+    const read = await seams.release().then(releaseOf, () => null);
+    if (mine !== asked) return;
+    release = read;
+    write();
+  };
+  const acceptPressed = async (param: string | undefined): Promise<void> => {
+    const waiting = release?.release ?? null;
+    if (waiting === null || !seams.accept || (param !== undefined && param !== "" && param !== waiting)) return;
+    const say = (text: string): void => { accepted = { release: waiting, text }; write(); };
+    const retry = `<$button message="${ACCEPT_RELEASE_MESSAGE}" param="${waiting}">Try the accept again</$button>`;
+    try {
+      const answer = await seams.accept() as { ok?: unknown; refusal?: unknown; detail?: unknown; pin?: { manifest?: unknown } } | null;
+      if (answer?.ok !== true) { say(`${stoppedWords("accept", answer?.refusal, String(answer?.detail ?? "the vessel gave no answer"))}\n\n${retry}`); return; }
+      const floor = typeof answer.pin?.manifest === "string" ? answer.pin.manifest : null;
+      if (canon !== null && floor !== null) canon = { ...canon, floor, waiting: canon.waiting === floor ? null : canon.waiting };
+      release = release === null ? null : { ...release, release: null };
+      say(`''Accepted.'' This browser follows release <code>${short(waiting)}</code> now. Pages read it already; code that moved with it runs once this page boots again.\n\n<$button message="tm-browser-refresh">Boot this page again now</$button>`);
+    } catch (error) { say(`${thrownWords("accept", error)}\n\n${retry}`); }
   };
   const again = (key: string): string => `<$button message="${TAKE_CANON_MESSAGE}" param="${key}">Try the take again</$button>`;
   const pressed = async (param: string | undefined): Promise<void> => {
@@ -233,16 +297,20 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
       if (event.kind === "status" && event.status.canon !== undefined) canon = event.status.canon;
       else if ((event as { kind: string }).kind !== "build") return;
       write();
+      if (event.kind === "status") void readRelease();
     },
     /** The engine stands: write now, on every change from here on, and hear the alert's button. */
     seat(engine: CanonEngine): void {
       tw = engine;
       engine.rootWidget?.addEventListener(TAKE_CANON_MESSAGE, (event) => { void pressed(event.param); return true; });
+      engine.rootWidget?.addEventListener(ACCEPT_RELEASE_MESSAGE, (event) => { void acceptPressed(event.param); return true; });
       engine.rootWidget?.addEventListener(CANON_BACK_MESSAGE, () => { void wentBack(); return true; });
       write();
     },
     /** The press, for a caller that holds no root widget (a test, a console): settles once every take answered. */
     press: (key?: string): Promise<void> => pressed(key),
+    /** The accept, for a caller that holds no root widget. */
+    accept: (release?: string): Promise<void> => acceptPressed(release),
     /** The go-back, for a caller that holds no root widget. */
     back: (): Promise<void> => wentBack(),
     standing: (): Canon | null => canon,

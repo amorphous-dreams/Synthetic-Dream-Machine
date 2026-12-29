@@ -14,7 +14,8 @@ module-type: startup
  * changes nothing there. Prose, code, a tag and a plain title stand as typed.
  *
  * WHAT STANDS AS TYPED. A name the book lacks; a target the draft's own wiki holds a page or a shadow at; a `$:/` page; a page of
- * another type. A name two keys wear stays too, and an alert shows each as `name (abcd)`; the editor's name list puts one.
+ * another type. A name several ids wear turns into the one that signs a page of the draft's own wiki; where none or two do, it stays, and an
+ * alert shows each as `name (abcd)`; the editor's name list puts one. A page never takes two ids of one name: whoever reads it could join them.
  * A label a person typed stays beside the key as theirs (`[[the cook|<key>]]`); where the label says the name itself, the key
  * stands alone, so the pen writes no name beside a key.
  *
@@ -37,6 +38,7 @@ interface PenWiki extends BookWiki {
   isShadowTiddler(title: string): boolean;
   parseText(type: string, text: string): { tree: Node[] };
   renderText(out: string, type: string, text: string, options: { variables: Record<string, string> }): string;
+  filterTiddlers(filter: string): string[];
   addTiddler(tiddler: Saved): void;
   deleteTiddler(title: string): void;
 }
@@ -57,12 +59,20 @@ const KEYS_OF = "\\import [[lar:///ha.ka.ba/lararium/functions/who]]\n<$text tex
 const keysOf = (name: string): string[] =>
   $tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", KEYS_OF, { variables: { name } }).trim().split(" ").filter(Boolean);
 
+/** The ids a name turns into in `wiki`: the one that signs a page there where the book answers several, else all the book answers. */
+const idsAt = (wiki: PenWiki, name: string): string[] => {
+  const ids = keysOf(name);
+  if (ids.length < 2) return ids;
+  const here = ids.filter((id) => wiki.filterTiddlers(`[all[tiddlers]modifier[${id}]limit[1]] ~[all[tiddlers]creator[${id}]limit[1]]`).length > 0);
+  return here.length === 1 ? here : ids;
+};
+
 interface Edit { start: number; end: number; text: string }
 
 /** A filter with each hand step's name turned; a name several keys wear stands, and `two` gathers it. */
-function filterTurned(filter: string, names: ReadonlySet<string>, two: Map<string, string[]>): string {
+function filterTurned(wiki: PenWiki, filter: string, names: ReadonlySet<string>, two: Map<string, string[]>): string {
   return String(namesTurned({ filter }, (word) => {
-    const keys = names.has(word) ? keysOf(word) : [];
+    const keys = names.has(word) ? idsAt(wiki, word) : [];
     if (keys.length > 1) two.set(word, [...keys]);
     return keys.length === 1 ? keys : [];
   })["filter"]);
@@ -75,7 +85,7 @@ function editsOf(wiki: PenWiki, source: string, tree: Node[], names: ReadonlySet
     for (const [attribute, held] of Object.entries(node.attributes ?? {})) {
       if (held.type !== "filtered" && attribute !== "filter" && attribute !== "$filter") continue;
       if (!["string", "substituted", "filtered"].includes(held.type ?? "")) continue;
-      const filter = held.filter ?? held.value ?? held.rawValue ?? "", turned = filterTurned(filter, names, two);
+      const filter = held.filter ?? held.value ?? held.rawValue ?? "", turned = filterTurned(wiki, filter, names, two);
       // An attribute with no place of its own (a `<%if %>`) stands within its node's.
       const from = held.start ?? node.start, to = held.end ?? node.end;
       if (turned === filter || from === undefined || to === undefined) continue;
@@ -90,7 +100,7 @@ function editsOf(wiki: PenWiki, source: string, tree: Node[], names: ReadonlySet
       if (from === undefined || to === undefined) continue;
       const span = source.slice(from, to), at = marked ? span.lastIndexOf(name) : span.indexOf(name);
       if (at < 0) continue;
-      const keys = keysOf(name);
+      const keys = idsAt(wiki, name);
       if (keys.length !== 1) { if (keys.length > 1) two.set(name, keys); continue; }
       const label = node.type === "link" && source.slice(node.start!, node.start! + 2) === "[[" ? node.children?.[0]?.text : undefined;
       // `[[Tita|Tita]]` says the name beside its target: the key stands alone.

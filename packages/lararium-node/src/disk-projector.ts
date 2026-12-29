@@ -122,7 +122,7 @@ import { carrierBaseRelPath } from "./bag-paths.js";
 
 export type { LarDiskProjectorOptions } from "./disk-projector/options.js";
 export type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
-export { UNTRACKED_CARRIER_ALERT_PREFIX, untrackedCarrierAlertTitle, PROJECTION_FILE_MODE } from "./disk-projector/entries.js";
+export { UNTRACKED_CARRIER_ALERT_PREFIX, untrackedCarrierAlertTitle, refusedFileAlertTitle, PROJECTION_FILE_MODE } from "./disk-projector/entries.js";
 export { orphanRecordFile, orphanRelPath } from "./disk-projector/orphan-files.js";
 export { carrierDiskFiles, projectedFileTitle } from "./disk-projector/disk-files.js";
 

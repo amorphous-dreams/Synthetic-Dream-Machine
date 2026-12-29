@@ -57,6 +57,7 @@ import { wikiSavingIn, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { STAMP_FIELDS, withoutStamps, compareValue } from "@lararium/mesh/field-form";
+import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -2451,14 +2452,11 @@ function lineageOf(source: LarTiddlerRecord, gestureChangeId: string): string {
   return typeof own === "string" && own !== "" ? own : gestureChangeId;
 }
 
-/** A private layer keeps its local names when a record travels outward. */
+/** A wiki keeps the names of its hands: a person signs by another id in each wiki, so a record that leaves one wiki's layers for anywhere else names nobody. */
 function transferRecord(source: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
-  const owner = (bag: string): string | null => {
-    if (isFaceOwnedLayer(bag)) return "daemon";
-    return /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/personal$/.exec(bag)?.[1] ?? null;
-  };
-  const sourceOwner = owner(from);
-  if (sourceOwner === null || sourceOwner === owner(to)) return source;
+  const wikiOf = (bag: string): string | null => isFaceOwnedLayer(bag) ? "daemon" : wikiSlotOf(bag)?.slug ?? null;
+  const home = wikiOf(from);
+  if (home === null || home === wikiOf(to)) return source;
   const { creator: _creator, modifier: _modifier, ...tiddler } = source.tiddler;
   return { ...source, tiddler };
 }

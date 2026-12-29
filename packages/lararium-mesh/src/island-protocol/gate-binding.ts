@@ -94,6 +94,8 @@ export interface DaemonMsg_ResolveBindingResult {
   workingDoc?: Uint8Array;
   /** The face holds no writer's seat in the wiki's working layer: its saves land in its own `personal` slot. */
   writeSlot?: "personal";
+  /** Whom the seated face signs as in this wiki (`userIdOf`). Absent: it signs nobody. */
+  userId?: string;
   /** The answer to a read's ask: a layer that does not stand goes unnamed. */
   standing?: true;
   /** The answer for an unworn hat's own daemon wiki (`hatWikiId`): its canon, folders and hearth name. */
@@ -143,6 +145,7 @@ export function mkDaemonResolveBindingResult(opts: {
   workingUrl?:  string;
   workingDoc?:  Uint8Array;
   writeSlot?:   "personal";
+  userId?:      string;
   standing?:    true;
   hat?:         HatLayers;
   error?:       string;
@@ -155,6 +158,7 @@ export function mkDaemonResolveBindingResult(opts: {
   if (opts.workingUrl  !== undefined) msg.workingUrl  = opts.workingUrl;
   if (opts.workingDoc  !== undefined) msg.workingDoc  = opts.workingDoc;
   if (opts.writeSlot   !== undefined) msg.writeSlot   = opts.writeSlot;
+  if (opts.userId      !== undefined) msg.userId      = opts.userId;
   if (opts.standing    !== undefined) msg.standing    = opts.standing;
   if (opts.hat         !== undefined) msg.hat         = opts.hat;
   if (opts.error       !== undefined) msg.error       = opts.error;

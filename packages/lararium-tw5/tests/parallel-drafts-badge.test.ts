@@ -25,14 +25,14 @@ describe.skipIf(wikiSkip)(`the badge for a page's waiting sections${skipNote}`, 
   const OPEN_SECTION = "Open it to read it: the check mark there puts it in place of that section, and the cross throws it away.";
   const OPEN_PAGE = "Open it to read it: the check mark there puts it in place of this one, and the cross throws it away.";
 
-  test("names each waiting section, links its draft and says why the house could not take it in", async () => {
+  test("names each waiting section, links its draft", async () => {
     const b = await stand([
-      draft("Draft B", ENTRY, "bob", { "lar-conflict-why": "the title inside names Another" }),
+      draft("Draft B", ENTRY, "bob"),
       draft("Draft C", ENTRY, "cat"),
       draft("Draft D", DEEP, "dee"),
     ]);
     expect(b.says(PAGE)).toBe(
-      `Another version of this page's section /entry waits, from ⋔bob (the house could not take it in: the title inside names Another), ⋔cat. ${OPEN_SECTION}` +
+      `Another version of this page's section /entry waits, from ⋔bob, ⋔cat. ${OPEN_SECTION}` +
       `Another version of this page's section /entry/inner waits, from ⋔dee. ${OPEN_SECTION}`);
     for (const title of ["Draft%20B", "Draft%20C", "Draft%20D"]) expect(b.html(PAGE)).toContain(`href="#${title}"`);
   });

@@ -13,6 +13,7 @@
  *   V8 each face reads the other's daemon and named wikis by address, lists every wiki and searches them all in one ask; a visit
  *      reads no private layer, and a face that shuts answers none
  *   V9 each face reads its own intents, and a Nexus's offers, with no island of the house between
+ *   V10 each page signs as its face does in that wiki alone: two faces apart, the same after a restart, and nobody in the herm
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
@@ -52,6 +53,7 @@ async function tab(v: BrowserVesselResult, face: string, session: string, surfac
   const [, island] = await Promise.all([v.surfaceOf(face)!.standWiki(session, surface, port1), standPageIsland({ port: port2 })]);
   return island;
 }
+const signs = (island: PageIsland): string => reads(island, "$:/status/UserName") ?? "";
 const save = (island: PageIsland, title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler({ title, text })); };
 const reads = (island: PageIsland, title: string): string | undefined => (island.context.tw5 as any).$tw.wiki.getTiddlerText(title);
 
@@ -111,6 +113,7 @@ beforeAll(async () => {
       mark = performance.now();
       const atB = await tab(v, b, "tab-b");
       seen["b stands in ms"] = Math.round(performance.now() - mark);
+      seen["signs"] = [signs(atA), signs(atB)];
       seen["b before its own"] = reads(atB, TITLE);
       save(atB, TITLE, "words of B");
       seen["a after b"] = reads(atA, TITLE);
@@ -152,6 +155,7 @@ beforeAll(async () => {
       seen["herm stands in ms"] = Math.round(performance.now() - mark);
       seen["herm pages"] = (atHerm.context.tw5 as any).$tw.wiki.filterTiddlers("[all[tiddlers+shadows]prefix[lar:///ha.ka.ba/]count[]]")[0];
       save(atHerm, TITLE, "words of the place");
+      seen["herm signs"] = signs(atHerm);
       seen["herm reads"] = reads(atHerm, TITLE);
       await v.pool.closeSession("tab-herm");
       seen["again"] = await tab(v, b, "tab-b").then(() => "stands", (err: unknown) => String(err));
@@ -160,7 +164,7 @@ beforeAll(async () => {
       seen["shut"] = await v.surfaceOf(a)!.call("daemon", "get", { title: `birch:${OWN}` });
     } finally { await v.close(); }
     const again = await boot(a);
-    try { seen["a rested"] = reads(await tab(again, a, "tab-a2"), TITLE); } finally { await again.close(); }
+    try { const late = await tab(again, a, "tab-a2"); seen["a rested"] = reads(late, TITLE); seen["a signs again"] = signs(late); } finally { await again.close(); }
   } finally { unserve(); }
   console.log("PAGE WIKI", JSON.stringify(seen));
   console.log("PUTS", JSON.stringify(said));
@@ -209,4 +213,10 @@ test.for([["amber"], ["birch"]])("V9 %s reads its own intents and an offer table
   expect(at["untabled"], JSON.stringify(at["untabled"])).toMatchObject({ status: "refused", reason: "offer-no-nexus" });
 });
 test("V8 a face that shut answers no visit", () => { expect(JSON.stringify(seen["shut"])).toContain("face-not-open"); });
+test("V10 each page signs as its face in that wiki", () => {
+  const [a, b] = seen["signs"] as string[];
+  expect([a, b].every((id) => /^[0-9a-f]{12}$/.test(id!)), JSON.stringify([a, b])).toBe(true);
+  expect(a).not.toBe(b);
+  expect([seen["a signs again"], seen["herm signs"]]).toEqual([a, ""]);
+});
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });

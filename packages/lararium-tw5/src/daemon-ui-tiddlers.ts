@@ -203,8 +203,10 @@ export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
     const str = (k: string): string => (typeof args[k] === "string" ? (args[k] as string) : "");
     // A wiki another face handed over runs under a computed slug; `name-<slug>` holds the word a person reads for it.
     const names = Object.entries((args["names"] ?? {}) as Record<string, unknown>).flatMap(([slug, word]) => (typeof word === "string" && word !== "" ? [[`name-${slug}`, word]] : []));
+    // Whom this face signs as in each wiki (`userIdOf`), as `user-id-<slug>`; a wiki it signs nowhere in carries no field.
+    const userIds = Object.entries((args["userIds"] ?? {}) as Record<string, unknown>).flatMap(([slug, id]) => (typeof id === "string" && id !== "" ? [[`user-id-${slug}`, id]] : []));
     tw5.setTiddler({
-      ...Object.fromEntries(names) as Record<string, string>,
+      ...Object.fromEntries([...names, ...userIds]) as Record<string, string>,
       title:      SWITCHER_STATE_TITLE,
       list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
       awake:         str("active"),      // the ones whose island stands now

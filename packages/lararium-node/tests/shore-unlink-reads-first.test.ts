@@ -28,7 +28,7 @@ import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey, syncedPath } from "../src/synced-tree.js";
 import { checkoutTracking, type CarrierTracking } from "../src/checkout-carriers.js";
 import { carrierBaseRelPath } from "../src/bag-paths.js";
-import { untrackedCarrierAlertTitle } from "../src/disk-projector.js";
+import { refusedFileAlertTitle, untrackedCarrierAlertTitle } from "../src/disk-projector.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { TW5Engine, CarrierFile } from "@lararium/tw5";
 import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js";
@@ -293,6 +293,21 @@ describe("the records dropped a carrier whose file a hand edited", () => {
     expect(read(file)).toContain("A HAND'S OWN WORDS");
     expect(captured.length).toBeGreaterThan(0);
     expect(captured.every((path) => path === file)).toBe(true);
+  });
+
+  test("a refused file stays as the hand left it and one alert says why in its wiki; the alert leaves with those bytes", async () => {
+    const s = stand({ [BAG]: BAG });
+    await s.projector.idle();
+    const file = s.at("a/note.md"), alert = refusedFileAlertTitle(file);
+    s.answer = async () => ({ kind: "refused", why: "the title inside names another page" });
+    writeFileSync(file, HAND);
+    await s.projector.sense([URI]);
+    expect(read(file), "nothing writes over the hand's words").toBe(HAND);
+    expect(s.alerts.get(alert)).toMatchObject({ tags: "$:/tags/Alert", "alert-kind": "refused-file", path: file, uri: URI, bag: BAG });
+    expect(String(s.alerts.get(alert)!["text"])).toContain("the title inside names another page");
+    writeFileSync(file, BODY);
+    await s.projector.sense([URI]);
+    expect(s.alerts.has(alert), "the hand put the page's own words back").toBe(false);
   });
 
   test("an untouched file a checkout never tracked stays, one alert names it and the cure; a commit lets it leave", async () => {

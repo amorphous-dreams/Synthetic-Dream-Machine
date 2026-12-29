@@ -86,6 +86,17 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     expect(alerts().join(" ")).toMatch(/Sam \(81b0\).*Sam \(c44f\)/);
   });
 
+  test("a name over several ids takes the one that signs a page in that wiki, link and filter alike; two that sign here leave the name", () => {
+    const signs = (title: string, modifier: string): void => { tw.wiki.addTiddler(new tw.Tiddler({ title, text: "x", modifier })); };
+    signs("By Sam", SAM);
+    expect(save("Ask [[Sam]]. {{{ [modifier[Sam]] }}}")).toBe(`Ask [[${SAM}]]. {{{ [modifier[${SAM}]] }}}`);
+    expect(alerts()).toEqual([]);
+    signs("By the other", OTHER_SAM);
+    expect(save("Ask [[Sam]].")).toBe("Ask [[Sam]].");
+    expect(alerts()).toHaveLength(1);
+    for (const title of ["By Sam", "By the other"]) tw.wiki.deleteTiddler(title);
+  });
+
   test("a wiki beside saves by the face's book, and its own page of that title keeps its link", () => {
     const beside = viewWiki(tw, "camp"), camp = beside.wiki as any;
     tw.lares.wikis = { list: () => [{ wiki: camp }] };

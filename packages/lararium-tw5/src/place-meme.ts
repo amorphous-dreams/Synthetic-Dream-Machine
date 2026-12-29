@@ -45,7 +45,7 @@ import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
-import { compareValue, datedWords } from "@lararium/mesh/field-form";
+import { compareValue, datedWords, withoutStamps } from "@lararium/mesh/field-form";
 
 import { carrierMarkPattern, headUriOf, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -234,6 +234,9 @@ export interface PlaceMemeInput {
   readonly holdAnswer?: boolean;
   /** The moment a hand's words landed, as TW5 spells a date: each member whose words move wears it. A caller carrying words from elsewhere hands none. */
   readonly moment?: string;
+  /** The id the writer of a whole carrier signs by in this wiki, null where it names nobody. The carrier's own `modifier` and `creator` then stay
+   *  out: a file read in one wiki names its hand by that wiki's id, and laid in another it would join the two. Absent: the words keep the hands they name. */
+  readonly hand?: string | null;
   /** An interrupt: aborting ends the wait by name (`family-turn-interrupted`) and moves nothing. */
   readonly signal?: AbortSignal;
   /** Reads every record an `ingest` decision would land, before the first lands; a throw lands nothing (a door's own wall). */
@@ -632,6 +635,14 @@ export function saysTheSame(standing: TiddlerFields | undefined, next: TiddlerFi
   return words(standing) === words(next);
 }
 
+/** One member with the hands that made it: its words moved, and `hand` signs; they held still, and it keeps the hands it wore. A section born with its meme reads by the meme's. */
+function handed(stood: TiddlerFields | undefined, fields: TiddlerFields, hand: string | null, bornWithin: boolean): TiddlerFields {
+  const { modifier: _modifier, creator: _creator, ...words } = fields, { modifier, creator } = stood ?? {};
+  const signs = stood !== undefined && saysTheSame(withoutStamps(stood), withoutStamps(fields)) ? modifier : bornWithin ? undefined : hand ?? undefined;
+  const made = stood === undefined && !bornWithin ? hand ?? undefined : creator;
+  return { ...words, ...(signs === undefined ? {} : { modifier: signs }), ...(made === undefined ? {} : { creator: made }) } as TiddlerFields;
+}
+
 async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<PlaceMemeReceipt> {
   const { uri } = input;
   const hash = input.hash ?? defaultHash;
@@ -702,6 +713,7 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
     // named among them. A date of its own would part from the meme's, and the file would open a meta fence in every section to say so.
     const root = records.findIndex((fields) => fields.title === uri);
     const born = root < 0 || stood[root] ? {} : Object.fromEntries(Object.entries(datedWords(null, records[root]!, moment)).filter(([name]) => name === "created" || name === "modified"));
+    if (input.hand !== undefined) records = records.map((fields, at) => handed(stood[at], fields, input.hand!, at !== root && root >= 0 && !stood[root]));
     records = records.map((fields, at) => datedWords(stood[at], stood[at] ? fields : { ...born, ...fields }, moment));
   }
   await input.vet?.(records);
