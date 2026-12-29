@@ -417,6 +417,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
   let grantOf: ((slug: string, ask: WikiGrantAsk, hat?: string) => Promise<WikiGrant>) | null = null;
   let shownTo: (() => Promise<PortShown>) | null = null;
+  /** A PAGE THAT ASKS BEFORE THE VERBS STAND WAITS FOR THEM: a page opens as soon as its island answers, ahead of this island's own
+   *  wiring. An island whose wiring faults ends, and every page's port ends with it. */
+  let verbsStand!: () => void;
+  const verbsWired = new Promise<void>((stand) => { verbsStand = stand; });
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
   let registerIntentView: (() => void) | null = null;
@@ -1512,6 +1516,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const under = grant.face?.under ?? null, repo = ctx.repo;
         return { bags: pageBagsOf(grant), writes: pageWritesOf(grant), face: grant.face?.group ?? null, stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
       };
+      verbsStand();
       /**
        * ONE ASK VISITS EVERY WIKI: the census each ask takes (`reachedWikis`), and the standing road into each wiki: the worn face's own
        * engines, a lit sibling's own engine where that sibling asks, and the visit road for every other lit face's wiki.
@@ -2375,8 +2380,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await standWorking(ctx);
       return { state: "standing" };
     },
-    shownTo: () => shownTo ? shownTo() : Promise.reject(new Error("no verb stands wired, so no page opens")),
-    grantOf: (_ctx, slug, context, hat) => grantOf ? grantOf(slug, context, hat) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
+    shownTo: () => verbsWired.then(() => shownTo!()),
+    grantOf: (_ctx, slug, context, hat) => verbsWired.then(() => grantOf!(slug, context, hat)),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonLayers(ctx);

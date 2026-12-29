@@ -9,6 +9,7 @@
  *   KW2 CUSTODY SURVIVES THE VESSEL'S RESTART: the vessel leaves its keeper (its seat and session go), and THIS thread, unseated,
  *       reads the sealed place record locked, so no key ever rested here; a fresh dial (a new vessel life) reads both records with no
  *       second unlock. CONTROL: a fresh keeper worker (the page reloaded) holds nothing, and the same read refuses.
+ *   KW2b WHICH TAB OPENED A FACE rests beside its key: a rebuilt vessel at the same keeper reads it, and it leaves with the key.
  *   KW3 THE LOCK RIDES THE ACT DOOR: the vessel's sync lock darkens its mirror at once and the keeper locks, so a later dial
  *       reads the place locked.
  *   KW4 THE ROUTE RESTS AT THE KEEPER: a ceremony's port crosses to the keeper, which reads the answer; this thread holds a
@@ -43,7 +44,7 @@ import {
   browserCustodyUnlocked, lockBrowserCustody, onBrowserCustodyLock, readKeystoreRecord, unlockBrowserCustody, withCustodyRecords, writeKeystoreRecord,
 } from "../src/browser-custody.js";
 import {
-  heldFaceIds, onFaceSeat, overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, unlockFaceCustody, writeFaceRecord,
+  faceOpenedBy, heldFaceIds, lockFaceCustody, noteFaceOpenedBy, onFaceSeat, overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, unlockFaceCustody, writeFaceRecord,
 } from "../src/browser-face-custody.js";
 import { dialBrowserKeeper, type BrowserKeeperClient } from "../src/browser-keeper-client.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
@@ -155,6 +156,29 @@ describe("the browser keeper worker", () => {
     dial(fresh, idbName);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home"))).toBe("sealed-locked");
     expect(await refusal(readKeystoreRecord(idbName, "face-atom/group-a"))).toBe("face-locked");
+  });
+
+  it("KW2b: a new vessel at the same keeper knows the tab that opened a face; a key put out forgets it, and another tab stays unknown", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    await noteFaceOpenedBy(idbName, "group-a", "early");
+    expect(faceOpenedBy(idbName, "group-a", "early"), "a face whose key stands nowhere takes no name").toBe(false);
+    await unlockFaceCustody(idbName, "group-a", [ROUTE]);
+    await noteFaceOpenedBy(idbName, "group-a", "tab-one");
+    // A sibling tab proves its own unlock of the same face: the key seats again and keeps the names beside it.
+    await unlockFaceCustody(idbName, "group-a", [ROUTE]);
+    first.dispose();
+
+    const second = dial(keeper, idbName);
+    await second.opened;
+    expect(["tab-one", "tab-two", "early"].map((tab) => faceOpenedBy(idbName, "group-a", tab))).toEqual([true, false, false]);
+
+    lockFaceCustody(idbName, "group-a");
+    expect(faceOpenedBy(idbName, "group-a", "tab-one"), "the names leave with the key").toBe(false);
+    await unlockFaceCustody(idbName, "group-a", [ROUTE]);
+    expect(faceOpenedBy(idbName, "group-a", "tab-one"), "a key opened afresh starts with no names").toBe(false);
   });
 
   it("KW3: the vessel's sync lock darkens its mirror at once and locks the keeper", async () => {

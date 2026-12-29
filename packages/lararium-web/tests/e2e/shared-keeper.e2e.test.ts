@@ -4,11 +4,11 @@
  * A default build served on the loopback, driven by Chromium. Tab A founds a face; tab B follows. Tab A reloads, tab B takes
  * the floor and builds a new vessel worker.
  *
- *   founding   a founding through the shared keeper stands a vessel. Chromium's SharedWorker offers no `Worker`, and the
- *              keeper spawns its ward worker there (`browser-ward.ts`), so this case reads red.
+ *   founding   a founding through the shared keeper stands a vessel. Chromium's SharedWorker offers no `Worker`, so the page
+ *              starts the keeper's ward worker (`page-ward.ts`).
  *   reload     the keeper found by name holds the sealed place open at every reading across the reload, and it admitted the
- *              bundle and the floor (green); no tab asks an unlock (red: each session that wears a face proves its own
- *              unlock, `vessel-sessions.ts` `ownFaceAdmission`, whatever keys the keeper holds).
+ *              bundle and the floor; no tab asks an unlock, since the names of the tabs that opened a face rest beside its key at
+ *              the keeper (`noteFaceOpenedBy`). A tab that joins still asks once.
  *
  * Every wait rests on the page's own word; no clock decides a reading.
  */
