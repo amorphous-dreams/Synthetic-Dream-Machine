@@ -18,7 +18,7 @@ import type { IslandContext } from "./island-context.js";
 import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
 import { closedLayer, closedOver, draftFields, savesPrivate, sayWaiting, waitingDraft, type Waiting } from "./closed-layer.js";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
-import { base64Of, pictureCid } from "./bodies-by-cid.js";
+import { base64Of, bodyCid } from "./bodies-by-cid.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
@@ -621,7 +621,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       const pack = plugin && visible(title, port) ? await carriedAt(plugin) : undefined;
       fields = pack && pageIn(pack, title);
     }
-    return fields !== undefined && pictureCid(fields) === cid;
+    return fields !== undefined && bodyCid(fields) === cid;
   };
   /** Bytes came: every page that waits on a picture this vessel holds now hears the picture's record again, and asks once more. */
   const arrivals = new CoalesceSeat<IslandContext>({

@@ -102,6 +102,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
   // glyphs: the drawing every wiki shares, and the one filter that finds them
   "filters/glyph",
+  // the body a page names by hash, for a filter and a stylesheet
+  "filters/body",
   // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`

@@ -31,7 +31,7 @@ const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (wi
 const show = (page: Page, titles: readonly string[]): Promise<void> => page.evaluate((list) => {
   const { wiki, Tiddler } = (window as unknown as Tw).$tw; wiki.addTiddler(new Tiddler({ title: "$:/StoryList", list }));
 }, [...titles]);
-const lineOf = (title: string): string => `[data-tiddler-title="${title}"] .lar-picture-waits`;
+const lineOf = (title: string): string => `[data-tiddler-title="${title}"] .lar-body-waits`;
 /** Each picture's painted width: a browser gives a picture it could not read none. */
 const painted = (page: Page, title: string): Promise<unknown> => page.waitForFunction((name) => {
   const img = document.querySelector<HTMLImageElement>(`[data-tiddler-title="${name}"] .tc-tiddler-body img`);
@@ -46,7 +46,7 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
     await page.goto(baseUrl);
     await stood(page);
     await page.evaluate((list) => { const { wiki, Tiddler } = (window as unknown as Tw).$tw; for (const fields of list) wiki.addTiddler(new Tiddler(fields)); },
-      PICTURES.map(([title, type, bytes]) => ({ title, type, textCid: cidOf(bytes), size: String(bytes.length), _is_skinny: "yes" })));
+      PICTURES.map(([title, type, bytes]) => ({ title, type, textCid: cidOf(bytes), size: String(bytes.length) })));
     await settled(page);
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) {
