@@ -5,6 +5,7 @@
  * Meme: lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { overDocument } from "./document-root.js";
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -41,13 +42,13 @@ function makeFakeRepo(): { repo: Repo; mintedUrls: string[] } {
       change: async (fn: (d: LarDoc) => void) => fn(doc),
     } as unknown as DocHandle<LarDoc>);
 
-  docs.set(CATALOG_URL, mkHandle(CATALOG_URL, { tiddlers: {} } as unknown as LarDoc));
+  docs.set(CATALOG_URL, mkHandle(CATALOG_URL, overDocument()));
 
   const repo = {
     create: async (doc?: LarDoc) => {
       const url = `automerge:MINTED-${++counter}`;
       mintedUrls.push(url);
-      const h = mkHandle(url, (doc ?? { tiddlers: {} }) as LarDoc);
+      const h = mkHandle(url, overDocument(doc));
       docs.set(url, h);
       return h;
     },

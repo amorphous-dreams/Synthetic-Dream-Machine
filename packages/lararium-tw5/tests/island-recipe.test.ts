@@ -1,3 +1,4 @@
+import { overDocument } from "./document-root.js";
 import { readIslandSeed } from "../src/island-seed.js";
 /**
  * island-recipe.test.ts — the working-layer seed gate.
@@ -64,7 +65,7 @@ function fakeTw5(): TW5Engine {
 
 /** Minimal Automerge handle — enough for AutomergeDocStore (doc/on/change). */
 function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+  const doc = overDocument();
   return {
     url:    "automerge:fake-working",
     doc:    () => doc,
