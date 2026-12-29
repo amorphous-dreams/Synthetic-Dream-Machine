@@ -32,7 +32,7 @@ The two house plugins drop into a published TiddlyWiki, server or page, and the 
 * ''TiddlyWiki serves and saves.'' Its own routes take a save, its own syncer carries it between page and server, its own plugins write the file. The house brings no route, no syncer and no change to either.
 * ''Kilo watches from inside the wiki.'' It hears the wiki's own change event. Where the wiki's pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names `grade`, a saved section lays one note under its page, and the grading hand raises the one alert where the page's sections no longer balance, then clears it once they do (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>).
 * ''A save never refuses.'' The words rest as typed; kilo speaks beside them.
-* ''A whole page saved as one tiddler stays one tiddler.'' It reads and draws whole; no pass cuts it into sections there yet.
+* ''One cutter, three hands.'' The check mark and TiddlyWiki's own import each hand a page to the cutter through TiddlyWiki's hooks. A save over HTTP, or code calling `addTiddler`, passes neither hook; where the pointer names `sections`, kilo hears that page land and hands it to the same cutter. The page keeps a call to each section, and a section a later save omits stays.
 
 ''Witness:'' `packages/lararium-tw5/tests/kilo-in-stock-tiddlywiki.e2e.test.ts` runs a published `tiddlywiki --listen` with both plugins. `LARES_TW5_JS` points it at another engine, and the cloud run greps its contact line for the pinned version.
 
@@ -80,6 +80,6 @@ Every public door reads its wiki from the address in `title`: `lar:///…` names
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Mmx-A0vQ8RXapgNwyf15hgojkXBjGtZOFjB9teYP5rc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A2VTHmMMuXF1FPQ6yLF07COjFKSVG4fHgLoyj_EnqYQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
