@@ -1,0 +1,14 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/draft-home
+tags: $:/tags/EditTemplate
+type: text/vnd.tiddlywiki
+
+<!-- A PAGE'S DRAFT NOTES WHERE IT STANDS as its edit frame draws (widgets/lar-draft-home). A section's draft notes itself from
+     its editor in place (templates/ahu/edit), which knows the card around it. -->
+\whitespace trim
+<$let _of={{!!draft.of}}>
+<%if [<_of>!is[blank]] :filter[<_of>lar.uri:fragment[]count[]match[0]] %>
+<$let _stop={{{ [<_of>lar.lens[]] }}}>
+<$lar-draft-home draft=<<currentTiddler>> card=<<_of>> stop=<<_stop>> whole={{{ [<_stop>!match[pulse]!match[beat]then[yes]] }}}/>
+</$let>
+<%endif%>
+</$let>

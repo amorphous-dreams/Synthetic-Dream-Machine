@@ -1,0 +1,63 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-drafts
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE DRAFT NOTICES ALONG THE BOTTOM EDGE (templates/frame/drafts-list). Each line holds the core's own tab and, beside it, where
+   the draft stood, on the page's ground so the words beneath never cross it. The lines wrap on a narrow page. */
+.tc-drafts-list {
+	display: flex;
+	align-items: flex-end;
+	max-width: 100%;
+}
+
+.lar-draft-lines {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	min-width: 0;
+}
+
+.lar-draft-line {
+	display: inline-flex;
+	align-items: baseline;
+	margin-top: 4px;
+	white-space: nowrap;
+}
+
+.lar-draft-line .lar-draft-where,
+.tc-drafts-list button.lar-drafts-more {
+	padding: 2px 6px;
+	background: <<colour background>>;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-draft-line .lar-draft-where {
+	margin-left: -0.5em;
+}
+
+/* The card's stop, drawn with the dial's own bars (styles/frame-grain lights them); the word rests on the hover. */
+.lar-draft-grain .lar-dial-stop {
+	display: inline-flex;
+	align-items: flex-end;
+	height: 100%;
+	padding: 0 1px;
+}
+
+/* A NARROW PAGE: the notices take one line that scrolls sideways, and `and N more` stands beside the scroll, always in sight. */
+@media (max-width: 600px) {
+	.tc-drafts-list {
+		right: 0;
+	}
+
+	.lar-draft-lines {
+		flex: 1 1 auto;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.tc-drafts-list button.lar-drafts-more {
+		flex: 0 0 auto;
+		white-space: nowrap;
+	}
+}
