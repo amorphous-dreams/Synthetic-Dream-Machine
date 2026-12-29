@@ -456,4 +456,26 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     expect(stands).toEqual(moved ? ["one salt", "three salts"] : ["one salt"]);
     await h.close();
   });
+
+  // A forwarder stands at the former name, as a ticked rename leaves one; the drafter follows it later, by hand.
+  test.each([
+    ["words typed in the rename itself meet the draft", "two salts and pepper", "one tick", ["one salt", "two salts and pepper"]],
+    ["CONTROL: a bare rename", "two salts", "one tick", ["one salt"]],
+    ["a later follow meets words the new page took", "two salts and pepper", "later", ["one salt", "two salts and pepper"]],
+    ["CONTROL: a later follow onto the same words", "two salts", "later", ["one salt"]],
+  ])("a draft follows a renamed page: %s", async (_name, renamed, when, stands) => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p");
+    const draft = p.open("Soup"), follow = () => p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    p.type("Broth", { text: renamed });
+    if (when === "one tick") follow();
+    p.type("Soup", { text: "moved", "forward-to": "Broth" });
+    await h.idle();
+    if (when === "later") { follow(); await h.idle(); }
+    p.save(draft);
+    await h.idle();
+    expect([p.text("Broth"), ...Object.values(p.drafts("Broth"))].sort()).toEqual(stands);
+    await h.close();
+  });
 });
