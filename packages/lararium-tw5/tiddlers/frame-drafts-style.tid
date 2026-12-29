@@ -1,0 +1,31 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-drafts
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE DRAFT NOTICES ALONG THE BOTTOM EDGE (templates/frame/drafts-list). Each line holds the core's own tab and, beside it, where
+   the draft stood, on the page's ground so the words beneath never cross it. The lines wrap on a narrow page. */
+.tc-drafts-list {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	max-width: 100%;
+}
+
+.lar-draft-line {
+	display: inline-flex;
+	align-items: baseline;
+	margin-top: 4px;
+	white-space: nowrap;
+}
+
+.lar-draft-line .lar-draft-where,
+.tc-drafts-list button.lar-drafts-more {
+	padding: 2px 6px;
+	background: <<colour background>>;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-draft-line .lar-draft-where {
+	margin-left: -0.5em;
+}

@@ -2,16 +2,86 @@ title: $:/core/ui/PageTemplate/drafts
 tags: $:/tags/PageTemplate
 type: text/vnd.tiddlywiki
 
-<!-- THE DRAFTS THAT WAIT OUTSIDE THE RIVER, each by whose draft it holds. This tiddler stands over the core's list, which draws
-     each waiting draft by the title the core mints (`Draft of 'lar:///…'`); here each reads through `lar.name` ("draft of
-     first-seed#/entry"). A section edited in place holds its draft outside the river, so this list names it while it stands
-     open, and a press goes to the draft's own frame. Every other line stands as the core wrote it; a test pins the core body's
-     digest (a-draft-says-whose). -->
+<!-- THE DRAFT NOTICES LEAD BACK. This tiddler stands over the core's list of waiting drafts, which draws each draft that holds
+     no place in the river by the title the core mints. Here each reads through `lar.name` ("draft of first-seed#/entry"), says
+     where it stood where the tab holds a home note (widgets/lar-draft-home), and a press rebuilds that scene. A test pins the
+     core body's digest (a-draft-says-whose).
+
+     WHAT THE LIST HOLDS. The core's own set, and one more: a page's draft that holds its place in the river under a card turned
+     below the stop that shows its words (pulse or beat, `lar.lens[drawn]`). With no house state every card stands at arc, so the
+     list holds exactly the core's set. A record's draft and a tool's draw whole at every stop. Eight stand; the rest wait behind
+     `and N more` (`$:/temp/lares/drafts-more`).
+
+     THE PRESS. A window that still stands and still holds the card brings its tab forward; else the card opens in its river. A
+     section's draft opens its card, never the draft alone. The card takes the noted stop (arc where no note stands), the card and
+     its band unfold, the card becomes the page under reading, and the editor takes focus
+     (`$:/temp/lares/draft-focus`, which the editor itself answers). -->
+\function lar.draft.folded() [all[current]lar.kind[]match[document]then<currentTiddler>lar.lens[drawn]] :filter[enlist[pulse beat]match<currentTiddler>]
+\function lar.draft.listed() [all[current]] -[list[$:/StoryList]] [lar.draft.folded[]then<currentTiddler>]
+\function lar.drafts.waiting() [has[draft.of]!sort[modified]] :filter[lar.draft.listed[]]
+\function lar.drafts.shown() [lar.drafts.waiting[]] :filter[[$:/temp/lares/drafts-more]get[text]match[open]] ~[lar.drafts.waiting[]limit[8]]
+\function lar.draft.note() [all[current]addprefix[$:/temp/lares/draft-home/]]
+\function lar.draft.band() [all[current]get[draft.of]] :filter[lar.uri:fragment[]!is[blank]]
+\function lar.draft.window() [<_note>get[lar-window]tag[$:/MentatWindow]] :filter[<currentTiddler>contains:list<_card>]
+
+\procedure lar-draft-back-press()
+<$let
+  _draft=<<currentTiddler>>
+  _of={{!!draft.of}}
+  _note={{{ [function[lar.draft.note]] }}}
+  _band={{{ [function[lar.draft.band]] }}}
+  _card={{{ [<_note>get[lar-card]] ~[<_band>split[#]first[]] ~[<_of>] }}}
+>
+<$let
+  _story={{{ [<_note>get[lar-story]] ~[[$:/StoryList]] }}}
+  _stop={{{ [<_note>get[lar-aperture]] ~[[arc]] }}}
+  _window={{{ [function[lar.draft.window]] }}}
+>
+<$action-setfield $tiddler={{{ [<_card>addprefix[/]addprefix<_story>addprefix[$:/temp/lares/aperture-card/]] }}} text=<<_stop>>/>
+<$action-deletetiddler $tiddler={{{ [<_card>addprefix[$:/state/folded/]] }}}/>
+<$action-deletetiddler $filter="[<_band>!is[blank]addprefix[$:/state/folded/]] [<_draft>addprefix[$:/state/folded/]]"/>
+<%if [<_window>!is[blank]] %>
+<$action-setfield $tiddler=<<_window>> current-tab=<<_card>>/>
+<%if [<_window>get[mentat-state]match[minimised]] %>
+<$action-mentat-window $window=<<_window>> $action="restore"/>
+<%endif%>
+<$action-navigate $to=<<_window>>/>
+<%else%>
+<$action-navigate $to={{{ [<_band>!is[blank]then<_card>] ~[<_draft>] }}}/>
+<$action-setfield $tiddler="$:/HistoryList" current-tiddler=<<_card>>/>
+<%endif%>
+<$action-createtiddler $basetitle="$:/temp/lares/draft-focus" $overwrite="yes" text=<<_draft>> lar-window=<<_window>>/>
+</$let>
+</$let>
+\end
+
+\procedure lar-draft-where()
+<$let _note={{{ [function[lar.draft.note]] }}}>
+<%if [<_note>has[lar-card]] %>
+<$let _card={{{ [<_note>get[lar-card]] }}}>
+<span class="lar-draft-where">&#32;·&#32;<%if [function[lar.draft.window]!is[blank]] %>in a window<%else%>in its card · <$text text={{{ [<_note>get[lar-aperture]] }}}/><%endif%></span>
+</$let>
+<%endif%>
+</$let>
+\end
+
 \whitespace trim
 <$reveal state="$:/status/IsReadOnly" type="nomatch" text="yes" tag="div" class="tc-drafts-list">
-<$list filter="[has[draft.of]!sort[modified]] -[list[$:/StoryList]]">
-<$link>
+<$list filter="[lar.drafts.shown[]]">
+<span class="lar-draft-line">
+<$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
 {{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
-</$link>
+</$button>
+<<lar-draft-where>>
+</span>
 </$list>
+<$let _more={{{ [lar.drafts.waiting[]count[]subtract[8]] }}}>
+<%if [<_more>compare:number:gt[0]] %>
+<%if [[$:/temp/lares/drafts-more]get[text]match[open]] %>
+<$button class="tc-btn-invisible lar-drafts-more" set="$:/temp/lares/drafts-more" setTo="">fewer</$button>
+<%else%>
+<$button class="tc-btn-invisible lar-drafts-more" set="$:/temp/lares/drafts-more" setTo="open">and&#32;<<_more>>&#32;more</$button>
+<%endif%>
+<%endif%>
+</$let>
 </$reveal>
