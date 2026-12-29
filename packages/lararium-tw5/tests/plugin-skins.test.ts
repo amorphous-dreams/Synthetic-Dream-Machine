@@ -6,7 +6,7 @@ import FORGE from "../plugins/lares-lararium-forge.json" with { type: "json" };
  * the packed house (`plugins/lares-lararium.json`) holds every house module and names the grammar as the plugin it depends on;
  * every packed module rides a skin the membership table classes (`plugin-build/skins.ts`), so a new module never drifts in
  * unsorted. A wiki booted with both skins resolves a route and the oracle widget; a wiki booted with the grammar alone still
- * parses a meme and holds no route.
+ * parses a meme and holds no house widget.
  *
  * Meme: lar:///ha.ka.ba/memory/wave/three-skins-two-roads
  */
@@ -27,7 +27,6 @@ const envelopeOf = (stem: string): Record<string, string> => JSON.parse(readFile
 const packedOf = (stem: string): Packed => (JSON.parse(envelopeOf(stem)["text"]!) as { tiddlers: Packed }).tiddlers;
 const modulesOf = (packed: Packed): string[] => Object.keys(packed).filter((t) => packed[t]!["type"] === "application/javascript" && !t.startsWith("$:/core/"));
 
-const ROUTE = "lar:///ha.ka.ba/lararium/tw5/routes/get-meme";
 const CAST_WIDGET = "lar:///ha.ka.ba/lararium/tw5/widgets/action-oracle-cast";
 
 describe("two skins: the grammar and the house", () => {
@@ -97,21 +96,19 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
   afterEach(() => { engine?.dispose(); engine = undefined; });
   const modules = (e: TW5Engine) => (e.$tw as unknown as { modules: { titles: Record<string, unknown>; types: Record<string, Record<string, unknown>> } }).modules;
 
-  test("S4: grammar and house booted together resolve a route and the oracle widget", async () => {
+  test("S4: grammar and house booted together resolve the oracle widget", async () => {
     engine = await bootTestWiki();
     const mods = modules(engine);
-    expect(mods.titles[ROUTE], "the get-meme route module loads").toBeDefined();
-    expect(Object.keys(mods.types["route"] ?? {}), "the route registers").toContain(ROUTE);
+    expect(Object.keys(mods.types["route"] ?? {}).filter((title) => title.startsWith("lar:")), "the house speaks to no TiddlyWiki server").toEqual([]);
     expect(mods.titles[CAST_WIDGET], "the oracle widget module loads").toBeDefined();
     expect(Object.keys(mods.types["widget"] ?? {}).some((t) => t === CAST_WIDGET), "the oracle widget registers").toBe(true);
     expect(engine.wiki.isShadowTiddler(LARES_LARARIUM_PLUGIN_URI) || Boolean(engine.wiki.getTiddler(LARES_LARARIUM_PLUGIN_URI))).toBe(true);
   });
 
-  test("S5: the grammar alone parses a meme and holds no route", async () => {
+  test("S5: the grammar alone parses a meme and holds no house widget", async () => {
     engine = await bootTestWiki({ skins: "grammar" });
     const mods = modules(engine);
     expect(mods.titles["lar:///ha.ka.ba/lararium/tw5/parsers/memetic-parser"], "the parser loads").toBeDefined();
-    expect(mods.titles[ROUTE], "no route loads without the house").toBeUndefined();
     expect(mods.titles[CAST_WIDGET], "no oracle widget loads without the house").toBeUndefined();
   });
 

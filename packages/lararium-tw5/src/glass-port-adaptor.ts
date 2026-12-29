@@ -35,9 +35,8 @@ export interface GlassTransport {
   onMessage(listener: (message: PortHolderMsg | GlassRoadMsg) => void): () => void;
 }
 /** One write at rest in the journal. `refused` names the code the house turned it down with: such a write goes again only at a person's word. `beside` names the titles refused with it.
- *  `begins` says its `at` names where a draft began, a reading that stands until the island takes the write.
  *  `lost` weighs, in bytes, a refused save too large for the journal's store: the entry stands with no fields, since its words rested nowhere. */
-export type KeptWrite = PortWriteRecord & { readonly refused?: string; readonly beside?: readonly string[]; readonly lost?: number; readonly begins?: boolean };
+export type KeptWrite = PortWriteRecord & { readonly refused?: string; readonly beside?: readonly string[]; readonly lost?: number };
 /**
  * WHERE A WRITE RESTS UNTIL THE HOUSE ANSWERS IT, outside the page's memory (`unsent-writes.ts` seats one in the page's own
  * storage). The page's workers end with the page, so a write on its way dies with a reload, a closed tab or a tab the phone
@@ -74,13 +73,6 @@ export interface GlassPortOptions {
    * each write and each ask. Every map the adaptor keeps speaks store titles. Absent, both sides speak one title.
    */
   titles?: { toStore(wireTitle: string): string; toWire(storeTitle: string): string };
-  /**
-   * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).
-   * `preloaded` names the records the engine booted with, which this adaptor holds as landed and never lands again; `held` names
-   * the records the boot census kept out of the engine's boot, which land now as ordinary records (after boot TW5 evaluates no
-   * module from a record, so a held plugin stands as data). The adaptor sends no `port:open` of its own.
-   */
-  opened?: { preloaded: readonly PortWireRecord[]; held: readonly PortWireRecord[]; at?: readonly PortHeads[] };
   /**
    * THE ENGINE'S CREST DOOR (`$tw.lares.applyNaluCrest`): every record a port message lands crosses it, through the crest's own
    * land hand, so a glass landing meets the wiki through the same door, the same nalu form and the same crest law as an island
@@ -143,11 +135,11 @@ const staysHere = (fields: Readonly<Record<string, string>>): boolean => {
 const unreadable = (record: PortWriteRecord): string | null =>
   readPortVesselMsg({ type: "port:write", portId: "p", records: [record] }) ? null
     : record.title.length > 1024 ? "title-too-long" : Object.keys(record.fields).length > 256 ? "too-many-fields" : "port-malformed";
-/** The one `port:open` a mirror sends, whoever sends it: the boot's handoff (with `boot`) or the adaptor's own open after a reset. */
-export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "localFilter">, boot = false): Record<string, unknown> {
+/** The `port:open` this adaptor sends, at its stand and after each reset. */
+export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "localFilter">): Record<string, unknown> {
   return { type: "port:open", portId: opts.portId, wikiUri: opts.wikiUri, actor: opts.actor,
     width: opts.width, edits: true, presence: true, maxBatchBytes: GLASS_BATCH_BYTES,
-    ...(opts.localFilter ? { localFilter: opts.localFilter } : {}), ...(boot ? { boot: true } : {}) };
+    ...(opts.localFilter ? { localFilter: opts.localFilter } : {}) };
 }
 /**
  * A title the island speaks and the page only shows: a bag's arriving tiddler (`PORT_ARRIVING_PREFIX`), and what the island says of
@@ -220,21 +212,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** The titles the island holds, and the layer each copy rests in: a snapshot sweeps by them, and a delete names the layer it takes from. */
   const landed = new Map<string, string | undefined>();
   /**
-   * WHERE THE COPY THIS PAGE SHOWS OF A TITLE WAS READ, as the island named it: a write says so, and Automerge merges from there. A title
-   * with none of its own reads by the last snapshot. A copy the page holds back moves nothing here.
+   * THE READING THE PAGE'S STORE HOLDS OF A TITLE, as the island named it: a write carries the one held at the moment of the write, and
+   * Automerge merges from there. A title with none of its own reads by the last snapshot. A copy the page holds back moves nothing here,
+   * and a write at rest keeps its reading in its own journal entry.
    */
   const heard = new Map<string, readonly PortHeads[]>();
-  let snapshotAt: readonly PortHeads[] | undefined = opts.opened?.at;
-  /**
-   * WHERE EACH DRAFT HERE BEGAN: the page it edits, and the reading this page held of it when the draft first showed. A later reading of
-   * that page moves `heard` and leaves this one, so a draft that waits on a shut road still names the words it opened on.
-   */
-  const began = new Map<string, { readonly page: string; readonly of: readonly PortHeads[]; readonly sections: ReadonlyMap<string, readonly PortHeads[]> }>();
-  /**
-   * A section a whole-file draft's save wrote: every send of it names the reading this page held of it when that draft first showed,
-   * until the island takes the write. A send whose answer gets lost leaves once more naming it, and so does a turned-down write a person presses.
-   */
-  const sectionBegan = new Map<string, readonly PortHeads[]>();
+  let snapshotAt: readonly PortHeads[] | undefined;
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
@@ -258,7 +241,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** Titles a named act hides, and who waits on each answer (`raiseKapae`). */
   const hiding = new Map<string, Array<(answer: GlassCallAnswer) => void>>();
   /** `opening` until a whole snapshot arrives; `shut` once an open got refused, until a hand or another vessel asks again. */
-  let road: "opening" | "open" | "shut" = opts.opened ? "open" : "opening";
+  let road: "opening" | "open" | "shut" = "opening";
   /** Titles this page asked the island to hand back whole (a leave held behind a refused save), by ask; and those no open road has carried yet. */
   const loading = new Map<string, string>();
   const unasked: string[] = [];
@@ -309,7 +292,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const turnDown = (record: KeptWrite, title: string, code: string, beside: readonly string[]): void => {
     turnedDown.set(title, { act: !record.tombstone ? "save" : record.mode === "kapae" ? "hide" : "delete", code, beside, ...(record.lost === undefined ? {} : { lost: record.lost }) });
     replays.delete(title); releasing.delete(title);
-    opts.journal?.keep({ ...record, title, refused: code, ...(beside.length ? { beside } : {}), ...(sectionBegan.has(title) ? { begins: true } : {}) });
+    opts.journal?.keep({ ...record, title, refused: code, ...(beside.length ? { beside } : {}) });
   };
 
   // THE ONE DOOR: the crest's land hand while a message lands inside the engine's crest, or the form written bare where no door stands.
@@ -374,48 +357,21 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const own = ownFields(wiki, title);
     if (at && (deleted ? own === null : own !== null && sameFields(own, fields))) heard.set(title, at);
   };
-  /** The titles of `page`'s sections that the house or this page holds. */
-  const sectionsOf = (page: string): string[] => [...new Set([...landed.keys(), ...sent.keys(), ...waiting])].filter((title) => title.startsWith(`${page}#`));
-  /** Where a draft began, read at first sight with the readings of its page's sections, and kept while the draft stands; a title that stands as no draft keeps none. */
-  const draftOf = (title: string, page: string | undefined): readonly PortHeads[] | undefined => {
-    const kept = began.get(title);
-    if (!page) { began.delete(title); if (kept && !real(title)) closes(kept); return undefined; }
-    if (kept?.page === page) return kept.of;
-    const of = heard.get(page) ?? snapshotAt;
-    const sections = new Map(sectionsOf(page).flatMap((section) => { const at = heard.get(section) ?? snapshotAt; return at ? [[section, at] as const] : []; }));
-    if (of) began.set(title, { page, of, sections }); else began.delete(title);
-    return of;
-  };
-  /**
-   * A DRAFT LEAVES WITH WHAT ITS SAVE WROTE. A whole-file draft holds every section's words as they read when it opened, so each section
-   * its save wrote names that reading: the island merges it from there, and a section the person left alone changes nothing over words
-   * saved since. A section with no reading of its own takes the draft's. A cancelled draft wrote none.
-   */
-  const closes = ({ page, of, sections }: { readonly page: string; readonly of: readonly PortHeads[]; readonly sections: ReadonlyMap<string, readonly PortHeads[]> }): void => {
-    for (const section of sectionsOf(page)) {
-      if (!typed(section)) continue;
-      // A beginning still standing stays: the words this draft opened on grew from a write the island has yet to take.
-      if (!sectionBegan.has(section)) sectionBegan.set(section, sections.get(section) ?? of);
-      rest(section);
-    }
-  };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
-    const fields = ownFields(wiki, title), at = sectionBegan.get(title) ?? heard.get(title) ?? snapshotAt, of = draftOf(title, fields?.["draft.of"]);
-    const reading = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
+    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt;
+    const reading = at === undefined ? {} : { at };
     if (fields) return { title: toWire(title), fields, ...reading };
     if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...reading };
     const from = landed.get(title);
     return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...reading };
   };
   /**
-   * EVERY TITLE THAT MOVED LEAVES IN ONE WRITE, saves before leaves: TiddlyWiki lets a draft go before it writes the page, and the island reads
-   * from the standing draft where the page's edit began.
+   * EVERY TITLE THAT MOVED LEAVES IN ONE WRITE, saves before leaves: TiddlyWiki lets a draft go before it writes the page, and one write
+   * carries both.
    */
   const go = (titles: readonly string[]): void => {
     if (closed || !titles.length) return;
-    // Drafts read first: a closing draft asks which sections carry a hand's words that have yet to leave.
-    for (const title of titles) draftOf(title, ownFields(wiki, title)?.["draft.of"]);
     titles.forEach(mark);
     // A newer word of a refused title takes the refused one's place.
     for (const title of titles) { turnedDown.delete(title); releasing.delete(title); }
@@ -441,7 +397,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
 
   /** Keep a title's word as it stands now where a later page finds it. */
-  const rest = (title: string): void => { opts.journal?.keep({ ...recordOf(title), title, ...(sectionBegan.has(title) ? { begins: true } : {}) }); };
+  const rest = (title: string): void => { opts.journal?.keep({ ...recordOf(title), title }); };
   // A HAND'S CHANGE RESTS IN THE TURN IT HAPPENS. A record the island hands over lands inside a crest (`hand`), and the island
   // already holds it; a shadow's change and a title this port never carries rest nowhere.
   const untap = opts.journal ? tapStore(wiki, (title, isShadow) => { if (!closed && !isShadow && hand === null && !mute(title)) { replays.delete(title); pressed.delete(title); rest(title); } }) : false;
@@ -490,8 +446,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const word = recordOf(title);
     const hides = hiding.get(title);
     hiding.delete(title);
-    // The island took the write, so the next one reads from what the page hears. A turned-down write keeps its beginning for a press.
-    if (refused === undefined) sectionBegan.delete(title);
     for (const settle of hides ?? []) settle(refused === undefined ? { status: "answered", answer: { title, mode: "kapae" } } : { status: "refused", reason: refused });
     if (waiting.has(title) || typed(title)) { heldBack(record, record.at && [record.at]); return; }   // a later word of this title goes out next
     const kept = refused === undefined || (record.deleted === true && word.tombstone === true);   // a refused leave of a title gone anyway asks nothing more
@@ -570,7 +524,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const release = (title: string, house?: PortWireRecord): void => {
     const down = turnedDown.get(title);
     if (!down) return;
-    turnedDown.delete(title); unkept.delete(title); sectionBegan.delete(title); opts.journal?.drop(title);
+    turnedDown.delete(title); unkept.delete(title); opts.journal?.drop(title);
     // Words that left with an earlier page never stood on this one: the house's own copy already shows.
     if (down.act === "save" && down.lost === undefined) show(house ?? { title, fields: {}, deleted: true });
     tell(title);
@@ -629,12 +583,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
 
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
-  // What the engine booted with stands as landed before the port's next message can arrive.
-  for (const { title, bag, deleted, canon: word } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title)) { if (!deleted) landed.set(title, bag); if (word !== undefined) canon.set(title, word); }
-  for (const record of (opts.opened?.preloaded ?? []).map(inStore)) if (!record.deleted && !local(record.title) && staysHere(record.fields)) tell(record.title);
-  crested(() => { for (const record of opts.opened?.held ?? []) show(inStore(record)); });
   const unsubscribe = transport.onMessage(onMessage);
-  if (!opts.opened) transport.send(glassPortOpen(opts));
+  transport.send(glassPortOpen(opts));
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
   /** One call through the island's door: `subject` names the verb word, an address or a whole call sigil; `params` its named values. */
   const call = (subject: string, params: Readonly<Record<string, unknown>> = {}): Promise<GlassCallAnswer> => {
@@ -664,12 +614,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    * What the house refused goes nowhere by itself: a refused save's words stand on the page as typed, beside its code.
    */
   let replayed = false;
-  /** The readings an earlier page kept beside a write: the title's own, and where its draft began. */
-  function restore({ title, at, of, fields, begins }: KeptWrite): void {
+  /** The reading a write at rest carries in its journal entry: the one the page's store held when the hand wrote. */
+  function restore({ title, at }: KeptWrite): void {
     if (at) heard.set(title, at);
-    if (at && begins) sectionBegan.set(title, at);
-    const page = fields["draft.of"];
-    if (page && of) began.set(title, { page, of, sections: new Map() });
   }
   function again(): void {
     if (closed) return;
@@ -699,7 +646,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       }
     }
   }
-  if (opts.opened) { replayed = true; again(); }
   return {
     call,
     raiseKapae,

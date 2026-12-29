@@ -1,14 +1,9 @@
 /**
- * share-reaches-the-lit-sibling — the daemon island's share landing reaches a lit sibling without opening its sealed half.
+ * share-reaches-the-lit-sibling — the daemon's share landing counts and serves every lit face.
  *
- * A face's catalog half rests sealed under that face's own content key, and the island's one holder carries the worn
- * face's. The landing asked for each lit sibling's half by address, waited the document bound on each (`[share-apply] h1's
- * catalog half unreached in 60007ms`) and answered `landed: 0 grant(s); 2 wait for a shut face` with every face open
- * (walked, 0dd4659ff). The behaviour of the carry and the lift lives in `share-apply.test.ts` (SA4, SA5); the walked hearth
- * proves the door. This reads the composition (static: the wiring lives in one function body):
+ * What a landing writes reads in `share-apply.test.ts`. This reads the composition (static: the wiring lives in one function body):
  *
- *   W1 RED  the verb names NO catalog document for a lit sibling, hands the landing a carry over the vessel state,
- *           and the worn face's stand lifts what carried
+ *   W4 RED  the landing waits for every light before it counts the lit faces
  *   W3 RED  a landed share closes every named wiki's engine, so the next ask composes over the seat the landing left
  */
 import { readFileSync } from "node:fs";
@@ -17,15 +12,6 @@ import { describe, expect, test } from "vitest";
 const island = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
 
 describe("the share landing reaches a lit sibling", () => {
-  test("W1 RED (static): a lit sibling names no catalog half, the landing carries, and the wear lifts", () => {
-    const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf("working layer: async (entry, owner, members)"));
-    expect(verb, "a sibling's half never rides a document find").toMatch(/litByIndex\.set\(entry\.handleIndex, \{ group: entry\.personaGroupId, key: entry\.faceRelation \?\? null, catalogUrl: null \}\)/);
-    expect(verb).not.toMatch(/faceCatalogDocUrl/);
-    expect(verb).toMatch(/carry: shareCarryOver\(state\)/);
-    const stand = island.slice(island.indexOf("THE WEAR LIFTS WHAT CARRIED"), island.indexOf('registry.register("share-apply"'));
-    expect(stand, "the worn face's stand lifts the carried entries into its own half").toMatch(/liftCarriedShares\(\{ group,/);
-  });
-
   test("W4 RED (static): the landing waits for every light before it counts the lit faces", () => {
     const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf('registry.register("working-layer-seat"'));
     const waits = verb.indexOf("await facesSettled()"), counts = verb.indexOf("const litByIndex");

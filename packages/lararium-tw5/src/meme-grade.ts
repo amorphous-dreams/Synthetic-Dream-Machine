@@ -9,8 +9,8 @@
  * pass. Kilo's `grade` pass routes: a composed root moving lays one grade msg (`msg-to` the root, `listenable`
  * `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's head), written only where it lacks; a grading hand
  * reads that msg, awaits this grader and surfaces its answer on the one Alert rail (`surfaceMemeAlert`): `gradeHand` below, armed
- * by `modules/meme-grade-hand` (`armGradeHand`); the routing pass stands in `grade-pass.ts`. The backstop's act
- * half (`modules/meme-backstop`, the plain fork server) reads the same grader, so both altitudes speak the same codes.
+ * by `modules/meme-grade-hand` (`armGradeHand`); the routing pass stands in `grade-pass.ts`. Neither names a
+ * platform, so both run in every engine that loads the house plugin, a stock TiddlyWiki server or page included.
  */
 import { evaluateMeme, readMeme, surfaceMemeAlert, type MemeAlertWiki, type MemeSink } from "./place-meme.js";
 import { findAhuBalanceFaults } from "./meme-ast/ahu-scan.js";
@@ -34,7 +34,7 @@ export async function gradeComposedRoot(root: string, text: string, sink: Pick<M
   // stray closer corrupted the COMPOSED root; the ahu-scan stack knows both shapes and raises them on the same rail.
   const balanceFaults = findAhuBalanceFaults(text);
   if (balanceFaults.length > 0) {
-    return { codes: [...new Set(balanceFaults.map((f) => f.code))], why: "the composed root's ahu blocks do not balance" };
+    return { codes: [...new Set(balanceFaults.map((f) => f.code))], why: `the composed root's section marks do not hold together (${[...new Set(balanceFaults.map((f) => `${f.code} ${f.slot}`.trim()))].join(", ")})` };
   }
   return null;
 }

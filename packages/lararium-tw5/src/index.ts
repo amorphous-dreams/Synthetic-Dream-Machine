@@ -183,7 +183,7 @@ export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js"
 export { IslandKernel } from "./island-kernel.js";
 export { runSovereignKernel } from "./sovereign-kernel.js";
 export type { IslandHostShore } from "./sovereign-kernel.js";
-export { addSubstrateLayer, addReadOnlyLayer, seedVesselDefaults, mountPrimaryWiki, buildWikiMountSpec, rebindWikiSpec } from "./vessel-steps.js";
+export { addSubstrateLayer, addReadOnlyLayer, seedVesselDefaults, mountPrimaryWiki, buildWikiMountSpec, rebindWikiSpec, resolveSlotDocs } from "./vessel-steps.js";
 export type { ResolveBagHandle, PrimaryMountPool, BindingResolver, SlotBindings, PrimaryMountInputs } from "./vessel-steps.js";
 export {
   makeVesselResidency,
@@ -276,7 +276,7 @@ export type {
   WikiSlotComponent, DaemonCapDeps,
 } from "./core-caps.js";
 export { openDaemonVmCore } from "./daemon-vm-core.js";
-export { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON } from "./daemon-vm-holder.js";
+export { holdDaemonVm, placeOrDrop, DaemonRestarting, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON } from "./daemon-vm-holder.js";
 export type { DaemonVmHolder } from "./daemon-vm-holder.js";
 export type {
   DaemonVmHost,

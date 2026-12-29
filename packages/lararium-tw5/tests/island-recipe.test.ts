@@ -130,7 +130,7 @@ describe("mountIslandShore — the write-layer seed gate", () => {
  * engine and the REAL cascade, so the read is the one a hand edit takes.
  */
 describe.skipIf(wikiSkip)(`mountIslandShore — the slot pointers reach the wiki the cascade reads${skipNote}`, () => {
-  test("after the seed drains, the wiki holds all four pointers and the shipped cascade routes by them", async () => {
+  test("after the seed drains, the wiki holds all three pointers and the shipped cascade routes by them", async () => {
     const slug = "myproject";
     const workingSlot = wikiSlotUri(slug, "working");
     const { tw5: engine } = await standIslandOverSeed({
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`mountIslandShore — the slot pointers reach the wiki
     const pointer = (name: string): string | undefined => wiki.getTiddlerText!(`lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, "");
     expect(pointer("bag"), "the write-layer pointer never reached the wiki").toBe(workingSlot);
     expect(pointer("temp")).toBe(wikiSlotUri(slug, "temp"));
-    expect(pointer("draft")).toBe(wikiSlotUri(slug, "draft"));
+    expect(pointer("draft"), "a draft follows its page, so nothing names a layer for it").toBe("");
     expect(pointer("personal")).toBe(wikiSlotUri(slug, "personal"));
     // The one walk every save takes answers a slot for a meme title, a draft and a volatile title.
     expect(routeBag(wiki, "lar:///t/recipe/lady-aki")).toMatchObject({ kind: "slot", uri: workingSlot });

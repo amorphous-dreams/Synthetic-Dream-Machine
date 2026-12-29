@@ -2,7 +2,7 @@
  * build-plugin-tiddler.ts — single TW5 plugin build pipeline, packing TWO SKINS from one tree:
  *
  *   · the GRAMMAR (`lares-memetic-wikitext`, source island `tiddlers/`): parser, wikirules, deserializer, sigils, templates;
- *   · the HOUSE (`lares-lararium`, source island `tiddlers-lararium/`): routes, face, engines, widgets, house config. It
+ *   · the HOUSE (`lares-lararium`, source island `tiddlers-lararium/`): face, engines, widgets, house config. It
  *     depends on the grammar (plugin.info `dependents`) and the grammar never requires it.
  *
  * `plugin-build/skins.ts` holds the membership table that routes every module to one skin; an unclassed module, or a grammar

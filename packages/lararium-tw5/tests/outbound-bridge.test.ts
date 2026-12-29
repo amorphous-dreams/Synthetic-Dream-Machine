@@ -56,7 +56,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — a live wiki change reaches the ad
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     store   = new RecordingStore();
@@ -79,12 +78,12 @@ describe.skipIf(wikiSkip)(`outbound bridge — a live wiki change reaches the ad
     expect(put!.bag).toBe(SLOTS.working);
   });
 
-  test("(2) SEAM `change`→saveTiddler: a tiddler whose `draft.of` stands → `store.put` in the draft slot", async () => {
+  test("(2) SEAM `change`→saveTiddler: a tiddler whose `draft.of` stands → `store.put` where its page saves", async () => {
     wiki.addTiddler(new Tiddler({ title: "Draft of 'Shopping List'", "draft.of": "Shopping List", "draft.title": "Shopping List", text: "" }));
     await settle();
     const put = store.puts.find((p) => p.title === "Draft of 'Shopping List'");
     expect(put, "the draft never reached the store").toBeDefined();
-    expect(put!.bag).toBe(SLOTS.draft);
+    expect(put!.bag).toBe(SLOTS.working);
   });
 
   test("(3) a saved draft let go leaves the store too, and no mark stays", async () => {

@@ -164,20 +164,28 @@ describe("a house over a seed with canon's titles, its doors and no other page",
     const family = pages.filter((p) => p.title === PAGE || p.title.startsWith(`${PAGE}#`)).map((p) => p.cid);
     expect(family.length).toBeGreaterThan(0);
     const singly: string[] = [], packs: string[][] = [];
+    // The peer reads each page out of the canon's own git, as a house does: the seed ships no page body. It reads them all before its
+    // door opens, since house and peer share this thread.
+    const repo = fileURLToPath(new URL("../../../../", import.meta.url)), canon = houseCanonGit({ casDir: join(at.root, "no-shelf"), genesisDir: GENESIS, checkouts: [repo] });
+    const peerHolds = new Map(pages.map((p) => [p.cid, canon.bodyOf(p.cid)] as const));
+    expect(family.filter((cid) => !peerHolds.get(cid)), "CONTROL: the peer holds the page this house lacks").toEqual([]);
+    let answers = false, opens = (): void => {};
+    const stood = new Promise<void>((r) => { opens = r; });
     const peer = createServer((req, res) => {
       if (req.url !== CAS_PACK_ROUTE) { singly.push(req.url ?? ""); res.statusCode = 404; res.end(); return; }
       void text(req).then((ask) => {
         packs.push(readCasPackAsk(ask));
-        const members = packs.at(-1)!.map((cid) => [cid, new Uint8Array(readFileSync(join(GENESIS, "cas", cid)))] as const);
-        res.write(casPackHeader(members));
-        for (const [, bytes] of members) res.write(bytes);
-        res.end();
+        const members = packs.at(-1)!.map((cid) => [cid, peerHolds.get(cid) ?? new Uint8Array()] as const);
+        return stood.then(() => { res.write(casPackHeader(members)); for (const [, bytes] of members) res.write(bytes); res.end(); });
       });
     });
     await new Promise<void>((r) => { peer.listen(0, "127.0.0.1", r); });
     const readsWhole = async (): Promise<void> => {
-      const again = await composeLit(at, "lararium"), whole = await read(again.vessel);
-      expect(whole).not.toContain(`"arriving"`);
+      const again = await composeLit(at, "lararium");
+      let whole = await read(again.vessel);
+      if (!answers) expect(whole, "a peer that keeps its answer holds no house dark").toContain(`"arriving"`);
+      answers = true; opens();
+      while (whole.includes(`"arriving"`)) whole = await read(again.vessel);
       expect(whole).toContain(`"text":"`);
       await again.down();
     };

@@ -28,7 +28,7 @@
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (the mirror's port road)
  *   mirrorInputs / readFloor          page → vessel  `read:mirror-inputs` / `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
- *   the fleet-join door               page → vessel  `join:offer{text}` / `join:answer{text}` / `join:abandon{face}`, answered by `reply`
+ *   the fleet-join door               page → vessel  `join:offer{text, name?}` / `join:answer{text}` / `join:abandon{face}`, answered by `reply`
  *   a boot that stops                 vessel → page  `ended{why, refusal?}` (`store-owned`: another worker owns the store)
  *   the console door                  page → vessel  `verb{argv}`, answered by `reply` (`console-door.ts`: a held verb's exact
  *                                     path alone crosses, never a word past it, so no secret rides this message)
@@ -77,9 +77,6 @@ export interface VesselBoot {
   readonly relayUrl?: string;
   readonly floorCard?: string;
   readonly floorAnchor?: FloorAnchor;
-  /** The person's act to finish a join whose answer this browser keeps: the face it joins. The session wears that face, and the
-   *  vessel lights on the kept answer (`browserFleetJoinKept`). */
-  readonly finishJoin?: string;
   /** THE FOUNDING ACT (the page's founding door, an act on its own surface, never a URL): this person asks the vessel to found a face of its own over its veil floor. Absent, the
    *  vessel stays at its floor until a fleet join overlays a face. `beside` names the faces that stood when the person asked, and founds one more. */
   readonly foundFace?: true | { readonly beside: readonly string[] };
@@ -161,11 +158,13 @@ export type PageToVessel =
   | { readonly t: "port:place"; readonly surface: string; readonly binding: string; readonly msg: unknown }
   | { readonly t: "port:close"; readonly binding: string }
   | { readonly t: "page:life"; readonly life: PageLife }
+  /** THE PAGE STANDS ITS OWN WIKI (`page-island`): `port` carries its island's words. Answered once its engine stands, else refused by name. */
+  | { readonly t: "wiki:stand"; readonly callId: string; readonly surface: string; readonly port: MessagePort }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
   | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
   | { readonly t: "read:address"; readonly callId: string; readonly address: string }
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
-  | { readonly t: "join:offer"; readonly callId: string; readonly text: string }
+  | { readonly t: "join:offer"; readonly callId: string; readonly text: string; readonly name?: string }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
   /** The person abandons the join that waits for `face`: no unlock stands before it, and what the join minted goes. */
   | { readonly t: "join:abandon"; readonly callId: string; readonly face: string }
@@ -247,10 +246,11 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:place": { surface: 1, binding: 1, msg: 1 },
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
+    "wiki:stand": { callId: 1, surface: 1, port: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
     "open-wiki": { callId: 1, surface: 1 }, "read:address": { callId: 1, address: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
-    "join:offer": { callId: 1, text: 1 },
+    "join:offer": { callId: 1, text: 1, name: 0 },
     "join:answer": { callId: 1, text: 1 },
     "join:abandon": { callId: 1, face: 1 },
     "fleet-root:faces": { callId: 1 },
@@ -289,7 +289,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   records: {
     VesselBoot: {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, daemonWorkerUrl: 1, workerScriptUrl: 1,
-      relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0, faceName: 0,
+      relayUrl: 0, floorCard: 0, floorAnchor: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
     VesselStatus: { custody: 0, face: 0, wearNext: 0, unworn: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
@@ -324,7 +324,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-19c944c80cf08c7c1206feacc50d17fa38ed34b7fdf9940f88fb1e9df9094c99";
+export const VESSEL_PROTOCOL = "sha256-f24c204544d0fb45aab3bd1169608647787597818cc0bda676a05ad22fc4f33f";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

@@ -238,9 +238,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const demoted = demotedLine(applied, faces);
     if (demoted !== null) doors.out(`  ${demoted}`);
     if (applied !== null) {
-      const carried = Number(applied["carried"] ?? 0), pending = Number(applied["pending"] ?? 0);
+      const pending = Number(applied["pending"] ?? 0);
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`
-        + (carried > 0 ? `; ${carried} of them reach the grantee's catalog at that face's next wear (\`lares wear N\`, or \`lares wear N\`), which lifts them` : "")
         + (pending > 0 ? `; ${pending} wait for a shut face (\`lares pulama light N\`, then share again)` : ""));
       for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
         doors.out(`  working layer: wiki ${String(w["slug"])} shares its owner's layer with ${Number(w["members"] ?? 0)} member face(s)`);

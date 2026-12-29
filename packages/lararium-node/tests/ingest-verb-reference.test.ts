@@ -200,7 +200,6 @@ describe("oversized carrier → SKINNY HANDLE (body leaves the CRDT)", () => {
     // carries NO `text` — so the 16MB body never entered the CRDT.
     const landed = (await composite.resolveAll(URI)).find((e) => e.bagId === BAG)!.record.tiddler;
     expect(landed["text"]).toBeUndefined();
-    expect(landed["_is_skinny"]).toBeUndefined();
     expect(landed["textCid"]).toBe(cid);
     expect(String(landed["_canonical_uri"])).toContain(`/cid/${cid}`);
     expect(String(landed["_integrity"])).toMatch(/^ni:\/\/\/sha-256;/);
@@ -225,7 +224,6 @@ describe("oversized carrier → SKINNY HANDLE (body leaves the CRDT)", () => {
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
     expect((result["carriers"] as Array<Record<string, unknown>>)[0]!["decision"]).toBe("ingest");
     const landed = (await composite.resolveAll(URI)).find((e) => e.bagId === BAG)!.record.tiddler;
-    expect(landed["_is_skinny"]).toBeUndefined();       // inline, not a handle
     expect(String(landed["text"] ?? "")).toContain("modest carrier body");
   });
 });

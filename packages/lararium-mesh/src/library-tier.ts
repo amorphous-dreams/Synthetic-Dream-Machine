@@ -239,7 +239,7 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The fields the catalogue writes itself: no manifest names one of these for a body. */
 const OWN_FIELDS: ReadonlySet<string> = new Set([
-  "title", "text", "type", "version", "_is_skinny", "_canonical_uri", "_integrity", "textCid", "size", "anchor", "rests", "name", "source", "origin", "licence", "license",
+  "title", "text", "type", "version", "_canonical_uri", "_integrity", "textCid", "size", "anchor", "rests", "name", "source", "origin", "licence", "license",
   "ni", "shelf", "kind", "body", "cid", "pin", "plugin-type", "module-type", "created", "modified",
 ]);
 

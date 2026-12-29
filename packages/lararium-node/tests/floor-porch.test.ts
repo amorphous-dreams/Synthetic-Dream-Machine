@@ -29,7 +29,7 @@ import { cutCheckoutFloor, readCheckoutFloorCommit, readCheckoutFloorMember } fr
 import { houseBodyReader } from "../src/held-git.js";
 import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { mountFloorPorch, releasedFloorCids } from "../src/floor-porch.js";
-import { hermCasTransit, makeNodeCasResolver, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
+import { awaitCasBody, hermCasTransit, makeNodeCasResolver, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
 const servers: Server[] = [];
@@ -145,8 +145,13 @@ describe("the door over a short seed", () => {
       const read = makeNodeCasResolver({ cidDir, corpusCasDir: null, shore: hermCasTransit(r.origin), travelling: { pages, origin: r.origin } });
       const [first] = pages;
       expect(await read(first!)).toBeNull();
+      await new Promise((r) => { setImmediate(r); });
       dark = false; asks.length = 0;
-      for (const bytes of await Promise.all([...pages].map(async (cid) => [cid, await read(cid)] as const))) expect(sha256HexBytesSync(bytes[1]!)).toBe(bytes[0]);
+      // The ask answers at once, before the peer does; whoever missed hears the page land.
+      const landed = Promise.all([...pages].map((cid) => new Promise<void>((r) => { awaitCasBody(cid, r); })));
+      expect(await Promise.all([...pages].map(read))).toEqual([...pages].map(() => null));
+      await landed;
+      for (const cid of pages) expect(sha256HexBytesSync((await read(cid))!)).toBe(cid);
       expect(asks).toEqual([CAS_PACK_ROUTE]);
       // CONTROL: a CID the census never named still asks for itself.
       expect(await read("0".repeat(64))).toBeNull();

@@ -38,6 +38,7 @@ export * from "./document-id.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";
+export { oneMerge, type OneMerge } from "./one-merge.js";
 export * from "./floor-offering.js";
 export * from "./floor-bag.js";
 export * from "./cas.js";
@@ -335,8 +336,8 @@ export { didKeyFromVerifyingKey, buildCeremonyTiddlers, landCeremonyTiddlers } f
 export type { CeremonyTiddler } from "./cold-boot-ceremony.js";
 export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordStands } from "./recipe-planes.js";
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
-export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet } from "./surface-recipe.js";
-export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";
+export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet, resolveSurfaceRecipe } from "./surface-recipe.js";
+export type { WikiRecipeDerivation, FloorMountReading, SurfaceRecipe, SurfaceRecipeInput, SurfaceRecipeVerdict } from "./surface-recipe.js";
 export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
 export { nameSlotDoc, nameSlotDocFiled, hearSlotNotices, type SlotNoticeMark, type SlotMsg_Named, type SlotMsg_Filed } from "./slot-notice.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";

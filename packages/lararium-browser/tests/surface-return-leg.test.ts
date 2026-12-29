@@ -50,8 +50,6 @@ function vessel() {
   const answers: Array<{ surface: string; result: LarMsg_ControlResult }> = [];
   let active = "lararium";
   const leg = makeSurfaceReturnLeg({
-    daemonSurfaceId: DAEMON,
-    daemon: () => ({ sendControlEvent: (e) => daemon.take(e), resend: (cameraId) => daemon.resend(cameraId) }),
     pool: () => ({
       has: (id) => id === "lararium",
       placeControlEvent: (_id, e) => { wiki.take(e); },
@@ -80,13 +78,13 @@ describe("the return leg routes on the surface an event carries", () => {
   test("a miss after switching to the daemon surface and back answers stale-target on the source surface", () => {
     const v = vessel();
     v.setActive(DAEMON);
-    expect(v.leg.sendControlEvent(DAEMON, ev("8"))).toBe("routed");
+    expect(v.leg.sendControlEvent(DAEMON, ev("8"))).toBe("surface-unknown");   // no camera paints the daemon wiki
     v.setActive("lararium");
     v.wiki.rerender(["21", "22"]);   // the wiki re-rendered on its return: ids 7 and 9 retired
     // A late event from the earlier wiki frame names id 7, which the DAEMON still holds live.
     expect(v.leg.sendControlEvent("lararium", ev("7"))).toBe("routed");
     expect(v.wiki.log).toEqual(["lararium:stale-target:7"]);
-    expect(v.daemon.log).toEqual(["daemon:lar:click:8"]);   // the daemon's live node 7 never fired
+    expect(v.daemon.log).toEqual([]);   // the daemon's live node 7 never fired
     // A sense routes the same way.
     expect(v.leg.sendControlEvent("lararium", ev("9", "lar:sense"))).toBe("routed");
     expect(v.wiki.log.at(-1)).toBe("lararium:stale-target:9");
@@ -97,9 +95,7 @@ describe("the return leg routes on the surface an event carries", () => {
   test("a resend reaches the arriving surface's island, which mints a fresh epoch; an act under the old one answers stale-target", () => {
     const v = vessel();
     expect(v.leg.resend("lararium")).toBe("routed");
-    expect(v.leg.resend(DAEMON)).toBe("routed");
     expect(v.wiki.log).toEqual([`lararium:resend:${LAR_CAMERA_STORY}:epoch-2`]);
-    expect(v.daemon.log).toEqual([`daemon:resend:${LAR_CAMERA_STORY}:epoch-2`]);
     expect(v.leg.sendControlEvent("lararium", ev("7", "lar:click", 1))).toBe("routed");
     expect(v.wiki.log.at(-1)).toBe("lararium:stale-target:7");
     // CONTROL: the same act under the fresh epoch applies.
@@ -154,9 +150,7 @@ describe("the return leg routes on the surface an event carries", () => {
   test("CONTROL: a routed act takes its answer from its island, never from the leg", () => {
     const v = vessel();
     expect(v.leg.sendControlEvent("lararium", ev("7"))).toBe("routed");
-    expect(v.leg.sendControlEvent(DAEMON, ev("8"))).toBe("routed");
     expect(v.wiki.log).toEqual(["lararium:lar:click:7"]);
-    expect(v.daemon.log).toEqual(["daemon:lar:click:8"]);
     expect(v.answers).toEqual([]);
   });
 

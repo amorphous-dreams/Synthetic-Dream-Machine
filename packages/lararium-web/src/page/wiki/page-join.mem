@@ -1,0 +1,110 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-join`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "Join"
+role      = "The control panel's Join tab: a person brings a face from another browser here, or invites this one onto another"
+tags      = ["$:/tags/ControlPanel/Info"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-join"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-join"
+```
+
+\procedure join.typed(at, hint)
+<$edit-text tiddler=`$:/temp/lares/join/$(at)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
+\end
+\procedure join.shown(at)
+<$let shown=`$:/temp/lares/join/$(at)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$codeblock code={{{ [<shown>get[text]] }}}/>
+
+<$button message="tm-copy-to-clipboard" param={{{ [<shown>get[text]] }}}>Copy it</$button></$list></$let>
+\end
+
+<$list filter="[[$:/temp/lares/join/said]is[tiddler]]">
+
+<$text text={{!!text}}/>
+
+</$list>
+
+<$list filter="[[$:/temp/lares/join/state]get[step]else[start]]" variable="step">
+
+<$list filter="[<step>match[in]]" variable="none">
+
+!! You are in
+
+You are in, as <$text text={{$:/temp/lares/join/state!!who}}/>.
+
+This wiki starts with what stands in this browser. What the face wrote on its other device arrives later, once both reach a house that carries it.
+
+</$list>
+<$list filter="[<step>!match[in]]" variable="none">
+
+!! Join a face to this browser
+
+!!! 1. What they send you
+
+<$list filter="[<step>match[start]]" variable="none">
+
+Ask for an invitation, paste it here, and choose a pet name for the face. The name stays in this browser.
+
+</$list>
+<$list filter="[<step>match[answer]]" variable="none">
+
+A join waits here for their welcome. To read your reply again, paste the invitation again.
+
+</$list>
+
+<<join.typed at:"offer" hint:"the invitation">>
+
+<$edit-text tiddler="$:/temp/lares/join/name" tag="input" default="" placeholder="a pet name"/> <$button message="tm-lares-join" param="offer">Take this invitation</$button>
+
+The page then asks you to choose a passphrase. Your first one locks this browser too, and nobody can recover it, so keep it.
+
+!!! 2. What you send back
+
+<<join.shown at:"request">>
+
+They answer your reply with a welcome. Paste it here.
+
+<<join.typed at:"answer" hint:"the welcome">>
+
+<$button message="tm-lares-join" param="answer">Come in</$button>
+
+<$list filter="[<step>match[boot]]" variable="none">
+
+The welcome already rests here. <$button message="tm-lares-join" param="finish">Finish joining</$button>
+
+</$list>
+<$list filter="[<step>match[answer]] [<step>match[boot]]" variable="none">
+
+<$button message="tm-lares-join" param="leave">Leave this join</$button>
+
+</$list>
+
+</$list>
+
+</$list>
+
+!! Invite this face onto another browser
+
+<$button message="tm-lares-join" param="invite">Make an invitation</$button>
+
+<<join.shown at:"invitation">>
+
+<$list filter="[[$:/temp/lares/join/invitation]is[tiddler]]" variable="none">
+
+They send you a reply. Paste it here, and your ward's passphrase signs their welcome.
+
+<<join.typed at:"their-reply" hint:"their reply">>
+
+<$button message="tm-lares-join" param="reply">Make their welcome</$button>
+
+</$list>
+
+<<join.shown at:"welcome">>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IgvRzKWYN9Efi5dvIH8cGyM0XsEQL36RMK_YJ1SNUes`>>
+
+<<^ code=`&#x0004;` to=`?`>>

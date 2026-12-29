@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { buildEffectRecordTiddler, RETIRED_EVENT_ID } from "@lararium/mesh/effect-record";
 import { wikiSkip, skipNote } from "./test-wiki.js";
-import { afterDispatch, canonBag, framed, personalBag, POINTER, remote, shore, stopShores, turns, workingBag } from "./wiki-shore-rig.js";
+import { afterDispatch, BAGS, canonBag, framed, personalBag, POINTER, remote, shore, stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 
 const X = "lar:///t/save/x", Y = "lar:///t/save/y";
 const FOLDED = `$:/state/folded/${X}`;
@@ -105,9 +105,9 @@ describe.skipIf(wikiSkip)(`a save the store will not take stays with the person$
     expect(s.alerts()).toEqual([alert]);
     expect(String(s.fields(`$:/temp/lares/alert/${alert}`)["text"])).toMatch(words);
     expect(s.adaptor.holdsHand(title)).toBe(true);
-    // A layer that does stand still takes its own.
+    // A layer that does stand still takes its own; a draft waits with the layer its page would save in.
     s.type("$:/temp/t/x", "scratch"); s.lay({ title: `Draft of '${X}'`, "draft.of": X, "draft.title": X, text: "draft" }); await s.rest();
-    expect(s.held("draft", `Draft of '${X}'`)).toBe("draft");
+    expect([s.held("working", `Draft of '${X}'`), s.says(`Draft of '${X}'`)]).toEqual([title === FOLDED ? "draft" : null, "draft"]);
   });
 
   test("a save probe names the layer a save would take, null where none would, and writes nothing", async () => {
@@ -128,7 +128,7 @@ describe.skipIf(wikiSkip)(`a wiki that closes loses nothing typed${skipNote}`, (
     await s.adaptor.awaitWikiDispatch();
     s.unbridge();
     await s.adaptor.stop();
-    expect([s.held("working", X), s.held("working", Y), s.held("draft", draft)]).toEqual(["refused", "last", "drafted"]);
+    expect([s.held("working", X), s.held("working", Y), s.held("working", draft)]).toEqual(["refused", "last", "drafted"]);
   });
 
   test("a write in flight as the wiki closes is waited for, and the one typed behind it follows", async () => {
@@ -141,24 +141,24 @@ describe.skipIf(wikiSkip)(`a wiki that closes loses nothing typed${skipNote}`, (
     let closed = false;
     const closing = s.adaptor.stop().then(() => { closed = true; });
     await turns(12);
-    expect([closed, s.held("draft", draft)]).toEqual([false, null]);
+    expect([closed, s.held("working", draft)]).toEqual([false, null]);
     s.failures.hold = null; open(); await closing;
-    expect(s.held("draft", draft)).toBe("two");
+    expect(s.held("working", draft)).toBe("two");
   });
 
-  test("the probe reads a record the wiki does not hold yet by its own fields: a page's new draft goes to the draft layer", async () => {
-    const s = await shore({ canon: [{ title: X, text: "canon" }] }, {});
-    const title = `Draft of '${X}'`, slot = workingBag.replace(/working$/, "draft");
+  test("the probe reads a record the wiki does not hold yet by its own fields: a private page's new draft goes to the private layer", async () => {
+    const s = await shore({ personal: [{ title: X, text: "mine" }] }, {});
+    const title = `Draft of '${X}'`, slot = BAGS.personal;
     expect([s.adaptor.saveBagOf(title, { title, "draft.of": X, "draft.title": X }), s.adaptor.saveBagOf(title), s.sent()]).toEqual([slot, workingBag, []]);
   });
 
-  test("a page's delete lands where the record rests: an old draft in the working layer leaves for good, and a new one from its own layer", async () => {
+  test("a page's delete lands where the record rests: a draft that arrived and one laid here both leave working", async () => {
     const s = await shore({ canon: [{ title: X, text: "canon" }] }, {});
     const old = `Draft of '${X}'`, fields = { "draft.of": X, "draft.title": X, text: "typing" };
     await s.working.writeFamily([{ tiddler: { ...fields, title: old } as never }], [], remote); await s.rest();
     s.lay({ ...fields, title: "Draft 2" }); await s.rest();
-    expect([s.held("working", old), s.held("draft", "Draft 2")]).toEqual(["typing", "typing"]);
+    expect([s.held("working", old), s.held("working", "Draft 2")]).toEqual(["typing", "typing"]);
     expect([s.adaptor.deleteBagOf(old), s.adaptor.deleteBagOf("Draft 2"), s.adaptor.deleteBagOf(X), s.adaptor.deleteBagOf("Never stood")])
-      .toEqual([workingBag, workingBag.replace(/working$/, "draft"), workingBag, workingBag]);
+      .toEqual([workingBag, workingBag, workingBag, workingBag]);
   });
 });

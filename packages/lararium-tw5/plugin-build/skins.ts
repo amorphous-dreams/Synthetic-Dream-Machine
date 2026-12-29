@@ -5,8 +5,8 @@
  * meme-ast and meme-laws, the grammar cache, the frame and TOML libraries, the addressing filters, the sigil procedures and the
  * cascade templates. Its ratchet turns rarely: a parse change alters every meme's meaning.
  *
- * THE HOUSE (`lares-lararium`) holds what a face-daemon or domain wiki runs: the seven routes, the placement, the face, the
- * backstop and door charm, the root services, the story, the nalu and reaction engines, the in-VM worldline read, wiki-sense,
+ * THE HOUSE (`lares-lararium`) holds what a face-daemon or domain wiki runs: the placement, the face, the
+ * root services, the story, the nalu and reaction engines, the in-VM worldline read, wiki-sense,
  * the test floor's queue and ticket rule, the calendar, the meme fold and the spirit unfold, the widgets and the house config. It requires the grammar; the grammar requires nothing of it, and
  * the build refuses a grammar module whose bundle requires a house title.
  *
@@ -97,6 +97,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "wikirules/lar-declaration", "wikirules/lar-address", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
+  // a plain server's sandbox holds no TextEncoder, and every file a page writes hashes through one
+  "modules/host-globals",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, the words it points at, and the badges level with them
   "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
@@ -124,13 +126,11 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
 export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "filters/breath",
   "filters/meme-pin",
-  "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
-  "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
-  "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
+  "modules/place-meme", "modules/meme-face", "modules/lar-root-services",
+  "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
-  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
+  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/lar-draft", "modules/draft-accept", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude", "widgets/rename-forwards", "widgets/lar-draft-home", "widgets/image-by-cid", "modules/link-rests",
   // The house handlers load with the Relink offering.

@@ -1,11 +1,11 @@
 /**
- * (operator ruling) A SURFACED PARALLEL DRAFT PERSISTS INTO THE READING WIKI'S DRAFT BAG.
+ * (operator ruling) A SURFACED PARALLEL WORKING PERSISTS INTO THE READING WIKI, BESIDE ITS PAGE.
  *
  * Two actors set one field of a shared record concurrently. The merge keeps one value live and the
  * other only as a conflict op, which Automerge drops from `getConflicts` on the NEXT write to that
  * property. The reading wiki's island adaptor hears the surfacing (it registers on every layer as a
  * `ParallelDraftsReader`) and persists the draft carrying the value that does not read live into the
- * bag the cascade routes a `draft.of` tiddler to — the wiki's own draft bag — so a third write cannot
+ * layer a save of the page lands in, so a third write cannot
  * erase it. The live value stays the merge's own; nothing picks a winner.
  *
  * CONTROLS: with no concurrent write nothing persists; the live value is the merge's own, and the
@@ -21,27 +21,23 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { automergeSave as save, type DocHandle } from "@lararium/mesh/automerge";
 import { IslandAdaptor } from "../src/island-adaptor.js";
-import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
 const TITLE = "lar:///t/story";
 const SHARED = "lar:///ha.ka.ba/bags/shared";
-const DRAFT = wikiSlotUri("test-wiki", "draft");
 const WORKING = wikiSlotUri("test-wiki", "working");
 const peerOrigin: ChangeOrigin = { kind: "tw-local", instanceId: "a-peer-editor" };
 
 const rec = (text: string, modifier: string, modified: string): LarTiddlerRecord =>
   ({ tiddler: { title: TITLE, text, modifier, modified } });
 
-/** The smallest TW5 the adaptor reads: the shipped cascade's draft and catch-all rules, by source. */
+/** The smallest TW5 the adaptor reads: the shipped cascade's catch-all rule, by source. */
 function fakeTw5() {
   const texts = new Map<string, string>([
     ["lar:///ha.ka.ba/lararium/config/bag-paths", [
-      "[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]",
       "[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
       "[regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
     ].join("\n")],
-    ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", DRAFT],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", WORKING],
   ]);
   const enqueued: LarTiddlerChange[] = [], shown = new Map<string, Record<string, unknown>>();
@@ -58,14 +54,11 @@ function fakeTw5() {
     getTiddlersWithTag: (): string[] => [],
     getTiddlerText: (t: string, fallback?: string) => texts.get(t) ?? fallback ?? "",
     filterTiddlers: (filter: string, _w: unknown, source: unknown): string[] => {
-      const m = /^\[(is|prefix|regexp)\[([^\]]*)\]then\{([^}]+)\}\]$/.exec(filter);
+      const m = /^\[(prefix|regexp)\[([^\]]*)\]then\{([^}]+)\}\]$/.exec(filter);
       if (!m) return [];
-      let tiddler: unknown;
       let title = "";
-      (source as (fn: (t: unknown, ti: string) => void) => void)((t, ti) => { tiddler = t; title = ti; });
-      const fields = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields;
-      const hit = m[1] === "is" ? m[2] === "draft" && fields !== undefined && "draft.of" in fields
-                : m[1] === "prefix" ? title.startsWith(m[2]!)
+      (source as (fn: (t: unknown, ti: string) => void) => void)((_t, ti) => { title = ti; });
+      const hit = m[1] === "prefix" ? title.startsWith(m[2]!)
                 : new RegExp(m[2]!).test(title);
       return hit ? [texts.get(m[3]!) ?? ""] : [];
     },
@@ -80,18 +73,17 @@ function fakeTw5() {
   return { engine, enqueued, alerts: () => [...shown.values()].filter((fields) => fields["tags"] === "$:/tags/Alert") };
 }
 
-/** Peer A's shared bag (mounted by the reading wiki), peer B's clone, and the wiki's own draft bag. */
+/** Peer A's shared bag (mounted by the reading wiki), peer B's clone, and the wiki's own working layer. */
 async function stand() {
   const repo = openRepo({ backend: new MemoryBackend() });
   const ha: DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
   const hb: DocHandle<LarDoc> = await repo.clone(ha);
   const shared = new AutomergeDocStore(ha, SHARED);
   const peer = new AutomergeDocStore(hb, SHARED);
-  const drafts = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), DRAFT);
+  const drafts = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING);
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable: true });
   composite.addLayer({ bagId: SHARED, store: shared, writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: DRAFT, store: drafts, writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: WORKING, store: drafts, writable: true });
   const { engine, enqueued } = fakeTw5();
   const adaptor = new IslandAdaptor(engine, composite, "reading-wiki");
   adaptor.start();
@@ -100,8 +92,8 @@ async function stand() {
 
 const settle = () => new Promise((res) => setTimeout(res, 10));
 
-describe("★ a surfaced parallel draft persists into the reading wiki's draft bag ★", () => {
-  test("two actors set one field concurrently, a third write lands, and the loser's draft persists in the draft bag", async () => {
+describe("★ a surfaced parallel draft persists into the reading wiki, beside its page ★", () => {
+  test("two actors set one field concurrently, a third write lands, and the loser's draft persists in the wiki's own layer", async () => {
     const { ha, hb, shared, peer, drafts, enqueued } = await stand();
     await shared.put(rec("base", "Root", "20261005000000000"), peerOrigin);
     hb.merge(ha);
@@ -119,7 +111,7 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
     expect(shared.parallelDrafts(TITLE)).toEqual([]);
     await settle();
 
-    // …and the loser's draft still stands, in the draft bag, in TW5's draft shape.
+    // …and the loser's draft still stands, in the wiki's own layer, in TW5's draft shape.
     const kept = await drafts.listVisible();
     const loserTitle = kept.find((at) => at.startsWith(`Draft of '${TITLE}' by ${loser} #`))!;
     expect(loserTitle, kept.join()).toBeDefined();
@@ -136,8 +128,8 @@ describe("★ a surfaced parallel draft persists into the reading wiki's draft b
       const offLive = String(d["lar-conflict-fields"]).split(" ").filter((f) => d[f] !== liveRecord[f]);
       expect(offLive.length, title).toBeGreaterThan(0);
     }
-    // The wiki hears it as an inbound change from its draft bag (the quiet badge reads it there).
-    expect(enqueued.some((c) => c.title === loserTitle && c.bag === DRAFT && c.record !== null)).toBe(true);
+    // The wiki hears it as an inbound change from its own layer (the quiet badge reads it there).
+    expect(enqueued.some((c) => c.title === loserTitle && c.bag === WORKING && c.record !== null)).toBe(true);
   });
 
   test("CONTROL: with no concurrent write, nothing persists", async () => {
@@ -200,10 +192,9 @@ describe("two devices hold one draft of a page", () => {
   const held = async (bytes: Uint8Array): Promise<DocHandle<LarDoc>> => await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(bytes);
   /** A device: its own load of the saved bytes, one wiki over it, and the alerts that wiki shows. */
   async function device(bytes: Uint8Array) {
-    const handle = await held(bytes), drafts = new AutomergeDocStore(handle, DRAFT);
+    const handle = await held(bytes), drafts = new AutomergeDocStore(handle, WORKING);
     const composite = new CompositeStore();
-    composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable: true });
-    composite.addLayer({ bagId: DRAFT, store: drafts, writable: true, defaultWritable: false });
+        composite.addLayer({ bagId: WORKING, store: drafts, writable: true });
     const { engine, alerts } = fakeTw5();
     new IslandAdaptor(engine, composite, "reading-wiki").start();
     const standing = async (): Promise<string[]> => (await Promise.all((await drafts.listVisible()).map(async (at) => { const { tiddler } = (await drafts.get(at))!; return `${String(tiddler["draft.of"])}: ${String(tiddler.text)}`; }))).sort();
@@ -211,7 +202,7 @@ describe("two devices hold one draft of a page", () => {
   }
   async function pair() {
     const seed = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
-    await new AutomergeDocStore(seed, DRAFT).put(words("base"), peerOrigin);
+    await new AutomergeDocStore(seed, WORKING).put(words("base"), peerOrigin);
     const bytes = save(seed.doc()!);
     return { laptop: await device(bytes), phone: await device(bytes) };
   }

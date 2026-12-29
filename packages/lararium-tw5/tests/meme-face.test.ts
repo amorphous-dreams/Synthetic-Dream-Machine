@@ -116,12 +116,12 @@ describe.skipIf(wikiSkip)(`$tw.lares.meme — the in-VM face${skipNote}`, () => 
     // verb resolved over the live routes, never a meme law), the house's watch book (`watch`, the shared watch
     // records' reader, never a meme law), the Nalu core (`nalu`, the seats every island's roads stand on, never a
     // meme law), kilo's wire seat (`kiloWire`, the grant's hand into the wire pass), the readers a seed's standing calls (`standing`) — and no meme law
-    // flat beside the face. One namespace, one spelling per law. Talos's hearing (`talos`) and kilo's pass registry (`kiloPasses`) arrive with
-    // the forge plugin alone, so a house wiki holds neither.
+    // flat beside the face. One namespace, one spelling per law. Kilo's pass registry (`kiloPasses`) holds the
+    // `sections` pass, which runs only where a pointer names it. Talos's hearing (`talos`) arrives with the forge plugin alone.
     const flat = (engine.$tw as unknown as { lares: Record<string, unknown> }).lares;
     expect(Object.keys(flat).sort()).toEqual([
       "afford", "applyNalu", "applyNaluCrest", "call", "isApplyingNalu",
-      "kiloWire", "meme", "nalu", "reactionGraph", "standing", "watch", "worldlineCompareVm", "worldlineTrajectoryVm",
+      "kiloPasses", "kiloWire", "meme", "nalu", "reactionGraph", "standing", "watch", "worldlineCompareVm", "worldlineTrajectoryVm",
     ]);
   });
 });

@@ -10,7 +10,7 @@ import { doorOver, everywhere } from "./door-rig.js";
 import { seatShore } from "../src/island-recipe.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { coveredMsgOf } from "../src/msg-verbs.js";
-import { draftBag, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 let r: Rig;
 const A_DATE = expect.stringMatching(/^\d{17}$/);
@@ -329,10 +329,10 @@ describe.skipIf(wikiSkip)(`a put on a draft${skipNote}`, () => {
       expect(base).toMatch(/^heads:/);
       s.type(draft, { caption: "a later hand" }); await s.rest();
       const put = await door.put({ title: draft, text: "second words", base }, everywhere);
-      expect(put).toMatchObject({ decision: "put", bag: draftBag });
+      expect(put).toMatchObject({ decision: "put", bag: workingBag });
       expect(put["note"]).toBeUndefined();
       await s.rest();
-      expect([s.held("draft", draft), s.fields(draft)["caption"]]).toEqual(["second words", "a later hand"]);
+      expect([s.held("working", draft), s.fields(draft)["caption"]]).toEqual(["second words", "a later hand"]);
     } finally { await stopShores(); }
   });
 });

@@ -62,8 +62,7 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  * What still runs from the browser packages is the node-environment slice (isomorphic-by-intent code needs no real browser):
  *   - `@lararium/browser`  `packages/lararium-browser/vitest.config.ts`: project `browser-node`.
  *   - `@lararium/web`      `packages/lararium-web/vitest.config.ts`: project `web-node`.
- *   - `@lararium/tw5`      `packages/lararium-tw5/vitest.config.ts`: every node suite; meme-routes.e2e keeps its node contact (its one
- *                          Chromium describe skips loudly without an engine).
+ *   - `@lararium/tw5`      `packages/lararium-tw5/vitest.config.ts`: every node suite; kilo's stock-TiddlyWiki contact runs whole on node.
  *
  * On the familiar's floor the browser projects run whole under `LAR_BROWSER=1` (each package config joins its browser projects
  * to the run); a red file reads as a finding in that run. BROWSER_DIM below names what CI still keeps dark and how it relights.
@@ -76,6 +75,11 @@ export const BROWSER_LIT = Object.freeze([
   "tests/vessel-face-holds.test.ts",
   "tests/vessel-face-fences.test.ts",
   "tests/vessel-face-records.test.ts",
+  "tests/browser-two-faces-approvals.test.ts",
+  // the page runs its own wiki, whole, over the documents the vessel serves it
+  "tests/page-holds-its-wiki.test.ts",
+  "tests/page-wiki-in-a-vessel.test.ts",
+  "tests/browser-two-faces-named-wiki.test.ts",
   "tests/browser-two-faces-visit.test.ts",
   // only a keeper holds the keys, and no secret rests in the clear
   "tests/browser-keeper-worker.test.ts",
@@ -156,7 +160,7 @@ export const BROWSER_DIM = Object.freeze({
   lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens; packages/lararium-web/tests/e2e/shared-keeper.e2e.test.ts and a-tab-keeps-its-name.e2e.test.ts, as a step of the same cell: a reloaded tab opens its face again unasked, and each tab keeps its own name",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its four e2e files and its ci.yml step)",
-    "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",
+    "@lararium/tw5: the filter-cts-chromium and standalone-single-file e2e files",
     ".github/workflows/ci.yml: the Chromium pull, and every browser suite of the web-tw5 and cli-mesh cells that no lit list names",
   ]),
   relightCi: "add a vessel suite to BROWSER_LIT; give a relit web suite a step of its own in ci.yml that enters the image through tools/pw-container.sh, as `Open the built page` does",

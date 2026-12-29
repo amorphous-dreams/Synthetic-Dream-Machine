@@ -5,8 +5,11 @@
  * resolves here, and the island swaps it live on its floor record's change (`followFloorMount`) rather than waiting on a restand.
  *
  * ONE PAGE, ONE ASK. Every island of the origin mounts the same floor and shares one store, so a body the house answers lands there, and
- * the islands that want one CID take turns on its lock: the first asks, and the next one reads what landed. A floor's thousands come ahead
- * of that, in one pack (`gather`).
+ * the islands that want one CID take turns on its lock: the first asks, and the next one reads what landed. A floor's thousands come in one
+ * pack (`gather`).
+ *
+ * NOBODY WAITS ON THE HOUSE TO WAKE. The pack travels beside the mount: a wiki opens on what rests here, each lacking page reads as
+ * arriving, and the island hears it land (`browser-cas-arrivals`). A house that answers nothing keeps no wiki dark.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -21,14 +24,21 @@ export interface CidShorePorts {
   readonly fetchFn?:  typeof fetch;
   /** Rest a verified body in the store `readLocal` reads. */
   readonly land:      (cid: string, bytes: Uint8Array) => Promise<void>;
-  /** Bring the ones the store lacks from the house in one ask; answers those nobody held (`gatherCasToOpfs`). */
-  readonly gather?:   (cids: readonly string[], origin: string) => Promise<ReadonlySet<string>>;
+  readonly pack?: {
+    /** Which of these the store holds nowhere, by name alone. */
+    readonly lacks:  (cids: readonly string[]) => Promise<readonly string[]>;
+    /** Bring the ones the store lacks from the house in one ask; answers those nobody held (`gatherCasToOpfs`). */
+    readonly bring:  (cids: readonly string[], origin: string) => Promise<ReadonlySet<string>>;
+  };
 }
+
+/** How many pages travel at once from a house that answers no pack. */
+const ASKS_IN_FLIGHT = 8;
 
 /** The shore an island resolves blobs through: local first, then the house, each house byte re-hashed. */
 export function browserCidShore(ports: CidShorePorts): CidReader {
   const local = (cid: string): Promise<Uint8Array | null> => ports.readLocal(cid).catch(() => null);
-  const { gather, origin } = ports;
+  const { pack, origin } = ports;
   const read = async (cid: string): Promise<Uint8Array | null> => {
     const held = await local(cid);
     if (held !== null || ports.origin === null) return held;
@@ -44,8 +54,19 @@ export function browserCidShore(ports: CidShorePorts): CidReader {
       return bytes;
     });
   };
-  // A store that takes no pack leaves each page to its own ask.
-  return gather && origin !== null ? Object.assign(read, { gather: (cids: readonly string[]) => gather(cids, origin).catch(() => new Set<string>()) }) : read;
+  if (!pack || origin === null) return read;
+  const travel = async (cids: readonly string[]): Promise<void> => {
+    const left = await pack.bring(cids, origin);
+    // A house that answers no pack takes each page's own ask.
+    const single = (await pack.lacks(cids)).filter((cid) => !left.has(cid));
+    let at = 0;
+    await Promise.all(Array.from({ length: Math.min(ASKS_IN_FLIGHT, single.length) }, async () => { while (at < single.length) await read(single[at++]!); }));
+  };
+  return Object.assign(read, { gather: async (cids: readonly string[]): Promise<ReadonlySet<string>> => {
+    const owed = await pack.lacks(cids).catch(() => []);
+    if (owed.length > 0) void travel(owed).catch((e: unknown) => { console.warn(`[carriage] the house's pages came to no rest: ${e instanceof Error ? e.message : String(e)}`); });
+    return new Set(owed);
+  } });
 }
 
 /** The origin a worker was served from, where it reads as http(s); null otherwise (a blob: or file: worker). */

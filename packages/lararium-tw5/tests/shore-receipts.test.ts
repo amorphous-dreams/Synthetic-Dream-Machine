@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import { afterDispatch, draftBag, plainDoc, shoreRig, turns, workingBag, type Rig } from "./wiki-shore-rig.js";
+import { afterDispatch, plainDoc, shoreRig, turns, type Rig, workingBag } from "./wiki-shore-rig.js";
 import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { HAND_ACT, shoreRecordHash, shoreRecordHashRuns, type ShoreVotum } from "../src/island-adaptor.js";
@@ -140,15 +140,15 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       try {
         r.adaptor.wornFace = FACE;
         const vota: ShoreVotum[] = [];
-        r.adaptor.caps = { ...r.adaptor.caps, custody: { holderOf: (bag) => (held && bag === draftBag ? "face-b" : null), vow: async (votum) => { vota.push(votum); return "votum-draft"; } } };
+        r.adaptor.caps = { ...r.adaptor.caps, custody: { holderOf: (bag) => (held && bag === workingBag ? "face-b" : null), vow: async (votum) => { vota.push(votum); return "votum-draft"; } } };
         const title = "Draft of 'Conflicted' by peer";
         const draft = toLarTiddlerRecord({ title, "draft.of": "Conflicted", "draft.title": "Conflicted", text: "theirs", "lar-conflict-fields": "text", "lar-conflict-live": "" });
         await r.adaptor.onParallelDrafts({ title: "Conflicted", bag: workingBag, drafts: [draft] });
         if (held) {
-          expect(plainDoc(r.draftHandle.doc()).tiddlers[title], "nothing persisted as the worn face").toBeUndefined();
-          expect(vota).toEqual([expect.objectContaining({ holder: "face-b", verb: "tiddler-put", args: expect.objectContaining({ bag: draftBag, title }) })]);
+          expect(plainDoc(r.workingHandle.doc()).tiddlers[title], "nothing persisted as the worn face").toBeUndefined();
+          expect(vota).toEqual([expect.objectContaining({ holder: "face-b", verb: "tiddler-put", args: expect.objectContaining({ bag: workingBag, title }) })]);
         } else {
-          expect(plainDoc(r.draftHandle.doc()).tiddlers[title]?.tiddler["text"]).toBe("theirs");
+          expect(plainDoc(r.workingHandle.doc()).tiddlers[title]?.tiddler["text"]).toBe("theirs");
           expect(vota).toEqual([]);
         }
       } finally { await r.stop(); }

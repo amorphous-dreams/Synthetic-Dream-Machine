@@ -14,7 +14,6 @@
  */
 
 import { repoReach } from "@lararium/mesh/repo-wear";
-import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
   makeDaemonBehavior, makeWhereReactor, makeListWikisReactor,
   registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
@@ -39,26 +38,23 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, asksAVisit, bagUriOf, catalogCanonAddress, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
+  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
-import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
-import { applyShares, liftCarriedShares, madeItsOwn, wasHanded } from "./share-apply.js";
+import { applyShares, madeItsOwn, wasHanded } from "./share-apply.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import { followHandedBags } from "./handed-bags.js";
-import { DocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
 import { landsUnderAHand } from "./layer-seats.js";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { hiveVerifier } from "./hive-verifier.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
-import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
+import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
 import { watchLateWords } from "./late-words.js";
 import { requireWorkingLayerShareable, WorkingLayerRefusal } from "@lararium/mesh/working-layer";
-import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
-import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
+import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
+import { householdShareEntries } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatOfWikiId, hatSlugOf, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { bootWait } from "@lararium/mesh/boot-wait";
@@ -66,12 +62,10 @@ import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
 import { ownEntry, storedDeleted } from "@lararium/mesh/stored-value";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { CompositeStore } from "@lararium/mesh/composite-store";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
-import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { reachedWikis } from "./reached-wikis.js";
 import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -84,15 +78,14 @@ import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { wikiAddressOf, type FaceVisits } from "@lararium/mesh/address-fold";
 import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
-import type { LeaveAnswer, LeaveInput, SlotBindings, ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
+import type { LeaveAnswer, LeaveInput, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { intentDoorStandings } from "./board-dyad-reader.js";
-import type { DocHandle, AutomergeUrl } from "@lararium/mesh/automerge";
+import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
-import type { LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
 /** Vessel-injected daemon shore the platform entry supplies (node folds the telemetry capture SINK here; a
  *  browser/node entry folds the projection `onBoot` mount so the daemon inherits the wiki render cap).
@@ -155,55 +148,32 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
 /** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
 export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PLACE_HELD_BAGS.has(bag);
 
-/** THE PERSONA PLANE'S ROAD: it rests as a private-synced home, which the catalog's store road passes by; its own readers and
- *  writers (the face-join grant and its operation record, the face seat's grants, the face-bag ledger) take the home road. */
-const homeStoreOf = (catalog: { storeOf(bag: string): Promise<LarTiddlerStore | null>; homeStoreOf?(bag: string): Promise<LarTiddlerStore | null> }, bag: string): Promise<LarTiddlerStore | null> =>
-  catalog.homeStoreOf ? catalog.homeStoreOf(bag) : catalog.storeOf(bag);
-
-/** The island's ask for one device's standing in one fleet, answered by the vessel's own fold of that fleet's board. */
-export type DyadReader = (fleetRootDid: string, deviceVerifyingKey: string) => import("@lararium/mesh/edge-kapae").EdgeStanding | Promise<import("@lararium/mesh/edge-kapae").EdgeStanding>;
-
-/**
- * The dyad's reader a gate asks through, or a refusal by name. A gate that binds or seats a device reads that
- * device's standing first; with no reader composed it cannot read one, and it never reads the absence as `clear`.
- */
-export function requireDyadReader(reader: DyadReader | undefined, gate: "the Binding Gate" | "the join gate" | "the grant founder" | "the content-key seat" | "the seat summons"): DyadReader {
-  if (!reader) {
-    throw new Error(
-      `[daemon] DyadReaderAbsent: ${gate} reads a device's standing off the vessel's own fold of its fleet board, and this island ` +
-      "holds no door to ask through — it binds and seats nobody.",
-    );
-  }
-  return reader;
-}
-import { standFaceIdentity, FacelessIdentityRefused } from "./face-identity-gate.js";
+import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
+export { requireDyadReader, type DyadReader } from "./dyad-reader.js";
+import { homeStoreOf } from "./home-store.js";
+import { faceBindings, standWornIdentity } from "./face-bindings.js";
+import { standFaceIdentity } from "./face-identity-gate.js";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
-import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { canonHomeOver } from "./canon-home.js";
 import type { CanonHome } from "@lararium/tw5";
-import { onStoresNamed, sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
-import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { hivesOverPort, type HiveDoor } from "./hive-port.js";
-import { layerStanding, sharedLayers, type HeldLayer } from "./layer-standing.js";
+import { sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
+import { hivesOverPort } from "./hive-port.js";
+import { sharedLayers, type HeldLayer } from "./layer-standing.js";
 import { faceHand, type FaceHand } from "./face-hand.js";
 import { editsCanon, holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
-import { IngestOvertaken } from "./daemon-event-store.js";
 import { readLeaseUnderFace, stateLayerOf, type LeaseFrontier } from "./lease-frontier.js";
 import { readFace } from "@lararium/mesh/face-reading";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
-import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
-import { lateWords, type LiftRepo } from "./anon-lift.js";
-import { type SlotNoticeDoor, slotAnnouncer } from "./slot-announcer.js";
-import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type DaemonLayerKind, type LitFace } from "./lit-face-target.js";
+import { FloorUnavailable } from "@lararium/mesh/floor-registry";
+import { type SlotDocResolver } from "./slot-doc-resolver.js";
+import { type SlotNoticeDoor } from "./slot-announcer.js";
+import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver } from "./lit-face-target.js";
 import { bootForRecipe, composeCrossFaceViewSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
 import { announceSeatRoll } from "./seat-duty-executor.js";
-import { verifyFaceGrantRecord } from "./face-grant-record.js";
-import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
 import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer, type PlaneRests } from "./face-leave.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, VotumWaits, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
@@ -216,7 +186,6 @@ import { buildIntent, type IntentSigner } from "@lararium/mesh/intent-issue";
 import { mkDaemonFaceSettled, mkDaemonWikiSeatsMoved } from "@lararium/mesh/island-protocol";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
-import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
@@ -224,7 +193,6 @@ import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, 
 export { FACE_LANE_VERBS } from "./face-lane.js";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
-import { faceHomeOver, type FaceHome } from "./face-home.js";
 import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, sentinelSeat, withKahuReach } from "./kahu-reach-source.js";
@@ -339,8 +307,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   /** Wait while `presenter`'s face still lights. */
   const litOrRefused = async (presenter: string | undefined): Promise<void> => { if (presenter !== undefined) await lighting.get(bareKey(presenter)); };
-  /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
-  const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...litSiblings].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   const lightJoinedFace = async (face: JoinedFaceAuth, ctx: IslandContext): Promise<void> => {
     const key = bareKey(face.atom.key);
     if (litLives.has(key)) {
@@ -364,13 +330,22 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
     litSiblings.set(key, face);
   };
-  // THE BAGS A FACE'S CATALOG NAMES LATE: the face's own catalog opens only after this island stands, so the bags it names reach
-  // the worn face's own set late. Only the mounted face's own atom asks.
-  const registerLateFaceBags = async (atomKey: string, bags: readonly string[]): Promise<void> => {
-    if (!daemonAuth?.atom || bareKey(atomKey) !== bareKey(daemonAuth.atom.key)) throw new Error(`face-bags-foreign: face ${bareKey(atomKey).slice(0, 12)}… stands not mounted here`);
+  // THE BAGS A FACE COMES TO OWN AFTER THIS ISLAND STANDS: the ones its catalog names, and its own layers of each wiki its vessel binds. The
+  // worn face's join its own set (the place's, where no face sits), a hat's its own.
+  const hatBags = new Map<string, Set<string>>();
+  const ownsNow = (key: string, bags: readonly string[]): void => {
+    if (key !== bareKey(daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey)) { const held = hatBags.get(key) ?? new Set<string>(); hatBags.set(key, held); for (const bag of bags) held.add(bag); return; }
     const fresh = [...new Set(bags)].filter((bag) => typeof bag === "string" && bag.length > 0 && !ownBags.has(bag));
     for (const bag of fresh) ownBags.add(bag);
     if (fresh.length > 0) (daemonAuth as { registerBags: readonly string[] }).registerBags = [...daemonAuth.registerBags, ...fresh];
+  };
+  /** The wikis whose layers this island's vessel bound. */
+  const laidAtVessel = new Set<string>();
+  const registerLateFaceBags = async (atomKey: string, bags: readonly string[], laid: readonly string[]): Promise<void> => {
+    const key = bareKey(atomKey), known = [daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey, ...(daemonAuth.joinedFaces ?? []).map((face) => face.atom.key), ...litSiblings.keys()];
+    if (!known.some((one) => bareKey(one) === key)) throw new Error(`face-bags-foreign: face ${key.slice(0, 12)}… stands not lit here`);
+    ownsNow(key, bags);
+    for (const wiki of laid) laidAtVessel.add(wiki);
   };
   // THE FACELESS FLOOR'S VERIFIER. No face stands, so nobody holds a seat to answer from: the place acts on its own
   // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel named at the
@@ -387,9 +362,28 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (daemonAuth.atom.key !== daemonAuth.deviceEdge.deviceVerifyingKey) throw new Error("[daemon] face atom differs from the device edge");
     return handOf(daemonAuth.atom.key);
   };
-  // A faceless floor labels the documents it binds with the PUBLIC place key; a lit face labels its own.
-  let mintedByHex = daemonAuth.placeVerifyingKey;
-  if (daemonAuth.atom) mintedByHex = daemonAuth.atom.key;
+  /**
+   * WHICH DOCUMENTS EACH WIKI LAYS (`face-bindings`): this island stands the seat, its lift and its watch, unless its vessel stands them
+   * (`bindsAtVessel`).
+   */
+  let seatsPost: IslandContext["post"] | null = null;
+  const bindings = faceBindings({
+    auth: daemonAuth, siblings: () => litSiblings, hiveDoor, slotNotices, dyadReading, crosses: true,
+    owns: (key, bags) => ownsNow(bareKey(key), bags),
+    custody: (ctx) => standCustody(ctx as IslandContext),
+    layersStand: (ctx) => attachOf(ctx as IslandContext).stood,
+    waking: (keyId) => wakingByKeyId(keyId),
+    seatsMoved: (slugs, left) => seatsPost?.(mkDaemonWikiSeatsMoved(slugs, left)),
+    onStop: (stop) => { stops.push(stop); },
+    // A named wiki reads again there, and none named reads every one.
+    ...(daemonAuth.bindsAtVessel ? { watchesAtVessel: {
+      moved: (slug?: string) => seatsPost?.(mkDaemonWikiSeatsMoved(slug === undefined ? [] : [slug])),
+      left: (wikiId: string) => { laidAtVessel.delete(wikiId); seatsPost?.(mkDaemonWikiSeatsMoved([], [wikiId])); },
+    } } : {}),
+  });
+  const { asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, daemonLayerOf, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, faceComposed } = bindings;
+
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
     board: kahuCabal?.(ctx), personaGroupId: daemonAuth.personaGroupId, meshCabalDocIdHex: daemonAuth.meshCabalDocIdHex,
@@ -407,13 +401,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const realmCanonUrlOf = (ctx: IslandContext) => async (bagUri: string): Promise<string | null> =>
     ctx.catalogUrl ? realmStandingDocUrl((await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc(), bagUri) : null;
 
-  // THE ONE SLOT-DOC RESOLVER — every site that names a wiki's draft/working/personal doc reads
-  // through it (the island's slot grants, the host mount by proxy, wiki init, prune-stale,
-  // `lares put bag=<a wiki slot>`, the daemon's own working layer). Built once the keyhive stands, over the
-  // live context; the face-seat read rides the veil's own registry (a pin is standing, a seat is
-  // capability), so a binding never delegates to an agent the veil cannot name.
-  let slotDocs: SlotDocResolver | null = null;
-  let faceSeat: ReturnType<typeof makeFaceSeat> | null = null;
   /** The face-join effect the intent door runs for a pinned `face-join` intent; the daemon-doc summons route carries no such verb. */
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
@@ -509,7 +496,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * THE FACE WHOSE SESSION PLACED A CALL, read off the session's presenter as the face lanes read it: no presenter or the mount's key is
    * the worn face, a lit sibling's key is that sibling, and any other key names no face this island can tell (null).
    */
-  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null; readonly personaKel?: { readonly prefix: string } | null } | null => {
+  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null; readonly faceRelation?: string | null; readonly personaKel?: { readonly prefix: string } | null } | null => {
     const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
     const presenter = at.presenter === undefined ? null : bare(at.presenter);
     if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
@@ -720,24 +707,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       throw error;
     }
   };
-  // V3: every slot document the resolver answers reaches the vessel's bag map before any write lands in it
-  // (`slot-notice`): the face's derived working address and a draft binding stand under no catalog entry.
-  // A FACE'S OWN LAYER OF A WIKI (its `personal` layer, its `draft` binding) registers on the mounted face's hive before the
-  // vessel hears its name (`registerLateFaceBags`), so the vessel seals it under that face from its first byte. The floor
-  // wears no face: its layers file as the vessel's own (`announceFloor`) and register nothing here.
-  let announceCtx: IslandContext | null = null;
-  const wornSlots = slotAnnouncer(slotNotices, "worn", {
-    registers: async (bagId) => {
-      if (!daemonAuth?.atom || announceCtx === null) return;
-      await registerLateFaceBags(daemonAuth.atom.key, [bagId]);
-    },
-  });
-  const announced = wornSlots.announced;
-  const announcing = wornSlots.announcing;
-  /** The face-named wave's target over the lit set (`lit-face-target`): a sibling's daemon slot opens at its own wear alone. */
-  const asLit = (f: { readonly handleIndex?: number; readonly personaGroupId?: string; readonly faceRelation?: string }): LitFace | null =>
-    typeof f.handleIndex === "number" && f.personaGroupId ? { handleIndex: f.handleIndex, group: f.personaGroupId, relation: f.faceRelation ?? null } : null;
-  const litSiblingFaces = (): LitFace[] => [...litSiblings.values()].map(asLit).filter((f): f is LitFace => f !== null);
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
    * face's daemon canon, the layer its daemon wiki saves in and the shared slots (never a private layer), laid read-only, and
@@ -809,24 +778,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       visitedWikis.delete(key);
       await (await held.engine.catch(() => null))?.close().catch(() => {});
     }
-  };
-  /** The lit face a visit names: its group, key, hive and catalog half. A shut face refuses `face-not-open`. */
-  const litFaceOf = (ctx: IslandContext, handleIndex: number) => {
-    const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
-    let lit: { readonly group: string; readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null } | null = null;
-    if (wornFace && daemonAuth.personaGroupId && daemonAuth.atom) lit = { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null };
-    else for (const [key, entry] of litSiblings) {
-      if (entry.handleIndex !== handleIndex) continue;
-      let catalogUrl: string | null = null;
-      if (entry.faceAddressSecret) {
-        // Isomorphic bytes: a browser island holds no `Buffer`.
-        const secret = meshHexToBytes(entry.faceAddressSecret);
-        try { catalogUrl = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
-      }
-      lit = { group: entry.personaGroupId, key, secret: entry.faceAddressSecret, catalogUrl };
-    }
-    if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: ${faceWho(handleIndex)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
-    return lit;
   };
   /** What a lit face's own catalog and the house's floor name between them: recipes, layers and canon. */
   const reachesOf = (ctx: IslandContext, catalogUrl: string) => memeVerbOptions({ composite: ctx.composite, tw5: ctx.tw5, repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: catalogUrl, floorUrl: ctx.floorUrl, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }, async () => null, realmCanonUrlOf(ctx));
@@ -938,16 +889,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       throw unreached(cause instanceof Error ? cause.message : String(cause));
     }
   };
-  /** The address of a lit face's own layer of its daemon wiki, computed from its private name; null where this island holds none. */
-  const daemonLayerOf = (ctx: IslandContext) => (face: number, kind: DaemonLayerKind): string | null => {
-    const { secret } = litFaceOf(ctx, face);
-    return secret ? ownLayerUrl(secret, DAEMON_WIKI_SLUG, kind) : null;
-  };
-  /** What reads the lit faces' own daemon documents: who stands lit, where each one's layers stand, and which rest here. */
-  const litDaemonDocs = (ctx: IslandContext) => ({
-    worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null,
-    layer: daemonLayerOf(ctx), rests: (face: number, url: string) => restsWith(litFaceOf(ctx, face).key)(url),
-  });
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
       ...litDaemonDocs(ctx),
@@ -963,21 +904,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }),
     });
   };
-  /** The address of a face's own working layer of a wiki, computed from its private name. */
-  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "draft" | "personal" = "working"): string => {
-    const secret = meshHexToBytes(secretHex);
-    try { return layerDocUrl(wikiAddressKey(secret, slug), layer); } finally { secret.fill(0); }
-  };
-  /** One lit face's own door to its hive at the vessel. */
-  const doorOf = (key: string): Promise<HiveDoor> => {
-    if (!hiveDoor) throw new WorkingLayerRefusal("hive-unreached", "this island reaches no hive, so no layer of that face reads");
-    return hiveDoor(bareKey(key));
-  };
-  /** Where that face's own documents begin. */
-  const homeOf = (ctx: IslandContext, key: string): FaceHome => faceHomeOver(ctx.repo, {
-    begins: async (documentId) => { await (await doorOf(key)).begins(documentId); },
-    holds: async (documentId) => (await doorOf(key)).holds(documentId),
-  });
   /** The worn face's road to its canon documents (`canon-home`), or nothing where no face stands: the floor's canon begins at random. */
   const wornCanonHome = (ctx: IslandContext): { canonHome?: CanonHome } => {
     const { atom } = daemonAuth;
@@ -992,163 +918,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return meshHexToBytes(secret);
     }),
   });
-  /** Whether that face's home on this device already keeps a document. */
-  const restsWith = (key: string) => async (url: string): Promise<boolean> => { const id = documentIdOfUrl(url); return id !== null && (await doorOf(key)).holds(id); };
-  /** Whether a layer holds a word on this device. An empty layer hides no share. */
-  const holdsWords = (ctx: IslandContext, key: string) => async (url: string): Promise<boolean> => {
-    if (!(await restsWith(key)(url))) return false;
-    // A share that came before the first word left the layer a lock and no word: the search ends with nobody holding one.
-    const layer = await findOrThrow(ctx.repo, url, "the face's own working layer").catch((error: unknown) => { if (error instanceof DocumentUnavailableRefusal) return null; throw error; }) as DocHandle<LarDoc> | null;
-    return Object.keys(layer?.doc()?.tiddlers ?? {}).length > 0;
-  };
-  /** The lit faces' catalogs whose shares this island listens to: one that lands may move where a mounted wiki stands. */
-  const sharesHeard = new WeakSet<DocHandle<LarDoc>>();
-  /**
-   * EACH LIT HAT BESIDE THE SEAT RESOLVES ITS OWN LAYERS of a wiki: its own private name, its own shares, its own home. Nothing of the seated
-   * face stands in: no floor registry, no binding entry, and each layer registers on that hat's own reach before any write asks.
-   */
-  const hatSlots = new WeakMap<JoinedFaceAuth, { readonly docs: SlotDocResolver; readonly bags: Set<string> }>();
-  const hatSlotsOf = (ctx: IslandContext, lit: JoinedFaceAuth): { readonly docs: SlotDocResolver; readonly bags: Set<string> } => {
-    const held = hatSlots.get(lit);
-    if (held) return held;
-    const at = litFaceOf(ctx, lit.handleIndex!), bags = new Set<string>();
-    const names = slotAnnouncer(slotNotices, "sibling", { registers: async (bagId) => { bags.add(bagId); } });
-    const docs = names.announcing(makeSlotDocResolver({
-      repo: ctx.repo, daemonStore: ctx.composite,
-      catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl) : null,
-      vesselDid: () => didFromVerifyingKey(at.key), mintedByHex: () => at.key, personaGroupId: at.group,
-      faceSeated: async () => (await doorOf(at.key)).knows(bareKey(at.group)).catch(() => false),
-      faceLayer: async (slug, kind) => {
-        if (!at.secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its ${kind} layer of "${slug}" has no address`);
-        return ownLayerUrl(at.secret, slug, kind);
-      },
-      announceLayer: (slug, kind, url) => names.announced(slug, kind, url), announceWorking: (slug, url) => names.announced(slug, "working", url),
-      workingLayer: layerOfFace(ctx, at), workingLayerRests: restsWith(at.key), faceHome: homeOf(ctx, at.key),
-      workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
-    }));
-    const slots = { docs, bags };
-    hatSlots.set(lit, slots);
-    return slots;
-  };
-  /** The recipe record a lit face reads a wiki by: its own catalog's, else the house floor's. */
-  const recipeAtFace = async (ctx: IslandContext, handleIndex: number, slug: string): Promise<LarTiddlerRecord | null> => {
-    const { catalogUrl } = litFaceOf(ctx, handleIndex);
-    return catalogUrl === null ? null : await reachesOf(ctx, catalogUrl).recipeOf?.(slug) ?? null;
-  };
-  /** The slug the seated face runs a hat's working layer under, where one share stands both in it; null where the layer belongs to that hat alone. */
-  const seatSlugOf = async (ctx: IslandContext, lit: JoinedFaceAuth, slug: string, url: string): Promise<string | null> => {
-    if (!daemonAuth.atom || !ctx.faceCatalogUrl) return null;
-    const worn = layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
-    const words = [slug, ...(lit.faceRelation ? [handedSlugOf(lit.faceRelation, slug)] : []),
-      ...(mine === null ? [] : recipeSlugsOf((await catalogOfFace(ctx, { catalogUrl: ctx.faceCatalogUrl }))?.doc()?.tiddlers, "catalog").filter((own) => handedSlugOf(mine, own) === slug))];
-    for (const word of new Set(words)) if ((await worn(word).catch(() => null))?.url === url) return word;
-    return null;
-  };
-  /** What an unseated hat's island mounts for a wiki beside its daemon wiki. */
-  const hatWikiBindings = async (ctx: IslandContext, lit: JoinedFaceAuth, keyId: string, slug: string, mint: boolean): Promise<SlotBindings> => {
-    const at = litFaceOf(ctx, lit.handleIndex!), record = await recipeAtFace(ctx, lit.handleIndex!, slug);
-    if (record === null || at.catalogUrl === null || !ctx.catalogUrl) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${faceWho(lit.handleIndex!)} reads no wiki named "${slug}" here`);
-    const wikiUrl = await catalogCanonAddress(makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl), wikiBagUri(slug));
-    if (wikiUrl === null) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${wikiBagUri(slug)}`);
-    const { docs, bags } = hatSlotsOf(ctx, lit);
-    const bound = await docs.bindings("", { wikiDocId: wikiUrl, libraryBagDocIds: [] }, slug, { mint });
-    for (const kind of ["draft", "personal"] as const) if (bound[`${kind}Url`] !== null) bags.add(wikiSlotUri(slug, kind));
-    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, lit, slug, bound.workingUrl);
-    return { ...bound, hat: { hearth: keyId, named: { record, wikiUrl, catalogUrl: at.catalogUrl, ...(seatSlug === null ? {} : { seatSlug }) } } };
-  };
-  /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
-  const layerOfFace = (ctx: IslandContext, face: { readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null }) => async (slug: string): Promise<HeldLayer> => {
-    const { secret, catalogUrl } = face;
-    if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
-    const named = catalogUrl ? await findOrThrow(ctx.repo, catalogUrl, "the face's catalog, which names its shares") as DocHandle<LarDoc> : null, catalog = named?.doc() ?? null;
-    if (named && !sharesHeard.has(named)) { sharesHeard.add(named); onStoresNamed(named, () => seatWatch?.moved()); }
-    return (await layerStanding({
-      catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key),
-    }, slug)).stands;
-  };
-  /** A lit face's own catalog, or null where this island holds no address for it. */
-  const catalogOfFace = async (ctx: IslandContext, face: { readonly catalogUrl: string | null }): Promise<DocHandle<LarDoc> | null> =>
-    face.catalogUrl ? await findOrThrow(ctx.repo, face.catalogUrl, "the face's catalog") as DocHandle<LarDoc> : null;
   /** Whether a catalog names a wiki's recipe as its face's own mint: an entry a share handed over bears the hand-over's stamp. */
   const mintedWiki = (catalog: LarDoc | null | undefined, slug: string): boolean => {
     const recipe = ownEntry(catalog?.tiddlers, recipeUri("catalog", slug));
     return recipe !== undefined && !storedDeleted(recipe as never) && !wasHanded(recipe as never);
   };
-  // THE FLOOR'S REGISTRY (`floor-registry`): the daemon document's floor entries, gated on the floor's rest key as the vessel
-  // granted it for this composition. A grant that names none reads as a place that derives no floor key.
-  let floorRegistry: FloorRegistry | null = null;
-  /** The place's own daemon document, opened on the first ask, where the worn face mounts another. */
-  const placeDaemonOf = (ctx: IslandContext, url: string): (() => Promise<CompositeStore>) => {
-    let opened: Promise<CompositeStore> | null = null;
-    return () => opened ??= findOrThrow(ctx.repo, url, "the place's daemon document").then((handle) => {
-      const place = new CompositeStore();
-      place.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(handle as never, DAEMON_BAG_ID), writable: true });
-      return place;
-    }).catch((error: unknown) => { opened = null; throw error; });
-  };
-  const floorOf = (ctx: IslandContext): FloorRegistry =>
-    (floorRegistry ??= floorRegistryOf(ctx.placeDaemonUrl ? placeDaemonOf(ctx, ctx.placeDaemonUrl) : ctx.composite, () => ctx.floorKey === "stands" ? null : ctx.floorKey ?? "floor-unkeyed"));
-  // THE KEPT SPECS FOLLOW THE SEAT (`wiki-seat-watch`): the wikis whose bindings this island answered, read again on each event
-  // that may move the worn face's seat, and named to the vessel where they read otherwise.
-  let seatWatch: WikiSeatWatch | null = null;
-  const seatWatchOf = (ctx: ComposedIslandContext): WikiSeatWatch => (seatWatch ??= watchWikiSeats({
-    read: async (slug) => {
-      const hat = hatOfWikiId(slug), lit = hat === null ? null : litByKeyId(hat);
-      if (hat !== null) {
-        if (lit === null) throw new Error("its face stands shut");
-        return hatWikiBindings(ctx as IslandContext, lit, hat, hatSlugOf(slug)!, false);
-      }
-      const slots = slotDocsOf(ctx as IslandContext), trace = boundTraces.get(slug)!;
-      return slots.bindings(trace.fingerprint, trace.recipeTrace, slug, { mint: false });
-    },
-    post: (slugs, left) => ctx.post(mkDaemonWikiSeatsMoved(slugs, left)),
-  }));
-  /** The recipe trace each answered wiki bound on. */
-  const boundTraces = new Map<string, { readonly fingerprint: string; readonly recipeTrace: { readonly wikiDocId: string; readonly libraryBagDocIds: readonly string[] } }>();
-  /** A resolver whose mints reach the watch: a layer another door minted belongs in the wiki's own island too. */
-  const mintsHeard = (resolver: SlotDocResolver): SlotDocResolver => ({
-    ...resolver,
-    slotDoc: async (...call) => { const out = await resolver.slotDoc(...call); if (call[2]?.mint !== false) seatWatch?.moved(call[0]); return out; },
-    draft: async (slug) => { const out = await resolver.draft(slug); seatWatch?.moved(slug); return out; },
-  });
-  const slotDocsOf = (ctx: IslandContext): SlotDocResolver => {
-    announceCtx = ctx;
-    if (slotDocs) return slotDocs;
-    slotDocs = mintsHeard(announcing(makeSlotDocResolver({
-      repo: ctx.repo,
-      floor: floorOf(ctx),
-      // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
-      ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
-      ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
-      // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
-      announceWorking: (slug: string, url: string) => announced(slug, "working", url),
-      daemonStore: ctx.composite,
-      catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
-      vesselDid: () => didFromVerifyingKey(mintedByHex),
-      mintedByHex: () => mintedByHex,
-      ...(daemonAuth.stand ? { stand: daemonAuth.stand } : {}),
-      floorMinter: () => ({ mintedByHex: daemonAuth.placeVerifyingKey, vesselDid: didFromVerifyingKey(daemonAuth.placeVerifyingKey) }),
-      ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
-      // THE WORN FACE'S DRAFT AND PERSONAL LAYER of each wiki: its own, at the address its private name computes. No book
-      // names them, and a face whose home holds no name refuses by that word.
-      ...(daemonAuth.atom ? {
-        faceLayer: async (slug: string, kind: "draft" | "personal") => {
-          const secret = daemonAuth.faceAddressSecret;
-          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its ${kind} layer of "${slug}" has no address`);
-          return ownLayerUrl(secret, slug, kind);
-        },
-        announceLayer: (slug: string, kind: "draft" | "personal", url: string) => announced(slug, kind, url),
-      } : {}),
-      faceSeated: async () => faceSeat ? faceSeat.seated() : !!(daemonAuth.atom && daemonAuth.personaGroupId && hiveDoor && await (await doorOf(daemonAuth.atom.key)).knows(bareKey(daemonAuth.personaGroupId)).catch(() => false)),
-      seatSettled: async () => { await faceSeat?.settled(); },
-      // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.
-      ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }) } : {}),
-      ...(hiveDoor && daemonAuth.atom ? { workingLayerRests: restsWith(daemonAuth.atom.key), faceHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
-      workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
-    })));
-    return slotDocs;
-  };
-
   /**
    * THE DAEMON WIKI'S THREE LAYERS, each at the address the worn face's private name computes (`SlotDocResolver`), or the floor's own
    * with no face. The daemon island mounts them over its composition once custody stands: the working layer its saves land in
@@ -1261,24 +1035,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         console.log(`[daemon] Binding Gate lease read: current lease frontier unavailable (${bindingGateLease.why})`);
       }
       try {
-        // THE WORN FACE'S OWN HIVE ANSWERS FOR IT, at the vessel; this island holds no key of it. A face with no pins
-        // refuses before any door gets asked.
-        if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.signerDid && !daemonAuth.personaKel && !daemonAuth.deviceEdge) throw new FacelessIdentityRefused();
-        const door = daemonAuth.atom ? await bootWait("island-hive", "the worn face's own hive at the vessel", doorOf(daemonAuth.atom.key)) : null;
-        await bootWait("island-gate", "the worn face's identity: Gate A, the Binding Gate and the sealed anchor", (async () => standFaceIdentity({
-          hiveId: door?.id ?? "",
-          ...(daemonAuth.atom ? { faceVerifyingKey: daemonAuth.atom.key } : {}),
-          // The face pins ride CONDITIONALLY — the gate runs in full or grants no persona caps at all.
-          ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
-          ...(daemonAuth.faceAnchor ? { faceAnchor: daemonAuth.faceAnchor } : {}),
-          ...(daemonAuth.signerDid  ? { signerDid:  daemonAuth.signerDid }  : {}),
-          ...(daemonAuth.personaKel ? { personaKel: daemonAuth.personaKel } : {}),
-          ...(daemonAuth.deviceEdge ? { deviceEdge: daemonAuth.deviceEdge } : {}),
-          ...(bindingGateLease.kind === "epoch" ? { expectedEpoch: bindingGateLease.n } : {}),
-          // THE DYAD'S SHADOW over this vessel's own device edge, asked of the vessel's own fold of its fleet board.
-          ...(daemonAuth.deviceEdge
-            ? { dyad: await requireDyadReader(dyadReading, "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
-        }))());
+        // THE WORN FACE'S OWN HIVE ANSWERS FOR IT, at the vessel; this island holds no key of it.
+        await standWornIdentity({ auth: daemonAuth, doorOf, lease: bindingGateLease, dyadReading });
       } catch (error) {
         const cause = error instanceof Error ? error.message : String(error);
         // A persona-bound boot that does not complete refuses the face, whichever step refused it.
@@ -1292,116 +1050,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ctx.post({ type: "gate:clear", edgeDigest: deviceEdgeDigest(daemonAuth.deviceEdge), personaRoot: daemonAuth.deviceEdge.personaRootDid });
         clearGate();
       }
-      if (daemonAuth.atom) mintedByHex = daemonAuth.atom.key;
   })();
-
-  // THE FACE'S SEAT STANDS OVER THE COMPOSITION, right behind custody: its grant take, its fleet watch and its group document read
-  // the keyhive, the catalog, the secret home and the Repo, and no engine, so its verdict lands before the daemon's TW5 boot. Every
-  // binding a face composition answers waits on this verdict (`seatReading`); the face's intent door, which reads the engine,
-  // stands at ea over the same seat. Null where the composition stands no seat (the floor, or a face without its lineage).
-  type SeatStand = {
-    readonly group: string; readonly edge: NonNullable<typeof daemonAuth.deviceEdge>;
-    readonly catalog: ReturnType<typeof makeCatalogAccessor>;
-    /** Hears each daemon-layer change after the seat's own wakes (ea's door retries its attach here). */
-    readonly onDaemonChange: (hear: () => void) => void;
-  };
-  const seatStands = new WeakMap<object, Promise<SeatStand | null>>();
-  const standSeat = (ctx: IslandContext): Promise<SeatStand | null> => {
-    const standing = seatStands.get(ctx);
-    if (standing) return standing;
-    const fresh = standSeatOnce(ctx);
-    seatStands.set(ctx, fresh);
-    return fresh;
-  };
-  const standSeatOnce = async (ctx: IslandContext): Promise<SeatStand | null> => {
-    await standCustody(ctx);
-    // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
-    if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && daemonAuth.atom && hiveDoor && ctx.catalogUrl)) return null;
-    const group = daemonAuth.personaGroupId;
-    const edge = daemonAuth.deviceEdge;
-    // The worn face's own hive: its seat in the circle reads there, and a grant's events land there.
-    const hive = await doorOf(daemonAuth.atom.key);
-    const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
-    faceSeat = makeFaceSeat({
-      group, selfVerifyingKey: edge.deviceVerifyingKey, personaRootDid: edge.personaRootDid,
-      personaKel: daemonAuth.personaKel,
-      knowsAgent: (agent) => hive.knows(bareKey(agent)),
-      // ── leaf-fleet: THE CARRIED GRANT, read before the plane (`seatGrantsReader`, carried-seat). A leaf with no road to the
-      // face's hearth never holds the persona plane; a grant a person carried to it by file rests in this vessel's own
-      // secret home, and the seat judges it by the same verifier as a synced one. ──
-      grants: seatGrantsReader({ carried: ctx.secretStore, plane: () => homeStoreOf(catalog, personaBagIdFor(group)), group, deviceKey: edge.deviceVerifyingKey }),
-      // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
-      founderStanding: async (key) => requireDyadReader(dyadReading, "the grant founder")(edge.personaRootDid, key),
-      verify: verifyFaceGrantRecord,
-      // The hive rests what it hears before it answers, so a grant's events outlive this island with no second store.
-      ingest: async (record, admit) => { if (!admit()) throw new IngestOvertaken(); await hive.hear(record.capEvents.map(base64ToBytes)); },
-      // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
-      // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
-      lift: async () => {
-        await attachOf(ctx).stood;
-        // The seat landed, so every wiki bound at the floor binds under the face once its entries stand.
-        const lifted = await slotDocsOf(ctx).liftFloor({ landed: () => seatWatch?.moved() });
-        if (lifted.moved.length + lifted.finished.length > 0)
-          console.log(`[daemon] the seat landed: ${lifted.moved.length} floor record(s) moved under the face, ${lifted.finished.length} floor document(s) burned`);
-        // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
-        if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
-        if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
-        // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`waitHandle`); a
-        // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
-        const arrivals = lifted.skippedDocs.map(({ url, waits }) => waits === "arrival" ? waitHandle(ctx.repo, url)
-          : ctx.repo.find<LarDoc>(url as never).then((handle) => ctx.repo.flush([handle.documentId])));
-        // A floor document that still stands may take a word from an island not yet moved: that word wakes the pass that carries it.
-        return { skipped: lifted.skipped.length, arrivals, lateWords: lifted.waiting.map((wait) => lateWords(ctx.repo as unknown as LiftRepo, wait)) };
-      },
-      log: (message) => console.log(`[daemon] ${message}`),
-    });
-    const seat = faceSeat;
-    let stopped = false;
-    // THE SEAT'S LIVE WAKE: the island's OWN replica of the face's fleet board, on both shores. The browser island folds
-    // that replica itself; the node island asks the vessel's ring, whose replica the island's syncs from, so a move the
-    // island sees has already turned the ring's reading dark and the ring's door refolds before it answers. The board
-    // opens by its deterministic id, materialized blank where none arrived yet, so an absent board never fails the
-    // attach: the founding's acts merge into it on arrival and wake the seat. Attach wakes once, so a lift that landed
-    // while the watch was opening is read. An open that still fails retries on the next daemon-layer change (below).
-    const fleetWatch = watchFaceSeatFleet({
-      open: async () => {
-        const handle = await materializeSharedLarDoc(ctx.repo, fleetEdgeBoardDocUrl(edge.personaRootDid), "board:edge-kapae");
-        return { on: (event, listener) => handle.on(event, listener), off: (event, listener) => handle.off(event, listener) };
-      },
-      wake: () => { seat.daemonChanged("fleet-board"); seat.wake(); },
-      log: (message) => console.log(`[daemon] ${message}`),
-    });
-    // The group document's arrival gates its listener without holding the boot: the catalog's own change brings a URL it
-    // learns after boot, a daemon-layer change retries a rejected open, and the attach lands exactly once.
-    const groupDoc = makeGroupDocListener({
-      group, selfVerifyingKey: edge.deviceVerifyingKey,
-      urlOf: () => catalog.urlOf(personaBagIdFor(group)),
-      open: async (url): Promise<GroupDocHandle> => {
-        const handle = await waitHandle<LarDoc>(ctx.repo, url);
-        return { on: (e, l) => handle.on(e, l as never), off: (e, l) => handle.off(e, l as never), titles: () => Object.keys(handle.doc()?.tiddlers ?? {}) };
-      },
-      subscribeCatalog: async (onChange) => {
-        const handle = await catalog.handle();
-        handle.on("change", onChange);
-        return () => handle.off("change", onChange);
-      },
-      wake: () => seat.wake(),
-      log: (message) => console.log(`[daemon] ${message}`),
-    });
-    const hearers: Array<() => void> = [];
-    const stopLease = ctx.composite.subscribe((change) => {
-      if (stopped || change.bag !== DAEMON_BAG_ID) return;
-      seat.daemonChanged(change.title);
-      void fleetWatch.attach();
-      if (!groupDoc.attached()) void groupDoc.attempt();
-      for (const hear of hearers) hear();
-    });
-    stops.push(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); });
-    void fleetWatch.attach();
-    void groupDoc.attempt();
-    await bootWait("island-seat", "the face seat's verdict, and the lift of its floor documents", seat.run());
-    return { group, edge, catalog, onDaemonChange: (hear) => { hearers.push(hear); } };
-  };
 
   const options: DaemonBehaviorOptions = {
     ...daemonExtra, // the vessel-injected telemetry capture SINK flows through (idempotent cap → live)
@@ -2120,7 +1769,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             ...wikiMintOpts,
             // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
             ...(beside === null || key === null ? wornCanonHome(ctx) : {
-              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key), resolveDraftDoc: (slug: string) => hatSlotsOf(ctx, beside.lit).docs.draft(slug),
+              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key), resolveDraftDoc: (slug: string) => hatSlotsOf(ctx, beside.lit).draft(slug),
               ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
             }),
           })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
@@ -2128,77 +1777,51 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [key === null ? made.slug : hatWikiId(hearthName(key), made.slug)]));
           return made;
         }, makeInitWikiReactor(veilMintOpts)));
-        // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the worn face's own shell, never the AI seat. It needs a face (the
-        // veil floor mints no shell a face could own), and the content fence keeps a sibling's session off it.
-        const bindingEntries = () => ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null;
-        const ownSlot = async (slug: string, kind: "draft" | "personal") =>
-          faceOwnSlot(bindingEntries(), kind === "draft" ? DRAFT_BINDINGS_PREFIX : PERSONAL_BINDINGS_PREFIX, daemonAuth.personaGroupId!,
-            (await slotDocsOf(ctx).slotDoc(slug, kind, { mint: false }))?.url ?? null);
-        // THE FACE'S OWN WORKING LAYER, never one another face shared: its computed address, only where its home here keeps it.
-        const ownWorking = async (slug: string): Promise<string | null> => {
-          const secret = daemonAuth.faceAddressSecret;
-          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its layer of "${slug}" has no address`);
-          const url = ownLayerUrl(secret, slug);
-          return await restsWith(wornHand().key)(url) ? url : null;
+        /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
+        const askingFace = (vctx: VerbContext) => {
+          const beside = besideTheSeat(vctx);
+          return { catalog: beside?.catalog ?? catalog, group: beside?.lit.personaGroupId ?? daemonAuth.personaGroupId!, key: beside?.lit.atom.key ?? wornHand().key,
+            relation: beside ? beside.lit.faceRelation : daemonAuth.faceRelation, secret: beside ? beside.lit.faceAddressSecret : daemonAuth.faceAddressSecret,
+            islandOf: (slug: string) => beside ? hatWikiId(hearthName(beside.lit.atom.key), slug) : slug };
         };
+        // A FACE'S OWN LAYER, never one another face shared: its computed address, only where its home here keeps it.
+        const ownLayerAt = async (secret: string | undefined, key: string, slug: string, kind: ShellLayerKind): Promise<string | null> => {
+          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
+          const url = ownLayerUrl(secret, slug, kind);
+          return await restsWith(key)(url) ? url : null;
+        };
+        const openShellLayer = async (url: string) => await findOrThrow(ctx.repo, url, "a layer of a wiki its face retires") as DocHandle<LarDoc>;
         // A PAGE ANOTHER DEVICE WROTE BESIDE A RETIRE stands its wiki again (`late-words`).
         if (faceStands) void catalog.handle().then((handle) => {
           const late = watchLateWords({
             catalog: handle,
-            layer: async (slug) => { const url = await ownWorking(slug); return url ? await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, "working")} (a retired wiki's own layer)`) as DocHandle<LarDoc> : null; },
+            layer: async (slug) => { const url = await ownLayerAt(daemonAuth.faceAddressSecret, wornHand().key, slug, "working"); return url ? openShellLayer(url) : null; },
             fault: (slug, error) => { console.warn(`[late-words] the retired wiki "${slug}" waits: ${String(error)}`); },
           });
           stops.push(late.stop);
           return late.read();
         }).catch((error: unknown) => { console.warn(`[late-words] the catalog opened for no retired wiki: ${String(error)}`); });
-        registry.register("retire-wiki", faceStands ? makeRetireWikiReactor({
-          catalog,
-          shell: wikiShellPorts({
-            face: daemonAuth.personaGroupId!,
-            hive: () => doorOf(wornHand().key),
-            ownLayer: ownWorking,
-            shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !daemonAuth.faceRelation || r.owner === daemonAuth.faceRelation)).map((r) => `${r.kind}:${r.slug}`),
-            // EVERY LOOKUP FAULT THROWS: only a slot no document stands for reads as no layer (never a zero for a fault). A draft or
-            // personal slot reads only where the face's OWN binding entry names it (`faceOwnSlot`): the floor's fallback reads none.
-            layers: async (slug) => {
-              const working = await ownWorking(slug);
-              const draft = await ownSlot(slug, "draft");
-              const personal = await ownSlot(slug, "personal");
-              const found = async (url: string, kind: string) => await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, kind as never)} (the ${kind} layer a retire reads)`) as DocHandle<LarDoc>;
-              return {
-                working: working ? await found(working, "working") : null,
-                draft: draft ? await found(draft.url, "draft") : null,
-                personal: personal ? await found(personal.url, "personal") : null,
-              };
-            },
-            // THE FACE'S SLOT BINDINGS: its own draft and personal entries (`slotBindingKey` under its group) naming this slug's documents.
-            unbindSlots: async (slug) => {
-              const store = bindingEntries();
-              if (!store) return [];
-              const dropped: string[] = [];
-              for (const kind of ["draft", "personal"] as const) {
-                for (const title of (await ownSlot(slug, kind))?.titles ?? []) {
-                  await store.remove(title, { kind: "lares-verb", requestId: "retire-wiki" });
-                  dropped.push(title);
-                }
-              }
-              return dropped.sort();
-            },
-            // Each named wiki's engine composed over the shell that left: the next ask composes afresh.
-            released: async (bags) => {
-              for (const slug of [...boundTraces.keys()]) if ((["working", "draft", "personal"] as const).some((kind) => bags.includes(wikiSlotUri(slug, kind)))) { boundTraces.delete(slug); seatWatchOf(ctx).left(slug); }
-              await namedWikiEngines?.dropAll().catch(() => undefined); },
-            // THE RECORD OF LEAVING'S HOME: the layer the worn face's daemon wiki saves in, only where the composition holds it in a
-            // document (`ctx.handles`) and that document stands at the address this face computes (`daemonRetiredHome`).
-            retiredHome: () => daemonRetiredHome({
-              wikiSlug: ctx.recipe.wikiSlug,
-              hasBag: (bag) => ctx.composite.hasBag(bag),
-              store: (bag) => ctx.composite.storeForBag(bag),
-              handleUrl: (bag) => ctx.handles.get(bag)?.url,
-              ownUrl: () => typeof daemonAuth.handleIndex === "number" ? daemonLayerOf(ctx)(daemonAuth.handleIndex, "working") : null,
+        // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the asking face's own shell, never the AI seat. It needs a face, since the
+        // veil floor mints no shell a face could own.
+        registry.register("retire-wiki", faceStands ? async (args, vctx) => {
+          const face = askingFace(vctx);
+          return makeRetireWikiReactor({
+            catalog: face.catalog,
+            shell: wikiShellPorts({
+              face: face.group,
+              hive: () => doorOf(face.key),
+              ownLayer: (slug, kind) => ownLayerAt(face.secret, face.key, slug, kind),
+              open: openShellLayer,
+              shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !face.relation || r.owner === face.relation)).map((r) => `${r.kind}:${r.slug}`),
+              // The wiki's island composed over the shell that left: the next ask composes afresh.
+              released: async (slug) => {
+                const id = face.islandOf(slug);
+                bindings.wikiLeft(id);
+                await namedWikiEngines?.dropAll().catch(() => undefined);
+              },
             }),
-          }),
-        }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries and its slot bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
+          })(args, vctx);
+        } : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
         registry.register("prune-stale", underFace("prune-stale", makePruneStaleReactor(wikiMintOpts)));
         const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
         registry.register("list-wikis", async (args, vctx) => {
@@ -2243,9 +1866,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<owner>/<slug>): who reads and writes a bag, by face key.", surfaces: [VERB_SURFACE.cli] });
       const listShares = makeShareListReactor({ state: () => vesselStateOf(ctx) });
       registry.register("share-list", async (args, context) => {
-        // `slug` asks one more thing: whether the worn face made a bag or wiki of that word itself, so a share line names the right owner.
-        const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "", key = daemonAuth.faceRelation;
-        const half = slug !== "" && key && ctx.faceCatalogUrl && !isHouseCanonBag(meshBagUri(slug)) ? (await findOrThrow(ctx.repo, ctx.faceCatalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>).doc() : null;
+        // `slug` asks one more thing: whether the asking face made a bag or wiki of that word itself, so a share line names the right owner.
+        const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "", asker = callingFace(context) ?? daemonAuth, key = asker.faceRelation;
+        const half = slug !== "" && key && typeof asker.handleIndex === "number" && !isHouseCanonBag(meshBagUri(slug)) ? (await catalogOfFace(ctx, litFaceOf(ctx, asker.handleIndex)))?.doc() ?? null : null;
         return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, slug) || mintedWiki(half, slug)) ? { maker: key } : {}) };
       }, { summary: "List the share entries the vessel's fixed-title state holds; a slug asks whether the worn face made it.", surfaces: [VERB_SURFACE.cli] });
       // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
@@ -2263,49 +1886,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (!url) throw new VerbRefusal("share-bag-unnamed", `share-bag-unnamed: the catalog of ${faceWho(g.owner)} names no document for ${g.bag}, so no seat could land on it; nothing moved`);
         return { url, owner: { circle: own.group, door: await doorOf(own.key) }, grantee: { circle: to.group, door: await doorOf(to.key) } };
       };
-      // THE CARRIED ENTRIES of a share (`applyShares`): a granted bag's catalog entry rests in the vessel's fixed-title state, under the
-      // vessel's key, until its grantee stands worn and its own catalog half opens.
-      const SHARE_ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
-      const shareCarryOver = (state: ReturnType<typeof vesselStateOf>): NonNullable<Parameters<typeof applyShares>[0]["carry"]> => ({
-        put: async (group, bag, entry) => {
-          const title = shareCarryTitle(group, bag);
-          const text = JSON.stringify(entry);
-          if (tiddlerText(await state.get(title)) !== text) await state.put(mutableLarRecord(title, { text }, "share-apply"), SHARE_ORIGIN);
-        },
-        list: async (group) => {
-          const out: Array<{ bag: string; entry: never }> = [];
-          for (const title of await state.listVisible()) {
-            const named = shareCarryOf(title);
-            if (named === null || named.group !== group) continue;
-            try { out.push({ bag: named.bag, entry: JSON.parse(tiddlerText(await state.get(title)) ?? "null") as never }); } catch { /* a torn entry carries nothing */ }
-          }
-          return out.filter((c) => c.entry !== null);
-        },
-        clear: async (group, bag) => { const title = shareCarryTitle(group, bag); if (await state.get(title)) await state.remove(title, SHARE_ORIGIN); },
-      });
       // THE WORN FACE'S HOME LEARNS ITS HANDED-OVER LOCKS (`handed-bags`): the catalog rests them, so a restart or a second
       // device trusts each lock a share named and opens the words under it.
       if (daemonAuth.atom && ctx.faceCatalogUrl) {
         const key = daemonAuth.atom.key, catalogUrl = ctx.faceCatalogUrl;
         const fault = (e: unknown): void => console.warn(`[handed-bags] the worn face's home could not learn a handed-over lock: ${e instanceof Error ? e.message : String(e)}`);
-        // THE HIVE'S OWN WORD MOVES THE WATCH: a seat that lands after the catalog named its layer, by news a peer sent,
-        // reads each mounted wiki again with no other event.
-        void doorOf(key).then((door) => { door.onSeatsMoved(() => seatWatch?.moved()); }).catch(fault);
         void (async () => { await followHandedBags(await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>, () => doorOf(key), fault); })().catch(fault);
-      }
-      // THE WEAR LIFTS WHAT CARRIED: this island stands for the worn face, whose own catalog half opens here, so each entry a
-      // sibling's share carried for it lands now, by the stand itself and by no later hand. Every fenced verb waits for it
-      // (`ready`), so the first list a pour asks for names each wiki handed here.
-      let carriedLanded: Promise<void> = Promise.resolve();
-      if (daemonAuth.personaGroupId && ctx.faceCatalogUrl) {
-        const group = daemonAuth.personaGroupId, catalogUrl = ctx.faceCatalogUrl;
-        carriedLanded = (async () => {
-          const carry = shareCarryOver(vesselStateOf(ctx));
-          if ((await carry.list(group)).length === 0) return;
-          const half = await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as never;
-          const lifted = await liftCarriedShares({ group, ...(typeof daemonAuth.handleIndex === "number" ? { handleIndex: daemonAuth.handleIndex } : {}), half, carry, log: (line) => console.log(line) });
-          if (lifted > 0) console.log(`[share-apply] the wear lifted ${lifted} granted bag(s) into this face's catalog`);
-        })().catch((e: unknown) => console.warn(`[share-apply] the carried entries stay in the vessel state until the next landing: ${e instanceof Error ? e.message : String(e)}`));
       }
       // The operator's hand names each face's handle index, key and pet-name; the island adds what it holds lit, and a lit face's
       // own proved log names its key: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
@@ -2314,21 +1900,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // counted before its light takes no seat.
         await facesSettled();
         const named = Array.isArray(args["faces"]) ? (args["faces"] as Array<Record<string, unknown>>) : [];
-        // A FACE'S CATALOG HALF OPENS ONLY WHILE THAT FACE STANDS WORN (it rests sealed under the face's own content key, and
-        // this island's holder carries the worn face's): the worn face names its half, a lit sibling names none, and the
-        // landing carries a sibling's entry in the vessel state until that sibling's own wear lifts it (`applyShares`).
-        const litByIndex = new Map<number, { group: string; key: string | null; catalogUrl: string | null }>();
-        if (typeof daemonAuth.handleIndex === "number" && daemonAuth.personaGroupId) litByIndex.set(daemonAuth.handleIndex, { group: daemonAuth.personaGroupId, key: daemonAuth.faceRelation ?? null, catalogUrl: ctx.faceCatalogUrl ?? null });
-        for (const entry of litSiblings.values()) {
-          if (typeof entry.handleIndex !== "number") continue;
-          litByIndex.set(entry.handleIndex, { group: entry.personaGroupId, key: entry.faceRelation ?? null, catalogUrl: null });
-        }
+        // EVERY LIT FACE'S OWN CATALOG OPENS HERE, whichever face sits.
+        const litByIndex = new Map<number, { group: string; key: string | null }>();
+        if (typeof daemonAuth.handleIndex === "number" && daemonAuth.personaGroupId) litByIndex.set(daemonAuth.handleIndex, { group: daemonAuth.personaGroupId, key: daemonAuth.faceRelation ?? null });
+        for (const entry of litSiblings.values()) if (typeof entry.handleIndex === "number") litByIndex.set(entry.handleIndex, { group: entry.personaGroupId, key: entry.faceRelation ?? null });
         const faces = named.filter((f) => typeof f["handleIndex"] === "number").map((f) => {
           const handleIndex = f["handleIndex"] as number;
           const lit = litByIndex.get(handleIndex) ?? null;
           return {
             handleIndex, key: lit?.key ?? (typeof f["key"] === "string" ? f["key"] : null), petname: typeof f["petname"] === "string" ? f["petname"] : null, group: lit?.group ?? null,
-            catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of ${faceWho(handleIndex)}`) as never : null,
+            catalog: async () => lit === null ? null : catalogOfFace(ctx, litFaceOf(ctx, handleIndex)) as never,
           };
         });
         const state = vesselStateOf(ctx);
@@ -2354,13 +1935,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner()), faces,
           salt: daemonAuth.placeVerifyingKey,
           log: (line) => console.log(line),
-          carry: shareCarryOver(state),
           flag: {
             set: async (title) => { if (!(await state.get(title))) await state.put(mutableLarRecord(title, { text: "owed" }, "share-apply"), ORIGIN); },
             clear: async (title) => { if (await state.get(title)) await state.remove(title, ORIGIN); },
             has: async (title) => Boolean(await state.get(title)),
           },
-          lander: typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null,
+          lander: callingFace(context)?.handleIndex ?? daemonAuth.handleIndex ?? null,
           // A WIKI ENTRY'S WORKING LAYER (`share-layer`): the owner's own hive seats each lit member face's circle on the owner's
           // own layer and ends the seat of each face the entry stopped naming; each member's catalog names the layer.
           workingLayer: async (entry, owner, members, unheard) => {
@@ -2420,7 +2000,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // THE FENCE READS A SETTLED HOUSE: an ask from a face still lighting, or one naming such a face as its target, waits on
         // that face's light; the check then reads it lit, or refuses it by what its light said.
         ready: async (_verb, context) => {
-          await carriedLanded;
           if (context.presenter !== undefined) await lighting.get(bareKey(context.presenter));
           const target = (context.invocation.args as Record<string, unknown> | undefined)?.["target"];
           const face = typeof target === "number" ? target : typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target) ? Number(target.replace(/^h/, "")) : null;
@@ -2486,7 +2065,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           catch (error) { console.log(`[daemon] face ${face.slice(0, 12)}… stands no intent door: ${String(error)}`); }
           intentDoors.turn(face);
         } else if (msg.type === "daemon:face-bags") {
-          await registerLateFaceBags(msg.atomKey, msg.bags);
+          await registerLateFaceBags(msg.atomKey, msg.bags, msg.laid ?? []);
         } else {
           const key = bareKey(msg.atomKey);
           if (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) throw new Error(`mounted face ${key} cannot be dropped`);
@@ -2500,7 +2079,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             litInputs.delete(key);
             const dropped = litSiblings.get(key);
             litSiblings.delete(key);
-            for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) { boundTraces.delete(wikiId); seatWatch?.left(wikiId); }
+            hatBags.delete(key);
+            bindings.faceLeft(key);
             if (dropped?.personaGroupId) { vowSeats.delete(dropped.personaGroupId); leaveDoors.delete(dropped.personaGroupId); }
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
@@ -2703,12 +2283,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           return {
             door: () => doorOf(key),
             catalog: async () => lit ? (await catalogOfFace(ctx, lit))?.doc() : null,
-            owns: (bag) => owned.has(bag) || (sibling !== undefined && hatSlots.get(sibling)?.bags.has(bag) === true),
+            owns: (bag) => owned.has(bag) || (sibling !== undefined && hatBags.get(key)?.has(bag) === true),
             ...(lit ? { working: async (slug: string) => {
               // A SIBLING ANSWERS FOR THE LAYER IT STANDS IN: its writes run on its own lane, so none reaches the worn face's.
               return standsIn(slug) ? layerOfFace(ctx, lit)(slug) : null;
             } } : {}),
-            ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || boundTraces.has(slug) } : {}),
+            ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || bindings.laid(slug) || laidAtVessel.has(slug) } : {}),
           };
         } }), { lit: (presenter) => litLives.has(bareKey(presenter)) }),
         kahuReachOf(ctx),
@@ -2742,91 +2322,25 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // NO PEER ADMISSION HERE. A sealed gate (`face-gate`) proves the face key in its Noise finish and sorts the socket
     // itself (`socket-sorter`); the worker vouches no card, device edge or class for a socket.
 
-    // The faceless floor binds a slot document with no Keyhive registration; a seated face registers its own.
-    // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
-    resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
-      const ctx = composed as IslandContext;
-      // AN UNSEATED HAT'S OWN WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
-      const hat = hatOfWikiId(wikiSlug);
-      if (hat !== null) {
-        await wakingByKeyId(hat);
-        const lit = litByKeyId(hat), face = lit && asLit(lit);
-        if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
-        if (hatSlugOf(wikiSlug) !== DAEMON_WIKI_SLUG) {
-          boundTraces.set(wikiSlug, { fingerprint, recipeTrace });
-          return seatWatchOf(composed).answer(wikiSlug, () => hatWikiBindings(ctx, lit, hat, hatSlugOf(wikiSlug)!, true));
-        }
-        return hatLayersOf({
-          face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
-          ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
-        });
-      }
-      const slots = slotDocsOf(ctx);
-      const bind = (): Promise<SlotBindings> => slots.bindings(fingerprint, recipeTrace, wikiSlug);
-      // The daemon wiki mounts in no pool island, so no kept spec of it follows a seat.
-      if (wikiSlug !== DAEMON_WIKI_SLUG) boundTraces.set(wikiSlug, { fingerprint, recipeTrace });
-      const bindings = wikiSlug === DAEMON_WIKI_SLUG ? await bind() : await seatWatchOf(composed).answer(wikiSlug, bind);
-      // The first mount mints each slot's bag cap in the same act as its document binding, on the face when seated.
-      // A wiki's working bag rides its realm's Document (the working layer adopted it).
-      // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the working layer writes there.
-      for (const kind of ["draft", "personal"] as const) {
-        const bag = wikiSlotUri(wikiSlug, kind);
-        if (bindings[`${kind}Url`] === null) continue;
-        ownBags.add(bag);
-      }
-      // A WIKI'S WORKING DOCUMENT STANDS AT A DERIVED ADDRESS (its realm working layer), stood here after this island asked the
-      // vessel for it, and the vessel answered `unavailable`. Its bytes cross with its name (`stood-document`), so the vessel
-      // holds the document before its mount reads it.
-      if (bindings.workingUrl) {
-        const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`);
-        return { ...bindings, workingDoc: stoodDocumentBytes(stood) };
-      }
-      return bindings;
-    },
 
   };
-  // THE COMPOSITION ROOTS EVERY BINDING, never the keyhive's readiness. The manifest's daemonAuth names what this vessel composed
-  // before any keyhive stands: a face (an atom, a group or a device edge) or none (the floor a herm-relay's stack stands on).
-  // Under the floor composition a binding answers the floor's documents at once: no face stands, so the floor stands as the
-  // true answer, and the herm wiki alone reads in the clear. Under a face composition CUSTODY COMES FIRST: an absent keyhive means
-  // NOT YET, and nothing face-owned reaches an island before the face's holder stands. The keyhive, its holder and the face's seat
-  // stand over the composition (`onComposed`, before the daemon's TW5 boot), and a binding waits on the seat reading (that
-  // stand's own conclusion, an event), fulfilled where the seat's verdict lands and refused by the stand's own refusal (a Binding
-  // Gate that refuses answers every binding by that refusal, never by the floor). So a face wiki's whole boot, its read
-  // and its write relation alike (which documents the face owns, its writer seat, its caps), waits on custody alone, never on the daemon's engine.
-  const faceComposed = !!(daemonAuth.atom || daemonAuth.personaGroupId || daemonAuth.deviceEdge);
-  let seatReadingSettles!: { resolve: () => void; reject: (cause: unknown) => void };
-  const seatReading = new Promise<void>((resolve, reject) => { seatReadingSettles = { resolve, reject }; });
-  seatReading.catch(() => {});
-  /** Stand custody and the seat over this island's context, settling the seat reading on their conclusion (once per context). */
-  const seatOver = (ctx: IslandContext): Promise<unknown> => {
-    const stood = standSeat(ctx);
-    stood.then(() => {
-      seatReadingSettles.resolve();
-    }, (cause: unknown) => seatReadingSettles.reject(cause));
-    return stood;
-  };
   const standVerifier = options.verifierFactory!;
-  const answerBinding = options.resolveBinding!;
   return {
     ...options,
     facesSettled,
     onComposed: (composed) => {
+      seatsPost = composed.post;
       if (!faceComposed) return;
       // The kernel never awaits this start: the writable marker and ea read the same memories, and meet any refusal there.
       void seatOver(composed as IslandContext).catch(() => {});
     },
     verifierFactory: (ctx) => {
+      seatsPost = ctx.post;
       // A face composition's seat stood over the composition; a kernel that composed none (a test's ea alone) stands it here.
       if (faceComposed) void seatOver(ctx).catch(() => {});
       return standVerifier(ctx);
     },
-    resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug) => {
-      // THE HERM WAKES WITHOUT A KEY (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key): its three layers belong to the place, so
-      // its binding waits on no seat.
-      if (faceComposed && !isHermWiki(wikiSlug)) await seatReading;
-      return answerBinding(ctx, fingerprint, recipeTrace, wikiSlug);
-    },
+    resolveBinding: (ctx, ...ask) => { seatsPost = ctx.post; return bindings.resolveBinding(ctx as IslandContext, ...ask); },
   };
 }
 

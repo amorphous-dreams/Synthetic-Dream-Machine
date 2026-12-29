@@ -1,0 +1,7 @@
+title: $:/core/ui/Buttons/export-tiddler
+tags: $:/tags/ViewToolbar
+caption: {{$:/core/images/export-button}} {{$:/language/Buttons/ExportTiddler/Caption}}
+description: {{$:/language/Buttons/ExportTiddler/Hint}}
+
+<!-- TiddlyWiki's own export button, one word wider: a page takes its sections along, whether by the menu or by dragging the button. -->
+<$transclude $variable="exportButton" exportFilter=`[[$(currentTiddler)$]] [prefix[$(currentTiddler)$#/]sort[title]]` lingoBase="$:/language/Buttons/ExportTiddler/" baseFilename=<<currentTiddler>>/>

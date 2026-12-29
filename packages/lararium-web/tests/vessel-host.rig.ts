@@ -1,5 +1,5 @@
 /** vessel-host.rig — one scene for the vessel-host suites: a host over a vessel that stands in, and the tabs that sit at it. */
-import { bindFirstFaceSlot, lockFaceCustody } from "@lararium/browser";
+import { bindFirstFaceSlot, idbPut, lockFaceCustody, openVesselIdb } from "@lararium/browser";
 import { standVesselHost, type VesselScope } from "../src/workers/vessel-host.js";
 import { VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
 import type { PageToVessel, VesselBoot, VesselToPage } from "../src/vessel-protocol.js";
@@ -43,7 +43,20 @@ export function fakeVessel(log: string[] = []) {
     face: o.face ?? null,
     identity: { verifyingKey: "00".repeat(32) },
     connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
-    trailKey: () => (o.face ? "0123456789ab" : null),
+    /** Each lit face's own surface: it hands every act to the scene's own doors, with the asking face named last. */
+    surfaceOf(face: string | null) {
+      const v = this as Record<string, any>;
+      if (face !== v["face"] && !v["litFaces"]().includes(face)) return null;
+      return {
+        presenter: () => (face === v["face"] ? null : { requestedBy: `0x${face}`, ordinal: 1 }),
+        trailKey: () => (face === null ? null : face === v["face"] ? "0123456789ab" : `trail of ${face}`),
+        place: (surface: string, binding: string, msg: unknown) => v["ports"].place(surface, binding, msg, face), wake: (surface: string, binding: string) => v["ports"].wake(surface, binding, face),
+        mirrorInputs: async (surface: string) => v["mirrorInputs"]?.(surface, face) ?? null, openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
+        sendControlEvent: (surface: string, ev: unknown) => v["sendControlEvent"]?.(surface, ev, face), resend: (surface: string) => v["resend"]?.(surface, face),
+        activeSurface: () => v["activeSurface"]?.(face) ?? "daemon", setActiveSurface: (surface: string) => v["setActiveSurface"]?.(surface, face),
+      };
+    },
+    closePort(binding: string) { (this as Record<string, any>)["ports"]?.close(binding); },
     activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); }, drop: async (f: string, why: string) => { log.push(`drop ${f} ${why}`); } },
     pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
@@ -74,7 +87,7 @@ export async function boundFace(idbName: string, passphrase = ROUTE): Promise<st
 /** A host over `openVessel`; each call sits one tab at it by its hello, and answers what that tab hears, sends and calls. */
 export function hostOver(idbName: string, openVessel: unknown, env: Record<string, unknown> = {}) {
   const host = standVesselHost({ locks: navigator.locks, openVessel, ...env } as never);
-  return ({ face, finishJoin, route = ROUTE, hello = {} }: { face?: string; finishJoin?: string; route?: string | null; hello?: Record<string, unknown> } = {}) => {
+  return ({ face, route = ROUTE, hello = {} }: { face?: string; route?: string | null; hello?: Record<string, unknown> } = {}) => {
     const t = tab(route), conn = host.connect(t.scope);
     t.bind(conn.receive);
     const send = (msg: Record<string, unknown>): void => conn.receive(msg as unknown as PageToVessel);
@@ -85,7 +98,14 @@ export function hostOver(idbName: string, openVessel: unknown, env: Record<strin
       await until(`the reply to ${JSON.stringify(msg).slice(0, 80)}`, () => reply() !== undefined);
       return reply()!;
     };
-    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: { ...boot(idbName), ...(finishJoin ? { finishJoin } : {}) }, ...(face ? { face } : {}), ...hello });
+    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: boot(idbName), ...(face ? { face } : {}), ...hello });
     return { ...t, send, call };
   };
+}
+
+/** Name `faces` in the scratch store's boot record, as each face's founding does. */
+export async function nameFaces(idbName: string, faces: readonly string[]): Promise<void> {
+  const db = await openVesselIdb(idbName);
+  try { await idbPut(db, "bootstrap", "social-bootstrap", { faces: Object.fromEntries(faces.map((f) => [f, { personaGroupId: f }])) }); }
+  finally { db.close(); }
 }

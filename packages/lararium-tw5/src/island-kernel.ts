@@ -80,7 +80,7 @@ export class IslandKernel {
     }
     this._tw5 = new TW5Engine();
     const tiddlers = preloadedTiddlers?.length ? (preloadedTiddlers as Array<Record<string, unknown>>) : undefined;
-    await this._tw5.boot(coreBlob, tiddlers, undefined, options);
+    await this._tw5.boot(coreBlob, tiddlers, options);
 
     this._liveHandles.add({
       cancel: this._tw5.onVerseEvent({

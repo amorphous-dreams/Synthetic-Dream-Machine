@@ -13,14 +13,7 @@
  * boot record, as a founding does.
  */
 import { describe, expect, test } from "vitest";
-import { idbPut, openVesselIdb } from "@lararium/browser";
-import { answerAt, boot, boundFace, fakeVessel, hostOver, ROUTE, stoodIn, until } from "./vessel-host.rig.js";
-
-const nameFaces = async (idbName: string, faces: readonly string[]): Promise<void> => {
-  const db = await openVesselIdb(idbName);
-  try { await idbPut(db, "bootstrap", "social-bootstrap", { faces: Object.fromEntries(faces.map((f) => [f, { personaGroupId: f }])) }); }
-  finally { db.close(); }
-};
+import { answerAt, boot, boundFace, fakeVessel, hostOver, nameFaces, ROUTE, stoodIn, until } from "./vessel-host.rig.js";
 
 type Tab = ReturnType<ReturnType<typeof hostOver>>;
 const turns = (t: Tab): string[] => t.all("status").flatMap((m) => (m.status.wearNext !== undefined ? [m.status.wearNext] : []));

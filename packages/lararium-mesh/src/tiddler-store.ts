@@ -83,6 +83,14 @@ export type TW5TiddlerFields = ITW5TiddlerFields;
 // Schema: lar:///ha.ka.ba/lares/api/lararium/schema/tiddler-record
 // ---------------------------------------------------------------------------
 
+/**
+ * THE PAGE A DRAFT LEFT: the layer it lay in, the title it wore, and that layer's heads at the copy
+ * (lar:///ha.ka.ba/memory/rulings/a-draft-remembers-which-page-it-left). Heads name changes by content; no clock, no version number.
+ * A layer that keeps no history (the floor's) names none, and `page` holds what the page said: a former floor's copy rests in a cache a
+ * sweep may clear, and another device may never have held it.
+ */
+export interface ForkPoint { readonly bag: string; readonly title: string; readonly heads: readonly string[]; readonly page?: Readonly<Record<string, unknown>> }
+
 export interface LarTiddlerMeta {
   readonly [key: string]: unknown;
   readonly deleted?:       boolean;
@@ -103,6 +111,8 @@ export interface LarTiddlerMeta {
    * first-write or LOAD; preserved across subsequent transfers.
    */
   readonly changeId?: string;
+  /** On a draft alone, and never in a tiddler's field: the page it left. */
+  readonly fork?: ForkPoint;
 }
 
 export interface LarTiddlerRecord {

@@ -142,7 +142,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     expect(r.engine.wiki.getTiddler("Words")!.getFieldStrings()).toMatchObject({
       title: "Words", type: "text/plain", _canonical_uri: ni, _integrity: ni, textCid: hex, size: String(body.length),
     });
-    expect([r.engine.wiki.getTiddler("Words")!.fields["text"], r.engine.wiki.getTiddler("Words")!.fields["_is_skinny"]]).toEqual([undefined, undefined]);
+    expect(r.engine.wiki.getTiddler("Words")!.fields["text"]).toBeUndefined();
     // A second put of the same pointer moves nothing.
     expect(await r.put({ ...A, title: "Words", fields: { type: "text/plain", _canonical_uri: ni, _integrity: ni } }, ctx())).toMatchObject({ decision: "noop" });
   });
@@ -153,7 +153,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     expect(await r.put({ ...A, title: "Turned", text: "my own words" }, ctx())).toMatchObject({ decision: "put" });
     const fields = r.engine.wiki.getTiddler("Turned")!.getFieldStrings();
     expect(fields).toMatchObject({ text: "my own words", caption: "stays", type: "text/plain" });
-    for (const name of ["_is_skinny", "textCid", "_canonical_uri", "_integrity", "size"]) expect(fields[name], name).toBeUndefined();
+    for (const name of ["textCid", "_canonical_uri", "_integrity", "size"]) expect(fields[name], name).toBeUndefined();
     expect(fieldsOf(await r.get({ ...A, title: "Turned", aperture: "arc" }, ctx()))["text"]).toBe("my own words");
     await r.put({ ...A, title: "Pictured", create: true, fields: { type: "image/png", _canonical_uri: "https://example.org/a.png" } }, ctx());
     await r.put({ ...A, title: "Pictured", text: "beside it" }, ctx());
@@ -233,7 +233,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     expect(r.engine.wiki.tiddlerExists("Unread")).toBe(false);
     expect(r.asked).toEqual([]);
     // A standing record whose names disagree (it reached the wiki by another road) refuses at the read too.
-    r.engine.setTiddler({ title: "Standing", type: "text/plain", _is_skinny: "yes", textCid: hex, _integrity: other });
+    r.engine.setTiddler({ title: "Standing", type: "text/plain", textCid: hex, _integrity: other });
     await expect(r.get({ ...A, title: "Standing" }, ctx())).rejects.toMatchObject({ reason: "pointer-integrity-mismatch" });
   });
 
@@ -260,7 +260,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
 
   test("RED: a tag patch over a standing pointer leaves its address as it stood; CONTROL: a put that moves the address re-seats it", async () => {
     const r = await rig(new Map([[hex, body], [blobHex, BLOB]]));
-    r.engine.setTiddler({ title: "Legacy", type: "text/plain", _is_skinny: "yes", textCid: `sha256:${hex.toUpperCase()}` });
+    r.engine.setTiddler({ title: "Legacy", type: "text/plain", textCid: `sha256:${hex.toUpperCase()}` });
     const patched = await r.put({ ...A, title: "Legacy", tagsAdd: "kept" }, ctx());
     expect(patched).toMatchObject({ decision: "put", changed: ["tags"] });
     expect(patched).not.toHaveProperty("pointer");

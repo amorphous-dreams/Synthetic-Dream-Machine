@@ -7,10 +7,10 @@
  * that window reaches the wrong island and can fire a node its person never saw. So each `lar:control-event`
  * carries the surface whose frame painted its target, and the leg routes on that alone:
  *
- *   - the daemon surface        → the daemon island's `sendControlEvent`;
  *   - a surface the pool holds  → that wiki island through `placeControlEvent` (which answers `stale-target`
  *                                 for an id it retired or an epoch it superseded);
- *   - any other surface         → no island takes it; the page hears `refused: surface-unknown`.
+ *   - any other surface         → no island takes it; the page hears `refused: surface-unknown`. The worn face's daemon
+ *                                 wiki reads so too: its island mounts no camera, so no page holds a frame of it.
  *
  * A `lar:resend` routes the same way: the arriving surface's island mints a fresh mount epoch and paints whole; a resend
  * naming no held surface refuses by name on the console (it carries no event a page waits on).
@@ -33,12 +33,6 @@ import {
   type LarRefusal,
 } from "@lararium/mesh/lar-camera";
 
-/** The daemon island's half of the return leg. */
-export interface DaemonReturnDoor {
-  sendControlEvent(ev: LarMsg_ControlEvent): void;
-  resend(cameraId: string): void;
-}
-
 /** The wiki pool's half: `has` answers whether the pool holds an island under that id. */
 export interface PoolReturnDoor {
   has(wikiId: string): boolean;
@@ -54,8 +48,6 @@ export interface SurfaceReturnLeg {
 }
 
 export function makeSurfaceReturnLeg(doors: {
-  readonly daemonSurfaceId: string;
-  readonly daemon: () => DaemonReturnDoor;
   readonly pool:   () => PoolReturnDoor;
   readonly onRefusal?: (line: string) => void;
   /** The page's result rail: a refused act's `lar:control-result`, under the surface the act named. */
@@ -89,7 +81,6 @@ export function makeSurfaceReturnLeg(doors: {
         refuse(surface, ev, "event-malformed");
         return "event-malformed";
       }
-      if (surface === doors.daemonSurfaceId) { doors.daemon().sendControlEvent(ev); return "routed"; }
       const pool = doors.pool();
       if (!surface || !pool.has(surface)) {
         refuse(surface, ev, "surface-unknown");
@@ -99,7 +90,6 @@ export function makeSurfaceReturnLeg(doors: {
       return "routed";
     },
     resend(surface, cameraId = LAR_CAMERA_STORY) {
-      if (surface === doors.daemonSurfaceId) { doors.daemon().resend(cameraId); return "routed"; }
       const pool = doors.pool();
       if (!surface || !pool.has(surface)) return unknown(surface, "lar:resend");
       pool.resendProjection(surface, cameraId);

@@ -37,7 +37,7 @@ into the Automerge store. Without hygiene here, sustained editing produces:
   and boot-splash signals accumulate in the wiki. Some carry `lar:` URIs and
   could bleed into the store without guards.
 * ''Draft routing confusion'' — draft tiddlers from TW5 editing UX
-  should reach the per-wiki draft bag, not get silently dropped.
+  should rest beside the page they draft, not get silently dropped.
 
 The law this path enacts stands at `lar:///ha.ka.ba/lares/docs/pono/outbound-bridge#/the-shore-law`.
 
@@ -91,15 +91,13 @@ persists like any authored tiddler.
 
 !!! SP-3 — Draft Routing
 
-Draft tiddlers from TW5 editing UX (a `draft.of` field standing) MUST route to the wiki's per-wiki
-draft slot (`wikis/{slug}/draft`, a CRDT layer: the face's binding where the vessel holds a seated
-PersonaGroup, so the layer follows the operator's fleet, and a floor document keyed by the vessel's
-own DID where it holds none; `packages/lararium-keyhive/src/slot-doc-resolver.ts`)
-and MUST NOT be silently dropped. The in-wiki bag-paths cascade carries the rule
-(`[is[draft]then{…/current-wiki-draft}]`), read against TW5's `draft.of` FIELD,
-never the title; the matching delete routes by the bag the draft last wrote to or
-landed from, since the field has gone by then, and a draft's deletion inside a save, rename or
-cancel leaves with that act. No guard in `saveTiddler` withholds a
+A draft tiddler (a `draft.of` field standing) MUST land in the layer a save of the page it names would land in, and MUST NOT be
+silently dropped: working for a page everybody reads or an edit of canon, `personal` for a page that rests there, so private words
+never come down where others read. The walk (`bag-cascade.ts`) asks the in-wiki bag-paths cascade about the ''page'' a draft names, so
+no rule speaks of drafts, and TW5's `draft.of` FIELD decides, never the title. The matching delete routes by the bag the draft last
+wrote to or landed from, since the field has gone by then, and a draft's deletion inside a save, rename or
+cancel leaves with that act. A draft's title carries its writer's key alone (`Draft of 'Soup' by bf7c7adfb525`), which
+`lar.draft.by[]` reads back, and each reader's own book draws the name. No guard in `saveTiddler` withholds a
 draft. The cascade names its withholdings (`$:/core`, `$:/library/sjcl.js`) and
 ends in a catch-all — a title no rule reaches lands at the write layer and says
 so (wiki-layer-ontology#/totality-law). The measured routing table rides
@@ -107,8 +105,8 @@ recipe-layer-model#/as-routed.
 
 !!! SP-4 — Ceremony Routing
 
-No field on a saved tiddler names its destination bag: `draft.of` selects the draft route, and a
-draft's store-only base fields record its target's base and route nothing. Residency rides the ENVELOPE: the store fires
+No field on a saved tiddler names its destination bag: a draft's `draft.of`
+names the page whose route it takes, and its fork point (`meta.fork`) routes nothing. Residency rides the ENVELOPE: the store fires
 each change with its own bag, the landing book holds that bag beside the title, and
 the projector asks the stores for a file's owner. `bag`
 stays the author's own field and never routes. A ceremony that targets one
@@ -176,6 +174,6 @@ title on the console.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4Yn2R2PMg4yzDVpC3Q8E7eNSykcwcMIqWTF-3tWznD0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B6x3Srg_OMgvtIdYP36aHTnRcEEgKIC0gW4e7lf4SJ4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

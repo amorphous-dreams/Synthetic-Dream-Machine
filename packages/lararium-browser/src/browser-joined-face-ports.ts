@@ -81,7 +81,7 @@ export function faceIslandOf(overlay: BrowserFaceOverlayPins, ownIsland: string,
 }
 
 /** The ports `joinedFaceAuth` reads for this browser vessel: the face index and the overlays read once, at the call. */
-export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promise<JoinedFaceAuthPorts> {
+export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promise<JoinedFaceAuthPorts & { readonly proof: (group: string) => Promise<SiblingProof | null> }> {
   const entries = await readFaceIndexEntries(seat.idbName);
   const byDigest = new Map<string, BrowserFaceOverlayPins & { readonly personaGroupId: string }>();
   for (const [group, overlay] of Object.entries(seat.overlays)) byDigest.set(await faceGroupDigest(group), { ...overlay, personaGroupId: group });
@@ -111,6 +111,7 @@ export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promi
     return proof;
   };
   return {
+    proof: proofOf,
     ordinals: () => entries.flatMap((entry, ordinal) => (entry ? [ordinal] : [])),
     mounted: seat.mounted,
     current: seat.current,

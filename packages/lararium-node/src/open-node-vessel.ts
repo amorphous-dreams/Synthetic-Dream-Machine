@@ -748,7 +748,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** Settles once the lit face's home-preference read ends: `activeWikiId` then names the wiki it opened, or the boot's own
    *  where none stands or its wiki refused. Settles at once where no face lit. */
   homeWikiSettled: () => Promise<void>;
-  restartWiki: (wiki: string) => Promise<void>;
+  restartWiki: (wiki: string, face?: number) => Promise<void>;
   /** The promote and kapae session acts in flight: main begins each one, the channel ends it once the reply left. */
   promoteActs: PromoteActGate;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
@@ -927,7 +927,7 @@ interface NodeBootPrep {
   readBody: (cid: string) => Uint8Array | null;
   /** The canon in this house's git history: it names the page a door lacks. */
   canon: CanonGit | undefined;
-  restartWiki: (wiki: string) => Promise<void>;
+  restartWiki: (wiki: string, face?: number) => Promise<void>;
   promoteActs: PromoteActGate;
   mountFace: () => { readonly face: number; readonly personaGroup: string } | null;
   repo:             Repo;
@@ -2368,7 +2368,9 @@ async function prepareNodeBootOn(
     }
   };
   // The store door's own verbs (commit, drop) run INSIDE the act that asks for the reload, so the daemon reload follows that act's completion.
-  const reloadWikiAfterVerb = async (wiki: string) => {
+  // `face` names whose act it ran as: a face lit beside the seat reloads its own island of that wiki, and a dark one reloads nothing.
+  const reloadWikiAfterVerb = async (wiki: string, face?: number) => {
+    if (face !== undefined && face !== mountFace && !isPlaceWiki(wiki)) { const keyId = hatKeyIds.get(face); if (keyId !== undefined) await restartWikiIsland(hatWikiId(keyId, wiki)); return; }
     if (wiki !== "daemon") { await restartWikiIsland(wiki); return; }
     if (!promoteActs.after(["promote-commit", "promote-drop", "promote-orphan"], restartDaemonDeferred)) restartDaemonDeferred();
   };
@@ -5865,10 +5867,8 @@ async function prepareNodeBootOn(
   const wearsInPlace = async (ordinal: number): Promise<boolean> => {
     if (composed !== null && ordinal === mountFace) return true;   // the way back to the seat closes nothing either
     if (composed === null || mountFace === null || vmManager === undefined || besideKey(ordinal) === null) return false;
-    const keyId = hatKeyIds.get(ordinal), group = siblingAt(ordinal);
-    if (keyId === undefined || group === null) return false;
-    // A FACE THAT READS OTHER HOUSE CANON takes a whole composition with its seat, so its wear pays that now and no later ask meets it.
-    if (!await canonHolds({ personaGroupId: group })) return false;
+    const keyId = hatKeyIds.get(ordinal);
+    if (keyId === undefined) return false;
     const wikiId = hatWikiId(keyId);
     const awake = await wikiActivation.ensureActive(wikiId);
     // A HAT NO WEAR EVER SEATED HOLDS NO WORKING LAYER HERE, so its words have nowhere to rest: its first wear takes the seat, which makes one.

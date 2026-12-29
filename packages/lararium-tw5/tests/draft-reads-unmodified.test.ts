@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { wikiSkip, skipNote } from "./test-wiki.js";
-import { afterDispatch, canonBag, draftBag, ManualBoundary, openDraft, remote, shoreRig, turns, typeInto, type Rig } from "./wiki-shore-rig.js";
+import { afterDispatch, canonBag, ManualBoundary, openDraft, remote, shoreRig, turns, type Rig, typeInto, workingBag } from "./wiki-shore-rig.js";
 
 const seedCanon = async (r: Rig, title: string, text: string): Promise<void> => {
   await r.canon.put({ tiddler: { title, text } }, remote);
@@ -22,7 +22,7 @@ describe.skipIf(wikiSkip)(`a draft over another layer's page${skipNote}`, () => 
     await r.adaptor.landingIdle();
 
     const { bagOf } = r.engine.$tw.wiki as unknown as { bagOf(title: string): unknown };
-    expect([bagOf(draft), bagOf(title)]).toEqual([draftBag, canonBag]);
+    expect([bagOf(draft), bagOf(title)]).toEqual([workingBag, canonBag]);
     // The navigator confirms only when this predicate reads true, so this direct assertion covers its cancel road.
     expect((r.engine.$tw.wiki as never as { isDraftModified(title: string): boolean }).isDraftModified(draft)).toBe(false);
 

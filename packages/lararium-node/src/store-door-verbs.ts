@@ -160,7 +160,7 @@ export interface StoreDoorDeps {
   /** A keep began at its cut: the vessel names the keep as kairos for each realm's offerings (`offering-hand.ts`); absent on a direct act. */
   readonly keepBegun?: (cut: string) => void;
   readonly casDir?: string;
-  readonly restartWiki?: (wiki: string) => Promise<void>;
+  readonly restartWiki?: (wiki: string, face: number) => Promise<void>;
   /** The place's daemon document, read per call: it names the herm's working layer for the approval list. */
   readonly placeDoc?: () => Promise<LarDoc | null | undefined>;
   readonly sealHome:   string;

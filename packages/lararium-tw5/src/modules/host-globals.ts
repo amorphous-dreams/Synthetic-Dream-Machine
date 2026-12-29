@@ -9,7 +9,7 @@ module-type: startup
  * A plain TiddlyWiki server executes every module in ONE shared `vm.createContext({})`
  * (`boot.js` `$tw.utils.sandbox`), lending it `Buffer`, `process`, timers and `$tw` — no `TextEncoder`,
  * no `crypto`. The meme gate hashes through `new TextEncoder()`, so without this shore every hashing
- * module (the routes, the grammar cache, the deserializer past boot) dies on a plain server with
+ * module (the grammar cache, the deserializer past boot) dies on a plain server with
  * `TextEncoder is not defined`. Node ≥ 24 hands the host's own copies back through
  * `process.getBuiltinModule`; `??=` respects any global the runtime already holds, so a browser or a
  * lararium worker (both already carry them) reads this as a no-op.

@@ -257,15 +257,21 @@ async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<
 export async function gatherCasToOpfs(cids: readonly string[], origin: string, doFetch?: typeof fetch): Promise<ReadonlySet<string>> {
   return navigator.locks.request("lares:cas-gather", async () => {
     const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
-    const packed = await packsHeld(cas), files = new Set<string>();
-    for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) files.add(name);
-    return await gatherCasPack(cids.filter((cid) => !packed.has(cid) && !files.has(cid)), origin, async (members) => {
+    return await gatherCasPack(await lackedInOpfs(cids), origin, async (members) => {
       const header = casPackHeader(members), name = `${PACK_PREFIX}${sha256HexBytesSync(header)}`;
       await writeCasFile(await cas.getFileHandle(name, { create: true }), new Uint8Array(await new Blob([header, ...members.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()));
       await namePack(cas, name);
       sayCasArrived(members.map(([cid]) => cid));
     }, doFetch) ?? new Set<string>();
   });
+}
+
+/** Which of `cids` the store holds in no pack and no file, by name: no body opens. */
+export async function lackedInOpfs(cids: readonly string[]): Promise<readonly string[]> {
+  const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
+  const packed = await packsHeld(cas), files = new Set<string>();
+  for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) files.add(name);
+  return cids.filter((cid) => !packed.has(cid) && !files.has(cid));
 }
 
 /** Rest one verified body in the store under its own CID. */

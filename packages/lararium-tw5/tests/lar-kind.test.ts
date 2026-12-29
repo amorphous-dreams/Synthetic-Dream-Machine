@@ -31,6 +31,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { bootTestWiki, wikiSkip, skipNote, REPO } from "./test-wiki.js";
+import { routeBag } from "../src/bag-cascade.js";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { asIslandStoreThroughPut } from "./island-store-double.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
@@ -39,7 +40,6 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 
 const SLOT_WORKING  = "lar:///ha.ka.ba/wikis/test/working";
-const SLOT_DRAFT    = "lar:///ha.ka.ba/wikis/test/draft";
 const SLOT_PERSONAL = "lar:///ha.ka.ba/wikis/test/personal";
 const SLOT_TEMP     = "lar:///ha.ka.ba/wikis/test/temp";
 
@@ -160,26 +160,21 @@ describe.skipIf(wikiSkip)(`lar-kind — the cascade reads the kind${skipNote}`, 
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      SLOT_WORKING],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     SLOT_TEMP],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    SLOT_DRAFT],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOT_PERSONAL],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
-    const cascade = (engine.$tw.wiki as never as { getTiddlerText(t: string, d: string): string })
-      .getTiddlerText("lar:///ha.ka.ba/lararium/config/bag-paths", "")
-      .split("\n").map((s) => s.trim()).filter(Boolean);
     route = (title: string): string | null => {
-      const source = (fn: (t: unknown, ti: string) => void): void => fn(wiki.getTiddler(title), title);
-      for (const f of cascade) {
-        const r = wiki.filterTiddlers(f, undefined, source as never);
-        if (r.length === 0) continue;
-        return (r[0] ?? "") === "" ? null : r[0]!;
-      }
-      return null;
+      const verdict = routeBag(wiki as never, title);
+      return verdict.kind === "slot" ? verdict.uri : null;
     };
   });
 
-  test("★ a user-attributed draft routes to the draft slot; the field-less control routes to working ★", () => {
-    expect(route("Draft of 'X' by Alice")).toBe(SLOT_DRAFT);
-    expect(route("下書き 'X'")).toBe(SLOT_DRAFT);
+  test("★ a draft routes as its page does, whatever its title says; a private page's draft stays private ★", () => {
+    expect(route("Draft of 'X' by Alice")).toBe(SLOT_WORKING);
+    expect(route("下書き 'X'")).toBe(SLOT_WORKING);
+    const { Tiddler } = engine.$tw as never as { Tiddler: new (f: unknown) => unknown };
+    (engine.$tw.wiki as never as { addTiddler(t: unknown): void }).addTiddler(new Tiddler({ title: "Draft of '$:/palette'", "draft.of": "$:/palette", "draft.title": "$:/palette" }));
+    expect(route("Draft of '$:/palette'")).toBe(SLOT_PERSONAL);
+    (engine.$tw.wiki as never as { deleteTiddler(t: string): void }).deleteTiddler("Draft of '$:/palette'");
     expect(route("Draft of Beer")).toBe(SLOT_WORKING);
   });
 
@@ -240,20 +235,19 @@ describe.skipIf(wikiSkip)(`lar-kind — the adaptor lands a draft where the fiel
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag",      SLOT_WORKING],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp",     SLOT_TEMP],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft",    SLOT_DRAFT],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOT_PERSONAL],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const store = new SlotRecordingStore();
     return { adaptor: new IslandAdaptor(engine, asIslandStoreThroughPut(store), "lar-kind"), store, wiki };
   };
 
-  test("★ a save carrying `draft.of` lands in the draft slot ★", async () => {
+  test("★ a save carrying `draft.of` lands in its page's slot ★", async () => {
     const { adaptor, store, wiki } = rig();
     const Tiddler = (engine.$tw as never as { Tiddler: new (f: unknown) => unknown }).Tiddler;
     const fields = { title: "Draft of 'X' by Alice", "draft.of": "X", "draft.title": "X", text: "drafting" };
     wiki.addTiddler(new Tiddler(fields));
     await Promise.all([adaptor.saveTiddler({ fields }), adaptor.boundary()]);
-    expect(store.putBags.get(fields.title)).toBe(SLOT_DRAFT);
+    expect(store.putBags.get(fields.title)).toBe(SLOT_WORKING);
   });
 
   /** An acknowledged draft save keeps its destination beside the hand base until a wave lands. */
@@ -266,21 +260,20 @@ describe.skipIf(wikiSkip)(`lar-kind — the adaptor lands a draft where the fiel
     (wiki as never as { deleteTiddler(t: string): void }).deleteTiddler(fields.title);
     await Promise.all([adaptor.deleteTiddler(fields.title), adaptor.boundary()]);
     // Nothing lies beneath the draft, so it retracts plainly from its own slot: no tombstone rises.
-    expect(store.retractBags).toEqual([{ title: fields.title, bag: SLOT_DRAFT }]);
+    expect(store.retractBags).toEqual([{ title: fields.title, bag: SLOT_WORKING }]);
     expect(store.tombstoneBags).toEqual([]);
   });
 });
 
 /** The packed cascade reads the field and the kind — rebuild the plugin if this reds. */
-describe("the packed cascade reads `is[draft]` and `lar.kind[route]match[personal]`", () => {
-  test("the plugin's bag-paths carries no title-prefix draft rule", () => {
+describe("the packed cascade reads `lar.kind[route]match[personal]` and speaks of no draft", () => {
+  test("the plugin's bag-paths carries no draft rule", () => {
     const plugin = JSON.parse(
       readFileSync(path.join(REPO, "packages/lararium-tw5/plugins/lares-memetic-wikitext.json"), "utf8"),
     ) as { text: string };
     const packed = (JSON.parse(plugin.text) as { tiddlers: Record<string, { text: string }> })
       .tiddlers["lar:///ha.ka.ba/lararium/config/bag-paths"]!.text;
-    expect(packed).toContain("[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]");
+    expect(packed).not.toContain("draft");
     expect(packed).toContain("[lar.kind[route]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]");
-    expect(packed).not.toContain("Draft of ");
   });
 });

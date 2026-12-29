@@ -200,6 +200,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
   test("story 18: two tabs delete the one copy both show; the second takes no copy from the layer beneath; CONTROL: a delete made after reading that copy takes it", async () => {
     const h = await house({ personal: [{ title: X, text: "on top" }], working: [{ title: X, text: "beneath" }] }), a = await h.page("a"), b = await h.page("b");
     expect([a.text(X), b.text(X)]).toEqual(["on top", "on top"]);
+    // The waking wiki named the copy; the notice leaves with it.
     a.wiki.deleteTiddler(X); b.wiki.deleteTiddler(X);
     await h.idle();
     for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["beneath", [], []]);
@@ -324,7 +325,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("a draft opened while the road stood shut, over words another hand saved meanwhile: the save replaces the page, and no draft stands", async () => {
+  test("a draft opened while the road stood shut and saved after the newer words reached the tab: the save replaces them", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b"), draft = `Draft of '${X}'`;
     a.road.shut = true; a.road.lose = true;
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X }, a.stamp())); await turns(40);
@@ -337,15 +338,17 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("a draft a dead tab left, over words another hand saved since: the next page's save replaces the page, and no draft stands", async () => {
+  test("a draft a dead tab left: the next page's save puts the page whole, over words another hand saved since", async () => {
     const h = await house({ working: [standing] }), draft = `Draft of '${X}'`, kept = new Map<string, KeptWrite>();
     const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
     const a = await h.page("a", { journal }), b = await h.page("b");
     a.road.shut = true; a.road.lose = true;
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X, text: "the draft's words" }, a.stamp())); await turns(40);
+    expect(kept.get(draft)?.fields["text"], "CONTROL: the journal holds the draft's words").toBe("the draft's words");
     a.close();
     b.type(X, { text: "newer words" }); await h.idle();
     const next = await h.page("a2", { journal });
+    expect(next.writes.filter((record: any) => record.fields["draft.of"] === X).map((record: any) => record.fields.text), "the next page sends the draft again").toEqual(["the draft's words"]);
     next.wiki.addTiddler(new next.Tiddler(next.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, next.stamp()));
     next.wiki.deleteTiddler(draft); await h.idle();
     expect([b.text(X), ...Object.values(b.drafts())]).toEqual(["the draft's words"]);
@@ -410,7 +413,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.idle();
     p.wiki.deleteTiddler(draft);
     await h.idle();
-    expect([h.held(X, "text"), p.text(X), p.drafts(), h.s.held("draft", draft)], "cancel").toEqual(["base", "base", {}, null]);
+    expect([h.held(X, "text"), p.text(X), p.drafts(), h.s.held("working", draft)], "cancel").toEqual(["base", "base", {}, null]);
     p.type(X, { text: "typed" }); await turns(2); p.type(X, { text: "base" });
     await h.idle();
     expect([h.held(X, "text"), p.text(X)], "typed back").toEqual(["base", "base"]);
@@ -594,27 +597,27 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
   };
   const words = (...all: (string | undefined)[]): string[] => all.map((one) => String(one).trim()).sort();
 
-  test("the draft changes one section after another hand saved the other: that hand's words stand", async () => {
+  test("the draft changes one section after another hand saved the other: the save puts each section it holds whole, over that hand's words", async () => {
     const { h, a, b, draft } = await opened();
     b.type(B, { text: "the brother's b" }); await h.idle();
     a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
-    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), a.text(B)?.trim()]).toEqual(["Mended a.", "the brother's b", "the brother's b"]);
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), a.text(B)?.trim()]).toEqual(["Mended a.", "Old b.", "Old b."]);
     await h.close();
   });
 
-  test("the draft changes the very section another hand saved: both stand, one as a draft", async () => {
+  test("the draft changes the very section another hand saved: the save replaces it, and no draft rises", async () => {
     const { h, a, b, draft } = await opened();
     b.type(A, { text: "the brother's a" }); await h.idle();
     a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
-    expect(words(h.held(A, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a.", "the brother's a"]);
+    expect(words(h.held(A, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a."]);
     await h.close();
   });
 
-  test("the draft renames its own page after another hand saved a section: that hand's words rest as a draft", async () => {
+  test("the draft renames its own page after another hand saved a section: the new page takes the draft's words, and no draft rises", async () => {
     const { h, a, b, draft } = await opened(), Q = "lar:///ha.ka.ba/garden/typed/moved";
     b.type(B, { text: "the brother's b" }); await h.idle();
     a.draftType(draft, { text: file("Mended a.", "Old b.").split(P).join(Q), "draft.title": Q }); a.save(draft); await h.idle();
-    expect(words(h.held(`${Q}#/a`, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a.", "the brother's b"]);
+    expect(words(h.held(`${Q}#/a`, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a."]);
     await h.close();
   });
 
@@ -628,16 +631,16 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     await h.close();
   });
 
-  test("the save lands and its answer gets lost: the page sends it again from where the draft began, and the other hand's words stand", async () => {
+  test("the save lands and its answer gets lost: the page sends it again, and the draft's sections stand as saved", async () => {
     const { h, a, b, draft } = await opened();
     b.type(B, { text: "the brother's b" }); await h.idle();
     a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
     a.reopen(); await h.idle();
-    expect(h.held(B, "text")?.trim()).toBe("the brother's b");
+    expect(h.held(B, "text")?.trim()).toBe("Old b.");
     await h.close();
   });
 
-  test.each(["before the save", "after the refusal"])("a turned-down save goes again from where the draft began: the other hand saved a section %s", async (when) => {
+  test.each(["before the save", "after the refusal"])("a turned-down save goes again at a press: the other hand saved a section %s", async (when) => {
     const { h, a, b, draft } = await opened();
     const brother = async (): Promise<void> => { b.type(B, { text: "the brother's b" }); await h.idle(); };
     if (when === "before the save") await brother();
@@ -648,33 +651,33 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     const refused = (): string[] => a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[];
     expect(refused(), "CONTROL: the island turned the save down").not.toEqual([]);
     for (let presses = 0; presses < 3 && refused().length; presses++) { a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(refused()[0]!), { ask: "again" })); await h.idle(); }
-    expect([refused(), h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual([[], "Mended a.", "the brother's b"]);
+    expect([refused(), h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual([[], "Mended a.", when === "before the save" ? "Old b." : "the brother's b"]);
     await h.close();
   });
 
-  test("the save lands, its answer gets lost and the tab dies: the next page sends each section from where the draft began, and its kept write says so", async () => {
+  test("the save lands, its answer gets lost and the tab dies: the next page sends each section again, as the journal kept its words", async () => {
     const kept = new Map<string, KeptWrite>();
     const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
     const { h, a, b, draft } = await opened(journal);
     b.type(B, { text: "the brother's b" }); await h.idle();
     a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
-    expect([kept.get(B)?.fields["text"]?.trim(), (kept.get(B) as { begins?: boolean } | undefined)?.begins]).toEqual(["Old b.", true]);
+    expect(kept.get(B)?.fields["text"]?.trim()).toBe("Old b.");
     a.close();
     await h.page("a2", { journal }); await h.idle();
-    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), [...kept.keys()]]).toEqual(["Mended a.", "the brother's b", []]);
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), [...kept.keys()]]).toEqual(["Mended a.", "Old b.", []]);
     await h.close();
   });
 
-  test("the draft saves on a shut road and the tab dies: the next page sends each section from where the draft began", async () => {
+  test("the draft saves on a shut road and the tab dies: the next page sends each section, over words the page had heard", async () => {
     const kept = new Map<string, KeptWrite>();
     const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
     const { h, a, b, draft } = await opened(journal);
-    a.road.shut = true;   // the page still hears, so its own reading moves past where the draft began
+    a.road.shut = true;   // the page still hears, so it shows the other hand's words before the save
     b.type(B, { text: "the brother's b" }); await h.idle();
     a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await turns(40);
     a.close();
     await h.page("a2", { journal }); await h.idle();
-    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual(["Mended a.", "the brother's b"]);
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual(["Mended a.", "Old b."]);
     await h.close();
   });
 });

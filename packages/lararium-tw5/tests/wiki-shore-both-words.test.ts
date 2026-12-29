@@ -124,12 +124,12 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
 
   test("on two hearths that stood apart keep each hearth's words when their drafts meet", async () => {
     const seed = await shore({ canon: [{ title: X, text: "old" }] });
-    const docs = { canon: seed.export("canon"), working: seed.export("working"), draft: seed.export("draft") };
+    const docs = { canon: seed.export("canon"), working: seed.export("working"), personal: seed.export("personal") };
     const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
     for (const [name, s] of [["home", home], ["studio", studio]] as const) {
       await refused(s, `mine at ${name}`, "theirs");
     }
-    studio.draftHandle.merge(home.draftHandle); await turns(12); await studio.rest();
+    studio.workingHandle.merge(home.workingHandle); studio.personalHandle.merge(home.personalHandle); await turns(12); await studio.rest();
     expect(studio.kept(X)).toEqual(["mine at home", "mine at studio"]);
     // The badge beside the page tells them apart by the same word, whoever typed; a draft with no hearth names its writer alone.
     const badge = (): string => studio.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: X } }).replace(/\s+/g, " ").trim();
@@ -147,7 +147,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     seed.hold();
     const phone = { working: seed.export("working") };
     seed.type(X, "mine"); await seed.rest(); await seed.release();
-    const docs = { working: seed.export("working"), draft: seed.export("draft") };
+    const docs = { working: seed.export("working") };
     const [a, b, late] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" }), await shore({}, { docs, hearth: "attic" })];
     const gone = await shore({}, { docs: phone });
     await theirDelete(gone.working);
@@ -155,11 +155,11 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect([a.says(X), await a.composite.getLive(X), a.kept(X), a.alerts()]).toEqual([null, null, ["mine"], []]);
     const copies = (s: typeof a): string => s.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", COPIES).replace(/\s+/g, " ").trim();
     expect([copies(a), copies(late)]).toEqual([`Kept copies⋔${X} (page deleted)`, ""]);
-    b.draftHandle.merge(a.draftHandle); await turns(12); await b.rest();
+    b.workingHandle.merge(a.workingHandle); await turns(12); await b.rest();
     expect(b.kept(X)).toEqual(["mine"]);
     // The person closes the draft; a device that hears the delete last never stands it again.
     b.wiki.deleteTiddler(b.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await b.rest();
-    late.draftHandle.merge(b.draftHandle); await turns(12); await late.rest();
+    late.workingHandle.merge(b.workingHandle); await turns(12); await late.rest();
     late.workingHandle.merge(gone.workingHandle); await turns(12); await late.rest();
     expect([late.says(X), late.kept(X)]).toEqual([null, []]);
   });
@@ -186,13 +186,6 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("with no draft layer to keep one in put its words on the alert rail before the other lands", async () => {
-    const s = await shore({ canon: [{ title: X, text: "old" }] }, { noDraft: true });
-    await refused(s, "mine", "theirs");
-    expect(s.says(X)).toBe("theirs");
-    expect(s.wiki.filterTiddlers("[tag[$:/tags/Alert]]").some((title) => String(s.fields(title)["text"]).includes("mine"))).toBe(true);
-  });
-
   test("this page's next words build on its own last ones, never on what it has not heard", async () => {
     const s = await shore({ working: [{ title: X, text: "old", note: "n" }] });
     s.hold(); await s.peer("working", put("old", { note: "theirs" }));
@@ -206,9 +199,9 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       const a = await shore({ working: [{ title: X, text: "old" }] });
       const draft = await a.draftOf(X, "mine");
       if (moved) await a.peer("working", put("theirs"));
-      const b = await shore({}, { instanceId: "device-b", docs: { working: a.export("working"), draft: a.export("draft") } });
+      const b = await shore({}, { instanceId: "device-b", docs: { working: a.export("working") } });
       b.save(draft); await b.rest();
-      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, ["mine"], null, null]);
+      expect([moved, await standing(b), b.says(draft), b.held("working", draft)]).toEqual([moved, ["mine"], null, null]);
     }
   });
 
@@ -251,7 +244,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     let kept = (): void => {};
     s.failures.hold = new Promise<void>((resolve) => { kept = resolve; });
     const theirs = s.peer("working", put("theirs"));
-    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("draft:"))).toHaveLength(1));
+    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("working: Draft of"))).toHaveLength(1));
     s.type(X, "newest"); await afterDispatch();
     s.failures.hold = null; s.failures.family = null; kept();
     await theirs; await s.rest();
@@ -265,7 +258,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     let free = (): void => {};
     s.failures.hold = new Promise<void>((resolve) => { free = resolve; });
     s.lay({ title: "Draft of 'Z'", "draft.of": "Z", "draft.title": "Z", text: "z" });
-    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("draft:"))).toHaveLength(1));
+    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("working: Draft of"))).toHaveLength(1));
     s.hold(); await s.peer("working", put("theirs"));
     s.type(X, "typed"); await afterDispatch(); s.type(X, "old"); await afterDispatch();
     // The wave reads the stores, lets the hand leave (it holds what the page began with), and reads again: words arrive there.

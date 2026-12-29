@@ -63,7 +63,7 @@ A face that holds no writer's seat in a wiki's working layer reads canon (from t
 
 * ''One door for every seat.'' The law: a face asks with its own key from its own session, and standing members consent (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-steward-signer`>>: "a name enters a record by its own hand first"). What stands on one vessel: the share door has the owner's hive delegate to the member face's hive, read off that face's contact card, with both hives lit, and no ask comes from the member's own session. The record it writes matches a stranger's seat (a contact card, then a delegation), so no record shape marks "my other face" and the flat construction holds at the record. OWED: the ask from the member's own session, which a seat across vessels and operators needs (the member consult, road item `P3`).
 * ''A roster lists faces flat.'' It carries no owner field, no issuer that ties face to face, and no pet-name. A pet-name such as `<name>-engineer` spells a link in plain text, and the human may say it anywhere.
-* ''Everything that does join faces rests vessel-local:'' the persona roster, the device table, pet-name labels, share-carry entries, adoption across a re-founding. An owner tree counts as the operator's own private carry; handed to another party it carries the mapping to them.
+* ''Everything that does join faces rests vessel-local:'' the persona roster, the device table, pet-name labels, adoption across a re-founding. An owner tree counts as the operator's own private carry; handed to another party it carries the mapping to them.
 * ''Who belongs to whom travels by voice.'' The model offers no field to say it and none to deny it.
 
 ''What the code keeps.'' A PersonaGroup holds the devices of ONE face. Each face founds its own Keyhive identity, group and sentinel document, and each face's root mints from fresh randomness, so no public value lets an observer test "same root". The operator's ruling of 2026-10-18 stands behind it: //"one Keyhive identity per PersonaGroup, none above them … it's the only way to retain control over faces that don't know about each other."//
@@ -174,6 +174,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GF0Geabp--PGOqGafi8xRszuUU_z_m6XpNWfQ0WgtnA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lLDu01R4N_vlMxGpOoCsXrpEFPODgANUhuRk6CqjBGk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

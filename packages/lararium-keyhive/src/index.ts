@@ -96,7 +96,7 @@ export {
   openDwelling, dwellersHolding, cabalRealmLiveness,
 } from "./cabal-realm-ceremony.js";
 export type { FoundCabalRealmOpts, FoundedCabalRealm } from "./cabal-realm-ceremony.js";
-export { wikiShellPorts, liveRecordCount, faceOwnSlot } from "./wiki-shell-ports.js";
+export { wikiShellPorts } from "./wiki-shell-ports.js";
 export type { WikiShellPortsArgs } from "./wiki-shell-ports.js";
 export { forkCabalRealm } from "./fork-realm-ceremony.js";
 // THE FLEET-JOIN ANSWER'S ADMIT: the one shape the node's `runInit` and the browser's admit boot found a face by.

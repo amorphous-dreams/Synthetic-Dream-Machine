@@ -58,7 +58,7 @@ export function bootFromSet(bootSet: VisitDeps["bootSet"], resolveByCid: VisitDe
     // Each blob re-hashed against its CID above: the core boots on that pin and every module the blobs pack on theirs.
     // WAVE ZERO rides the boot store after the boot set and joins no grant (`TW5BootOptions.seedTiddlers`).
     const seedTiddlers = await seedFor(preloads);
-    await engine.boot({ bytes: core, sha256: bootSet.engineCid }, preloads, undefined, { grantedDigests: new Set(bootSet.pluginCids), seedTiddlers });
+    await engine.boot({ bytes: core, sha256: bootSet.engineCid }, preloads, { grantedDigests: new Set(bootSet.pluginCids), seedTiddlers });
     return engine;
   };
 }

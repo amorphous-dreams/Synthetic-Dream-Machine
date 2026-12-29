@@ -1,9 +1,8 @@
-/** The page's door into @lararium/tw5: one stock engine over the document, the port handoff and the port's open message. */
-export { standStockPage } from "./page-stand.js";
-export type { StockPageOptions } from "./page-stand.js";
+/** The page's door into @lararium/tw5: what the house seats on the page's standing engine, its calls, and the ports of the wikis beside. */
+export { seatStockPage } from "./page-stand.js";
+export type { SeatPageOptions } from "./page-stand.js";
+export { pageCallOf } from "./island-call.js";
 export { glassPortOpen } from "./glass-port-adaptor.js";
 export type { GlassJournal, GlassTransport } from "./glass-port-adaptor.js";
-export { makeBootHandoff } from "./glass-handoff.js";
-export type { GlassBootInputs, GlassBootNames } from "./glass-handoff.js";
 export { standWikisBeside, placeOfAddress } from "./wikis-beside.js";
 export type { BesidePort, BesideRank, WikiBeside, WikisBeside, WikisBesideOptions } from "./wikis-beside.js";

@@ -24,13 +24,12 @@ import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-p
 import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fireRecorded } from "./recording-document.js";
 import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialisers.js";
 import { mountCamera } from "./tw5-camera.js";
-import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
-import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
-import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
+import { islandVerbTable, runIslandCall } from "./island-call.js";
+import type { VerbTable, VerbContext } from "./verb-dispatcher.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
 import { canonOfLayers, canonStanding, HERM_CANON, type CanonWord } from "./canon-standing.js";
-import { isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
 
 export interface RecordPortOptions {
@@ -200,6 +199,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const renderCursor = (): string => `${nonce}.${moved}`;
   const presence = new PresenceTracker(opts.lapseRounds);
   const ports = new Map<string, OpenPort>();
+  /** The one face an island of a face's own wiki serves: the first that opened it. A wiki the place holds serves every face, so it keeps none. */
   let islandFace: string | undefined;
   /** The face's scope key: the verifier's stable `id`. A lent lookup that throws or names no string id yields null. */
   const readFace = (portId: string): string | null | undefined => {
@@ -249,11 +249,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       verbs.set(portId, table);
       return table;
     }
-    const table = new VerbTable();
-    registerActionReactors(table, { composite: ctx.composite, diskMirrors: ctx.diskMirrors ?? [], tw5: makeTw5Deserializer(ctx.tw5),
-      ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
-      ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
-      ...(opts.kahuReach ? { kahuReach: () => opts.kahuReach?.(portId)?.() ?? null } : {}) });
+    const table = islandVerbTable(ctx, opts.kahuReach ? () => opts.kahuReach?.(portId)?.() ?? null : undefined);
     verbs.set(portId, table);
     return table;
   };
@@ -696,25 +692,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const subject = msg.subject ?? "";
         if (subject.trim() === "") { refused("call-unnamed"); return; }
         const requestedBy = face && "id" in face && typeof face.id === "string" ? face.id : `port:${msg.portId}`;
-        const invocation: Verb = { requestId: msg.askId, title: `lar:///ha.ka.ba/bags/wiki/verbs/${msg.askId}`,
-          action: "call", args: { verb: subject, params }, targets: msg.titles ?? [], batchMode: "best-effort",
-          status: "pending", requestedBy, requestedAt: "" };
         const lent = opts.verbCap?.(face!, msg.portId) ?? (async () => ({ ok: false, reason: "no-verb-cap" }));
         const cap: VerbContext["cap"] = async (...args) => {
           if (!faceHolds(ctx, port)) return { ok: false, reason: "face-changed" };
           const proof = await lent(...args);
           return faceHolds(ctx, port) ? proof : { ok: false, reason: "face-changed" };
         };
-        const $tw = ctx.tw5.$tw as unknown as { wiki: Parameters<typeof callReaderOf>[0]; utils?: { parseMacroInvocationAsTransclusion?: MacroCallParse } };
-        const reactor = makeCallReactor(verbTable(ctx, msg.portId), {
-          readerOf: () => callReaderOf($tw.wiki),
-          parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
-          // Evaluates in this port's own engine wiki (`ctx.tw5.$tw.wiki`): its tiddlers and global macros, a root widget, no actions.
-          evaluator: evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument),
-          now: callHostNow,
-        });
-        const sigil = subject.trimStart().startsWith("<<");
-        answered(await reactor({ ...(sigil ? { sigil: subject } : { verb: subject }), params, surface: "tw5" }, { daemon: ctx.composite, invocation, cap }));
+        answered(await runIslandCall(ctx, verbTable(ctx, msg.portId), { subject, params, requestId: msg.askId, requestedBy, targets: msg.titles ?? [], cap }));
       } catch (error) {
         // A REFUSAL CARRIES ITS CURE ACROSS: the glass offers it as the card's next press (comms-ux 12).
         const cure = (error as { cure?: unknown })?.cure;
@@ -801,7 +785,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (!ports.has(msg.portId) && ports.size >= maxPorts) { reset(ctx, msg.portId, "too-many-ports"); return true; }
         const openFace = readFace(msg.portId);
         if (openFace === null || (openFace !== undefined && islandFace !== undefined && openFace !== islandFace)) { reset(ctx, msg.portId, "face-changed"); return true; }
-        if (openFace !== undefined) islandFace ??= openFace;
+        if (openFace !== undefined && !isPlaceWiki(ctx.recipe?.wikiSlug ?? "")) islandFace ??= openFace;
         const lentActor = opts.actorOf?.(msg.portId);
         drop(msg.portId);
         const shape: PortShape = { width: msg.width,

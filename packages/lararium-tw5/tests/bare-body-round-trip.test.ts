@@ -24,8 +24,6 @@ import { storeMemeSink } from "../src/meme-sinks.js";
 import { EMPTY_BODY_CODE, holdsUnreadPointer, placeMeme, readMeme, removeMeme, type MemeSink } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
-import * as putRoute from "../src/routes/put-meme.js";
-import * as getRoute from "../src/routes/get-meme.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -170,7 +168,7 @@ describe("a bare body through placeMeme and readMeme", () => {
 
   test("a pointer whose body never reached the sink reads as an unread pointer, and readMeme stays total over it", async () => {
     const sink = memorySink();
-    sink.store.set(URI, { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) } as TiddlerFields);
+    sink.store.set(URI, { title: URI, type: "image/png", textCid: "ab".repeat(32) } as TiddlerFields);
     expect(await holdsUnreadPointer(URI, sink)).toBe(true);
     // The gate, the listing and the backstop read through `readMeme`; none of them meets a throw.
     expect((await readMeme(URI, sink))!.text).toBe("");
@@ -179,7 +177,7 @@ describe("a bare body through placeMeme and readMeme", () => {
   test("CONTROL: a pointer whose body the sink holds reads that body, and an address nothing holds names no pointer", async () => {
     const sink = memorySink();
     expect(await holdsUnreadPointer(URI, sink)).toBe(false);
-    sink.store.set(URI, { title: URI, type: "text/plain", _is_skinny: "yes", textCid: "ab".repeat(32), text: "resolved" } as TiddlerFields);
+    sink.store.set(URI, { title: URI, type: "text/plain", textCid: "ab".repeat(32), text: "resolved" } as TiddlerFields);
     expect(await holdsUnreadPointer(URI, sink)).toBe(false);
     expect((await readMeme(URI, sink))!.text).toBe("resolved");
   });
@@ -291,13 +289,13 @@ describe("a put then a read on a wiki's working layer", () => {
 
   test("REFUSAL: a projection over a pointer whose body rests in the content tier refuses by name, and the in-VM face read refuses too", async () => {
     const { opts, working } = await wikiWithWorkingLayer("lararium");
-    await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
+    await working.put({ tiddler: { title: URI, type: "image/png", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
     const refusal = await makeMemeProjectReactor(opts)({ recipe: "lararium", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };
     expect(refusal.name).toBe("VerbRefusal");
     expect(refusal.reason).toBe("pointer-body");
 
-    const w = routeWiki();
-    w.store.set(URI, { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) } as TiddlerFields);
+    const w = mapWiki();
+    w.store.set(URI, { title: URI, type: "image/png", textCid: "ab".repeat(32) } as TiddlerFields);
     await expect(memeFaceOf(w as never).read(URI)).rejects.toThrow(/pointer-body/);
     // The anchor seat (the daemon's own wiki) refuses before its face renders anything.
     let rendered = 0;
@@ -314,13 +312,8 @@ describe("a put then a read on a wiki's working layer", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The route skins: the same law over TW5's route contract
-// ---------------------------------------------------------------------------
-
-interface Reply { status: number; headers: Record<string, string>; body: string }
-
-function routeWiki() {
+/** A Map behind the few wiki calls the face reads through. */
+function mapWiki() {
   const store = new Map<string, TiddlerFields>();
   return {
     store,
@@ -330,45 +323,3 @@ function routeWiki() {
     deleteTiddler: (t: string) => { store.delete(t); },
   };
 }
-
-function fire(route: { handler: (req: never, res: never, state: never) => void }, w: ReturnType<typeof routeWiki>, data = ""): Promise<Reply> {
-  return new Promise((resolve) => {
-    const reply: Reply = { status: 0, headers: {}, body: "" };
-    const response = {
-      writeHead: (status: number, headers: Record<string, string>) => { reply.status = status; reply.headers = headers; },
-      end: (body?: string) => { reply.body = body ?? ""; resolve(reply); },
-    };
-    route.handler({ headers: {} } as never, response as never, { wiki: w, params: ["bags", "default", "lar", "t.title.plain/one"], data } as never);
-  });
-}
-
-describe("the route skins hold the same law", () => {
-  test("PUT lands a frameless body and GET serves it byte for byte under the same tag", async () => {
-    const w = routeWiki();
-    const put = await fire(putRoute, w, "a body\n");
-    expect(put.status).toBe(200);
-    expect(JSON.parse(put.body).decision).toBe("ingest");
-    const got = await fire(getRoute, w);
-    expect(got.status).toBe(200);
-    expect(got.body).toBe("a body\n");
-    expect(got.headers["ETag"]).toBe(put.headers["ETag"]);
-  });
-
-  test("REFUSAL: PUT of no bytes answers 422, names `empty-body`, and the wiki stays empty", async () => {
-    const w = routeWiki();
-    const put = await fire(putRoute, w, "");
-    expect(put.status).toBe(422);
-    expect(JSON.parse(put.body).diagnostics.map((d: { code: string }) => d.code)).toEqual([EMPTY_BODY_CODE]);
-    expect(w.store.size).toBe(0);
-    expect((await fire(getRoute, w)).status).toBe(404);
-  });
-
-  test("REFUSAL: GET over a pointer whose body this wiki holds none of answers 422 and names it", async () => {
-    const w = routeWiki();
-    w.store.set(URI, { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) } as TiddlerFields);
-    const got = await fire(getRoute, w);
-    expect(got.status).toBe(422);
-    expect(got.body).toContain("pointer-body");
-    expect(got.body).toContain(URI);
-  });
-});
