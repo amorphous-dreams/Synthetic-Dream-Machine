@@ -55,7 +55,9 @@ async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContex
     await tick();
   };
   const close = async () => { if (typeof cleanup === "function") await cleanup(); await leaveShore(); };
-  return { composite, store, messages, ctx, send, close };
+  /** The vessel's word that a body came: every cap hears it and none claims it. */
+  const arrived = () => { expect(cap.onSignal?.("cas:arrived", { type: "cas:arrived" }, ctx)).toBe(false); };
+  return { composite, store, messages, ctx, send, arrived, close };
 }
 
 export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {

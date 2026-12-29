@@ -133,7 +133,7 @@ export interface PortMsg_Ask {
   portId: string;
   askId: string;
   kind: PortAskKind;
-  /** filter: the filter string. render/load: the title. verb: the verb name. call: the verb word, skin spelling, address or whole call sigil. cas: the CID. */
+  /** filter: the filter string. render/load: the title. verb: the verb name. call: the verb word, skin spelling, address or whole call sigil. cas: the CID, `titles` naming the picture whose record names it. */
   subject?: string;
   titles?: string[];
   /** String arguments for a verb, or a call's named params; at most 64 keys and 65536 UTF-8 bytes per value. */
@@ -142,7 +142,7 @@ export interface PortMsg_Ask {
   form?: PortRenderForm;
   renderCursor?: string;
   affordanceId?: string;
-  /** filter: the cursor a prior page answered as `next`; absent asks for the first page. */
+  /** filter, cas: the cursor a prior answer named as `next`; absent asks for the first page, or the first part of the bytes. */
   after?: string;
   /** filter: the entries one page carries at most; the island holds its own cap above it. */
   limit?: number;

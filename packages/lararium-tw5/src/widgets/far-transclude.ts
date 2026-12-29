@@ -26,6 +26,7 @@ module-type: widget-subclass
  *
  * DAM: no clock, no listener; `<$lar-wiki>` hears the wiki's store, and the page's refresh cycle carries where each wiki stands.
  */
+import { pictureCid } from "../bodies-by-cid.js";
 import { namesPlace, placeOfAddress, scopeOf, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
@@ -39,12 +40,15 @@ type ParseNode = Record<string, unknown>;
 type Target = { parser?: { tree: ParseNode[] }; parseTreeNodes: ParseNode[]; parseAsInline: boolean; text?: string; type?: string };
 interface Far { readonly word: string; readonly title: string; readonly store: unknown; readonly line: string | null }
 interface Transclude {
-  wiki: { tiddlerExists(title: string): boolean };
+  wiki: { tiddlerExists(title: string): boolean; isImageTiddler(title: string): boolean; getTiddler(title: string): { readonly fields: Readonly<Record<string, unknown>> } | undefined };
   parentWidget?: unknown;
   parseTreeNode: { children?: ParseNode[]; isBlock?: boolean };
   attributes: Record<string, string>;
   legacyMode: boolean;
   transcludeTitle: string;
+  transcludeField?: string;
+  transcludeIndex?: string;
+  transcludeSubTiddler?: string;
   transcludeOutput?: string;
   far?: Far | undefined;
   initialise(parseTreeNode: unknown, options: unknown): void;
@@ -118,7 +122,14 @@ const methods: Partial<Transclude> & ThisType<Transclude> = {
     this.transcludeOutput = "text/html";
   },
   parseTransclusionTarget(parseAsInline) {
-    return this.far ? { parseTreeNodes: drawn(this, this.far), parseAsInline } : core.parseTransclusionTarget.call(this, parseAsInline);
+    if (this.far) return { parseTreeNodes: drawn(this, this.far), parseAsInline };
+    // A picture its page names by hash draws through the image widget, which knows the page; the core's parser learns no title.
+    const named = this.hasAttribute("$variable") || this.transcludeField || this.transcludeIndex || this.transcludeSubTiddler ? undefined : this.wiki.getTiddler(this.transcludeTitle);
+    if (named && this.wiki.isImageTiddler(this.transcludeTitle) && pictureCid(named.fields) !== null) {
+      const tree: ParseNode[] = [{ type: "image", attributes: { source: text("source", this.transcludeTitle) } }];
+      return { parser: { tree }, parseTreeNodes: tree, parseAsInline };
+    }
+    return core.parseTransclusionTarget.call(this, parseAsInline);
   },
   // A slot counts the transclusion inside, never this one around it.
   hasVisibleSlots() { return !this.far && core.hasVisibleSlots.call(this); },
