@@ -358,7 +358,9 @@ async function pageOverFakeBoot() {
   vi.doMock("virtual:lares-page-wiki", () => ({ default: { plugin: { title: "p" } } }));
   const alerts = new Map<string, string>();
   const presses = new Map<string, () => boolean>();
-  vi.doMock("@lararium/tw5/page", () => ({ standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
+  vi.doMock("@lararium/browser/page-island", () => ({ // The engine stands after the vessel answered, as a real one waits for its manifest.
+    standPageIsland: () => new Promise((stands) => setImmediate(() => stands({ context: { tw5: { $tw: {} } } }))) }));
+  vi.doMock("@lararium/tw5/page", () => ({ pageCallOf: () => () => {}, standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
     tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
     alert: (subject: string, text: string) => { alerts.set(subject, text); }, settle: () => {}, unkept: () => [],
   }) }));
@@ -380,7 +382,7 @@ async function pageOverFakeBoot() {
   const emit = (event: unknown): void => { for (const l of listeners) l(event); };
   return { emit, line, tryAgain, again, reload, alerts, presses, house, face: () => kept ? tab.face() : null };
 }
-const stood = (mirrorInputs: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", vessel: { mirrorInputs } } });
+const stood = (standWiki: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", trailKey: null, vessel: { standWiki } } });
 
 nodeOnly("RED: an ended boot coded `face-not-worn` says so in plain words and offers one press, which alone turns the tab", async () => {
   const p = await pageOverFakeBoot();
@@ -413,7 +415,7 @@ nodeOnly("RED: a wiki that does not stand on a `face-not-worn` refusal says the 
 
 nodeOnly("RED: after the wiki stands, a `face-not-worn` end raises an alert whose one press forgets the face and loads again", async () => {
   const p = await pageOverFakeBoot();
-  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  p.emit(stood(() => Promise.resolve()));
   await p.house.lares!.painted;
   p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "face-not-worn" });
   const alert = p.alerts.get("vessel")!;
@@ -440,7 +442,7 @@ nodeOnly("RED: an ended boot coded `no-custody-slot` says this browser holds no 
 
 nodeOnly("RED: after the wiki stands, a `no-custody-slot` end raises its own sentence with the forget press", async () => {
   const p = await pageOverFakeBoot();
-  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  p.emit(stood(() => Promise.resolve()));
   await p.house.lares!.painted;
   p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "no-custody-slot" });
   const alert = p.alerts.get("vessel")!;

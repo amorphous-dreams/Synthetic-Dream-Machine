@@ -78,7 +78,7 @@ async function stand() {
   const island = await standPageIsland({ port: port2, ownPreloads: [{ title: "$:/page/own", text: "the page's own" }] });
   return { island, key: await mounting, working, canon, pool };
 }
-beforeAll(async () => { ({ island, key, working, canon, pool } = await stand()); }, 120_000);
+beforeAll(async () => { ({ island, key, working, canon, pool } = await stand()); });
 
 const wiki = () => island.context.tw5.$tw.wiki as any;
 const save = (title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(title), { title, text })); };

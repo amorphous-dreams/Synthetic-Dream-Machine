@@ -42,6 +42,8 @@ export interface BrowserIslandScope {
   readonly readsContent?: boolean;
   /** The one hand over this wiki, where several bodies of one browser run it (`IslandHostShore.soleHand`). */
   readonly soleHand?: IslandHostShore["soleHand"];
+  /** The key of the face this body wears (`IslandHostShore.faceKey`). */
+  readonly faceKey?: string;
   /** What this body adds beside the boot set (`IslandHostShore.ownPreloads`). */
   readonly ownPreloads?: readonly Record<string, unknown>[];
 }
@@ -65,6 +67,7 @@ export function runBrowserSovereignWorker(
     },
     ...(scope?.readsContent ? { readsContent: true } : {}),
     ...(scope?.soleHand ? { soleHand: scope.soleHand } : {}),
+    ...(scope?.faceKey ? { faceKey: scope.faceKey } : {}),
     ...(scope?.ownPreloads ? { ownPreloads: scope.ownPreloads } : {}),
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from

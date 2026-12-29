@@ -144,6 +144,8 @@ export interface IslandHostShore {
    * join no grant, so the trusted-module walk reads the boot set alone.
    */
   readonly ownPreloads?: readonly Record<string, unknown>[];
+  /** The key of the face this host wears, where its manifest carries no face (a session's island): a draft's title carries it. */
+  readonly faceKey?: string;
   /**
    * Ask for the one hand over this wiki, where several engines of one browser stand over its documents. The host calls `take` when the
    * hand comes here, and the answer gives it back. Omitted: this engine stands alone and holds it always.
@@ -597,7 +599,7 @@ export function runSovereignKernel(
       floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       ...(msg.hearth ? { hearth: msg.hearth } : {}),
-      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : {}),
+      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : host.faceKey ? { faceKey: host.faceKey } : {}),
     });
     const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */

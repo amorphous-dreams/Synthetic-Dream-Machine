@@ -95,7 +95,7 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
   });
 }
 
-export { clashDraftTitle, handAt, parallelDraftTitle, unseenDraftTitle } from "./draft-title.js";
+export { clashDraftTitle, handAt, parallelDraftTitle, unseenDraftTitle, drafterOf } from "./draft-title.js";
 
 /** Fields as two sides compare them: each in the VM's form, the stamps aside; `only` names the fields that count, every one where it stands unnamed. */
 export function wordsOf(fields: Record<string, unknown>, only?: readonly string[]): string {

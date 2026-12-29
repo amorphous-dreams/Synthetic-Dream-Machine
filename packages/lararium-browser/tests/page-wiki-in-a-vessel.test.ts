@@ -98,7 +98,7 @@ beforeAll(async () => {
     try { seen["a rested"] = reads(await tab(again, a, "tab-a2"), TITLE); } finally { await again.close(); }
   } finally { unserve(); }
   console.log("PAGE WIKI", JSON.stringify(seen));
-}, 300_000);
+});
 
 test("V1 a save on the page rests past a whole restart", () => { expect(seen["a rested"]).toBe("words of A"); });
 test("V2 each face's page stands its own wiki", () => { expect([seen["b before its own"], seen["a after b"]]).toEqual([undefined, "words of A"]); });

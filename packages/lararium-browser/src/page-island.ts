@@ -96,6 +96,8 @@ export interface PageIslandOptions {
   readonly port: MessagePort;
   /** The page's own plugin, preloaded beside the boot set: it rests in no document. */
   readonly ownPreloads?: readonly Record<string, unknown>[];
+  /** The key of the face this tab wears, as its vessel names it: this page's drafts carry it in their titles. */
+  readonly faceKey?: string | null;
   /** Further caps the page seats on its island. */
   readonly caps?: readonly IslandCap[];
   /** The vessel ended this page's island: what the page writes from here on lands nowhere. */
@@ -137,6 +139,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
       ready: () => port.postMessage(mkReady()),
       // The page shares the vessel's origin, so it reads each body from the origin's own content store.
       readsContent: true,
+      ...(options.faceKey ? { faceKey: options.faceKey } : {}),
       ...(options.ownPreloads ? { ownPreloads: options.ownPreloads } : {}),
     });
   });
