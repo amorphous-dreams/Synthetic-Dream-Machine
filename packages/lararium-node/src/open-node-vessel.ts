@@ -1762,10 +1762,9 @@ async function prepareNodeBootOn(
     return seating = seating.then(async () => {
       seatingOwed = false;
       for (const realm of realmPlane?.realms() ?? []) {
-        const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), home = await homeAt(realm);
-        if (!home) continue;
+        const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm);
         if (away) await booksBeginAbroad(repo, hives.face(wornAtomKey()), away, books);
-        await trueMemberSeats(repo, home, realm, books, () => membersAt(realm));
+        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };

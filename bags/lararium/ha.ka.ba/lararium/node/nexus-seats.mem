@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how a node vessel joins another person's Nexus, and how a keeper seats whoever joins"
 source-file   = "packages/lararium-node/src/nexus-seats.ts"
-source-sha256 = "sha256:bb180ee2fda0e748aafbbd33bd3e44726c0fc448e5ada2f3c0ad22d83d89d79a"
+source-sha256 = "sha256:f28a71f8e38d1b54d3a2d65b8a57ed7b27916acd9fc254174a0b3c74937b7b4f"
 title         = "lar:///ha.ka.ba/lararium/node/nexus-seats"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
@@ -33,6 +33,6 @@ Proof: `packages/lararium-node/tests/nexus-home.test.ts`, and between vessels `t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CuhvcDoMhks1ka0tDyEcfeD_H8-nLdL_BzpBqQ6ofDo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LeQ84PuEdmA3CBortJ7F5BBvedGBmRSFrwhwsiOP2Hk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

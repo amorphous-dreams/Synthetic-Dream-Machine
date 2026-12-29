@@ -198,6 +198,9 @@ export class Hive {
    * leave a gap there: one hand seats a person in the circle, another seats the circle on a store, and neither knew of the other's.
    * Any hive that holds the key closes the gap by one fresh key, which hands over the earlier words too. It tries each gap once, so
    * one that a fresh key leaves open never sets two hives answering each other.
+   *
+   * A WRITE MAY PICK A FRESH KEY AS WELL, and whoever got seated apart from that write stands in the tree without it. It shows here as
+   * words under more than one key in a store whose tree holds no shared key now. One fresh key answers that too, once for each key.
    */
   mend(circle: string): Promise<boolean> {
     return this.#act(async () => {
@@ -208,6 +211,8 @@ export class Hive {
         if (!keyed.has(this.id)) continue;
         const gaps = seated.filter((who) => !keyed.has(who)).map((who) => `${idOf(doc.docId)}/${who}`).filter((gap) => !this.#tried.has(gap));
         for (const who of keyed) this.#tried.delete(`${idOf(doc.docId)}/${who}`);
+        const keys = this.#wordKeys.get(idOf(doc.docId)) ?? new Set<string>();
+        if (keys.size > 1 && await this.kh.tryPcsKeyHash(doc.docId) === undefined) gaps.push(...[...keys].map((key) => `${idOf(doc.docId)}/key/${key}`).filter((gap) => !this.#tried.has(gap)));
         if (gaps.length === 0 || (await this.#power(doc.docId, circle)) === null) continue;
         for (const gap of gaps) this.#tried.add(gap);
         await this.kh.forcePcsUpdate(doc.docId); this.heard.moved = mended = true;
@@ -216,6 +221,15 @@ export class Hive {
     });
   }
   readonly #tried = new Set<string>();
+  /** The keys each store's words stand under, as this hive sealed and opened them. */
+  readonly #wordKeys = new Map<string, Set<string>>();
+  /** Note a word's key. A store's second key counts as a move, so whoever watches `moves` mends and tells. */
+  #noteKey(store: string, word: KH.Encrypted): void {
+    const keys = this.#wordKeys.get(bare(store)) ?? this.#wordKeys.set(bare(store), new Set()).get(bare(store))!, key = hex(word.pcsKeyHash);
+    if (keys.has(key)) return;
+    keys.add(key);
+    if (keys.size > 1) this.heard.moved = true;
+  }
   /** End `who`'s seat and the seats it gave. A guest named in `keeping` gets a seat from this hive first, so it stays. */
   unseat(on: string, who: string, keeping: readonly string[] = []): Promise<void> {
     return this.#act(async () => {
@@ -247,6 +261,7 @@ export class Hive {
       const ref = crypto.getRandomValues(new Uint8Array(32));
       const signed = (await this.kh.trySign(written(store, ref, [...after.map((prior) => prior.ref), ...beside], plain))).toBytes();
       const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), signed);
+      this.#noteKey(store, out.encryptedContent());
       return { ref: hex(ref), bytes: hiveFramed(out.encryptedContent().toBytes()) };
     });
   }
@@ -259,6 +274,7 @@ export class Hive {
       let signed: KH.SignedBytes;
       try { signed = KH.SignedBytes.fromBytes(await this.kh.tryDecrypt(doc, closed)); }
       catch (error) { if (/key not found/i.test(String((error as Error)?.message ?? error))) return null; throw error; }
+      this.#noteKey(store, closed);
       if (!signed.verify()) throw new HiveRefused("hive-word-unsigned: the word's signature fails");
       const said = read(store, signed.payload()), by = hex(signed.verifyingKey);
       if (said.ref !== ref) throw new HiveRefused("hive-word-malformed: the word stands sealed under another reference than its writer signed");

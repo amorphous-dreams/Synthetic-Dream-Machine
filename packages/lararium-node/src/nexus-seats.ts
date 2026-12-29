@@ -191,10 +191,15 @@ export const booksForMembers = <T extends Pick<RealmBagRegistration, "bagUri">>(
 
 const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => realmMembersFromDoc((await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc());
 
-/** True every member's seats on what this home holds at a Nexus: `admittedKeys` names whoever the members' board admits now. */
-export async function trueMemberSeats(repo: Repo, keeper: KeeperHome, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
+/**
+ * True every member's seats on what this hearth's home holds at a Nexus: `admittedKeys` names whoever the members' board admits now.
+ * A register that names nobody asks for no home, so a fold there lights no face.
+ */
+export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
   const register = realmDocUrl(nexus), members = await membersOf(repo, nexus);
   if (members.size === 0) return false;
+  const keeper = await home();
+  if (!keeper) return false;
   const keys = new Set(await admittedKeys()), here: string[] = [], gone: string[] = [];
   for (const [nym, circles] of members) (keys.has(nym) ? here : gone).push(...circles);
   const kept = booksForMembers(books).map(({ docUrl, keptBy }) => ({ url: docUrl, writers: new Set(keptBy.flatMap((name) => members.get(name.toLowerCase()) ?? [])) }));

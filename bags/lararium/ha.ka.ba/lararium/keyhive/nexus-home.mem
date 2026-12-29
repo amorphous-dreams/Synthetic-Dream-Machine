@@ -29,12 +29,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
 
-''A seat and a lock given apart leave a gap,'' in a face's first home and at another Nexus alike. One device seats a newcomer in the circle while another begins a wiki, or seats the circle on a book. Neither knew of the other's act, so the newcomer sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. The backend under every home does it (`HiveBackend.news`), so no home keeps a cure of its own. A device opens the register only after its own key came (`opens`), since its first write would refuse before that.
+''A seat and a lock given apart leave a gap,'' in a face's first home and at another Nexus alike. One device seats a newcomer in the circle while another begins a wiki, or seats the circle on a book. Neither knew of the other's act, so the newcomer sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. A write may also pick a fresh key while a sibling seats somebody; the newcomer then stands in the tree without that key, and the same act answers it. The backend under every home does it (`HiveBackend.news`), so no home keeps a cure of its own. A device opens the register only after its own key came (`opens`), since its first write would refuse before that.
 
 The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>. Proof: `packages/lararium-node/tests/nexus-home.test.ts`; the gap in the first home: `packages/lararium-keyhive/tests/hive-backend.test.ts`, and between vessels `tests/e2e/a-newcomer-opens-what-a-sibling-began.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-0UPPAdvJEe8_jyNLnoIEXI2zl0OQNkXdgMxVd1mKY0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7qN5KuFci59IT85eX0ozd8Ayb9Q5yFf9LRBJ4MdyyD8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

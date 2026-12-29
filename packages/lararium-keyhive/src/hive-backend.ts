@@ -218,6 +218,7 @@ export class HiveBackend implements DocumentBackend {
           const shelf = await this.#shelf(store), counted: Counted[] = [];
           for (const { name, piece } of pieces) counted.push(...await this.#open(shelf, store, lock, name, piece));
           await this.#emit(store, shelf, counted);
+          await this.news();   // a word under a key of its own may owe somebody that key
         }).catch((error: unknown) => { ports.fault(store, error); });
       },
       none: (peer, lock) => { this.#hasSpoken(peer, lock); },
