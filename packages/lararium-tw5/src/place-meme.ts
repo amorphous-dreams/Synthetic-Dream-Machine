@@ -35,7 +35,6 @@ module-type: library
  * Meme: lar:///ha.ka.ba/lararium/tw5/place-meme
  */
 
-import { parallelDraftTitle } from "@lararium/mesh/draft-title";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE, retitled } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -380,8 +379,8 @@ const fieldsIn = (wiki: Pick<FamilyRenameWiki, "getTiddler">, title: string): Re
 
 /**
  * THE SECTIONS FOLLOW THEIR ROOT. Re-title every section and part beneath `from` under `to`, whether or not `from` itself still stands: the
- * words that call them stand at `to` once a stock rename moved the root. Where `to` already holds a section of that name, theirs stands and
- * ours waits beside it as a parallel draft naming the page it left; the same words wait nowhere. Answers the addresses the sections go by now. A stock rename of a root re-titles the one record and strands every section beneath it; this carries them.
+ * words that call them stand at `to` once a stock rename moved the root. Where `to` already holds a section of that name, the one
+ * that arrives replaces it whole, as TiddlyWiki's own rename does with a page. Answers the addresses the sections go by now. A stock rename of a root re-titles the one record and strands every section beneath it; this carries them.
  */
 export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: string): string[] {
   const moved: string[] = [];
@@ -394,13 +393,7 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
     const fields = fieldsIn(wiki, old);
     if (!fields || !old.startsWith(`${from}#`)) continue;
     const next = to + old.slice(from.length);
-    const ours = retitled(fields, next), theirs = fieldsIn(wiki, next);
-    if (theirs === undefined) wiki.addTiddler(ours);
-    else if (theirs["text"] !== ours["text"]) {
-      let title = parallelDraftTitle(next, from);
-      for (let n = 2; wiki.getTiddler(title) !== undefined; n++) title = parallelDraftTitle(next, `${from} (${n})`);
-      wiki.addTiddler({ ...ours, title, "draft.of": next, "draft.title": next, "lar-conflict-fields": "*", "lar-conflict-live": "", "lar-conflict-actor": from });
-    }
+    wiki.addTiddler(retitled(fields, next));
     wiki.deleteTiddler(old);
     moved.push(next);
   }
