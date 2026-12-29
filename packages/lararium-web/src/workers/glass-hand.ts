@@ -31,7 +31,9 @@ export interface GlassHandDeps {
   readonly glass: { readonly pass: (act: string) => Promise<{ readonly pass: string; readonly act: string }> } | null;
   /** Spend the pass on this act at the keeper, once. */
   readonly spend: (pass: string, act: string) => Promise<unknown>;
-  /** The lit daemon: where the act and its states land, and where its answer stands. */
+  /** Show where the act stands on the pages of the face that pressed. */
+  readonly paint: (args: Record<string, unknown>) => void;
+  /** The lit daemon: where the act lands, and where its answer stands. */
   readonly daemon: {
     readonly answers: Pick<CompositeStore, "get" | "subscribe">;
     readonly placeVerb: (o: Parameters<PlaceIslandVerb>[0] & { readonly origin: "channel" }) => void;
@@ -45,12 +47,9 @@ export function handRefusalCodeOf(err: unknown): string {
     : typeof (err as { reading?: unknown } | null)?.reading === "string" ? (err as { reading: string }).reading : "hand-act-refused";
 }
 
-/** The painter of one act's `$:/temp/lares/hand/<act>` tiddler, through the island's `hand-state` verb. */
-export function handStatePainter(daemon: GlassHandDeps["daemon"], act: string) {
-  const state = (to: string, text: string, code?: string): void => {
-    try { daemon.placeVerb({ origin: "channel", verb: "hand-state", args: { act, state: to, text, ...(code ? { code } : {}) }, requestedBy: "hand", requestId: newRequestId() }); }
-    catch (err) { console.warn(`[vessel] the hand act ${act} could not paint its state ${to}`, err); }
-  };
+/** The painter of one act's `$:/temp/lares/hand/<act>` tiddler, on each page of the face that pressed (`page-panels`). */
+export function handStatePainter(paint: GlassHandDeps["paint"], act: string) {
+  const state = (to: string, text: string, code?: string): void => { paint({ act, state: to, text, ...(code ? { code } : {}) }); };
   const refused = (err: unknown): void => {
     const code = handRefusalCodeOf(err);
     state(code === "hand-declined" ? "declined" : "refused", err instanceof Error ? err.message : String(err), code);
@@ -61,7 +60,7 @@ export function handStatePainter(daemon: GlassHandDeps["daemon"], act: string) {
 /** Run one glass hand act to its end; every outcome lands as the act's state tiddler, so this never throws. */
 export async function runGlassHand(ask: GlassHandAsk, deps: GlassHandDeps): Promise<void> {
   const { act } = ask;
-  const { state, refused } = handStatePainter(deps.daemon, act);
+  const { state, refused } = handStatePainter(deps.paint, act);
   if (deps.glass === null) { refused(new ConsoleRefused("hand-no-glass", `no glass wearing this face gestured ${act}, so no ceremony window can take the password`)); return; }
   state("asking", `${act} waits on your passphrase in the ceremony window; it runs this act alone`);
   try {

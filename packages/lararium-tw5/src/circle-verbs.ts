@@ -208,7 +208,7 @@ async function readCircle(store: LarTiddlerStore, circle: string): Promise<{ rec
 /** Render the daemon follow surface FROM the circles membership (positional fields the surface iterates by
  *  index). Petname/glamour ride BLANK — the worker holds no handle-book (the co-move fork); the follow-graph
  *  itself lands here, which is the recognition surface the operator ruled onto the circles doc. */
-function renderCircle(tw5: TW5Engine | undefined, circle: string, members: readonly string[]): void {
+export function renderCircle(tw5: TW5Engine | undefined, circle: string, members: readonly string[]): void {
   if (!tw5) return;
   const fields: Record<string, string> = {
     title: CIRCLE_STATE_TITLE,
