@@ -161,6 +161,8 @@ const WARD_VERBS: ReadonlySet<string> = new Set([
   "persona-lease", "nexus-publish", "fleet-join-answer",
   // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
   "nexus-admit-take",
+  // A pass to another person's Nexus certifies a device of the face there, as a fleet join's answer does at home.
+  "edge-device-pass",
   // The card itself stands behind this one (`wardCardCredential`): no route a device keeps ends a seat.
   "edge-seat-end",
 ]);
@@ -181,9 +183,10 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
  * The ward acts a co-sign gate holds (seat-harness#/the-hand-store-slices): the gate's judgement needs no root, so the record runs first
  * with no route, and the route gets asked only where the act will run (its signer names `ward-needs-fresh-unlock`). On a face of
  * two devices with no answer, nobody types a passphrase only to read `ward-awaiting-cosign`. An answer runs first too: only an
- * approve of a ward act opens the co-signing device's ward, so an answer to any other ask asks no route.
+ * approve of a ward act opens the co-signing device's ward, so an answer to any other ask asks no route. A device pass asks for a
+ * route only where a device waits for one.
  */
-const GATED_WARD_VERBS: ReadonlySet<string> = new Set(["kapae-lower", "lei-kui", "lei-restring", "intent-answer"]);
+const GATED_WARD_VERBS: ReadonlySet<string> = new Set(["kapae-lower", "lei-kui", "lei-restring", "intent-answer", "edge-device-pass"]);
 export function storeVerbGatesFirst(verb: string): boolean { return GATED_WARD_VERBS.has(verb); }
 
 // ── the seated gatherer: a person at this process's terminal ─────────────────────────────────────────────────────────────

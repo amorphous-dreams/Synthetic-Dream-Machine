@@ -7,6 +7,10 @@
  * that already sits in the circle seats it and leaves the news for it here. No list of devices travels anywhere else: the gate of
  * the other Nexus meets the homes that dial it, and reads none of this.
  *
+ * A DEVICE THAT HOLDS NO ROOT ASKS HERE FOR ITS OWN PASS. The gate there admits the face by its key at that Nexus, and only the root's
+ * vessel holds that key. So the device asks for a certificate over a key of its own, and the root's vessel answers beside it while its
+ * person unlocks the face. The device then calls that gate by itself.
+ *
  * THE COLD KEY OF THAT CIRCLE RESTS HERE, CLOSED TO THE FACE'S CARD. The circle's founding draws the key at random and seals it to
  * the public half of the card's circle key, so any device may keep it and none may wake it. The card typed on any device that
  * stays ends a lost device's seat.
@@ -28,6 +32,8 @@ const ABROAD = `${PERSONA_NAMESPACE}/abroad/`;
 export interface CircleAbroad { readonly key: string; readonly archive: string; readonly seed: string }
 /** The home one device keeps there: the home's own key, and its card. */
 export interface DeviceAbroad { readonly home: string; readonly card: string }
+/** The root's answer to one device's ask: the certificate over that device's own key there, and the root's grant of the face's key. */
+export interface PassAbroad { readonly certificate: unknown; readonly grant: unknown }
 /** What a home needs to hear before it sits in a circle, or after somebody there lost a seat. */
 export interface NewsAbroad { readonly home: string; readonly circle: string; readonly events: readonly string[] }
 
@@ -42,7 +48,11 @@ export interface FaceAbroad {
   /** By the device's own key in the face. */
   readonly devices: ReadonlyMap<string, DeviceAbroad>;
   readonly news:    readonly NewsAbroad[];
+  /** By the device's own key in the face: the certificate request it signed, and the root's answer. */
+  readonly asks:    ReadonlyMap<string, unknown>;
+  readonly passes:  ReadonlyMap<string, PassAbroad>;
 }
+export const NOWHERE_ABROAD: FaceAbroad = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map() };
 
 type Said = { readonly [K in "charter" | "consent" | "admit"]?: string };
 const strings = (raw: unknown, ...keys: string[]): boolean => typeof raw === "object" && raw !== null && keys.every((key) => typeof (raw as Record<string, unknown>)[key] === "string");
@@ -50,17 +60,19 @@ const parsed = (text: string): unknown => { try { return JSON.parse(text); } cat
 
 /** Every Nexus the face went to, by its name. An entry that reads as nothing gets passed by. */
 export function facesAbroad(doc: LarDoc | undefined): ReadonlyMap<string, FaceAbroad> {
-  type Open = { charter: string | null; consent: string | null; admit: string | null; circles: Map<string, CircleAbroad>; devices: Map<string, DeviceAbroad>; news: NewsAbroad[] };
+  type Open = { charter: string | null; consent: string | null; admit: string | null; circles: Map<string, CircleAbroad>; devices: Map<string, DeviceAbroad>; news: NewsAbroad[]; asks: Map<string, unknown>; passes: Map<string, PassAbroad> };
   const out = new Map<string, Open>();
   for (const title of Object.keys(doc?.tiddlers ?? {}).filter((one) => one.startsWith(ABROAD)).sort()) {
     const [nexus = "", part = "", id = "", within = ""] = title.slice(ABROAD.length).split("/"), text = tiddlerText(doc!.tiddlers[title]);
     if (text === null) continue;
     let at = out.get(nexus);
-    if (!at) out.set(nexus, at = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [] });
+    if (!at) out.set(nexus, at = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map() });
     if (part === "charter" || part === "consent" || part === "admit") { at[part] = text; continue; }
     const raw = parsed(text);
     if (part === "circle" && strings(raw, "key", "archive", "seed")) at.circles.set(id, raw as CircleAbroad);
     else if (part === "device" && strings(raw, "home", "card")) at.devices.set(id, raw as DeviceAbroad);
+    else if (part === "ask" && raw !== null) at.asks.set(id, raw);
+    else if (part === "pass" && typeof raw === "object" && raw !== null && "certificate" in raw && "grant" in raw) at.passes.set(id, raw as PassAbroad);
     else if (part === "news" && Array.isArray(raw)) at.news.push({ home: id, circle: within, events: raw.filter((one): one is string => typeof one === "string") });
   }
   return out;
@@ -74,10 +86,12 @@ export const sayWayAbroad = (draft: LarDoc, nexus: string, way: Said): void => {
 export const sayCircleAbroad = (draft: LarDoc, nexus: string, circle: string, { key, archive, seed }: CircleAbroad): void => { put(draft, nexus, `circle/${circle}`, JSON.stringify({ key, archive, seed })); };
 export const sayDeviceAbroad = (draft: LarDoc, nexus: string, device: string, { home, card }: DeviceAbroad): void => { put(draft, nexus, `device/${device}`, JSON.stringify({ home, card })); };
 export const sayNewsAbroad = (draft: LarDoc, nexus: string, { home, circle, events }: NewsAbroad): void => { put(draft, nexus, `news/${home}/${circle}`, JSON.stringify(events)); };
+export const sayAskAbroad = (draft: LarDoc, nexus: string, device: string, request: unknown): void => { put(draft, nexus, `ask/${device}`, JSON.stringify(request)); };
+export const sayPassAbroad = (draft: LarDoc, nexus: string, device: string, { certificate, grant }: PassAbroad): void => { put(draft, nexus, `pass/${device}`, JSON.stringify({ certificate, grant })); };
 /** A device whose seat ended leaves this record too, so no sibling seats it again. */
 export function dropDeviceAbroad(draft: LarDoc, nexus: string, device: string): void {
-  const title = `${ABROAD}${nexus}/device/${device}`, home = facesAbroad(draft).get(nexus)?.devices.get(device)?.home;
-  delete draft.tiddlers[title];
+  const home = facesAbroad(draft).get(nexus)?.devices.get(device)?.home;
+  for (const part of ["device", "ask", "pass"]) delete draft.tiddlers[`${ABROAD}${nexus}/${part}/${device}`];
   if (home) for (const one of Object.keys(draft.tiddlers)) if (one.startsWith(`${ABROAD}${nexus}/news/${home}/`)) delete draft.tiddlers[one];
 }
 

@@ -13,7 +13,7 @@ import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import * as A from "@automerge/automerge";
 import * as ed from "@noble/ed25519";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { facesAbroad } from "@lararium/mesh/face-abroad";
+import { NOWHERE_ABROAD, facesAbroad } from "@lararium/mesh/face-abroad";
 import { addressOfDocument, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -192,7 +192,7 @@ function devices(names: readonly string[]) {
   const copies = new Map(names.map((name) => [name, A.clone(born) as unknown as A.Doc<LarDoc>]));
   const ports = (name: string, stand: (circle: Parameters<AbroadPorts["stand"]>[0]) => Promise<HomeAbroad | null>): AbroadPorts => ({
     nexus: NEXUS, device: name, mine: async () => mine, stand,
-    record: { read: () => facesAbroad(copies.get(name)).get(NEXUS) ?? { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [] }, say: async (write) => { copies.set(name, A.change(copies.get(name)!, write)); } },
+    record: { read: () => facesAbroad(copies.get(name)).get(NEXUS) ?? NOWHERE_ABROAD, say: async (write) => { copies.set(name, A.change(copies.get(name)!, write)); } },
   });
   const meet = (): void => { let all = [...copies.values()].reduce((one, other) => A.merge(A.clone(one), other)); for (const name of copies.keys()) { all = A.clone(all); copies.set(name, all); } };
   return { ports, meet, lose: (name: string) => { mine.delete(name); } };

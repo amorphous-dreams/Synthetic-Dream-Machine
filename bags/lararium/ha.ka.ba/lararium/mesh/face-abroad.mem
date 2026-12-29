@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "where a face went beyond its own hearth, as its devices tell each other, and the cold keys only its card opens"
 source-file   = "packages/lararium-mesh/src/face-abroad.ts"
-source-sha256 = "sha256:e926bbb32bc27d1fc0990d3b0176e475ea5fd67b3b82eca6eb2115289c30d9ad"
+source-sha256 = "sha256:eb75a277cadb4ccfd5e9aac16ad694861a682f1fae3d535e73b4dff26efa8282"
 title         = "lar:///ha.ka.ba/lararium/mesh/face-abroad"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/face-abroad"
@@ -16,6 +16,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/face-abroad"
 <<~ ahu slot=`#/contract`>>
 
 ''One device accepts, and every device goes.'' For each other Nexus, the face's own sealed record holds the charter, the consent and the keeper's answer; the circles the face founded there; the card of each device's home; and the news a home needs to hear before it sits. Every device of the face reads it, and nobody else does.
+
+''A device without the face's root asks here for a pass,'' and the root's device answers beside the ask (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/pass-abroad`>>).
 
 ''The record joins what no gate may join.'' It names a device's key in the face beside that device's home elsewhere. So it never leaves the face's own home.
 
@@ -27,6 +29,6 @@ The acts over it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-s
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ax77k8bQEqnsgcUWABrY-gtSigbxMJi5fBavhjygMoE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jHRg39pLnfo4TMWT5JexbWY8vXW_Ys9VpaF2ZiSz2oY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

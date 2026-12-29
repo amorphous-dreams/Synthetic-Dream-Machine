@@ -23,7 +23,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
-import { facesAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
+import { NOWHERE_ABROAD, facesAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
 import { landOn } from "@lararium/mesh/land-on";
 import { landRealmMember, realmMembersFromDoc } from "@lararium/mesh/realm-members";
 import { bareId } from "@lararium/keyhive/bare-id";
@@ -32,12 +32,16 @@ import { NexusSeatWaits, admitGuest, nexusAdmissionText, nexusCardText, readNexu
 import { faceLitOn, homesOf } from "@lararium/keyhive/repo-homes";
 import { readAdmitBundleText, readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
 import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, readConsentText, writeConsent, type CarriageConsent } from "./carried-set.js";
+import { faceOfGroup } from "./dial-presentation.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
 import { faceKeyOf, nexusHomeOn, standFaceOn } from "./face-keeper.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { hearthCustodyGroup } from "./kahu-realm.js";
 import { nexusCharterDocPath } from "./nexus-doc.js";
 import { heldNexusLeaves } from "./nexus-leaf.js";
+import { loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
+import { answerPassesAbroad, holdPassAbroad } from "./pass-abroad.js";
+import type { WardCredential } from "./ward-credential.js";
 
 /** The contract-in a person carries: the signature, then the card of the home that waits at the Nexus. */
 export const contractInText = (sig: string, card: string | null): string => card === null ? sig : `${sig}.${card}`;
@@ -46,25 +50,28 @@ export function readContractIn(text: string): { readonly sig: string; readonly c
   return { sig: sig.toLowerCase(), card };
 }
 
-const NOWHERE: FaceAbroad = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [] };
 export interface FaceWays { all(): ReadonlyMap<string, FaceAbroad>; at(nexus: string): AbroadPorts }
 /** The ways a lit face's record names, each with the ports its seats act through. `device` names this device's key in the face. */
 export async function faceWays(repo: Repo, group: string, device: string): Promise<FaceWays> {
   const handle = await faceDevicesRecord(repo, group), all = (): ReadonlyMap<string, FaceAbroad> => facesAbroad(handle.doc());
   const say = async (write: (draft: LarDoc) => void): Promise<void> => { await landOn(handle, write); await repo.flush([handle.documentId]); };
   return { all, at: (nexus) => ({
-    nexus, device, record: { read: () => all().get(nexus) ?? NOWHERE, say },
+    nexus, device, record: { read: () => all().get(nexus) ?? NOWHERE_ABROAD, say },
     mine: async () => new Set((await homesOf(repo).hives.face(device)?.hive.seats(group))?.keys()),
     stand: (circle) => nexusHomeOn(repo, group, { nexus, circle }),
   }) };
 }
 
-/** Keep on this vessel what the face's record says of its way to a Nexus. A device that holds the consent's own key keeps the consent and the admit. */
-async function keepWay(sealHome: string, { nexus, record }: AbroadPorts): Promise<void> {
-  const { charter, consent, admit } = record.read(), home = charterHomeFor(sealHome, nexus);
+/**
+ * Keep on this vessel what the face's record says of its way to a Nexus. A device that holds the consent's own key keeps the consent and
+ * the admit; one that holds no root asks for a pass, and keeps the admit once it has one (`pass-abroad`).
+ */
+async function keepWay(sealHome: string, face: number | null, group: string, ports: AbroadPorts): Promise<void> {
+  const { nexus, record } = ports, { charter, consent, admit } = record.read(), home = charterHomeFor(sealHome, nexus);
   if (charter !== null && (home === null || readFileSync(nexusCharterDocPath(home), "utf8") !== charter)) {
     try { importCarriedCharter(sealHome, charter); } catch (error) { if (home === null || !(error instanceof CarriedCharterError)) throw error; }   // the held one moved on past it
   }
+  if (face !== null && await loadPersonaGroupRootVerifyingKey(face) === undefined) return await holdPassAbroad(sealHome, face, group, ports);
   const said = consent === null ? null : readConsentText(consent), kept = readKeptAdmitBundle(sealHome, nexus), text = kept && JSON.stringify(kept);
   if (!said || !(await heldNexusLeaves(nexus)).some(({ verifyingKey }) => verifyingKey === said.nym)) return;
   if (readConsent(sealHome, nexus) === null) writeConsent(sealHome, nexus, said);
@@ -85,12 +92,12 @@ const waits = (error: unknown): null => { if (error instanceof NexusSeatWaits) r
 export async function standHomesAbroad(repo: Repo, sealHome: string, group: string, fault: (nexus: string, error: unknown) => void, opened: () => void): Promise<ReadonlyMap<string, HomeAbroad>> {
   const out = new Map<string, HomeAbroad>(), worn = await standFaceOn(repo, group);
   if (worn === null) return out;
-  const ways = await faceWays(repo, group, worn.key), own = primaryNexusAid(sealHome);
+  const ways = await faceWays(repo, group, worn.key), own = primaryNexusAid(sealHome), face = await faceOfGroup(group);
   for (const nexus of ways.all().keys()) {
     if (nexus === own) continue;
     try {
       const ports = ways.at(nexus);
-      await keepWay(sealHome, ports);
+      await keepWay(sealHome, face, group, ports);
       const home = await standSeatAbroad(ports).catch(waits);
       if (!home) continue;
       await hearNewsAbroad(ports, home.hive); await home.backend.news();
@@ -101,6 +108,14 @@ export async function standHomesAbroad(repo: Repo, sealHome: string, group: stri
     } catch (error) { fault(nexus, error); }
   }
   return out;
+}
+
+/** Answer every device of this face that waits for a pass, by the route a person's own act carries. Without one, a waiting ask refuses `ward-needs-fresh-unlock`. */
+export async function passSiblings(repo: Repo, group: string, device: string, ward: WardCredential | undefined): Promise<number> {
+  const face = await faceOfGroup(group), ways = await faceWays(repo, group, device);
+  let answered = 0;
+  if (face !== null) for (const nexus of ways.all().keys()) answered += await answerPassesAbroad(face, group, ways.at(nexus), ward);
+  return answered;
 }
 
 /** Stand the acting face's home at a Nexus, say in its record where it goes, and answer the home's card; null where that Nexus founded the face's own device. */
