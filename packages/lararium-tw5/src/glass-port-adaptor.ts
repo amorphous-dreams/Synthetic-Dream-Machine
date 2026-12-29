@@ -174,11 +174,6 @@ const ownFields = (wiki: GlassWiki, title: string): Record<string, string> | nul
   }
   return fields;
 };
-const sameFields = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
-  const names = Object.keys(a);
-  return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name]);
-};
-
 /** A call's reply on the glass: the island's answer carrier, or the refusal code its door named. */
 export type GlassCallAnswer =
   | { readonly status: "answered"; readonly answer: Record<string, unknown> }
@@ -292,8 +287,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   /** Iris-Sprite's domain: an arrival across, shown at once, or set by until the words this page holds rest. */
   const arrive = (record: PortWireRecord, peer = false): void => {
-    const own = ownFields(wiki, record.title);
-    if (!holds(record.title) || (!record.deleted && own !== null && sameFields(own, (({ title: _name, ...fields }) => fields)(record.fields)))) show(record, peer);
+    if (!holds(record.title)) show(record, peer);
     else if (opts.arrivalOnly) later.set(record.title, record);
     else heldBack(record, record.at && [record.at]);
   };
@@ -303,6 +297,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const ready = [...later.values()].filter((record) => !holds(record.title));
     if (ready.length) crested(() => { for (const record of ready) show(record, true); });
   };
+  /** Whether the page's tiddler reads as these strings say, by TiddlyWiki's own `isEqual`: a land of it moves nothing, so it paints nothing. */
+  const reads = (title: string, fields: Readonly<Record<string, string>>): boolean =>
+    real(title) && (new Tiddler({ ...fields, title }) as { isEqual?(other: unknown, excluded: string[]): boolean }).isEqual?.(wiki.getTiddler(title), ["title"]) === true;
+  /** An island's copy a write of this page waits on. Where the page reads so already, it has heard it, and its next write stands there. */
+  const heldBack = ({ title, fields: { title: _name, ...fields }, deleted }: PortWireRecord, at: readonly PortHeads[] | undefined): void => {
+    if (at && (deleted ? !real(title) : reads(title, fields))) heard.set(title, at);
+  };
   /** Nothing moves where the page reads so already. */
   const land = ({ title, fields: { title: _name, ...fields }, bag, deleted, canon: word, at }: PortWireRecord, peer: boolean): void => {
     if (local(title)) return;
@@ -311,8 +312,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const marked = canon.get(title);
     // A leave keeps its word: a section deleted over canon still makes its page an edited one.
     if (word === undefined) canon.delete(title); else canon.set(title, word);
-    const own = ownFields(wiki, title);
-    if (deleted ? own === null : own !== null && sameFields(own, fields)) {
+    if (deleted ? !real(title) : reads(title, fields)) {
       // The mark moved and the words stand as they stood: a shadow change paints the title again, and no port carries it.
       // The telling raises the title's change count, so the port marks it seen: no hand typed here.
       if (!deleted && marked !== word && wiki.enqueueTiddlerEvent) { wiki.enqueueTiddlerEvent(title, false, true); mark(title); }
@@ -336,11 +336,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     });
     go(moved);
     settle();
-  };
-  /** An island's copy this page holds back. Where it reads as the page already does, the page has heard it. */
-  const heldBack = ({ title, fields: { title: _name, ...fields }, deleted }: PortWireRecord, at: readonly PortHeads[] | undefined): void => {
-    const own = ownFields(wiki, title);
-    if (at && (deleted ? own === null : own !== null && sameFields(own, fields))) heard.set(title, at);
   };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
