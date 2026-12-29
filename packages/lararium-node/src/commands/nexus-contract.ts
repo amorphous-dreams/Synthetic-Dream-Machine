@@ -455,12 +455,17 @@ async function landEntry(core: ContractCore, repo: Repo, action: CarriageAction,
         : "refusing to write: the signed removal does not verify against the seated roster (fail-closed).",
     );
   }
-  const { handle, nym, roster } = core;
+  const { handle } = core;
   // The last check reads the board as it stands at the write; the write follows it with no await between.
   if (beforeWrite) await beforeWrite();
   await landCarriage(handle, { entries: [entry], ...(core.floorPin ? { pins: [core.floorPin], kel: core.placeKel.map((event) => ({ aid: core.floorPin!.aid, event })) } : {}) });
   await repo.flush();
+  return await landedAnswer(core, action, entry, signers, syncUrl);
+}
 
+/** What an act that stands on this vessel's board answers there, whoever's hand wrote it. */
+async function landedAnswer(core: ContractCore, action: CarriageAction, entry: CarriageEntry, signers: readonly string[], syncUrl?: string): Promise<NexusContractResult> {
+  const { handle, nym, roster } = core;
   // ONE FOLD OF THE WRITTEN BOARD, TWO PROJECTIONS. THE TWO FOLDS STAY TWO: members and carriers read as
   // separate sets and never union. A `carry` moves the carrier observation and never `memberHeld` — the
   // structural half of the class law, reported so a caller reads which relation it actually landed.
@@ -504,10 +509,10 @@ const cardBehind = (contractIn: string | undefined): string | null => contractIn
  * THE JOINER'S SEAT FOLLOWS THE ADMIT: the circle on the card behind the contract-in takes its seat on the register, and the answer
  * rides the bundle. The joiner dials the gate the admit names, so the vessel that stands that gate seats them, and no other.
  */
-async function seatedByCard(repo: Repo, landed: NexusContractResult, card: string | null, gateDoor?: NexusContractOptions["gateDoor"]): Promise<NexusContractResult> {
+async function seatedByCard(repo: Repo, sealHome: string, landed: NexusContractResult, card: string | null, gateDoor?: NexusContractOptions["gateDoor"]): Promise<NexusContractResult> {
   const { bundle, nym } = landed;
   if (card === null || !bundle || hearthSovereignPin(bundle.aid, gateDoor).signingKey !== bundle.gatePubKey) return landed;
-  return { ...landed, bundle: { ...bundle, seat: await seatJoiner(repo, bundle.aid, nym, card) } };
+  return { ...landed, bundle: { ...bundle, seat: await seatJoiner(repo, sealHome, bundle.aid, nym, card) } };
 }
 
 /**
@@ -532,7 +537,7 @@ export async function runNexusContract(opts: NexusContractOptions): Promise<Nexu
       core.contract?.contractSig,
     );
     const landed = await landEntry(core, repo, opts.action, entry, selected.map((s) => s.verifyingKey), undefined, opts.syncUrl);
-    return await seatedByCard(repo, landed, opts.action === "admit" ? cardBehind(opts.contractSig) : null, opts.gateDoor);
+    return await seatedByCard(repo, opts.sealHome, landed, opts.action === "admit" ? cardBehind(opts.contractSig) : null, opts.gateDoor);
   } finally {
     await repo.flush().catch(() => { /* best-effort final flush */ });
   }
@@ -628,6 +633,12 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
       judged = await judgeNexusActPartial(partial, reader);
     }
     if (judged.verdict === "ready") return { partial, verdict: judged.verdict, signed: judged.signed, landed: null };
+    // THE OTHER FOUNDER'S HAND MAY LAND IT FIRST: the boards of two founders cross, so an admit this hearth opened can stand here before
+    // its file comes home. Nothing signs or lands again, and the guest still gets the bundle and the seat this hearth owes.
+    if (judged.verdict === "replay" && read.act.family === "admit" && read.act.opening?.carriage.gatePin.signingKey === hearthSovereignPin(read.aid).signingKey) {
+      const cid = carriageEntryActCid(entry0), standing = carriageEntriesFromBoard(handle.doc()).find((entry) => carriageEntryActCid(entry) === cid)!, signed = standing.signatures.map(({ signer }) => signer).sort();
+      return { partial, verdict: judged.verdict, signed, landed: await seatedByCard(repo, opts.sealHome, await landedAnswer(core, "admit", standing, signed, opts.syncUrl), read.act.card ?? null) };
+    }
     if (judged.verdict !== "complete") {
       throw new NexusContractError(`the partial reads ${judged.verdict} on this vessel${judged.why ? `: ${judged.why}` : ""}; nothing signs or lands.`);
     }
@@ -644,7 +655,7 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
       judge: () => judgeNexusActPartial(partial, partialReader(read.aid, { ...fresh, roster: seatedRosterOrRefuse(home) })),
       refuse: (message) => new NexusContractError(message),
     }), opts.syncUrl);
-    return { partial, verdict: judged.verdict, signed: judged.signed, landed: await seatedByCard(repo, landed, act.family === "admit" && "card" in act ? act.card ?? null : null) };
+    return { partial, verdict: judged.verdict, signed: judged.signed, landed: await seatedByCard(repo, opts.sealHome, landed, act.family === "admit" && "card" in act ? act.card ?? null : null) };
   } finally {
     await repo.flush().catch(() => { /* best-effort final flush */ });
   }

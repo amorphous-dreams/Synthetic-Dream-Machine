@@ -60,9 +60,10 @@ export interface RepoHomes {
   nexusHome(face: string, ask: { readonly atomSeed: Uint8Array; readonly nexus: string; readonly circle: (hive: Hive) => Promise<string> }): Promise<HomeAbroad>;
   /**
    * Each home that answers a gate, under the wire key it proves: the place first, then every lit face. A caller that proved it wears
-   * the face `group` also meets that face's homes at other Nexuses, since one face's devices link there too. Nobody else learns of one.
+   * the face `group` also meets that face's homes at other Nexuses, since one face's devices link there too. A caller a Nexus admitted
+   * meets the homes kept at that Nexus (`nexus`), since their people read and write there together. Nobody else learns of one.
    */
-  links(group?: string): readonly LinkHome[];
+  links(group?: string, nexus?: string): readonly LinkHome[];
   /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
   linkOf(key: string): LinkHome | null;
 }
@@ -139,7 +140,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     lighting.set(key, home);
     return home;
   };
-  const abroad = new Map<string, { readonly face: string; readonly home: Promise<HomeAbroad>; link: LinkHome | null }>(), groups = new Map<string, string>();
+  const abroad = new Map<string, { readonly face: string; readonly nexus: string; readonly home: Promise<HomeAbroad>; link: LinkHome | null }>(), groups = new Map<string, string>();
   hives.onDark((dark) => { for (const [key, { face }] of abroad) if (key === dark) abroad.delete(key); else if (face === dark) void hives.darken(key).catch((error: unknown) => { fault(key, error); }); });
   const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, named: (hive: Hive) => Promise<string>): Promise<HomeAbroad> => {
     try {
@@ -166,14 +167,14 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       if (!hives.face(face)) throw new Error("hive-dark: that face stands unlit here, so it keeps no home at another Nexus");
       const seed = nexusHomeSeed(atomSeed, nexus), wire = wireKey(seed), standing = abroad.get(wire.id);
       if (standing) { seed.fill(0); return standing.home; }
-      const home = standAbroad(wire.id, seed, wire, nexus, circle), held = { face, home, link: null as LinkHome | null };
+      const home = standAbroad(wire.id, seed, wire, nexus, circle), held = { face, nexus, home, link: null as LinkHome | null };
       abroad.set(wire.id, held);
       home.then(({ link }) => { held.link = link; }, () => { if (abroad.get(wire.id) === held) abroad.delete(wire.id); });
       return home;
     },
-    links: (group) => [
+    links: (group, nexus) => [
       { key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer),
-      ...(group === undefined ? [] : [...abroad.values()].flatMap(({ face, link }) => link && groups.get(face) === bareId(group) ? [link] : [])),
+      ...[...abroad.values()].flatMap(({ face, nexus: at, link }) => link && (at === nexus || group !== undefined && groups.get(face) === bareId(group)) ? [link] : []),
     ],
     linkOf: (key) => wires.get(key)?.caller ?? null,
   };

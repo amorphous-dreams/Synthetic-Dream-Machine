@@ -15,6 +15,9 @@
  * locks and the records the guest's hive opens it with. The guest trusts those locks before the register opens, so nobody begins a
  * second register under a lock the keeper never seated.
  *
+ * SEVERAL HEARTHS MAY KEEP ONE REGISTER. Two that founded a Nexus together each lay a lock of their own on it and seat whoever joins
+ * there. Each hearth also keeps the seats of the books it made, whoever founded the Nexus. One act serves them all (`seatMembers`).
+ *
  * THE REGISTER SEATS WHOEVER READS HERE. Every circle seated on the register vouches for the locks of this Nexus's books, and a dial
  * from this home seeks the devices of those circles.
  *
@@ -107,7 +110,7 @@ export function readNexusAdmission(text: string): NexusAdmission | null {
 }
 
 /** A face's home at one Nexus. */
-export interface HomeAbroad extends LitHome {
+export interface HomeAbroad extends LitHome, KeeperHome {
   /** The home's own key, which names where it rests and what its link proves. */
   readonly key: string;
   readonly nexus: string;
@@ -115,6 +118,8 @@ export interface HomeAbroad extends LitHome {
   /** The home as its dial reads it, with that Nexus's boards beside it and no other's. */
   readonly link: LinkHome;
   card(): Promise<NexusCard>;
+  /** This home keeps the register too, under a lock its own circle holds, and answers once that lock stands. */
+  keepsRegister(register: string): Promise<void>;
   /** The keeper seated this home's circle on the register. Said again at each start. */
   admitted(register: string, admission: NexusAdmission): Promise<void>;
   /** Resolves once this device holds a key to the register. A seat a sibling gave while the keeper answered brings the key a step later. */
@@ -138,8 +143,13 @@ export async function registerCircles(hive: Pick<Hive, "seats">, locks: Iterable
   return out;
 }
 
+const registerId = (register: string): string => {
+  const id = documentIdOfUrl(register);
+  if (!id) throw new Error(`nexus-register-malformed: "${register}" names no document`);
+  return id;
+};
 /** The parts of a Nexus home that read its hive; `locks` fills as the admission arrives. */
-export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>, fault: (error: unknown) => void): Pick<HomeAbroad, "card" | "admitted" | "opens" | "seeks" | "siblings" | "keeps"> {
+export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>, fault: (error: unknown) => void): Pick<HomeAbroad, "begins" | "card" | "keepsRegister" | "admitted" | "opens" | "seeks" | "siblings" | "keeps"> {
   const keeps = async (url: string): Promise<void> => {
     const id = documentIdOfUrl(url);
     if (!id) throw new Error(`nexus-document-malformed: "${url}" names no document`);
@@ -152,17 +162,19 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
     try { for (const lock of locks) if (await hive.keyed(lock)) { stop(); opened(); return; } }
     catch (error) { stop(); if (!/^hive-shut/.test((error as Error).message)) fault(error); }
   };
+  /** Every lock this home trusts on the register names people of this Nexus: whoever sits there vouches for the locks of its books. */
+  const trusts = async (register: string): Promise<void> => { for (const lock of await backend.locks(addressOfDocument(registerId(register)))) locks.add(lock); await looked(); };
   return {
-    keeps, opens,
+    begins, keeps, opens,
+    keepsRegister: async (register) => { await keeps(register); await trusts(register); },
     card: async () => ({ circle, card: await hive.card(), records: await hive.eventsFor(hive.id) }),
     admitted: async (register, admission) => {
-      const id = documentIdOfUrl(register);
-      if (!id) throw new Error(`nexus-register-malformed: "${register}" names no document`);
+      const id = registerId(register);
       for (const lock of admission.locks) locks.add(lock);
       await hive.hear(admission.records);
       await backend.handed(addressOfDocument(id), admission.locks);
       await backend.news(); await looked();
-      await keeps(register);
+      await keeps(register); await trusts(register);
     },
     seeks: async () => [...new Set([...(await registerCircles(hive, locks)).values()].flat())].filter((one) => one !== hive.id),
     siblings: async () => [...await hive.seats(circle)].flatMap(([who, power]) => who === hive.id || power === "admin" ? [] : [who]),
@@ -193,8 +205,9 @@ export async function admitGuest(keeper: KeeperHome, register: string, guest: Ne
 /** One book on the register: its document, and the circles whose hands keep it. */
 export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<string> }
 /**
- * Seat each member's circle on every book this keeper's circle holds, `edit` for a book's own keepers and `read` for the rest, and end
- * the seats of `gone`. It reads what stands and says only what differs, so any run may follow any other.
+ * Seat each member's circle on every lock this keeper's circle holds: on the register to write, on a book to write where it names them
+ * a keeper and to read elsewhere. End the seats of `gone`. A lock another circle holds stays that circle's to seat, so every hearth of
+ * a Nexus runs this over the same register. It reads what stands and says only what differs, so any run may follow any other.
  */
 export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
@@ -203,16 +216,28 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
     const id = documentIdOfUrl(url);
     if (!id || !await door.holds(id)) return [];
     const mine: string[] = [];
-    for (const lock of await door.locks(id)) if ((await door.seats(lock)).get(keeper.circle) === "admin") mine.push(lock);
+    for (const lock of await keeper.backend.trusts(addressOfDocument(id))) if ((await door.seats(lock)).get(keeper.circle) === "admin") mine.push(lock);
     return mine;
   };
-  for (const { url, writers } of books) {
+  // The register comes first: a member seated there trusts the locks of the books.
+  for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
     const locks = await held(url);
     for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
     for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
   }
-  const locks = left.length > 0 ? await held(register) : [];
-  for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
   if (moved) await keeper.backend.news();
   return moved;
+}
+
+/** What each circle may do with a book, as this home's hive reads its locks: the least it may do on any of them, and nothing for a circle that misses one. */
+export async function bookSeats({ hive, backend }: Pick<KeeperHome, "hive" | "backend">, url: string): Promise<ReadonlyMap<string, "read" | "edit">> {
+  const id = documentIdOfUrl(url), out = new Map<string, "read" | "edit">();
+  if (!id || !await backend.holds(addressOfDocument(id))) return out;
+  const locks = await Promise.all((await backend.trusts(addressOfDocument(id))).map((lock) => hive.seats(lock)));
+  for (const who of locks[0]?.keys() ?? []) {
+    const powers = locks.map((seats) => seats.get(who));
+    if (powers.some((power) => power === undefined || power === "relay")) continue;
+    out.set(who, powers.includes("read") ? "read" : "edit");
+  }
+  return out;
 }

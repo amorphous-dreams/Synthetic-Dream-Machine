@@ -1,5 +1,5 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
-import { booksForMembers } from "../src/nexus-seats.js";
+import { booksBeginAbroad, booksForMembers, readersFrom } from "../src/nexus-seats.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { Hive } from "@lararium/keyhive/hive";
 import { endSeatAbroad, hearNewsAbroad, sayMissedAbroad, seatAbroadByCard, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
-import { admitGuest, foundNexusCircle, NexusSeatWaits, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type HomeAbroad } from "@lararium/keyhive/nexus-home";
+import { admitGuest, bookSeats, foundNexusCircle, NexusSeatWaits, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import * as A from "@automerge/automerge";
@@ -329,4 +329,58 @@ test("the card seats a new device abroad where no other device answers, and it o
 test("a realm opens its own books to a member and never the house's live canon", () => {
   const ford = { bagUri: "lar:///ha.ka.ba/bags/ford" }, canon = { bagUri: "lar:///ha.ka.ba/bags/lararium" };
   expect(booksForMembers([canon, ford])).toEqual([ford]);
+});
+
+test("two founders each keep a lock on one register and the seats of the book each made; a third who joined through one reads both", async () => {
+  const a = await house(0x71), b = await house(0x81), c = await house(0x91), register = realmDocUrl(NEXUS);
+  const [ha, hb, hc] = [await a.at(NEXUS), await b.at(NEXUS), await c.at(NEXUS)];
+  const ford = privateDocUrl("the ford's book"), glen = privateDocUrl("the glen's book"), books = [[ford, "lar:///ha.ka.ba/bags/ford"], [glen, "lar:///ha.ka.ba/bags/glen"]].map(([docUrl, bagUri]) => ({ docUrl, bagUri }) as never);
+  for (const [host, home] of [[a, ha], [b, hb]] as const) { await home.keepsRegister(register); await say(host.repo, register, home.circle); }
+  await joins(ha, hb, register); const toA = await joins(hb, ha, register);
+  // Each book begins in its maker's first home, before anybody shares it.
+  await a.keeper.begins(idOf(ford)); await say(a.repo, ford, "Salt");
+  await b.keeper.begins(idOf(glen)); await say(b.repo, glen, "Peat");
+  const [gateA, gateB] = [await gate(() => a.links(undefined, NEXUS)), await gate(() => b.links(undefined, NEXUS))];
+  // Both call each other, so two links stand between the same two homes.
+  await gateA.dialled(b.hives, hb.link, hb.seeks); await gateB.dialled(a.hives, ha.link, ha.seeks);
+  await expect.poll(() => words(a.repo, register), { timeout: 15_000 }).toEqual([ha.circle, hb.circle].sort());
+  await expect.poll(() => words(b.repo, register), { timeout: 15_000 }).toEqual([ha.circle, hb.circle].sort());
+
+  for (const [host, home] of [[a, ha], [b, hb]] as const) await booksBeginAbroad(host.repo, host.home, home, books);
+  const kept = [{ url: ford, writers: new Set<string>() }, { url: glen, writers: new Set<string>() }];
+  await seatMembers(ha, register, kept, [ha.circle, hb.circle], []); await seatMembers(hb, register, kept, [ha.circle, hb.circle], []);
+  await expect.poll(() => words(b.repo, ford).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await expect.poll(() => words(a.repo, glen).catch(() => []), { timeout: 15_000 }).toEqual(["Peat"]);
+  expect([...await bookSeats(ha, ford)].filter(([who]) => who === hb.circle), "the maker names the other founder a reader").toEqual([[hb.circle, "read"]]);
+  expect(await seatMembers(hb, register, kept, [ha.circle, hb.circle], []), "a second run moves nothing").toBe(false);
+
+  // The third joins through B and calls B alone. A seats that circle on its own book once the word of it arrives.
+  await joins(hb, hc, register);
+  await gateB.dialled(c.hives, hc.link, hc.seeks);
+  await booksBeginAbroad(c.repo, c.home, hc, books);
+  await seatMembers(hb, register, kept, [ha.circle, hc.circle], []);
+  await expect.poll(async () => { await seatMembers(ha, register, [{ url: ford, writers: new Set([hc.circle]) }], [hb.circle, hc.circle], []); return (await bookSeats(ha, ford)).get(hc.circle); }, { timeout: 15_000 }).toBe("edit");
+  await expect.poll(() => words(c.repo, glen).catch(() => []), { timeout: 15_000 }).toEqual(["Peat"]);
+  await expect.poll(() => words(c.repo, ford).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await expect.poll(async () => (await bookSeats(hc, ford)).get(hc.circle), { timeout: 15_000 }).toBe("edit");
+  await say(c.repo, ford, "Barley");
+  for (const host of [a, b]) await expect.poll(() => words(host.repo, ford), { timeout: 15_000 }).toEqual(["Barley", "Salt"]);
+
+  // Neither gate ever met the first home of the founder who called it, though the books began there.
+  for (const [far, caller] of [[gateA, b], [gateB, a]] as const) for (const secret of [caller.home.hive.id, caller.circle]) expect(names(far.heard).has(secret)).toBe(false);
+
+  // A stands again on the same rests: the keeper's answer opens the register, and the book reads from the home that shows it.
+  await a.close();
+  const again = await house(0x71, a.dir), home = await again.at(NEXUS);
+  await home.admitted(register, toA); await booksBeginAbroad(again.repo, again.home, home, books);
+  await expect.poll(() => words(again.repo, ford), { timeout: 15_000 }).toEqual(["Barley", "Salt"]);
+  await gateB.dialled(again.hives, home.link, home.seeks);
+  await say(b.repo, glen, "Heather");
+  await expect.poll(() => words(again.repo, glen), { timeout: 15_000 }).toEqual(["Heather", "Peat"]);
+});
+
+test("a book's readers: who reads, who writes, whom the maker still has to seat, and whose card never came", () => {
+  const members = new Map([["ann", ["c-ann"]], ["ben", ["c-ben", "c-ben-2"]], ["cal", ["c-cal"]], ["me", ["c-me"]]]), seats = new Map([["c-ann", "read"], ["c-ben-2", "edit"], ["c-me", "edit"]] as const);
+  expect(readersFrom(["me", "cal", "ben", "ann", "dee"], members, seats, { keys: new Set(), circle: "c-me" })).toEqual({
+    reads: [{ name: "ann", writes: false }, { name: "ben", writes: true }], waits: [{ name: "cal", for: "seat" }, { name: "dee", for: "card" }] });
 });

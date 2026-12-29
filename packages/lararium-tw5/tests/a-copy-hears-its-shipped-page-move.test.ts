@@ -4,7 +4,7 @@ import { GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 import { BAGS, remote, shore, stopShores, storeText, type Shore } from "./wiki-shore-rig.js";
 import { stand } from "../src/modules/draft-accept.js";
 import { fresherOfLayers } from "../src/override-bases.js";
-import { CompositeStore } from "@lararium/mesh";
+import { CompositeStore } from "@lararium/mesh/composite-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 const LAW = "lar:///t/law", NOTE = "lar:///ha.ka.ba/lararium/templates/beneath-moved";

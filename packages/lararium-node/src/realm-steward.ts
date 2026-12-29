@@ -46,6 +46,7 @@ import { FaceNotNamed } from "./face-selector.js";
 import {
   listPersonaRoots, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey,
 } from "./node-vessel-identity.js";
+import type { BookReaders } from "./nexus-seats.js";
 import { StewardRefused, type RealmPlanesHolder, type RealmPlaneHolder, type StewardGuard } from "./realm-plane.js";
 
 export { StewardRefused, type StewardGuard, type StewardRefusal } from "./realm-plane.js";
@@ -159,6 +160,8 @@ export type RealmBagVerbResult = {
   readonly counts: boolean;
   /** The named stewards whose hands have yet to seal. */
   readonly awaiting: readonly string[];
+  /** Who opens the book now and who still waits for a seat, by the key each shows the Nexus; null where no Nexus stands behind the realm. */
+  readonly readers: BookReaders | null;
 };
 
 const refusedNoRealm = (): StewardRefused => new StewardRefused("no-realm", "stand a realm with `lares nexus rite quorum` or `lares nexus seal import`");
@@ -177,6 +180,8 @@ export async function runRealmBag(opts: {
   /** The registry planes this vessel names a bag's doc on, in reading order. */
   readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null>;
   readonly vault?: StewardVault;
+  /** Seat whoever may read a book of this realm, then answer who does. */
+  readonly readers?: (realm: string, docUrl: string) => Promise<BookReaders | null>;
 }): Promise<RealmBagVerbResult> {
   const { plane, args, vault = nodeStewardVault } = opts;
   const requested = typeof args["realm"] === "string" ? (args["realm"] as string).trim().toLowerCase() : "";
@@ -227,15 +232,16 @@ export async function runRealmBag(opts: {
   // THE REPORT READS VERIFIED SEALS: a name a record lists, and a seal that fails, each still read as awaited.
   const { counts, sealedBy } = await target.reading(rec);
   return { verb: "realm-bag", realm: rec.realmId, bag: rec.bagUri, doc: rec.docUrl, keptBy: rec.keptBy,
-    readTier: rec.readTier, signedBy: sealedBy, counts, awaiting: rec.keptBy.filter((name) => !sealedBy.includes(name)) };
+    readTier: rec.readTier, signedBy: sealedBy, counts, awaiting: rec.keptBy.filter((name) => !sealedBy.includes(name)),
+    readers: await opts.readers?.(rec.realmId, rec.docUrl) ?? null };
 }
 
 /** THE VERB `realm-bags`: the standing registrations this vessel's realm carries, counted and folded, and the
  *  steward map those registrations fill (`realmStewardMap`: co-signed `keptBy` names only, each with its bags). */
-export async function runRealmBags(opts: { readonly plane: RealmDoorPlanes | null; readonly args?: Record<string, unknown> }): Promise<{
+export async function runRealmBags(opts: { readonly plane: RealmDoorPlanes | null; readonly args?: Record<string, unknown>; readonly readers?: (realm: string, docUrl: string) => Promise<BookReaders | null> }): Promise<{
   readonly verb: "realm-bags"; readonly realm: string | null; readonly realmDoc: string | null;
   readonly realms: readonly string[];
-  readonly bags: ReadonlyArray<{ readonly realm: string; readonly bag: string; readonly doc: string; readonly keptBy: readonly string[]; readonly readTier: CapTier }>;
+  readonly bags: ReadonlyArray<{ readonly realm: string; readonly bag: string; readonly doc: string; readonly keptBy: readonly string[]; readonly readTier: CapTier; readonly readers: BookReaders | null }>;
   readonly stewards: ReadonlyArray<{ readonly name: string; readonly bags: readonly string[] }>;
 }> {
   const { plane } = opts;
@@ -246,13 +252,13 @@ export async function runRealmBags(opts: { readonly plane: RealmDoorPlanes | nul
   const selected = requested ? (requested === plane?.realmId() ? plane : plane?.plane?.(requested) ?? null) : primary;
   const realmId = selected?.realmId() ?? (requested || null);
   const ids = requested ? (selected ? [requested] : []) : realms;
-  const bags: Array<{ realm: string; bag: string; doc: string; keptBy: readonly string[]; readTier: CapTier }> = [];
+  const bags: Array<{ realm: string; bag: string; doc: string; keptBy: readonly string[]; readTier: CapTier; readers: BookReaders | null }> = [];
   const stewards: Array<{ name: string; bags: readonly string[] }> = [];
   for (const id of ids) {
     const holder = id === plane?.realmId() ? plane : plane?.plane?.(id) ?? null;
     if (!holder) continue;
     const standing = await holder.standing();
-    bags.push(...[...standing.values()].map((rec) => ({ realm: id, bag: rec.bagUri, doc: rec.docUrl, keptBy: rec.keptBy, readTier: rec.readTier })));
+    for (const rec of standing.values()) bags.push({ realm: id, bag: rec.bagUri, doc: rec.docUrl, keptBy: rec.keptBy, readTier: rec.readTier, readers: await opts.readers?.(id, rec.docUrl) ?? null });
     stewards.push(...[...realmStewardMap(id, standing).stewards]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, held]) => ({ name, bags: held })));
   }

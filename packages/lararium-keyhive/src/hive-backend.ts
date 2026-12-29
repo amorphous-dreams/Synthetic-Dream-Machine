@@ -218,10 +218,11 @@ export class HiveBackend implements DocumentBackend {
           const shelf = await this.#shelf(store), counted: Counted[] = [];
           for (const { name, piece } of pieces) counted.push(...await this.#open(shelf, store, lock, name, piece));
           await this.#emit(store, shelf, counted);
+          await this.news();   // a word under a key of its own may owe somebody that key
         }).catch((error: unknown) => { ports.fault(store, error); });
       },
       none: (peer, lock) => { this.#hasSpoken(peer, lock); },
-      greet: async (peer) => { await this.#noted; this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
+      greet: async (peer, again) => { await this.#noted; this.#told.set(peer, new Set()); if (!again) this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
       fault: ports.fault,
     });
@@ -319,6 +320,8 @@ export class HiveBackend implements DocumentBackend {
     if (isOpenGround(id)) return Promise.resolve([]);
     return this.#turn(id, async () => { const shelf = await this.#shelf(id); await this.#sealsUnder(id, shelf); return [...shelf.trusted].sort(); });
   }
+  /** The locks this hive trusts on a document as it stands. It lays none, so whoever only looks at another hearth's book leaves it as it was. */
+  trusts(id: DocumentAddress): Promise<readonly string[]> { return this.#turn(id, async () => [...(await this.#shelf(id)).trusted].sort()); }
 
   store(id: DocumentAddress, batch: RecordBatch): Promise<void> {
     try { this.#standing("store"); this.#served("store", id); } catch (error) { return Promise.reject(error as Error); }
@@ -369,6 +372,7 @@ export class HiveBackend implements DocumentBackend {
     for (const [store, turn] of [...this.#turns]) await turn.catch((error: unknown) => { this.ports.fault(store, error); });
     for (const standing of this.#shelves.values()) for (const session of [...(await standing).sessions]) session.end();
     this.#shelves.clear();
+    this.trade.close();
   }
 
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "the store stands closed"); }
