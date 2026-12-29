@@ -2188,6 +2188,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     ...(lane?.headsNow ? { headsNow: () => lane.headsNow!() } : {}),
     ...(lane?.holdsHeads ? { holdsHeads: (heads: readonly string[]) => lane.holdsHeads!(heads) } : {}),
     ...(lane?.carriesMessage ? { carriesMessage: (message: string) => lane.carriesMessage!(message) } : {}),
+    ...(lane?.headsSaying ? { headsSaying: (message: string) => lane.headsSaying!(message) } : {}),
     ...(lane?.getAt ? { readAt: (title: string, heads: readonly string[]) => { const at = lane.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
     ...(lane?.parallelDrafts ? { crossed: (title: string) => draftsOffLive(lane.parallelDrafts!(title)).map((draft) => draft.tiddler as Record<string, unknown>) } : {}),
     below: async (title) => {
@@ -2357,6 +2358,18 @@ const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined 
 };
 
 /**
+ * A BASE THAT NAMES THE SENDER'S EARLIER SAVE (`once:<word>`): the write stands on that save as its writer saw it. Where this layer carries no
+ * such save, the words before these never came, so nothing moves.
+ */
+function afterSaid(sink: Pick<MemeSink, "headsSaying">, args: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const base = args["base"];
+  if (typeof base !== "string" || !base.startsWith("once:")) return args;
+  const heads = sink.headsSaying?.(base) ?? null;
+  if (heads === null) throw new VerbRefusal("base-unlanded", `base-unlanded: this write follows the save "${base.slice(5)}", which this layer never took. Send that one first. Nothing moved.`);
+  return { ...args, base: headsBase(heads) };
+}
+
+/**
  * The layer a put lands in and reads its versions from: a layer above the write layer where the page rests there, since the shore keeps
  * an edit where its page lives; else the write layer. A draft (one that stands, or one this put makes) asks for the page it names.
  */
@@ -2489,7 +2502,8 @@ async function crossedAnswer(crossed: readonly Crossing[], heads: readonly strin
  * A record that moved meanwhile sends the round back to read again (a base the
  * moved record fails to match answers `conflict`), bounded, and a round that never settles answers `conflict`.
  */
-async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
+async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string, asked: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
+  const args = afterSaid(seat.sink, asked);
   // TiddlyWiki's own list reading, engine-free (`field-form`), so a bag's seat composes no engine to parse a tag list.
   const listOf = (raw: unknown): string[] => Array.isArray(raw) ? raw.map(String) : typeof raw === "string" ? [...(parseTitleList(raw) ?? [])] : [];
   // A CUT NAMES THE SLOTS THAT LEAVE: rooted paths (`#/a`), as a list or one TiddlyWiki list string. Absence never cuts.
@@ -2735,7 +2749,7 @@ function drySeatOf(seat: PutSeat): DrySeat {
   const real = seat.sink;
   const { beneath } = real;
   // The layer's history reads through, so a write at an older version, a repeated leave and a kāpae answer as the real write answers them.
-  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "below", "setAside", "carriesMessage"] as const)
+  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "below", "setAside", "carriesMessage", "headsSaying"] as const)
     .flatMap((name) => { const read = real[name]; return read === undefined ? [] : [[name, (read as (...asked: unknown[]) => unknown).bind(real)]]; })) as Partial<MemeSink>;
   const sink: MemeSink = {
     ...past,
@@ -3718,7 +3732,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     ({ ...from, title, decision: "refused", mode: "plain", refusal, why: `${refusal}: ${why}`, tombstoned: [], retracted: [], hash });
   const rendered = renderedWriteFault(title, before, null, "tiddler delete");
   if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
-  const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
+  const base = readBase(optionalStringArg(afterSaid(seat.sink, args), "base"), "tiddler-delete", false);
   const dry = dryOf(args);
   if (cutsAsSlot(reading)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry, undefined, { leftId: args["leftId"], once: args["once"] });
   if (mode !== null) {
@@ -3769,6 +3783,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     refuseEffectLedgerWrite(title, "tiddler-delete");
     const anchor = anchorOf(opts, args, "tiddler-delete", true);
     await requireWrite(opts, anchor, ctx.cap, "tiddler delete", ctx.asker);
+    const stoodOn = afterSaid(opts.composite.storeForBag(anchor.bag) ?? {}, args);
     const named = optionalStringArg(args, "mode");
     if (named !== null && named !== "kapae" && named !== "reveal") {
       throw new VerbRefusal("delete-mode-unknown", `delete-mode-unknown: args.mode reads "kapae" (a tombstone that keeps a lower layer's record of the title hidden) or "reveal" (the topmost record retracts and the one beneath surfaces); got "${named}". Name none for a plain delete.`);
@@ -3814,7 +3829,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     if (!letsGo && !stays && cutsAsSlot(standsAs)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
-      const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
+      const slotBase = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
       const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
@@ -3854,7 +3869,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     const unknown = (under: string): boolean => opts.composite.unknownBeneath?.(under) === true;
     const unread = named === null && (shows === null || !unknown(shows)) && read.acts.some((entry) => entry.act === "retract" && unknown(entry.bag ?? anchor.bag));
     // A DELETE LANDS AT THE HEADS IT READ: heads this wiki's layer holds name the version the shore removes the record from.
-    const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
+    const base = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
     const givenHeads = base !== null ? headsOfBase(base) : null;
     const lane = opts.composite.storeForBag(anchor.bag);
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;

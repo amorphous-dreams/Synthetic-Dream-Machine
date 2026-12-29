@@ -88,6 +88,10 @@
       "import": "./dist/crossing/msg.js",
       "types": "./dist/crossing/msg.d.ts"
     },
+    "./crossing/waiting": {
+      "import": "./dist/crossing/waiting.js",
+      "types": "./dist/crossing/waiting.d.ts"
+    },
     "./crossing/wires": {
       "import": "./dist/crossing/wires.js",
       "types": "./dist/crossing/wires.d.ts"

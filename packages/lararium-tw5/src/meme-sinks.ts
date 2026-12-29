@@ -68,6 +68,7 @@ export function storeMemeSink(
     ...(typeof store.getAt === "function" ? { readAt: (title: string, heads: readonly string[]) => { const at = store.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
     setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
     ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
+    ...(typeof store.headsSaying === "function" ? { headsSaying: (message: string) => store.headsSaying!(message) } : {}),
     land: async (fields, writtenOn, message) => {
       const record = await recordOf(fields);
       return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });

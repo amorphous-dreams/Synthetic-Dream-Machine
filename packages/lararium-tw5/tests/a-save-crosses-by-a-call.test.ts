@@ -52,6 +52,26 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
   });
 
+  test("a delete stands on the hand's save before it: a later hand's edit rests under the mark, named, never lost unsaid", async () => {
+    const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" };
+    await say(saveCall({ address: SOUP, once: "d1", fields: first, began }));
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
+    const gone = await say(leaveCall(SOUP, { after: "d1" }, undefined, "d2"));
+    expect(gone).toMatchObject({ decision: "removed" });
+    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
+    await expect(say(leaveCall(SOUP, { after: "never" }))).rejects.toMatchObject({ reason: "base-unlanded" });
+  });
+
+  test("a second save stands on the first by its word, over another hand's edit the writer never heard", async () => {
+    const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" }, second = { ...first, text: "one\ntwo\nthree, mine\nfour, mine" };
+    const next = saveCall({ address: SOUP, once: "c2", fields: second, began: { fields: first, after: "c1" } });
+    await expect(say(next), "the first never came").rejects.toMatchObject({ reason: "base-unlanded" });
+    await say(saveCall({ address: SOUP, once: "c1", fields: first, began }));
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
+    expect(await say(next)).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), camp.wiki.allTitles().filter((title) => title.startsWith("Draft"))]).toEqual(["one, theirs\ntwo\nthree, mine\nfour, mine", []]);
+  });
+
   test("a writer lets its copy go only where the far wiki says the words stand and rest", () => {
     const said = (answer: Record<string, unknown>) => landed({ status: "answered", answer });
     expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" })]).toEqual([true, true, true]);
