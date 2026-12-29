@@ -82,6 +82,7 @@ import { casBlobPreloads } from "./module-pins.js";
 import { makeCatalogAccessor, libraryDocUrl } from "./catalog-accessor.js";
 import { liveFace, type WornFace } from "./live-face.js";
 import { installLazyResolver } from "./lazy-resolver.js";
+import { seatBodies } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import { readStanding } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
@@ -663,7 +664,8 @@ export function runSovereignKernel(
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
               // splice runs through the guarded nalu rail, so a rehydrated body never echoes back to the CRDT
               // (content-resolution.mem #tw5-shore). The boot above already refused an island with no CAS resolver.
-              _lazyUnsub = installLazyResolver(tw5, resolveByCid);
+              const lazyOff = installLazyResolver(tw5, resolveByCid), bodiesOff = seatBodies(tw5, resolveByCid);
+              _lazyUnsub = () => { lazyOff(); bodiesOff(); };
               if (floorAsked) (tw5.$tw.wiki as unknown as { addEventListener(type: string, fn: (title: string) => void): void }).addEventListener("lazyLoad", floorAsked);
               // THE SIGNALS THAT MET THE MOUNT reach the behavior now, in arrival order, before its writable stand.
               for (const early of _earlySignals.splice(0)) behavior.onSignal(early.type, early, _ctx!);
