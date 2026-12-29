@@ -21,9 +21,16 @@ import { ambientResetEnv, burnPlace, forgetResetAsk, originAskRecord, RESET_PHRA
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
+/** The document's one state line. It hides where it holds no word, so a standing ask reads with no waiting line above it. */
+function tell(words: string): void {
+  const line = $("ceremony-state");
+  line.textContent = words;
+  line.hidden = words === "";
+}
+
 function refuse(refusal: string): void {
   document.body.dataset["refusal"] = refusal;
-  $("ceremony-state").textContent = `This ceremony refuses: ${refusal}. Nothing was asked, and no form stands.`;
+  tell(`This ceremony refuses: ${refusal}. Nothing was asked, and no form stands.`);
   $("ceremony-form").hidden = true;
 }
 
@@ -36,12 +43,12 @@ function unpaintCard(): void {
 function done(words: string): void {
   unpaintCard();
   document.body.dataset["settled"] = "true";
-  $("ceremony-state").textContent = words;
+  tell(words);
   $("ceremony-form").hidden = true;
   window.close();
 }
 
-function paint(ask: CeremonyAsk, port: MessagePort): void {
+export function paint(ask: CeremonyAsk, port: MessagePort): void {
   const form = $("ceremony-form") as HTMLFormElement;
   form.dataset["kind"] = ask.kind;
   $("ceremony-label").textContent =
@@ -66,22 +73,23 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
   const passkey = $("ceremony-passkey") as HTMLButtonElement;
   passkey.hidden = !(ask.routes.includes("passkey") && typeof PublicKeyCredential === "function");
   form.hidden = false;
+  tell("");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (ask.kind === "bind-first" && again.value !== pass.value) {
       again.value = "";
-      $("ceremony-state").textContent = "The two passphrases differ; type them again.";
+      tell("The two passphrases differ; type them again.");
       return;
     }
     if (pass.value.length === 0) return;
     sendPassphrase(port, ask.askId, [pass, again]);
     unpaintCard();
-    $("ceremony-state").textContent = "Sent to the vessel.";
+    tell("Sent to the vessel.");
   });
   $("ceremony-decline").addEventListener("click", () => { pass.value = ""; again.value = ""; unpaintCard(); sendDecline(port, ask.askId); });
   passkey.addEventListener("click", () => {
     void sendPasskey(port, ask.askId, ask.passkeys, navigator.credentials).catch((err: unknown) => {
-      $("ceremony-state").textContent = `The passkey answered nothing (${err instanceof Error ? err.message : String(err)}); the passphrase still opens.`;
+      tell(`The passkey answered nothing (${err instanceof Error ? err.message : String(err)}); the passphrase still opens.`);
     });
   });
   pass.focus();
@@ -105,7 +113,7 @@ function standReset(askId: string): void {
   if (refusal) { refuse(refusal); return; }
   const channel = new BroadcastChannel(RESET_CHANNEL);
   const signal = (msg: ResetSignal): void => channel.postMessage(msg);
-  const say = (words: string): void => { $("ceremony-state").textContent = words; };
+  const say = tell;
   const gate = ambientGateEnv();
   document.title = "Lararium — reset ceremony";
   const heading = document.querySelector("h1");

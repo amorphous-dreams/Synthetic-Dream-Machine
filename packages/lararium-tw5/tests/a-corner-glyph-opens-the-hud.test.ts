@@ -95,6 +95,26 @@ describe.skipIf(wikiSkip)(`the corner glyph and its HUD${skipNote}`, () => {
     expect(at("theme")).toContain("lar-hud-door");
   });
 
+  test("the box opens under its glyph, and under the river's head where the sidebar folds", () => {
+    faces();
+    expect(at("beat")).not.toContain("lar-hud-folded");
+    put({ title: "$:/state/sidebar", text: "no" });
+    expect(at("beat")).toContain("lar-hud-folded");
+    const css = String(e.wiki.getTiddlerText(`${HUD}style`));
+    expect(css).toMatch(/\.lar-hud-corner \.lar-hud-glyph,\s*\.lar-faces-head \.lar-hud-glyph \{\s*anchor-name: --lar-hud;/);
+    expect(css).toMatch(/\.lar-hud \{\s*position-anchor: --lar-hud;\s*top: anchor\(bottom/);
+    expect(css).toMatch(/\.lar-river-head \{\s*anchor-name: --lar-river;/);
+    expect(css).toMatch(/\.lar-hud-folded \{\s*top: max\(anchor\(bottom[^)]*\), anchor\(--lar-river bottom/);
+  });
+
+  test("with no face the beat stop says to found one, and never draws an empty box", () => {
+    put({ title: "$:/temp/lares/faces/reading", known: "yes", drawn: "here", text: "" });
+    expect(words(at("beat"))).toMatch(/found your face/i);
+    expect(at("beat")).toContain("lar-hud-found");
+    faces();
+    expect(at("beat")).not.toContain("lar-hud-found");
+  });
+
   test("an arc with nothing owed says so", () => {
     faces();
     expect(words(at("arc"))).toMatch(/owes the house nothing/);

@@ -266,7 +266,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     canon.seat(made.tw as never);
     faces.seat(made.tw as never);
     // Another tab may light or darken a face while this one rests: its return reads the faces afresh.
-    window.addEventListener?.("focus", () => { void faces.read(); });
+    window.addEventListener?.("focus", () => { void faces.returned(); });
     // The alert's forget press (a refusal of this tab's face): the root widget hears it.
     (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: () => boolean): void } }).rootWidget
       ?.addEventListener("tm-lares-forget-face", () => { forgetAndReload(); return true; });
