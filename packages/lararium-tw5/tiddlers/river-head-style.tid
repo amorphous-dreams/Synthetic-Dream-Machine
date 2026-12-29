@@ -60,8 +60,9 @@ tags: $:/tags/Stylesheet
 	min-width: 4.6em;
 }
 
+/* Mixed: every bar at full strength and no stop in the primary colour, so the dial reads ready to press. */
 .lar-river-dial[data-lar-grain="mixed"] .lar-dial-bar {
-	opacity: 0.35;
+	opacity: 1;
 }
 
 /* The spine: one tick for each chapter, in the book's order. */

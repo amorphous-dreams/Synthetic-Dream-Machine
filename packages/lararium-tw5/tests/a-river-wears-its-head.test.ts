@@ -182,6 +182,13 @@ describe.skipIf(wikiSkip)(`a river wears its head${skipNote}`, () => {
     expect(plain(head())).toContain("mixed");
   });
 
+  test("at mixed the river dial keeps its bars at full strength and lights no stop, so it reads ready to press", () => {
+    const css = e.wiki.renderTiddler("text/plain", "lar:///ha.ka.ba/lararium/tw5/styles/river-head");
+    expect(css).toMatch(/\.lar-river-dial\[data-lar-grain="mixed"\] \.lar-dial-bar\s*\{\s*opacity: 1;/);
+    cardPress(NOTE, "beat");
+    expect(head()).not.toContain("lar-dial-at");
+  });
+
   test("the dial's keys turn the whole river, cards with their own stop among them", () => {
     cardPress(NOTE, "pulse");
     const title = "lar:///ha.ka.ba/lararium/templates/frame/dial/narrower";
