@@ -80,7 +80,7 @@ async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear"
   // The daemon wiki's layers already stand; the verifier can finish after the gate without opening one.
   for (const kind of ["personal", "working", "draft"] as const) {
     const bag = wikiSlotUri("daemon", kind);
-    composite.addLayer({ bagId: bag, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), bag), writable: kind !== "working", defaultWritable: kind === "personal" });
+    composite.addLayer({ bagId: bag, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), bag), writable: true, defaultWritable: kind === "working" });
   }
   const post = vi.fn();
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
