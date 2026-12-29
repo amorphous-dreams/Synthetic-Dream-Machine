@@ -308,7 +308,7 @@ export function decideIngest<R = TiddlerFields>(
   // 0 — A FRAGMENT ADDRESS NEVER FOUNDS A MEME. `#` may not repeat in a lar address, so a placement at
   // `uri#/slot` (or under a head naming one) could mint only `uri#/slot#/z` — a title the group law
   // admits and the address grammar has no name for. Every door that places through this gate refuses
-  // it here; the `/memes/` PUT route answers the same wall before it reaches the gate.
+  // it here.
   if (congruence.frame && (uri.includes("#") || (headUriOf(diskText) ?? "").includes("#"))) {
     const wall = diagnostic("error", "fragment-address",
       `${uri}: a fragment address never founds a meme — \`#\` may not repeat; place the ROOT and let the slot ride its body`,

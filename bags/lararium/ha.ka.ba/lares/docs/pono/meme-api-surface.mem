@@ -8,9 +8,9 @@ cacheable         = true
 hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
-revised-on        = "2026-09-12"
-role              = "meme-api-surface — ONE page for the work QA lab: a bare `tiddlywiki --listen` carrying the packed plugin. The paths, the methods, the headers (`ETag` · `If-Match` · `If-None-Match: *` · `Repr-Digest`), the status table, the two doors (the native gate's 422, the client charm, the backstop's one log line), the principal-table parity, the pristine claim with its version, the four skins' verb parity (route · daemon · CLI · MCP), and a curl walkthrough."
-status-why        = "every line here reads off a live contact: `packages/lararium-tw5/tests/meme-routes.e2e.test.ts` 17/17 against the fork (5.5.0-prerelease) and 17/17 against a pristine `npm pack tiddlywiki@5.4.1` (the witness landed at `f144ed242`; the `pristine-upstream` CI job invokes it and greps the contact line for the pinned version). The listing (`memes.json` · `meme-list`) and the delete twins (`meme-delete` · `lares delete` · `meme_delete`) RULED 2026-09-12; the daemon registration of the two new verbs stands with the keyhive owner"
+revised-on        = "2026-12-29"
+role              = "meme-api-surface — every door a meme answers at: the three skins of the house (daemon · CLI · MCP), one law under them, and kilo inside a stock TiddlyWiki, which keeps its own doors."
+status-why        = "kilo in a published TiddlyWiki reads off `packages/lararium-tw5/tests/kilo-in-stock-tiddlywiki.e2e.test.ts` against 5.4.1, 2026-12-29; the skins read off the live doors"
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/meme-api-surface"
 type              = "text/memetic-wikitext+tiddlywiki"
@@ -21,188 +21,45 @@ uri-path          = "ha.ka.ba/lares/docs/pono/meme-api-surface"
 
 <<~ ahu slot=`#/lab`>>
 
-! The Meme API Surface ~ the work QA lab
+! The Meme API Surface ~ every door a meme answers at
 
-''Register: Reference.'' One page, every door a meme answers at, read off the live contact rather than off intent. A line without a witness names itself as owed.
+''Register: Reference.'' One page for the doors a meme answers at. The house's own doors stand in #/skins. A stock TiddlyWiki keeps its own doors, and the house adds none to them.
 
-''The lab.'' A bare TiddlyWiki server carrying the packed plugin — nothing of the island, nothing of the daemon:
+!! Kilo inside a stock TiddlyWiki
 
-```
-pnpm --filter @lararium/tw5 build:plugin
-mkdir -p lab/tiddlers && cp packages/lararium-tw5/dist-plugin/lares-memetic-wikitext.tid lab/tiddlers/
-echo '{"description":"meme lab","plugins":[],"themes":[]}' > lab/tiddlywiki.info
-node TiddlyWiki5/tiddlywiki.js lab --listen port=8080 host=127.0.0.1
-```
+The two house plugins drop into a published TiddlyWiki, server or page, and the watcher works there:
 
-The same lab stands on a published engine: swap the first argument for `npm pack tiddlywiki@5.4.1`'s `package/tiddlywiki.js`. The plugin drops into stock (#/pristine).
+* ''TiddlyWiki serves and saves.'' Its own routes take a save, its own syncer carries it between page and server, its own plugins write the file. The house brings no route, no syncer and no change to either.
+* ''Kilo watches from inside the wiki.'' It hears the wiki's own change event. Where the wiki's pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names `grade`, a saved section lays one note under its page, and the grading hand raises the one alert where the page's sections no longer balance, then clears it once they do (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>).
+* ''A save never refuses.'' The words rest as typed; kilo speaks beside them.
+* ''One cutter, three hands.'' The check mark and TiddlyWiki's own import each hand a page to the cutter through TiddlyWiki's hooks. A save over HTTP, or code calling `addTiddler`, passes neither hook; where the pointer names `sections`, kilo hears that page land and hands it to the same cutter. The page keeps a call to each section, and a section a later save omits stays.
 
-''The container law.'' A 1-wiki server holds ONE container, and `recipes/default` and `bags/default` both name it — `default` names THE HOST'S ANCHOR. Any other recipe or bag answers `404` with a one-line body before the path or the body gets read; a bag the server cannot name swallows nothing.
+''Witness:'' `packages/lararium-tw5/tests/kilo-in-stock-tiddlywiki.e2e.test.ts` runs a published `tiddlywiki --listen` with both plugins. `LARES_TW5_JS` points it at another engine, and the cloud run greps its contact line for the pinned version.
 
-<<~/ahu>>
-
-<<~ ahu slot=`#/paths`>>
-
-!! Paths and methods
-
-The meme's URI projects onto the path with the scheme as its own segment: `lar:///ha.ka.ba/x` reads `/bags/default/memes/lar/ha.ka.ba/x` — typable, no percent-encoding. Authority-less URIs alone: a session-form authority IS the HTTP authority and never rides the path.
-
-| method | path | does | answers |
-|---|---|---|---|
-| `PUT` | `/{recipes\|bags}/default/memes/<scheme>/<path>` | the whole meme arrives as text and lands as its records through the three-way gate (`placeMeme`) | `200` receipt JSON · `412` · `422` · `400` · `404` |
-| `GET` | `/{recipes\|bags}/default/memes/<scheme>/<path>` | the whole meme, children recomposed inline (`readMeme`) | `200` text · `404` · `400` |
-| `DELETE` | `/bags/default/memes/<scheme>/<path>` | the family leaves as one change — the root and its component slots; a `/path` child stands as its own meme and stays (`removeMeme`, `lar:///ha.ka.ba/lares/api/pono/ahu#/family`). A removal addresses a BAG, as stock's `delete-tiddler.js` does; the `/recipes/` form answers `404` the same way stock's does | `204` · `412` · `404` · `400` |
-| `GET` | `/{recipes\|bags}/default/memes.json[?tree=1]` | every ROOT with its canonical hash (`listMemes`); `tree=1` nests each root's slot tree. A sibling of stock's `tiddlers.json`: a `$:/`-titled root rides only while `$:/config/SyncSystemTiddlersFromServer` reads `yes` | `200` JSON array · `404` |
-| `PUT` | `/recipes/default/tiddlers/<title>` | THE NATIVE DOOR, gated ahead of stock: a framed root refuses (#/two-doors); every other record reaches stock's own handler | `422` · stock's `204` |
-
-Both container kinds read the same records on a plain server; on an island `recipe=` reads the wiki's whole cascade top-down and writes its designated bag — <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model`>>.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/headers`>>
-
-!! Headers
-
-| header | on | carries |
-|---|---|---|
-| `ETag: "sha256:<hex>"` | every answer holding a canonical hash (GET · PUT · 412s) | the house's canonical hash of the render the records carry now — the merge base a writer hands back |
-| `Repr-Digest: sha-256=:<base64>:` | beside every `ETag` | the same hash in the RFC 9530 field, so a client verifies the body without learning the house's tag grammar; `digestsEqual` reads either spelling |
-| `If-Match: "<sha256:hex>"` | PUT · DELETE | the base the writer read; records that moved past it answer `412` and nothing moves. Absent = a fresh adoption (PUT) or an unconditioned removal (DELETE) |
-| `If-None-Match: *` | PUT | create-only (RFC 9110 §13.1.2): a URI any record already stands under answers `412` before the gate runs. A tag list reads as no precondition |
-| `Content-Type: text/memetic-wikitext+tiddlywiki; charset=utf-8` | GET | the carrier type |
-| `Content-Type: application/json` | PUT receipts · 412 bodies · `memes.json` · the native gate's 422 | |
-| `x-requested-with: TiddlyWiki` | every non-GET | stock's CSRF gate, unchanged in front of these routes (`csrf-disable` lifts it) |
-| `WWW-Authenticate: Basic …` | 401 | stock's principal table, unchanged (#/principals) |
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/status`>>
-
-!! The status table
-
-| status | meaning | body |
-|---|---|---|
-| `200` | PUT `ingest` — records landed, stale children tombstoned, `ETag` = the new hash · PUT `noop` — the records already carry this text, `ETag` = the standing hash · GET the meme · `memes.json` the listing | the receipt `{uri, decision, grade, landed, tombstoned, canonicalHash, warnings, diagnostics}` · the text · the array |
-| `204` | DELETE removed the group · stock's native door landed a plain record | empty |
-| `400` | a malformed path segment (a broken percent-escape) | `malformed meme path` — the SKIN answered, never the server's no-route floor |
-| `401` | the principal table refused — anonymous under `readers=(authenticated)`, a reader-only principal writing | stock's, with `WWW-Authenticate` |
-| `404` | no root stands under the URI · no such recipe or bag (the one-line body names it) · DELETE under `/recipes/` | empty, or the one line |
-| `412` | the records moved past the writer's `If-Match` · a record stands where `If-None-Match: *` asked for none | `{uri, decision: "conflict", reason, canonicalHash}` + the live `ETag` |
-| `422` | PUT of a meme grading `error` (a carrier that stopped round-tripping); nothing lands · PUT of no bytes (`empty-body`) · GET of a pointer whose body rests in the content tier (`pointer-body`) · the native door met a framed root | the receipt with `diagnostics` · the one line naming the code · `{uri, door, reason}` |
-
-''A put lands the bytes a person gave, or refuses by name.'' A body no frame stands in lands as bare data, never as a meme: one record holds the bytes verbatim, the receipt grades `warning` under `bare-data`, and every read door answers those same bytes under the hash the put reported. A second put of the same bytes reads `noop`, and a delete under that hash removes the hold. A body of no bytes refuses under `empty-body` and lands nothing. A read or a projection of a pointer whose body rests in the content tier refuses under `pointer-body`, since an empty answer would state bytes nobody wrote. Any live frame mark makes the text a carrier: the envelope re-mints, every authored line survives, and the read answers the canonical render. Witness: `packages/lararium-tw5/tests/bare-body-round-trip.test.ts`.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/two-doors`>>
-
-!! The two doors
-
-A framed meme root lands whole through the native tiddler door and never splits; the `/memes/` door splits it. Three seams keep the two apart, each measured on the live contact:
-
-# ''The native gate (a).'' `PUT /recipes/default/tiddlers/<title>` with a carrier-typed body that still opens with a SOH head answers `422` and names the door: `{"uri": "lar:///t/native", "door": "/recipes/default/memes/lar/t/native", "reason": "…"}`. Nothing lands. A plain tiddler, a split root (a `<<~ kahea …>>` body, no head), a slot child, and a head shown inside a fence all pass to stock. `bag` IS USER SPACE on this door too: stock's `get-tiddler.js` stamps `bag: "default"` over the JSON it serves, and a stock client hands that stamp back on save — a `bag` naming the anchor reads as the envelope and never lands; any other value reads as the author's and lands as written.
-# ''The client charm (b).'' The stock tiddlyweb syncadaptor speaks the native door for every record; the plugin's startup module decorates the live adaptor so a record `framedRootOf` names rides `PUT /recipes/<recipe>/memes/<scheme>/<path>` with the meme text as its body, the route's `ETag` as the revision. A framed root added in the browser arrives on the server split; the plain control arrives through the native door as ever.
-# ''The backstop (c).'' A root landed by a door neither the gate nor the charm sees — the engine's own `--load`, `$tw.wiki.importTiddler` — re-stamps on the server, and the log carries ONE line: `[memetic-wikitext] re-stamped <uri> (landed via a native write)`.
-
-''A SLOT CHILD IS A TIDDLER.'' The native door lands it as one, ungated, and the root re-cuts on the server — a child's save never addresses `/memes/`. The root law reads one spelling (`isMemeRoot`): a record of the carrier type whose title names no section. A child into which an author pasted a whole framed carrier wears every mark a founding wears and is still a child: its frame stands as AUTHORED TEXT, no `uri#/a#/z` is ever minted, and the gate answers `204` rather than `422` — a refusal on a path the stock syncer drives stalls its queue permanently.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/principals`>>
-
-!! The principal table ~ parity with `/tiddlers/`
-
-The server's method→principal mapping and its authenticator run before any route gets chosen, so the meme skins inherit the table stock's `/tiddlers/` answers from — measured on stock's own path first, asserted as parity on ours:
-
-| principal | `GET /tiddlers/…` | `GET /memes/…` | `PUT` · `DELETE /memes/…` |
-|---|---|---|---|
-| anonymous under `readers=(authenticated)` | `401` + `WWW-Authenticate: Basic` | the same status, the same header | `401` |
-| a reader (`bob`, off the `writers=` list) | `200` | `200` | `401` — as stock refuses, nothing moves |
-| a writer (`alice`) | `200` | `200` | `200` · `204` |
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/pristine`>>
-
-!! The pristine claim ~ with its version
-
-''Claim:'' the packed plugin drops into a PUBLISHED TiddlyWiki, not only into the fork.
-
-''Measure:'' `meme-routes.e2e` takes `LARES_TW5_JS` and runs the whole contact — PUT · GET · DELETE · `memes.json` · the native door · the readers/writers case · the `--render` door — against any `tiddlywiki.js`, and writes the engine's version to the stream: `meme-routes.e2e: contact with TiddlyWiki 5.4.1 at …/package/tiddlywiki.js`.
-
-| engine | version | result |
-|---|---|---|
-| the fork (`TiddlyWiki5/`, tracks `upstream/master`) | `5.5.0-prerelease` | 17/17 |
-| `npm pack tiddlywiki@5.4.1` (the published line) | `5.4.1` | 17/17 |
-
-The witness landed at `f144ed242` (14/14 then; the listing added three). Its `put-tiddler.js` / `get-tiddler.js` / `get-tiddlers-json.js` read the same on both lines; the route table sorts by `info.priority` and reads `methods` the same. ''Its invoker:'' the `pristine-upstream` job in `.github/workflows/ci.yml` — pinned to ONE version at the workflow's `TW5_PRISTINE`, cached by that version, failing when the contact line names no engine or another one (a skipped suite reads green to vitest).
+''Retired 2026-12-29 (operator's word):'' the `/memes/` routes, the gate on TiddlyWiki's own save route, the page-side charm and the re-stamping watcher, all written so a stock syncer could reach the house's laws over HTTP.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! The four skins ~ verb parity
+!! The three skins ~ verb parity
 
-One law, four skins. Every line calls the same function in `packages/lararium-tw5/src/place-meme.ts`; a skin supplies a sink and nothing more. `base` on a verb, `base=` on the CLI and `If-Match` on the route spell ONE hash.
+One law, three skins. Every line calls the same function in `packages/lararium-tw5/src/place-meme.ts`; a skin supplies a sink and nothing more. `base` on a verb and `base=` on the CLI spell ONE hash.
 
-| law | route (plain server) | daemon verb | CLI | MCP seat |
-|---|---|---|---|---|
-| `placeMeme` | `PUT …/memes/<scheme>/<path>` | `tiddler-put {(recipe \| bag), title, text, base?, cut?}` | `lares put title=lar://<wiki>/<path> [bag=<slug> because=<reason>] [base=<hash>] [file=<path>]` | `put(title="lar://<wiki>/<path>", text, bag?, base?, params={cut?})` |
-| `readMeme` (the one read door, on a gradient) | `GET …/memes/<scheme>/<path>` | `tiddler-get {(recipe \| bag), title, meme: true, grain?, after?}` | `lares get title=lar://<wiki>/<path> [bag=<slug>] aperture=arc` | `get(title="lar://<wiki>/<path>", bag?, aperture="arc", after?)` |
-| `listMemes` · `listMemePage` | `GET …/memes.json[?tree=1]` | `meme-list {(recipe \| bag), tree?, after?, limit?}` | `lares get [title=lar://<wiki>/ \| bag=<slug>] meme=true [tree=true]` | `get((title="lar://<wiki>/" \| bag), after?, params={meme: true, tree?})` |
-| `removeMeme` | `DELETE /bags/…/memes/<scheme>/<path>` | `tiddler-delete {(recipe \| bag), title, family: true, base?}` | `lares delete title=lar://<wiki>/<path> family=true [bag=<slug> because=<reason>] [base=<hash>]` | `delete(title="lar://<wiki>/<path>", family=True, bag?, base?)` |
-| the projection | `tiddlywiki --render` through the house templates | `meme-project {(recipe \| bag), uri, to}` | `lares meme project <address\|file> to=<md\|html\|tid\|json> [bag=<slug>]` for a store-backed projection, the address naming the wiki; `lares meme project <file> to=md` runs local | `act(address="lar:///engine.meme.projects", args={title, to, bag?})` |
-| `normalizeMemeSource` · the check | — (a file law) | — | `lares meme normalize` · `lares meme check [gradient=true\|edges=true]` | — (LOCAL seat, by law) |
+| law | daemon verb | CLI | MCP seat |
+|---|---|---|---|
+| `placeMeme` | `tiddler-put {(recipe \| bag), title, text, base?, cut?}` | `lares put title=lar://<wiki>/<path> [bag=<slug> because=<reason>] [base=<hash>] [file=<path>]` | `put(title="lar://<wiki>/<path>", text, bag?, base?, params={cut?})` |
+| `readMeme` (the one read door, on a gradient) | `tiddler-get {(recipe \| bag), title, meme: true, grain?, after?}` | `lares get title=lar://<wiki>/<path> [bag=<slug>] aperture=arc` | `get(title="lar://<wiki>/<path>", bag?, aperture="arc", after?)` |
+| `listMemes` · `listMemePage` | `meme-list {(recipe \| bag), tree?, after?, limit?}` | `lares get [title=lar://<wiki>/ \| bag=<slug>] meme=true [tree=true]` | `get((title="lar://<wiki>/" \| bag), after?, params={meme: true, tree?})` |
+| `removeMeme` | `tiddler-delete {(recipe \| bag), title, family: true, base?}` | `lares delete title=lar://<wiki>/<path> family=true [bag=<slug> because=<reason>] [base=<hash>]` | `delete(title="lar://<wiki>/<path>", family=True, bag?, base?)` |
+| the projection | `meme-project {(recipe \| bag), uri, to}` | `lares meme project <address\|file> to=<md\|html\|tid\|json> [bag=<slug>]` for a store-backed projection, the address naming the wiki; `lares meme project <file> to=md` runs local | `act(address="lar:///engine.meme.projects", args={title, to, bag?})` |
+| `normalizeMemeSource` · the check | — | `lares meme normalize` · `lares meme check [gradient=true\|edges=true]` | — (LOCAL seat, by law) |
 
-''The listing pages on the daemon verb.'' A verb's outcome carries a bounded number of entries of any array (`AUDIT_ARRAY_CAP`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/verb-vm`>>), so `meme-list` answers at most that many roots, in title order, and names the cursor of the page behind them (`next`); a caller hands it back as `after`, and `next: null` ends the listing. The CLI reads every page and prints every root; the MCP tool hands the page and its cursor to its caller. A named bag lists its own records; a named recipe lists the roots its whole stack resolves, each entry naming the bag that answered, and a root the wiki removed (a tombstone in a bag above) lists nowhere, as its read answers `not-found`. The plain server's route answers one whole array, since no outcome bounds it.
+''The listing pages on the daemon verb.'' A verb's outcome carries a bounded number of entries of any array (`AUDIT_ARRAY_CAP`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/verb-vm`>>), so `meme-list` answers at most that many roots, in title order, and names the cursor of the page behind them (`next`); a caller hands it back as `after`, and `next: null` ends the listing. The CLI reads every page and prints every root; the MCP tool hands the page and its cursor to its caller. A named bag lists its own records; a named recipe lists the roots its whole stack resolves, each entry naming the bag that answered, and a root the wiki removed (a tombstone in a bag above) lists nowhere, as its read answers `not-found`.
 
 ''The tiddler door stands beneath this one.'' A meme family reads as tiddlers (a root, its slots), and the tiddler door reaches each: one record with its fields, a filter over the wiki, a render, a field or tag patch and a text write ride it: `tiddler-get`, `tiddler-put`, `tiddler-delete`, `wiki-filter`, `wiki-render` and `wiki-status` on the daemon, `lares get`, `lares put`, `lares delete` and `lares wiki render|status` at the CLI, `tiddler_*` and `wiki_*` at the MCP seat, each answering `recipe: "default"` today (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout#/what-stands`>>). `tiddler-put` patches a meme root's or slot's fields and tags and lands its text through the three-way gate inside the put (`composeMemberCarrier`, then `placeMeme` in the root's turn; a family's type and carriage fields derive from the text, `family-carriage-derives`); `tiddler-delete` refuses a root or a slot (`tiddler-delete-in-a-family`) unless it names the family act (`family`), which lands the family as one change; a slot title's delete lands as the cut on its parent. The fixture `packages/lararium-sensorium/scripts/fixtures/tiddler-door-answers.json` holds one entry per verb, and both skins' tests read it: the same wire, the same answer body.
 
 Every public door reads its wiki from the address in `title`: `lar:///…` names the worn face's daemon wiki, `lar://<wiki>/…` another, and `bag` beside it picks one layer of that wiki's stack. A spoken `recipe=` refuses `recipe-unspoken` before any read or write and hands the same call back with the address; the vessel's fold alone sets the `recipe` a daemon verb reads, `default` where the address names no wiki. The in-VM face publishes the same verbs to a wiki-side caller as `$tw.lares.meme.{place, read, list, remove, normalize, check, project, recompose, parse}`. The CLI's exit classes: `no-container` (a bare `bag=`) exits 2; a `conflict` exits `conflict`; an absent meme on `get` or `delete` exits `not-found`; a refusal exits `verb-error`. The fixture `packages/lararium-sensorium/scripts/fixtures/cli-verbs.json` welds the MCP names to the CLI spellings; `tools/mirror-parity-witness.sh` reds when it goes stale. The CLI door law: <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/walkthrough`>>
-
-!! A curl walkthrough
-
-Against the lab on `127.0.0.1:8080`, with `x.mem` a framed carrier declaring `uri-path = "t/x"`:
-
-```
-# found it — create-only, so a standing record never gets overwritten
-curl -si -X PUT -H 'x-requested-with: TiddlyWiki' -H 'If-None-Match: *' \
-  --data-binary @x.mem http://127.0.0.1:8080/bags/default/memes/lar/t/x
-#   HTTP/1.1 200 · ETag: "sha256:…" · Repr-Digest: sha-256=:…: · {"decision":"ingest",…}
-
-# read it back; keep the ETag as the base
-curl -si http://127.0.0.1:8080/recipes/default/memes/lar/t/x
-#   HTTP/1.1 200 · Content-Type: text/memetic-wikitext+tiddlywiki · the whole meme, children inline
-
-# list the roots; nest the slots
-curl -s http://127.0.0.1:8080/recipes/default/memes.json
-#   [{"uri":"lar:///t/x","canonicalHash":"sha256:…"}]
-curl -s 'http://127.0.0.1:8080/recipes/default/memes.json?tree=1'
-#   [{"uri":"lar:///t/x","canonicalHash":"sha256:…","slots":[{"slot":"#/a","uri":"lar:///t/x#/a","slots":[]}]}]
-
-# edit against the base you read — a stale base answers 412 and lands nothing
-curl -si -X PUT -H 'x-requested-with: TiddlyWiki' -H 'If-Match: "sha256:…"' \
-  --data-binary @x.mem http://127.0.0.1:8080/bags/default/memes/lar/t/x
-
-# the native door refuses a framed root and names the door
-curl -si -X PUT -H 'x-requested-with: TiddlyWiki' \
-  -d '{"title":"lar:///t/y","type":"text/memetic-wikitext+tiddlywiki","text":"<<^ code=\"&#x0001;\" …>>…"}' \
-  http://127.0.0.1:8080/recipes/default/tiddlers/lar%3A%2F%2F%2Ft%2Fy
-#   HTTP/1.1 422 · {"uri":"lar:///t/y","door":"/recipes/default/memes/lar/t/y","reason":"…"}
-
-# a container the server cannot name swallows nothing
-curl -si -X PUT -H 'x-requested-with: TiddlyWiki' --data-binary @x.mem http://127.0.0.1:8080/bags/other/memes/lar/t/x
-#   HTTP/1.1 404 · no such bag: other (this server names only default)
-
-# remove the group — a bag address, conditioned on the base
-curl -si -X DELETE -H 'x-requested-with: TiddlyWiki' -H 'If-Match: "sha256:…"' http://127.0.0.1:8080/bags/default/memes/lar/t/x
-#   HTTP/1.1 204 · a stale If-Match: 412 and the group stands · /recipes/…: 404
-```
-
-The CLI walk names its container on each store verb: `lares put title=lar:///t/x file=x.mem` · `lares get title=lar:///t/x aperture=arc` · `lares get meme=true tree=true` · `lares delete title=lar:///t/x family=true base=sha256:…`; over MCP, `put(title="lar:///t/x", …)` · `get(…, aperture="arc")` · `get(meme=True, params={"tree": true})` · `delete(…, family=True, base=…)`.
 
 <<~/ahu>>
 
@@ -223,6 +80,6 @@ The CLI walk names its container on each store verb: `lares put title=lar:///t/x
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RpsSOvIjTcNzrIxK-F3toUbnTQg0Sbrjq93BFpgCUSc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A2VTHmMMuXF1FPQ6yLF07COjFKSVG4fHgLoyj_EnqYQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

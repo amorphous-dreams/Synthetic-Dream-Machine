@@ -48,10 +48,19 @@ describe.skipIf(!!wikiSkip)(`a hand on the island, with no writer's seat${skipNo
     expect([s.alerts(), listed(s).length]).toEqual([[SAID], 30]);
   });
 
-  test("a copy left from a time without a seat speaks up again at its next save", async () => {
-    const s = await seatless({ personal: [{ title: SOUP, text: "my own copy" }] });
-    s.type(SOUP, "my own copy, moved"); await s.rest();
-    expect([s.held("personal", SOUP), s.held("working", SOUP), listed(s)]).toEqual(["my own copy, moved", "two salts", [SOUP]]);
+  test("a copy that stood before the wiki woke gets named at once, one nobody shares stays quiet, and the list lets a page go with its copy", async () => {
+    const s = await seatless({ personal: [{ title: SOUP, text: "my own copy" }, { title: "Mine", text: "only mine" }, { title: "$:/state/x", text: "view" }] });
+    await s.rest();
+    expect([s.held("personal", SOUP), s.held("working", SOUP), listed(s)]).toEqual(["my own copy", "two salts", [SOUP]]);
+    const covers = () => s.wiki.filterTiddlers(`[list[$:/temp/lares/alert/${SAID}]] :filter[lar.bag[]match[${personalBag}]]`);
+    expect(covers()).toEqual([SOUP]);
+    await s.composite.removeInBag(personalBag, SOUP, { kind: "lares-verb", requestId: "take-my-copy" }); await s.rest();
+    expect([s.says(SOUP), covers()]).toEqual(["two salts", []]);
+  });
+
+  test("a wiki waking over no copies of its own says nothing", async () => {
+    const s = await seatless(); await s.rest();
+    expect(s.alerts()).toEqual([]);
   });
 
   test("a face that holds its seat saves to the shared layer, and nothing gets said", async () => {

@@ -37,7 +37,7 @@ const blob = (s: string): { cid: string; bytes: Uint8Array } => {
   return { cid: sha256HexBytesSync(bytes), bytes };
 };
 const pointer = (bagId: string, title: string, cid: string): CasReferenceEntry =>
-  ({ title, bagId, record: { tiddler: { title, _is_skinny: "yes", textCid: cid } } });
+  ({ title, bagId, record: { tiddler: { title, textCid: cid } } });
 /** A CAUSAL age reading, supplied by the caller — never a file's mtime, never `Date.now()`. */
 const OLD = 999_999;
 /** This vessel's life, as its store claim would mint it; another life spelled beside it. */

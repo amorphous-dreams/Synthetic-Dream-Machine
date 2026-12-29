@@ -12,7 +12,6 @@
  *                       reads NOT-equal (never throws on a hot path).
  *   - `formatDigest`  — emits the canonical tagged form `algo:hex`.
  *   - `tagDigest`     — re-spells an accepted form as `algo:hex`.
- *   - `reprDigestOf`  — emits the RFC 9530 `Repr-Digest` field value for the HTTP skins.
  *
  * A stored anchor holding a bare hex matches nothing: the gates that compare against it
  * read it as moved, and the next projection that finds the disk in step records the tagged form.
@@ -59,24 +58,6 @@ function hexOfBase64(b64: string): string | null {
     }
   }
   return hex;
-}
-
-/** The base64 of a lowercase hex byte string. */
-function base64OfHex(hex: string): string {
-  let out = "";
-  let acc = 0;
-  let bits = 0;
-  for (let i = 0; i < hex.length; i += 2) {
-    acc = (acc << 8) | parseInt(hex.slice(i, i + 2), 16);
-    bits += 8;
-    while (bits >= 6) {
-      bits -= 6;
-      out += B64[(acc >> bits) & 0x3f];
-    }
-  }
-  if (bits > 0) out += B64[(acc << (6 - bits)) & 0x3f];
-  while (out.length % 4 !== 0) out += "=";
-  return out;
 }
 
 /**
@@ -131,18 +112,6 @@ export function formatDigest(algo: string, hex: string): string {
   if (!ALGO_TAG.test(a)) throw new TypeError(`formatDigest: bad algorithm tag "${algo}"`);
   if (!HEX_BYTES.test(h)) throw new TypeError(`formatDigest: bad hex "${hex}"`);
   return `${a}:${h}`;
-}
-
-/**
- * The RFC 9530 `Repr-Digest` field value for a sha256 digest in any of its tagged spellings —
- * `sha-256=:<base64>:`. An HTTP skin emits it beside the `ETag`, so a client that speaks the
- * standard field verifies the body without learning the house's tag grammar. Only sha256 carries a
- * registered RFC 9530 algorithm key here; another algorithm refuses loud.
- */
-export function reprDigestOf(digest: string): string {
-  const { algo, hex } = parseDigest(digest);
-  if (algo !== SHA256_ALGO) throw new TypeError(`reprDigestOf: only sha-256 carries a Repr-Digest key here (got "${algo}")`);
-  return `sha-256=:${base64OfHex(hex)}:`;
 }
 
 /** Re-spell an accepted digest as `algo:hex` (idempotent on tagged input).

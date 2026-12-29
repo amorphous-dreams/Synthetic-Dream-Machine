@@ -2,7 +2,7 @@
  * own-copy — A PERSON HEARS WHEN THEIR OWN COPY COVERS A PAGE EVERYBODY SHARES. A save in a layer above the shared ones shows at once and
  * covers the page beneath, as a recipe stacks. The words stay whole in both layers, so nothing drafts; the alert rail names each page.
  *
- * The wiki's shore asks this of every save it lands, whichever road brought it. A daemon wiki has no sharers, and a `$:/` title holds a
+ * The wiki's shore asks this of every save it lands, whichever road brought it, and of the whole private layer as the wiki wakes. A daemon wiki has no sharers, and a `$:/` title holds a
  * person's own view of the wiki, so neither gets a word.
  *
  * Meme: lar:///ha.ka.ba/kina/a-shared-page-saves-private-unheard
@@ -13,9 +13,12 @@ import { COVERED_WORDS_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port
 
 const PRIVATE = /\/wikis\/[^/]+\/personal$/;
 
+/** Whether a layer holds a person's own copies of a wiki others share. */
+export const holdsOwnCopies = (bag: string): boolean => PRIVATE.test(bag) && bag !== wikiSlotUri("daemon", "personal");
+
 /** Whether the copy of `title` in `bag` covers a live page in a layer beneath it. */
 export async function coversShared(layers: Pick<CompositeStore, "layerIndexOf" | "resolveAll">, title: string, bag: string): Promise<boolean> {
-  if (!PRIVATE.test(bag) || bag === wikiSlotUri("daemon", "personal") || title.startsWith("$:/")) return false;
+  if (!holdsOwnCopies(bag) || title.startsWith("$:/")) return false;
   const at = layers.layerIndexOf(bag);
   return (await layers.resolveAll(title)).some(({ bagId, record }) => record.meta?.deleted !== true && layers.layerIndexOf(bagId) < at);
 }

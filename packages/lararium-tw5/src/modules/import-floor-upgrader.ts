@@ -13,13 +13,14 @@ module-type: upgrader
  * upgrader answers for a title stands beside that title in the import listing (`message-<title>`).
  *
  * So the fence speaks there, before anything lands. A fenced carrier names the faults its fence holds;
- * a torn carrier names the frame faults it was held verbatim under. Nothing is unchecked or changed —
+ * a torn carrier names the frame faults it was held verbatim under; a page arriving as a tiddler (`.tid`, JSON) that the
+ * cutter will leave whole says which mark stopped it. Nothing is unchecked or changed —
  * the operator reads the account and decides; an upgrader that edited the payload would decide for them.
  */
 
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 
-import { BARE_DATA_TYPE, fencedFaults, tearIn } from "../deserializer.js";
+import { BARE_DATA_TYPE, fencedFaults, tearIn, uncuttable } from "../deserializer.js";
 
 /** TiddlyWiki's upgrader contract: incoming titles and their fields in, a message per title out. */
 export function upgrade(
@@ -34,8 +35,10 @@ export function upgrade(
     const text = typeof fields["text"] === "string" ? fields["text"] : "";
     const torn = fields["type"] === BARE_DATA_TYPE ? tearIn(text) : null;
     const fenced = fields["type"] === CARRIER_TYPE ? fencedFaults(title, text) : null;
+    const held = fields["type"] === CARRIER_TYPE && fenced === null ? uncuttable(text) : null;
     if (torn !== null) messages[title] = `Torn frame — held verbatim as plain text, never read as a meme: ${torn}`;
     else if (fenced !== null) messages[title] = `Quoteblocked — ${fenced}`;
+    else if (held !== null) messages[title] = `Lands whole, as written: its sections cannot be cut (${held})`;
   }
   return messages;
 }

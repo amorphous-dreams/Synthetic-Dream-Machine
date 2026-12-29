@@ -1225,7 +1225,6 @@ function skinnyHandleRecord(
   const metaFields: Record<string, unknown> = meta ? { ...tw5.parseFields(meta) } : {};
   delete metaFields["title"];
   delete metaFields["text"];
-  delete metaFields["_is_skinny"];
   const declared = typeof metaFields["type"] === "string" && metaFields["type"] ? (metaFields["type"] as string) : undefined;
   const mediaType = declared ?? tw5.contentTypeFromExt(ext ?? "");
   const handle = skinnyHandleTiddler(title, cid, size, ext, mediaType);

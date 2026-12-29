@@ -29,7 +29,7 @@ function standHouse(idbName: string, founds?: readonly string[]) {
   const house = crypto.randomUUID();
   const log: string[] = [], lit = new Set<string>(), base = fakeVessel(log);
   const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null; foundFace?: unknown }) => ({
-    ...(o.foundFace && founds ? await nameFaces(idbName, founds) : undefined),
+    ...(o.foundFace && founds ? (await nameFaces(idbName, founds), {}) : {}),
     ...(await base(o)),
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
     faceProviders: { lit: async (f: string) => { lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },

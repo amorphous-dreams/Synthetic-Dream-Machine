@@ -151,7 +151,7 @@ export interface AhuBalanceFault {
    *  (a nested opener below it ate the closer meant for this one instead). `ahu-orphan-close` — a
    *  closer with nothing on the stack to match (dropped by `findTopLevelAhuBlocks`; here it closes
    *  nothing, or, read at the composed altitude, closes an ancestor early). */
-  readonly code: "ahu-unbalanced-open" | "ahu-orphan-close";
+  readonly code: "ahu-unbalanced-open" | "ahu-orphan-close" | "ahu-repeated-slot";
   /** The opener's slot, for `ahu-unbalanced-open`; empty for `ahu-orphan-close` (a closer names no slot). */
   readonly slot: string;
   /** Source position of the opener or closer the fault names. */
@@ -169,7 +169,7 @@ export interface AhuScan {
  * THE ONE AHU SCAN. Openers and closers, read under the fence mask (a quoted sigil is the operator
  * SHOWING the grammar, never using it), pair on one stack: an opener pushes; a closer pops — emitting a
  * top-level block where the stack empties, or an `ahu-orphan-close` fault where nothing stands to pop;
- * an opener still standing at EOF is an `ahu-unbalanced-open` fault. Ties on position resolve by event
+ * an opener still standing at EOF is an `ahu-unbalanced-open` fault; a slot declared twice, an `ahu-repeated-slot`. Ties on position resolve by event
  * order, opener before closer. The split and the quoteblock floor read this one scan, so they can never
  * disagree on what counts as balanced.
  */
@@ -231,7 +231,13 @@ export function scanAhu(text: string): AhuScan {
     }
   }
   for (const opener of stack) faults.push({ code: "ahu-unbalanced-open", slot: opener.slot, pos: opener.openStart });
-  return { blocks, faults, allBlocks: allBlocks.sort((a, b) => a.openStart - b.openStart) };
+  // ONE SLOT, ONE ADDRESS: a second section under a name already taken would land over the first one's words.
+  const taken = new Set<string>();
+  for (const block of allBlocks.sort((a, b) => a.openStart - b.openStart)) {
+    if (taken.has(block.slot)) faults.push({ code: "ahu-repeated-slot", slot: block.slot, pos: block.openStart });
+    taken.add(block.slot);
+  }
+  return { blocks, faults, allBlocks };
 }
 
 /**
@@ -244,7 +250,7 @@ export function scanAhu(text: string): AhuScan {
  * own closer (surfaces here as `ahu-unbalanced-open` on the child's opener, the parent's closer simply
  * consumed), and a child's stray closer closes the parent early, leaving the parent's own closer an
  * orphan (surfaces here as `ahu-orphan-close` on that trailing closer). Per #/quoteblock-floor, the
- * backstop's child gate raises these on the same alert rail `evaluateMeme`'s diagnostics use — a
+ * grade raises these on the same alert rail `evaluateMeme`'s diagnostics use — a
  * REPORTING widening, never a change to the root door gate's ingest grades.
  */
 export function findAhuBalanceFaults(text: string): AhuBalanceFault[] {

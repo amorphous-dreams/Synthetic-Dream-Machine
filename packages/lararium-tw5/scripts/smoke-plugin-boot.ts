@@ -61,9 +61,9 @@ async function main(): Promise<void> {
   const tw = (engine as unknown as { _tw: { Wiki?: { parsers?: Record<string, unknown> }; modules?: { types?: Record<string, Record<string, unknown>> } } })._tw;
   const parsers = tw?.Wiki?.parsers ?? {};
   if (!parsers["text/memetic-wikitext+tiddlywiki"]) failures.push("parser not registered: text/memetic-wikitext+tiddlywiki");
-  // The house's routes register over the grammar: one named route stands for the skin.
-  const route = "lar:///ha.ka.ba/lararium/tw5/routes/get-meme";
-  if (!tw?.modules?.types?.["route"]?.[route]) failures.push(`house route not registered: ${route}`);
+  // The house's modules register over the grammar: one named widget stands for the skin.
+  const widget = "lar:///ha.ka.ba/lararium/tw5/widgets/action-oracle-cast";
+  if (!tw?.modules?.types?.["widget"]?.[widget]) failures.push(`house widget not registered: ${widget}`);
 
   // Sigil widgets (ahu, aka, kahea, kau, loulou, pranala, pranala-header) live as TW5 \widget
   // definitions in tiddler text, carried by the derived roll above — a render probe does not belong

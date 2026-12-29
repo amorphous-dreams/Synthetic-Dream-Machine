@@ -68,7 +68,7 @@ import { WAVE } from "./kilo.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
-import { coversShared, sayPages } from "./own-copy.js";
+import { coversShared, holdsOwnCopies, sayPages } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -549,7 +549,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   armSeedCheckpoint(): Promise<void> {
     this.installLandingQueue();
-    return this.landing!.checkpoint();
+    return this.landing!.checkpoint().then(() => { void this._sayStandingCopies(); });
   }
 
   /** The slot children a family call put, by address, until a landing wave or a different state replaces them. */
@@ -1563,6 +1563,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const pages = new Set([title]);
     this.ownCopies.set(bag, pages);
     this.saying = this.saying.then(() => { this.ownCopies.delete(bag); return sayPages(this.tw5, layers, "own-copy", bag, [...pages]); });
+  }
+
+  /** THE ALERT RESTS IN TEMP AND LEAVES WITH THE ISLAND, so a waking wiki reads the person's own layer once and names each copy that covers a shared page. */
+  private async _sayStandingCopies(): Promise<void> {
+    const layers = this.store as CompositeStore;
+    if (typeof layers.storeForBag !== "function") return;
+    for (const bag of layers.layerIds) {
+      if (!holdsOwnCopies(bag)) continue;
+      const titles = await layers.storeForBag(bag)!.listVisible().catch((error: unknown) => { console.warn(`[island-adaptor] the copies in ${bag} stay unnamed: ${String(error)}`); return []; });
+      for (const title of titles) await this._sayOwnCopy(title, bag);
+    }
   }
 
   /** Re-land the bag's current record for `title` through the landing queue. */
