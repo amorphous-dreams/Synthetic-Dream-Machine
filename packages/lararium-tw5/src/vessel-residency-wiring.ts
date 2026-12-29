@@ -52,7 +52,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { PortGoneReason } from "@lararium/mesh/record-port";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { buildWikiMountSpec, rebindWikiSpec, type BindingResolver } from "./vessel-steps.js";
-import type { DaemonVmCore } from "./daemon-vm-core.js";
+import type { DaemonVmCore, GrantedVerbRoad } from "./daemon-vm-core.js";
 
 /** The pool surface the residency HYDRATE/EVICT hooks drive — a wiki grain heats by re-mounting,
  *  cools by unmounting. Both vessel pools (extending VesselIslandPoolCore) satisfy it. */
@@ -162,7 +162,7 @@ export interface VesselResidency {
   residency: BagStowage;
   /** Wire the activation cap + daemon binding + alert delivery once the pool + daemon stand.
    *  Returns the activation-on-reference cap the vessel's verb plane reads. */
-  wireToPool(args: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis };
+  wireToPool(args: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis; readonly runGranted: GrantedVerbRoad };
 }
 
 /** THE WORN FACE'S WIKIS TURN WITH IT: each carries that face's own layers, so none outlasts its wear. */
@@ -227,7 +227,7 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands, onceStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis } => {
+  const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands, onceStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis; readonly runGranted: GrantedVerbRoad } => {
     // THE HERM WAITS ON NO DAEMON AND ON NO FACE: every binding of it reads the place's own three layers. Every other wiki's binding goes
     // to the daemon.
     let joined: WiredDaemon | null = "then" in core ? null : core;
@@ -424,7 +424,7 @@ export function makeVesselResidency(
     // ── F. A VERB UNDER A GRANT RUNS IN ITS WIKI'S OWN ISLAND. A sleeping wiki wakes for it. While a
     //    verb runs (a watch that listens among them) its wiki stays awake. One whose memory a verb left something in outlasts its quiet,
     //    until the cap wants a place and it stands idle longest.
-    hear("onGrantedVerb", async (verb, signal) => {
+    const runGranted: GrantedVerbRoad = async (verb, signal) => {
       const slug = islandOfGrant(verb.grant);
       // AN ASKER THAT HOLDS THE CARRIERS NEVER WAITS ON A WAKE: the wiki wakes for the next ask, and this one refuses by the pool's own
       // state, so the pack held answers (`kept-packs`).
@@ -459,7 +459,8 @@ export function makeVesselResidency(
           if (!inside.has(slug)) residency.dropLit(door(slug));
         }
       }
-    });
+    };
+    hear("onGrantedVerb", runGranted);
 
     // THE DAEMON JOINS A POOL THAT ALREADY STANDS: its shores attach, and a herm that could not stand yet tries again.
     if ("then" in core) {
@@ -530,7 +531,7 @@ export function makeVesselResidency(
       },
       stand: () => { turning = null; },
     };
-    return Object.assign(wikiActivation, { hats, worn });
+    return Object.assign(wikiActivation, { hats, worn, runGranted });
   };
 
   return { residency, wireToPool };

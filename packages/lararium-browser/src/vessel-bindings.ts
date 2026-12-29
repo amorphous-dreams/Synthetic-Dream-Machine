@@ -6,7 +6,10 @@
  * daemon island hands on what may have moved a seat, and hears which bags and wikis its verifier answers for.
  *
  * THE WIKI, SHARE AND CIRCLE VERBS STAND HERE TOO (`house-verbs`), on the vessel's own table. That table checks nothing, so the daemon
- * island admits each ask first and names the face that asked; the vessel stands none of them for a caller that skipped the island.
+ * island admits each ask first and names the face that asked.
+ *
+ * A PAGE'S CALL SKIPS THAT ISLAND (`calls`): it runs in the wiki its button stands in, and what that wiki does not hold comes back here,
+ * past the same gate (`verb-gate`), under grants read here (`wiki-grants`).
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/vessel-bindings
  */
@@ -24,9 +27,16 @@ import { bareId } from "@lararium/keyhive/bare-id";
 import { faceBindings, standWornIdentity, type BindingContext } from "@lararium/keyhive/face-bindings";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
-import { standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { gateOf } from "@lararium/keyhive/verb-gate";
+import { standCallRoad, type CallAsker, type CallRoadPorts } from "@lararium/keyhive/wiki-call-road";
+import { faceNamesOf, houseVerifier, wikiGrants, type FaceRealms } from "@lararium/keyhive/wiki-grants";
+import { hearthName } from "@lararium/mesh/hearth-roster";
+import { onRepoReach, repoReach, seatRepoReach, turnRepoReach } from "@lararium/mesh/repo-wear";
+import type { Hand } from "@lararium/mesh/session-contract";
+import { DAEMON_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import type { DyadReader } from "@lararium/keyhive/dyad-reader";
-import { DaemonRestarting, type DaemonVmCore, type IslandContext, type VerbTable } from "@lararium/tw5";
+import { DaemonRestarting, effectiveRecipeOf, makeCatalogAccessor, type DaemonVmCore, type IslandContext, type VerbTable } from "@lararium/tw5";
 
 type SeatsHeard = Parameters<DaemonVmCore["onWikiSeatsMoved"]>[0];
 
@@ -46,6 +56,19 @@ export interface VesselBindingsPorts {
   readonly island: () => Pick<DaemonVmCore, "registerFaceBags" | "onWikiSeatsMoved" | "workerEa" | "saysHouse">;
 }
 
+/** What a page's calls need of the vessel around these documents. */
+export interface VesselCallPorts extends Pick<CallRoadPorts, "place" | "wake" | "standsApart" | "rest"> {
+  /** The vessel's own table, as `verbs` filled it. */
+  readonly registry: VerbTable;
+  /** Whether a face's own intent door stands. */
+  readonly intents: (atomKey: string) => boolean;
+  /** The pet names this browser keeps for its faces. */
+  readonly faceRealms?: FaceRealms;
+}
+
+/** Runs one page's call in the wiki its button stands in, as the face of that atom key, or as the place with none. `hand` as the door read it. */
+export type VesselCalls = (atomKey: string | null, wiki: string, args: Readonly<Record<string, unknown>>, at?: { readonly hand?: Hand; readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
+
 export interface VesselBindings {
   /** Stand the worn face's seat; each binding waits on it. */
   stand(): void;
@@ -55,6 +78,8 @@ export interface VesselBindings {
   readonly pageSeat: Pick<DaemonVmCore, "resolveBinding">;
   /** Stand the wiki, share and circle verbs on the vessel's own table. */
   verbs(registry: VerbTable): void;
+  /** Stand the road a page's calls take, and every ask a wiki makes for a call that runs in it. */
+  calls(ports: VesselCallPorts): VesselCalls;
   /** A face lit beside the worn one, and one that left. */
   lit(face: JoinedFaceAuth): void;
   dark(atomKey: string): void;
@@ -123,7 +148,46 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     });
   };
 
+  // THE VESSEL SEATS ITS FACES' REACH ITSELF, wherever no daemon island named one: a grant read here serves with no such island awake.
+  let ownReach = "";
+  const seatReach = (): void => { if (repoReach(repo, "") === null) seatRepoReach(repo, ownReach = crypto.randomUUID()); };
+  stops.push(onRepoReach(repo, seatReach));
+  seatReach();
+
+  const calls = (at: VesselCallPorts): VesselCalls => {
+    const stands = (key: string): boolean => siblings.has(key) || (auth.atom !== undefined && key === bareId(auth.atom.key));
+    const names = faceNamesOf({ auth, siblings: () => siblings, callingFace: bindings.callingFace, faceRealms: at.faceRealms });
+    const house = { ctx, auth, bindings, siblings: () => siblings, stands };
+    const verifier = auth.atom ? houseVerifier({ ...house, owns: (key, bag) => owned.get(key)?.bags.has(bag) === true }) : null;
+    const recipeOf = async (slug: string) => (await effectiveRecipeOf(slug, {
+      catalog: ctx.catalogUrl ? makeCatalogAccessor(repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(repo, ctx.floorUrl) : null,
+    }))?.record ?? null;
+    const road = standCallRoad({
+      repo, composite, verifier: () => verifier, names, house: at.registry, asksItself: (verb) => Object.hasOwn(HOUSE_VERBS, verb),
+      gate: gateOf({ worn: auth.atom ? { key: auth.atom.key, handleIndex: auth.handleIndex } : null, siblings: () => siblings, intents: at.intents }),
+      grants: wikiGrants({ ...house, verifier: () => verifier, recipeOf, names }),
+      // THE WORN FACE'S WIKIS GO BY THEIR SLUG, a face's beside it under its own hat; the herm stands once for every face.
+      wikiAt: async ({ presenter }, name) => {
+        const key = bareId(presenter), face = siblings.get(key);
+        if (isPlaceWiki(name)) return { slug: name };
+        const index = face?.handleIndex ?? auth.handleIndex, slug = name === DAEMON_WIKI_SLUG || typeof index !== "number" ? name : await bindings.slugAtFace(ctx, index, name);
+        return face === undefined ? { slug } : { slug, hat: hearthName(key) };
+      },
+      place: at.place, wake: at.wake, rest: at.rest, ...(at.standsApart ? { standsApart: at.standsApart } : {}),
+    });
+    stops.push(road.stop);
+    return (atomKey, wiki, args, { hand, signal } = {}) => {
+      const presenter = `0x${bareId(atomKey ?? auth.placeVerifyingKey)}`, face = atomKey === null ? null : bindings.callingFace({ presenter });
+      const who: CallAsker = {
+        presenter, ...(hand ? { asker: hand } : {}), ...(face?.personaKel?.prefix ? { lineage: face.personaKel.prefix } : {}),
+        ...(typeof face?.handleIndex === "number" ? { worn: { ordinal: face.handleIndex, presenter, ...(face.personaGroupId ? { group: face.personaGroupId } : {}) } } : {}),
+      };
+      return road.call(who, wiki, args, signal);
+    };
+  };
+
   return {
+    calls,
     verbs: (registry) => standHouseVerbs(registry, {
       ctx, auth, bindings, siblings: () => siblings, stands: (key) => siblings.has(key), slotNotices: road(toVessel, toBindings),
       // The island waits for its own lit faces before it hands a share on, and a face stands here ahead of its island.
@@ -152,7 +216,11 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     },
     pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
     lit: (face) => { siblings.set(bareId(face.atom.key), face); },
-    dark: (atomKey) => { const key = bareId(atomKey); bindings.faceLeft(key); siblings.delete(key); owned.delete(key); },
+    dark: (atomKey) => {
+      const key = bareId(atomKey);
+      if (repoReach(repo, key)?.startsWith(`${ownReach}/`)) turnRepoReach(repo, key);
+      bindings.faceLeft(key); siblings.delete(key); owned.delete(key);
+    },
     retell: () => { for (const [key, { bags, laid }] of owned) tell(key, [...bags], [...laid]); },
     stop: () => { for (const stop of stops.splice(0)) stop(); },
   };

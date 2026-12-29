@@ -11,7 +11,7 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import type { VerbFence } from "@lararium/tw5";
+import { DAEMON_HAND_ONLY_CODES, LEAVE_FOR_FACE, VerbTable, type VerbFence } from "@lararium/tw5";
 import { bareId } from "./bare-id.js";
 import { FACE_LANE_VERBS } from "./face-lane.js";
 
@@ -104,7 +104,7 @@ export function verbGate(house: GatedHouse): VerbFence {
       // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
       if (context.local === true && key !== undefined
         // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-        && (verb === "call" || verb === "wiki-carriers" || FACE_LANE_VERBS.has(verb))
+        && (verb === "call" || verb === "wiki-carriers" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
         && (key === mine
           || (siblings.has(key) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
       // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
@@ -120,4 +120,12 @@ export function verbGate(house: GatedHouse): VerbFence {
       }
     },
   };
+}
+
+/** THE GATE WITH NO TABLE BEHIND IT, for a door that hands each admitted verb on: the hand codes, then the fence (`settled`, `admitRouted`). */
+export function gateOf(house: GatedHouse): Pick<VerbTable, "settled" | "admitRouted"> {
+  const gate = new VerbTable();
+  gate.handOnly(DAEMON_HAND_ONLY_CODES);
+  gate.fence(verbGate(house));
+  return gate;
 }

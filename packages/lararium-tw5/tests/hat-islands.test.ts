@@ -10,7 +10,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
-import { serveGranted } from "../src/wiki-granted-verbs.js";
+import { makeGrantAsker, serveGranted } from "../src/wiki-granted-verbs.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 let n = 0;
@@ -60,7 +60,7 @@ describe("a grant that opens one hat's daemon wiki", () => {
   /** An island whose engine throws at a touch: a grant refused at the door reaches none of it. */
   const at = (wikiUri: string) => serveGranted(
     { recipe: { wikiSlug: "daemon" }, wikiUri, get tw5(): never { throw new Error("reached the engine"); } } as never,
-    { standing: async () => "stands", turned: () => null, onTurn: () => () => {}, answer: () => {}, close: () => {} }, "wiki-filter", {}, grant, {} as never);
+    makeGrantAsker(() => { throw new Error("asked the vessel"); }), "wiki-filter", {}, grant, {} as never);
   let grant: Awaited<ReturnType<typeof grantTo>>;
 
   test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {

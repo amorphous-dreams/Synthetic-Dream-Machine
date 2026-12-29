@@ -21,6 +21,14 @@
       "import": "./dist/src/lease-frontier.js",
       "types": "./dist/src/lease-frontier.d.ts"
     },
+    "./wiki-grants": {
+      "import": "./dist/src/wiki-grants.js",
+      "types": "./dist/src/wiki-grants.d.ts"
+    },
+    "./wiki-call-road": {
+      "import": "./dist/src/wiki-call-road.js",
+      "types": "./dist/src/wiki-call-road.d.ts"
+    },
     "./verb-gate": {
       "import": "./dist/src/verb-gate.js",
       "types": "./dist/src/verb-gate.d.ts"
