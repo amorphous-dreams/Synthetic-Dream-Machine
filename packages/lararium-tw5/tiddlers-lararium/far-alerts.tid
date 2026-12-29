@@ -1,0 +1,12 @@
+title: lar:///ha.ka.ba/lararium/functions/far-alerts
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+caption: the notices of the wikis that stand beside
+role: Lists every notice a wiki beside the page raises, each at its address, and reads the wiki's word off an address
+
+<!-- A wiki beside the page rests in the page's own store, each title and tag at its address, so its notices wear that wiki's own
+     `$:/tags/Alert`. `$:/temp/lares/wikis` names the wikis that stand open; each lists its tag's pages in its own order. -->
+\function lar.far.alerts() [list[$:/temp/lares/wikis]addprefix[lar://]addsuffix[/#$%3A/tags/Alert]tagging[]!is[draft]]
+
+<!-- The word of the wiki an address names: `lar://camp/#Room%204` answers `camp`. -->
+\function lar.far.wiki() [prefix[lar://]!prefix[lar:///]removeprefix[lar://]splitbefore[/]removesuffix[/]]
