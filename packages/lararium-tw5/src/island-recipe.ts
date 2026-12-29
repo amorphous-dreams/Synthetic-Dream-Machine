@@ -284,8 +284,9 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
   };
 }
 
-/** The temp tiddler that says which face this engine wears, by its key. */
-export const FACE_KEY = "$:/temp/lares/face-key";
+/** TiddlyWiki's own word for who writes here, holding the worn face's key: the core stamps each author and names each draft from it
+ *  (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). It rests in memory alone. */
+export const USER_NAME = "$:/status/UserName";
 
 /** Each composition whose shore reads drafts, and the layers it asked. */
 const askedLayers = new WeakMap<LaidComposition, WeakSet<LarTiddlerStore>>();
@@ -353,8 +354,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
       ...layerPointersOf(slug, laid),
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),
-      // A draft's title carries it (`$:/language/Draft/Title`); it rests in memory alone.
-      ...(laid.faceKey ? { [FACE_KEY]: laid.faceKey } : {}),
+      ...(laid.faceKey ? { [USER_NAME]: laid.faceKey } : {}),
     };
     for (const [title, text] of Object.entries(configSeed)) {
       void tempStore.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "recipe-boot" });

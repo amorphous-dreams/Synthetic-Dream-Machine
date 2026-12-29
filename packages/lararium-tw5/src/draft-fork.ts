@@ -184,7 +184,8 @@ export class DraftForks implements DraftAnswers {
     this.leaving.set(title, { fork, ...(spell(next.fields) === before ? {} : { not: before }) });
     wiki.addTiddler(next);
     if (met.conflicts.length > 0) {
-      const who = typeof now["modifier"] === "string" ? now["modifier"] : "", digest = conflictWords(to.words === undefined ? to.heads : [to.words], met.merged, met.conflicts);
+      // The title names whose desk the copy rests on, the one who accepted; `modifier` keeps the hand that wrote the words.
+      const who = String(wiki.getTiddler("$:/status/UserName")?.fields["text"] ?? "") || String(now["modifier"] ?? ""), digest = conflictWords(to.words === undefined ? to.heads : [to.words], met.merged, met.conflicts);
       const stamps = Object.fromEntries(Object.entries(now).filter(([name]) => STAMP_FIELDS.has(name)));
       wiki.addTiddler(new Tiddler(met.merged, stamps, { title: clashDraftTitle(of, who, digest), "draft.of": of, "draft.title": of,
         "lar-conflict-fields": met.conflicts.join(" "), "lar-conflict-words": digest }));
