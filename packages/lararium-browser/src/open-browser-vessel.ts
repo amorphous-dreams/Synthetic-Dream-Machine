@@ -1,4 +1,5 @@
 import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
@@ -2803,7 +2804,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     resend: (surface: string) => returnLeg.resend(surface),
     activeSurface: () => activeSurfaceId,
     openWiki,
-    readAddress: (address) => addressInVessel(address, wikisNamed()),
+    readAddress: (address) => addressInVessel(address, wikisNamed(), handedWikisOf(catalogHandle?.doc())),
     trailKey: () => bootedTrail,
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.

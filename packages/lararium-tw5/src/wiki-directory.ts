@@ -22,7 +22,10 @@ const DAEMON_SLUG = "daemon";
 /** One wiki the lit faces reach. `E` names what a road answers: an engine and the standing it reads under. */
 export interface ReachedWiki<E> {
   readonly realm: string;
+  /** The word a person reads for the wiki. */
   readonly slug: string;
+  /** The slug the first seated face runs it under, where that differs from the word. */
+  readonly runs?: string;
   /** The address that goes in, as this reader speaks it. */
   readonly place: string;
   /** The lit faces seated here by pet name, the asking face first where it holds a seat. */
@@ -71,6 +74,9 @@ export function wikiNamed<E>(title: string, wikis: readonly ReachedWiki<E>[], ow
     const all = wikis.filter(held);
     return all.find((w) => w.realm === own) ?? all.find((w) => own !== null && w.faces.includes(own)) ?? all[0];
   };
+  // An address a card printed goes in where that card says, whatever other wiki shares its word.
+  const printed = wikis.find((w) => w.place === title.trim());
+  if (printed !== undefined) return { wiki: printed, seat: null };
   const card = wikiCardOf(title);
   if (card !== null) {
     const wiki = pick((w) => w.slug === card.slug && (card.realm === null || w.realm === card.realm));

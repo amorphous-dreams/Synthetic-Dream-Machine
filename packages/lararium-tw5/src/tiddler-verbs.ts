@@ -108,7 +108,9 @@ import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
-import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { bookRecordsFor, type FaceWikis } from "./island-book-cap.js";
+import type { IslandBook } from "@lararium/mesh/island";
+import { PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { HANDLE_ONLY_FIELDS, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
@@ -117,7 +119,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -206,7 +208,9 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
   /** THE REALMS THE HOUSE LABELS (`config/realm-labels`), read at each call: each (owner, slug) a label names reads as the prefixed word
    *  `<owner>:<slug>` of the wiki the book already binds to that slug. A label names a wiki and seats no one. */
-  readonly realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+  readonly realmLabels?: () => ReadonlyArray<import("@lararium/mesh/island").RealmWord>;
+  /** The wikis the asking face's own catalog names, where that face stands lit beside the one this engine wears; null for the worn face. */
+  readonly wikisOf?: (ctx: VerbContext) => Promise<FaceWikis | null>;
   /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): the island that holds the faces vows it to that face's own hand and answers by the drain. */
   readonly leave?: (input: import("./verb-dispatcher.js").LeaveInput) => Promise<import("./verb-dispatcher.js").LeaveAnswer>;
   /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
@@ -387,24 +391,36 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
 export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
   const title = args["title"];
-  if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
+  if (typeof args["bag"] === "string") return args;
+  // A NAMED WIKI SPEAKS A WORD TOO: `recipe=notes` reads by the asker's book, as `lar://notes/` does.
+  if (typeof args["recipe"] === "string") {
+    const word = args["recipe"].trim();
+    if (word === "" || word === "default" || word === DAEMON_WIKI_SLUG || isPlaceWiki(word)) return args;
+    const book = await addressBookFor(opts, ctx), choices = book.choices(word), space = book.spaceOf(word);
+    if (space === null && choices.length > 0) throw new VerbRefusal("address-word-shared", `address-word-shared: recipe=${word} names a wiki that ${choices.length} faces each handed this one; name one: ${choices.join(", ")}`);
+    return space === null || space === "default" || space === word ? args : { ...args, recipe: space };
+  }
   // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
   const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
   if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim()))) return args;
-  const reach = { ...doorReach(opts, ctx), whole };
+  const reach = { ...await doorReach(opts, ctx), whole };
   const read = foldAddressParams(args, reach.book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, reach.book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
   return folded.params;
 }
 
-type DoorReachOptions = Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">;
+type DoorReachOptions = Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels" | "wikisOf">;
+
+/** The asking face's own book: the labels this engine holds, or a lit sibling's own wikis over the same standing labels. */
+export async function addressBookFor(opts: DoorReachOptions, ctx: VerbContext): Promise<IslandBook> {
+  const wiki = (opts.tw5?.$tw as unknown as { wiki?: Parameters<typeof bookRecordsFor>[0] } | undefined)?.wiki;
+  return islandBookOfRecords(bookRecordsFor(wiki, await opts.wikisOf?.(ctx) ?? null), { realms: opts.realmLabels?.() ?? [] });
+}
 
 /** The book, the faces and the realms a door folds an address over, read live at each call. */
-function doorReach(opts: DoorReachOptions, ctx: VerbContext): AddressReach {
-  const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
-  const realms = opts.realmLabels?.() ?? [];
-  const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms });
+async function doorReach(opts: DoorReachOptions, ctx: VerbContext): Promise<AddressReach> {
+  const realms = opts.realmLabels?.() ?? [], book = await addressBookFor(opts, ctx);
   return { book, faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
 }
 
@@ -416,7 +432,7 @@ export function statusByAddress(opts: DoorReachOptions, run: VerbReactor): VerbR
   return async (args, ctx) => {
     const answer = await run(args, ctx) as Record<string, unknown>;
     if (typeof answer["recipe"] !== "string") return answer;
-    const reach = doorReach(opts, ctx);
+    const reach = await doorReach(opts, ctx);
     const visited = answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;
     const wiki = answer["visit"] === true && typeof answer["wiki"] === "string" ? answer["wiki"] : answer["recipe"];
     const address = visited === null ? null : wikiAddressOf(wiki, reach, visited);
@@ -438,7 +454,7 @@ export function renderByAddress(opts: DoorReachOptions, run: VerbReactor): VerbR
     const args = await foldedDoorArgs(opts, "wiki-render", spoken, ctx);
     const folded = { ...ctx, addressFolded: true } as VerbContext;
     if (args["form"] !== "html") return run(args, folded);
-    const reach = doorReach(opts, ctx);
+    const reach = await doorReach(opts, ctx);
     const visited = faceOfVisit(args["target"], reach);
     const space = typeof args["recipe"] === "string" && args["recipe"] !== "" ? args["recipe"] : "default";
     if (visited === null || (visited === undefined && space === (reach.here ?? "default"))) return run(args, folded);
@@ -984,7 +1000,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   }
   if (asks.size === 0) throw noWikis(visit.head, directory);
 
-  const book = islandBookOfRecords(engineOf(opts).wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => engineOf(opts).wiki.getTiddler(t)?.fields ?? {}), { realms: opts.realmLabels?.() ?? [] });
+  const book = await addressBookFor(opts, ctx);
   // A page of many wikis stands in none of them, so the asking face's own records name their realm too (`here` blank), where its label
   // gives it one that folds back.
   const abroad = { ...directory.reach, book }, nowhere = Object.keys(directory.reach.faces ?? {}).length === 0 ? abroad : { ...abroad, here: "" };
@@ -1028,7 +1044,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   const echoes = new Set<string>();
   for (const held of holders.values()) {
     const { bag } = held[0]!.hit;
-    const first = held.find(({ wiki }) => canon.has(bag) ? isHermWiki(wiki.slug) : wikiBagUri(wiki.slug) === bag) ?? held[0]!;
+    const first = held.find(({ wiki }) => canon.has(bag) ? isHermWiki(wiki.slug) : wikiBagUri(wiki.runs ?? wiki.slug) === bag) ?? held[0]!;
     for (const other of held) if (other !== first && other.hit.print === first.hit.print) echoes.add(other.address);
   }
 
@@ -4092,10 +4108,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     },
     // THE ISLAND BOOK: the label records the worn face's daemon wiki holds (`ISLAND_LABELS_FILTER`), read at each call so a space
     // added as a record reads reachable at once; no engine reads an empty book.
-    islandBook: () => {
-      const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
-      return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms: opts.realmLabels?.() ?? [] });
-    },
+    islandBook: (ctx) => addressBookFor(opts, ctx),
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.leave === undefined ? {} : { leave: opts.leave }),
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),

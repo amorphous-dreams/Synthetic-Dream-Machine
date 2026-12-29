@@ -1,5 +1,6 @@
 /** The vessel reads an address over the wikis it can open (lar:///ha.ka.ba/course/a-page-asks-the-house-where-a-link-leads). */
 import { describe, expect, test } from "vitest";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { addressInVessel } from "../src/address-in-vessel.js";
 
 const wikis = ["daemon", "herm", "library", "yard"];
@@ -14,5 +15,13 @@ describe("an address a page could not settle", () => {
   test("a realm this vessel does not hold refuses by its name, and a hostless title names no wiki", () => {
     expect(addressInVessel("mara:lar:///ha.ka.ba/notes", wikis)).toEqual({ refused: expect.stringMatching(/^address-owner-unknown: .*the realm mara/) });
     expect(addressInVessel("lar:///ha.ka.ba/notes", wikis)).toEqual({ refused: expect.stringMatching(/^address-names-no-wiki/) });
+  });
+
+  test("RED: two wikis of one word open apart, by the word, by the maker's, and by the slug a page inside one settled", () => {
+    const maker = "1b1b1b1b-0000-4000-8000-000000000001", slug = handedSlugOf(maker, "notes"), handed = [{ slug, word: "notes", maker }], title = "lar:///ha.ka.ba/page";
+    const reads = (address: string, own: string[]) => addressInVessel(address, [...own, slug], handed);
+    expect(reads("lar://notes/ha.ka.ba/page", ["notes"])).toEqual({ wiki: "notes", title });
+    for (const word of ["by-1b1b1b1b-notes", slug]) expect(reads(`lar://${word}/ha.ka.ba/page`, ["notes"])).toEqual({ wiki: slug, title });
+    expect(reads("lar://notes/ha.ka.ba/page", [])).toEqual({ wiki: slug, title });
   });
 });

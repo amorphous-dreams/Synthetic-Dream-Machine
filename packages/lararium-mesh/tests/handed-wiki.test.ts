@@ -35,7 +35,7 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
 
   it("HW2 — my own wiki keeps its word, the handed one answers beside it, and each answer folds back", () => {
     for (const handed of [[mara, bram], [bram, mara]]) {
-      const book = bookOf(["notes"], handed, { realms: [{ owner: "mara", slug: "notes", space: mara.slug }] });
+      const book = bookOf(["notes"], handed, { realms: [{ owner: "mara", slug: "notes", space: mara.slug, maker: true }] });
       expect([reads(book, `lar://notes/${PAGE}`), reads(book, `lar://mara-notes/${PAGE}`), reads(book, `lar://by-2c2c2c2c-notes/${PAGE}`)]).toEqual(["notes", mara.slug, bram.slug]);
       expect(addressOf(`lar:///${PAGE}`, mara.slug, { book })).toBe(`lar://mara-notes/${PAGE}`);
       expect(addressOf(`lar:///${PAGE}`, "notes", { book })).toBe(`lar://notes/${PAGE}`);
@@ -52,7 +52,7 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
   });
 
   it("HW4 — two makers and none of mine: the bare word refuses and names both", () => {
-    const book = bookOf([], [mara, bram], { realms: [{ owner: "mara", slug: "notes", space: mara.slug }, { owner: "bram", slug: "notes", space: bram.slug }] });
+    const book = bookOf([], [mara, bram], { realms: [{ owner: "mara", slug: "notes", space: mara.slug, maker: true }, { owner: "bram", slug: "notes", space: bram.slug, maker: true }] });
     const refusal = foldAddressParams({ title: `lar://notes/${PAGE}` }, book).refusal;
     expect(refusal?.reason).toBe("address-word-shared");
     expect(refusal?.detail).toContain("lar://mara-notes/");

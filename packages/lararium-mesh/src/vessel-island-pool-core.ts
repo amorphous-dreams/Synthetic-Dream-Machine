@@ -233,6 +233,9 @@ export type DiskMirrorGrant = readonly {
    *  on first read, so every realm names one); null: the host named no folder (a refusal it logs), so no mirror lays. A workspace
    *  and a sourced slug's canon source answer first. */
   realmBase?: (wikiSlug: string) => string | null;
+  /** The name of a wiki's own folder on its realm's shelf, where it differs from the slug the wiki runs under (a wiki another face of
+   *  this house made rests in that face's folder of the word). */
+  folderOf?: (wikiSlug: string) => string;
 }[];
 
 /** Resolve a mount's disk mirrors: intersect the held grant (authority) with the
@@ -302,7 +305,7 @@ export function resolveDiskMirrors(
       const base = Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug) ? g.sourcedRoots![wikiSlug]!
         : g.realmBase !== undefined ? g.realmBase(wikiSlug) ?? g.mirrorRoot
         : g.mirrorRoot;
-      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, faceRealm: _faceRealm, placeRoot: _place, realmBase: _realm, ...held } = g;
+      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, faceRealm: _faceRealm, placeRoot: _place, realmBase: _realm, folderOf: _folder, ...held } = g;
       if (g.faceFolder !== undefined) {
         const place = g.placeRoot?.(wikiSlug);
         const at = place ? `${place}/${g.wikiSlot === "draft" ? "recovery" : g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${wikiSlug}/${g.wikiSlot}`;
@@ -311,7 +314,7 @@ export function resolveDiskMirrors(
       if (g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) return { ...held, bagId: perWikiBag(g), mirrorRoot: g.workspaceRoots![wikiSlug]! };
       const leaf = g.wikiSlot === "temp" ? "/temp" : g.wikiSlot === "draft" ? "/recovery" : "";
       return (g.selfCanon || g.wikiSlot)
-        ? { ...held, bagId: perWikiBag(g), mirrorRoot: `${base}/${wikiSlug}${leaf}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) }
+        ? { ...held, bagId: perWikiBag(g), mirrorRoot: `${base}/${g.folderOf?.(wikiSlug) ?? wikiSlug}${leaf}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) }
         : g.perWikiSlug
           ? { ...held, mirrorRoot: `${base}/${wikiSlug}` }
           : held;

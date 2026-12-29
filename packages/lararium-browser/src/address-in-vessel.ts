@@ -6,14 +6,15 @@
  * DAM: no clock, no state, no engine; the caller names the wikis at each ask.
  */
 import { foldAddressParams } from "@lararium/mesh/address-fold";
+import type { HandedWiki } from "@lararium/mesh/handed-wiki";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 
 /** The wiki and the title an address names, or why none answers. */
 export type AddressRead = { readonly wiki: string; readonly title: string } | { readonly refused: string };
 
-export function addressInVessel(address: string, wikis: readonly string[]): AddressRead {
+export function addressInVessel(address: string, wikis: readonly string[], handed: readonly HandedWiki[] = []): AddressRead {
   // A realm's own wiki bears the realm's name, so each wiki this vessel names also answers as the realm of that name.
-  const book = islandBookOfRecords(derivedIslandLabels(wikis, []), { realms: wikis.map((slug) => ({ owner: slug, slug })) });
+  const book = islandBookOfRecords(derivedIslandLabels(wikis, [], handed), { realms: wikis.map((slug) => ({ owner: slug, slug })) });
   const folded = foldAddressParams({ title: address }, book);
   if (folded.refusal !== undefined) return { refused: `${folded.refusal.reason}: ${folded.refusal.detail}` };
   const wiki = folded.params["recipe"];

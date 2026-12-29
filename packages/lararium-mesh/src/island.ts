@@ -288,7 +288,11 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
 }
 
 /** A wiki word a house names on this device: the realm or face it reads under, the word, and, where they differ, the slug it runs under. */
-export interface RealmWord { readonly owner: string; readonly slug: string; readonly space?: string }
+export interface RealmWord {
+  readonly owner: string; readonly slug: string; readonly space?: string;
+  /** `owner` names the face that made the wiki, never a realm that holds it. */
+  readonly maker?: true;
+}
 
 /**
  * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order. A petname a label NAMES (its `petname`
@@ -337,7 +341,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     if (makers.length === 1) claims.set(word, { ...claims.get(word)!, space: makers[0]!.space }); else claims.delete(word);
   }
   const makerOf = new Map(given.map((label) => {
-    const said = (opts.realms ?? []).find((r) => r.space === label.space && r.slug === label.slug && LABEL_OWNER.test(r.owner))?.owner;
+    const said = (opts.realms ?? []).find((r) => r.maker === true && r.space === label.space && r.slug === label.slug && LABEL_OWNER.test(r.owner))?.owner;
     return [label.space, said ?? label.owner] as const;
   }));
   const beside = (label: IslandLabel): string => {
@@ -387,12 +391,14 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   }
   const byPet = new Map(islands.map((i) => [i.petname, i] as const));
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
+  // The slug a handed wiki runs under reads back, so an answer that names one already settles; no address here prints it.
+  const bySlug = new Map(islands.filter((i) => i.group?.kind === "face").map((i) => [i.space, i] as const));
   // THE PREFIXED WORD (realm-prefixes-the-crossing): `<owner>:<slug>` names the label its (owner, slug) key rests at, the word a
   // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`; `<who>@<slug>` names the label a handle's petname
   // binds (who-at-island). Each reads the label's island; it lists no second one.
   const islandOf = (word: string | null | undefined): Island | null => {
     const w = String(word ?? "").trim();
-    return byPet.get(w) ?? byKey.get(w) ?? byLabel.get(w) ?? null;
+    return byPet.get(w) ?? byKey.get(w) ?? byLabel.get(w) ?? bySlug.get(w) ?? null;
   };
   const words = wordsBySpace(islands, crossed, long);
   return Object.freeze({
