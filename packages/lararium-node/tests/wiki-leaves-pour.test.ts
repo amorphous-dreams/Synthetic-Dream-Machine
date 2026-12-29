@@ -166,7 +166,7 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     const unheld = leafPourOf("realms/forge/wikis/benches", "benches", { ran: false, why: "wiki-act: no-such-bag: benches" }).unheld;
     expect(unheld).toMatch(/no wiki "benches" after the pour's mint \(wiki-act: no-such-bag: benches\)/);
     expect(unheld).not.toMatch(/wiki init/);
-    expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no seat/);
+    expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no writer's seat/);
     expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
   });
 

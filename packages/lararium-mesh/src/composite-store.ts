@@ -28,9 +28,7 @@ import {
   corpusLarUri,
 } from "./lar-uris.js";
 import { assertStorableTitle } from "./title-law.js";
-import { floorBaseOf } from "./floor-overlay.js";
-import { OVERRIDE_BASE_META, isWorkingLayerBag, overrideBaseOf } from "./override-base.js";
-import { forkMarks } from "./canon-under-edit.js";
+import { OVERRIDE_BASE_META, forkMarks, isWorkingLayerBag, overrideBaseOf } from "./override-base.js";
 import { buildEffectRecordTiddler, effectLedgerPrefix, effectRecordUri, isEffectRecordUri, isRetirementMarker, parseEffectRecord, refuseEffectLedgerWrite, RETIRED_EVENT_ID, storeIsRetired } from "./effect-record.js";
 
 /** Two flat field bags hold the same keys and the same values (each value read as its string). */
@@ -378,7 +376,7 @@ export class CompositeStore implements LarTiddlerStore {
    * wait with it. The base serves as an instrument, never a gate: a copy that names none simply raises no fresher warning.
    */
   private _withOverrideBasesNow(store: LarTiddlerStore, puts: readonly LarTiddlerRecord[]): readonly LarTiddlerRecord[] {
-    type Read = { record: LarTiddlerRecord | null; heads?: readonly string[] };
+    type Read = { record: LarTiddlerRecord | null };
     type Now = { readNow?: (title: string) => Read };
     const at = this.layers.findIndex((l) => l.store === store);
     if (at < 0) return puts;
@@ -390,7 +388,7 @@ export class CompositeStore implements LarTiddlerStore {
       try { return reader.call(stores[i], title); } catch { return undefined; }
     };
     return puts.map((record) => {
-      if (record.meta?.deleted === true || overrideBaseOf(record) !== null || floorBaseOf(record) !== undefined) return record;
+      if (record.meta?.deleted === true || overrideBaseOf(record) !== null) return record;
       const title = record.tiddler.title;
       const stands = read(at, title), held = stands?.record;
       if (held === undefined) return record;
@@ -401,7 +399,7 @@ export class CompositeStore implements LarTiddlerStore {
           const below = read(i, title);
           if (below === undefined) break;
           if (below.record === null) continue;
-          if (!below.record.meta?.deleted) marks = forkMarks(title, below.record, below.heads);
+          if (!below.record.meta?.deleted) marks = forkMarks(below.record);
           break;
         }
       }

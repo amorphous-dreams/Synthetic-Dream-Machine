@@ -290,8 +290,8 @@ export interface IngestAction extends ResidencyActionBase {
   readonly toBag:     string;
   readonly changeId:  string;
   readonly carriers:  readonly IngestCarrier[];
-  /** THE CANON THE FOLDER WAS DRAWN OVER: the floor's CID its closing commit names (`settled-mark.ts`). A record this wave stands
-   *  anew in a working layer names its own beginning there, so a slot nobody touched meets a moved canon as canon's old words. */
+  /** THE CANON THE FOLDER WAS DRAWN OVER: the floor's CID its closing commit names (`settled-mark.ts`). A slot that
+   *  still says what that canon said stays out of the working layer, so no old copy of canon covers the new. */
   readonly canonFloor?: string;
   readonly deletions?: readonly IngestDeletion[];
   /** THE EXPLICIT SHADOW GESTURE: the carrier-root titles an export's kāpae shadow files name

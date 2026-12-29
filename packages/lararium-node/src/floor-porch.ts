@@ -25,7 +25,6 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
-import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Repo } from "@automerge/automerge-repo";
 import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
@@ -81,11 +80,6 @@ export async function releasedFloorCids(opts: {
 /** How many bodies one pack reads before the house's other work gets its turn. */
 const PACK_READS_A_TURN = 64;
 
-/** Whether bytes open as the canon envelope of one page. */
-function opensAsPage(bytes: Uint8Array, cid: string, page: string): boolean {
-  try { return openFloorEnvelope(bytes, cid).tiddler.title === page; } catch { return false; }
-}
-
 /** Mount the porch's floor routes on a vessel's one request listener. */
 export function mountFloorPorch(args: {
   /** The server a bare listener rides when no dispatcher claims routes; a hearth main hands a dispatcher alone. */
@@ -97,11 +91,6 @@ export function mountFloorPorch(args: {
   readonly read:        VerifiedRead;
   /** True on a hearth, which carries no bulb face. A herm lends the same lane to its bulb face's `/cas` instead. */
   readonly serveCas:    boolean;
-  /**
-   * The canon versions the place's live edits name (`editBases`: CID to page), read at the ask: a device holding such an edit opens its
-   * base here. A name on an edit proves nothing, so only bytes that open as that page's own canon envelope serve.
-   */
-  readonly bases?:      () => Promise<ReadonlyMap<string, string>>;
   /**
    * What the seed this vessel ships names: public already, since the seed itself serves and names each by CID. A seed may ship its record
    * indexes without every page, so a browser that opens such a page asks here. NEVER the floor a checkout cuts: that may hold canon
@@ -143,13 +132,11 @@ export function mountFloorPorch(args: {
   /** One reading of what the door serves, for however many CIDs an ask names. */
   const door = async (): Promise<(cid: string) => Promise<Uint8Array | null>> => {
     const named = await servableOf((await boardOf()).doc());
-    let bases: Promise<ReadonlyMap<string, string> | undefined> | null = null;
     return async (cid) => {
-      const page = named.has(cid) || inSeed(cid) ? null : (await (bases ??= Promise.resolve(args.bases?.())))?.get(cid);
-      if (page === undefined) return null;
+      if (!named.has(cid) && !inSeed(cid)) return null;
       const held = read(cid);
       if (held === null) tellLack(cid);
-      return held !== null && (page === null || opensAsPage(held, cid, page)) ? held : null;
+      return held;
     };
   };
   const answerPack = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {

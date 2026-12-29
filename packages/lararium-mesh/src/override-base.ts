@@ -25,13 +25,11 @@
 import { digestsEqual } from "./agile-digest.js";
 import { carrierHashOf } from "./carrier-form.js";
 import { HERM_WIKI_SLUG, LARARIUM_DOC_URI } from "./lar-uris.js";
-import type { LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
+import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { defaultWritableSlot, wikiSavingIn } from "./wiki-recipe.js";
 
 /** The `meta` key naming the carrier identity of the canon record a working override forked from. */
 export const OVERRIDE_BASE_META = "overrideBase";
-/** The `meta` key naming the heads that record's document stood at, space-separated: the words themselves open there (`beganFrom`). */
-export const OVERRIDE_HEADS_META = "overrideHeads";
 
 const CANON_BAG = /^lar:\/\/\/ha\.ka\.ba\/bags\/([^/]+)$/;
 
@@ -71,18 +69,5 @@ export function overrideBaseOf(record: LarTiddlerRecord | null | undefined): str
   return typeof base === "string" && base !== "" ? base : null;
 }
 
-/** The heads mark a fork of a record read at `heads` carries; none where the layer names no heads. */
-export const headsMark = (heads: readonly string[] | null | undefined): Record<string, string> =>
-  heads && heads.length > 0 ? { [OVERRIDE_HEADS_META]: heads.join(" ") } : {};
-
-/**
- * THE CANON RECORD A COPY BEGAN FROM, opened in the store that holds it, or null where nobody can say. The heads open it and the hash
- * proves it: heads another document held open nothing here, and a later mark may name another version.
- */
-export function beganFrom(copy: LarTiddlerRecord, canon: Pick<LarTiddlerStore, "getAt">): LarTiddlerRecord | null {
-  const heads = copy.meta?.[OVERRIDE_HEADS_META];
-  if (typeof heads !== "string" || heads === "" || !canon.getAt) return null;
-  let base: LarTiddlerRecord | null;
-  try { base = canon.getAt(copy.tiddler.title, heads.split(" ")); } catch { return null; }
-  return base && base.meta?.deleted !== true && basesEqual(carrierHashOf(base.tiddler), overrideBaseOf(copy)) ? base : null;
-}
+/** The mark a fork of `canon` carries: its carrier identity. Every save road writes it in the edit's own change. */
+export const forkMarks = (canon: LarTiddlerRecord): Record<string, string> => ({ [OVERRIDE_BASE_META]: carrierHashOf(canon.tiddler) });

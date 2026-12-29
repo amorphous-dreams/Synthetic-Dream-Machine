@@ -18,7 +18,7 @@ uri-path  = "carriage.bag.moves"
 
 `MOVE` pairs an ADD to the destination with a CLEAR of the title from the source, as one transfer: a live source lands its whole family in the destination (the root and its component slots) and retracts the family to absent in the source; the change-id travels, and one transfer-id ties the accession to the deaccession. A MOVE that names `from=` and `to=` and no `title=` promotes the WHOLE source layer, every live title it holds, in one act.
 
-''Canon that moved meanwhile keeps its words.'' A page promoted out of a wiki's working layer meets the destination as it stands now: lines each side changed apart weave together, and a place both changed keeps the destination's words while the promoted ones stand in a draft in the source layer. The answer names each draft and its fields. A copy from any other layer lands as asked, and the words it covers stand in a draft in the destination's wiki. A promoted delete leaves the destination's words beneath its mark, and the answer names each such page. COPY and ADD cross the same way.
+''The destination takes the tiddler whole.'' A bag holds invariant tiddlers, so a page that arrives replaces the one standing there under its title. The act weighs nothing against it, weaves nothing and stands no draft. Where the bag rests on a CRDT, two hands who wrote apart meet there, field by field and line by line in a text, and only a merge that fails there raises a draft. A delete promoted this way sets its mark on the destination's page, whose words stay beneath it, and the answer names each such page. COPY and ADD cross the same way.
 
 A MOVE of a tombstone carries a delete down: `title=` and `from=` with `to=` name the bag where the delete takes place; with no `to=` the bags holding the title print as candidates (and the line asks for to=). `shadow=true` hides a title from a bag that holds none, a delete that shadows the lower layers, and rides a title-grain MOVE alone: a layer move, or any other verb, refuses it.
 
@@ -120,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fGTr9aPkKoWyNbCpokygQ4hioPxExYKb7j6OE1wQZEQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mBplF2aZaQsPWy4rKA2UbzuCHCCtGqJGSJQYjLsM5aU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

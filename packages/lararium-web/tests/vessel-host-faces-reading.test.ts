@@ -5,14 +5,18 @@
  *             worn face and to a sibling's tab alike, with no face id in the answer. An unlocked tab hears each face's pet name
  *             from this browser's own store.
  *   FR2 RED   a session that has not unlocked reads `h` and `mine` alone: no pet name, nothing the vessel holds open (console H5).
- *   FR3 RED   `vessel choose h<N>` answers the asking tab alone with `wearNext` for that face, dark ones too, and turns nothing
+ *   FR3 RED   `vessel choose h<N>` from a lone tab answers it with `wearNext` for that face, dark ones too, and turns nothing
  *             else: the vessel composes no other light. CONTROL: an ordinal the index holds no face at refuses by name.
+ *   FR4 RED   while another tab stands connected, `vessel choose` refuses `face-switch-needs-lone-tab` and sends no `wearNext`.
+ *   FR5 RED   a refused choice stays nowhere: the asking tab's own store keeps the face it wore, and once every tab closes,
+ *             neither that tab's reload nor a new tab opens on the refused face.
  *
  * The vessel the host lights stands in, as in vessel-host-faces.
  */
 import { describe, expect, test } from "vitest";
 import { idbPut, makeBrowserPersonaPetnameStore, openVesselIdb } from "@lararium/browser";
 import { boundFace, fakeVessel, hostOver, until } from "./vessel-host.rig.js";
+import { turnTabFace } from "../src/vessel-port.js";
 
 /** Three faces bound here (h2 stays dark), a tab wearing h0 (the vessel wears it) and a tab wearing h1 (lit beside). */
 async function standThree() {
@@ -75,8 +79,11 @@ describe("the vessel answers the faces pane", () => {
     expect(await read(waiting)).toEqual({ faces: [{ h: 0, mine: false }, { h: 1, mine: false }, { h: 2, mine: true }] });
   });
 
-  test("FR3 RED vessel choose answers the asking tab alone with the face to wear, and turns nothing else", async () => {
+  const leave = (tab: Tab): void => tab.send({ t: "page:life", life: "pagehide" });
+
+  test("FR3 RED a lone tab's vessel choose answers it with the face to wear, and turns nothing else", async () => {
     const t = await standThree();
+    leave(t.a);
     const opened = () => t.log.filter((l) => l.startsWith("open")).length, before = opened();
     const chosen = await verb(t.b, "vessel", "choose", "h2");
     expect(chosen.ok, JSON.stringify(chosen)).toBe(true);
@@ -86,5 +93,30 @@ describe("the vessel answers the faces pane", () => {
     expect(turns(t.a), "no other tab hears anything").toEqual([]);
     expect(opened(), "a choice composes nothing").toBe(before);
     expect(await verb(t.b, "vessel", "choose", "h9")).toMatchObject({ ok: false, error: { refusal: "verb-not-held" } });
+  });
+
+  test("FR4 RED with another tab connected, vessel choose refuses by its code and turns no tab", async () => {
+    const t = await standThree();
+    expect(await verb(t.b, "vessel", "choose", "h2")).toMatchObject({ ok: false, error: { refusal: "face-switch-needs-lone-tab" } });
+    expect(await verb(t.a, "vessel", "choose", "h2"), "the worn face's tab hears the same").toMatchObject({ ok: false, error: { refusal: "face-switch-needs-lone-tab" } });
+    expect([...turns(t.a), ...turns(t.b)]).toEqual([]);
+    leave(t.a);
+    expect(await verb(t.b, "vessel", "choose", "h2"), "CONTROL: the other tab closed, the same choice lands").toMatchObject({ ok: true });
+  });
+
+  test("FR5 RED a refused choice stays nowhere: neither the tab's reload nor a new tab opens on it", async () => {
+    const t = await standThree();
+    // The asking tab's own `sessionStorage`, written by the page's own rule for what the vessel tells it.
+    sessionStorage.setItem("lares:tab-face", t.faces[1]);
+    try {
+      await verb(t.b, "vessel", "choose", "h2");
+      for (const m of t.b.all("status")) turnTabFace(m.status, () => undefined);
+      expect(sessionStorage.getItem("lares:tab-face"), "the tab keeps the face it wore").toBe(t.faces[1]);
+    } finally { sessionStorage.removeItem("lares:tab-face"); }
+    leave(t.a); leave(t.b);
+    await until("every tab's session closed", () => t.log.includes("down"));
+    const next = t.sit();
+    await until("the new tab heard the face it wears", () => next.all("status").some((m) => m.status.face !== undefined));
+    expect(next.all("status").find((m) => m.status.face !== undefined)!.status.face).not.toBe(t.faces[2]);
   });
 });
