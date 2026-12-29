@@ -124,6 +124,10 @@ export const FACE_CARD_INFO = mint("face-card");
 export const LAYER_ADDRESS_INFO = mint("layer-address");
 /** The key a hive's one archive rests under, derived from the hive's own seed. */
 export const HIVE_REST_INFO = mint("hive-rest");
+/** The one-way step from a device's seed and one Nexus to the seed of the home that device keeps there. */
+export const NEXUS_HOME_INFO = mint("nexus-home");
+/** The one-way step from a Nexus home's seed to the cold key that founds that home's circle. */
+export const NEXUS_CIRCLE_INFO = mint("nexus-circle");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
  *  digest, the charter law and the release manifest's addresses), and the OFFER FINGERPRINT that digests it. It
  *  signs nothing. Its own name: an offer's fingerprint never reads as a charter's. */

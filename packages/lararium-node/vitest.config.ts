@@ -28,6 +28,7 @@ export const THRASHERS = [
 /** The suites the serial project takes. Kept complete by the reader that imports {@link THRASHERS}. */
 export const heavy = [
   "tests/face-labels-kept.test.ts", // stands a nested island
+  "tests/nexus-home.test.ts", // binds a listener
   // stands a nested island to read its heap from the main thread (the engine meter's per-island reading)
   "tests/engine-meter.test.ts",
   // stands a nested island and moves it to a new seat
