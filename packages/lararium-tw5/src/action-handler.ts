@@ -34,7 +34,6 @@
  */
 
 import { callsWhole } from "./meme-ast/ahu-scan.js";
-import { forkMarks } from "@lararium/mesh/canon-under-edit";
 import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -105,8 +104,8 @@ import {
   isWorkingLayerBag,
   overrideBaseOf,
   OVERRIDE_BASE_META,
+  forkMarks,
 } from "@lararium/mesh/override-base";
-import { floorBaseOf } from "@lararium/mesh/floor-overlay";
 import { floorCidsAt, floorEntryOf } from "@lararium/mesh/floor-manifest";
 import { floorPlainForm, openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { wordsOf } from "@lararium/mesh/parallel-drafts";
@@ -2178,14 +2177,14 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
   const canonBag = canonOfWorkingLayer(workingBag);
   const canon = canonBag ? await access.read(canonBag).catch(() => null) : null;
   return async (record) => {
-    if (!working || record.meta?.deleted === true || overrideBaseOf(record) !== null || floorBaseOf(record) !== undefined) return record;
+    if (!working || record.meta?.deleted === true || overrideBaseOf(record) !== null) return record;
     const title = String(record.tiddler.title);
     const held = await working.get(title);
     let marks: Record<string, string> | null = null;
     if (held && held.meta?.deleted !== true) { const base = overrideBaseOf(held); if (base !== null) marks = { [OVERRIDE_BASE_META]: base }; }
     else if (canon) {
       const lower = await canon.get(title);
-      if (lower && lower.meta?.deleted !== true) marks = forkMarks(title, lower, canon.headsNow?.());
+      if (lower && lower.meta?.deleted !== true) marks = forkMarks(lower);
     }
     return marks === null ? record : { ...record, meta: { ...(record.meta ?? {}), ...marks } };
   };

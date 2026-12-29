@@ -10,7 +10,6 @@ import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { ARRIVING_PREFIX, floorBagOfTiddlers, floorHold } from "@lararium/mesh/floor-bag";
 import { cutFloor, floorCutMembers, resolveFloor } from "@lararium/mesh/floor-manifest";
-import { floorEnvelopeCid } from "@lararium/mesh/floor-envelope";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -169,9 +168,8 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       if (away === "index") shore.delete(cut.manifest.records["lararium"]!);
       const floor = await resolveFloor(cut.manifestCid, async (cid) => shore.get(cid) ?? null, { partial: true });
       if ("refusal" in floor) throw new Error(floor.reason);
-      const base = floorEnvelopeCid({ tiddler: { title: edited, text: "older canon" } } as LarTiddlerRecord);
       const live: Record<string, unknown> = {
-        [edited]: { tiddler: { title: edited, text: "live edit" }, meta: { floorBase: base } },
+        [edited]: { tiddler: { title: edited, text: "live edit" } },
         [hidden]: { tiddler: { title: hidden }, meta: { deleted: true } },
       };
       const before = structuredClone(live), handle = fakeHandle(live);
@@ -199,7 +197,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       };
       const hold = floorHold(await bagsNow());
       const live: Record<string, unknown> = {
-        [edited]: { tiddler: { title: edited, text: "live edit" }, meta: { floorBase: floorEnvelopeCid(records[edited]!) } },
+        [edited]: { tiddler: { title: edited, text: "live edit" } },
         [hidden]: { tiddler: { title: hidden }, meta: { deleted: true } },
       };
       const working: Record<string, unknown> = {};

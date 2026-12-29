@@ -216,7 +216,7 @@ describe("a title-less MOVE promotes the whole working layer", () => {
       await source.put({ tiddler: { title: X, text, tags: ["a b", "c"] } } as never, hand);
       const answer = await r.run({ title: X, "from-bag": from, "to-bag": to }, verb), held = await target.get(X);
       expect([held?.tiddler["text"], held?.tiddler["tags"], held?.tiddler["caption"], answer["drafts"]]).toEqual([text, ["a b", "c"], undefined, undefined]);
-      expect(Object.values(target.handle.doc()?.tiddlers ?? {}).filter((one) => "draft.of" in one.tiddler), "no draft beside it").toEqual([]);
+      expect((await Promise.all((await target.listVisible()).map((title) => target.get(title)))).filter((one) => one && "draft.of" in one.tiddler), "no draft beside it").toEqual([]);
     }
   });
 
