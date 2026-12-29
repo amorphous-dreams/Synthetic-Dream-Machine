@@ -11,7 +11,8 @@ import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { mock, test } from "node:test";
 import { spawn } from "node:child_process";
-import { logReaches, runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planTiddlers, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { logReaches } from "./log-reaches.mjs";
+import { runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planTiddlers, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");

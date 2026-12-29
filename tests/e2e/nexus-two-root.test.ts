@@ -32,6 +32,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, stageDir, stopChild, unlockStaged, type CliResult, type LarInstance } from "../harness/instance.js";
+import { logReaches } from "../../tools/log-reaches.mjs";
 import { cidV1Sha256, seatFingerprint } from "../../packages/lararium-mesh/src/index.js";
 import { nexusCharterDocPath, parseNexusDoc, renderNexusDoc } from "../../packages/lararium-node/src/nexus-doc.js";
 
@@ -81,7 +82,7 @@ async function refused(h: Hearth, args: readonly string[]): Promise<CliResult> {
 
 /**
  * Stop a hearth's daemon (its root stays) and stand a FRESH daemon over the same root and port, then unlock it
- * through the test door. Readiness reads off the daemon's own `phase → live` line; the wait counts looks.
+ * through the test door. Readiness reads off the daemon's own `phase → live` line, or its exit.
  */
 async function restand(h: Hearth): Promise<void> {
   if (h.daemon) await stopChild(h.daemon); else await h.lar.stopDaemonOnly();
@@ -92,15 +93,7 @@ async function restand(h: Hearth): Promise<void> {
   d.stdout?.on("data", (c) => { h.log += String(c); });
   d.stderr?.on("data", (c) => { h.log += String(c); });
   h.daemon = d;
-  await new Promise<void>((resolve, reject) => {
-    let looks = 0;
-    const poll = setInterval(() => {
-      looks += 1;
-      if (h.log.includes("phase → live")) { clearInterval(poll); resolve(); }
-      else if (d.exitCode !== null) { clearInterval(poll); reject(new Error(`restood daemon exited ${d.exitCode}:\n${h.log.slice(-1200)}`)); }
-      else if (looks > 480) { clearInterval(poll); reject(new Error(`restood daemon never reached live:\n${h.log.slice(-1200)}`)); }
-    }, 250);
-  });
+  if (!await logReaches(d, () => h.log, "phase → live")) throw new Error(`restood daemon exited ${d.exitCode}:\n${h.log.slice(-1200)}`);
   unlockStaged(h.lar.root);
 }
 
