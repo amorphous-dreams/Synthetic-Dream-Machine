@@ -1,0 +1,36 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: how any vessel wears a face at other people's Nexuses, a browser among them"
+source-file   = "packages/lararium-keyhive/src/nexus-guest.ts"
+source-sha256 = "sha256:8200ea7cfd2d93f56068fac4a151e44030ca3d7a0d36d68a34a243410b612854"
+title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-guest"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/nexus-guest"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''One guest for one worn face.'' `standNexusGuest` takes a vessel's Repo, its hives and a custody, and answers these acts: `accept`, `take`, `book`, `books`, `ways` and `stop`. It asks for no node: files, sockets and passphrases stay with the vessel that stands it.
+
+''The road.'' The person accepts a charter, and one ask of the card's root certifies the face's key there. `answer` in `ways` holds what they hand the keeper, until the keeper's admit rests here. `take` judges that admit, opens the home, and calls the keeper's gate. The realm then names its books, and `book` with `join` asks for a pen.
+
+''One turn at a time.'' A turn opens the homes, folds the realm, names each book to its home and places the calls. What moves meanwhile earns one more turn. A fold names the books alone, since a turn folds the realm itself (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-ways`>>).
+
+''The way rests in the face's own sealed record,'' so a reload needs no second ask and no other store. The books open from this vessel's own rest with no peer near.
+
+''No value joins two Nexuses.'' Each home holds its own hive, circle and leaf. One constant shows at every gate: keyhive writes a digest of the words each sealed word follows, and a word that follows none carries `445b5030…88f` in every hive anywhere.
+
+''The stop waits on nobody far away.'' It closes every call, lets the running turn end, and then says which close failed.
+
+Proof: `packages/lararium-browser/tests/a-guest-from-a-browser.test.ts`, and in Chromium `packages/lararium-web/tests/e2e/a-guest-joins.e2e.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q-2_0GiOmeMw4t4Kl8fFz4kni7r81WNSZnsePTiVkM4`>>
+
+<<^ code=`&#x0004;` to=`?`>>

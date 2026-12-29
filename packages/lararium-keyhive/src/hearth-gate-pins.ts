@@ -11,7 +11,7 @@
  * TEMPORARY BRIDGE, NAMED: `hearthNameOf` calls a hearth by its sync URL's origin, because neither the answer nor the
  * bundle carries a true name for the hearth to file it under. The first signed carrier of one replaces the bridge.
  *
- * Meme: lar:///ha.ka.ba/lararium/node/hearth-gate-pins
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/hearth-gate-pins
  */
 import { admitCarriageCommit } from "@lararium/mesh/carriage-registry";
 import { admitGatePinDigest, hearthPinIndex, readAdmitGatePinAt, type HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
