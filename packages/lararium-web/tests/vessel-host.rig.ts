@@ -87,7 +87,7 @@ export async function boundFace(idbName: string, passphrase = ROUTE): Promise<st
 /** A host over `openVessel`; each call sits one tab at it by its hello, and answers what that tab hears, sends and calls. */
 export function hostOver(idbName: string, openVessel: unknown, env: Record<string, unknown> = {}) {
   const host = standVesselHost({ locks: navigator.locks, openVessel, ...env } as never);
-  return ({ face, finishJoin, route = ROUTE, hello = {} }: { face?: string; finishJoin?: string; route?: string | null; hello?: Record<string, unknown> } = {}) => {
+  return ({ face, route = ROUTE, hello = {} }: { face?: string; route?: string | null; hello?: Record<string, unknown> } = {}) => {
     const t = tab(route), conn = host.connect(t.scope);
     t.bind(conn.receive);
     const send = (msg: Record<string, unknown>): void => conn.receive(msg as unknown as PageToVessel);
@@ -98,7 +98,7 @@ export function hostOver(idbName: string, openVessel: unknown, env: Record<strin
       await until(`the reply to ${JSON.stringify(msg).slice(0, 80)}`, () => reply() !== undefined);
       return reply()!;
     };
-    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: { ...boot(idbName), ...(finishJoin ? { finishJoin } : {}) }, ...(face ? { face } : {}), ...hello });
+    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: boot(idbName), ...(face ? { face } : {}), ...hello });
     return { ...t, send, call };
   };
 }

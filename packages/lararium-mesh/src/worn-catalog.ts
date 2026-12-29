@@ -6,7 +6,9 @@
  * face entry written from there on in memory, off the floor; `stand` opens it, lands those entries, and moves over any face entry
  * the floor still held. A vessel whose home already stands does both at once.
  *
- * ONLY A WEAR FOUNDS A CATALOG. A reader that finds none here learns that none rests here, never that the face holds none.
+ * A FACE'S OWN OPENING FOUNDS ITS CATALOG: its wear, or its first light beside a worn face (`foundFaceCatalog`). The address and the
+ * blank first bytes both compute, so a face that joined from another device begins the same document here, and what that device wrote
+ * merges into it. A reader that finds none here learns that none rests here, never that the face holds none.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/worn-catalog
  */
@@ -26,6 +28,19 @@ export interface WornCatalogPorts {
   readonly log?: (line: string) => void;
 }
 
+/**
+ * Open the catalog a face's address secret names, begun in that face's own home where none rests here yet. A vessel runs this as it
+ * lights a face beside the worn one, ahead of any reader.
+ */
+export async function foundFaceCatalog(secretHex: string, { repo, begins }: Pick<WornCatalogPorts, "repo" | "begins">): Promise<DocHandle<LarDoc>> {
+  const secret = hexToBytes(secretHex);
+  try {
+    const url = faceCatalogDocUrl(secret);
+    await begins(documentIdOfUrl(url)!);
+    return await openFaceCatalog(repo, url, secret);
+  } finally { secret.fill(0); }
+}
+
 export interface WornCatalog {
   readonly url: string;
   readonly documentId: string;
@@ -43,8 +58,7 @@ export function expectWornCatalog(catalog: DocHandle<LarDoc>, secretHex: string)
   return {
     url, documentId,
     stand: async ({ repo, begins, waits = (open) => open, log = () => {} }) => {
-      await begins(documentId);
-      const face = await waits(withSecret((secret) => openFaceCatalog(repo, url, secret)));
+      const face = await waits(foundFaceCatalog(secretHex, { repo, begins }));
       await view.bindFace(face);
       // The floor lets go only of what rests: the face's change flushes into its own home first.
       const moved = await liftFaceCatalogEntries(view.floorHandle, face, { restsSealed: async () => { await repo.flush([face.documentId]); return true; } });

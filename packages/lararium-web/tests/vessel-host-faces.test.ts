@@ -11,8 +11,8 @@
  *       face, and the key it seats drops when that session closes while a sibling session's own face stays held.
  *   HF4 RED a join outlives its page (lar:///ha.ka.ba/course/the-join-road): a later host over the same store names what waits to
  *       a faceless tab. Anyone there may abandon it, asked for nothing, and the face takes a fresh offer. The answer lands by
- *       the tab's own unlock of that face, and a boot on it that throws keeps it: a plain tab hears the same join, and the next act
- *       to finish lights on the same admit. A boot that stops past the record's landing says nothing waits before it says it ended.
+ *       the tab's own unlock of that face, and a boot on it that throws keeps it: a plain tab hears the same join, and the next tab
+ *       that wears the face lights on the same admit, under the pet name the person chose with the offer. A boot that stops past the record's landing says nothing waits before it says it ended.
  *   HF5 B3 a session of a lit sibling face reaches the vessel's ports: its placement lands, and its surface act
  *       lands under its own face; once its face goes dark (the lit set no longer reads it), a placement refuses `face-dark`.
  *
@@ -158,10 +158,10 @@ describe("a fleet join acts as the session's own face", () => {
     const idbName = `host-join-outlives-${crypto.randomUUID()}`, group = `0x${"b7".repeat(32)}`;
     const root = await pair("host join root"), joined = await chain("host join face", "nexus-host.synthetic");
     const offer = fleetJoinOffer({ personaGroup: group, rootKey: root.key, nonce: "5e".repeat(32), scopes: [joined.scope as never] });
-    const lit: Array<{ face: string | null; admit: string | null }> = [];
-    const standing = (o: { idbName: string; face?: string | null; admit?: { personaGroupId: string } }) => { lit.push({ face: o.face ?? null, admit: o.admit?.personaGroupId ?? null }); return fakeVessel([])(o); };
+    const lit: Array<{ face: string | null; admit: string | null; name?: string }> = [];
+    const standing = (o: { idbName: string; face?: string | null; admit?: { personaGroupId: string }; faceName?: string }) => { lit.push({ face: o.face ?? null, admit: o.admit?.personaGroupId ?? null, ...(o.faceName ? { name: o.faceName } : {}) }); return fakeVessel([])(o); };
     /** One page's life over the store: its own host, whose owner lock frees as the page leaves (a closed worker frees it so). */
-    const page = async (finishJoin?: string, openVessel: unknown = standing) => {
+    const page = async (wears?: string, openVessel: unknown = standing) => {
       let gone = (): void => undefined;
       const left = new Promise<void>((r) => { gone = r; });
       const held: Array<Promise<unknown>> = [];
@@ -170,7 +170,7 @@ describe("a fleet join acts as the session's own face", () => {
         held.push(asked);
         return asked;
       } };
-      const t = hostOver(idbName, openVessel, { locks })(finishJoin ? { face: finishJoin, finishJoin } : {});
+      const t = hostOver(idbName, openVessel, { locks })(wears ? { face: wears } : {});
       const waits = () => t.heard.flatMap((m) => m.t === "status" && m.status.joins ? [m.status.joins] : []).at(-1);
       await until("the vessel stands or ends", () => stoodIn(t) || t.heard.some((m) => m.t === "ended"));
       await until(`the page hears what waits: ${JSON.stringify(t.heard).slice(-600)}`, () => waits() !== undefined);
@@ -179,7 +179,7 @@ describe("a fleet join acts as the session's own face", () => {
 
     const first = await page();
     const requestOn = async (t: typeof first): Promise<FleetJoinRequest> => {
-      const asked = await t.call({ t: "join:offer", text: JSON.stringify(offer) });
+      const asked = await t.call({ t: "join:offer", text: JSON.stringify(offer), name: "kiwi" });
       expect(asked, JSON.stringify(asked)).toMatchObject({ ok: true });
       return JSON.parse((asked as unknown as { value: { text: string } }).value.text) as FleetJoinRequest;
     };
@@ -200,6 +200,7 @@ describe("a fleet join acts as the session's own face", () => {
     const asks = second.asks().length;
     const landed = await second.call({ t: "join:answer", text: JSON.stringify(await answerTo({ group, root, face: joined }, request)) });
     expect(landed, JSON.stringify(landed)).toMatchObject({ ok: true, value: { kind: "landed", face: group } });
+    expect(second.heard.flatMap((m) => m.t === "status" && m.status.wearNext ? [m.status.wearNext] : []), "the landed answer turns the asking tab to the joined face").toEqual([group]);
     expect(second.asks().slice(asks), "the tab's own unlock of the joined face").toMatchObject([{ kind: "unlock", face: group }]);
     await second.leave();
 
@@ -220,7 +221,7 @@ describe("a fleet join acts as the session's own face", () => {
     await floor.leave();
     const last = await page(group, stopsPastTheRecord);
     expect(last.waits(), "the page hears the join ended before it hears the boot did").toEqual([]);
-    expect(lit, "the plain tab lit the floor, and the last lit the face on the kept answer").toEqual([{ face: null, admit: null }, { face: group, admit: group }]);
+    expect(lit, "the plain tab lit the floor, and the last lit the face on the kept answer, under the name the person gave").toEqual([{ face: null, admit: null }, { face: group, admit: group, name: "kiwi" }]);
     await last.leave();
   });
 });

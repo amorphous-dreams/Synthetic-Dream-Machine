@@ -2,8 +2,8 @@
  * browser-two-faces-named-wiki — TWO LIT FACES WRITE ONE NAMED WIKI IN ONE REAL VESSEL, each in its own layers of it
  * (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
  *
- * The walk founds faces A and B in one browser store and boots the whole vessel once wearing B, as a founding does, so B's catalog
- * stands here. It then boots wearing A, B lit beside it. Each face's page opens the wiki `lararium` over its own surface and saves one
+ * The walk founds faces A and B in one browser store and boots the whole vessel wearing A, B lit beside it. B never wore this vessel,
+ * as a face that joined from another device never has, so its catalog begins here at its first light. Each face's page opens the wiki `lararium` over its own surface and saves one
  * title there. The vessel then boots wearing B.
  *
  *   NW1 RED the save of a face lit beside the worn one lands, in that face's own layer; each face reads its own words, and the other's
@@ -98,7 +98,6 @@ beforeAll(async () => {
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis();
   try {
-    await (await boot(b)).close();
     const v = await boot(a);
     try {
       expect(await v.faceProviders.lit(b)).toBe("lit");

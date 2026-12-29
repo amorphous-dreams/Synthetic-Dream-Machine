@@ -7,6 +7,7 @@
  */
 import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
+import type { WaitingFleetJoin } from "@lararium/browser";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
@@ -100,6 +101,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
   const calls = new Map<string, { resolve(v: unknown): void; reject(e: unknown): void }>();
   let connection: BrowserConnectionSnapshot | null = null;
   let greeting: VesselGreeting | null = null;
+  /** The face this session wears and the joins that wait in this browser, as the vessel last said each. */
+  let face: string | null = null, joins: readonly WaitingFleetJoin[] = [];
   /** The vessel named another face for this tab to wear: the session's own face reads after that and selects nothing. */
   let turning = false;
   const wantsAwaitingGreeting: Array<() => void> = [];
@@ -154,6 +157,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "status":
         if (msg.status.wearNext && msg.status.wearNext !== tabFace()) turning = true;
         if (msg.status.face && !turning) selectTabFace(msg.status.face);
+        if (msg.status.face) face = msg.status.face;
+        if (msg.status.joins) joins = msg.status.joins;
         if (msg.status.connection) { connection = msg.status.connection; for (const l of connectionListeners) l(connection); }
         handlers.onStatus?.(msg.status);
         return;
@@ -180,8 +185,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     },
     /** Open this tab's session; `resume` names an earlier greeting, which a respawned vessel refuses by name. */
     hello(boot: VesselBoot, resume?: { readonly ownerEpoch: string; readonly sessionId: string }): void {
-      // A join the person finishes names the face this session wears; the tab selects it once that face admits (`status{face}`).
-      const face = boot.finishJoin ?? tabFace();
+      const face = tabFace();
       // THE TAB'S ONE NAME (`page/tab-name.ts`): a reload sends it, a duplicate of a living tab sends its own.
       const send = (tabSession: string): void => post({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession, boot, ...(face ? { face } : {}), ...(resume ? { resume } : {}) });
       const name = helloTabName();
@@ -189,6 +193,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     },
     /** The session the vessel greeted this tab with, or null before its greeting. */
     greeting: (): VesselGreeting | null => greeting,
+    /** What a join asks of the session: the face it wears, and every join that waits in this browser. */
+    session: (): { readonly face: string | null; readonly joins: readonly WaitingFleetJoin[] } => ({ face, joins }),
     pageLife(life: PageLife): void { post({ t: "page:life", life }); },
     /** One end of a ceremony's channel, transferred to the vessel unread; the page keeps neither end. */
     ceremonyPort(askId: string, port: MessagePort): void { post({ t: "ceremony:port", askId, port }, [port]); },
@@ -207,7 +213,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
-    joinOffer: (text: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text })),
+    joinOffer: (text: string, name?: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, ...(name !== undefined ? { name } : {}) })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),
     joinAbandon: (face: string) => call<JoinAbandonReply>((callId) => ({ t: "join:abandon", callId, face })),
     // ── leaf-fleet (Leaf-Wright): the root holder's three verbs (`fleet/fleet-root-door` `FleetRootPort`) ──

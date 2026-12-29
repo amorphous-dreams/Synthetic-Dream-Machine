@@ -9,9 +9,8 @@
  *   P3  both make the wiki `garden` apart, a page each: one garden holds both pages, and P2 reads alike there
  *   P4  a person closes a draft on the page: it stays closed on both after the page loads again
  *
- * THREE STEPS NO PERSON CAN TAKE ON A PAGE YET, and what stands in for each:
- *   · no surface mints the join's request or lands its answer: the test calls the vessel port's own `joinOffer` and `joinAnswer`
- *   · no page sends the hello's `finishJoin`: `FINISH` adds it, once
+ * TWO STEPS NO PERSON CAN TAKE ON A PAGE YET, and what stands in for each:
+ *   · the join pane seats on no page yet: the test calls the vessel port's own `joinOffer` and `joinAnswer`, and the answer turns the tab
  *   · no surface founds a wiki: the daemon island's "make this wiki" pane draws on no page, so `pageFounds` hands the vessel the event
  *     that button's click posts
  *
@@ -28,7 +27,6 @@ import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
 const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", MEET_MS = 180_000;
-const FINISH = "walk:finish-join";
 type Tw = { $tw: any; lares: any };
 interface Layer { readonly layer: string; readonly word: "daemon" | typeof SLUG; readonly wiki: string; readonly at: (word: string) => string }
 const PRIVATE: Layer = { layer: "the private daemon layer", word: "daemon", wiki: "lar:///", at: (word) => `lar:///${word}` };
@@ -152,16 +150,6 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
     await armTestCustody(context, "node-and-page");
-    await context.addInitScript((key) => {
-      for (const proto of [Worker.prototype, MessagePort.prototype] as Array<{ postMessage: (...said: any[]) => void }>) {
-        const post = proto.postMessage;
-        proto.postMessage = function (this: unknown, message: any, ...rest: any[]) {
-          const face = message?.t === "hello" ? sessionStorage.getItem(key) : null;
-          if (face) { sessionStorage.removeItem(key); message = { ...message, face, boot: { ...message.boot, finishJoin: face } }; }
-          return post.call(this, message, ...rest);
-        };
-      }
-    }, FINISH);
     page = await context.newPage();
     page.on("console", (line) => { lines.push(line.text().slice(0, 400)); }); page.on("pageerror", (error) => { lines.push(`[pageerror] ${error.message}`); });
 
@@ -171,8 +159,8 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     const request = await page.evaluate((text) => (window as unknown as Tw).lares.boot.state().stood.vessel.joinOffer(text), readFileSync(file("offer"), "utf8")) as { text: string };
     writeFileSync(file("request"), request.text);
     const answer = await node.cli(["fleet", "join", "answer", file("request"), `sync-url=ws://${origin}/ws`, `out=${file("answer")}`]); expect(answer.code, said(answer)).toBe(0);
-    const landed = await page.evaluate((text) => (window as unknown as Tw).lares.boot.state().stood.vessel.joinAnswer(text), readFileSync(file("answer"), "utf8")) as { face: string };
-    await Promise.all([page.waitForEvent("load"), page.evaluate(([key, face]) => { sessionStorage.setItem(key, face); location.reload(); }, [FINISH, landed.face] as const)]);
+    // The landed answer turns the page to the joined face, and it loads again by itself.
+    await Promise.all([page.waitForEvent("load"), page.evaluate((text) => { void (window as unknown as Tw).lares.boot.state().stood.vessel.joinAnswer(text); }, readFileSync(file("answer"), "utf8"))]);
     await stood();
   });
   // A case that stops midway leaves the wire whole for the next.
