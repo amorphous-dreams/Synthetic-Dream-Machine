@@ -12,7 +12,8 @@ type: text/vnd.tiddlywiki
      THE LAYOUT: each relation holds its own side, so no two names sit on one spot and the drawing lies as wide as the panel.
      The card stands at the middle, what it links to on the right, what links to it on the left, its places above and its
      neighbours beside them, what it holds below, its tags at the foot corners. The engine's physics stands off and the
-     engine's own fit fills the canvas. Two unseen corners stand outside the outer nodes: the engine fits before every image
+     engine's own fit fills the canvas. The engine's own `hierarchy` layout lays these relations in shared lines with crossing
+     edges, so the places rest on the nodes (`$pos`). Two unseen corners stand outside the outer nodes: the engine fits before every image
      lands and reads no name's width, so the corners hold that room.
 
      THE WHEEL: the engine's zoom stands off, so a wheel over the map scrolls the page, and two buttons zoom by the plugin's
@@ -114,7 +115,7 @@ type: text/vnd.tiddlywiki
 </$let>
 <$list filter="[enlist<beside>]">
 <$let _i={{{ [enlist<beside>allbefore<currentTiddler>count[]] }}}>
-<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[125]add[90]] }}} y="-260"/>
+<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[125]add[40]] }}} y="-250"/>
 </$let>
 </$list>
 <$list filter="[enlist<beneath>]">
@@ -136,12 +137,12 @@ type: text/vnd.tiddlywiki
 </$list>
 <$list filter="[enlist<marks>]">
 <$let _i={{{ [enlist<marks>allbefore<currentTiddler>count[]] }}}>
-<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[600]subtract[300]] }}} y="205"/>
+<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[600]subtract[300]] }}} y="190"/>
 </$let>
 </$list>
 </$properties>
-<$node $tiddler="$:/temp/lares/map/corner-a" label="" color="transparent" borderWidth="0" size="1" $pos="-390,-300"/>
-<$node $tiddler="$:/temp/lares/map/corner-b" label="" color="transparent" borderWidth="0" size="1" $pos="410,250"/>
+<$node $tiddler="$:/temp/lares/map/corner-a" label="" color="transparent" borderWidth="0" size="1" $pos="-370,-285"/>
+<$node $tiddler="$:/temp/lares/map/corner-b" label="" color="transparent" borderWidth="0" size="1" $pos="370,235"/>
 <$list filter="[enlist<above>]" variable="step">
 <$transclude $variable="lar-map-edge" from=<<step>> to={{{ [enlist<above>after<step>] ~[<card>] }}} color="muted-foreground"/>
 </$list>

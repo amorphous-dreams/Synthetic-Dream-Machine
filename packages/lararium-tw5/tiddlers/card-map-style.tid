@@ -6,7 +6,7 @@ tags: $:/tags/Stylesheet
 /* THE CARD MAP (templates/card-map/tab): the canvas takes the panel's width and a fixed height, so the engine has a box to
    fill. A swipe over it scrolls the page: the engine asks every touch for itself, and pan-y hands the vertical one back. */
 .lar-map .graph-canvas {
-	height: 30em;
+	height: 32em;
 }
 
 .lar-map .vis-network,
