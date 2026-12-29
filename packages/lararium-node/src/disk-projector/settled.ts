@@ -8,8 +8,9 @@ import { resolve } from "node:path";
 import type { ProjectorCore } from "./core.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { isWorkingLayerBag } from "@lararium/mesh/override-base";
 import { rootAddressOf } from "@lararium/mesh/family";
-import { CANON_EDITS, filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
+import { filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
 import { docOf } from "./bases.js";
 
 /**
@@ -30,7 +31,7 @@ export function settledMarks(core: ProjectorCore, looksShed: boolean): readonly 
     const doc = docOf(core, mirror.bagId);
     const heads = core.viewHeads?.(mirror.bagId) ?? null;
     if (doc === undefined || heads === null || heads.length === 0) return [];
-    const canon = mirror.bagId === CANON_EDITS ? core.canonFloor?.() ?? null : null;
+    const canon = isWorkingLayerBag(mirror.bagId) ? core.canonFloor?.() ?? null : null;
     return [{ bagId: mirror.bagId, root: mirror.mirrorRoot, doc: settledDocName(doc), heads, render, ...(canon ? { canon } : {}) }];
   });
 }

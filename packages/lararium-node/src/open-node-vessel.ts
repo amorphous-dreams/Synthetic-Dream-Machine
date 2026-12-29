@@ -243,7 +243,7 @@ import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
-import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
 import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
@@ -377,7 +377,7 @@ import { islandAskRefusal, } from "./engine-watch.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
-import { CANON_EDITS, canonDrawnOver, type SettledMark } from "./settled-mark.js";
+import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import type { BackupDoor }                from "./face-bundle-cut.js";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
@@ -4808,10 +4808,10 @@ async function prepareNodeBootOn(
         // the prior it keeps for a red revert, with their closures, under `refs/held/floor/<manifest>`. A miss names class and cid.
         const floorsOf = (stateDoc: LarDoc | undefined): string[] => { const houseCid = house.cid(); return [...new Set([...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...drawnOver, ...(houseCid ? [houseCid] : [])])]; };
         const census = heldCensus(), holds = new Map<string, HoldReading>();
-        // THE CANON A FOLDER WAS DRAWN OVER STAYS while the folder's closing line names it: a house founded again reads the herm's edits
+        // THE CANON A FOLDER WAS DRAWN OVER STAYS while the folder's closing line names it: a house founded again reads each wiki's edits
         // back in against it. A floor no home holds whole keeps nothing here and never stalls the collect.
-        const drawnOver = wikiLeavesOf(larHouseRoot(), null).filter((l) => l.slug === HERM_WIKI_SLUG).flatMap((l) => canonDrawnOver(l.dir, CANON_EDITS) ?? [])
-          .filter((m) => { const held = holdNamed("floor", m, [m], heldHomes, undefined, census), short = held.missing.length + held.travelling.length; if (short > 0) console.warn(`[floor] the herm's folder lay over canon ${m.slice(0, 12)}…, whose ${short} member(s) rest in no home here`); return short === 0; });
+        const drawnOver = [...new Set(everyWikiLeafOf(larHouseRoot()).flatMap((l) => canonDrawnOver(l.dir, defaultWritableSlot(l.slug)) ?? []))]
+          .filter((m) => { const held = holdNamed("floor", m, [m], heldHomes, undefined, census), short = held.missing.length + held.travelling.length; if (short > 0) console.warn(`[floor] a wiki folder lay over canon ${m.slice(0, 12)}…, whose ${short} member(s) rest in no home here`); return short === 0; });
         const hold = (m: string): void => { if (!holds.has(m)) holds.set(m, holdNamed("floor", m, [m], heldHomes, undefined, census)); };
         for (const m of floorsOf((await readDaemonDoc()).doc())) { hold(m); await new Promise<void>((next) => { setImmediate(next); }); }
         // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a
