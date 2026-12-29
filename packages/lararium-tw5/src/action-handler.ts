@@ -913,7 +913,7 @@ async function executeAction(action: ResidencyAction, access: BagAccess, opts: A
     case "MOVE":  return executeMove(action, access);
     case "CLEAR": return executeClear(action, access);
     case "DROP":  return executeDrop(action, access);
-    case "LOAD":  return executeLoad(action, access, opts.tw5, opts.resolveByCid, opts.yieldHostTask ?? yieldToHost);
+    case "LOAD":  return executeLoad(action, access, opts);
     case "INGEST": return executeIngest(action, access, opts);
     case "CREATE": throw new Error("action-handler: CREATE is handled in the reactor (plane-aware gate + mint), not executeAction");
   }
@@ -1238,8 +1238,8 @@ function withWarnings(receipt: Record<string, unknown>, warnings: readonly strin
   return warnings.length === 0 ? receipt : { ...receipt, warnings: [...warnings] };
 }
 
-async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deserializer, resolveByCid?: CarrierResolver, yieldHostTask: HostTaskYield = yieldToHost): Promise<Record<string, unknown>> {
-  const carriers = action.carriers ?? [];
+async function executeLoad(action: LoadAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
+  const { tw5, resolveByCid, yieldHostTask = yieldToHost } = opts, carriers = action.carriers ?? [];
   if (carriers.length === 0) {
     throw new Error(
       "LOAD: no carriers — the operator gesture supplies content with the verb " +
@@ -1330,7 +1330,8 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
   // takes the turn in between cannot be overwritten by a decision made before the yield. The executors
   // that DO decide before they write (INGEST's three-way gate, MOVE's read-then-retract) take no yield.
   const o = origin(action);
-  // THE FORK REMEMBERS ITS BASE: LOAD writes the layer's own store, around `CompositeStore.put`, so a LOAD into a wiki's
+  const into = await access.write(action.toBag), shown = into !== undefined && into !== null && tw5.enters(opts.composite, action.toBag, into);
+  // THE FORK REMEMBERS ITS BASE: beside the wiki, LOAD writes the layer's own store, around `CompositeStore.put`, so a LOAD into a wiki's
   // working layer names each copy's override base itself (`forkingOverrideBase`).
   const fork = isWorkingLayerBag(action.toBag) ? await forkingOverrideBase(access, action.toBag) : null;
   let slice: LarTiddlerRecord[] = [];
@@ -1338,7 +1339,9 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
   const landSlice = async (): Promise<void> => {
     if (slice.length === 0) return;
     if (landedSlices > 0) await yieldHostTask();
-    await writeFamilyIn(access, action.toBag, fork ? await Promise.all(slice.map(fork)) : slice, o);
+    // Words for a layer this wiki shows enter the wiki, as every hand's do (`landsInLayer`).
+    if (shown) await tw5.lands(opts.composite, { act: `LOAD#${action.requestId}`, bag: action.toBag, puts: slice, leaves: [], retracts: [] });
+    else await writeFamilyIn(access, action.toBag, fork ? await Promise.all(slice.map(fork)) : slice, o);
     for (const record of slice) titles.push(record.tiddler.title);
     landedSlices++;
     slice = [];

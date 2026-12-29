@@ -70,6 +70,20 @@ describe("a wave of files", () => {
     expect((await s.working.get("Page 2"))!.tiddler).toMatchObject({ text: "words 2", caption: "typed" });
   });
 
+  test("a LOAD takes the same road: its words enter the wiki, a waiting hand's other field stays, and any fields a carrier brings land", async () => {
+    const s = await house({ working: [{ title: "Page 2", text: "stands", caption: "old" }] });
+    const ctx = { daemon: s.composite, invocation: { requestId: "load", title: "load", action: "LOAD", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "20261228000000000" }, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+    s.wiki.addTiddler(new s.Tiddler({ title: "Page 2", text: "stands", caption: "typed" }));
+    await makeActionReactorFor("LOAD", { tw5: makeTw5Deserializer(s.engine), composite: s.composite })({
+      "source-uri": "file:///folder", "to-bag": workingBag, "change-id": "load-change",
+      carriers: [{ title: "Page 2", text: page("Page 2", "words 2", "caption: typed\ncolour: red\n"), ext: ".tid" }, { title: "New", text: page("New", "fresh"), ext: ".tid" }],
+    }, ctx);
+    await turns(4); await s.rest();
+    expect(s.wiki.getTiddler("Page 2")!.fields).toMatchObject({ text: "words 2", caption: "typed", colour: "red" });
+    expect((await s.working.get("Page 2"))!.tiddler).toMatchObject({ text: "words 2", caption: "typed", colour: "red" });
+    expect(s.calls.some((call) => call.bag === workingBag && call.puts.length === 2)).toBe(true);
+  });
+
   test("a page another layer covers lands beneath it, and the wiki keeps showing the cover", async () => {
     const s = await house({ personal: [{ title: "Page 4", text: "cover" }] });
     await pour(s, five);

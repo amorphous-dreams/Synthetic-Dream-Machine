@@ -9,6 +9,7 @@
  *
  * Meme: lar:///ha.ka.ba/kina/a-shared-page-saves-private-unheard
  */
+import { oneMerge } from "@lararium/mesh/one-merge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { isFragmentTitle, rootAddressOf } from "@lararium/mesh/family";
@@ -79,16 +80,13 @@ export async function filedDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<
 }
 
 /**
- * AN EDIT OF A PAGE WHOSE EARLIER WORDS WAIT. The page shows the shared words again, so a hand on it hands those back beside its own
- * change: a field that still reads as the page shows it keeps what waits, and only what the hand changed or took away moves.
+ * AN EDIT OF A PAGE WHOSE EARLIER WORDS WAIT. The page shows the shared words again, so a hand on it hands those back beside its own change.
+ * Both began at what the page shows, so they meet by Automerge; where the hand wrote the same line twice, its newer words stand.
  */
-function editedOver(tw5: Pick<TW5Engine, "$tw">, waits: Readonly<Record<string, string>>, shows: Closed["shows"], fields: Readonly<Record<string, string>>): Record<string, string> {
-  const shown = new (tw5.$tw as unknown as { Tiddler: new (fields: Readonly<Record<string, unknown>>) => { getFieldStrings(): Record<string, string> } }).Tiddler(shows).getFieldStrings(), next = { ...waits };
-  for (const name of new Set([...Object.keys(shown), ...Object.keys(fields)])) {
-    if (fields[name] === undefined) delete next[name];
-    else if (fields[name] !== shown[name]) next[name] = fields[name];
-  }
-  return next;
+function editedOver(tw5: Pick<TW5Engine, "$tw">, page: string, waits: Readonly<Record<string, string>>, shows: Closed["shows"], fields: Readonly<Record<string, string>>): Record<string, string> {
+  const { Tiddler } = tw5.$tw as unknown as { Tiddler: new (fields: Readonly<Record<string, unknown>>) => { readonly fields: Record<string, unknown>; getFieldStrings(): Record<string, string> } };
+  const held = (side: Readonly<Record<string, unknown>>) => new Tiddler(side).fields;
+  return new Tiddler(oneMerge(page, held(shows), held(wordsAsPage(page, waits)), held(fields)).merged).getFieldStrings();
 }
 
 /**
@@ -98,7 +96,7 @@ function editedOver(tw5: Pick<TW5Engine, "$tw">, waits: Readonly<Record<string, 
  * The draft these words wait in: a standing draft that holds them, else the one the page's last waiting save left, else TiddlyWiki's next free draft title.
  */
 export async function waitingDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<TW5Engine, "$tw">, page: string, saved: Readonly<Record<string, string>>, shows?: Closed["shows"]): Promise<Waiting> {
-  const filed = await filedDraft(layers, tw5, page), fields = filed && shows ? editedOver(tw5, filed.fields, shows, saved) : saved, wiki = tw5.$tw.wiki as unknown as DraftWiki, words = wordsOf(fields);
+  const filed = await filedDraft(layers, tw5, page), fields = filed && shows ? editedOver(tw5, page, filed.fields, shows, saved) : saved, wiki = tw5.$tw.wiki as unknown as DraftWiki, words = wordsOf(fields);
   const stood = wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").find((title) => { const draft = wiki.getTiddler(title)!; return draft.fields["draft.of"] === page && wordsOf(draft.getFieldStrings()) === words; });
   const title = stood ?? filed?.title ?? wiki.generateDraftTitle(page);
   return { title, fields: draftFields(title, page, fields), stood: stood !== undefined, renews: stood === undefined && filed !== null };

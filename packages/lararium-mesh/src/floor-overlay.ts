@@ -6,6 +6,7 @@
  * byte rests twice. Equality reads the whole authored record, hot stamps included (floor-design §18 G7): the stamps merge
  * last-writer-wins and never raise a draft, yet a record whose stamps differ from the floor's stays an overlay entry.
  */
+import { oneMerge } from "./one-merge.js";
 import { canonText, floorEnvelopeCid, floorPlainForm } from "./floor-envelope.js";
 import { floorEntryOf } from "./floor-manifest.js";
 import type { FloorBag } from "./floor-bag.js";
@@ -143,38 +144,21 @@ export interface FloorMerge {
 }
 
 /**
- * THE FLOOR'S THREE-WAY MERGE (road step-5b §A), the law CRDT fields already follow: base = the envelope the entry was written
- * over, ours = the overlay entry, theirs = the new floor record. Per field: only ours moved → ours; only theirs moved → theirs;
- * both to one value → that; both to different values → a conflict, canon's value standing on the title and the live edit's in
- * the draft. Base absent (no CAS holds it, or the entry was born live): two-way, every differing field conflicts. Hot stamps
- * (created, creator, modified, modifier) never conflict and no clock picks them: they follow THEIRS where no field kept the
- * live edit's value (the merge settles to the floor, so the entry retracts), else OURS (the live edit wrote last). Pure.
+ * AN EDIT MEETS A NEW CANON BY AUTOMERGE'S OWN RULES (`one-merge.ts`; lar:///ha.ka.ba/course/one-merge-stands-behind-the-shore): base = the
+ * envelope the entry was written over, ours = the overlay entry, theirs = the new floor record. Edits of other fields, other lines or other tags
+ * weave; where both claim one line or one short field, canon's stands on the title and the live edit's in the draft. Base absent (no CAS holds it,
+ * or the entry was born live): every field both sides write differently clashes. A field one side alone holds stays on purpose: nobody can tell a field the person
+ * added from one canon dropped, and words kept cost less than words lost. Hot stamps (created, creator, modified, modifier) never clash and
+ * no clock picks them: they follow THEIRS where the merge settles to the floor, so the entry retracts, else OURS. Pure.
  */
 export function floorMerge(title: string, base: LarTiddlerRecord | null, ours: LarTiddlerRecord, theirs: LarTiddlerRecord): FloorMerge {
   const fieldsOf = (record: LarTiddlerRecord | null): Record<string, unknown> => (record ? (floorEntryOf(title, record)?.tiddler ?? {}) as Record<string, unknown> : {});
   const b = fieldsOf(base), o = fieldsOf(ours), t = fieldsOf(theirs);
-  const merged: Record<string, unknown> = { title };
-  const mine: Record<string, unknown> = { title };
-  const conflicts: string[] = [];
-  let settles = true;
-  const keys = [...new Set([...Object.keys(b), ...Object.keys(o), ...Object.keys(t)])].filter((key) => key !== "title" && !STAMP_FIELDS.has(key)).sort();
-  for (const key of keys) {
-    const bt = fieldText(b[key], title, key), ot = fieldText(o[key], title, key), tt = fieldText(t[key], title, key);
-    let take: "ours" | "theirs" | "conflict";
-    if (ot === tt) take = "theirs";
-    else if (base === null) take = "conflict";
-    else if (ot === bt) take = "theirs";
-    else if (tt === bt) take = "ours";
-    else take = "conflict";
-    if (take === "ours") settles = false;
-    if (take === "conflict") conflicts.push(key);
-    const canon = take === "ours" ? o[key] : t[key];
-    if (canon !== undefined && canon !== null) merged[key] = canon;
-    const human = take === "theirs" ? t[key] : o[key];
-    if (human !== undefined && human !== null) mine[key] = human;
-  }
+  const { merged, conflicts, ours: mine } = oneMerge(title, b, o, t);
+  const settles = [...new Set([...Object.keys(merged), ...Object.keys(t)])].every((key) => key === "title" || STAMP_FIELDS.has(key) || fieldText(merged[key], title, key) === fieldText(t[key], title, key));
   const stampsOf = settles ? t : o;
   for (const key of STAMP_FIELDS) {
+    delete merged[key]; delete mine[key];
     if (stampsOf[key] !== undefined && stampsOf[key] !== null) merged[key] = stampsOf[key];
     if (o[key] !== undefined && o[key] !== null) mine[key] = o[key];
   }
