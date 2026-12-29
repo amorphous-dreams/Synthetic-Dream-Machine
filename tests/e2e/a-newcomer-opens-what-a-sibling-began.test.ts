@@ -50,7 +50,8 @@ describe.skipIf(!stagedTarget)("a newcomer opens what a sibling began while it t
     await crossingOpens(C); step("A seated C while B slept");
     B = await wake(B, "newcomer-B"); await crossingOpens(B); step("all three stand");
   });
-  afterAll(async () => { for (const lar of [...stood].reverse()) await lar.stopDaemonOnly(); await pair?.stop(); });
+  // The pair clears its own two houses; C's goes here, asleep or awake.
+  afterAll(async () => { for (const lar of [...stood].reverse()) await lar.stopDaemonOnly(); await (C as LarInstance | undefined)?.stop(); await pair?.stop(); });
 
   test("CONTROL: A reads the page B wrote alone", async () => { expect(await reads(A, "salt")).toBe("reads"); });
   test("C reads it", async () => { expect(await reads(C, "salt")).toBe("reads"); });

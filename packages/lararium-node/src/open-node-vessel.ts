@@ -82,7 +82,8 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, } from "@automerge/automerge-repo";
-import { interpretAsDocumentId, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, interpretAsDocumentId, type Repo } from "@lararium/mesh/automerge-repo";
+import { onceArrived } from "@lararium/mesh/rest-read";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarariumVesselOptions, VesselResult, LarOpenPhase } from "@lararium/mesh/lararium-vessel";
@@ -270,7 +271,7 @@ import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
 import type { FederationPosture, NexusMembership } from "@lararium/mesh/federation-gate";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
-import { selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
+import { petnameInSelves, selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
 import { makePersonaKelRingHolder, carryPersonaKelUpTheGradient } from "./persona-kel-ring.js";
@@ -1214,13 +1215,14 @@ async function prepareNodeBootOn(
   awaitPools();
   /** THE POUR'S OUTCOME, leaf by leaf (`founding-pour`): set where after-live arms the worn face's watches; none worn, no leaf. */
   let pourOutcome: () => Promise<PourOutcome> = async () => ({ leaves: [] });
+  /** The pet name this device's sealed record gives a face, else the one the face's own selves record brought from another device. */
+  const petnameOf = async (handleIndex: number, group: string | null): Promise<string | null> =>
+    await (await makeNodePersonaPetnameStore()).get(handleIndex) ?? (group === null ? null : petnameInSelves(await docAtRest(repo, selvesRecordOf(group).url), handleIndex));
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
    *  name where the sealed entry reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
-  const faceSegmentOf = async (relation: string, handleIndex: number): Promise<string | null> => {
-    const projections = larHouseRoot();
-    let petname: string | null | undefined = readFaceLabel(relation, projections)?.petname;
-    if (!petname) petname = await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined);
-    const read = faceSiteOf({ relation, petname: petname ?? null, handleIndex }, projections);
+  const faceSegmentOf = async (relation: string, handleIndex: number, group: string | null): Promise<string | null> => {
+    const projections = larHouseRoot(), petname = readFaceLabel(relation, projections)?.petname || await petnameOf(handleIndex, group).catch(() => null);
+    const read = faceSiteOf({ relation, petname, handleIndex }, projections);
     if ("refused" in read) { console.warn(`[faces] the face ${relation} makes no folder under ${FACES_PROJECTION_DIR}/ (${read.refused.code}: ${read.refused.why}); its private planes project nowhere until it does`); return null; }
     return read.site.segment;
   };
@@ -1232,7 +1234,7 @@ async function prepareNodeBootOn(
   const withFaceMirrors = async (entry: JoinedFaceAuth): Promise<JoinedFaceAuth> => {
     const relation = entry.faceRelation ?? null;
     if (relation === null || typeof entry.handleIndex !== "number") return entry;
-    const segment = await faceSegmentOf(relation, entry.handleIndex).catch(() => null);
+    const segment = await faceSegmentOf(relation, entry.handleIndex, entry.personaGroupId).catch(() => null);
     try {
       const diskMirrors = litFaceDiskMirrors(larHouseRoot(), segment === null ? null : { relation, segment });
       if (diskMirrors.length === 0) return entry;
@@ -1252,6 +1254,8 @@ async function prepareNodeBootOn(
    * half, derived from its address secret at its light; null where the entry carries none. `session` stands null until its place session does.
    */
   const siblings = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null; readonly catalogDoc: string | null; readonly daemonDocs: readonly string[]; session: SiblingSession | null }>();
+  /** What each lit face still waits to hear arrive, by group: the act that stops waiting. */
+  const arrivals = new Map<string, () => void>();
   /** The group of the face lit beside the seat at `ordinal`, or null. */
   const siblingAt = (ordinal: number): string | null => [...siblings].find(([, held]) => held.ordinal === ordinal)?.[0] ?? null;
   const siblingSeated = (group: string): boolean => siblings.get(group)?.session?.cell.session() != null;
@@ -2394,6 +2398,8 @@ async function prepareNodeBootOn(
   const removeSibling = (group: string, expected = siblings.get(group), keepPlanes = false): void => {
     if (!expected || siblings.get(group) !== expected) return;
     siblings.delete(group);
+    arrivals.get(group)?.();
+    arrivals.delete(group);
     promotes.leave(group);
     if (wornGroup() !== group) hats.leave(group);
     if (gatesArmed) void refoldGates().catch(() => {});   // its devices' sessions end with it
@@ -2483,6 +2489,30 @@ async function prepareNodeBootOn(
   let bootstrap!: VesselBootstrap;         // captured in loadGenesis; a wear turns the face it names
   let composed: { readonly assembly: VesselCoreAssembly; readonly slot?: VesselWikiSlot } | null = null;   // what each hat opens over
   let personaSelves: PersonaSelvesPlane | null = null;   // the carried faces' selves records, built at the first ask
+  const selvesPlane = (): PersonaSelvesPlane | null => (personaSelves ??= provenPlanes.size > 0
+    ? repoPersonaSelvesPlane(repo, [...provenPlanes].map(([personaGroupId, url]) => ({ personaGroupId, url })), async () => {
+        const faces: { handleIndex: number; personaGroupId: string }[] = [];
+        for (const handleIndex of await listAnchoredPersonas()) {
+          const anchors = await loadIdentityAnchors(handleIndex);
+          if (anchors) faces.push({ handleIndex, personaGroupId: anchors.personaGroupId });
+        }
+        return faces;
+      }, {
+        // A record opens where its face's hive stands lit, and stays shut until then.
+        restOf: (documentId) => [wornLit()?.group, ...siblings.keys()].some((group) => group !== undefined && documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
+        opened: (record) => { selvesCatalogEntry?.(record); },
+      })
+    : null);
+  /**
+   * A NAME GIVEN HERE REACHES THE FACE'S OTHER DEVICES BY ITSELF: the hearth that holds the face's root writes the name onto that face's
+   * own sealed record, and only where the record never held one. A device that joined carries none up: its name may be the older one.
+   */
+  const shareName = async (handleIndex: number): Promise<void> => {
+    if (!await loadPersonaGroupRootVerifyingKey(handleIndex)) return;
+    const petname = await (await makeNodePersonaPetnameStore()).get(handleIndex), plane = selvesPlane();
+    if (petname && plane && await plane.restOf(handleIndex) === "sealed") await plane.write(handleIndex, "petname", petname, { fill: true });
+  };
+  const sharesName = (handleIndex: number): void => { void shareName(handleIndex).catch((e: unknown) => console.warn(`[faces] the name of ${faceWho(handleIndex)} rests on this device alone: ${e instanceof Error ? e.message : String(e)}`)); };
   let selvesCatalogEntry: ((record: SelvesRecordRef) => void) | null = null;   // each record's entry in its own face's catalog
   let slotActiveWikiId = "";               // captured in wikiSlot
   let activeWikiSource: "boot-arg" | "home-preference" | "floor" = "boot-arg";
@@ -3745,9 +3775,9 @@ async function prepareNodeBootOn(
     if (faceStandsLit && personaGroupId && wornRelation !== null) {
       const relation = wornRelation, group = personaGroupId, projections = larHouseRoot();
       const handleIndex = mountedFace;
-      try { writeFaceLabel({ relation, petname: await (await makeNodePersonaPetnameStore()).get(handleIndex), handleIndex, group }, projections); }
+      try { writeFaceLabel({ relation, petname: await petnameOf(handleIndex, group), handleIndex, group }, projections); }
       catch (e) { console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`); }
-      const folder = await faceSegmentOf(relation, handleIndex);
+      const folder = await faceSegmentOf(relation, handleIndex, group);
       dress({ folder });
       if (folder !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), folder)]);
       const savesIn = daemonDocsOf(faceAddressSecret);
@@ -3761,7 +3791,7 @@ async function prepareNodeBootOn(
     const daemonCanon = canonBagId && wornRelation ? await bootWait("daemon-canon", "the worn face's daemon canon document (found or minted, mapped sealed before its first byte)", standFaceDaemonCanon({ repo, state: await readStateDoc(), faceRelation: wornRelation })) : null;
     const placeSubject = faceStandsLit && placeAid !== null
       ? placeProofSubjectRef({ atomKey: hatAtom.key, place: placeAid } as never) : null;
-    if (faceStandsLit) dress({ session: { place: placeSubject } });
+    if (faceStandsLit) { dress({ session: { place: placeSubject } }); sharesName(mountedFace); }
     await bootWait("place-session", "the place session's stand under the worn face", standPlaceSession(placeSubject !== null && personaGroupId && hatAtom ? { group: personaGroupId, atomKey: hatAtom.key } : null));
     // The vessel state opens before the daemon island opens over it, and the map names its device documents from here on;
     // the floor's registry files beside it off the daemon document.
@@ -3813,6 +3843,30 @@ async function prepareNodeBootOn(
       }));
       promotes.watch(group);
     };
+    /**
+     * A FACE LIT AHEAD OF ITS OWN PLANES OR ITS NAME lights again as they arrive, and nobody asks. The join hands over what proves the
+     * face, and its log, its intents and its name follow over its own call. Its home hears each arrival (`onceArrived`): once the planes
+     * rest here, or the name where they already rested, the face closes, and its return to dark lights it whole.
+     */
+    const heedArrival = async (entry: JoinedFaceAuth, current: () => boolean): Promise<void> => {
+      const group = entry.personaGroupId, ordinal = entry.handleIndex!, home = hives.face(entry.atom.key), planes = entry.facePlanes;
+      const lacks = async (): Promise<"planes" | "name" | null> => {
+        if (planes) for (const url of [planes.persona, planes.intents]) if (await docAtRest(repo, url) === null) return "planes";
+        return await petnameOf(ordinal, group) === null ? "name" : null;
+      };
+      const owed = await lacks();
+      if (!home || owed === null || !current() || arrivals.has(group)) return;
+      const awaited = owed === "planes" ? [planes!.persona, planes!.intents] : [selvesRecordOf(group).url];
+      arrivals.set(group, onceArrived(home.backend, awaited.map((url) => addressOfDocument(documentIdOfUrl(url)!)), async () => {
+        if (!current()) return true;
+        if (await lacks() === owed) return false;
+        // The light under way ends first, so whoever asked for it hears it lit.
+        if (await faceLife.light(ordinal) !== "lit" || !current()) return true;
+        console.log(`[lit-set] the ${owed} of ${faceWho(ordinal)} came from another device; it lights again, whole`);
+        void faceLife.close(ordinal, `its ${owed} arrived`).catch((e: unknown) => console.warn(`[lit-set] ${faceWho(ordinal)} did not light again: ${e instanceof Error ? e.message : String(e)}`));
+        return true;
+      }, (e) => { console.warn(`[lit-set] an arrival for ${faceWho(ordinal)} did not read: ${e instanceof Error ? e.message : String(e)}`); }));
+    };
     const litSibling = async (entry: JoinedFaceAuth, live: () => boolean): Promise<void> => {
       if (!live() || placeAid === null || entry.personaGroupId === wornLit()?.group || typeof entry.handleIndex !== "number") return;
       const group = entry.personaGroupId, relation = entry.faceRelation ?? null;
@@ -3841,6 +3895,7 @@ async function prepareNodeBootOn(
       if (!current()) return;
       hats.dress(group, { session: { place: face } });
       void callBeside(entry);
+      void heedArrival(entry, current).catch((e: unknown) => console.warn(`[lit-set] nothing hears ${faceWho(mine.ordinal)}'s arrivals: ${e instanceof Error ? e.message : String(e)}`));
       if (gatesArmed) void refoldGates().catch((e: unknown) => console.warn(`[lar-gate] the gates did not read ${faceWho(mine.ordinal)}'s records: ${e instanceof Error ? e.message : String(e)}`));
       void standSiblingPromotes(entry, current).catch((e: unknown) => { if (current()) console.warn(`[promote] ${faceWho(mine.ordinal)}'s own approvals stand not yet: ${e instanceof Error ? e.message : String(e)}`); });
       if (relation === null) return;
@@ -3853,14 +3908,13 @@ async function prepareNodeBootOn(
         const projections = larHouseRoot();
         if (typeof entry.handleIndex === "number") {
           try {
-            const store = await makeNodePersonaPetnameStore();
-            if (!current()) return;
-            const petname = await store.get(entry.handleIndex);
+            const petname = await petnameOf(entry.handleIndex, group);
             if (!current()) return;
             writeFaceLabel({ relation, petname, handleIndex: entry.handleIndex }, projections);
+            sharesName(entry.handleIndex);
             // The sibling's pool takes its git tree where none stands (a face lit for the first time), then tends its own ignore
             // block here, whichever face the vessel wears: no watch arms over it.
-            if (current() && petname !== undefined) {
+            if (current() && petname !== null) {
               try { const founded = poolTreeLine(ensurePoolTree(faceRoot(projections, petname), { face: petname })); if (founded !== null) console.log(`[faces] face ${faceWho(entry.handleIndex)}: ${founded}`); }
               catch (e) { console.warn(`[faces] the pool of ${faceWho(entry.handleIndex)} took no git tree: ${e instanceof Error ? e.message : String(e)}`); }
               try { tendLitFacePool(faceRoot(projections, petname), `face ${faceWho(entry.handleIndex)}`, (line) => console.log(`[faces] ${line}`)); }
@@ -3953,7 +4007,10 @@ async function prepareNodeBootOn(
      * Each step reads `live()` (the actor still waits on this light); work cut short after the island took the face hands its
      * atom key back, so the close drops that entry.
      */
-    lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
+    lightSlow = (ordinal, opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
+      // A face that joined since this vessel woke names its planes in the boot record alone.
+      faceBootTiddlers = readBootTiddlers(bootstrapPath) ?? {};
+      bootstrap = { ...bootstrap, personaPlanes: bootFacePlanes(faceBootTiddlers, null).personaPlanes };
       if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light without a mounted face`);
       const custody = await noteCustody(ordinal);
       const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live() });
@@ -3981,7 +4038,8 @@ async function prepareNodeBootOn(
         dropSiblingPlanes(entry.personaGroupId);
         throw error;
       };
-      await litSibling(entry, live).catch(release);
+      // The actor stops waiting as the light settles; what stands beside the face stays for as long as this light does.
+      await litSibling(entry, () => live() || faceLife.opening(ordinal) === opening).catch(release);
       if (!live()) return lit;
       const group = entry.personaGroupId;
       await registerFacePlanesForRelay({ group,
@@ -4116,7 +4174,7 @@ async function prepareNodeBootOn(
         ...await (async () => {
           const relation = wornFaceProjection ? faceRelationOf(wornFaceProjection) : null;
           // The worn face's folder under `faces/`: the pet name carries across a re-found, so the folder does too.
-          return { faceRelation: relation, faceSegment: relation === null ? null : (personaGroupId ? hats.of(personaGroupId)?.folder : null) ?? await faceSegmentOf(relation, mountedFace) };
+          return { faceRelation: relation, faceSegment: relation === null ? null : (personaGroupId ? hats.of(personaGroupId)?.folder : null) ?? await faceSegmentOf(relation, mountedFace, personaGroupId ?? null) };
         })(),
         // THE DAEMON MOUNT NAMES ITS FACE only after the proof, and only where the proved log pins the relation its folders key on.
         ...(wornFaceProved && wornFaceProjection && personaGroupId && faceRelationOf(wornFaceProjection) !== null ? { faceGroup: personaGroupId } : {}),
@@ -5981,20 +6039,7 @@ async function prepareNodeBootOn(
     // EVERY carried face's own selves record, each reached by the group that face's sealed anchors name: a name of one
     // face lands in that face's record and in no other's. Each record answers the rest the bag map files it under, read
     // live: sealed under its lit face, shut until its face lifts, clear where nothing maps it.
-    personaSelves:   () => (personaSelves ??= provenPlanes.size > 0
-      ? repoPersonaSelvesPlane(repo, [...provenPlanes].map(([personaGroupId, url]) => ({ personaGroupId, url })), async () => {
-          const faces: { handleIndex: number; personaGroupId: string }[] = [];
-          for (const handleIndex of await listAnchoredPersonas()) {
-            const anchors = await loadIdentityAnchors(handleIndex);
-            if (anchors) faces.push({ handleIndex, personaGroupId: anchors.personaGroupId });
-          }
-          return faces;
-        }, {
-          // A record opens where its face's hive stands lit, and stays shut until then.
-          restOf: (documentId) => [wornLit()?.group, ...siblings.keys()].some((group) => group !== undefined && documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
-          opened: (record) => { selvesCatalogEntry?.(record); },
-        })
-      : null),
+    personaSelves:   selvesPlane,
     // A thunk: the dial's gate key settles before any act runs. No walk dial re-presents in the daemon, so a taken
     // walk dials at the next stand.
     walkDial: { dialGate: () => joinGatePubKey?.toLowerCase() ?? null, represent: null },

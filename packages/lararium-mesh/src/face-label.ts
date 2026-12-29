@@ -142,12 +142,12 @@ const DAEMON_SPACE = "default";
  * pet name bound to its ordinal (`lit`, a realm and a who@ that fold to a visit), and the pet names the shelf holds for faces that
  * stand shut (`dark`, which refuse `face-not-open`). A face's label answers by its relation, or by its ordinal where the island
  * knows no relation, and only where the label carries that same ordinal. Where the island cannot tell which face calls (`caller`
- * null), nothing maps. The node reads its shelf off disk, the browser off its origin-private file system; both decide here.
+ * null), nothing maps. A lit face no label names yet stands in `arriving`: its log or its name still travels here from another device. The node reads its shelf off disk, the browser off its origin-private file system; both decide here.
  */
-export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonly caller: LitFaceOrdinal | null; readonly others: readonly LitFaceOrdinal[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[]; readonly keyed?: (keyId: string) => string | null } {
+export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonly caller: LitFaceOrdinal | null; readonly others: readonly LitFaceOrdinal[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[]; readonly arriving?: readonly number[]; readonly keyed?: (keyId: string) => string | null } {
   const own: Record<string, string> = {};
   const lit: Record<string, number> = {};
-  const dark: string[] = [];
+  const dark: string[] = [], arriving: number[] = [];
   if (faces.caller === null) return { own, self: null, lit, dark };
   const petnameOf = (face: LitFaceOrdinal): string | null => {
     const label = face.relation !== null ? shelf.find((l) => l.relation === face.relation) : shelf.find((l) => l.handleIndex === face.handleIndex);
@@ -157,7 +157,8 @@ export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonl
   if (mine !== null) own[mine] = DAEMON_SPACE;
   for (const face of faces.others) {
     const name = petnameOf(face);
-    if (name !== null && name !== mine) lit[name] = face.handleIndex;
+    if (name === null) arriving.push(face.handleIndex);
+    else if (name !== mine) lit[name] = face.handleIndex;
   }
   // A face the house holds that no lit face wears stands shut; a former instance of a lit face's pet name never counts.
   for (const label of shelf) {
@@ -165,5 +166,5 @@ export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonl
   }
   const all = [faces.caller, ...faces.others];
   const keyed = (keyId: string): string | null => { const face = all.find((f) => f.keyId === keyId); return face === undefined ? null : petnameOf(face); };
-  return { own, self: faces.caller.handleIndex, lit, dark, ...(all.some((f) => f.keyId !== undefined) ? { keyed } : {}) };
+  return { own, self: faces.caller.handleIndex, lit, dark, ...(arriving.length > 0 ? { arriving } : {}), ...(all.some((f) => f.keyId !== undefined) ? { keyed } : {}) };
 }
