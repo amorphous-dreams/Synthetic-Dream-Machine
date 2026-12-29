@@ -5,6 +5,7 @@ import { BAGS, remote, shore, stopShores, storeText, type Shore } from "./wiki-s
 import { stand } from "../src/modules/draft-accept.js";
 import { fresherOfLayers } from "../src/override-bases.js";
 import { CompositeStore } from "@lararium/mesh";
+import { FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 const LAW = "lar:///t/law", NOTE = "lar:///ha.ka.ba/lararium/templates/beneath-moved";
@@ -27,7 +28,7 @@ describe.skipIf(wikiSkip)(`a person's copy over a shipped page${skipNote}`, () =
     expect(drawn(s)).toBe("");
     const told: string[] = []; s.wiki.addEventListener("change", (changes) => { told.push(...Object.keys(changes as object)); });
     await canonSays(s, "one\ntwo\nthree\nfour"); await s.rest();
-    expect(drawn(s)).toBe("The shipped page changed beneath your copy. See what differs · Keep my copy · Use the shipped page");
+    expect(drawn(s)).toBe("⇅ the shipped page changed beneath your copy · see what differs · keep yours · use the shipped page");
     expect(told, "an open page redraws").toContain(`$:/temp/lares/beneath-moved/${LAW}`);
     s.wiki.addTiddler({ title: `$:/temp/lares/beneath-open/${LAW}`, text: "open" });
     expect(drawn(s)).toMatch(/MINE.*four/);
@@ -40,29 +41,44 @@ describe.skipIf(wikiSkip)(`a person's copy over a shipped page${skipNote}`, () =
     await canonSays(s, "shipped again"); await s.rest();
     const read = seen(); await canonSays(s, "and once more"); await s.rest();
     keep(read); await s.rest();
-    expect(drawn(s), "a page that moved past what they read still waits").toContain("The shipped page changed");
+    expect(drawn(s), "a page that moved past what they read still waits").toContain("the shipped page changed");
     keep(seen()); await s.rest();
     expect([drawn(s), storeText(s, BAGS.working, LAW)]).toEqual(["", "one\nMINE\nthree"]);
     s.type(LAW, { text: "one\nMINE\nthree\nmore" }); await s.rest();
     expect(drawn(s), "a later edit of the copy keeps what they kept").toBe("");
     await canonSays(s, "a third time"); await s.rest();
-    expect(drawn(s)).toContain("The shipped page changed");
+    expect(drawn(s)).toContain("the shipped page changed");
   });
 
   test("use the shipped page asks the door for the road back: a plain delete here would hide the page", async () => {
     const { s } = await kitchen();
     await canonSays(s, "shipped again"); await s.rest();
     const text = String((s.engine.$tw.wiki as unknown as { getTiddlerText(title: string): string }).getTiddlerText(NOTE));
-    expect(text).toContain('<$action-call $word="delete" title=<<page>> way="reveal"/>Use the shipped page');
+    expect(text).toContain('<$action-call $word="delete" title=<<page>> way="reveal"/>use the shipped page');
     expect(text).not.toContain("action-deletetiddler");
     s.wiki.deleteTiddler(LAW); await s.rest();
     expect([s.says(LAW), drawn(s)], "what the plain delete does").toEqual([null, ""]);
   });
 
+  test("let this edit go: the shipped page still shows on the page's own engine, by the door's reveal", async () => {
+    // The mark answers on a herm page alone, over canon's floor bag.
+    const s = await shore({ canon: [{ title: LAW, text: "one\ntwo\nthree" }] }, { instanceId: HERM_WIKI_SLUG, canonId: FLOOR_BAG });
+    s.type(LAW, { text: "one\nMINE\nthree" }); await s.rest();
+    const tw = s.engine.$tw as any, asked: unknown[] = [];
+    tw.wiki.callDoor = async (word: string, params: unknown) => { asked.push([word, params]); return {}; };
+    const root = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}{{||lar:///ha.ka.ba/lararium/tw5/ui/canon-mark}}`), { document: tw.fakeDocument, variables: { currentTiddler: LAW } });
+    root.render(tw.fakeDocument.createElement("div"), null);
+    const all = (widget: any): any[] => [widget, ...(widget.children ?? []).flatMap(all)];
+    const button = all(root).find((widget) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("data-lar-undo") === "page");
+    expect(button, "the edited page offers to let the edit go").toBeTruthy();
+    button.invokeActions(button, {}); await s.rest();
+    expect([s.says(LAW) === null, asked], "a plain delete would raise a kāpae and take the page off the wiki").toEqual([false, [["delete", { title: LAW, way: "reveal" }]]]);
+  });
+
   test("a shipped page that left says so, and keeping the copy rests the note", async () => {
     const { s, keep } = await kitchen();
     await s.peer("canon", async (store) => { await store.writeFamily([], [], remote, { retracts: [LAW] } as never); }); await s.rest();
-    expect(drawn(s)).toBe("The house has let go of the shipped page beneath your copy. Keep my copy");
+    expect(drawn(s)).toBe("⇅ the house has let go of the shipped page beneath your copy · keep yours");
     keep("none"); await s.rest();
     expect([drawn(s), s.says(LAW)]).toEqual(["", "one\nMINE\nthree"]);
   });

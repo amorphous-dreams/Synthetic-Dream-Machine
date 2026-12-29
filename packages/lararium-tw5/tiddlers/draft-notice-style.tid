@@ -33,3 +33,9 @@ tags: $:/tags/Stylesheet
 .lar-draft-others-line { text-align: right; }
 .lar-draft-others { color: <<colour muted-foreground>>; cursor: default; }
 .lar-kept-mark { color: <<colour muted-foreground>>; }
+
+/* THE SHIPPED PAGE'S NOTE (templates/beneath-moved) stands in the same family: one muted line under the title, its glyph in the dirty colour. */
+.lar-beneath-moved { color: <<colour muted-foreground>>; font-size: 0.9em; margin: 0.25em 0 0.5em; }
+.lar-beneath-moved .lar-beneath-glyph { color: <<colour dirty-indicator>>; }
+.lar-beneath-moved button { color: <<colour tiddler-link-foreground>>; }
+.lar-beneath-differs { color: <<colour foreground>>; max-height: 20em; overflow: auto; }
