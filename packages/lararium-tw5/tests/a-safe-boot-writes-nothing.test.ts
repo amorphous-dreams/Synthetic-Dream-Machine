@@ -25,7 +25,7 @@ async function safely(held: ReadonlyArray<Record<string, string>> = HELD) {
   const texts = () => Object.fromEntries([handle, personal].flatMap((at) => plainEntries(at.doc()!.tiddlers)).map(([title, r]) => [title, r.meta?.deleted ? "GONE" : r.tiddler["text"]]));
   const laid = layIslandComposition({ composite, recipe: { wikiSlug: "safe" }, ready: [{ slot: wikiBagUri("safe"), handle: canon }, { slot: WORKING, handle }, { slot: wikiSlotUri("safe", "personal"), handle: personal }] } as never);
   const seed = await readIslandSeed(composite, [], { warded: false }), engine = new TW5Engine();
-  await engine.boot(vendoredCore(), houseSkins(), undefined, { seedTiddlers: seed.preloads, onInstance: (tw) => { (tw as unknown as { safeMode: boolean }).safeMode = true; } });
+  await engine.boot(vendoredCore(), houseSkins(), { seedTiddlers: seed.preloads, onInstance: (tw) => { (tw as unknown as { safeMode: boolean }).safeMode = true; } });
   const { adaptor } = mountIslandShore(engine, laid, seed);
   stops.push(bridgeWikiToAdaptor(engine, adaptor), () => adaptor.stop());
   await seedDrained(engine);

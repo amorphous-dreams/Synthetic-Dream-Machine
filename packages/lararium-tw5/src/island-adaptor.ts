@@ -77,7 +77,7 @@ import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, framedRootOf, wikiFamilyView } from "./place-meme.js";
 import { bagOfLayers, seatLayerAnswers, type BagOf } from "./bag-of.js";
 import { canonOfLayers } from "./canon-standing.js";
-import { seatFresher } from "./override-bases.js";
+import { NOTHING_BENEATH, seatFresher, type FresherOf } from "./override-bases.js";
 import { naluOut } from "./nalu-out.js";
 import { DraftForks, seatDraftAnswers } from "./draft-fork.js";
 import { LandedLedger, same } from "./landed-ledger.js";
@@ -486,15 +486,30 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const stands = bagOfLayers(layers);
       const bagOf: BagOf = (title) => (this.drain.owes(title) ? this._routeAtOrAboveWorking(title) : null) ?? this.lastWriteBag.get(title) ?? this.ledger.bagOf(title) ?? stands(title);
       const answers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf, canonOf: canonOfLayers(layers, this.instanceId) });
-      const fresher = seatFresher(this.tw5.$tw.wiki, layers);
+      const fresher = seatFresher(this.tw5.$tw.wiki, layers), wiki = this.tw5.$tw.wiki as unknown as { keepOver?: (title: string, seen: string) => boolean };
+      wiki.keepOver = (title, seen) => this._keepOver(title, seen);
       this.forks = new DraftForks(this.tw5 as never, layers, (title) => this.ledger.landedOf(title));
       this.forks.gone = () => this.drain.titles();
       const drafts = seatDraftAnswers(this.tw5.$tw.wiki, this.forks);
-      this.unseatAnswers = () => { answers(); fresher(); drafts(); };
+      this.unseatAnswers = () => { answers(); fresher(); drafts(); delete wiki.keepOver; };
     }
   }
 
   private unseatAnswers: (() => void) | null = null;
+  private get _fresherOf(): FresherOf | undefined { return (this.tw5.$tw.wiki as unknown as { fresherOf?: FresherOf }).fresherOf; }
+  /** A copy whose shipped page moved changes no tiddler a page draws, so the page hears by a temp tiddler of its own. */
+  private _tellBeneath(title: string, word: string): void {
+    const { wiki, Tiddler } = this.tw5.$tw as unknown as { wiki: { addTiddler(t: unknown): void }; Tiddler: new (fields: object) => unknown };
+    wiki.addTiddler(new Tiddler({ title: `$:/temp/lares/beneath-moved/${title}`, text: word }));
+  }
+  /** A person read the page beneath their copy (`seen`, its hash) and keeps the copy: it counts from there, its words untouched. False where the page moved since. */
+  private _keepOver(title: string, seen: string): boolean {
+    const word = this._fresherOf?.(title), copy = word && this._fresherOf!.records(word).copy;
+    if (!word || !copy || word.state === "unread" || (word.canonHash ?? NOTHING_BENEATH) !== seen) return false;
+    void this._track(this.surfacings, naluOut(this.store, { bag: word.working, puts: [{ ...copy, meta: { ...copy.meta, overrideBase: seen } }], origin: { kind: "tw-local", instanceId: this.instanceId, act: `keep-over-${title}` } })
+      .then(() => this._tellBeneath(title, seen)), true);
+    return true;
+  }
   /** The page each draft left, where the store keeps layers to read it from (`draft-fork`). */
   private forks: DraftForks | null = null;
   private _forkMeta(title: string, fields: Record<string, unknown>): LarTiddlerMeta | undefined { const fork = this.forks?.leaves(title, fields); return fork && { fork }; }
@@ -1194,6 +1209,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   private _noteOwnWrite(change: LarTiddlerChange): void {
     if (change.redelivery) return;
     if (change.record?.meta?.fork && change.origin.kind !== "tw-local") this.forks?.hears(change.title, change.record);
+    if (change.origin.kind !== "tw-local") { const word = this._fresherOf?.(change.title); if (word?.state === "fresher") this._tellBeneath(change.title, word.canonHash ?? NOTHING_BENEATH); }
     if (change.origin.kind === "tw-local" && change.origin.instanceId === this.instanceId) {
       if (change.origin.act !== undefined && this.beneath.get(change.origin.act)?.has(change.title)) return;
       this.writeAcks.set(change.title, (this.writeAcks.get(change.title) ?? 0) + 1);

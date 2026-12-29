@@ -197,7 +197,7 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
 
   test("the gates still stand: a reader lands nothing, an unread word names the layers, and temp answers that no door reaches it", async () => {
     await expect(r.put({ bag: "personal", title: WORDS, text: "x" }, reader)).rejects.toThrow(/cap-denied: edit/);
-    await expect(r.put({ bag: "private", title: WORDS, text: "x" })).rejects.toThrow(/wiki-layer-unstacked.*bag=personal, bag=draft, bag=working/);
+    await expect(r.put({ bag: "private", title: WORDS, text: "x" })).rejects.toThrow(/wiki-layer-unstacked.*bag=personal, bag=working/);
     const TEMP = "lar:///ha.ka.ba/wikis/daemon/temp";
     r.composite.addLayer({ bagId: TEMP, store: new MemoryTiddlerStore(TEMP), writable: true, defaultWritable: false });
     await refuses(r.put({ bag: TEMP, title: WORDS, text: "x" }), "layer-in-one-engine");
@@ -228,7 +228,7 @@ describe("a put at an older version", () => {
     const met = await h.put({ title, text: "theirs", fields: { modifier: "mara" }, base });
     for (const uncrossed of [first, met, await h.put({ title, fields: { b: "2", tags: "a c" }, base })]) expect(uncrossed).not.toHaveProperty("covered");
     const crossed = await h.put({ title, text: "mine", base });
-    expect(crossed).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], words: expect.stringMatching(/(your text reads live, and mara's rests whole as the draft "Draft of 'lar:\/\/\/t\/page' by mara\b.*its own face alone opens.*lares get .* at=heads:|mara's text reads live, and yours rests whole as the draft "Draft of 'lar:\/\/\/t\/page'.*its own face alone opens)/) } });
+    expect(crossed).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], words: expect.stringMatching(/(your text reads live, and mara's rests whole as the draft "Draft of 'lar:\/\/\/t\/page' by mara\b.*whoever reads that layer may open it.*lares get .* at=heads:|mara's text reads live, and yours rests whole as the draft "Draft of 'lar:\/\/\/t\/page'.*whoever reads that layer may open it)/) } });
     expect((await h.get({ title, at: crossed["covered"].at }))["tiddler"].fields.text).toBe("theirs");
     expect(await h.put({ title, text: "settled" })).not.toHaveProperty("covered");
   });
@@ -320,7 +320,7 @@ describe("a put at an older version", () => {
 });
 
 describe.skipIf(wikiSkip)(`a put on a draft${skipNote}`, () => {
-  test("lands at the version its hand read, in the draft layer: a later hand's field stands beside the words", async () => {
+  test("lands at the version its hand read, beside its page: a later hand's field stands beside the words", async () => {
     const s = await shore({ working: [{ title: "Page", text: "old" }] });
     seatShore(s.engine, s.adaptor);
     try {

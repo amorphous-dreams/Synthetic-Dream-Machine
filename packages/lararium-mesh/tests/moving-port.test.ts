@@ -9,9 +9,9 @@ type Doc = { notes: Record<string, string> };
 const turns = async (ok: () => boolean): Promise<void> => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); };
 
 /** One vessel over the store every tab of the origin shares. `fall` cuts its line and answers nothing more, as a closed tab does. */
-function vesselOver(backend: MemoryBackend) {
+function vesselOver(backend: MemoryBackend, unserved = false) {
   const repo = openRepo({ backend }), { port1, port2 } = new MessageChannel();
-  const stop = serveIsland(repo, port1, () => true);
+  const stop = unserved ? () => {} : serveIsland(repo, port1, () => true);
   return { repo, port: port2, fall: () => { stop(); port1.close(); } };
 }
 
