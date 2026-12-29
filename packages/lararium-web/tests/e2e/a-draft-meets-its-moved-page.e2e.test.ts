@@ -205,14 +205,14 @@ step("c: both change one line, accept keeps the draft's line, a kept copy waits,
   const line = one.locator(".tc-drafts-list .lar-draft-line", { hasText: "kept copy of Broth" });
   await line.waitFor({ state: "visible", timeout: WAIT });
   assert.match(await line.innerText(), /⋔\s*kept copy of Broth/);
-  assert.equal((await one.locator(".lar-hud-glyph .lar-hud-count").first().innerText()).trim(), "1", "the corner counts the draft alone");
+  assert.equal((await one.locator(".lar-hud-glyph").locator("visible=true").first().locator(".lar-hud-count").innerText()).trim(), "1", "the corner counts the draft alone");
   await one.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: WAIT });
   await one.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: WAIT });
   const tab = one.locator(".tc-sidebar-lists .tc-menu-list-item", { hasText: "kept copy of Broth" });
   await tab.waitFor({ state: "visible", timeout: WAIT });
   assert.match(await tab.innerText(), /⋔\s*kept copy of Broth/);
   await shot(one, "c4-the-kept-copy-in-the-lists");
-  await one.locator(".lar-hud-glyph").first().click({ timeout: WAIT });
+  await one.locator(".lar-hud-glyph").locator("visible=true").first().click({ timeout: WAIT });
   await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/temp/lares/aperture/hud", text: "arc" })); });
   const drafts = one.locator(".lar-hud-drafts");
   await drafts.waitFor({ state: "visible", timeout: WAIT });
