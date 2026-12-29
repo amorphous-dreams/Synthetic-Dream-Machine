@@ -2467,11 +2467,12 @@ export interface StoodDraft { readonly title: string; readonly draft: string; re
 interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: { readonly record: LarTiddlerRecord; readonly home: string } }
 
 /**
- * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the canon it began from (`override-base.ts`). Where canon
- * still says that, the copy lands whole. Where canon moved, that beginning weaves the two (`floorMerge`): a place both changed keeps
- * canon's words, and the copy's stand in a draft. Where nobody can open the beginning, every field that differs stands in the draft.
- * A copy from any other layer names no beginning, so it lands as its hand asked, and the words it covers stand in a draft in the target's
- * own wiki: a page copied again and again still takes each new word.
+ * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the version of that wiki's own canon it began from
+ * (`override-base.ts`), so a promotion weighs the two. Where canon still says that, the copy lands whole. Where canon moved, that
+ * beginning weaves the two (`floorMerge`): a place both changed keeps canon's words, and the copy's stand in a draft. Where nobody can
+ * open the beginning, every field that differs stands in the draft.
+ * A copy from any other layer, another wiki's working layer among them, names no beginning in its target. It lands as its hand asked,
+ * and the words it covers stand in a draft in the target's own wiki: a page copied again and again still takes each new word.
  */
 async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
   const canon = await access.read(to), title = String(copy.tiddler.title);
@@ -2482,7 +2483,7 @@ async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: strin
   const named = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([said, now])));
   const draftBy = (who: string, merge: FloorMerge): LarTiddlerRecord =>
     ({ tiddler: { ...floorDraftOf(title, merge).tiddler, title: clashDraftTitle(title, who, named), "lar-conflict-actor": who } });
-  if (!isWorkingLayerBag(from)) {
+  if (canonOfWorkingLayer(from) !== to) {
     const { set, gone } = movedFields(stands, copy).fields;
     const conflicts = [...Object.keys(set).filter((key) => Object.hasOwn(stands.tiddler, key)), ...gone].filter((key) => key !== "title" && !STAMP_FIELDS.has(key));
     if (conflicts.length === 0) return { record: copy };
