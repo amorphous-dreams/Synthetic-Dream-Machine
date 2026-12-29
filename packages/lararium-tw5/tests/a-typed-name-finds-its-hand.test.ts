@@ -10,6 +10,7 @@ describe("where a name reads as a hand", () => {
   test.each([
     [{ filter: "[modifier[Tita]] [!creator[Aunt Tita]tag[Tita]]" }, { filter: `[modifier[${TITA}]] [!creator[${TITA}]tag[Tita]]` }],
     [{ filter: "[field:modifier[Tita]has[modifier]]" }, { filter: `[field:modifier[${TITA}]has[modifier]]` }],
+    [{ filter: "[modifier[Sam]!creator[Sam]] [field:modifier[Sam]]" }, { filter: `[regexp:modifier[^(?:${SAM2}|${SAM})$]!regexp:creator[^(?:${SAM2}|${SAM})$]] [regexp:modifier[^(?:${SAM2}|${SAM})$]]` }],
     [{ filter: "[last-modifier[Tita]] [modifier<who>] [modifier[steward]]" }, null],
     [{ title: "Draft of 'it's by the door' by Tita #0a1b2c3d" }, { title: `Draft of 'it's by the door' by ${TITA} #0a1b2c3d` }],
     [{ title: "Tita", text: "by Tita, modifier[Tita]" }, null],
@@ -36,9 +37,12 @@ describe("at the doors", () => {
     expect(forge.wiki.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]")).toEqual([]);
   });
 
-  test("a name two hands share refuses and says both keys", async () => {
-    const { r } = await named(), refused = await refusalOf(r.call("get", { filter: "[modifier[Sam]]" }, me));
-    expect([refused.reason, refused.detail]).toEqual(["name-shared", `your book gives the name Sam to 2 hands: ${SAM2}, ${SAM}; say the key you mean`]);
+  test("one name over two ids reads the pages of both, and of nobody else; a write that names a hand by it refuses and says each", async () => {
+    const { r } = await named(); r.wiki.addTiddler({ title: "lar:///t/tea", modifier: SAM2, text: "mint" });
+    const ask = async (filter: string) => (await r.call("get", { filter }, me) as { titles?: string[] }).titles?.sort();
+    expect([await ask("[all[tiddlers]modifier[Sam]]"), await ask("[prefix[lar:///t/]!modifier[Sam]]")]).toEqual([["lar:///t/bread", "lar:///t/tea"], ["lar:///t/soup"]]);
+    const refused = await refusalOf(r.call("put", { title: "lar:///t/new", text: "x", fields: { modifier: "Sam" } }, me));
+    expect([refused.reason, refused.detail]).toEqual(["name-shared", `your book gives the name Sam to 2 ids: ${SAM2}, ${SAM}; say the one you mean`]);
   });
 
   test("another face's call never reads this face's book, whatever id this wiki wears", async () => {
