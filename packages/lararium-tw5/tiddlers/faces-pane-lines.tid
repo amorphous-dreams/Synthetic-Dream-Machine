@@ -32,8 +32,14 @@ type: text/vnd.tiddlywiki
 <p class="lar-faces-note" role="alert" data-lar-refusal="face-switch-needs-lone-tab">Another tab of this browser stands open. Close the other tabs first, then switch.</p>
 <%endif%>
 </$list>
+<%if [<currentTiddler>has[owed]] %>
+<p class="lar-faces-note" data-lar-owed={{!!owed}}><$text text={{!!owed}}/>&#32;<$text text={{{ [<currentTiddler>get[owed]match[1]then[unsent write waits for]] ~[[unsent writes wait for]] }}}/>&#32;<$text text={{{ [<book>!is[blank]get[text]!is[blank]] ~[<currentTiddler>get[name]!is[blank]] ~[<currentTiddler>get[short]] }}}/></p>
+<%endif%>
 </$let>
 </$let>
 \end
 
 <$list filter="[prefix[$:/temp/lares/faces/face/]nsort[ordinal]] :filter[<lar-faces-only>is[blank]] ~[prefix[$:/temp/lares/faces/face/]field:here<lar-faces-only>]"><<lar-face-line>></$list>
+<%if [<lar-faces-only>is[blank]] %><%if [[$:/temp/lares/faces/reading]has[bare]] %>
+<p class="lar-faces-note" data-lar-owed-bare=""><$text text={{{ [[$:/temp/lares/faces/reading]get[bare]] }}}/>&#32;<$text text={{{ [[$:/temp/lares/faces/reading]get[bare]match[1]then[unsent write waits for]] ~[[unsent writes wait for]] }}}/>&#32;a page with no face</p>
+<%endif%><%endif%>

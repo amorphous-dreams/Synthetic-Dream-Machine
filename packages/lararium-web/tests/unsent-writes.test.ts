@@ -97,3 +97,38 @@ test("a browser that withholds its storage answers a journal that keeps nothing;
   (await standUnsentWrites(mine.env))("herm").keep({ title: "Mine", fields: { text: "this tab's" } });
   expect((await standUnsentWrites(mine.env))("herm").read()).toEqual([{ title: "Mine", fields: { text: "this tab's" } }]);
 });
+
+test("a write kept under one face waits: a tab under another face neither reads nor drops it, and its own face reads it", async () => {
+  const b = browser(), session = new Map<string, string>();
+  let face: string | null = "face/a";
+  const stand = () => standUnsentWrites(b.tab(session).env, () => face);
+  const under = await stand();
+  under.seat?.(0);
+  under("daemon").keep({ title: "Heron count", fields: { text: "three" } });
+  // The tab comes back wearing another face.
+  face = "face/b";
+  const other = await stand();
+  other.seat?.(1);
+  expect(other("daemon").read(), "the write stays out of this face's daemon wiki").toEqual([]);
+  expect(other.left()).toEqual([]);
+  expect(other.waiting()).toEqual([{ h: 0, n: 1 }]);
+  other("daemon").drop("Heron count");
+  other("daemon").keep({ title: "Heron count", fields: { text: "its own word" } });
+  expect(b.local.size, "both words and both ordinals rest").toBe(4);
+  face = "face/a";
+  const back = await stand();
+  expect(back("daemon").read()).toEqual([{ title: "Heron count", fields: { text: "three" } }]);
+  expect(back.waiting()).toEqual([{ h: 1, n: 1 }]);
+});
+
+test("an ended tab's write keeps its face as another tab takes it", async () => {
+  const b = browser();
+  const ended = await standUnsentWrites(b.tab().env, () => "face-a");
+  ended.seat?.(0);
+  ended("daemon").keep({ title: "Left", fields: { text: "typed under a" } });
+  b.origin.ends("tab-1");
+  const next = await standUnsentWrites(b.tab().env, () => "face-b");
+  expect(next("daemon").read()).toEqual([]);
+  expect(next.waiting()).toEqual([{ h: 0, n: 1 }]);
+});
+
