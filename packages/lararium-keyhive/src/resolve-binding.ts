@@ -16,6 +16,7 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { DAEMON_BAG_ID, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { canonicalJson } from "@lararium/mesh/crypto";
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { type CapMint, pointMint } from "@lararium/mesh/mint-census";
 
 /**
@@ -31,7 +32,8 @@ export interface DocMinter {
 
 /**
  * Stand one fresh document: the vessel hears whose it reads (`tell`) before anyone may write there, it rests, and only then does a
- * name point at it (`name`). A stop part way leaves a document nothing names, never a name whose document never rested.
+ * name point at it (`name`). A stop part way leaves a document nothing names, never a name whose document never rested. Where the
+ * disk takes no word and the place's hive holds, both wait in that one hive, and the document lands ahead of its name.
  */
 export async function standFreshDoc(repo: DocMinter, steps: {
   readonly tell?: ((documentId: string) => void) | undefined;
@@ -39,7 +41,7 @@ export async function standFreshDoc(repo: DocMinter, steps: {
 }): Promise<string> {
   const { url, documentId } = await repo.create<LarDoc>(emptyLarDoc());
   steps.tell?.(documentId);
-  await repo.flush([documentId]);
+  await restsOrWaits(repo.flush([documentId]));
   await steps.name(url);
   pointMint(url);   // a name points at it: the mint census reads no cap mint here
   return url;

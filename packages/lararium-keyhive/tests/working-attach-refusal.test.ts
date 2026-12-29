@@ -109,7 +109,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
     expect((error as Error | undefined)?.message).toContain(saves);
     expect((error as Error | undefined)?.message).toContain("resolver planted");
-    expect((error as Error | undefined)?.message).toMatch(/fresh store/);
+    expect((error as Error | undefined)?.message).toMatch(/nothing here gets deleted/);
   });
 
   test("a missing daemon handle refuses with the same name", async () => {
