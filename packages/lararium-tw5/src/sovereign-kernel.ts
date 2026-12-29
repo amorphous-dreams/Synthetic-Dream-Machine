@@ -176,6 +176,8 @@ export function runSovereignKernel(
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
   let _floorArrived: (() => void) | null = null;
+  /** A body landed while the first mount still settled, so the follow asks once as it stands. */
+  let _floorEarly = false;
   // A session island's two asked gates (catalog names, content addresses) ride this channel; null outside a session.
   let _view: ViewChannel | null         = null;
   // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`); a wiki island's manifest carries no
@@ -196,7 +198,7 @@ export function runSovereignKernel(
     if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
     // The vessel's store took a body this island asked for: a floor that still lacks pages tries them again.
     // A picture that waits asks again, and the behavior's ports tell the pages that wait on one.
-    if (raw.type === "cas:arrived") { _floorArrived?.(); _bodies?.again(); if (_ctx) behavior?.onSignal(raw.type, raw, _ctx); return; }
+    if (raw.type === "cas:arrived") { if (_floorArrived) _floorArrived(); else _floorEarly = true; _bodies?.again(); if (_ctx) behavior?.onSignal(raw.type, raw, _ctx); return; }
     if (_view?.settleAnswer(raw)) return;
 
     if (raw.type === "manifest") {
@@ -540,7 +542,7 @@ export function runSovereignKernel(
       // Two more events raise the step a change does: an ask for a travelling page, and the vessel's word that a missed body came. One
       // that lands before the follow stands waits for it.
       const asks = new Set<() => void>();
-      let early = false;
+      let early = _floorEarly;
       const again = (): void => { early = asks.size === 0; for (const fn of asks) fn(); };
       _floorArrived = again;
       floorAsked = (title) => { if (held.arriving().some(({ arriving }) => arriving!.titles.length === 0 || arriving!.titles.includes(title))) again(); };

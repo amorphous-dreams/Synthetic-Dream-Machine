@@ -40,7 +40,15 @@ export function hearCasArrivals(arrived: () => void): { through(read: CidReader)
         if (bytes !== null && missing.delete(cid) && owed) arrived();
         return bytes;
       };
-      return read.gather ? Object.assign(heard, { gather: read.gather }) : heard;
+      const { gather } = read;
+      return gather ? Object.assign(heard, { gather: async (cids: readonly string[]): Promise<ReadonlySet<string>> => {
+        // Marked before the look, so a pack that lands meanwhile still sounds; what the store holds waits for nothing.
+        const marked = cids.filter((cid) => !missing.has(cid));
+        for (const cid of marked) missing.add(cid);
+        const unheld = await gather(cids);
+        for (const cid of marked) if (!unheld.has(cid)) missing.delete(cid);
+        return unheld;
+      } }) : heard;
     },
     stop() { hears?.close(); },
   };

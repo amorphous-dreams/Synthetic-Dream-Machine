@@ -88,6 +88,32 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
   expect(refused).toEqual([]);
 });
 
+test("RED: a page that lands while the first mount still settles draws once the island stands, with no ask", async () => {
+  const cut = cutOf({ [HERE]: "one", [LACKS]: "two" }), late = floorEnvelopeCid(recordOf(LACKS, "two"));
+  const shore = new Map<string, Uint8Array>([[sha(CORE), CORE], [sha(PLUGIN), PLUGIN]]);
+  const { mount, envelopes } = floorCutMembers(cut);
+  for (const { cid, bytes } of [...mount, ...envelopes]) if (cid !== late) shore.set(cid, bytes);
+  const doc = { blobs: {}, tiddlers: { [GENESIS_FLOOR_TIDDLER]: { tiddler: { title: GENESIS_FLOOR_TIDDLER, cid: cut.manifestCid } } } as Record<string, unknown> };
+  fake.handle = { documentId: "oracle", doc: () => doc, on: () => {}, off: () => {}, change: () => {} };
+  let deliver!: (message: unknown) => void, missed = 0;
+  await new Promise<void>((ready, fault) => {
+    runSovereignKernel({
+      listen: (listener) => { deliver = listener; },
+      resolveByCid: async (cid) => {
+        const held = shore.get(cid) ?? null;
+        if (cid === late && held === null) { missed += 1; shore.set(late, envelopes.find((each) => each.cid === late)!.bytes); deliver({ type: "cas:arrived" }); }
+        return held;
+      },
+      post: (message: IslandToVesselMsg) => { if (message.type === "ea") ready(); if (message.type === "fault") fault(new Error(message.error)); },
+    }, { onEa: (ctx: IslandContext) => { ctx.floorFollow!(() => {}); }, onSignal: () => false, onHooAnu: () => {} });
+    deliver(mkManifest("lar:///test.kernel.early/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "herm" }, { islandUrl: "automerge:oracle", workingUrl: "automerge:working" }, sha(CORE), { pluginCids: [sha(PLUGIN)] }));
+  });
+  const hold = fake.hold as FloorHold;
+  await vi.waitFor(() => expect(hold.arriving()).toEqual([]));
+  expect(hold.bags().find((bag) => bag.has(LACKS))?.read(LACKS)?.tiddler.text).toBe("two");
+  expect(missed, "CONTROL: the first look missed it").toBe(1);
+});
+
 test("a face's canon stands at its unworn wiki's first answer, and waits past it only on the island that holds the keys", async () => {
   const cut = cutOf({ [HERE]: "one" }), canonBag = "lar:///ha.ka.ba/bags/daemon-sibling";
   const shore = new Map<string, Uint8Array>([[sha(CORE), CORE], [sha(PLUGIN), PLUGIN]]);
