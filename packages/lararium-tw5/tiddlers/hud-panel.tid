@@ -32,7 +32,7 @@ type: text/vnd.tiddlywiki
 </div>
 <%if [<grain>match[arc]] :else[<grain>match[theme]] %>
 <div class="lar-hud-owes">
-<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line" $mode="block"/>
+<$let lar-saving-seat="hud"><$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line" $mode="block"/></$let>
 <$list filter="[all[tiddlers]has[draft.of]limit[1]]" variable="-">
 <div class="lar-hud-drafts">
 <$list filter="[all[tiddlers]has[draft.of]sort[draft.of]]">

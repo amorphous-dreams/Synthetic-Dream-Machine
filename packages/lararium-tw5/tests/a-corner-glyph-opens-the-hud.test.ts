@@ -99,4 +99,19 @@ describe.skipIf(wikiSkip)(`the corner glyph and its HUD${skipNote}`, () => {
     faces();
     expect(words(at("arc"))).toMatch(/owes the house nothing/);
   });
+
+  test("the page's foot gives up the saving line while the HUD holds it, so one seat draws it and never two", () => {
+    faces();
+    owing();
+    const foot = (): string => {
+      e.setTiddler({ title: "$:/temp/test/hud", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line" $mode="block"/>` });
+      return e.wiki.renderTiddler("text/html", "$:/temp/test/hud");
+    };
+    expect(foot()).toContain('data-lar-saving="two"');
+    for (const rank of ["pulse", "beat", "measure"]) { put({ title: LENS, text: rank }); expect(foot(), rank).toContain('data-lar-saving="two"'); }
+    for (const rank of ["arc", "theme"]) {
+      expect(at(rank), rank).toContain('data-lar-saving="two"');
+      expect(foot(), rank).not.toContain("lar-saving");
+    }
+  });
 });
