@@ -655,7 +655,8 @@ export interface SiteMirror {
 /** A file's title, with the rule that read it, or why no rule reads it. */
 export type FileSiting =
   | { readonly title: string; readonly by: "base" | "loci" | "in-band" | "filename" }
-  | { readonly why: string };
+  /** `stray`: the file states a title that belongs at another place, so its words rest here unread. */
+  | { readonly why: string; readonly stray?: true };
 
 /** The `title` a TiddlyWiki field block (a `.tid` header, a `.meta` sidecar) states, read up to its first blank line. */
 function fieldBlockTitle(text: string): string | undefined {
@@ -743,7 +744,7 @@ export function siteFileToTitle(mirror: SiteMirror, file: string): FileSiting {
     const home = carrierBaseRelPath(stated);
     // A FILE THAT STATES ITS TITLE KEEPS IT where the title sites at this very file (a loose root reads back by its own word, never by a guess from the path).
     if (home !== null && `${home}${ext}` === interior) return sited(stated, "in-band");
-    return { why: `states the title ${stated}, which the loci law sites ${home === null ? "at no file" : `at ${home}${ext}`}, not here` };
+    return { stray: true, why: `states the title ${stated}, which the loci law sites ${home === null ? "at no file" : `at ${home}${ext}`}, not here` };
   }
   const namePath = interior.slice(0, interior.length - ext.length);
   if (stated !== undefined && stated !== "") return sited(stated, "in-band");
