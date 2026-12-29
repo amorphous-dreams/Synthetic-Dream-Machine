@@ -98,6 +98,8 @@ export interface FaceVotums<C> {
   readonly heedWorn: () => void;
   /** Every door heeds again: a leave that waited on a face's light waits on a door's next pass. */
   readonly flush: () => Promise<void>;
+  /** What that face's own door shows of its plane (`intentShowModel`), or null while no door of it stands. */
+  readonly shows: (group: string) => ((target?: string) => Promise<Record<string, unknown>>) | null;
   /** A face went dark: nothing here vows or pays for it. */
   readonly left: (group: string) => void;
 }
@@ -120,7 +122,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
    */
   const vowSeats = new Map<string, FaceVowSeat>();
   /** Each lit face's own door by PersonaGroup, kept while that door stands: a vower reads the outcome of a votum it left off the receiving face's own drain. */
-  const leaveDoors = new Map<string, { readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly outcomeNow: (id: string) => Promise<VotumOutcome>; readonly onSettled: (id: string, wake: () => void) => void; readonly heed: () => Promise<void> }>();
+  const leaveDoors = new Map<string, { readonly show: (target?: string) => Promise<Record<string, unknown>>; readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly outcomeNow: (id: string) => Promise<VotumOutcome>; readonly onSettled: (id: string, wake: () => void) => void; readonly heed: () => Promise<void> }>();
   /** The groups of faces this island has seated: a vower whose face stands among them yet locked now WAITS at the drain, never refuses (its atom reads again when it lights). */
   const seenGroups = new Set<string>();
   /** The vow a writer lays on another lit face's plane, under its own atom. */
@@ -432,6 +434,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
   };
   return {
     doors: intentDoors, litFaces, leave: leaveOver, shoreVow, standSibling: standSiblingDoor, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
+    shows: (group) => leaveDoors.get(group)?.show ?? null,
     left: (group) => { vowSeats.delete(group); leaveDoors.delete(group); },
   };
 }

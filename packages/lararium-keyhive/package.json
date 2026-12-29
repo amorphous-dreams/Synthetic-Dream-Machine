@@ -49,6 +49,10 @@
       "import": "./dist/src/reached-wikis.js",
       "types": "./dist/src/reached-wikis.d.ts"
     },
+    "./house-reads": {
+      "import": "./dist/src/house-reads.js",
+      "types": "./dist/src/house-reads.d.ts"
+    },
     "./house-verbs": {
       "import": "./dist/src/house-verbs.js",
       "types": "./dist/src/house-verbs.d.ts"

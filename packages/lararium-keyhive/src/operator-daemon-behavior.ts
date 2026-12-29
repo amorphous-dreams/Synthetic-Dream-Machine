@@ -28,7 +28,7 @@ import {
   makePersonaStateReactor,
   makeHandStateReactor,
   makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, MemoryTiddlerStore,
-  registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
+  makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
   composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
@@ -36,6 +36,7 @@ import {
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
+import { offerBoardOver, standHouseReads } from "./house-reads.js";
 import { forwardHouseVerbs, lightAFace, standHouseVerbs, wikiIdAt, type AnsweredHouse } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -47,7 +48,6 @@ import { CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
-import { materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { censusOf, reachedWikis } from "./reached-wikis.js";
 import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -350,7 +350,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const verbsWired = new Promise<void>((stand) => { verbsStand = stand; });
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
-  let registerIntentView: (() => void) | null = null;
+  let paintIntentCap: (() => void) | null = null;
   /** Each lit face's own door for what it vowed (`face-votums`): it pays through this island's table. */
   const vota = faceVotums<IslandContext>({
     // A VESSEL THAT BINDS THE WIKIS ANSWERS THE DOORS TOO: this island then seats each face's planes to read and vow by, and pays nothing.
@@ -705,7 +705,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     wireWorkerVerbs: (registry, ctx: IslandContext, cross, house) => {
       intentRegistry = registry;
       houseAsk = house ?? null;
-      registerIntentView?.();
+      paintIntentCap?.();
       const kahuReach = kahuReachOf(ctx);
       // `where` reaches every registered bag across both oracle planes by ACCESS
       // (access≠load) — the daemon queries all bags, mounts none. resolve stays
@@ -765,21 +765,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A wave's render warnings ride the wiki-alert rail into the operator's pinned VM.
           alert: makeIngestAlertRail(ctx.composite, ctx.post),
         });
-        // THE OFFERING DOOR (offering#/the-canon-offer): a face offers working records toward house canon on the Nexus's offer
-        // table, and the steward carries what it keeps into canon by the checkout. The same three reactors stand on node and
-        // browser; the Nexus reads off the shore's cabal board, and the vessel derives the lit face's offer key at that Nexus from
-        // its atom seed and signs under it (the offer names no PersonaGroup and no atom key).
-        registerCanonOfferVerbs(registry, {
+        // THE OFFERING DOOR (offering#/the-canon-offer): a face offers working records toward house canon on the Nexus's offer table, and
+        // the steward carries what it keeps into canon by the checkout. The two reads stand on every vessel (`house-reads`). The Nexus reads
+        // off the shore's cabal board, and the vessel signs under the lit face's offer key at that Nexus, which names no PersonaGroup.
+        const offers = {
           composite: ctx.composite, reach, tw5,
           ...(kahuReach ? { kahuReach } : {}),
           ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
-          nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
-          board: async (nexus) => {
-            const handle = await materializeSharedLarDoc(ctx.repo, canonOfferDocUrl(nexus), "board:canon-offer");
-            return { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
-          },
-          signer: () => { try { return wornHand().offers; } catch { return null; } },
-        }, VERB_SURFACE);
+        };
+        const nexus = async (): Promise<string | null> => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } };
+        const canon = offerCanonOf(offers);
+        standHouseReads(registry, { repo: ctx.repo, nexus, canon, callingFace, shows: vota.shows, paints: (answer) => paintIntents(ctx.tw5, answer) });
+        registry.register("offer-make", makeOfferMakeReactor({ ...offers, nexus, canon, board: offerBoardOver(ctx.repo), signer: () => { try { return wornHand().offers; } catch { return null; } } }),
+          { summary: "Offer records from the lit face's working layer toward a house-canon bag: a signed offer on the Nexus's offer table; canon stays unmoved.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       } else {
         for (const v of [...ACTION_VERBS, "REPACK", ...CANON_OFFER_VERBS]) registry.register(v, lightAFace(v));
       }
@@ -1222,15 +1220,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           faceJoin ? faceJoin((args ?? {}) as Record<string, unknown>, at) : Promise.reject(new VerbRefusal("waking-floor", "face-join: lightAFace before admitting another atom"));
         await vota.standWorn(ctx, seatStand, new Map([["face-join", faceJoinVia]]), ({ door, atom, plane, group }) => {
           seatShoreCustody(ctx, group);
-          registerIntentView = () => {
-            if (intentRegistry && !intentRegistry.has("intent-view"))
-              intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane,
-                { show: door.show, face: () => (typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null) }));
+          paintIntentCap = () => {
             if (intentVerifier) void intentVerifier.verify({ presenter: atom.key, bagUrl: intentsBag, access: "read", channel: "local" })
               .then((proof) => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: proof.ok ? "1" : "0" }))
               .catch(() => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "0" }));
           };
-          registerIntentView();
+          paintIntentCap();
           return startKairosBridge(ctx.tw5.$tw.wiki as Parameters<typeof startKairosBridge>[0], atom.key, async (args, digest) => {
             const entry = await buildIntent({ group, signer: atom, verb: "kairos-act", args, nonce: digest,
               audience: { mode: "pinned", atom: atom.key.toLowerCase() }, verbs: faceIntentVerbs() });

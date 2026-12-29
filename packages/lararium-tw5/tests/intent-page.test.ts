@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`the intent pages${skipNote}`, () => {
     const show = async (target?: string) => ({ ...intentShowModel({ view, records: [entry], group, standing: "stands", devices: 2, ...(target ? { target } : {}) }), delegations: [GRANT] });
     r = await callRig({ cards: [INTENTS, GRANTS] });
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
-    r.table.register("intent-view", makeIntentViewReactor(r.engine, "intent-bag", async () => intentPaneModel(view), { show, face: () => 0 }));
+    r.table.register("intent-view", makeIntentViewReactor(() => ({ bag: "intent-bag", face: 0, show })));
     r.table.answer(INTENTS, "intent-view");
     r.table.answer(GRANTS, "intent-view");
   });
