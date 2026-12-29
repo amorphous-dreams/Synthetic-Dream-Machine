@@ -7,7 +7,7 @@
  *       file holds there, and no meta fence draws.
  *   M2  a press on a red mark unfolds that tiddler's info panel beneath the mark, every tab the core tags; a second press folds
  *       it. The page's own marks open the page's panel, a section's mark the section's.
- *   M3  a section's pencil opens that section's draft beneath the page, the same mark above its box; cancel leaves nothing.
+ *   M3  a section's pencil opens its editor in place, under the mark its page draws; the river holds the page, and cancel leaves nothing.
  *   M4  a palette a person chooses paints the next page load from its first paint, and no alert speaks of it.
  *   CONTROL: a plain tiddler draws no mark.
  */
@@ -17,6 +17,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 let baseUrl = "";
 const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
@@ -40,7 +41,7 @@ const shot = async (page: Page, name: string): Promise<void> => {
   await page.screenshot({ path: `${SHOTS}/meme-${name}.png` });
 };
 
-test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order, literal sigils on hover, a mark unfolds its info panel and a pencil edits its section", async () => {
+test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order, literal sigils on hover, a mark unfolds its info panel and a pencil edits its section in place", async () => {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
   await armTestCustody(context, "meme-view");
   const page = await context.newPage();
@@ -48,7 +49,11 @@ test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order
   page.on("pageerror", (e) => faults.push(e.message));
   await page.goto(`${baseUrl}/#lar://herm/ha.ka.ba/lares/api/pono/local-first`);
   const meme = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"] .lar-meme`);
-  await meme.waitFor({ state: "visible", timeout: WAIT });
+  await meme.waitFor({ state: "visible", timeout: WAIT }).catch(async () => {
+    if (process.env["LAR_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SHOTS"]}/meme-view-never-drew.png` });
+    const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+    throw new Error(`the canon meme never drew; the page reads "Local-First Software": ${text.includes("Local-First Software")}; faults: ${faults.join(" | ")}; page: ${text.slice(0, 600)}`);
+  });
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, CANON);
   // M1: the file the records recompose to, asked of the page's own wiki, measures what the page draws.
   const drawn = await page.evaluate((t) => {
@@ -112,21 +117,21 @@ test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order
     const want = getComputedStyle(probe).color; probe.remove();
     return { want, words: [...new Set([...document.querySelectorAll(".lar-meme .lar-mark-word")].map((w) => getComputedStyle(w).color))] }; });
   assert.deepEqual(rubric.words, [rubric.want], "every mark wears the palette's rubric");
-  // M3: the section's pencil opens its draft beneath the page, the same mark above its box.
+  // M3: the section's pencil opens its editor in place: the river stays, the mark stands over the box, and cancel leaves no draft.
   const opener = await mark.locator(".lar-mark-sigil").textContent();
-  await meme.locator(`.lar-ahu[data-uri="${SECTION}"] > header .lar-mark-pencil`).click();
-  const draft = page.locator(".tc-tiddler-edit-frame");
-  await draft.waitFor({ state: "visible", timeout: 30_000 });
-  const story = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
-  assert.equal(story[0], CANON); assert.match(story[1] ?? "", /^Draft of /, `the draft stands beneath its page (${story.join(" | ")})`);
-  assert.equal(await page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields["draft.of"], story[1]!), SECTION);
-  const above = draft.locator("div.lar-marks.lar-ahu-slot .lar-mark");
+  const section = meme.locator(`.lar-ahu[data-uri="${SECTION}"]`);
+  await section.locator("> header .lar-mark-pencil").click();
+  const box = section.locator("> header ~ * textarea, > header ~ * iframe.tc-edit-texteditor").first();
+  await box.waitFor({ state: "visible", timeout: 30_000 });
+  assert.deepEqual(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList")), [CANON], "the river holds the page alone");
+  assert.deepEqual(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[is[draft]get[draft.of]]"); }), [SECTION]);
+  const above = section.locator("> header .lar-mark");
   assert.equal(await above.locator(".lar-mark-word").innerText(), "#/head");
-  assert.equal(await above.locator(".lar-mark-sigil").textContent(), opener, "the draft wears the mark its page draws");
+  assert.equal(await above.locator(".lar-mark-sigil").textContent(), opener, "the editor stands under the mark its page draws");
   await above.hover();
   await shot(page, "m3-section-draft");
-  await draft.locator('button[class*="Buttons%2Fcancel"]').first().click();
-  await draft.waitFor({ state: "detached", timeout: 30_000 });
+  await section.locator(".lar-ahu-cancel").click();
+  await box.waitFor({ state: "detached", timeout: 30_000 });
   assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[is[draft]]").length), 0, "cancel leaves no draft");
   // CONTROL: a plain tiddler draws no mark.
   await page.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "A plain note", type: "text/vnd.tiddlywiki", text: "plain words" })); new $tw.Story({ wiki: $tw.wiki }).navigateTiddler("A plain note"); });
@@ -156,8 +161,7 @@ test("M4 a chosen palette paints the next load from its first paint, and no aler
   const stock = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/palette") as string);
   assert.notEqual(stock, LIGHT, "CONTROL: the page starts on the stock palette");
   await page.evaluate((text) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/palette", text })); }, LIGHT);
-  await page.waitForFunction(() => !(window as unknown as Tw).$tw.saverHandler.isDirty(), undefined, { timeout: WAIT });
-  await page.waitForTimeout(2000);
+  await pageRested(page);
   await page.reload();
   await page.locator(".lar-meme").first().waitFor({ state: "visible", timeout: WAIT });
   const back = await page.evaluate(() => { const { $tw } = window as unknown as Tw;
