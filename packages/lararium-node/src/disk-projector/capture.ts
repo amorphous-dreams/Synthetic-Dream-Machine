@@ -86,7 +86,7 @@ function sayRefused(core: ProjectorCore, given: { readonly bagId: string; readon
   wiki?.addTiddler?.({ title, text: reason, tags: "$:/tags/Alert", "alert-kind": "refused-file", path: given.path, uri: given.uri, bag: given.bagId });
 }
 
-/** A REFUSAL ENDS WITH THE BYTES IT NAMED: put back, taken away or saved anew, the file no longer stands refused for them. */
+/** A REFUSAL ENDS WITH THE BYTES IT NAMED: put back, taken away or saved anew, the file's refusal leaves and so does its alert. */
 export function refusalEnds(core: ProjectorCore, given: { readonly bagId: string; readonly uri: string; readonly path: string }, disk: string | null): void {
   const named = core.refusedAt.get(fileKey(given.bagId, given.uri, given.path));
   if (named !== undefined && named !== disk) sayRefused(core, given, null);

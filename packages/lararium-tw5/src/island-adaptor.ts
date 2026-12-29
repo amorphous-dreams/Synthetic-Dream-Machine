@@ -629,8 +629,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   private readonly restHears = new Set<() => void>();
-  /** The titles whose latest state no durable receipt covers yet: what closing this engine now could lose. */
-  owedTitles(): string[] { return this.drain.titles().filter((title) => !neverPersists(title)); }
+  /** The titles whose latest state no durable receipt covers yet: what closing this engine now could lose. A `$:/temp/` title
+   *  leaves with its engine by design, as TiddlyWiki's own unsaved count (`$:/config/SaverFilter`) passes it by. */
+  owedTitles(): string[] { return this.drain.titles().filter((title) => !neverPersists(title) && !title.startsWith("$:/temp/")); }
   /** Hear each write rest or refuse (`owedTitles` moved with no tiddler changing); answers the hand that stops hearing. */
   onRested(hear: () => void): () => void { this.restHears.add(hear); return () => { this.restHears.delete(hear); }; }
 
