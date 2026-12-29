@@ -15,8 +15,8 @@ type: text/vnd.tiddlywiki
 	mood={{{ [<line>splitregexp<lar-river-mood>butlast[]last[]] }}}>
 <div class="lar-river-line lar-river-stream">
 <span class="lar-river-title"><$text text=<<stream>>/></span>
-<%if [<mode>!is[blank]] %><span class="lar-river-set" title="mode of the latest set line">mode <b><$text text=<<mode>>/></b></span><%endif%>
-<%if [<mood>!is[blank]] %><span class="lar-river-set" title="mood of the latest set line">mood <b><$text text=<<mood>>/></b></span><%endif%>
+<%if [<mode>!is[blank]] %><span class="lar-river-set" title="mode of the latest set line">mode&#32;<b><$text text=<<mode>>/></b></span><%endif%>
+<%if [<mood>!is[blank]] %><span class="lar-river-set" title="mood of the latest set line">mood&#32;<b><$text text=<<mood>>/></b></span><%endif%>
 <span class="lar-river-count"><$text text={{{ [<total>match[1]then[1 turn open]] ~[<total>addsuffix[ turns open]] }}}/></span>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/river/dial" $mode="inline"/>
 </div>

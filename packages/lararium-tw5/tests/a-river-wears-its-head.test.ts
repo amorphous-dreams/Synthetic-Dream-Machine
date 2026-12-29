@@ -120,6 +120,18 @@ describe.skipIf(wikiSkip)(`a river wears its head${skipNote}`, () => {
     expect(head()).toContain("lar-river-quiet");
   });
 
+  test("the stream's head keeps a space between each word and its value", () => {
+    open(TURNS[0]!.title!, TURNS[2]!.title!);
+    expect(plain(head().replace(/<\/?b>/g, ""))).toMatch(/mode hold mood wry/);
+  });
+
+  test("on a narrow screen the head leaves the page's corner to the core's top bar, which would else take the dial's presses", () => {
+    // The vanilla theme carries the core's own narrow breakpoint; this wiki boots without it, so the test seats one.
+    e.setTiddler({ title: "$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint", text: "960px" });
+    const css = e.wiki.renderTiddler("text/plain", "lar:///ha.ka.ba/lararium/tw5/styles/river-head");
+    expect(css).toMatch(/@media \(max-width: [^)]+\)\s*\{\s*\.lar-river-line\s*\{[^}]*padding-right: [0-9.]+em;/);
+  });
+
   test("a tiddler of a reader's own, tagged for the cascade, chooses its own head first", () => {
     e.setTiddler({ title: "$:/temp/test/garden-head", text: "My garden head." });
     e.setTiddler({ title: "$:/temp/test/garden-filter", tags: "$:/tags/lares/RiverHeadFilter", "list-before": "", text: "[enlist<cards>prefix[lar:///ha.ka.ba/garden/]then[$:/temp/test/garden-head]]" });

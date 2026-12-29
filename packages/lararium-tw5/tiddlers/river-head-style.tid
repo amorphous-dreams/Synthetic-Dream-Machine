@@ -17,6 +17,13 @@ tags: $:/tags/Stylesheet
 	font-size: 0.9em;
 }
 
+/* On a narrow screen the core's top bar stands over the page's top right corner, so the line stops short of it. */
+@media (max-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+	.lar-river-line {
+		padding-right: 3.8em;
+	}
+}
+
 .lar-river-line a.lar-river-title,
 .lar-river-line .lar-river-title {
 	color: <<colour foreground>>;
