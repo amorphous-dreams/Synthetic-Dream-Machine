@@ -17,8 +17,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { commands } from "vitest/browser";
 import { docAtRest } from "@lararium/keyhive/repo-homes";
-import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
-import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { hatWikiId } from "@lararium/mesh/wiki-recipe";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { promoteDigest } from "@lararium/mesh/promote";
@@ -50,11 +48,9 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 
 interface Face { readonly group: string; readonly key: string; readonly ordinal: number; readonly title: string }
-/** One verb as a press of `face` places it, its password proved (`tab`). */
-const press = (v: BrowserVesselResult, face: Face, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => askIslandVerb({
-  answers: v.daemon.answers, placeVerb: (o) => v.daemon.placeVerb({ ...o, origin: "channel", face: face.key, ordinal: face.ordinal }),
-  verb, args, requestedBy: face.key, requestId: newRequestId(), asker: "tab",
-}).answer;
+/** One verb as a press of `face` runs it, its password proved. */
+const press = (v: BrowserVesselResult, face: Face, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> =>
+  v.surfaceOf(face.group)!.proven(verb, args) as Promise<Record<string, unknown>>;
 
 let faces: readonly [Face, Face];
 let wire: string[] = [];
@@ -75,7 +71,6 @@ beforeAll(async () => {
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (worn: Face) => openBrowserVessel({
     idbName, face: worn.group, wikiId: "lararium", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog,
-    daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis(), posts = watchWorkerPosts(Worker);
@@ -96,7 +91,7 @@ beforeAll(async () => {
         await press(first, face, "promote-commit", { recipe: "daemon", digest: digests[face.ordinal] });
         answered[face.ordinal] = await press(first, face, "ward-answer", { ask: "ni:///sha-256;nobody-asked", executor: face.key }).then((said) => JSON.stringify(said), String);
       }
-      // EACH FACE'S WIKI VERBS, asked of the island and run on the vessel's own table.
+      // EACH FACE'S WIKI VERBS, asked by each face and run on the vessel's own table.
       const slugsOf = async (face: Face) => ((await press(first, face, "list-wikis", {}))["wikis"] as { slug: string }[]).map((wiki) => wiki.slug).filter((slug) => /^(burrow|lantern)/.test(slug)).sort();
       const refusal = (asked: Promise<unknown>) => asked.then((answer) => JSON.stringify(answer), String);
       said["made"] = [(await press(first, a, "init-wiki", { slug: "burrow" }))["status"], (await press(first, b, "init-wiki", { slug: "lantern" }))["status"]];
@@ -122,7 +117,7 @@ beforeAll(async () => {
       // A hat's island wakes at its first call.
       for (const face of faces) await press(again, face, "tiddler-get", { title: face.title, recipe: "default" });
       expect(await again.surfaceOf(b.group)!.openWiki("daemon")).toBeNull();
-      booted[a.ordinal] = [...again.daemon.mountInputs()!.pluginCids];
+      booted[a.ordinal] = [...(await again.pool.mountInputsOf("daemon"))!.pluginCids];
       booted[b.ordinal] = [...(await again.pool.mountInputsOf(hatWikiId(hearthName(b.key))))!.pluginCids];
       wire = posts.sent.slice(from).map((message) => JSON.stringify(message, (_, value: unknown) => ArrayBuffer.isView(value) || value instanceof MessagePort ? undefined : value) ?? "").filter((text) => text.includes(digests[0]!) || text.includes(digests[1]!));
     } finally { await again.close(); }

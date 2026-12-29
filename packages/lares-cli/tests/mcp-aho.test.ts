@@ -122,6 +122,27 @@ describe("the aho's Node binding, over a fake child", () => {
     await until(() => landed.length === 1);
     expect(listOutbox(outbox)).toHaveLength(0);
   });
+  it("keeps a write the house could not rest, and sends it again after a call that lands", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox"), landed: OutboxEntry[] = [];
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
+      env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 },
+      outboxSend: async (entry) => { landed.push(entry); return { state: "landed" }; } });
+    const client = wire((line) => stdin.write(line), stdout);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "store-full"), "");
+    const owed = textOf(await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.full.disk", text: "Mara's words" } } }));
+    expect(owed).toMatch(/^owed: .*no space left\. This seat keeps your words at /);
+    expect(owed).not.toContain("send them again");
+    expect(listOutbox(outbox)).toHaveLength(1);
+    rmSync(join(dir, "store-full"));
+    await client.ask({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "echo", arguments: {} } });
+    await until(() => landed.length === 1);
+    expect(landed[0]!.intent).toMatchObject({ args: { verb: "lar:///engine.record.puts", params: { title: "lar:///test.full.disk", text: "Mara's words" } } });
+    expect(listOutbox(outbox)).toHaveLength(0);
+  });
   it("pours a stopped-child write through the live house-door sender", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     const outbox = join(dir, "outbox"), landed: unknown[] = [];

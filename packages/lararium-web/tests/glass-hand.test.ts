@@ -3,47 +3,33 @@
  * (rulings/2026-12-10-hand-acts-at-terminal-or-glass; the glass takes pono TW5 treatments: the wiki asks, the keeper's ceremony
  * window takes the password, the wiki reads the outcome).
  *
- *   GH1 the whole road: `asking`, the pass, the spend, `running`; the act crosses with `asker: "tab"` alone after the spend, and
- *       its done answer lands `landed`. No state carries the password.
+ *   GH1 the whole road: `asking`, the pass, the spend, `running`; the act runs alone after the spend, and its answer
+ *       lands `landed`. No state carries the password.
  *   GH2 no glass gestured: `refused` with `hand-no-glass`, and the act never crosses.
  *   GH3 a wrong password (the keeper's `no-slot-opens`) and a declined window: `refused` / `declined` by name; nothing spends,
  *       nothing crosses.
- *   GH4 the island refuses the act: `refused` with the island's own reason.
+ *   GH4 the vessel refuses the act: `refused` by its own reason.
  *
  * Meme: lar:///ha.ka.ba/lararium/web/glass-hand
  */
 import { expect, test } from "vitest";
-import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
-import { OUTCOME_URI_PREFIX, VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { runGlassHand, type GlassHandDeps } from "../src/workers/glass-hand.js";
 import { ConsoleRefused } from "../src/console-verbs.js";
 
 const PASSWORD = "never a tiddler";
 const ASK = { verb: "retire-wiki", args: { slug: "notes" }, act: "retire-wiki" };
 
-/** A daemon stand-in: it records each placed verb and answers the act as `island` says. */
-function daemonOf(island: (o: { verb: string; requestId: string }) => { status: "done" | "error"; refusal?: string } | null = () => ({ status: "done" })) {
-  const answers = answerStore();
+/** A vessel stand-in: it records each act it runs and answers it as `vessel` says. */
+function daemonOf(vessel: () => Promise<unknown> = async () => ({ retired: true })) {
   const placed: Record<string, unknown>[] = [];
-  const daemon: GlassHandDeps["daemon"] = {
-    answers,
-    placeVerb: (o) => {
-      placed.push(o as unknown as Record<string, unknown>);
-      const out = island(o);
-      if (out === null) return;
-      queueMicrotask(() => answerRingOf(answers).put({ tiddler: {
-        title: `${OUTCOME_URI_PREFIX}${o.requestId}`, status: out.status,
-        results: JSON.stringify({ [VERB_RESULT_KEY]: { output: { retired: true } } }),
-        ...(out.status === "error" ? { "error-message": "the island refused", ...(out.refusal ? { refusal: out.refusal } : {}) } : {}),
-      } }));
-    },
-  };
+  const run: GlassHandDeps["run"] = (verb, args) => { placed.push({ verb, args }); return vessel(); };
   const painted: Record<string, string>[] = [];
   const paint: GlassHandDeps["paint"] = (args) => { painted.push(args as Record<string, string>); };
-  return { daemon: { daemon, paint }, placed, painted, states: () => painted, acts: () => placed };
+  return { daemon: { run, paint }, placed, painted, states: () => painted, acts: () => placed };
 }
 
-test("GH1 the act crosses with tab booked only after the keeper spent its pass, and lands", async () => {
+test("GH1 the act runs only after the keeper spent its pass, and lands", async () => {
   const d = daemonOf();
   const order: string[] = [];
   await runGlassHand(ASK, {
@@ -54,7 +40,7 @@ test("GH1 the act crosses with tab booked only after the keeper spent its pass, 
   expect(order).toEqual(["pass:retire-wiki", "spend:p1:retire-wiki"]);
   expect(d.states().map((s) => s["state"])).toEqual(["asking", "running", "landed"]);
   expect(d.acts()).toHaveLength(1);
-  expect(d.acts()[0]).toMatchObject({ origin: "channel", verb: "retire-wiki", args: { slug: "notes" }, asker: "tab" });
+  expect(d.acts()[0]).toEqual({ verb: "retire-wiki", args: { slug: "notes" } });
   expect(JSON.stringify([d.placed, d.painted])).not.toContain(PASSWORD);
 });
 
@@ -79,8 +65,8 @@ test("GH3 a wrong password and a declined window run nothing", async () => {
   }
 });
 
-test("GH4 the island's refusal lands as the act's refused state, by its own reason", async () => {
-  const d = daemonOf(() => ({ status: "error", refusal: "retire-needs-hand" }));
+test("GH4 the act's refusal lands as the act's refused state, by its own reason", async () => {
+  const d = daemonOf(async () => { throw new VerbRefusal("retire-needs-hand", "the wiki stays"); });
   await runGlassHand(ASK, { glass: { pass: async (act) => ({ pass: "p", act }) }, spend: async () => null, ...d.daemon });
   expect(d.states().at(-1)).toMatchObject({ state: "refused", code: "retire-needs-hand" });
 });

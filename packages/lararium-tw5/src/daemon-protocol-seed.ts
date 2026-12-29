@@ -11,7 +11,7 @@
  * (browser / TW5 VM) seeds only the flows it can enact (crystal); a full node vessel seeds all three. The
  * Ui/Persona/Circle seeds ride every vessel (they carry no hull).
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/flow · lar:///ha.ka.ba/lararium/browser/browser-daemon-island
+ * Meme: lar:///ha.ka.ba/lararium/mesh/flow · lar:///ha.ka.ba/lararium/browser/page-island
  */
 
 import { HULLS_TS_ONLY, type RunnableHulls } from "@lararium/mesh/flow";

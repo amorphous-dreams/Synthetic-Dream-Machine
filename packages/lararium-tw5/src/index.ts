@@ -115,12 +115,14 @@ export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-
 export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "./wiki-engine.js";
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
+export { islandShore, wordsOwed, WORDS_OWED_VERB } from "./words-owed.js";
+export type { OwedWords, OwingShore } from "./words-owed.js";
 export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
 export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeOverrideBasesReactor, carrierPour, type CarrierPour } from "./action-handler.js";
-export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCanonOfferVerbs, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
+export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerOfferReads, offerCanonOf, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferReads, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
 export type { FaceTargetResolver, IngestAlert } from "./action-handler.js";
 export { fresherThanBase, fresherAfterChange, fresherOfLayers, seatFresher, type FresherCanon, type FresherOf, type FresherWord } from "./override-bases.js";
 export type { Tw5Deserializer } from "./action-handler.js";
@@ -174,7 +176,7 @@ export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seatPagePanels } from "./page-panels.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
-export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
+export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, paintIntents, type IntentSeat, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
 export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js";
 
 export { IslandKernel } from "./island-kernel.js";
@@ -187,7 +189,7 @@ export {
 } from "./vessel-residency-wiring.js";
 export type {
   HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
-  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
+  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, WiredDaemon, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
@@ -268,7 +270,7 @@ export {
   CORE_CAP,
 } from "./core-caps.js";
 export type {
-  VesselOrchestration, VesselCoreResult, VesselDaemonVm, VesselWikiSlot,
+  VesselOrchestration, VesselCoreResult, VesselDaemonSeat, VesselDaemonVm, VesselWikiSlot,
   WikiSlotComponent, DaemonCapDeps,
 } from "./core-caps.js";
 export { openDaemonVmCore } from "./daemon-vm-core.js";

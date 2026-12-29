@@ -15,6 +15,7 @@ import { makePersonaStateReactor } from "./daemon-persona-tiddlers.js";
 import { makePromoteStateReactor } from "./promote-ui-tiddlers.js";
 import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
 import { paintCircle } from "./circle-verbs.js";
+import { RELOAD_FLAG } from "./shadow-bundle.js";
 
 /** Seed the panels in this page's wiki, and seat the verbs the vessel paints them by. */
 export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (registry, ctx) => {
@@ -23,5 +24,12 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
   registry.register("persona-state", makePersonaStateReactor(ctx.tw5));
   registry.register("promote-state", makePromoteStateReactor(ctx.tw5));
   registry.register("hand-state", makeHandStateReactor(ctx.tw5));
+  // THE CORE'S OWN RELOAD BAR says an approved plugin changed: the page keeps its engine, and its words, until its person loads it again.
+  registry.register("reload-asked", async () => {
+    const wiki = ctx.tw5.$tw.wiki;
+    wiki.deleteTiddler("$:/temp/HidePluginWarning");
+    ctx.tw5.setTiddler({ title: RELOAD_FLAG, text: "yes" });
+    return { asked: true };
+  });
   registry.register("circle-state", async (args) => { paintCircle(ctx.tw5, args); return { seeded: true }; });
 };

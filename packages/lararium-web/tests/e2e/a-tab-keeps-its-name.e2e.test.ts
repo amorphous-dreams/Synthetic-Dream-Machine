@@ -14,6 +14,7 @@ import { chromium, firefox, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { helloName, storedName, watchName } from "./tab-name-watch.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;
@@ -31,7 +32,7 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
   const named = async (label: string, walk: (context: BrowserContext, page: Page) => Promise<void>): Promise<void> => {
     const launched = await type.launch({ headless: true });
     try {
-      const context = await launched.newContext();
+      const context = reportsWaits(await launched.newContext());
       await armTestCustody(context, `${label}-${engine}`);
       await context.addInitScript(watchName);
       const page = await context.newPage();

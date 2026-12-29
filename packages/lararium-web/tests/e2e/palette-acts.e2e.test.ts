@@ -17,9 +17,9 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000), STEP = 30_000;
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
 const SHOTS = process.env["LAR_PALETTE_SHOTS"];
 let preview: ChildProcess | undefined;
@@ -35,13 +35,13 @@ type Tw = { $tw: any; lares: any };
 const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/palette-${name}.png` }); };
 
 test("P1–P4 the palette lists every house act, runs one through the call door, and holds the page's own acts", async () => {
-  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
   await armTestCustody(context, "palette-acts");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await context.newPage();
   const faults: string[] = [];
   page.on("pageerror", (e) => faults.push(e.message));
-  const stood = (): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT })
+  const stood = (): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .then(() => page.evaluate(() => (window as unknown as Tw).lares.painted));
   await page.goto(baseUrl);
   await stood();
@@ -50,7 +50,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   /** Open the palette by its command-mode key and search. */
   const search = async (terms: string): Promise<void> => {
     await page.keyboard.press("Control+Shift+P");
-    await palette.locator("input").waitFor({ state: "visible", timeout: STEP });
+    await palette.locator("input").waitFor({ state: "visible", timeout: LIMIT });
     await page.keyboard.type(terms);
   };
   const choose = async (line: string): Promise<void> => {
@@ -58,33 +58,33 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
     const want = at.findIndex((text) => text.startsWith(line));
     assert.ok(want >= 0, `the palette lists ${line}; it lists ${at.slice(0, 8).join(" | ")}`);
     await lines.nth(want).click();
-    await palette.waitFor({ state: "hidden", timeout: STEP });
+    await palette.waitFor({ state: "hidden", timeout: LIMIT });
   };
 
   // P0: Note this, on words selected in a canon section, on the faceless page standing in the herm.
   const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first";
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, CANON);
   const words = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"] .lar-ahu[data-uri="${CANON}#/head"] .dynannotate-chunk p`).first();
-  await words.waitFor({ state: "visible", timeout: WAIT });
+  await words.waitFor({ state: "visible", timeout: LIMIT });
   await words.scrollIntoViewIfNeeded();
   // The page rests before the hand measures it: every motion ended, and two frames, one after the other, that agree.
   let at = (await words.boundingBox())!;
   for (let before = ""; before !== JSON.stringify(at); at = (await words.boundingBox())!) {
     before = JSON.stringify(at);
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: STEP });
+    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
   }
   await page.mouse.move(at.x + 2, at.y + 8); await page.mouse.down();
   await page.mouse.move(at.x + 260, at.y + 8, { steps: 12 }); await page.mouse.up();
-  await page.locator(".lar-note-this").waitFor({ state: "visible", timeout: STEP });
+  await page.locator(".lar-note-this").waitFor({ state: "visible", timeout: LIMIT });
   await search("Note this");
   await choose("Note this");
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every,writing[]get[note-of]]").some((of: string) => of.startsWith(t)), CANON, { timeout: STEP });
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every,writing[]get[note-of]]").some((of: string) => of.startsWith(t)), CANON, { timeout: LIMIT });
   await shot(page, "0-note-this");
 
   await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await stood();
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis?.get("herm")?.status === "open", undefined, { timeout: WAIT });
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis?.get("herm")?.status === "open", undefined, { timeout: LIMIT });
 
   // P1
   await search("status.foll");
@@ -93,7 +93,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   await shot(page, "1-found");
   // P2
   await choose("engine.status.follows");
-  await card.locator(".lar-call-band-answered").waitFor({ state: "visible", timeout: STEP });
+  await card.locator(".lar-call-band-answered").waitFor({ state: "visible", timeout: LIMIT });
   assert.match(await card.locator("pre").innerText(), /\S/, "the answer shows");
   await shot(page, "2-answer");
   await search("wiki he");
@@ -112,9 +112,9 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   assert.equal(await card.locator(".lar-act-where").innerText(), "This act runs at a terminal. This page cannot run it.");
   assert.equal(await card.locator(".lar-act-run").count(), 0, "no Run where the page cannot run the act");
   await card.locator(".lar-act-arg", { hasText: "pet" }).locator("input").first().fill("tern");
-  await page.waitForFunction(() => document.querySelector(".lar-act-line")?.textContent === "lares spirit om tern", undefined, { timeout: STEP });
+  await page.waitForFunction(() => document.querySelector(".lar-act-line")?.textContent === "lares spirit om tern", undefined, { timeout: LIMIT });
   await card.locator(".lar-act-copy").click();
-  await page.waitForFunction(() => navigator.clipboard.readText().then((text) => text === "lares spirit om tern"), undefined, { timeout: STEP });
+  await page.waitForFunction(() => navigator.clipboard.readText().then((text) => text === "lares spirit om tern"), undefined, { timeout: LIMIT });
   assert.equal(await card.locator(".lar-call-card").count(), 0, "nothing was called, so nothing reads answered");
   await shot(page, "5-spirit-om");
   await search("engine.work.reads");
@@ -126,7 +126,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   // P4
   await search("Notes tab");
   await choose("Notes tab");
-  await page.locator(".tc-sidebar-lists").getByText("No notes stand in this wiki.").waitFor({ state: "visible", timeout: STEP });
+  await page.locator(".tc-sidebar-lists").getByText("No notes stand in this wiki.").waitFor({ state: "visible", timeout: LIMIT });
   const paletteNow = (): Promise<string> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/palette") ?? "");
   const before = await paletteNow();
   await search("Palette: switch");

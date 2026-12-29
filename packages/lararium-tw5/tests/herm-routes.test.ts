@@ -7,6 +7,7 @@
  * working layer mounts, the pointer holds nothing and a herm record refuses by name with its cure: no face's `personal` layer
  * stands in for the herm's working layer. Every other `lar:` title keeps its own road.
  */
+import { overDocument } from "./document-root.js";
 import { describe, test, expect } from "vitest";
 import { seedDrained, layerPointersOf, layIslandComposition } from "../src/island-recipe.js";
 import { routeBag, type CascadeWiki } from "../src/bag-cascade.js";
@@ -21,7 +22,7 @@ const GAUGE = "lar:///ha.ka.ba/herm/floor/gauge/spirit-one";
 const ORDINARY = "lar:///t/herm-routes/ordinary";
 
 function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+  const doc = overDocument();
   return {
     url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
     change: async (fn: (d: LarDoc) => void) => fn(doc),

@@ -9,17 +9,16 @@
  *
  *   asking    the glass that gestured raises a `hand` ask; its ceremony window takes the person's password on its own surface,
  *             and the keeper proves it and mints ONE pass for this act. No tiddler and no wiki store ever holds the password.
- *   running   the keeper spent the pass on this act (`hand.spend`); only then does the act cross to the island, with
- *             `asker: "tab"` booked for this one request.
- *   landed    the island answered the act done.
+ *   running   the keeper spent the pass on this act (`hand.spend`); only then does the act run, as the face that pressed
+ *             and with `tab` as the hand it was read from.
+ *   landed    the act answered done.
  *   refused   a step refused by name (`code`): no glass gestured, a wrong password, an unknown pass, the act's own refusal.
  *   declined  the person closed the ceremony window unanswered; nothing ran.
  *
- * Pure over its deps: the host hands the glass's pass road, the keeper's spend and the lit daemon.
+ * Pure over its deps: the host hands the glass's pass road, the keeper's spend and the act's own run.
  */
-import { askIslandVerb, IslandVerbRefused, type PlaceIslandVerb } from "@lararium/mesh/island-verb-ask";
-import { newRequestId } from "@lararium/mesh/verb-tiddler";
-import type { CompositeStore } from "@lararium/mesh/composite-store";
+import { IslandVerbRefused } from "@lararium/mesh/island-verb-ask";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ConsoleRefused } from "../console-verbs.js";
 
 /** One hand act a daemon surface summon named: the verb and args as the wiki wrote them, and the act the hand table reads. */
@@ -33,17 +32,15 @@ export interface GlassHandDeps {
   readonly spend: (pass: string, act: string) => Promise<unknown>;
   /** Show where the act stands on the pages of the face that pressed. */
   readonly paint: (args: Record<string, unknown>) => void;
-  /** The lit daemon: where the act lands, and where its answer stands. */
-  readonly daemon: {
-    readonly answers: Pick<CompositeStore, "get" | "subscribe">;
-    readonly placeVerb: (o: Parameters<PlaceIslandVerb>[0] & { readonly origin: "channel" }) => void;
-  };
+  /** Run the act as the face that pressed, once its password stood proven. */
+  readonly run: (verb: string, args: Record<string, unknown>) => Promise<unknown>;
 }
 
 /** The refusal name an error carries: a console refusal's, an island's reason, a keeper's reading, else the generic one. */
 export function handRefusalCodeOf(err: unknown): string {
   return err instanceof ConsoleRefused ? err.refusal
     : err instanceof IslandVerbRefused ? err.reason ?? "hand-act-refused"
+    : isVerbRefusal(err) ? err.reason ?? "hand-act-refused"
     : typeof (err as { reading?: unknown } | null)?.reading === "string" ? (err as { reading: string }).reading : "hand-act-refused";
 }
 
@@ -67,11 +64,7 @@ export async function runGlassHand(ask: GlassHandAsk, deps: GlassHandDeps): Prom
     const pass = await deps.glass.pass(act);
     await deps.spend(pass.pass, act);
     state("running", `${act} runs: the keeper spent its pass`);
-    await askIslandVerb({
-      answers: deps.daemon.answers,
-      placeVerb: (o) => deps.daemon.placeVerb({ origin: "channel", ...o }),
-      verb: ask.verb, args: ask.args, requestedBy: "glass", requestId: newRequestId(), asker: "tab",
-    }).answer;
+    await deps.run(ask.verb, ask.args);
     state("landed", `${act} landed`);
   } catch (err) { refused(err); }
 }

@@ -231,6 +231,7 @@ import {
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
 import { engineBlessingLine } from "./engine-blessing.js";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
+import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
 import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
 import { armedLight, recardArms } from "./recard-arms.js";
@@ -364,6 +365,8 @@ import { standDaemonIsland }               from "./daemon-island-reopen.js";
 import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
 import { makeSeatSettler, type SeatDutiesAnswer } from "./seat-settle.js";
 import { islandAsk } from "./daemon-island-ask.js";
+import { wordsHoldTheTurn } from "./seat-words.js";
+import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
 import { readFaceCircle } from "./face-circle-part.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
@@ -999,7 +1002,7 @@ interface NodeBootPrep {
   /** The daemon/verb closures the granular herm caps consume (openDaemon takes the slot OPTIONAL). */
   openDaemon:       (a: { assembly: VesselCoreAssembly; slot?: VesselWikiSlot }) => Promise<VesselDaemonVm>;
   wireVerbs:        (registry: Parameters<NonNullable<VesselOrchestration<VesselIslandPool>["wireVerbs"]>>[0], assembly: VesselCoreAssembly) => void;
-  afterDaemon:      (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
+  afterDaemon:      NonNullable<VesselOrchestration<VesselIslandPool>["afterDaemon"]>;
   /** The STANDING realm registrations this vessel's realm carries (empty while it stands in none) — the Herm's
    *  shore reads them to follow the realm's PUBLIC books, and the realm plane is the only hand that folds them. */
   realmStanding:    () => Promise<ReadonlyMap<string, RealmBagRegistration>>;
@@ -1473,6 +1476,9 @@ async function prepareNodeBootOn(
   const provenPlanes = new Map<string, string>();
   // The live system documents THIS vessel holds, named by the Kahu realm at boot (`standKahuCanon`): empty outside the cabal.
   let kahuCanon: KahuCanonDocs = {};
+  /** The group of every face this vessel carries, lit or locked, off its own boot book: the canon reads for all of them alike. */
+  const carriedGroups = (): string[] =>
+    readPersonaPlanes(Object.entries(readBootTiddlers(bootstrapPath) ?? {}).map(([title, t]) => ({ title, text: t?.text ?? null }))).map((plane) => plane.personaGroupId);
   /** EACH LIT HAT'S OWN APPROVALS (`hat-readers`): the seated hat's for the shared wikis and its own, each other hat's for the islands under its key-id. */
   const promotes = hatPromotes(() => wornGroup());
   const promotedFor = (wiki: string): Promise<readonly string[]> => promotes.promotedFor(wiki);
@@ -3040,6 +3046,7 @@ async function prepareNodeBootOn(
       kahuCanon = await standKahuCanon({
         repo, sealHome, vesselKey: wornAtomKey(),
         personaGroupId: wornGroup(),   // sealed custody names the face; the composition tears down whole if its proof later refuses
+        carried: carriedGroups(),
       });
       return kahuCanon;
     },
@@ -5915,7 +5922,7 @@ async function prepareNodeBootOn(
   const canonHolds = async (mount: Pick<FaceMount, "personaGroupId">): Promise<boolean> => {
     const vesselKey = await faceKeyOf(mount.personaGroupId);
     if (vesselKey === null) return true;   // the dress names it
-    const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId });
+    const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId, carried: carriedGroups() });
     const line = (docs: KahuCanonDocs): string => JSON.stringify(Object.entries(docs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return line(theirs) === line(kahuCanon);
   };
@@ -5949,9 +5956,23 @@ async function prepareNodeBootOn(
     askForFolders(ordinal);
     console.log(`[wear] ${faceWho(ordinal)} worn in place${wornBesideAt === null ? "" : `, beside ${faceWho(mountFace!)} at the seat`}: no wiki closed`);
   };
+  /** Whatever this turn closes, asked while it all still stands: the daemon island, every wiki under the worn face, and those of the hat that arrives. */
+  const wordsBeforeTurn = (arriving: number): Promise<string | null> => {
+    const requestedBy = `0x${wornAtomKey()}`, args = {}, hat = hatKeyIds.get(arriving) ?? null;
+    const wikis = (vmManager?.inspect() ?? []).filter(({ wikiId, temperature }) => temperature === "wela" && [null, hat].includes(hatOfWikiId(wikiId)));
+    return wordsHoldTheTurn([
+      ...(daemonHolder ? [{ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: WORDS_OWED_VERB, args, requestedBy, requestId: newRequestId() })).answer }] : []),
+      ...wikis.map(({ wikiId }) => ({ island: wikiId, ask: () => vmManager.placeWikiVerb(wikiId, { verb: WORDS_OWED_VERB, args, requestedBy }) })),
+      { island: "the vessel", ask: async () => ({ owed: await wordsOwed(repo, [], "the house's own record") }) },
+    ], (line) => console.warn(line));
+  };
   const seatMount = async (mount: FaceMount): Promise<WearAnswer> => {
+    const waits = mountFace === null ? null : await wordsBeforeTurn(mount.handleIndex);
+    if (waits !== null) return { turned: false, refused: waits };
     if (!promoteVerbsStand) return { whole: "this composition stood with no face's verbs" };
-    if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" };
+    // A CANON THAT WILL NOT READ REFUSES THE TURN IN ITS OWN WORDS, and the house stays up on the face that wears.
+    try { if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" }; }
+    catch (error) { return { turned: false, refused: `the house canon did not read for this face, so nothing moved: ${error instanceof Error ? error.message : String(error)}` }; }
     // A SAVE THAT CANNOT SEAL REFUSES THE TURN BEFORE ANYTHING MOVES.
     if (mountFace !== null) {
       try { await repo.flush(); } catch (error) { return { turned: false, refused: error instanceof Error ? error.message : String(error) }; }

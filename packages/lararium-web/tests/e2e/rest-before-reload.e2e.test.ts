@@ -35,9 +35,9 @@ import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { helloName, logged, watchName } from "./tab-name-watch.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -52,7 +52,7 @@ type PageHouse = { __larLeft?: boolean; lares: { page?: { adaptor: { quiescent()
 
 /** The document that stands now painted its story and seated its port; a document the walk marked as left never answers. */
 const stands = (page: Page, what: string): Promise<unknown> =>
-  page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares?.page !== undefined, undefined, { timeout: WAIT })
+  page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .catch((error: unknown) => { throw new Error(`${what}: no page stood: ${String(error)}`); });
 async function stoodPage(context: BrowserContext, label: string): Promise<Page> {
   const page = await context.newPage();
@@ -63,8 +63,8 @@ async function stoodPage(context: BrowserContext, label: string): Promise<Page> 
 }
 /** The page owes the house nothing: every write it sent has its answer. */
 const landed = (page: Page, what: string): Promise<unknown> =>
-  page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.adaptor.quiescent(), undefined, { timeout: 60_000 })
-    .catch(() => { throw new Error(`${what}: the write never landed at the vessel (the adaptor still holds it)`); });
+  page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.adaptor.quiescent(), undefined, { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error(`${what}: the write never landed at the vessel (the adaptor still holds it)`, { cause: late }); });
 const textOf = (page: Page, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
 /** The writes this browser's storage holds for a later page, by key. */
@@ -87,7 +87,7 @@ async function changeThenReload(page: Page, change: { title: string; text?: stri
 }
 
 async function inContext(label: string, walk: (context: BrowserContext) => Promise<void>): Promise<void> {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 }
@@ -133,8 +133,8 @@ test("R4: the tab ends with no pagehide; another tab of this browser takes the w
   void cdp.send("Page.crash").catch(() => { /* the renderer ended, and the answer with it */ });
   await crashed;
   const second = await stoodPage(context, "second");
-  await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: 60_000 })
-    .catch(() => { throw new Error("R4: the second tab never took the write the ended tab left"); });
+  await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error("R4: the second tab never took the write the ended tab left", { cause: late }); });
   await landed(second, "R4");
   assert.equal(await textOf(second, "Reload Crash"), "typed, then the tab ended", "R4: the second tab reads the write");
   const third = await stoodPage(context, "third");
@@ -173,7 +173,7 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   // More fields than the port reads, so the save gets refused by code.
   await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Refused", text: "typed words", ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }); });
   const line = page.locator('.lar-saving-refused[data-lar-saving="Reload Refused"]');
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^not saved: Reload Refused \(too-many-fields\)/, "R6: the refused save shows its title and code");
   if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused.png` });
   // The next page shows the same line and the words as typed, and sends nothing of it.
@@ -181,12 +181,12 @@ test("R6: the saving line speaks: the replay's words after a reload mid-save, a 
   page.on("dialog", (dialog) => { void dialog.accept(); });
   await page.reload();
   await stands(page, "R6 refused, reloaded");
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.equal(await page.locator(".tc-alert").count(), 0, "R6: the alert spoke on the page that heard the refusal, and says nothing here");
   assert.equal(await textOf(page, "Reload Refused"), "typed words", "R6: the next page shows the refused words as typed");
   if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/refused-reloaded.png` });
   await line.getByRole("button", { name: "Let this edit go" }).click();
-  await line.waitFor({ state: "detached", timeout: 30_000 });
+  await line.waitFor({ state: "detached", timeout: LIMIT });
   assert.equal(await textOf(page, "Reload Refused"), null, "R6: the house held no copy, so the tiddler leaves with its edit");
   assert.deepEqual(await unsent(page), [], "R6: nothing of it waits for a later page");
 }));
@@ -208,11 +208,11 @@ test("R7: a 3 MB tiddler saves, stands after a reload and reaches a second tab; 
   await add("Reload Tome", 17 * MB);
   await landed(page, "R7 17 MB");
   const line = page.locator('.lar-saving-here[data-lar-saving="Reload Tome"]');
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^Reload Tome: saved here; too large to reach your other devices yet$/, "R7: the line says where it rests");
   await shot(page, "here");
   await reload(page, "R7 reloaded again");
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.equal((await textOf(page, "Reload Tome"))?.length, 17 * MB, "R7: 17 MB stands after a reload");
   const second = await stoodPage(context, "second");
   assert.equal((await textOf(second, "Reload Picture"))?.length, 3 * MB, "R7: a second tab reads the 3 MB from the vessel");
@@ -223,15 +223,15 @@ test("R8: a refused edit too large for the page's storage says so after a reload
   page.on("dialog", (dialog) => { void dialog.accept(); });
   await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Lost", text: "w".repeat(6_000_000), ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }); });
   const line = page.locator('.lar-saving-refused[data-lar-saving="Reload Lost"]');
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^not saved: Reload Lost \(too-many-fields\) Let this edit go/, "R8: the words still stand on this page, so the line offers both buttons");
   await reload(page, "R8 reloaded");
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^not saved: Reload Lost \(too-many-fields\); its words left with the page/, "R8: the next page names the loss");
   assert.equal(await textOf(page, "Reload Lost"), null, "R8: no words stand here");
   await shot(page, "lost");
   await line.getByRole("button", { name: "Clear this line" }).click();
-  await line.waitFor({ state: "detached", timeout: 30_000 });
+  await line.waitFor({ state: "detached", timeout: LIMIT });
   assert.deepEqual(await unsent(page), [], "R8: nothing of it waits");
 }));
 
@@ -242,12 +242,12 @@ test("R9: an edit left for a wiki this page has not opened stands on the line, a
   await leaveEntry(page, "library", { title: "Reload Left", fields: { text: "typed in another wiki" } });
   await reload(page, "R9 reloaded");
   const line = page.locator('.lar-saving-left[data-lar-saving="lar://library/#Reload%20Left"]');
-  await line.waitFor({ timeout: 30_000 });
+  await line.waitFor({ timeout: LIMIT });
   assert.match(await line.innerText(), /^waits for its wiki: lar:\/\/library\/#Reload%20Left Open its wiki/, "R9: the line names the full address");
   await shot(page, "left");
   await line.getByRole("button", { name: "Open its wiki" }).click();
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error("R9: the press opened no wiki"); });
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: LIMIT })
+    .catch((late: unknown) => { throw new Error("R9: the press opened no wiki", { cause: late }); });
 }));
 
 /**
@@ -258,7 +258,7 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
   const named = async (label: string, walk: (context: BrowserContext, page: Page) => Promise<void>): Promise<void> => {
     const launched = await type.launch({ headless: true });
     try {
-      const context = await launched.newContext();
+      const context = reportsWaits(await launched.newContext());
       await armTestCustody(context, `${label}-${engine}`);
       await context.addInitScript(watchName);
       const page = await context.newPage();
@@ -286,7 +286,7 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
     // Reloads the page asks of itself, the turn its own hello left.
     for (let i = 0; i < 10; i++) {
       await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; location.reload(); }).catch(() => {});
-      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: WAIT });
+      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: LIMIT });
     }
     const claims = await logged(page, "walk:claims");
     console.log(`[T-c ${engine}] documents that asked to hold the stored name: ${claims.length}, found it held: ${claims.filter((c) => c === "held").length}, names minted: ${(await logged(page, "walk:minted")).length}`);

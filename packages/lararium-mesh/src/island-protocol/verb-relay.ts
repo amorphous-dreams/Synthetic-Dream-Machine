@@ -97,8 +97,10 @@ export interface WikiGrantAsked {
   readonly lineage?: string;
   /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
   readonly stacking?: readonly string[];
-  /** Every wiki the asker reaches, one card each, where the ask looks at cards. */
-  readonly cards?: { readonly asker: string; readonly wikis: readonly WikiGrantCard[] };
+  /** Every wiki the asker reaches, one card each, where the ask looks at cards or visits every wiki. */
+  readonly cards?: WikiGrantCards;
+  /** Another face asked, and this wiki's own face reads for it: the shared layers alone answer, and nothing lands. */
+  readonly visit?: true;
   /** The titles a watch had answered before its wiki moved under it. */
   readonly answered?: readonly string[];
   /** The name the vessel gave a whole call while it runs: under it alone the island asks for a verb it does not hold (`wiki:call-ask`). */
@@ -107,7 +109,18 @@ export interface WikiGrantAsked {
   readonly visits?: Pick<import("../address-fold.js").FaceVisits, "self" | "lit" | "dark">;
 }
 /** One wiki as its card tells it (`wiki-directory`). */
-export interface WikiGrantCard { readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly recipe?: Readonly<Record<string, unknown>> }
+export interface WikiGrantCard {
+  readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly runs?: string;
+  readonly recipe?: Readonly<Record<string, unknown>>;
+  /** How a visit asks for this wiki from each face's seat: the slug that face runs it under, and the face, where another holds the seat. */
+  readonly opens?: Readonly<Record<string, { readonly recipe: string; readonly target?: number }>>;
+}
+/** The census one ask took: the wikis, the faces that stand locked, the seats that could not be read, and how the asker names faces. */
+export interface WikiGrantCards {
+  readonly asker: string; readonly wikis: readonly WikiGrantCard[]; readonly locked?: readonly string[];
+  readonly unread?: readonly { readonly wiki: string; readonly reason: string }[];
+  readonly reach?: import("../address-fold.js").AddressFoldContext;
+}
 
 /**
  * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one

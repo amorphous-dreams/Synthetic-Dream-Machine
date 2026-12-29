@@ -36,7 +36,6 @@ import { makeVesselReadings } from "./vessel-readings.js";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
 import { dressAsk, keepAnsweredFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
-import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
@@ -153,7 +152,7 @@ const showBuild = (): void => {
 house["build"] = { reading: () => boot.state().build, read: () => readBuilds(), take: () => boot.takeBuild() };
 
 /**
- * End one of the vessel's standing waits by its name (the page plugin's `tm-lares-end-wait` listener calls this): the same
+ * End one of the vessel's standing waits by its name (the house plugin's `tm-lares-end-wait` listener calls this): the same
  * `vessel end <wait>` a person types at a console, through the vessel's own verb door.
  */
 house["endWait"] = async (wait: string): Promise<string> => {
@@ -194,7 +193,7 @@ const canon = makeCanonStanding(takeCanon, {
 boot.on(canon.hear);
 
 /**
- * Make a face that wears the pet name a person gave (the page plugin's `tm-lares-found-face` listener calls this): the boot's
+ * Make a face that wears the pet name a person gave (the house plugin's `tm-lares-found-face` listener calls this): the boot's
  * own founding door, which carries the ask across one reload.
  */
 house["foundFace"] = (name: unknown) => boot.found(name);
@@ -229,10 +228,10 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     // before any engine boots leaves the page on the herm, which says so in plain words; no page stays blank for it.
     const { made, surface, fell } = await standOnSurface(stood.activeWikiId, HERM_WIKI_SLUG, async (at) => {
       wiki = at;
-      // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
+      // The wiki this page stands in, for the house plugin's startups, which run before the engine's own `$tw.lares.here` seats.
       house["here"] = at;
       const { port1, port2 } = new MessageChannel();
-      const standing = standPageIsland({ port: port1, ownPreloads: [pageWiki.plugin], faceKey: stood.trailKey,
+      const standing = standPageIsland({ port: port1, faceKey: stood.trailKey,
         ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
       // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
       const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));
@@ -323,10 +322,9 @@ boot.on((event) => {
     const first = vessel === null;
     const changed = vessel !== null && vessel.vessel !== event.stood.vessel;
     vessel = event.stood;
-    // THE WALK DOOR (walk build only): a harness restarts the daemon island through the vessel that stands now.
+    // THE WALK DOOR (walk build only): a harness ends the vessel that stands now.
     if (typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__) {
       const walk = window as unknown as Record<string, unknown>;
-      walk["__larRestartDaemonIsland"] = (reason: string) => event.stood.vessel.restartDaemonIsland(reason);
       // The vessel says `ended` by its own post, the road a true end takes.
       walk["__larEndVessel"] = (why: string) => event.stood.vessel.walkEnd(why);
     }

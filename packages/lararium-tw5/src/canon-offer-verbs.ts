@@ -1,14 +1,13 @@
 /**
- * canon-offer-verbs — the daemon island's skins of the ONE offering door (`@lararium/mesh` `canon-offer`): `offer-make`,
- * `offer-list` and `offer-show`; canon moves by the steward's checkout alone (road step-5b §A burned `offer-promote`). The
- * daemon behaviour registers them on node and browser alike, so both hosts
- * run this file and the mesh's decisions; only the ports bind here, each by capability:
+ * canon-offer-verbs — the skins of the ONE offering door (`@lararium/mesh` `canon-offer`): `offer-make`, `offer-list` and
+ * `offer-show`; canon moves by the steward's checkout alone (road step-5b §A burned `offer-promote`). Both vessels stand the two reads
+ * through one module (`house-reads`), and a node's daemon island stands the offer itself; only the ports bind here, each by capability:
  *
  *   · `source`      — the face's view above canon for the canon bag's wiki: its own `personal` layer over the working layer it
  *                     may read (`wikis/<slug>/personal`, `wikis/<slug>/working`), each reached by access, never mounted, and
  *                     each gated by the face's read cap on it. A face that holds no seat in the working layer offers from its
  *                     `personal` layer alone (cabal-realm#/the-working-layer);
- *   · `canon`       — the house-canon bag as git serves it, off the floor this island mounted (`canonStoreOf`); a bag the
+ *   · `canon`       — the house-canon bag as git serves it, off the floor this island mounted (`offerCanonOf`); a bag the
  *                     floor carries none of gets read by access (a read asks nothing);
  *                     the vessel reads the mounted layer through `canon-layer`;
  *   · `board`       — the Nexus's offer table (`canonOfferDocUrl`), beside the Kahu realm and never in it; the Nexus reads off
@@ -40,12 +39,18 @@ import { makeBagAccess, type ActionHandlerOptions } from "./action-handler.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, pagePlaneEntries, param } from "./read-gradient.js";
 
-/** What a host lends the offer verbs beyond the bag reach: the Nexus, its offer table, and the lit face's signer. */
-export interface CanonOfferVerbOptions extends ActionHandlerOptions {
+/** What a host lends the two offer reads. */
+export interface CanonOfferReads {
   /** The Nexus this vessel stands in (its charter), or null where none stands. */
   readonly nexus:  () => Promise<string | null>;
   /** The Nexus's offer table. */
   readonly board:  (nexus: string) => Promise<CanonOfferBoard>;
+  /** A house-canon bag as git serves it, or null where none answers here. */
+  readonly canon:  CanonOfferPorts["canon"];
+}
+
+/** What the offer itself needs beyond them: the bag reach, and the lit face's signer. */
+export interface CanonOfferVerbOptions extends ActionHandlerOptions, CanonOfferReads {
   /** The lit face's offer key at a Nexus and its signature under it, asked of whoever keeps the face's seed; null at a faceless floor. */
   readonly signer: () => ((nexus: string) => Promise<OfferSigner>) | null;
 }
@@ -70,22 +75,24 @@ const canonBagOf = (v: unknown): string => {
  * The Nexus a door acts toward: the shore's charter where one stands (node), else the Nexus the caller names (a browser page names
  * the one its floor card or joined face holds, since its island reads no charter). A named Nexus other than the charter's refuses.
  */
-async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string, unknown>>): Promise<CanonOfferPorts> {
+async function portsOf(opts: CanonOfferReads, args: Readonly<Record<string, unknown>>): Promise<CanonOfferPorts> {
   const shore = await opts.nexus();
   const named = typeof args["nexus"] === "string" && args["nexus"].trim() !== "" ? args["nexus"].trim() : null;
   if (shore !== null && named !== null && named !== shore) throw new CanonOfferRefused("offer-foreign-nexus", `this vessel's charter stands in ${shore.slice(0, 18)}…, not ${named.slice(0, 18)}…`);
   const nexus = shore ?? named;
   if (nexus === null) throw new CanonOfferRefused("offer-no-nexus", "this vessel stands in no Nexus charter and the call named none, so it reaches no offer table");
-  return { nexus, board: await opts.board(nexus), canon: async (bag) => canonStoreOf(opts, bag).catch(() => null) };
+  return { nexus, board: await opts.board(nexus), canon: opts.canon };
 }
 
 /**
  * CANON AS GIT SERVES IT: the floor bag this island mounted, which the steward's checkout cuts and every landing swaps, so an
  * offer's freshness reads against the pages everybody reads. A bag the floor carries none of gets read by access.
  */
-async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<Pick<LarTiddlerStore, "get"> | null> {
-  const floor = opts.floorCanon?.(bag) ?? null;
-  return floor ? floorReadFace({ bags: [floor] }) : makeBagAccess(opts).read(bag);
+export function offerCanonOf(opts: ActionHandlerOptions): CanonOfferPorts["canon"] {
+  return async (bag) => {
+    const floor = opts.floorCanon?.(bag) ?? null;
+    return floor ? floorReadFace({ bags: [floor] }) : makeBagAccess(opts).read(bag).catch(() => null);
+  };
 }
 
 /** Run a door, answering a named refusal as data (`refusal`, `why`), the way the action verbs answer theirs. */
@@ -153,7 +160,7 @@ export function makeOfferMakeReactor(opts: CanonOfferVerbOptions): VerbReactor {
 }
 
 /** `offer-list { bag?, all? }` — the offers the table counts, each record's freshness read now. Reads alone. */
-export function makeOfferListReactor(opts: CanonOfferVerbOptions): VerbReactor {
+export function makeOfferListReactor(opts: CanonOfferReads): VerbReactor {
   return async (args) => answered(async () => {
     const ports = await portsOf(opts, args);
     const bag = typeof args["bag"] === "string" && args["bag"] !== "" ? canonBagOf(args["bag"]) : undefined;
@@ -167,7 +174,7 @@ export function makeOfferListReactor(opts: CanonOfferVerbOptions): VerbReactor {
 }
 
 /** `offer-show { cid }` — one offer, each record's freshness and field diff against canon now. Reads alone. */
-export function makeOfferShowReactor(opts: CanonOfferVerbOptions): VerbReactor {
+export function makeOfferShowReactor(opts: CanonOfferReads): VerbReactor {
   return async (args) => answered(async () => {
     const cid = typeof args["cid"] === "string" ? args["cid"] : "";
     const ports = await portsOf(opts, args);
@@ -204,13 +211,12 @@ export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForB
   };
 }
 
-/** Register the three offer verbs on a registry. */
-export function registerCanonOfferVerbs(
+/** Register the two offer reads on a registry. */
+export function registerOfferReads(
   registry: { register(name: string, reactor: VerbReactor, spec?: { summary: string; surfaces: readonly string[] }): void },
-  opts: CanonOfferVerbOptions,
+  opts: CanonOfferReads,
   surfaces: { readonly cli: string; readonly agent: string },
 ): void {
-  registry.register("offer-make", makeOfferMakeReactor(opts), { summary: "Offer records from the lit face's working layer toward a house-canon bag: a signed offer on the Nexus's offer table; canon stays unmoved.", surfaces: [surfaces.cli, surfaces.agent] });
   registry.register("offer-list", makeOfferListReactor(opts), { summary: "List the offers on the Nexus's offer table, each record's freshness against canon now (\"canon is fresher\" warns); nothing writes.", surfaces: [surfaces.cli, surfaces.agent] });
   registry.register("offer-show", makeOfferShowReactor(opts), { summary: "Show one offer: each record's freshness and its field diff against canon now; nothing writes.", surfaces: [surfaces.cli, surfaces.agent] });
 }

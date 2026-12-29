@@ -75,25 +75,22 @@ async function stand() {
   const pool = new BrowserVesselIslandPool({ mainRepo: repo, docBooks: { bagOf: () => null, vesselOnly: () => false }, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }) });
   const { port1, port2 } = new MessageChannel();
   const mounting = pool.mountSurface({ sessionId: "tab-1", generation: 0, surfaceId: "page", recipe: verdict.recipe, body: pageIslandBody(port1, repo) });
-  const island = await standPageIsland({ port: port2, ownPreloads: [{ title: "$:/page/own", text: "the page's own" }] });
+  const island = await standPageIsland({ port: port2 });
   return { island, key: await mounting, working, canon, pool };
 }
 beforeAll(async () => { ({ island, key, working, canon, pool } = await stand()); });
 
-const wiki = () => island.context.tw5.$tw.wiki as any;
 const save = (title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(title), { title, text })); };
 const rests = (doc: typeof working, title: string): string | undefined => { const record = doc.doc()?.tiddlers?.[title]; return record ? String(plainRecord(record as never).tiddler["text"] ?? "") : undefined; };
 
-test("P1 the core paints its page template into the body, and the page's own preload stands in no document", () => {
+test("P1 the core paints its page template into the body", () => {
   expect(document.querySelector(".tc-page-container")).not.toBeNull();
-  expect(wiki().getTiddlerText("$:/page/own")).toBe("the page's own");
   expect(pool.surfaceOf(key)).toMatchObject({ sessionId: "tab-1", capabilityProfile: "face" });
 });
 
 test("P2 a save rests in the working layer's document", async () => {
   save(PAGE, "one\ntwo\nthree\nfour");
   await until("the working document holds the save", () => rests(working, PAGE) === "one\ntwo\nthree\nfour");
-  expect(working.doc()?.tiddlers?.["$:/page/own"]).toBeUndefined();
 });
 
 test("P4 a write aimed at canon lands in the working layer, and the vessel's canon keeps its words", async () => {

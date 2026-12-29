@@ -80,11 +80,6 @@ export {
   genesisCidFromBytes,
 } from "./browser-genesis.js";
 
-export { openBrowserDaemonVm, VerbTable } from "./open-browser-daemon-vm.js";
-export type {
-  BrowserDaemonVmOptions,
-  BrowserVerbTable, VerbReactor, BrowserVerbPlacementRequest,
-} from "./open-browser-daemon-vm.js";
 // THE FLEET-JOIN DOOR's joining half: this browser requests a face's fleet, then lands the answer into an admit.
 export {
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, fleetJoinRecords, browserFleetJoinAbandon, browserVesselFaceKeyCustody, BrowserFleetJoinRefused,

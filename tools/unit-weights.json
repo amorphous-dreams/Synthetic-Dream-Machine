@@ -12,7 +12,6 @@
   "tests/browser-gate-pins.test.ts": 0.3,
   "tests/browser-island-caps.test.ts": 0.1,
   "tests/browser-own-hearth-pins.test.ts": 0.1,
-  "tests/daemon-island-down.test.ts": 0,
   "tests/face-daemon-canon.test.ts": 0.1,
   "tests/guarded-boot.test.ts": 0,
   "tests/hearth-canon.test.ts": 1.6,

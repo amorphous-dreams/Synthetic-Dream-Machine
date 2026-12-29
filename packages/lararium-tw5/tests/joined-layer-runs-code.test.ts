@@ -5,6 +5,7 @@
  * them. On the herm, the one warded wiki, a joined layer's code stands as data. CONTROL: a later write of a StartupAction into a
  * layer that already stands runs nothing (a write never re-runs startup work).
  */
+import { overDocument } from "./document-root.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -18,7 +19,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 
 function emptyHandle(): DocHandle<LarDoc> {
-  const doc = emptyLarDoc();
+  const doc = overDocument(emptyLarDoc());
   return {
     url: "automerge:joined-layer-seed", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
     change: async (fn: (d: LarDoc) => void) => fn(doc),

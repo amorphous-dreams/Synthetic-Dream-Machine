@@ -120,7 +120,7 @@ describe("the house canon: every disk-sourced holding but the board rests in the
 describe("a household stands its live canon for every face it wears", () => {
   const r = freshRoot("household");
 
-  test("RED: h1's seat (a group the cabal never admitted) stands the realm's documents in a household, and lands none; CONTROL: off a checkout it stands none", async () => {
+  test("RED: h1's seat (a group the cabal never admitted) stands the realm's documents in a household over a checkout or none, and lands none; CONTROL: a vessel with no admitted face stands none", async () => {
     await withLarRoot(r, () => foundHearthDirect({ storageDir: join(r, "hearth", "vessel"), genesisDir: join(r, "genesis") }));
     try {
       await withLarRoot(r, async () => {
@@ -135,7 +135,11 @@ describe("a household stands its live canon for every face it wears", () => {
           // The reading lands nothing: a bag the set gained waits on the admitted steward's boot.
           expect(folded.has("lar:///ha.ka.ba/bags/sdm")).toBe(false);
           seatHouseCanon([]);
-          expect(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1 })).toEqual({});
+          const small = (carried: readonly string[]) => standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1, carried });
+          expect(await small([groupPin(), h1]), "a small house: h1 beside the steward's own face").toEqual(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: groupPin() }));
+          expect(await small([h1, "not-a-group"]), "another person's vessel carries no admitted face").toEqual({});
+          expect((await runCabalAct({ repo, sealHome: larSealHome(), group: kahuRealmGroup(groupPin()), action: "remove" })).landed).toBe(true);
+          expect(await small([groupPin(), h1]), "the cabal removed the one admitted face").toEqual({});
         });
       });
     } finally { seatHouseCanon([]); }

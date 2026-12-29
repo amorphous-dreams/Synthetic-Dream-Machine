@@ -24,14 +24,14 @@ describe("served-origin crossing", () => {
     const query = /location\.search|URLSearchParams|searchParams\.get\(/;
     const fragment = /location\.hash/;
     // The page's stock engine alone reads and writes the wiki's own fragment (the core's `story` startup); the ceremony is a
-    // separate document (no wiki stands in it) whose navigation names its ask; the daemon worker reads its own script URL, never the page's.
-    const fragmentReaders = ["../src/ceremony/ceremony.ts"];
-    const ownScriptUrlReaders = ["../src/ceremony/ceremony-core.ts", "../src/workers/daemon.worker.ts"];
+    // separate document (no wiki stands in it) whose navigation names its ask; the boot page writes the core's `#:safe` for its
+    // "open safely" button; no worker reads the page's.
+    const fragmentReaders = ["../src/ceremony/ceremony.ts", "../src/page/entry.ts"];
+    const queryReaders = ["../src/ceremony/ceremony-core.ts"];
     expect(Object.keys(sources)).toContain("../src/page/entry.ts");
-    expect(Object.entries(sources).filter(([, src]) => query.test(src)).map(([name]) => name).sort(), "sources that read a query string").toEqual(ownScriptUrlReaders);
+    expect(Object.entries(sources).filter(([, src]) => query.test(src)).map(([name]) => name).sort(), "sources that read a query string").toEqual(queryReaders);
     expect(Object.entries(sources).filter(([, src]) => fragment.test(src)).map(([name]) => name).sort(), "sources that read the fragment").toEqual(fragmentReaders);
-    // CONTROL: the daemon worker's read names its own script URL, and the ceremony parses the hash its own document hands it.
-    expect(sources["../src/workers/daemon.worker.ts"]).toContain("new URL(self.location.href).searchParams.get(");
+    // CONTROL: the ceremony parses the hash its own document hands it.
     expect(sources["../src/ceremony/ceremony-core.ts"]).toContain("new URLSearchParams(hash.replace(");
   });
 

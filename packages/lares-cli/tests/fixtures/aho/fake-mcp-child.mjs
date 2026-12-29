@@ -37,6 +37,10 @@ process.stdin.on("data", (chunk) => {
     else if (frame.method === "tools/list") say({ jsonrpc: "2.0", id: frame.id, result: { tools: tools() } });
     else if (frame.method === "tools/call") {
       const name = frame.params?.name;
+      if (existsSync(join(dir, "store-full")) && name === "put") {
+        say({ jsonrpc: "2.0", id: frame.id, result: { content: [{ type: "text", text: "Error executing tool put: owed: the put stands in the house's memory and rests on no disk: no space left. A stop before it rests loses it; keep your words and send them again · {}" }], isError: true } });
+        continue;
+      }
       if (existsSync(join(dir, "vessel-unknown"))) {
         say({ jsonrpc: "2.0", id: frame.id, result: { isError: true, content: [{ type: "text", text: "outcome-unknown: re-read before re-trying" }] } });
         continue;

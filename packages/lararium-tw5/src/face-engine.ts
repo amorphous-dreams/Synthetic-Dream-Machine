@@ -22,6 +22,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import type { OwingShore } from "./words-owed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { FLOOR_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -72,6 +73,8 @@ export interface FaceEngineSource {
 export interface FaceEngine {
   readonly tw5: TW5Engine;
   readonly composite: CompositeStore;
+  /** This engine's shore, for whoever asks what closing it would lose (`words-owed`). */
+  readonly shore: OwingShore;
   /** Drain the engine's owed saves, detach its bridge and release the VM. */
   close(): Promise<void>;
 }
@@ -115,12 +118,19 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const unbridge = bridgeWikiToAdaptor(tw5, adaptor);
   let closed: Promise<void> | null = null;
   const close = (): Promise<void> => (closed ??= (async () => {
-    try { await adaptor.stop(); } finally { receipt?.close(); unbridge(); tw5.dispose(); }
+    try {
+      const unsaved = await adaptor.stop();
+      if (unsaved.length > 0) console.warn(`[engine] ${source.recipe.wikiSlug}: closes with words its store has not taken: ${unsaved.map((title) => JSON.stringify(title)).join(", ")}`);
+    } finally { receipt?.close(); unbridge(); tw5.dispose(); }
   })());
   try { await seedDrained(tw5); }
   catch (error) { await close().catch(() => {}); throw error; }
   if (!source.readOnly) readStanding(tw5.$tw);
-  return { tw5, composite, close };
+  const shore: OwingShore = {
+    wiki: source.recipe.wikiSlug, owedTitles: () => adaptor.owedTitles(), titlesRested: (titles) => adaptor.titlesRested(titles),
+    documentIds: () => source.readOnly ? [] : [...documentsOf(source.ready).values()].map((doc) => doc.documentId),
+  };
+  return { tw5, composite, shore, close };
 }
 
 /** What a cross-face view composes from: the face engine's source, with no actor door, no write slot and no write. */
@@ -208,6 +218,8 @@ export interface EnginePool<K, E> {
   drop(key: K): Promise<void>;
   /** Close every engine. */
   dropAll(): Promise<void>;
+  /** Every engine standing now, or about to. */
+  standing(): Promise<readonly E[]>;
 }
 
 /**
@@ -238,5 +250,6 @@ export function enginePool<K, E extends { close(): Promise<void> }>(
     },
     drop,
     dropAll: async () => { await Promise.all([...engines.keys()].map(drop)); },
+    standing: async () => (await Promise.all([...engines.values()].map((one) => one.catch(() => null)))).filter((one): one is Awaited<E> & E => one !== null),
   };
 }

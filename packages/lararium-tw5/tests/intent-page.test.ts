@@ -11,7 +11,7 @@ import { buildIntent } from "@lararium/mesh/intent-issue";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentId } from "@lararium/mesh/intent-entry";
-import { intentPaneModel, intentShowModel } from "@lararium/mesh/intent-view";
+import { intentShowModel } from "@lararium/mesh/intent-view";
 import { readIntentPlane } from "@lararium/mesh/intent-read";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { makeIntentViewReactor } from "../src/daemon-intent-tiddlers.js";
@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`the intent pages${skipNote}`, () => {
     const show = async (target?: string) => ({ ...intentShowModel({ view, records: [entry], group, standing: "stands", devices: 2, ...(target ? { target } : {}) }), delegations: [GRANT] });
     r = await callRig({ cards: [INTENTS, GRANTS] });
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
-    r.table.register("intent-view", makeIntentViewReactor(r.engine, "intent-bag", async () => intentPaneModel(view), { show, face: () => 0 }));
+    r.table.register("intent-view", makeIntentViewReactor(() => ({ bag: "intent-bag", face: 0, show })));
     r.table.answer(INTENTS, "intent-view");
     r.table.answer(GRANTS, "intent-view");
   });

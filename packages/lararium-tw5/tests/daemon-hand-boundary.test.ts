@@ -6,6 +6,7 @@
  * island must fire it on the same cues, or a tiddler the person saves in the daemon surface (one save, one mark) stays
  * in the wiki alone: the composite never holds it, and a verb that reads it finds no record. Driven over a real wiki, the real recipe and the real bridge.
  */
+import { overDocument } from "./document-root.js";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -28,7 +29,7 @@ const POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const HAND = "L4/page-new";
 
 function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+  const doc = overDocument();
   return {
     url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }),
     on: () => {}, change: async (fn: (d: LarDoc) => void) => fn(doc),

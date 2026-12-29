@@ -37,7 +37,7 @@ vi.mock("../src/verb-call.js", () => ({
     // A refusal crosses as the vessel sends one: the verb's own code leads its message.
     if (typeof output["refuse"] === "string") return { status: "error", requestId: "r", errorMessage: output["refuse"] };
     const rest = h.restFor(verb, args);
-    return { status: "done", requestId: "r", results: { summary: { ok: true, output } }, ...(rest !== null ? { rest } : {}) };
+    return { status: "done", requestId: "r", results: { summary: { ok: true, output: { ...output, ...(rest ?? {}) } } } };
   },
   // A face session answers as the vessel's own: these suites read what the door asks, never which session carried it.
   runVerbAsFace: async (verb: string, args: Record<string, unknown>) => {
@@ -1104,15 +1104,15 @@ describe("om reads by source and reads the carry as testimony", () => {
 
   test("om reads past an owed spirit-id stamp: the card renders whole and the testimony names the stamp that waits", async () => {
     stage({ fields: { "spirit-id": "" } });
-    const band = { band: "owed", documents: [{ documentId: "4Z7nNfywXcoGg7zH8y3fUGqCgqBK", refusal: "save-unsealed", error: "record-refused", cause: "signer-refused" }] };
+    const band = { rested: false, restCode: "refused", restWhy: "the disk took no word" };
     h.restFor = (verb, args) => (verb === "tiddler-put" && args["title"] === URI && (args["fields"] as Record<string, string> | undefined)?.["spirit-id"] !== undefined ? band : null);
     try {
       const r = await run(argv(["om", "lares-alpha"], { source: "startup", instance: "inst-b" }));
       expect(r.exit).toBe(0);
       expect(r.printed["ok"]).toBe(true);
       const text = String(data(r)["text"]);
-      expect(text).toContain("This wake's own stamp waits unsealed (the card above reads whole): owed:");
-      expect(text).toContain("4Z7nNfywXcoG");
+      expect(text).toContain("This wake's own stamp rests nowhere yet (the card above reads whole): owed:");
+      expect(text).toContain("the disk took no word");
       const owed = data(r)["owed"] as string[];
       expect(owed.length).toBeGreaterThan(0);
       expect(owed.every((line) => line.startsWith("owed: "))).toBe(true);
@@ -1121,7 +1121,7 @@ describe("om reads by source and reads the carry as testimony", () => {
 
   test("outside the wake's own stamps, a spirit write the vessel answers owed refuses owed (exit 6)", async () => {
     stage({});
-    const band = { band: "owed", documents: [{ documentId: "2hUgpNYoRGAkCcCXTgZGecaQBXsp", refusal: "save-unsealed" }] };
+    const band = { rested: false, restCode: "refused", restWhy: "the disk took no word" };
     h.restFor = (verb) => (verb === "tiddler-put" ? band : null);
     try {
       const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "* two" }));

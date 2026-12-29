@@ -9,14 +9,18 @@
 import { binaryToDocumentId, interpretAsDocumentId, parseAutomergeUrl, Repo, type BinaryDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
 import { hex } from "./crypto.js";
 import { sedimentreeId, type DocumentAddress, type DocumentBackend } from "./document-backend.js";
+import { mendingBackend } from "./repo-mending.js";
+export { owedTitles, owingDocuments, restOwed } from "./repo-mending.js";
 export { decodeHeads, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "@automerge/automerge-repo";
 export type { AutomergeUrl, BinaryDocumentId, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
 
 const BACKENDS = new WeakMap<Repo, DocumentBackend>();
 
-/** Open a Repo over its backend. */
+/** Open a Repo over its backend. A document whose store refused a write opens again on the next write or rest ask (`repo-mending`). */
 export function openRepo({ backend }: { readonly backend: DocumentBackend }): Repo {
-  const repo = new Repo({ backend });
+  const mending = mendingBackend(backend, { idAt: documentIdAt, addressOf: addressOfDocument });
+  const repo = new Repo({ backend: mending.backend });
+  mending.mend(repo);
   BACKENDS.set(repo, backend);
   return repo;
 }

@@ -1,3 +1,4 @@
+import { overDocument } from "./document-root.js";
 import { layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -35,7 +36,7 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
   const composite = options.composite ?? new CompositeStore();
   if (!composite.hasBag(daemonBag)) {
     // A writable stand-in: the daemon's bag holds the working layer's document ledger entry after attach.
-    const state: { tiddlers: Record<string, unknown> } = { tiddlers: {} };
+    const state = overDocument() as unknown as { tiddlers: Record<string, unknown> };
     const handle = { doc: () => state, change: async (edit: (doc: typeof state) => void) => { edit(state); }, heads: () => [], on: () => () => {} };
     composite.addLayer({ bagId: daemonBag, store: new AutomergeDocStore(handle as never, daemonBag), writable: true });
   }
@@ -48,7 +49,7 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
     vesselState: new CompositeStore(),
     repo: {
       create: async () => { throw new Error("working-slot resolver failed: resolver planted"); },
-      find: async () => ({ doc: () => ({ tiddlers: {} }), heads: () => [], on: () => () => {} }),
+      find: async () => ({ doc: () => overDocument(), heads: () => [], on: () => () => {} }),
     },
     recipe: { wikiSlug: "daemon" },
     // The engine as the marker finds it: its wiki already reads the working layer as the one that takes its saves.
@@ -77,7 +78,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     for (const hook of ["onWritable", "verifierFactory"] as const) {
       harness.slotDoc.mockClear();
       const ctx = context({ daemonHandle: true }) as unknown as ReturnType<typeof context>;
-      const workingDoc = { tiddlers: {} as Record<string, unknown> };
+      const workingDoc = overDocument() as unknown as { tiddlers: Record<string, unknown> };
       const workingHandle = { url: "automerge:daemon-working-floor", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: async (fn: (doc: typeof workingDoc) => void) => { fn(workingDoc); } };
       (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
       // The marker rides the behavior; the verifier rides the options the behavior stands on.
@@ -130,7 +131,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     harness.slotDoc.mockResolvedValue({ url: "automerge:daemon-working", reach: "face" });
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const ctx = context({ daemonHandle: true }) as unknown as ReturnType<typeof context>;
-    const workingDoc = { tiddlers: {} as Record<string, unknown> };
+    const workingDoc = overDocument() as unknown as { tiddlers: Record<string, unknown> };
     const workingHandle = { url: "automerge:daemon-working", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: async (fn: (doc: typeof workingDoc) => void) => { fn(workingDoc); } };
     (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
     await makeOperatorDaemonBehavior(manifest, await hive()).onWritable!(ctx as never);

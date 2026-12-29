@@ -1,7 +1,5 @@
 /** The gate reads its own signed fleet board and fails closed when that board cannot be read. */
 import { memoryRepo } from "./memory-repo.js";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -134,13 +132,11 @@ describe("the island's fleet board dyad reader", () => {
     } finally { await repo.shutdown(); }
   });
 
-  test("an unavailable board reads aside and the island imports no tab dyad asker", async () => {
+  test("an unavailable board reads aside", async () => {
     const root = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(41));
     const device = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(42));
     const unavailable = { find: async () => { throw new Error("board unavailable"); } };
     expect(await (await reader())(unavailable)(root, device), "an unreadable board fails closed").toBe("aside");
-    const island = readFileSync(join(import.meta.dirname, "..", "..", "lararium-browser", "src", "daemon-island-start.ts"), "utf8");
-    expect(island, "the island no longer delegates dyad reading to a tab").not.toMatch(/import\s*\{[^}]*browserDyadAsker/);
   });
 });
 
