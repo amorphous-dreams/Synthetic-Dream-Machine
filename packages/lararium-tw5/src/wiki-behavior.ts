@@ -35,6 +35,7 @@ import { hasTriad } from "./triad-grant-cap.js";
 import { hasIslandBook } from "./island-book-cap.js";
 import { hasLibraryShelf } from "./library-shelf-cap.js";
 import { hasWaveShore } from "./wave-shore.js";
+import { islandShore, wordsOwed, WORDS_OWED_VERB } from "./words-owed.js";
 import { makeGrantAsker, needsGrant, serveGranted, type GrantAsker } from "./wiki-granted-verbs.js";
 
 /** The reboot-pending alert tiddler title. Tagged `$:/tags/Alert` so TW5's NATIVE
@@ -150,6 +151,8 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
+      // What closing this island now would lose, asked by the vessel ahead of a turn that closes it.
+      registry.register(WORDS_OWED_VERB, async () => ({ owed: await wordsOwed(ctx.repo, [islandShore(ctx)], ctx.recipe.wikiSlug) }));
       // THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
       // entry in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
       // into this wiki's OWN temp instead, and mounts at the next boot.

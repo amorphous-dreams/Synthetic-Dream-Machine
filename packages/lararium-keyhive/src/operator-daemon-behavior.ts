@@ -29,7 +29,7 @@ import {
   makeHandStateReactor,
   runLocalVerb, INTENT_VIEW_CAP, MemoryTiddlerStore,
   makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
-  composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
+  islandShore, wordsOwed, WORDS_OWED_VERB, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
@@ -706,6 +706,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // adoption reads each moved title, and every named wiki engine it composed re-reads its floor on the same event
       // (`floorSwapped`). A floor that moved its code mounts at the next boot; the vessel keeps the herm's restand proposal.
       ctx.floorFollow?.((floor, why) => { console.warn(`[floor] the daemon keeps its floor; ${floor.slice(0, 12)}… waits for the next boot: ${why}`); });
+      // What closing this island now would lose, its own wiki's and each named wiki's engine beside it.
+      registry.register(WORDS_OWED_VERB, async () => ({ owed: await wordsOwed(ctx.repo, [islandShore(ctx), ...(await namedWikiEngines?.standing() ?? []).map((engine) => engine.shore)], ctx.recipe.wikiSlug) }));
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
       // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by
