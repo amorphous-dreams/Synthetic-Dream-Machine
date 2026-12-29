@@ -43,17 +43,16 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
     }
 
     const draftedAt = new Date().toISOString();
-    let drafts: Awaited<ReturnType<typeof carryOver>> = {};
     const marks = { "drafted-from": fromBag ?? "(none)", "drafted-at": draftedAt };
     if (opts.composite.layerIndexOf(toBag) > opts.composite.layerIndexOf(fromBag ?? "")) {
       const { Tiddler } = opts.tw5.$tw;
       const fields = new Tiddler(record.tiddler as { title: string }, marks as never).getFieldStrings() as Record<string, string>;
       await wikiLandsWhole(opts.tw5, { act: `${ctx.invocation.action || "draft"}#${ctx.invocation.requestId}`, ...wornOrigin(ctx.worn), bag: toBag, puts: [fields], leaves: [] });
     } else {
-      // A COPY INTO A LAYER BENEATH the one the wiki shows edits nothing there: it crosses as any copy between layers does, and meets what
-      // stands there (`carryOver`).
+      // A COPY INTO A LAYER BENEATH the one the wiki shows edits nothing there: it crosses as any copy between layers does, whole
+      // (`carryOver`).
       const { composite } = opts, changeId = ctx.invocation.requestId;
-      drafts = await carryOver({ read: async (bag) => composite.storeForBag(bag), write: async (bag) => composite.writableStoreForBag(bag) },
+      await carryOver({ write: async (bag) => composite.writableStoreForBag(bag) },
         { fromBag: fromBag ?? toBag, toBag, changeId }, new Map([[tiddler, { tiddler: { ...record.tiddler, ...marks }, meta: { ...(record.meta ?? {}), authority: "lares-draft" } }]]),
         { kind: "lares-verb", requestId: changeId, ...wornOrigin(ctx.worn) });
     }
@@ -63,7 +62,6 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
       fromBag,
       toBag,
       status: "drafted",
-      ...drafts,
       draftedAt,
     };
   };

@@ -79,11 +79,9 @@ import {
 } from "@lararium/mesh/effect-record";
 import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
-import { clashDraftTitle } from "@lararium/mesh/draft-title";
-import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
@@ -106,11 +104,9 @@ import {
   canonOfWorkingLayer,
   isWorkingLayerBag,
   overrideBaseOf,
-  basesEqual,
-  beganFrom,
   OVERRIDE_BASE_META,
 } from "@lararium/mesh/override-base";
-import { floorBaseOf, floorDraftOf, floorMerge, type FloorMerge } from "@lararium/mesh/floor-overlay";
+import { floorBaseOf } from "@lararium/mesh/floor-overlay";
 import { floorCidsAt, floorEntryOf } from "@lararium/mesh/floor-manifest";
 import { floorPlainForm, openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { wordsOf } from "@lararium/mesh/parallel-drafts";
@@ -2463,66 +2459,22 @@ function transferRecord(source: LarTiddlerRecord, from: string, to: string): Lar
   return { ...source, tiddler };
 }
 
-/** Whose words a crossing's draft holds: a promoted copy's own, or the ones a copy landed over. */
-const PROMOTED = "a copy promoted after canon changed", COVERED = "the page as it stood before a copy landed";
-
-/** A draft an act stood up, for its answer: the page, the draft, the fields that clashed, and the layer it rests in. */
-export interface StoodDraft { readonly title: string; readonly draft: string; readonly fields: string; readonly bag: string }
-
-/** What one copy brings to the bag it enters: the record that lands, the heads it meets there, and a draft of the words that clashed with the bag it rests in. */
-interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: { readonly record: LarTiddlerRecord; readonly home: string } }
-
 /**
- * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the version of that wiki's own canon it began from
- * (`override-base.ts`), so a promotion weighs the two. Where canon still says that, the copy lands whole. Where canon moved, that
- * beginning weaves the two (`floorMerge`): a place both changed keeps canon's words, and the copy's stand in a draft. Where nobody can
- * open the beginning, every field that differs stands in the draft.
- * A copy from any other layer, another wiki's working layer among them, names no beginning in its target. It lands as its hand asked,
- * and the words it covers stand in a draft in the target's own wiki: a page copied again and again still takes each new word.
+ * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer), and a bag takes each tiddler WHOLE: the copy replaces what the target
+ * holds under its title. A bag holds invariant tiddlers, so a copy weighs nothing, merges nothing and stands no draft. Where the target
+ * rests on a CRDT, two hands who wrote apart meet there, field by field, and only a merge that fails there raises a draft
+ * (`parallel-drafts.ts`). Each record keeps its own change-id (its lineage); the gesture's id names the act.
  */
-async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
-  const canon = await access.read(to), title = String(copy.tiddler.title);
-  const base = canon?.headsNow?.() ?? undefined, stands = canon ? await canon.get(title) : null;
-  if (!canon || !stands || stands.meta?.deleted === true) return { record: copy };
-  const now = carrierHashOf(stands.tiddler), said = carrierHashOf(copy.tiddler);
-  if (basesEqual(now, said)) return { record: copy, base };
-  const named = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([said, now])));
-  const draftBy = (who: string, merge: FloorMerge): LarTiddlerRecord =>
-    ({ tiddler: { ...floorDraftOf(title, merge).tiddler, title: clashDraftTitle(title, who, named), "lar-conflict-actor": who } });
-  if (canonOfWorkingLayer(from) !== to) {
-    const { set, gone } = movedFields(stands, copy).fields;
-    const conflicts = [...Object.keys(set).filter((key) => Object.hasOwn(stands.tiddler, key)), ...gone].filter((key) => key !== "title" && !STAMP_FIELDS.has(key));
-    if (conflicts.length === 0) return { record: copy };
-    const wiki = workingLayerOfCanon(to), home = wiki !== null && await access.write(wiki).catch(() => null) ? wiki : to;
-    return { record: copy, draft: { record: draftBy(COVERED, { merged: copy.tiddler, conflicts, ours: stands.tiddler, settlesToTheirs: false }), home } };
-  }
-  if (basesEqual(now, overrideBaseOf(copy))) return { record: copy, base };
-  const merge = floorMerge(title, beganFrom(copy, canon), copy, stands), record = { ...copy, tiddler: merge.merged as LarTiddlerRecord["tiddler"] };
-  return merge.conflicts.length === 0 ? { record, base } : { record, base, draft: { record: draftBy(PROMOTED, merge), home: from } };
-}
-
-/**
- * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer). The drafts stand first: where one
- * cannot be written the act stops there, with nothing landed and every copy still in its layer. Each record keeps its own change-id (its
- * lineage); the gesture's id names the act. Answers the drafts that stood up.
- */
-export async function carryOver(access: Pick<BagAccess, "read" | "write">, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<{ drafts?: StoodDraft[] }> {
-  const { fromBag, toBag, changeId } = action, crossings: Crossing[] = [], drafts: StoodDraft[] = [];
-  for (const copy of copies.values()) crossings.push(await crossingOf(access, fromBag, toBag, transferRecord(copy, fromBag, toBag)));
-  for (const { draft } of crossings) if (draft) {
-    await writeIn(access, draft.home, draft.record, o);
-    const { tiddler } = draft.record;
-    drafts.push({ title: String(tiddler["draft.of"]), draft: String(tiddler.title), fields: String(tiddler["lar-conflict-fields"]), bag: draft.home });
-  }
-  for (const { record, base } of crossings) await landInBag(access, toBag, record, lineageOf(record, changeId), o, base);
-  return drafts.length > 0 ? { drafts } : {};
+export async function carryOver(access: Pick<BagAccess, "write">, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<void> {
+  const { fromBag, toBag, changeId } = action;
+  for (const copy of copies.values()) await landInBag(access, toBag, transferRecord(copy, fromBag, toBag), lineageOf(copy, changeId), o);
 }
 
 async function executeAdd(action: AddAction, access: BagAccess): Promise<Record<string, unknown>> {
   const source = await readFromBag(access, action.fromBag, action.title);
   if (!source) throw new Error(`ADD: source bag ${action.fromBag} does not hold ${action.title}`);
-  const drafts = await carryOver(access, action, new Map([[action.title, source]]), origin(action));
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, ...drafts };
+  await carryOver(access, action, new Map([[action.title, source]]), origin(action));
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId };
 }
 
 async function executeCopy(action: CopyAction, access: BagAccess): Promise<Record<string, unknown>> {
@@ -2531,8 +2483,8 @@ async function executeCopy(action: CopyAction, access: BagAccess): Promise<Recor
   // A slot copies only with the root that holds it: a lone slot would land rootless in the target.
   const read = consequence(await familyViewInBag(access, action.fromBag, action.title), { kind: "copy", title: action.title, toBag: action.toBag });
   if (read.refusals.some((r) => r.code === "slot-without-root")) throw new SlotWithoutRootRefusal("COPY", action.title, read.family);
-  const drafts = await carryOver(access, action, new Map([[action.title, source]]), origin(action));
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, mode: "overwrite", ...drafts };
+  await carryOver(access, action, new Map([[action.title, source]]), origin(action));
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, mode: "overwrite" };
 }
 
 /**
@@ -2643,9 +2595,9 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
     if (!source) continue;
     landed.set(t, source);
   }
-  const drafts = await carryOver(access, action, landed, o);
+  await carryOver(access, action, landed, o);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}), ...drafts };
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}) };
 }
 
 /**
@@ -2681,9 +2633,9 @@ async function executeLayerMove(action: MoveAction, access: BagAccess, o: Change
     if (!source || source.meta?.deleted) continue;
     landed.set(t, source);
   }
-  const drafts = await carryOver(access, action, landed, o);
+  await carryOver(access, action, landed, o);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
-  return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept, ...drafts };
+  return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept };
 }
 
 export class TombstoneTargetHoldsNothingRefusal extends Error {
