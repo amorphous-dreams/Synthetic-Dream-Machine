@@ -7,7 +7,7 @@
  * ONE FOLDER ANSWERS ONE LAYER'S DOCUMENT. The realm labels give each wiki word one realm, and the folder follows that answer; a
  * second folder for the same layer pours nothing and names itself (`settleFaceFolders`, `poolIngestPorts` `realmOf`).
  *
- * AN OLDER HOUSE'S `draft/` FOLDER EMPTIES INTO `personal/` BESIDE IT: a draft rests in its wiki's working or personal layer now, and
+ * A FACE'S `draft/` FOLDER EMPTIES INTO THE `personal/` BESIDE IT: a draft rests in its wiki's working or personal layer now, and
  * those words were typed where one face alone read them, so they stay with that face. Moved once, a draft a person closes stays closed.
  */
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";

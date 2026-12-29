@@ -215,7 +215,7 @@ export const FACE_PLANES = {
   wiki: `${ENTITY_SHELVES.wikis}/${DAEMON_SHELF_SLUG}`,
   canon: `${ENTITY_SHELVES.bags}/${DAEMON_SHELF_SLUG}`,
 } as const;
-/** The folders a face root holds over a wiki a realm holds, each the last folder of its path. `draft` names an older house's folder
+/** The folders a face root holds over a wiki a realm holds, each the last folder of its path. `draft` names a folder
  *  alone: no layer projects there, and `settleFaceFolders` moves its files into `personal/`. */
 export const FACE_PRIVATE_LAYERS = ["personal", "draft", TEMP_LAYER_DIR] as const;
 export type FacePrivateLayer = typeof FACE_PRIVATE_LAYERS[number];

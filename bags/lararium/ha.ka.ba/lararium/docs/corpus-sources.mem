@@ -88,7 +88,6 @@ elyncia bag   ← setting content
 sdm bag       ← SDM core rules
 crossroads    ← the announce plane
 room bag      ← situated meaning: pins, notes, active artifacts
-draft bag     ← local high-churn drafts (not synced to peers)
 projection    ← rebuildable shadow; receipt-tagged
 ```
 
@@ -106,6 +105,6 @@ A setting-only table composes: lares + elyncia + room.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;djTfMxZyEGmxZzcDtcbSxqE54Mh_K9WGzE9RN_iBeEw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wq2iMHtgcR9sZ1HqvvuPwmcByUZk1ke-OU0sWQj4DjY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

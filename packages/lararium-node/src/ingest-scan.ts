@@ -1826,7 +1826,7 @@ async function folderWave(
   };
 }
 
-/** The private layer whose files read back into the wiki. A temp layer never does, and an older house's `draft/` empties into `personal/` first (`settleFaceFolders`). */
+/** The private layer whose files read back into the wiki. A temp layer never does, and a `draft/` folder empties into `personal/` first (`settleFaceFolders`). */
 const poursBack = (at: FacePrivatePlace): at is FacePrivatePlace & { readonly layer: "personal" } => at.layer === "personal";
 
 export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave" | "waitingFor"> {

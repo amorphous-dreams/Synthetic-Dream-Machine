@@ -42,7 +42,7 @@ The manifest HANDS the island typed structural capabilities — each field arriv
 | `islandUrl` | `@floor` runtime system-island doc | REQUIRED — engine bytes precede TW5 boot |
 | `catalogUrl?` | catalog-plane registry ACCESS | access ≠ load; never layered; absent = no watch |
 | `wikiUrl?` | the island's OWN write-layer bag | `@{wikiSlug}`; `@daemon` under the one-recipe model |
-| `personalUrl?` / `draftUrl?` | keyhive-bound sovereign instance mounts | minted by admin `resolveBinding` |
+| `personalUrl?` / `workingUrl?` | keyhive-bound sovereign instance mounts | minted by admin `resolveBinding` |
 
 !!! The island's documents ~ the vessel keeps them
 
@@ -73,7 +73,7 @@ No manifest names a document store: every island reaches its documents through `
 | `daemon:place-verb` | Place a volatile job tiddler in the admin island's TW5 wiki. |
 | `daemon:verb-result` | Deliver delegation result back to the admin island. |
 | `daemon:verify-request` | Ask the keyholder admin island to verify before delegation proceeds. |
-| `daemon:resolve-binding-request` | Ask the admin island to mint/resolve keyhive-bound personal-slot/@draft docs. |
+| `daemon:resolve-binding-request` | Ask the admin island to mint/resolve keyhive-bound personal and working documents. |
 | `daemon:evict-result` / `daemon:residency-op-result` | Outcomes for admin-commanded eviction / residency ops. |
 | `wiki:place-verb` | Place a wiki-scope job in a wiki island's TW5 wiki. |
 | `lar:control-event` | One act, sense, write or service answer from a surface, addressed to one control of one camera under one mount epoch; read whole at the door through the camera contract's reader. |
@@ -128,6 +128,6 @@ No manifest names a document store: every island reaches its documents through `
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1alpREleoIec8RFR0KtIyS3Czok0UEiGTss3HSOBWBs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D7Fo1t6a8USr6z5P2yvd0OlZcAMz5Yo1DhLh7CkgDDw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
