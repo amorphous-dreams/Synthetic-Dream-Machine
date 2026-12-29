@@ -1,8 +1,11 @@
 /**
- * homed-session: one open document whose home may still arrive.
+ * homed-session: one open document whose home may still arrive, or leave and come back.
  *
  * A document asked for before its home lights reads at the first home, which holds nothing. Once a home answers for it, the session
  * leaves the first and reads there, so whoever waits hears the document and never learns that it moved.
+ *
+ * A HOME THAT LEAVES CLOSES NO DOCUMENT. A face goes dark and its home's reading ends; the session stays open, and reads on once a home
+ * answers for the document again. A word written meanwhile meets the store's refusal, and rests at the next ask after that.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/homed-session
  */
@@ -35,7 +38,7 @@ export function homedSession<H extends DocumentBackend>(id: DocumentAddress, por
         if (event.type !== "extension") session.push(event);
         if (event.type === "local-load-complete") loaded();
       }
-      if (inner === mine) session.end();
+      // The home left with this session still open: the document waits here for the next home that answers for it.
     } finally { loaded(); }
   };
   void ports.first.then((home) => read(home)).catch(fell);
