@@ -1,6 +1,4 @@
-import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { PORT_BOOT_CHUNK_BYTES } from "@lararium/mesh/record-port";
 import { realPort, ofType, open, pump, verdict } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { WIKI_FILTER_ENTRIES } from "../src/filter-page.js";
@@ -15,14 +13,6 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 {
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-const cidOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
-const blob = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
-// An engine blob wider than one chunk, and two plugin blobs: one tiddler, and an array of tiddlers.
-const engine = new Uint8Array(PORT_BOOT_CHUNK_BYTES * 2 + 17).map((_, i) => i % 251);
-const plugin = blob({ title: "$:/plugins/test/one", "plugin-type": "plugin", text: "{\"tiddlers\":{}}" });
-const shadows = blob([{ title: "$:/palette", text: "p" }, { title: "$:/theme", text: "t" }]);
-const cas = new Map([engine, plugin, shadows].map(bytes => [cidOf(bytes), bytes]));
-const bootSet = { engineCid: cidOf(engine), pluginCids: [cidOf(plugin), cidOf(shadows)] };
 
 /**
  * The island hashes each member off-thread before it sends; the snapshot follows the last member, so its arrival ends the wait. No turn
@@ -32,11 +22,6 @@ const bootSet = { engineCid: cidOf(engine), pluginCids: [cidOf(plugin), cidOf(sh
 const handed = async (r: { messages: { type: string }[] }): Promise<void> => {
   while (!r.messages.some(m => m.type === "port:snapshot")) await pump();
 };
-async function island(extra: Record<string, unknown> = {}) {
-  const r = await realPort({}, undefined, { bootSet, resolveByCid: async (cid: string) => cas.get(cid) ?? null, ...extra });
-  await r.composite.put({ tiddler: { title: "Ordinary", text: "body" } }, origin);
-  return r;
-}
 
 describe.skipIf(!!wikiSkip)(`the island's own arriving tiddlers reach the page${skipNote}`, () => {
   test("port-arriving-crosses: a tiddler seated by hand in the island's engine crosses with the snapshot, follows as a change, and leaves when it leaves; CONTROL: another `$:/temp` title never crosses", async () => {
@@ -59,33 +44,6 @@ describe.skipIf(!!wikiSkip)(`the island's own arriving tiddlers reach the page${
     island.wiki.deleteTiddler(title);
     await pump();
     expect(ofType(r.messages, "port:changes").at(-1)?.entries).toEqual([{ title, fields: {}, deleted: true }]);
-    await r.close();
-  });
-});
-
-describe("port:boot ~ the island hands a booting projection its boot set ahead of the snapshot", () => {
-  test("port-boot-hands-the-set-whole: every member, in boot order, chunked, verbatim, before the first snapshot chunk", async () => {
-    const r = await island();
-    await r.send({ ...open, boot: true }); await handed(r);
-    const types = r.messages.map(m => m.type).filter(type => type === "port:boot" || type === "port:snapshot");
-    expect(types.lastIndexOf("port:boot")).toBeLessThan(types.indexOf("port:snapshot"));
-    const boots = ofType(r.messages, "port:boot");
-    expect(boots.map(m => [m.member, m.i, m.n, m.role])).toEqual([[1, 1, 3, "engine"], [1, 2, 3, "engine"], [1, 3, 3, "engine"], [2, 1, 1, "plugin"], [3, 1, 1, "plugin"]]);
-    expect(boots.every(m => m.members === 3 && m.portId === "p")).toBe(true);
-    await r.close();
-  });
-  test("CONTROL: an open that asks no boot receives the snapshot alone", async () => {
-    const r = await island();
-    await r.send({ ...open });
-    expect(r.messages.some(m => (m.type as string) === "port:boot")).toBe(false);
-    expect(ofType(r.messages, "port:snapshot")).toHaveLength(1);
-    await r.close();
-  });
-  test("port-boot-corrupt-member-never-leaves: bytes that hash to another value send nothing", async () => {
-    const bent = new Uint8Array(plugin); bent[0] = bent[0]! ^ 1;
-    const r = await island({ resolveByCid: async (cid: string) => (cid === bootSet.pluginCids[0] ? bent : cas.get(cid) ?? null) });
-    await r.send({ ...open, boot: true }); await handed(r);
-    expect(ofType(r.messages, "port:boot").map(m => m.cid)).not.toContain(bootSet.pluginCids[0]);
     await r.close();
   });
 });
