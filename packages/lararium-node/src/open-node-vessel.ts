@@ -5849,10 +5849,8 @@ async function prepareNodeBootOn(
   const wearsInPlace = async (ordinal: number): Promise<boolean> => {
     if (composed !== null && ordinal === mountFace) return true;   // the way back to the seat closes nothing either
     if (composed === null || mountFace === null || vmManager === undefined || besideKey(ordinal) === null) return false;
-    const keyId = hatKeyIds.get(ordinal), group = siblingAt(ordinal);
-    if (keyId === undefined || group === null) return false;
-    // A FACE THAT READS OTHER HOUSE CANON takes a whole composition with its seat, so its wear pays that now and no later ask meets it.
-    if (!await canonHolds({ personaGroupId: group })) return false;
+    const keyId = hatKeyIds.get(ordinal);
+    if (keyId === undefined) return false;
     const wikiId = hatWikiId(keyId);
     const awake = await wikiActivation.ensureActive(wikiId);
     // A HAT NO WEAR EVER SEATED HOLDS NO WORKING LAYER HERE, so its words have nowhere to rest: its first wear takes the seat, which makes one.
