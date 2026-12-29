@@ -3,7 +3,7 @@
  * with their own words, which leaves the page drawing those words alone; safe mode sets the cover aside in the tab and writes nothing.
  *
  * Two pins: the working and personal documents' heads read equal before the safe load and after it paints (each read through the page's
- * own door, `get`, whose answer names the heads of the layer that holds the record); and a plain reload brings the cover back.
+ * own door, `get`, whose answer names the heads of the layer that holds the record; the door spells no `put`); and a plain reload brings the cover back.
  */
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync } from "node:child_process";
@@ -66,7 +66,8 @@ const heads = (page: Page, title: string): Promise<string> => page.evaluate(asyn
   const answer = await (window as unknown as Tw).$tw.lares.call("get", { title: t });
   return `${answer.tiddler?.bag} ${answer.tiddler?.base}`;
 }, title);
-const both = async (page: Page): Promise<string[]> => [await heads(page, "Pin Working"), await heads(page, "Pin Personal")];
+const both = async (page: Page): Promise<string[]> => [await heads(page, pins[0]!), await heads(page, pins[1]!)];
+const pins = ["Pin Working", ""];
 let before: string[] = [];
 beforeAll(async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -91,13 +92,25 @@ afterAll(async () => {
 
 step("s1: a person covers the page, and both documents' heads read", async () => {
   await write(one, { title: "Pin Working", text: "held in working" });
-  const personal = String(await textOf(one, "lar:///ha.ka.ba/lararium/config/current-wiki-personal"));
-  const put = await one.evaluate(async (bag) => (window as unknown as Tw).$tw.lares.call("put", { title: "Pin Personal", text: "held in personal", bag }), personal);
-  said.push(`walk: the personal pin landed as ${JSON.stringify(put).slice(0, 400)}`);
+  // The page's door spells no `put`, so the personal pin is a record the founding already rests in the personal layer.
+  const personal = await one.evaluate(() => {
+    const { $tw } = window as unknown as Tw;
+    return ($tw.wiki.filterTiddlers("[all[tiddlers]] :filter[lar.bag[]regexp[/personal$]]") as string[]).sort();
+  });
+  said.push(`walk: the personal layer holds ${JSON.stringify(personal.slice(0, 12))}`);
+  assert.ok(personal.length > 0, "a record rests in the personal layer");
+  pins[1] = personal[0]!;
   await write(one, { title: COVER, text: WORDS });
   await one.locator("body", { hasText: WORDS }).waitFor({ state: "visible", timeout: WAIT });
   assert.equal(await one.locator(".tc-story-river").count(), 0, "the cover stands for the whole page");
   await shot(one, "s1-the-cover");
+  // The reading stands once the page's stack spells `get`; the walk says what it holds where it never does.
+  let spelled = false;
+  for (let asked = 0; asked < 45 && !spelled; asked++) {
+    spelled = await one.evaluate(() => (window as unknown as Tw).$tw.lares.call("get", { title: "Pin Working" }).then(() => true, () => false));
+    if (!spelled) await one.waitForTimeout(2000);
+  }
+  if (!spelled) said.push(`walk: no get after 90 s; [reads carrier held, engine carriers, lares carriers] ${JSON.stringify(await one.evaluate(() => { const { $tw } = window as unknown as Tw; return [$tw.wiki.getTiddler("lar:///engine.record.reads") !== undefined, $tw.wiki.filterTiddlers("[all[tiddlers+shadows]prefix[lar:///engine.]]").length, $tw.wiki.filterTiddlers("[all[tiddlers+shadows]prefix[lar:///ha.ka.ba/lares/]]").length]; }))}`);
   before = await both(one);
   said.push(`walk: heads before ${JSON.stringify(before)}`);
   assert.match(before[0]!, /working heads:/);
