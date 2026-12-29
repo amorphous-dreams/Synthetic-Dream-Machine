@@ -10,6 +10,7 @@
  *   V4  a search lists the far page under "In other wikis", and Recent leaves it out;
  *   V5  a delete inside the wiki beside asks with that wiki's name, and yes takes the page;
  *   V6  a far page in its own window reads its words;
+ *   V6b a far page renamed with Relink ticked turns the link that a second far page holds;
  *   V7  a notice draws on the corner's quiet mark and over no part of the river;
  *   V8  the unpin returns the count.
  *
@@ -212,6 +213,24 @@ step("V6 a far page in its own window reads its words", async () => {
   await popup.close();
   await campWrite(one, { title: "Gate", text: "a gate, read" });
   await pageRested(one);
+});
+
+step("V6b a rename with Relink ticked turns the link a second far page holds", async () => {
+  await campWrite(one, { title: "Lamp", text: "a lamp" });
+  await campWrite(one, { title: "Shelf", text: "the shelf holds [[Lamp]]" });
+  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList(["lar://lararium/#Lamp", "lar://lararium/#Shelf"]) })); });
+  const lamp = one.locator(`.lar-address-tiddler[data-lar-address="lar://lararium/#Lamp"]`);
+  const shelf = one.locator(`.lar-address-tiddler[data-lar-address="lar://lararium/#Shelf"]`);
+  await shelf.locator(".tc-tiddler-body a", { hasText: "Lamp" }).waitFor();
+  await lamp.locator('button[class*="Buttons%2Fedit"]').first().click();
+  await lamp.locator("input.tc-titlebar").fill("Lantern");
+  await lamp.locator('input[type="checkbox"]').first().check();
+  await lamp.locator('button[class*="Buttons%2Fsave"]').first().click();
+  await campWaits(one, "Lantern", "a lamp");
+  await campWaits(one, "Shelf", "the shelf holds [[Lantern]]");
+  await shelf.locator(".tc-tiddler-body a", { hasText: "Lantern" }).waitFor();
+  await pageRested(one);
+  await campWaits(two, "Shelf", "the shelf holds [[Lantern]]");
 });
 
 step("V7 a notice draws on the corner's mark and over no part of the river", async () => {

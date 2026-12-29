@@ -243,4 +243,28 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await p.camp.rest();
     expect([p.view().tiddlerExists("Camp notice"), p.far("Camp notice")]).toEqual([false, null]);
   });
+
+  test("a page that stays after a delete says so on the board, and its button hides it from this person alone", async () => {
+    const p = await scene({ stockPage: true });
+    p.next.push(async () => ({ status: "answered", answer: { decision: "refused", refusal: "delete-mode-needed", "hides-in": "lar:///ha.ka.ba/wikis/camp/personal" } }));
+    p.view().deleteTiddler("Soup");
+    await expect.poll(() => p.face.getTiddler(farAlertTitle(SOUP))?.fields["alert-kind"]).toBe("far-stays");
+    const find = (widget: any, hit: (widget: any) => boolean): any => hit(widget) ? widget : (widget.children ?? []).map((child: any) => find(child, hit)).find(Boolean);
+    const box = p.tw.fakeDocument.createElement("div");
+    const paint = (title: string) => {
+      const root = p.face.makeWidget(p.face.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="${title}" $mode="block"/>`), { document: p.tw.fakeDocument });
+      root.render(box, null);
+      return root;
+    };
+    p.face.addTiddler(new p.tw.Tiddler({ title: "$:/temp/lares/notices-open", list: p.tw.utils.stringifyList([farAlertTitle(SOUP)]) }));
+    const board = paint("lar:///ha.ka.ba/lararium/tw5/ui/notices-board");
+    const said = String(box.innerHTML).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    expect(String(box.innerHTML)).toContain(`data-lar-alert-kind="far-stays"`);
+    expect(said).toContain("still stands");
+    expect(said).toContain("Hide it from my view");
+    const hide = find(board, (widget) => widget.parseTreeNode?.type === "button" && widget.children?.some((child: any) => child.parseTreeNode?.type === "action-call" || child.parseTreeNode?.tag === "$action-call"));
+    expect(hide, "the line offers its press").toBeTruthy();
+    hide.invokeActions(hide, {});
+    await expect.poll(() => p.calls.at(-1)).toMatchObject({ word: "delete", params: { title: SOUP, way: "kapae" } });
+  });
 });
