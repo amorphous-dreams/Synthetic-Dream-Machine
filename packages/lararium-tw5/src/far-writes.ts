@@ -63,7 +63,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const put = (fields: Record<string, unknown>): void => face.addTiddler(new tw.Tiddler(fields));
   const drop = (title: string): void => { if (face.tiddlerExists(title)) face.deleteTiddler(title); };
   const strings = (fields: Record<string, unknown>): Record<string, string> => (new tw.Tiddler(fields) as unknown as { getFieldStrings(): Record<string, string> }).getFieldStrings();
-  const say = (address: string, why: string): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", ...face.getModificationFields(),
+  const say = (address: string, why: string): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "far-write", ...face.getModificationFields(),
     text: `<$text text="${address.replace(/"/g, "&quot;")}"/> did not land: ${why}` });
   const handAt = (address: string, word: string): Hand | null => {
     const held = face.getTiddler(address);

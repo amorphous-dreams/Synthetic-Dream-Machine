@@ -1108,6 +1108,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     },
     onHostMessage: (msg, ctx) => {
       const face = bareKey(msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey);
+      const opened = msg.type === "daemon:face-lit" ? vota.opens(msg.entry.personaGroupId) : undefined;
       const change = (faceChanges.get(face) ?? Promise.resolve()).then(async () => {
         if (msg.type === "daemon:face-lit") {
           try { await lightJoinedFace(msg.entry, ctx); }
@@ -1142,7 +1143,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       });
       const tail = change.catch(() => {});
       faceChanges.set(face, tail);
-      void tail.then(() => { if (faceChanges.get(face) === tail) faceChanges.delete(face); });
+      void tail.then(() => { opened?.(); if (faceChanges.get(face) === tail) faceChanges.delete(face); });
       return change;
     },
     // THE COMPOSITION'S CLOSE DROPS EVERY ENGINE POOL: no clock expires an engine, so the island's own teardown closes each
@@ -1206,6 +1207,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
         lightRefused.delete(key);
+        // Its light and its door open as one: a leave that names this face waits for both.
+        const opened = vota.opens(face.personaGroupId);
         const lit = onFaceQueue(key, async () => {
           await after;
           try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
@@ -1230,7 +1233,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           try { await vota.standSibling(face, ctx); }
           catch (error) { console.log(`[daemon] face ${key.slice(0, 12)}… stands no intent door: ${String(error)}`); }
           vota.doors.turn(key);
-        });
+        }).finally(opened);
       }
       // The Kahu predicate stands in the verifier as well: a verb routed into a wiki island clears its cap HERE.
       intentVerifier = houseVerifier({
