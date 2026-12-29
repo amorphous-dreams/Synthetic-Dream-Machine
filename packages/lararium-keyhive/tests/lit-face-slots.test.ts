@@ -16,6 +16,7 @@ import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { daemonFaceCanonBag, wikiSlotUri, computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
@@ -64,6 +65,20 @@ describe("every lit face resolves its own slots", () => {
     expect(r.writeSlot).toBe("personal");
     expect([w.workingUrl, r.workingUrl], "both mount the one layer").toEqual([ownLayerUrl("garden", 1), ownLayerUrl("garden", 1)]);
     expect(r.personalUrl, "each face binds its own personal document").not.toBe(w.personalUrl);
+  });
+
+  test("L0b RED: a guest names its home for no layer another face shared", async () => {
+    const { repo, control } = stand(), begun: string[] = [];
+    const more: Partial<SlotDocResolverArgs> = {
+      faceHome: { begins: async (id: string) => { begun.push(id); } } as never,
+      workingLayerDoc: (url) => materializeSharedLarDoc(repo, url as never, "test:working"),
+    };
+    const maker = faceSlots(repo, control, "group-h0", 1, more);
+    const guest = faceSlots(repo, control, "group-h1", 2, { ...more, workingLayer: async (slug) => ({ url: ownLayerUrl(slug, 1), owner: "group-h0", writes: true }) });
+    expect((await guest.slotDoc("garden", "working"))?.url).toBe(ownLayerUrl("garden", 1));
+    expect(begun, "the maker's layer stays with the maker's home").toEqual([]);
+    await maker.slotDoc("garden", "working");
+    expect(begun, "CONTROL: a face names its home for its own layer").toEqual([documentIdOfUrl(ownLayerUrl("garden", 1))]);
   });
 
   test("L1 — each face's layers stand at its own addresses, the daemon wiki's among them, and the vessel state names none", async () => {
