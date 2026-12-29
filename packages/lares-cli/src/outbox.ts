@@ -134,7 +134,7 @@ export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
 function* faceLabels(env: NodeJS.ProcessEnv): Generator<{ readonly petname: string; readonly ordinal: number }> {
   for (const config of configRoots(env)) {
     let files: string[];
-    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json") && !name.endsWith(".bases.json")); } catch { continue; }
+    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json")); } catch { continue; }
     for (const file of files) {
       try {
         const label = JSON.parse(readFileSync(join(config, "face-labels", file), "utf8")) as { petname?: unknown; handleIndex?: unknown };

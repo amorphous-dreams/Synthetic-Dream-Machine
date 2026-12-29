@@ -1,13 +1,13 @@
 /**
- * face-labels — the CLI's door onto the face labels and their bases sidecars (`@lararium/node` `face-labels.ts` owns the
- * shape): each face relation's pet-name and its working copies' override bases, in plaintext outside every mirror.
+ * face-labels — the CLI's door onto the face labels (`@lararium/node` `face-labels.ts` owns the shape): each face relation's
+ * pet-name, in plaintext outside every mirror.
  *
- * The vessel writes both whenever a face stands; the CLI's face reads (`liveFaces`: seed, export, import) write the label
- * too. Every helper here defaults the projections root to the house's own.
+ * The vessel writes it whenever a face stands; the CLI's face reads (`liveFaces`: seed, export, import) write it too.
+ * Every helper here defaults the projections root to the house's own.
  */
 import {
-  larHouseRoot, faceLabelsDir as nodeLabelsDir, faceLabelPath as nodeLabelPath, faceBasesPath as nodeBasesPath, readFaceLabel as nodeReadLabel,
-  writeFaceLabel, labelledRelations as nodeLabelled, readFaceBases as nodeReadBases, writeFaceBases as nodeWriteBases, FACE_LABEL_SCHEMA, FACE_LABELS_DIR,
+  larHouseRoot, faceLabelsDir as nodeLabelsDir, faceLabelPath as nodeLabelPath, readFaceLabel as nodeReadLabel,
+  writeFaceLabel, labelledRelations as nodeLabelled, FACE_LABEL_SCHEMA, FACE_LABELS_DIR,
   faceRoot, faceSegmentRefusal, type FaceLabel,
 } from "@lararium/node";
 import { existsSync, renameSync } from "node:fs";
@@ -19,14 +19,8 @@ export { FACE_LABEL_SCHEMA, FACE_LABELS_DIR, writeFaceLabel, type FaceLabel };
 export function faceLabelsDir(projections: string = larHouseRoot()): string { return nodeLabelsDir(projections); }
 /** `<root>/config/face-labels/<F>.json`. */
 export function faceLabelPath(relation: string, projections: string = larHouseRoot()): string { return nodeLabelPath(relation, projections); }
-/** `<root>/config/face-labels/<F>.bases.json`. */
-export function faceBasesPath(relation: string, projections: string = larHouseRoot()): string { return nodeBasesPath(relation, projections); }
 /** The label a relation holds, or null. */
 export function readFaceLabel(relation: string, projections: string = larHouseRoot()): FaceLabel | null { return nodeReadLabel(relation, projections); }
-/** The bases a face's sidecar names, title -> canon carrier identity. */
-export function readFaceBases(relation: string, projections: string = larHouseRoot()): Record<string, string> { return nodeReadBases(relation, projections); }
-/** Write a face's bases sidecar where it moved. */
-export function writeFaceBases(relation: string, bases: Readonly<Record<string, string>>, projections: string = larHouseRoot()): boolean { return nodeWriteBases(relation, bases, projections); }
 /** Every relation a label stands for. */
 export function labelledRelations(projections: string = larHouseRoot()): string[] { return nodeLabelled(projections); }
 

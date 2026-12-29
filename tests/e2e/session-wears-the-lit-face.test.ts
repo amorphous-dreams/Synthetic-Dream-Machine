@@ -201,7 +201,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const rootOf = (handleIndex: number): string => {
       const dir = faceLabelsDir(projections);
       for (const name of readdirSync(dir)) {
-        if (!name.endsWith(".json") || name.endsWith(".bases.json")) continue;
+        if (!name.endsWith(".json")) continue;
         const label = JSON.parse(readFileSync(join(dir, name), "utf8")) as { petname?: unknown; handleIndex?: unknown };
         if (label.handleIndex === handleIndex && typeof label.petname === "string") return join(faces, label.petname);
       }

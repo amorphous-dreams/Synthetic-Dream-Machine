@@ -383,7 +383,7 @@ witness_scene() {
   # rests owner-only), and each pour line comes off the last `up`'s own log.
   h=0
   for p in "$pet" $(printf '%s' "$faces" | tr ',' ' '); do
-    dc exec -T lares node -e 'const fs=require("fs"),d="/lar/config/face-labels";const[p,h]=process.argv.slice(1);const hit=fs.readdirSync(d).filter(n=>n.endsWith(".json")&&!n.endsWith(".bases.json")).map(n=>JSON.parse(fs.readFileSync(d+"/"+n,"utf8"))).some(l=>l.petname===p&&l.handleIndex===Number(h));process.exit(hit?0:1)' "$p" "$h" </dev/null || die "witness: no face label names $p at h$h under config/face-labels"
+    dc exec -T lares node -e 'const fs=require("fs"),d="/lar/config/face-labels";const[p,h]=process.argv.slice(1);const hit=fs.readdirSync(d).filter(n=>n.endsWith(".json")).map(n=>JSON.parse(fs.readFileSync(d+"/"+n,"utf8"))).some(l=>l.petname===p&&l.handleIndex===Number(h));process.exit(hit?0:1)' "$p" "$h" </dev/null || die "witness: no face label names $p at h$h under config/face-labels"
     grep -qF "pour: $p@daemon poured whole" "$up_log" || die "witness: the last up never names $p@daemon poured whole ($up_log)"
     wit "h$h $p labelled and poured" ok
     h=$((h + 1))
