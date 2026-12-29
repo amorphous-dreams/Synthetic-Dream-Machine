@@ -2,11 +2,12 @@
  * A DRAFT HEARS WHEN ITS PAGE MOVED, AND CATCHES UP WHEN A PERSON SAYS SO (lar:///ha.ka.ba/memory/rulings/a-draft-remembers-which-page-it-left).
  * Ana holds the draft; Ben changes the page from another device. Stories: lar:///ha.ka.ba/course/stories-for-the-page-and-the-fork.
  */
+import { forwarderAt } from "../src/relink-caught.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { stand } from "../src/modules/draft-accept.js";
 import type { DraftAnswers } from "../src/draft-fork.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { BAGS, openDraft, peerWrite, saveSequence, shore, stopShores, typeInto, type Rig } from "./wiki-shore-rig.js";
+import { BAGS, openDraft, peerWrite, remote, saveSequence, shore, stopShores, typeInto, type Rig } from "./wiki-shore-rig.js";
 
 const SOUP = "Soup", D = "Draft of 'Soup'", TEXT = "one\ntwo\nthree\nfour\n";
 afterEach(stopShores);
@@ -97,6 +98,20 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     await k.r.working.put({ tiddler: { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }, meta: { fork: { bag: BAGS.working, title: SOUP, heads: ["f".repeat(64)] } } }, { kind: "crdt-remote", edgeIsland: "desk" });
     await k.a.rest();
     expect(k.state()).toBe("no-fork-point");
+  });
+
+  test("another hand renames the page: the draft never takes the pointer's words, and once it follows it meets the page by its former reading", async () => {
+    const NEW = "Stew", s = await shore({ working: [{ title: "Soup", text: "one\ntwo\nthree" }] }), draft = await s.draftOf("Soup", "one\ntwo\nthree");
+    s.type(draft, { text: "one\ntwo\nthree\nmine" }); await s.rest();
+    const answers = (s.wiki as unknown as { draftAnswers: DraftAnswers }).draftAnswers;
+    await s.peer("working", async (store) => { await store.writeFamily([{ tiddler: { title: NEW, text: "ONE\ntwo\nthree" } }, { tiddler: forwarderAt("Soup", NEW) }] as never, [], remote); }); await s.rest();
+    expect([answers.of(draft)!.state, answers.of(draft)!.changed, answers.accept(draft, answers.of(draft)!.seen)]).toEqual(["renamed", [], false]);
+    s.type(draft, { "draft.of": NEW, "draft.title": NEW }); await s.rest();
+    const met = answers.of(draft)!;
+    expect([met.state, met.side("merged", "text")]).toEqual(["moved", "ONE\ntwo\nthree\nmine"]);
+    expect(answers.accept(draft, met.seen)).toBe(true); await s.rest();
+    s.save(draft); await s.rest();
+    expect([s.says(NEW), s.fields("Soup")["forward-to"]]).toEqual(["ONE\ntwo\nthree\nmine", NEW]);
   });
 
   test("a draft copied or renamed carries the fork point its words came with", async () => {
