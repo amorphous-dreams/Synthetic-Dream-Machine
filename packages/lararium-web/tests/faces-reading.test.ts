@@ -85,7 +85,7 @@ test("a face the index drops leaves the pane, and a status that moves reads the 
 });
 
 test("every held face carries its pet name in page temp state, and no sibling's name lands outside $:/temp/", async () => {
-  const r = rig([{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }, { h: 1, mine: false, lit: false, worn: false, name: "moth" }, { h: 2, mine: false, name: "heron" }]);
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }, { h: 1, mine: false, lit: false, worn: false, name: "moth" }, { h: 2, mine: false, lit: false, worn: false, name: "heron" }]);
   await r.open();
   expect([0, 1, 2].map((n) => r.face(n)?.["name"])).toEqual(["gecko", "moth", "heron"]);
   const travels = [...r.store].filter(([title]) => !title.startsWith("$:/temp/"));
