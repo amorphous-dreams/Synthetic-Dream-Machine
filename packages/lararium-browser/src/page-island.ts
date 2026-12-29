@@ -35,6 +35,8 @@ export interface PageIslandBody extends VesselWorkerHandle {
 export function pageIslandBody(port: MessagePort): PageIslandBody {
   const exits = new Set<(why: string) => void>();
   let ended = false;
+  /** The page's own `ready`, kept once it came: a vessel still reading the wiki's recipe listens later than its page wakes. */
+  let ready: unknown = null;
   const end = (why: string): void => {
     if (ended) return;
     ended = true;
@@ -49,6 +51,7 @@ export function pageIslandBody(port: MessagePort): PageIslandBody {
       const hear = (event: MessageEvent): void => cb(event.data);
       port.addEventListener("message", hear);
       port.start();
+      if (ready !== null) { const word = ready; queueMicrotask(() => { if (!ended) cb(word); }); }
       return () => port.removeEventListener("message", hear);
     },
     onError: (cb) => body.listen((raw) => { if (isWord<PageIslandError>(raw, "page-island:error")) cb(new Error(raw.error)); }),
@@ -57,6 +60,7 @@ export function pageIslandBody(port: MessagePort): PageIslandBody {
     terminate: () => { if (!ended) port.postMessage({ type: "page-island:ended" } satisfies PageIslandEnded); end("the island exited (terminated)"); },
     left: (why) => end(why),
   };
+  port.addEventListener("message", (event) => { if (isWord<{ readonly type: "ready" }>(event.data, "ready")) ready = event.data; });
   // As every session's island: it reads no fleet edge and no face of the vessel.
   const refuse = refuseBrowserDyadAsks(body);
   const detach = answerWikiIslandAsks(body, null);

@@ -95,7 +95,7 @@ describe("the browser island's CID shore", () => {
   describe("a floor's pages travel beside the mount", () => {
     const other = new TextEncoder().encode("another floor envelope"), OTHER = sha256HexBytesSync(other);
     const rig = (bring: (store: Map<string, Uint8Array>) => Promise<ReadonlySet<string>>, fetchFn: typeof fetch = house(null, [])) => {
-      const store = new Map([[OTHER, other]]);
+      const store = new Map<string, Uint8Array>([[OTHER, other]]);
       let heard = 0;
       const hearing = hearCasArrivals(() => { heard += 1; });
       const read = hearing.through(browserCidShore({ readLocal: async (cid) => store.get(cid) ?? null, origin: ORIGIN, fetchFn,

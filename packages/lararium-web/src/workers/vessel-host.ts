@@ -623,6 +623,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       onDrop: (s, why) => {
         const conn = conns.get(s.sessionId);
         if (conn) conn.session = null;
+        void litVessel?.endPageWiki(s.sessionId, why).catch((err: unknown) => console.warn("[vessel] a page's wiki closed badly:", err));
         for (const [eventId, sender] of controlSenders) if (sender === conn) controlSenders.delete(eventId);
         // A HAND ASK ENDS WITH ITS TAB: no ceremony window stands to answer it, so its act refuses and the vessel moves on.
         for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand") conn!.door.refused(ask.askId, "glass-closed");
@@ -951,6 +952,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               }).catch(refusedQuietly("a port close"));
               return;
             }
+            case "wiki:stand": reply(msg.callId, async () => {
+              try { await (await ownSurface()).standWiki(conn.session!.sessionId, msg.port); }
+              catch (err) { msg.port.close(); throw err; }
+            }); return;
             case "read:mirror-inputs": reply(msg.callId, async () => (await ownSurface()).mirrorInputs(msg.surface)); return;
             case "open-wiki": reply(msg.callId, async () => (await ownSurface()).openWiki(msg.surface)); return;
             case "read:address": reply(msg.callId, async () => (await ownSurface()).readAddress(msg.address)); return;

@@ -161,6 +161,8 @@ export type PageToVessel =
   | { readonly t: "port:place"; readonly surface: string; readonly binding: string; readonly msg: unknown }
   | { readonly t: "port:close"; readonly binding: string }
   | { readonly t: "page:life"; readonly life: PageLife }
+  /** THE PAGE STANDS ITS OWN WIKI (`page-island`): `port` carries its island's words. Answered once its engine stands, else refused by name. */
+  | { readonly t: "wiki:stand"; readonly callId: string; readonly port: MessagePort }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
   | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
   | { readonly t: "read:address"; readonly callId: string; readonly address: string }
@@ -247,6 +249,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:place": { surface: 1, binding: 1, msg: 1 },
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
+    "wiki:stand": { callId: 1, port: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
     "open-wiki": { callId: 1, surface: 1 }, "read:address": { callId: 1, address: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },

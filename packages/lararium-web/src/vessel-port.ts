@@ -107,10 +107,10 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
   const locks = opts.locks === undefined ? ambientPageLocks() : opts.locks;
   const connectionListeners = new Set<BrowserConnectionListener>();
   const post = (msg: PageToVessel, transfer: Transferable[] = []): void => worker.postMessage(msg, transfer);
-  const call = <T>(make: (callId: string) => PageToVessel): Promise<T> => new Promise<T>((resolve, reject) => {
+  const call = <T>(make: (callId: string) => PageToVessel, transfer: Transferable[] = []): Promise<T> => new Promise<T>((resolve, reject) => {
     const callId = crypto.randomUUID();
     calls.set(callId, { resolve: resolve as (v: unknown) => void, reject });
-    post(make(callId));
+    post(make(callId), transfer);
   });
 
   worker.addEventListener("message", (e: MessageEvent) => {
@@ -202,6 +202,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       place(surface: string, binding: string, msg: unknown) { post({ t: "port:place", surface, binding, msg }); return { ok: true as const }; },
       close(binding: string) { post({ t: "port:close", binding }); },
     } satisfies PortTransportDoors,
+    /** Stand this tab's own wiki on the page: the vessel takes one end of its island's channel. */
+    standWiki: (port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, port }), [port]),
     mirrorInputs: (surface: string) => call<{ coreCid: string; pluginCids: readonly string[] } | null>((callId) => ({ t: "read:mirror-inputs", callId, surface })),
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
