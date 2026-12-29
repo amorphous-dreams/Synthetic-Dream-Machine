@@ -31,6 +31,22 @@ test("a vessel placement refusal reads as the binding's own refusal, and says on
   expect(got).toEqual([["b1", { type: "transport:refused", reason: "port-unleased", opening: false, binding: "b1" }]]);
 });
 
+test("RED a call still open when its vessel goes refuses vessel-moved, crosses once, and a later call never waits on a vessel that left", async () => {
+  for (const leave of ["ended", "terminate"] as const) {
+    const { worker, sent, say } = fakeWorker();
+    const port = standVesselPort(worker, {});
+    const answered = port.callWiki("daemon", "get", {}), open = port.callWiki("daemon", "put", { title: "Soup" });
+    const [first, second] = sent.map(({ msg }) => (msg as { callId: string }).callId);
+    say({ t: "reply", callId: first!, ok: true, value: { status: "answered", answer: {} } });
+    if (leave === "ended") say({ t: "ended", why: "the tab closed", stage: "open" }); else port.terminate();
+    expect(await answered).toEqual({ status: "answered", answer: {} });
+    expect(await open).toMatchObject({ status: "refused", reason: "vessel-moved", detail: expect.stringContaining("may have run") });
+    say({ t: "reply", callId: second!, ok: true, value: "late" });
+    expect(await port.callWiki("daemon", "put", {})).toMatchObject({ reason: "vessel-moved", detail: expect.stringContaining("Nothing ran") });
+    expect(sent, "nothing crossed again").toHaveLength(2);
+  }
+});
+
 test("RED: an ask crosses as public words and the page posts no answer; the ceremony's port crosses transferred, and a refusal crosses by name", async () => {
   const { worker, sent, say } = fakeWorker();
   const asked: unknown[] = [];

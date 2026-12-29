@@ -21,6 +21,9 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
+import { faceVotums } from "../src/face-votums.js";
+import { faceHand } from "../src/face-hand.js";
+import { hivesOverPort } from "../src/hive-port.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 import { Hive } from "../src/hive.js";
@@ -30,6 +33,11 @@ import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-doo
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { daemonFaceCanonBag, hatWikiId, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { buildIntent } from "@lararium/mesh/intent-issue";
+import { intentId, landIntent } from "@lararium/mesh/intent-entry";
+import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
+import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
+import { makeCatalogAccessor } from "@lararium/tw5";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { VerbTable, layIslandComposition, standLayersOf, type GrantedVerbRoad } from "@lararium/tw5";
@@ -352,7 +360,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect([page.personalUrl, page.workingUrl], "the face's own page begins them").toEqual([ownFaceLayerUrl("daemon", "personal", 0x9e), ownLayerUrl("daemon", 0x9e)]);
     expect(page.hat).toEqual(seen.hat);
     expect(await repo.find<LarDoc>(page.workingUrl as AutomergeUrl).then((layer) => layer.isReady())).toBe(true);
-    vessel.dark(beside.atom.key);
+    await vessel.dark(beside.atom.key);
     await expect(bind(wiki)).rejects.toThrow(/face-not-open/);
     vessel.stop(); rig.shut(); other.shut(); know.mockRestore();
   });
@@ -366,7 +374,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const registry = new VerbTable();
     registry.register("share-list", async (_args, ctx) => { house.push({ presenter: ctx.presenter!, asker: ctx.asker! }); return { shares: [] }; });
     const calls = vessel.calls({
-      registry, intents: () => false, wake: async () => {},
+      registry, wake: async () => {},
       place: async (verb) => { placed.push(verb); return verb.verb === "call" ? inside(verb) : { ran: verb.verb }; },
       rest: async (verb) => { rest.push(verb); return { rested: verb }; },
     });
@@ -403,6 +411,49 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(placed.at(-1)).toMatchObject({ grant: { wiki: "daemon", face: { group: ceremony.personaGroupId } } });
     await expect(calls.run("ab".repeat(32), "tiddler-get", { title: "x" }), "a face this house never lit").rejects.toMatchObject({ reason: "content-mounted-only" });
     unhear(); vessel.stop(); rig.shut();
+  });
+
+  test("RED the worn face's vow pays at the vessel, once, after the wiki it needs comes back; a shore that only seats the plane pays nothing", async () => {
+    const rig = await wornHive(), at = await vesselAndIsland(rig), { vessel, ctx, daemonAuth } = at, group = ceremony.personaGroupId;
+    const { catalogUrl, faceCatalogUrl } = ctx as unknown as { catalogUrl: string; faceCatalogUrl: string };
+    // A door reads its face's lineage off the board the manifest names.
+    (daemonAuth as { personaKel?: object }).personaKel = { ...kel, board: personaKelBoardDocUrl(verifyingKey) };
+    const personaBag = personaBagIdFor(group), intentsBag = personaSiblingBagIds(personaBag)!.intents;
+    const plane = await repo.create<LarDoc>(emptyLarDoc()), planes: Record<string, string> = { [personaBag]: ceremony.personaUrl, [intentsBag]: plane.url };
+    for (const url of [catalogUrl, faceCatalogUrl]) (await repo.find<LarDoc>(url as AutomergeUrl)).change((doc) => {
+      for (const [bag, text] of Object.entries(planes)) doc.tiddlers[bag] = storedLarRecord(bag, { text }, "test");
+    });
+    vessel.stand();
+    const ran: string[] = [];
+    let away = true;
+    vessel.calls({ registry: new VerbTable(), wake: async () => {}, place: async () => ({}), standsApart: () => true,
+      rest: async (verb) => { if (away) throw new Error("the engine left"); ran.push(verb); return { text: "Sweetmorn" }; } });
+
+    // The other shore: the same plane, the same face, and no answer of its own.
+    const paid = vi.fn(async () => ({})), key = ceremony.founderEdge.deviceVerifyingKey, hives = await wornHive(), doorOf = async (atom: string) => hivesOverPort(hives.port)(atom), stops: (() => void)[] = [];
+    const seats = faceVotums<{ repo: Repo }>({ answers: false, auth: daemonAuth as never, siblings: () => new Map(), callingFace: () => null as never, doorOf: doorOf as never, dyadReading: async () => "clear" as const,
+      handOf: (atom) => faceHand(atom, () => doorOf(atom) as never), petOf: () => null, stands: () => true, runs: () => true, run: paid, edits: async () => ({ ok: true }), wornWrites: async () => true, laneOf: async () => null,
+      hold: (_key, pending) => pending, onStop: (stop) => { stops.push(stop); }, log: (line) => { console.log(`[seats] ${line}`); } });
+    let seated!: (door: { outcomeNow(id: string): Promise<{ status: string }> }) => void;
+    const seat = new Promise<Parameters<typeof seated>[0]>((settle) => { seated = settle; });
+    seats.doors.serve();
+    await seats.standWorn({ repo }, { group, edge: ceremony.founderEdge as never, catalog: makeCatalogAccessor(repo, catalogUrl, faceCatalogUrl), onDaemonChange: () => {} }, new Map(), ({ door }) => { seated(door); return () => {}; });
+    const reads = await seat;
+
+    const signer = faceHand(key, () => doorOf(key) as never);
+    const vow = await buildIntent({ group, signer, verb: "ddate", args: { today: { year: 2026, month: 12, day: 29 } }, nonce: "", audience: { mode: "pinned", atom: key }, verbs: faceIntentVerbs() });
+    await landIntent(plane, vow);
+    const id = intentId(vow.body as never);
+    await vi.waitFor(async () => expect(await reads.outcomeNow(id)).toMatchObject({ status: "owed" }));
+    expect(ran, "no engine answered, so the vow stays open").toEqual([]);
+    away = false;
+    vessel.heed();
+    await vi.waitFor(async () => expect(await reads.outcomeNow(id)).toMatchObject({ status: "landed" }), { timeout: 10_000 });
+    vessel.heed(); await seats.flush(); await hostTask();
+    expect(ran, "one vow, one run").toEqual(["ddate"]);
+    expect(paid, "the shore that seats alone").not.toHaveBeenCalled();
+    for (const stop of stops) stop();
+    vessel.stop(); hives.shut(); rig.shut();
   });
 
   test.each(PLACES)("bound at %s, retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async (_at, place) => {

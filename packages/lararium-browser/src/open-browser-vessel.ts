@@ -4,6 +4,7 @@ import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
+import { oneEngine } from "./one-engine.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -1600,7 +1601,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const island = islands.islandOf(face, slug);
     const refused = !wikiActivation ? "this vessel opens no wikis yet"
       : island === null ? "surface-unknown"
-      : await wikiActivation.ensureActive(island).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err));
+      : await engines.errand(island, undefined, { page: async () => null, worker: () => wikiActivation.ensureActive(island).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err)) });
     if (refused === null) showSurface(slug, face);
     else console.warn(`[wiki-switch] ${slug} stays shut: ${refused}`);
     pushSwitcherState(refused === null ? "" : `${slug} did not open: ${refused}`, face);
@@ -1640,6 +1641,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const at = [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session);
     return asked !== undefined && at.includes(asked) ? asked : island === HERM_WIKI_SLUG ? undefined : at.at(-1);
   };
+  /** ONE ENGINE PER FACE'S DAEMON WIKI: its page's, or a worker's that wakes for an errand. */
+  const engines = oneEngine({
+    page: pageOf, pages: (island) => [...pageStands].filter(([, wiki]) => wiki === island).map(([session]) => session),
+    worker: (island) => vmManager.has(island), cool: (island) => residency.cool(island, "reclaimed"),
+  });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
@@ -1720,7 +1726,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // best-effort (node parks it durably). getPool reads vmManager lazily (the forward-ref pattern).
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
-    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET },
+    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET,
+      wornCanon: () => { const bag = hats.worn()?.docs.canonBag; return bag && wornDaemonCanon ? { bag, url: wornDaemonCanon.url } : null; } },
     {
       onUndeliverableAlert: (wikiId, verbOpts, reason) =>
         warnDroppedBrowserAlert(
@@ -2236,7 +2243,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         faces: "manifest" });
       daemon = daemonHolder.vm;
       // A re-opened island hears its bags ahead of every other listener, so no call meets a verifier that lacks them.
-      daemonHolder.onRestarted(() => seats.retell());
+      daemonHolder.onRestarted(() => { seats.retell(); seats.heed(); });
       seats.stand();
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
@@ -2337,7 +2344,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const key = hats.of(group)?.atom?.key;
               promotes.leave(group); promotePanels.delete(group); siblingCatalogs.delete(group);
               hats.leave(group);
-              if (key) seats.dark(key);
+              if (key) await seats.dark(key);
               if (key) await homeDials.darken(bareAtom(key));
               if (seat) console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
@@ -2382,21 +2389,21 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const rereadLabels = (): void => { void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}); };
       rereadLabels();
       const wakeIsland = async (island: string, page?: string): Promise<void> => {
-        const why = pageOf(island, page) !== undefined ? null : activationRefusal(await wikiActivation.ensureActive(island));
+        const why = await engines.errand(island, page, { page: async () => null, worker: async () => activationRefusal(await wikiActivation.ensureActive(island)) });
         if (why !== null) throw new Error(why);
       };
       // A PAGE'S CALL RUNS IN THE WIKI ITS BUTTON STANDS IN: a face's daemon wiki in the page that stands it, every other wiki in its own worker.
       calls = bindings!.calls({
-        registry, intents: () => false, wake: (island, { page }) => wakeIsland(island, page),
+        registry, wake: (island, { page }) => wakeIsland(island, page),
         faceRealms: (faces) => { rereadLabels(); return faceRealmsOfLabels(labels, faces); },
         place: ({ verb, args, grant: { hat, ...grant }, ...asked }, signal, who) => {
-          const page = pageOf(hat === undefined ? grant.wiki : hatWikiId(hat, grant.wiki), who.page);
-          // The page stands one face's wiki and knows no other's, so the grant that opens it names no hat.
-          return page === undefined ? wikiActivation.runGranted({ verb, args, ...asked, grant: { ...grant, ...(hat === undefined ? {} : { hat }) } }, signal)
-            : pageWikis!.place(page, verb, args, { ...asked, grant }, signal);
+          return engines.errand(hat === undefined ? grant.wiki : hatWikiId(hat, grant.wiki), who.page, {
+            // The page stands one face's wiki and knows no other's, so the grant that opens it names no hat.
+            page: (session) => pageWikis!.place(session, verb, args, { ...asked, grant }, signal),
+            worker: () => wikiActivation.runGranted({ verb, args, ...asked, grant: { ...grant, ...(hat === undefined ? {} : { hat }) } }, signal),
+          });
         },
-        standsApart: (island) => island !== DAEMON_SURFACE_ID || pageOf(island) !== undefined,
-        // THE DAEMON ISLAND ANSWERS THE REST: the worn face's daemon wiki while no page stands it, a visit to another face, the cards of every wiki, and a leave.
+        // THE DAEMON ISLAND ANSWERS THE REST: a visit to another face, and the cards of every wiki.
         rest: async (verb, args, who, signal) => {
           const ask = askIslandVerb({
             answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(who.worn ? { ordinal: who.worn.ordinal } : {}) }); },
@@ -2842,9 +2849,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         throw surface === HERM_WIKI_SLUG || surface === DAEMON_SURFACE_ID ? new PageWikiRefused("face-not-proved", "this face's own plane stands nowhere here yet")
           : new PageWikiRefused("surface-unknown", `a page stands its face's daemon wiki or the herm, and ${surface} runs in its own worker`);
       }
-      await pageWikis.stand(session, wiki, port);
-      if (!pageWikis.stands(session)) return;
-      pageFaces.set(session, face); pageStands.set(session, wiki.wiki);
+      const mounts = pageWikis, open = async (): Promise<void> => {
+        await mounts.stand(session, wiki, port);
+        if (mounts.stands(session)) { pageFaces.set(session, face); pageStands.set(session, wiki.wiki); }
+      };
+      // The herm stands in its own worker for every other asker, so a page's herm sends no engine away.
+      await (wiki.slug === HERM_WIKI_SLUG ? open() : engines.arrive(wiki.wiki, open));
+      if (!mounts.stands(session)) return;
+      // What a face vowed while no engine of its wiki answered runs now.
+      bindings?.heed();
       paintPage(session, face);
     },
     activeSurface: () => islands.shownBy(face),

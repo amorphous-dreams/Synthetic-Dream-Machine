@@ -25,6 +25,18 @@
       "import": "./dist/src/wiki-grants.js",
       "types": "./dist/src/wiki-grants.d.ts"
     },
+    "./face-votums": {
+      "import": "./dist/src/face-votums.js",
+      "types": "./dist/src/face-votums.d.ts"
+    },
+    "./face-join-effect": {
+      "import": "./dist/src/face-join-effect.js",
+      "types": "./dist/src/face-join-effect.d.ts"
+    },
+    "./face-intent-door": {
+      "import": "./dist/src/face-intent-door.js",
+      "types": "./dist/src/face-intent-door.d.ts"
+    },
     "./wiki-call-road": {
       "import": "./dist/src/wiki-call-road.js",
       "types": "./dist/src/wiki-call-road.d.ts"

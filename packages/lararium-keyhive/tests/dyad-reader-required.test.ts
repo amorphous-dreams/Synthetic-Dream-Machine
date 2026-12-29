@@ -25,13 +25,13 @@ describe("the island's dyad consults take a reader or refuse", () => {
   });
 
   test("R2 both consults pass through the guard and none defaults to clear", () => {
-    // The island, the bindings it shares with a vessel, and the doors each face answers by.
-    const src = ["operator-daemon-behavior.ts", "face-bindings.ts", "face-votums.ts"].map((file) => readFileSync(join(__dirname, "..", "src", file), "utf8")).join("\n");
+    // The island, the bindings it shares with a vessel, the doors each face answers by, and the join its worn face pays.
+    const src = ["operator-daemon-behavior.ts", "face-bindings.ts", "face-votums.ts", "face-join-effect.ts"].map((file) => readFileSync(join(__dirname, "..", "src", file), "utf8")).join("\n");
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     expect(code, "the comment strip ate the file").toMatch(/runFaceJoinOperation\(/);
     // No island-side reader stands: the gates read the vessel's alone.
     expect(code).not.toMatch(/readDyadFromBoard|dyadLedger|boardDyadReader\(/);
-    expect((code.match(/requireDyadReader\(dyadReading, "the join gate"\)\(/g) ?? []).length).toBe(1);
+    expect((code.match(/requireDyadReader\(ports\.dyadReading, "the join gate"\)\(/g) ?? []).length).toBe(1);
     // The mounted face's boot and each joined face's boot each pass the guard.
     expect((code.match(/requireDyadReader\((?:at\.)?dyadReading, "the Binding Gate"\)\(/g) ?? []).length).toBe(2);
     // The intent door folds its standings over the island's own replicas (`intentDoorStandings`), never through a reader on another shore.

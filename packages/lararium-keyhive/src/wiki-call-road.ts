@@ -15,7 +15,7 @@
  */
 import {
   asksAVisit, asksForCards, crossGranted, gateRoutedVerb, LEAVE_FOR_FACE, makeCapVerify, needsGrant, refuseSeatCanonRouted, routedAddressesWiki,
-  type GrantedVerbRoad, type SessionWorn, type VerbContext, type VerbTable,
+  type GrantedVerbRoad, type LeaveAnswer, type LeaveInput, type SessionWorn, type VerbContext, type VerbTable,
 } from "@lararium/tw5";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -61,7 +61,9 @@ export interface CallRoadPorts {
   readonly wake: (island: string, who: CallAsker) => Promise<void>;
   /** Whether a wiki's engine stands or may stand past `rest`. Absent, every wiki's does. */
   readonly standsApart?: (island: string, who: CallAsker) => boolean;
-  /** What no wiki's island and no house verb answers yet: a visit to another face, the cards of every wiki, a leave for another face. */
+  /** Leave a thing for another face, at the doors this vessel answers. */
+  readonly leave: (input: LeaveInput) => Promise<LeaveAnswer>;
+  /** What no wiki's island and no house verb answers yet: a visit to another face, the cards of every wiki. */
   readonly rest: (verb: string, args: Readonly<Record<string, unknown>>, who: CallAsker, signal: AbortSignal) => Promise<Record<string, unknown>>;
   readonly names?: FaceNames | null;
 }
@@ -124,6 +126,7 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       const there = wiki === at?.slug ? at : await ports.wikiAt(who, wiki);
       if (apart(who, there)) return cross(who, there, verb, context, { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) });
     }
+    if (verb === LEAVE_FOR_FACE) return await ports.leave({ ...(args as unknown as Omit<LeaveInput, "ctx">), ctx: context }) as unknown as Record<string, unknown>;
     if (own === undefined) return ports.rest(verb, args, who, signal);
     refuseSeatCanonRouted(context.invocation, who.asker);
     const verifier = ports.verifier();

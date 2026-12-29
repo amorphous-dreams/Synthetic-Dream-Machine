@@ -113,6 +113,8 @@ export interface VesselResidencyConfig {
    * teaches the pool nothing. A consult that throws refuses too. Absent, no document reads as private here.
    */
   wikiDocRefused?: (wikiUrl: string) => string | null;
+  /** The worn face's own daemon canon, read at each stand of its daemon wiki. Absent, this vessel stands that wiki in no pool island. */
+  wornCanon?: () => { readonly bag: string; readonly url: string } | null;
   /** The folders an unseated hat's island writes for a wiki beside its daemon wiki. Absent, it writes none. */
   hatMirrors?: (keyId: string, recipe: { readonly slug: string; readonly writeSlot?: "personal"; readonly seatSlug?: string }) => HatMount["diskMirrors"];
   /** Hear of a wiki another face handed over before it mounts, so the host gives its folders their place. */
@@ -294,7 +296,7 @@ export function makeVesselResidency(
       // A hat's named wiki reads its record and its canon off that hat's own catalog, which the daemon names with its layers.
       const { wikiUrl, derived } = hat !== null && slug !== DAEMON_WIKI_SLUG
         ? { wikiUrl: floorCanonAddress(wikiBagUri(slug)), derived: { ok: true as const, recipe: { wikiSlug: slug } } }
-        : await recipeOfSlug(slug, hat !== null);
+        : await recipeOfSlug(slug, hat !== null || (slug === DAEMON_WIKI_SLUG && config.wornCanon !== undefined));
       if (!derived.ok) return derived;
       if (!wikiUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(slug) };
       if (config.wikiDocRefused) {
@@ -302,7 +304,9 @@ export function makeVesselResidency(
         try { refused = config.wikiDocRefused(wikiUrl); } catch (err) { refused = `unreadable: ${String(err)}`; }
         if (refused !== null) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a ${refused} document` };
       }
+      const faceCanon = hat === null && slug === DAEMON_WIKI_SLUG ? config.wornCanon?.() ?? null : null;
       const { spec } = await buildWikiMountSpec(binding, {
+        ...(faceCanon ? { faceCanon } : {}),
         activeWikiId: wikiId,
         recipe:       derived.recipe,
         coreHash,

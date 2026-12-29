@@ -418,7 +418,7 @@ describe("the door wakes on its authority and keeps what settled", () => {
     expect(external.test("requireDyadReader(dyadReader(ctx, liveFace()), x)")).toBe(true);
     expect(external.test("requireDyadReader(dyadReading, x)")).toBe(true);
     expect(composed.test("const standings = intentDoorStandings({ repo })")).toBe(true);
-    const shape = source.slice(source.indexOf("const faceIntentDoorOver = async"), source.indexOf("return makeFaceIntentDoor({"));
+    const shape = source.slice(source.indexOf("const faceIntentDoorOver = async"), source.indexOf("makeFaceIntentDoor({", source.indexOf("const faceIntentDoorOver = async")));
     expect(shape.length).toBeGreaterThan(0);
     expect(shape).not.toMatch(external);
     expect(shape).toMatch(composed);
