@@ -78,6 +78,7 @@ import { familyRefsOf, framedRootOf, wikiFamilyView } from "./place-meme.js";
 import { bagOfLayers, seatLayerAnswers, type BagOf } from "./bag-of.js";
 import { canonOfLayers } from "./canon-standing.js";
 import { seatFresher } from "./override-bases.js";
+import { DraftForks, seatDraftAnswers } from "./draft-fork.js";
 import { LandedLedger, same } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -485,11 +486,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const bagOf: BagOf = (title) => (this.drain.owes(title) ? this._routeAtOrAboveWorking(title) : null) ?? this.lastWriteBag.get(title) ?? this.ledger.bagOf(title) ?? stands(title);
       const answers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf, canonOf: canonOfLayers(layers, this.instanceId) });
       const fresher = seatFresher(this.tw5.$tw.wiki, layers);
-      this.unseatAnswers = () => { answers(); fresher(); };
+      this.forks = new DraftForks(this.tw5 as never, layers, (title) => this.ledger.landedOf(title));
+      this.forks.gone = () => this.drain.titles();
+      const drafts = seatDraftAnswers(this.tw5.$tw.wiki, this.forks);
+      this.unseatAnswers = () => { answers(); fresher(); drafts(); };
     }
   }
 
   private unseatAnswers: (() => void) | null = null;
+  /** The page each draft left, where the store keeps layers to read it from (`draft-fork`). */
+  private forks: DraftForks | null = null;
+  private _forkMeta(title: string, fields: Record<string, unknown>): LarTiddlerMeta | undefined { const fork = this.forks?.leaves(title, fields); return fork && { fork }; }
   private readonly sliceHearers = new Set<(landed: number) => void>();
   /** Hear each slice the shore's queue lands (the entries it landed), until the returned unsubscribe: the kernel's breath rides it. */
   onSliceLanded(hear: (landed: number) => void): () => void {
@@ -1174,6 +1181,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     if (change.origin.kind === "tw-local" && change.origin.instanceId === this.instanceId) {
       if (change.origin.act !== undefined && this.beneath.get(change.origin.act)?.has(change.title)) return;
       this.writeAcks.set(change.title, (this.writeAcks.get(change.title) ?? 0) + 1);
+      this.forks?.rests(change.title, change.record);
       if (change.writtenAt && change.bag) this.handBase.set(change.title, { bag: change.bag, heads: change.writtenAt });
     }
   }
@@ -1811,7 +1819,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       for (const [title, state] of states) {
         if (state === null) { after.set(title, null); continue; }
         const fields = extractFields(this.tw5, state);
-        puts.push(toLarTiddlerRecord({ ...fields, title }, whole.metas?.get(title)));
+        puts.push(toLarTiddlerRecord({ ...fields, title }, whole.metas?.get(title) ?? this._forkMeta(title, fields)));
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
       const under = whole.beneath ?? { puts: [], leaves: [] };
@@ -2143,6 +2151,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
 
     // THE VOLATILE VM PLANE NEVER PERSISTS, and no cascade edit may lift that.
     if (neverPersists(title)) return Promise.resolve();
+    // A draft names the page it left as it appears, before that page moves on.
+    if (fields["draft.of"] !== undefined) this._forkMeta(title, fields);
 
     // THE ACT BINDS TO THE VALUE IT WROTE: a door's or an act's tag rides the exact tiddler this dispatch carries, so a later
     // hand of the same title (a new value) never wears it, and the receipt names who made the state that leaves.
@@ -2386,7 +2396,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         ? splitBodyTiddler(title, "", bodyText, fields)
         : splitBodyTiddler(title.slice(0, cut), title.slice(cut), bodyText, fields);
     // `bag` is the author's and rides through whole.
-    const puts: LarTiddlerRecord[] = [toLarTiddlerRecord({ ...parent, title })];
+    const puts: LarTiddlerRecord[] = [toLarTiddlerRecord({ ...parent, title }, isDraft ? this._forkMeta(title, fields) : undefined)];
     const tombstones: string[] = [];
     const strays: Array<{ uri: string; slot: SlotUri }> = [];
     if (isDraft) return { puts, tombstones, strays, split: false };
