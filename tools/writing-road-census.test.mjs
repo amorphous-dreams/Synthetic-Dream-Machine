@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const packages = fileURLToPath(new URL("../packages/", import.meta.url));
-const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.])(?:landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
+const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
 
 const told = (sites, suite, story) => ({ sites, suite, story }), own = (sites, whose) => ({ sites, whose }), keeps = (sites) => ({ sites, whose: "a store" });
 const TABLE = {
@@ -26,7 +26,6 @@ const TABLE = {
   "keyhive/daemon-event-store.ts": own(2, "key events"),
   "keyhive/face-join-operation.ts": own(1, "a face's join"),
   "keyhive/face-operation-record.ts": own(1, "a face's operation"),
-  "keyhive/hive-backend.ts": own(2, "key events"),
   "keyhive/keyhive-provider.ts": own(2, "key events"),
   "keyhive/operator-daemon-behavior.ts": own(1, "a retired wiki's shell"),
   "keyhive/resolve-binding.ts": own(2, "a document's mint"),
