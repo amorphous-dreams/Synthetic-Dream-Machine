@@ -45,6 +45,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRefusal } from "./house-reading.js";
+import { owedLine } from "./verb-result.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
@@ -79,7 +80,7 @@ export type PourAnswer =
   | { readonly state: "void"; readonly message: string }
   | { readonly state: "silent"; readonly message: string }
   /** OWED or unknown: the house took it and cannot say it sealed, so the entry keeps and pours again. */
-  | { readonly state: "owed"; readonly message: string }
+  | { readonly state: "owed"; readonly message: string; /** The house ran the act and answered, so the next pour asks anew: the same request id would hear the same answer. */ readonly ran?: true }
   /** NOT YET: nothing landed and the house may take it later, so the entry waits under a fresh request id. */
   | { readonly state: "waiting"; readonly message: string }
   | { readonly state: "refused"; readonly message: string };
@@ -277,8 +278,8 @@ export function holdSuperseded(landed: OutboxEntry, dir: string): void {
 }
 
 /** END A HAND'S FLIGHT: the house said it landed (`landed`), the caller heard a refusal (`burn`), or the entry keeps with its
- *  why, under a fresh request id where the house judged nothing. */
-export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
+ *  why, under a fresh request id where the house judged nothing, or ran the act and could not rest it. */
+export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string; readonly ran?: boolean }, dir: string | null = outboxDir()): void {
   if (dir === null) return;
   const entry = readEntry(dir, id);
   if (entry === null) return;
@@ -288,7 +289,7 @@ export function settle(id: string, outcome: "landed" | "burn" | { readonly keep:
     return;
   }
   const { flight: _flight, ...left } = entry;
-  writeEntry(dir, { ...left, why: outcome.keep, ...(readRefusal(outcome.keep) !== "refused" ? { requestId: freshRequestId() } : {}) });
+  writeEntry(dir, { ...left, why: outcome.keep, ...(outcome.ran === true || readRefusal(outcome.keep) !== "refused" ? { requestId: freshRequestId() } : {}) });
 }
 
 export function readEntry(dir: string, id: string): OutboxEntry | null {
@@ -355,7 +356,8 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
   const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
   const decision = typeof o["decision"] === "string" ? o["decision"] : null;
   if (o["dry"] !== undefined && o["dry"] !== false) return { state: "void", message: "dry: the call lands nothing by design" };
-  if (o["rested"] === false) return { state: "owed", message: `not rested: ${typeof o["restWhy"] === "string" ? o["restWhy"] : "the vessel named no reason"}` };
+  const owed = owedLine(o);
+  if (owed !== null) return { state: "owed", message: owed, ran: true };
   if (decision === "noop" || (decision !== null && STANDS.has(decision))) return { state: "void", message: `${decision}: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
   // A msg's title keys its sender, causes, target and whole words; `exists` says this very message already stands.
   if (decision === "exists" && (verb === "msg" || verb === "lar:///engine.msg.lands")) return { state: "void", message: "exists: the message already stands" };

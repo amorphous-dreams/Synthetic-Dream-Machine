@@ -78,7 +78,7 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
         // Withdrawn while it rode: nothing to write back.
         if (readEntry(dir, entry.id) === null) continue;
         if (answer.state === "owed" || answer.state === "waiting") {
-          writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
+          writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" || answer.ran === true ? { requestId: freshRequestId() } : {}) });
           owed.push({ id: entry.id, message: answer.message });
           continue;
         }

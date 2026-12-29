@@ -48,10 +48,8 @@ const exceptions: Record<string, string> = {
   "packages/lararium-web/tests/fixtures/keeper-scope-echo.worker.ts": "This fixture speaks one word and hears none.",
 };
 const readyGated: Record<string, string> = {
-  "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-web/src/workers/wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
   // The two-face visit's own copies of the page's bodies: each loads the same delegate from source.
-  "packages/lararium-browser/tests/fixtures/two-faces-daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-browser/tests/fixtures/two-faces-wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
 };
 /** Entries that hand their scope to a function whose body registers the listener, and where that body stands. */
@@ -102,11 +100,8 @@ test("CONTROL: ready-gated delegates listen before the kernel posts ready", () =
   expect(kernel.slice(listen, ready)).not.toMatch(/\bawait\b/);
   for (const [entry, delegate] of Object.entries(readyGated)) {
     const source = readFileSync(resolve(root, delegate), "utf8");
-    // The daemon delegate calls startIsland() at load; the body that registers the listener lives in daemon-island-start.ts.
-    const starter = delegate.endsWith("browser-daemon-island.ts");
-    expect(violation(delegate, source, starter ? ["startIsland"] : []), entry).toBeNull();
-    const body = starter ? readFileSync(resolve(root, "packages/lararium-browser/src/daemon-island-start.ts"), "utf8") : source;
-    expect(codeOnly(body), entry).toMatch(/\brunBrowserSovereignWorker\s*\(/);
+    expect(violation(delegate, source, []), entry).toBeNull();
+    expect(codeOnly(source), entry).toMatch(/\brunBrowserSovereignWorker\s*\(/);
   }
 });
 

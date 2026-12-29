@@ -12,6 +12,7 @@ import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
 import { floorBag, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
+import { VerbRefusal } from "./verb-refusal.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
 import { rootAddressOf } from "./family.js";
@@ -505,6 +506,28 @@ export async function floorCidsAt(manifestCid: string, resolveByCid: (cid: strin
     indexes.push(read.index);
   }
   return (title) => { for (const index of indexes) if (hasOwnEntry(index, title)) return ownEntry(index, title)!.cid; return null; };
+}
+
+/**
+ * ONE BAG OF A FLOOR, READ A PAGE AT A TIME, for a host that mounts none: it opens the bag's index and then each page asked for, every
+ * byte verified. Null where the floor carries none of the bag. A manifest, an index or a page nobody holds throws by name, since a page
+ * whose bytes never came differs from one canon lacks.
+ */
+export async function floorPagesOf(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>, bag: string): Promise<{ get(title: string): Promise<LarTiddlerRecord | null> } | null> {
+  const bytesOf = async (cid: string, what: string): Promise<Uint8Array> => {
+    const bytes = await resolveByCid(cid);
+    if (bytes === null) throw new VerbRefusal("floor-absent", `floor-absent: ${what} rests nowhere this vessel reads (${cid.slice(0, 12)}…); ask again once it came`);
+    if (sha256HexBytesSync(bytes) !== cid) throw new VerbRefusal("floor-manifest-malformed", `floor-manifest-malformed: ${what} differs from its CID`);
+    return bytes;
+  };
+  const opened = readFloorManifest(await bytesOf(manifestCid, "the floor's manifest"));
+  if ("refusal" in opened) throw new VerbRefusal(opened.refusal, `${opened.refusal}: ${opened.reason}`);
+  const prefix = bagUri(""), slug = bag.startsWith(prefix) ? bag.slice(prefix.length) : "";
+  const cid = slug === "" ? undefined : ownEntry(opened.manifest.records, slug);
+  if (cid === undefined) return null;
+  const read = readFloorIndex(await bytesOf(cid, `the index of ${bag}`), cid);
+  if ("refusal" in read) throw new VerbRefusal(read.refusal, `${read.refusal}: ${read.reason}`);
+  return { get: async (title) => { const entry = ownEntry(read.index, title); return entry === undefined ? null : openIndexedEnvelope(await bytesOf(entry.cid, title), title, entry); } };
 }
 
 /**

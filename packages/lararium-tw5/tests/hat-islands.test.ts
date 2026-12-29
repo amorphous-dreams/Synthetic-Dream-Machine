@@ -7,7 +7,10 @@
 import { describe, expect, test } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, hatOfWikiId, hatWikiId, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { floorCanonAddress } from "@lararium/mesh/house-canon-doc";
+import { layIslandComposition } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -30,6 +33,19 @@ describe("an unworn hat's daemon wiki mounts by its own id", () => {
     expect([spec.recipe.wikiSlug, spec.recipe.canonBag, spec.grants.canonUrl, spec.grants.workingUrl, spec.hat]).toEqual(["daemon", canonBag, canonUrl, workingUrl, { diskMirrors: [folder], hearth: "one" }]);
     await expect(buildWikiMountSpec(daemon() as never, ask)).rejects.toThrow("hat-not-lit");
     expect((await buildWikiMountSpec(binding, inputs("notes"))).spec.hat, "CONTROL").toBeUndefined();
+  });
+
+  test("RED: beneath a second face's daemon wiki the vessel's own daemon document counts as withheld, so a delete there meets no unread layer; CONTROL: the worn face still counts it while it travels", async () => {
+    const canonBag = "lar:///ha.ka.ba/bags/daemon-one", working = wikiSlotUri("daemon", "working");
+    const hatDaemon = { resolveBinding: async () => ({ personalUrl: null, workingUrl: url(), hat: { canonBag, canonUrl: url(), hearth: "one" } }) };
+    const { spec } = await buildWikiMountSpec(hatDaemon as never, { ...inputs("daemon"), activeWikiId: hatWikiId("key1"), wikiUrl: floorCanonAddress(wikiBagUri("daemon")) });
+    const unreadUnder = (recipe: WikiRecipe): readonly unknown[] => {
+      const composite = new CompositeStore(), store = new MemoryTiddlerStore();
+      layIslandComposition({ composite, recipe, ready: [FLOOR_BAG, canonBag, working].map((slot) => ({ slot, store })) as never });
+      return composite.unreadBeneath(working);
+    };
+    expect(unreadUnder(spec.recipe)).toEqual([]);
+    expect(unreadUnder({ wikiSlug: "daemon", canonBag } as never)).toEqual([{ bag: wikiBagUri("daemon"), why: "not-mounted" }]);
   });
 });
 

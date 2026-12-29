@@ -204,6 +204,23 @@ async function keptRegistration(sealHome: string, nexus: string, bagUri: string,
   return (await realmBagRegistrationCounts(rec, nexus)) ? rec : null;
 }
 
+/**
+ * THE CANON WHILE THE STEWARD'S FACE RESTS LOCKED: the hearth's own kept copies name the documents, so a house worn by another face reads
+ * the canon it read before. A copy stands where its seal counts at this Nexus and the line of the key that sealed it names one head. This
+ * reading re-seals, restores and lands nothing; the steward's open face reads the registry again, and the wear to it compares the two.
+ */
+async function keptCanon(sealHome: string, nexus: string, board: LarDoc | undefined): Promise<KahuCanonDocs> {
+  const carried = keyLineAt(sealHome, nexus, board), standing = new Map<string, RealmBagRegistration>();
+  for (const bagUri of kahuRealmBags()) {
+    let kept: RealmBagRegistration | null = null;
+    try { kept = parseRealmBagRegistration(readFileSync(keptRegistrationPath(sealHome, nexus, bagUri), "utf8")); } catch { continue; }
+    if (!kept || kept.realmId !== nexus || kept.bagUri !== bagUri || kept.keptBy.length !== 1) continue;
+    if (!("head" in followNexusKeyLine({ nexus, admitted: kept.keptBy[0]!.toLowerCase(), carried }))) continue;
+    if (await realmBagRegistrationCounts(kept, nexus)) standing.set(bagUri, kept);
+  }
+  return canonDocsOf(standing);
+}
+
 /** The registry's entries for each Kahu bag sealed by exactly one key of the hearth's Kahu steward's line and counted at this Nexus. */
 async function stewardEntries(doc: LarDoc | undefined | null, nexus: string, line: KahuStewardLine): Promise<ReadonlyMap<string, readonly RealmBagRegistration[]>> {
   const entries = new Map<string, RealmBagRegistration[]>();
@@ -327,16 +344,21 @@ async function landUnstood(opts: {
 
 /**
  * The live system documents THIS vessel holds, read at boot: only where the cabal's board carries a counted admission
- * for the Kahu realm's group, and the realm doc carries a standing registration for the bag. Everything else reads
+ * for the group of a face this vessel carries, and the realm doc carries a standing registration for the bag. Everything else reads
  * none, and the keel then mounts no layer for it. `personaGroupId` is the face pin the bootstrap carries (null for a
  * place with no face).
  *
  * A HOUSEHOLD STANDS ITS CANON FOR EVERY FACE IT WEARS (operator ruling 2026-11-28, disk as replica, fork 5: a household's own
- * recipes read live canon). Where the house canon follows a checkout, the admission keeps the steward's acts alone (landing a
- * bag the set gained), never the reading: h1's seat names the realm's standing documents as the steward's does.
+ * recipes read live canon), and every face a vessel carries stands as one operator's hat. So the asking face's own admission keeps the
+ * steward's acts alone (landing a bag the set gained), never the reading: h1's seat names the realm's standing documents as the
+ * steward's does, over a checkout or none, and a wear between the two moves no canon. `carried` names those faces' groups off the
+ * vessel's own boot book, which reads whether a face stands lit or locked. ANOTHER PERSON'S VESSEL carries no admitted face, so it
+ * names none: the hearth withholds those documents from it, and a layer over one would wait on bytes that never come.
  */
 export async function standKahuCanon(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly vesselKey: string; readonly personaGroupId: string | null;
+  /** The groups of every face this vessel carries, the asking one among them; absent, the asking face answers alone. */
+  readonly carried?: readonly string[];
 }): Promise<KahuCanonDocs> {
   if (opts.personaGroupId === null) return {};
   let core: Awaited<ReturnType<typeof cabalCore>>;
@@ -344,10 +366,15 @@ export async function standKahuCanon(opts: {
   catch (err) { if (err instanceof NexusCabalError) return {}; throw err; }
   let group: string;
   try { group = kahuRealmGroup(opts.personaGroupId); } catch { return {}; }
-  const admitted = kahuCabalStanding(kahuCabalActsFromBoard(core.handle.doc()), group, core.roster, core.nexus).standing === "admitted";
-  if (!admitted && !houseCanonIsHousehold()) return {};
+  const acts = kahuCabalActsFromBoard(core.handle.doc());
+  const stands = (one: string): boolean => kahuCabalStanding(acts, one, core.roster, core.nexus).standing === "admitted";
+  const admitted = stands(group);
+  const reads = admitted || houseCanonIsHousehold() || (opts.carried ?? []).some((face) => { try { return stands(kahuRealmGroup(face)); } catch { return false; } });
+  if (!reads) return {};
   const realm = await materializeSharedLarDoc(opts.repo, realmDocUrl(core.nexus), "realm");
-  const line = await kahuStewardLine(opts.sealHome, core.nexus, core.handle.doc());
+  let line: KahuStewardLine | null;
+  try { line = await kahuStewardLine(opts.sealHome, core.nexus, core.handle.doc()); }
+  catch (locked) { if (locked instanceof CustodyLocked) return await keptCanon(opts.sealHome, core.nexus, core.handle.doc()); throw locked; }
   if (line === null) return {};
   const first = await standKahuRegistrations(realm, opts.sealHome, core.nexus, line);
   if (first.restored.length > 0) console.log(`[kahu-realm] the steward restored its own registration of ${first.restored.join(", ")} on the realm doc`);

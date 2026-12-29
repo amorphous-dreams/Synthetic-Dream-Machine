@@ -42,6 +42,9 @@ export interface VesselDaemonVm {
   resolveBinding: BindingResolver;
 }
 
+/** What a vessel's composition asks of its daemon: the layers each wiki binds. One that runs an island for it mounts the vessel's verbs there too. */
+export type VesselDaemonSeat = Pick<VesselDaemonVm, "resolveBinding"> & Partial<Omit<VesselDaemonVm, "resolveBinding">>;
+
 /** The active-wiki slot identity the opener resolves (projected from the wiki's
  *  slug via `recipeHostFacets` — the isomorphic core, one minter set host + island). */
 export interface VesselWikiSlot {
@@ -64,11 +67,11 @@ export interface VesselOrchestration<TPool extends PrimaryMountPool> {
   wikiSlot:     (assembly: VesselCoreAssembly) => VesselWikiSlot | Promise<VesselWikiSlot>;
   /** Open the platform daemon VM once the keel + slot resolved (daemonAuth registers the
    *  slot's wiki bags; sentinels read from the assembled daemon doc). */
-  openDaemon:    (a: { assembly: VesselCoreAssembly; slot: VesselWikiSlot }) => Promise<VesselDaemonVm>;
+  openDaemon:    (a: { assembly: VesselCoreAssembly; slot: VesselWikiSlot }) => Promise<VesselDaemonSeat>;
   /** Wire the vessel's verb plane (capability piece; relay holds more). */
   wireVerbs?:   (registry: VerbTable, assembly: VesselCoreAssembly) => void;
   /** Capability hook AFTER daemon VM lives (node: arm the inbound gate). */
-  afterDaemon?:  (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
+  afterDaemon?:  (daemon: VesselDaemonSeat, assembly: VesselCoreAssembly) => void;
   /** Build the island pool (platform: VesselIslandPool ↔ BrowserVesselIslandPool). */
   makePool:     (assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
   /** The engine core this boot serves, for the core its founding record names; every island mounts it. Absent: the record's own. */
@@ -81,7 +84,7 @@ export interface VesselCoreResult<TPool extends PrimaryMountPool> {
   repo:         Repo;
   assembly:     VesselCoreAssembly;
   pool:         TPool;
-  daemon:        VesselDaemonVm;
+  daemon:        VesselDaemonSeat;
   /** The wiki's canon document; null where a house canon wiki stands on the floor alone (`mountWikiSlot`). */
   wikiHandle:   DocHandle<LarDoc> | null;
 }
@@ -116,9 +119,9 @@ export function substrateCap(keel: VesselKeel): CapModule {
 export interface DaemonCapDeps {
   /** Open the platform daemon VM. `slot` ABSENT (herm) → the builder omits the user-wiki bags from
    *  daemonAuth.registerBags (the decouple); the daemon's own bag (bootstrap.daemonUrl) stays. */
-  readonly openDaemon:   (a: { assembly: VesselCoreAssembly; slot?: VesselWikiSlot }) => Promise<VesselDaemonVm>;
+  readonly openDaemon:   (a: { assembly: VesselCoreAssembly; slot?: VesselWikiSlot }) => Promise<VesselDaemonSeat>;
   readonly wireVerbs?:   (registry: VerbTable, assembly: VesselCoreAssembly) => void;
-  readonly afterDaemon?: (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
+  readonly afterDaemon?: (daemon: VesselDaemonSeat, assembly: VesselCoreAssembly) => void;
 }
 
 /** daemon — the IMMUNE CORE, present in BOTH stacks. Requires substrate; OPTIONALLY routes the wiki
@@ -133,7 +136,7 @@ export function daemonCap(deps: DaemonCapDeps): CapModule {
       const daemon   = await deps.openDaemon(slot ? { assembly, slot } : { assembly });
       const registry = new VerbTable();
       deps.wireVerbs?.(registry, assembly);
-      daemon.mountMainVerbs(registry);
+      daemon.mountMainVerbs?.(registry);
       deps.afterDaemon?.(daemon, assembly);
       return daemon;
     },
@@ -167,7 +170,7 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const emit     = (p: LarOpenPhase) => o.keel.onPhase?.(p);
       const assembly = resolve<VesselCoreAssembly>(CORE_CAP.substrate);
       const slot     = resolve<VesselWikiSlot>(CORE_CAP.wikislot);
-      const daemon   = resolve<VesselDaemonVm>(CORE_CAP.daemon);
+      const daemon   = resolve<VesselDaemonSeat>(CORE_CAP.daemon);
       // A house canon wiki seats the Kahu realm's live document where the keel holds it; where it holds none, the mount lays
       // no canon layer and keys the slot bindings on the bag's floor address (`mountWikiSlot`).
       const presetWiki = (slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
@@ -218,7 +221,7 @@ export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<
       const emit     = (p: LarOpenPhase) => o.keel.onPhase?.(p);
       const assembly = resolve<VesselCoreAssembly>(CORE_CAP.substrate);
       const slot     = resolve<VesselWikiSlot>(CORE_CAP.wikislot);
-      const daemon   = resolve<VesselDaemonVm>(CORE_CAP.daemon);
+      const daemon   = resolve<VesselDaemonSeat>(CORE_CAP.daemon);
       const { wikiHandle, canonAddress } = resolve<WikiSlotComponent>(CORE_CAP.wiki);
       const pool     = resolve<TPool>(CORE_CAP.pool);
 
@@ -268,7 +271,7 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
   ]);
 
   const assembly = vessel.get<VesselCoreAssembly>(CORE_CAP.substrate)!;
-  const daemon   = vessel.get<VesselDaemonVm>(CORE_CAP.daemon)!;
+  const daemon   = vessel.get<VesselDaemonSeat>(CORE_CAP.daemon)!;
   const pool     = vessel.get<TPool>(CORE_CAP.pool)!;
   const { wikiHandle } = vessel.get<WikiSlotComponent>(CORE_CAP.wiki)!;
 

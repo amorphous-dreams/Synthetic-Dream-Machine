@@ -207,7 +207,7 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
 
   test("the herm window's Waiting tab says so where nothing waits, and lists what does", () => {
     const tab = (): string => draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits" $mode="block"/>`);
-    // The page's own list of waits, as `packPageWiki` packs it: it draws nothing while no wait stands.
+    // The page's own list of waits, as the house plugin carries it: it draws nothing while no wait stands.
     e.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/tw5/ui/page-waits", text: `<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]]"><$text text={{!!waits-on}}/></$list>` });
     expect(tab()).toContain("Nothing waits right now.");
     e.wiki.addTiddler({ title: "$:/temp/lares/saving/Room 4", state: "saving" });

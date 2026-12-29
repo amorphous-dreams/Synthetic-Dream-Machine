@@ -27,7 +27,7 @@ import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaKelEvent, type PersonaKelFold, foldPersonaContests, headOpKey } from "@lararium/mesh/persona-kel";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { personaKelEventsFromBoard } from "@lararium/mesh/persona-kel-board";
+import { personaKelChainForPrefix, personaKelEventsFromBoard } from "@lararium/mesh/persona-kel-board";
 
 /**
  * ── THE CLIMB'S CARRY LIVES IN MESH, because both shores compose it ──────────────────────────────
@@ -129,4 +129,14 @@ export function makePersonaKelRingHolder(opts: { repo: Repo; nexusPubkey: string
       onChange = null;
     },
   };
+}
+
+/**
+ * THE ISLAND WHOSE BOARD HOLDS A FACE'S KEY LOG: the Nexus its signed edge binds, or this vessel's own. A face that joined from another
+ * Nexus keeps its log there; copying it onto this vessel's own board would show that person's faces side by side to everybody who reads it.
+ */
+export async function personaKelIslandOf(repo: Repo, prefix: string, hearth: string | null | undefined, own: string): Promise<string> {
+  if (!hearth || hearth === own) return own;
+  const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(hearth), "board:persona-kel");
+  return personaKelChainForPrefix(board.doc(), prefix) ? hearth : own;
 }

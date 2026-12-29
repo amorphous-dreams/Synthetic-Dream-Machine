@@ -61,6 +61,7 @@ import {
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
+import { owedTitles } from "@lararium/mesh/automerge-repo";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader, type CidReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -138,11 +139,6 @@ export interface IslandHostShore {
    * view gates its documents and names alone. Absent, a session island asks its view for every body.
    */
   readonly readsContent?: boolean;
-  /**
-   * What THIS HOST adds beside the boot set, as preloads (a page's own plugin). They rest in no document and no save carries them; they
-   * join no grant, so the trusted-module walk reads the boot set alone.
-   */
-  readonly ownPreloads?: readonly Record<string, unknown>[];
   /** The key of the face this host wears, where its manifest carries no face (a session's island): a draft's title carries it. */
   readonly faceKey?: string;
   /**
@@ -636,7 +632,7 @@ export function runSovereignKernel(
     try {
       // The core boots under its manifest coreHash and each plugin blob already rehashed to its CID; TiddlyWiki then unpacks the
       // plugins and defines their modules natively.
-      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, [...pluginTiddlers, ...host.ownPreloads ?? []], {
+      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, pluginTiddlers, {
         grantedDigests: new Set(msg.pluginCids ?? []),
         seedTiddlers: seed.preloads,
         onInstance(instance) {
@@ -760,7 +756,9 @@ export function runSovereignKernel(
       const refused: string[] = [];
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
         console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
-        refused.push(`the last heads of ${slot}`);
+        // A verb's direct edit rides no owed title, so the Repo names the words it still holds alone.
+        const handle = _handles.get(slot), titles = _repo && handle ? owedTitles(_repo, handle.documentId) : [];
+        refused.push(...(titles.length > 0 ? titles : [`the last heads of ${slot}`]));
       })));
       if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {

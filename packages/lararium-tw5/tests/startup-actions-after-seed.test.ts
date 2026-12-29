@@ -4,6 +4,7 @@
  * floor plugin's shadow laid after boot) runs once the seed stands, on every island, the daemon's included.
  * One the boot pass already ran never runs twice.
  */
+import { overDocument } from "./document-root.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -19,7 +20,7 @@ const PROBE = "$:/temp/lararium/startup-probe";
 const CONTROL = "$:/temp/lararium/startup-control";
 
 function handleOver(records: readonly LarTiddlerRecord[]): DocHandle<LarDoc> {
-  const doc = emptyLarDoc();
+  const doc = overDocument(emptyLarDoc());
   for (const r of records) (doc.tiddlers as Record<string, LarTiddlerRecord>)[r.tiddler.title] = r;
   return {
     url: "automerge:startup-seed",

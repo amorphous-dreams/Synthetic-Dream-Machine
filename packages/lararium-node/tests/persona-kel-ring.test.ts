@@ -15,7 +15,7 @@ import { afterEach, beforeAll, describe, test, expect } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
 import { type PersonaKelEvent, enrolmentDigestOf, personaEventCidOf, verifyEdgeAgainstPersonaKel } from "@lararium/mesh/persona-kel";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
+import { personaKelChainForPrefix, writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { rollEnrolments } from "@lararium/mesh/persona-group-secret";
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -23,7 +23,7 @@ import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { runFoundingCeremony, standFaceIdentity, type FaceIdentityInput } from "@lararium/keyhive";
 import { Hive } from "@lararium/keyhive/hive";
 import * as ed25519 from "@noble/ed25519";
-import { makePersonaKelRingHolder, type PersonaKelRingHolder } from "../src/persona-kel-ring.js";
+import { makePersonaKelRingHolder, personaKelIslandOf, type PersonaKelRingHolder } from "../src/persona-kel-ring.js";
 import { SEEDS, pubOf, didOf, signerOf, founded, enrol, rotatedKeeping } from "../../lararium-mesh/tests/fixtures/sibling-fleet.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
@@ -186,4 +186,15 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
     expect(v).toMatchObject({ ok: true });
     expect(v.unreadable).toBeUndefined();
   });
+});
+
+test("RED: a face that joined from another Nexus reads its log off that Nexus's board, and this vessel's own board never shows it", async () => {
+  const repo = await openRepo({ backend: new MemoryBackend() }); repos.push(repo);
+  const { inception } = await founded(), far = "3b".repeat(32), prefix = inception.prefix;
+  expect(await personaKelIslandOf(repo, prefix, far, NEXUS), "a board that holds no log of it names nothing").toBe(NEXUS);
+  const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(far), "board:persona-kel");
+  await board.change((d) => { writePersonaKelEvent(d, inception); });
+  expect(await personaKelIslandOf(repo, prefix, far, NEXUS)).toBe(far);
+  expect(await personaKelIslandOf(repo, prefix, null, NEXUS)).toBe(NEXUS);
+  expect(personaKelChainForPrefix((await materializeSharedLarDoc(repo, personaKelBoardDocUrl(NEXUS), "board:persona-kel")).doc(), prefix)).toBeNull();
 });

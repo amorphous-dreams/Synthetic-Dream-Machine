@@ -33,8 +33,8 @@ describe("the keeper's command journals through the real receipt reader before a
     expect(fake.apply).toHaveBeenCalledTimes(1);
     expect(fake.emit.mock.calls.at(-1)?.[1].data).toMatchObject({ band: "standing", pending: 0 });
   });
-  test("an unsealed approval and missing confirmation each open no removal door", async () => {
-    fake.run.mockResolvedValueOnce(done({ tiddler: null })).mockResolvedValueOnce({ ...done({ decision: "put" }), rest: { band: "owed", documents: [{ documentId: "doc", refusal: "unsealed" }] } });
+  test("an approval that rests nowhere and missing confirmation each open no removal door", async () => {
+    fake.run.mockResolvedValueOnce(done({ tiddler: null })).mockResolvedValueOnce({ ...done({ decision: "put", rested: false, restCode: "refused", restWhy: "the disk took no word" }) });
     fake.list.mockResolvedValue({ ok: true, pending: [entry] });
     expect(await cmdShoreSettlement(args())).toBe(4);
     expect(fake.apply).not.toHaveBeenCalled();

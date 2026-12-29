@@ -1,5 +1,6 @@
 /** A document's records join native TW5 boot through wave zero. Modules and plugins define at boot,
  * and document and floor StartupActions each run once; on the herm, the one warded wiki, the document's code stands as data. */
+import { overDocument } from "./document-root.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -12,7 +13,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 
 function handleOver(records: readonly LarTiddlerRecord[]): DocHandle<LarDoc> {
-  const doc = emptyLarDoc();
+  const doc = overDocument(emptyLarDoc());
   for (const r of records) (doc.tiddlers as Record<string, LarTiddlerRecord>)[r.tiddler.title] = r;
   return {
     url: "automerge:island-document-seed",

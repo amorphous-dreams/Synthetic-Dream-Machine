@@ -44,6 +44,7 @@ import { isContainer } from "./field-form.js";
 import { lostInHistory, lostLate, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
 import { landOn } from "./land-on.js";
+import { restOwed } from "./repo-mending.js";
 
 /**
  * WHERE THE MARK HOLDS TWO VALUES AT ONCE, RAISED READS LIVE, on every device alike: the plain read takes the one value Automerge
@@ -624,6 +625,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const record of puts) assertStorableTitle(record.tiddler.title);
     for (const title of tombstones) assertStorableTitle(title);
     const requestedBase = options?.base;
+    // A document its store stopped opens again first, so the change below applies at its call.
+    const owed = restOwed(this.handle);
+    if (owed) await owed;
     // No await stands between this read of the doc and the change.
     const docNow = this.handle.doc();
     let currentHeads: readonly string[] | null = null;

@@ -14,11 +14,11 @@ import { CAS_PACK_ROUTE, casPackAsk, readCasPackAsk } from "@lararium/mesh/cas-p
 import { floorDoorCids, readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { openStaged, stageDir, type LarInstance } from "../../../../tests/harness/instance.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
 /** The seed under test: the tracked one, or a bake `SEED_UNDER_TEST` names. */
 const GENESIS = process.env["SEED_UNDER_TEST"] ?? join(REPO, "genesis");
-const WAIT = Number(process.env["PAGE_WAIT"] ?? 120_000);
 const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented";
 
 let hearth: LarInstance | null = null;
@@ -52,7 +52,7 @@ const weigh = (u: URL, length: string | undefined): void => {
   carried += length ? Number(length) : existsSync(file) ? statSync(file).size : 0;
 };
 async function open(handed: boolean): Promise<Opened> {
-  const context = await browser!.newContext();
+  const context = reportsWaits(await browser!.newContext());
   await armTestCustody(context, "short-seed-page");
   contexts.push(context);
   const asked: string[] = [], lines: string[] = [];
@@ -98,7 +98,7 @@ afterAll(async () => {
 test("P1 a canon page the seed left out arrives when a person opens it", async () => {
   const began = Date.now();
   const { page, asked, lines } = await open(true);
-  await frame(page).getByText(WORDS).first().waitFor({ state: "visible", timeout: WAIT }).catch(() => undefined);
+  await frame(page).getByText(WORDS).first().waitFor({ state: "visible", timeout: LIMIT }).catch(() => undefined);
   const drawn = await frame(page).innerText().catch(() => "no frame");
   process.stderr.write(`[short-seed-page] ${JSON.stringify([...counts])}; ${carried} bytes; the words drew after ${Date.now() - began} ms\n`);
   process.stderr.write(`[short-seed-page] P1 asked ${asked.length} page(s) by CID; ${lines.filter((l) => l.includes("browser-genesis")).join(" | ")}\n`);
@@ -110,7 +110,7 @@ test("P1 a canon page the seed left out arrives when a person opens it", async (
 
 test("P2 CONTROL: a page nobody hands over says it has not arrived", async () => {
   const { page, lines } = await open(false);
-  await frame(page).getByText("has not arrived yet").first().waitFor({ state: "visible", timeout: WAIT }).catch(() => undefined);
+  await frame(page).getByText("has not arrived yet").first().waitFor({ state: "visible", timeout: LIMIT }).catch(() => undefined);
   const drawn = await frame(page).innerText().catch(() => "no frame");
   expect(drawn, lines.slice(-40).join("\n")).toContain("has not arrived yet");
   expect(drawn).not.toContain(WORDS);

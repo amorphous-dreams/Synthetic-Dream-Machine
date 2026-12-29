@@ -934,19 +934,21 @@ async function laresDocAt(instance: LarInstance): Promise<string> {
 /** Another device joins the face `A` founded, by the three files, and boots dialing A. The caller stops it. */
 export async function joinAnotherDevice(A: LarInstance, tag: string): Promise<LarInstance> {
   const port = await freePort(), root = mkdtempSync(join(stageDir(), `lares-staged-${tag}-`));
-  stageGenesis(root);
-  markTestScratch(root);
-  cpSync(join(A.root, "genesis"), join(root, "genesis"), { recursive: true });
-  const did = async (who: string, run: Promise<CliResult>): Promise<void> => { const { code, stderr } = await run; if (code !== 0) throw new Error(`${tag}: ${who} failed (${code})\n${stderr.slice(-2500)}`); };
-  const cli = cliFor({ LAR_ROOT: root, LAR_PORT: String(port), LAR_GENESIS: join(root, "genesis") }), file = (name: string): string => join(root, `fleet-${name}.json`);
-  const place = await openStaged({ tag, root, port, found: () => did("found", cli(["found", "skip-build=true"])) });
   try {
-    await did("offer", A.cli(["fleet", "join", "offer", `out=${file("offer")}`]));
-    await did("request", cli(["fleet", "join", "request", file("offer"), `out=${file("request")}`]));
-    await did("answer", A.cli(["fleet", "join", "answer", file("request"), `sync-url=ws://127.0.0.1:${A.port}/ws`, `out=${file("answer")}`]));
-    await did("land", cli(["fleet", "join", "land", file("answer")]));
-  } finally { await place.stopDaemonOnly(); }
-  return openStaged({ tag, root, port, found: async () => {} });
+    stageGenesis(root);
+    markTestScratch(root);
+    cpSync(join(A.root, "genesis"), join(root, "genesis"), { recursive: true });
+    const did = async (who: string, run: Promise<CliResult>): Promise<void> => { const { code, stderr } = await run; if (code !== 0) throw new Error(`${tag}: ${who} failed (${code})\n${stderr.slice(-2500)}`); };
+    const cli = cliFor({ LAR_ROOT: root, LAR_PORT: String(port), LAR_GENESIS: join(root, "genesis") }), file = (name: string): string => join(root, `fleet-${name}.json`);
+    const place = await openStaged({ tag, root, port, found: () => did("found", cli(["found", "skip-build=true"])) });
+    try {
+      await did("offer", A.cli(["fleet", "join", "offer", `out=${file("offer")}`]));
+      await did("request", cli(["fleet", "join", "request", file("offer"), `out=${file("request")}`]));
+      await did("answer", A.cli(["fleet", "join", "answer", file("request"), `sync-url=ws://127.0.0.1:${A.port}/ws`, `out=${file("answer")}`]));
+      await did("land", cli(["fleet", "join", "land", file("answer")]));
+    } finally { await place.stopDaemonOnly(); }
+    return await openStaged({ tag, root, port, found: async () => {} });
+  } catch (error) { removeStagedRoot(root); throw error; }
 }
 
 export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<StagedJoinee> {

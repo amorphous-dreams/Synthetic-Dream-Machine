@@ -14,10 +14,10 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const SHOTS = process.env["LAR_FORK_SHOTS"], SAID = process.env["LAR_FORK_CONSOLE"];
-const WAIT = 90_000, BOOT = 420_000;
 type Tw = { $tw: any; lares: any };
 
 let baseUrl = "", walkOut = "";
@@ -32,12 +32,12 @@ const hear = (page: Page): void => {
   page.on("dialog", (dialog) => { said.push(`dialog: ${dialog.message()}`); void dialog.accept(); });
 };
 const stood = async (page: Page): Promise<void> => {
-  await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: BOOT });
+  await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
 /** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
 const rested = (page: Page): Promise<unknown> => page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
-  .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: WAIT }));
+  .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: LIMIT }));
 const textOf = (page: Page, title: string): Promise<string | null> =>
   page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) || $tw.wiki.isShadowTiddler(t) ? String($tw.wiki.getTiddlerText(t)) : null; }, title);
 const write = async (page: Page, fields: Record<string, string>): Promise<void> => {
@@ -62,7 +62,7 @@ const step = (name: string, walk: () => Promise<void>): void => {
 
 const KEPT = "lar:///ha.ka.ba/lares/ref/RFC-4151", TAKEN = "lar:///ha.ka.ba/lares/ref/RFC-6962", MINE = "my own words over the shipped page", MOVED = "the shipped page says more";
 const note = (page: Page, title: string) => frameOf(page, title).locator(".lar-beneath-moved").first();
-const press = (page: Page, title: string, words: string) => note(page, title).getByRole("button", { name: words, exact: true }).click({ timeout: WAIT });
+const press = (page: Page, title: string, words: string) => note(page, title).getByRole("button", { name: words, exact: true }).click({ timeout: LIMIT });
 let serving = "";
 beforeAll(async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -75,12 +75,12 @@ beforeAll(async () => {
   const stand = await standPreview(resolve(walkOut, "page"));
   preview = stand.child; baseUrl = stand.baseUrl;
   browser = await chromium.launch({ headless: true });
-  context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  context = reportsWaits(await browser.newContext({ viewport: { width: 1400, height: 1000 } }));
   await armTestCustody(context, "a-copy-hears-its-shipped-page");
   one = await context.newPage(); hear(one);
   await one.goto(baseUrl);
   await stood(one);
-  await Promise.all([one.waitForEvent("load", { timeout: BOOT }), one.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
+  await Promise.all([one.waitForEvent("load", { timeout: LIMIT }), one.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await stood(one);
 });
 afterAll(async () => {
@@ -91,11 +91,11 @@ afterAll(async () => {
 
 step("n1: a person's copy over a shipped page draws no note while the shipped page stands", async () => {
   for (const title of [KEPT, TAKEN]) {
-    await one.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t) !== undefined, title, { timeout: WAIT });
+    await one.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t) !== undefined, title, { timeout: LIMIT });
     await write(one, { title, text: `${await textOf(one, title)}\n\n${MINE}` });
   }
   await show(one, KEPT);
-  await frameOf(one, KEPT).waitFor({ state: "visible", timeout: WAIT });
+  await frameOf(one, KEPT).waitFor({ state: "visible", timeout: LIMIT });
   assert.equal(await frameOf(one, KEPT).locator(".lar-beneath-moved").count(), 0);
   await shot(one, "n1-a-copy-no-note");
 });
@@ -106,13 +106,13 @@ step("n2: the served canon moves, the person takes it, and the note stands above
   await one.reload();
   await stood(one);
   const alert = one.locator(".tc-alert", { hasText: /canon/i }).first();
-  await alert.waitFor({ state: "visible", timeout: BOOT });
+  await alert.waitFor({ state: "visible", timeout: LIMIT });
   said.push(`walk: the offer says ${await alert.innerText()}`);
   await shot(one, "n2-the-offer");
-  await Promise.all([one.waitForEvent("load", { timeout: BOOT }), alert.locator("button").last().click({ timeout: WAIT })]);
+  await Promise.all([one.waitForEvent("load", { timeout: LIMIT }), alert.locator("button").last().click({ timeout: LIMIT })]);
   await stood(one);
   await show(one, KEPT);
-  await note(one, KEPT).waitFor({ state: "visible", timeout: BOOT });
+  await note(one, KEPT).waitFor({ state: "visible", timeout: LIMIT });
   assert.match(await note(one, KEPT).innerText(), /the shipped page changed beneath your copy/);
   assert.match(String(await textOf(one, KEPT)), new RegExp(MINE), "the copy's words stand");
   await shot(one, "n3-the-note");
@@ -120,29 +120,29 @@ step("n2: the served canon moves, the person takes it, and the note stands above
 
 step("n3: see what differs shows the shipped words beside the copy", async () => {
   await press(one, KEPT, "see what differs");
-  await note(one, KEPT).locator(".lar-beneath-differs", { hasText: MOVED }).waitFor({ state: "visible", timeout: WAIT });
+  await note(one, KEPT).locator(".lar-beneath-differs", { hasText: MOVED }).waitFor({ state: "visible", timeout: LIMIT });
   await shot(one, "n4-what-differs");
 });
 
 step("n4: keep yours rests the note and leaves the copy", async () => {
   await press(one, KEPT, "keep yours");
-  await note(one, KEPT).waitFor({ state: "detached", timeout: WAIT });
+  await note(one, KEPT).waitFor({ state: "detached", timeout: LIMIT });
   assert.match(String(await textOf(one, KEPT)), new RegExp(MINE));
   await rested(one);
   await one.reload();
   await stood(one);
   await show(one, KEPT);
-  await frameOf(one, KEPT).locator(".tc-tiddler-body").waitFor({ state: "visible", timeout: WAIT });
+  await frameOf(one, KEPT).locator(".tc-tiddler-body").waitFor({ state: "visible", timeout: LIMIT });
   assert.equal(await frameOf(one, KEPT).locator(".lar-beneath-moved").count(), 0, "a reload keeps the note rested");
   await shot(one, "n5-kept");
 });
 
 step("n5: use the shipped page lets the copy go and the shipped page shows", async () => {
   await show(one, TAKEN);
-  await note(one, TAKEN).waitFor({ state: "visible", timeout: WAIT });
+  await note(one, TAKEN).waitFor({ state: "visible", timeout: LIMIT });
   await press(one, TAKEN, "use the shipped page");
-  await one.waitForFunction(([t, mine, moved]) => { const text = (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? ""; return text.includes(moved!) && !text.includes(mine!); }, [TAKEN, MINE, MOVED], { timeout: WAIT });
-  await note(one, TAKEN).waitFor({ state: "detached", timeout: WAIT });
+  await one.waitForFunction(([t, mine, moved]) => { const text = (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? ""; return text.includes(moved!) && !text.includes(mine!); }, [TAKEN, MINE, MOVED], { timeout: LIMIT });
+  await note(one, TAKEN).waitFor({ state: "detached", timeout: LIMIT });
   await rested(one);
   await shot(one, "n6-the-shipped-page");
 });

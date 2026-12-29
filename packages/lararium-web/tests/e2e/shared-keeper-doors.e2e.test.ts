@@ -20,6 +20,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, firefox, type Page } from "playwright";
 import { KEEPER_PROTOCOL } from "@lararium/mesh/keeper-wire";
 import { standPreview, vite } from "./preview.js";
+import { reportsWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 let baseUrl = "", walkOut = "", keeperAt: string | undefined, wardAt: string | undefined;
@@ -84,7 +85,7 @@ const GROUP = "ab".repeat(32);
 for (const engine of [chromium, firefox]) {
   const stand = async () => {
     const browser = await engine.launch({ headless: true });
-    const context = await browser.newContext();
+    const context = reportsWaits(await browser.newContext());
     // A bare document of the preview's origin: no vessel boots in it.
     await context.route(`${baseUrl}/bare.html`, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>bare</title>" }));
     const tab = async (): Promise<Page> => { const p = await context.newPage(); await p.goto(`${baseUrl}/bare.html`); await openDoor(p); return p; };

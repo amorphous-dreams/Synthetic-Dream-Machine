@@ -148,7 +148,7 @@ The rejected cure: an island's adapter opening the vessel's storage dir itself (
 !! Canon ~ what the house already ruled and built
 
 * ''A minted doc crosses whole.'' `packages/lararium-mesh/src/stood-document.ts`: the island ships `A.save()` bytes beside its binding answer and the vessel runs `repo.import` — "No clock decides; the name never arrives ahead of what it names."
-* ''Seed then delta already stands one layer up.'' <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/snapshot: a chunked snapshot at a stable base, then `port:changes{since: baseSeq}` — "the vessel names, the island sends, and neither alone decides."
+* ''Seed then delta already stands one layer up.'' <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/snapshot: a chunked snapshot, each record naming the heads it was read at, then `port:changes` with what moved while the island read. Heads say where a reader stands; no counter runs beside them.
 * ''GP-3.'' A ''changeset'' never rides an envelope; documents cross the `docsPort` as records, and one whole saved document may ride beside a binding answer (`stood-document`).
 * ''Nalu.'' The first load lands as ''wave zero'', never a bypass (the memory stage's ruling nalu-one-layer). Its telemetry lands as one wave tiddler in the herm wiki, replaced each sync; the boot log line stays display only.
 * ''Named refusals.'' A failed act refuses by name (`BackendError`: its operation and its code); an act beyond the port's reach refuses `unsupported`, and a closed port refuses `closed`; no clock settles either.
@@ -201,6 +201,6 @@ House canon this meme answers to: <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CTmVTuHwlP_k8RJ_3sIX1jhC9yU_wew9MwIsME1Za4w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nLjzlYrDjLs3M8Wnai0oagOA-pMyEisQkJhk11DsNUY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

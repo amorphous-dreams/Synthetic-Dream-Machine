@@ -18,9 +18,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { openStaged, type LarInstance } from "../../../../tests/harness/instance.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
-const WAIT = 120_000;
 const SEED_BYTES = readFileSync(join(REPO, "genesis/seed.json"));
 const HEARTH_CID = createHash("sha256").update(SEED_BYTES).digest("hex");
 const seed = JSON.parse(SEED_BYTES.toString("utf8")) as { actorSeed: string };
@@ -35,7 +35,7 @@ const contexts: BrowserContext[] = [];
 const consoles = new Map<Page, string[]>();
 
 async function freshDevice(): Promise<Page> {
-  const context = await browser!.newContext();
+  const context = reportsWaits(await browser!.newContext());
   await armTestCustody(context, "genesis-anchor");
   contexts.push(context);
   const page = await context.newPage();
@@ -55,7 +55,7 @@ async function statusOutcome(page: Page): Promise<string> {
     if (!state) return false;
     if (state.ended) return state.ended.why;
     return state.phases.includes("live") ? "live" : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
+  }, undefined, { timeout: LIMIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
 }
 
 beforeAll(async () => {
@@ -63,7 +63,7 @@ beforeAll(async () => {
     tag: "genesis-anchor",
     daemonEnv: { LAR_PRONAOS_WEB_ROOT: join(REPO, "packages/lararium-web/dist"), LAR_PRONAOS_ARTIFACT_RECORD: join(REPO, ".pronaos-build/pronaos-artifact.json") },
   });
-  const deadline = performance.now() + WAIT;
+  const deadline = performance.now() + LIMIT;
   for (;;) {
     bannerUrl = /^\[lararium\] {3}(https?:\/\/\S+) {3}\(/m.exec(hearth.bootLog())?.[1] ?? "";
     if (bannerUrl || performance.now() > deadline) break;
