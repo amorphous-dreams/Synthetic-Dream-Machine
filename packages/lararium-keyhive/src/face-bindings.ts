@@ -296,6 +296,9 @@ export function faceBindings(ports: FaceBindingPorts) {
     if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
     const named = catalogUrl ? await findOrThrow(ctx.repo, catalogUrl, "the face's catalog, which names its shares") as DocHandle<LarDoc> : null, catalog = named?.doc() ?? null;
     if (named && !sharesHeard.has(named)) { sharesHeard.add(named); onStoresNamed(named, () => seatWatch?.moved()); }
+    // A guest lit beside this face may read its own layer too, and trusts no word there, so the face's own home gets named and answers first.
+    const own = ownLayerUrl(secret, slug);
+    if (await restsWith(face.key)(own)) await (await doorOf(face.key)).begins(documentIdOfUrl(own)!);
     return (await layerStanding({
       catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key),
     }, slug)).stands;

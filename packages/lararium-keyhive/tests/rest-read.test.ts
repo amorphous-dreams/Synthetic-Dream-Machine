@@ -34,3 +34,19 @@ test("whoever waits for a document hears each arrival, what already rests first,
   expect(seen.at(-1)).toBe(true);
   expect(seen.length, "it stopped with the word it waited for").toBe(heard);
 });
+
+test("two documents that arrive together wake one look at a time, and the look that ends the wait stands alone", async () => {
+  const backend = new MemoryBackend(), repo = await openRepo({ backend }), one = await repo.create({ word: "" }), two = await repo.create({ word: "" });
+  await repo.flush();
+  let looking = 0, most = 0, ready = false, ended = 0, over: () => void = () => {};
+  const ends = new Promise<void>((resolve) => { over = resolve; });
+  onceArrived(backend, [one, two].map((doc) => addressOfDocument(doc.documentId)), async () => {
+    most = Math.max(most, ++looking); await repo.flush(); looking--;
+    if (ready) { ended++; over(); }
+    return ready;
+  }, (error) => { throw error; });
+  ready = true;
+  await Promise.all([one, two].map((doc) => doc.change((d) => { d.word = "came"; }))); await repo.flush(); await ends;
+  await one.change((d) => { d.word = "later"; }); await repo.flush();
+  expect([most, ended]).toEqual([1, 1]);
+});
