@@ -14,6 +14,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 type Tw = { $tw: any; lares: any };
@@ -29,7 +30,7 @@ const PICTURES = [["lar:///ha.ka.ba/walk/lantern", "image/png", PNG], ["lar:///h
 const stood = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT });
 };
-const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
+const settled = (page: Page): Promise<unknown> => pageRested(page);
 const show = (page: Page, titles: readonly string[]): Promise<void> => page.evaluate((list) => {
   const { wiki, Tiddler } = (window as unknown as Tw).$tw; wiki.addTiddler(new Tiddler({ title: "$:/StoryList", list }));
 }, [...titles]);

@@ -251,7 +251,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const { carry, entries } = await latestCarry(args, "om", [key, pet], source === "compact", instance, serves);
   const parent = carry?.fields["parent"];
   const siblings = parent ? entries.filter((r) => r.fields["parent"] === parent).length : 0;
-  const testimony = [...testimonyLines(rec, carry, siblings, carry === null ? entries[0] ?? null : null), ...owedTestimony];
+  const testimony = [...testimonyLines(rec, carry, siblings), ...owedTestimony];
   if (source === "compact" && carry !== null) {
     testimony.push(`This instance inherits ${carry.title} (hash ${carry.title.slice(-12)}): "${carry.text.replace(/\s+/g, " ").trim().slice(0, 120)}"`);
   }

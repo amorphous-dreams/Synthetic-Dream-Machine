@@ -29,10 +29,9 @@ export function carryTiddlers(keys: readonly string[], listed: Record<string, un
   return { top: carryParent(carries, instance ?? "", bearing) ?? undefined, tiddlers: carries };
 }
 /** The carry read as testimony: what it names, and each joint where it breaks against the card. */
-export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number, elsewhere: SpiritTiddler | null = null): string[] {
-  // Another stream's carry never stands in for this one's: it rides named, with where it came from, for a mind that wants it.
-  if (carry === null && elsewhere !== null) return [`Latest ${COMPACTION_DISPLAY}: none stands on this bearing. The pet's newest came from ${elsewhere.fields["bearing"] || "a stream it never named"}: lares get title=${elsewhere.title}`];
-  if (carry === null) return [`Latest ${COMPACTION_DISPLAY}: none stands yet; this wake reads the card alone.`];
+export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number): string[] {
+  // A sibling stream's carry never gets named here: a woken mind followed one into another arm's work.
+  if (carry === null) return [`Latest ${COMPACTION_DISPLAY}: none stands on this bearing; this wake reads the card alone.`];
   const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never orders): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)}`];
   const read = carry.fields["record-base"];
   if (read && digestOf(read) !== digestOf(rec.base)) out.push(`⚠ the record moved since this ${COMPACTION_DISPLAY} read it (${digestOf(read).slice(7, 19)} -> ${digestOf(rec.base).slice(7, 19)}): the card outranks the carry.`);
