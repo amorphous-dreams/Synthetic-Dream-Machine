@@ -30,6 +30,7 @@ import { mkReady } from "@lararium/mesh/island-protocol";
 import type { IslandMsg_Manifest, IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { IslandBehavior } from "@lararium/tw5";
 import { gatherCasToOpfs, landCasBlobInOpfs, readCasBlobFromOpfs } from "./browser-genesis.js";
+import { hearCasArrivals } from "./browser-cas-arrivals.js";
 import { browserCidShore, workerHouseOrigin } from "./browser-cid-shore.js";
 
 export interface BrowserIslandScope {
@@ -46,13 +47,20 @@ export function runBrowserSovereignWorker(
   scope?: BrowserIslandScope,
 ): void {
   const post = (msg: unknown): void => { if (scope) scope.post(msg as IslandToVesselMsg); else self.postMessage(msg); };
+  // A body another realm of this origin rests reaches this island as `cas:arrived`, where a read here missed it.
+  let tell: (msg: unknown) => void = () => {};
+  const arrivals = hearCasArrivals(() => { tell({ type: "cas:arrived" }); });
+  scope?.onStop?.(arrivals.stop);
   const host: IslandHostShore = {
     post:    (msg: IslandToVesselMsg) => post(msg),
-    listen:  (onMessage) => scope ? scope.listen(onMessage) : self.addEventListener("message", (e: MessageEvent) => onMessage(e.data)),
+    listen:  (onMessage) => {
+      tell = onMessage;
+      if (scope) scope.listen(onMessage); else self.addEventListener("message", (e: MessageEvent) => onMessage(e.data));
+    },
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from
     // the house that served the page (road step-5b §B), each house byte re-hashed: never CRDT-synced over the port.
-    resolveByCid: browserCidShore({ readLocal: readCasBlobFromOpfs, land: landCasBlobInOpfs, gather: gatherCasToOpfs, origin: workerHouseOrigin() }),
+    resolveByCid: arrivals.through(browserCidShore({ readLocal: readCasBlobFromOpfs, land: landCasBlobInOpfs, gather: gatherCasToOpfs, origin: workerHouseOrigin() })),
   };
 
   runSovereignKernel(host, behaviorOrFactory);

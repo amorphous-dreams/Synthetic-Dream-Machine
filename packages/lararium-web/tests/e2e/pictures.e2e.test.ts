@@ -3,11 +3,13 @@
  *
  * The record names its picture by hash alone. The page first reads one plain line that names the picture; once this browser's store
  * holds the bytes, opening the page paints it. The record that the island keeps never holds the address this tab drew it from, and a
- * second visit paints from the bytes again.
+ * second visit paints from the bytes again. A body the house brings to one tab reaches the other that waits, untouched.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import type { ChildProcess } from "node:child_process";
+import { createServer, request, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
@@ -75,4 +77,52 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) await painted(page, title);
   } finally { await context.close(); }
+});
+
+/** The built page and a house's `/cas` on one origin: the shelf answers by hash, everything else comes from the preview. */
+async function frontOf(shelf: ReadonlyMap<string, Buffer>): Promise<{ readonly server: Server; readonly url: string; readonly asked: string[] }> {
+  const asked: string[] = [], server = createServer((req, res) => {
+    const cid = /^\/cas\/([0-9a-f]{64})$/.exec(req.url ?? "")?.[1];
+    if (cid === undefined) {
+      const onward = request(baseUrl + (req.url ?? "/"), { method: req.method, headers: { ...req.headers, host: new URL(baseUrl).host } }, (from) => { res.writeHead(from.statusCode ?? 502, from.headers); from.pipe(res); });
+      onward.on("error", () => { res.destroy(); });
+      req.pipe(onward);
+      return;
+    }
+    asked.push(cid);
+    const bytes = shelf.get(cid);
+    res.writeHead(bytes ? 200 : 404, { "content-type": "application/octet-stream" }).end(bytes ?? "");
+  });
+  await new Promise<void>((up) => { server.listen(0, "127.0.0.1", () => { up(); }); });
+  return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, asked };
+}
+
+test("a sound, a text and a picture wait in one tab; a second tab brings them from the house, and the first draws them with nobody's hand on it", async () => {
+  const TEXT = Buffer.from("the ''whole'' book"), SOUND = Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0]);
+  const held = [["lar:///ha.ka.ba/walk/lamp", "image/png", PNG, "img[src^='blob:']"], ["lar:///ha.ka.ba/walk/book", "text/vnd.tiddlywiki", TEXT, "strong"], ["lar:///ha.ka.ba/walk/bell", "audio/mpeg", SOUND, "audio[src^='blob:']"]] as const;
+  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = await browser.newContext();
+  await armTestCustody(context, "pictures-two-tabs");
+  const titles = held.map(([title]) => title);
+  const drawn = (page: Page, title: string, mark: string): Promise<unknown> => page.waitForSelector(`[data-tiddler-title="${title}"] .tc-tiddler-body ${mark}`, { state: "attached", timeout: 60_000 });
+  try {
+    const first = await context.newPage();
+    await first.goto(front.url);
+    await stood(first);
+    await first.evaluate((list) => { const { wiki, Tiddler } = (window as unknown as Tw).$tw; for (const fields of list) wiki.addTiddler(new Tiddler(fields)); },
+      held.map(([title, type, bytes]) => ({ title, type, textCid: cidOf(bytes), size: String(bytes.length) })));
+    await settled(first);
+    await show(first, titles);
+    const second = await context.newPage();
+    await second.goto(front.url);
+    await stood(second);
+    await second.waitForFunction((list) => list.every((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)), titles, { timeout: 60_000 });
+    // Both tabs stand and nothing moves; the house gets the bodies, and the second tab alone opens the pages.
+    await settled(second);
+    for (const title of titles) await first.waitForSelector(lineOf(title), { timeout: 30_000 });
+    for (const [, , bytes] of held) shelf.set(cidOf(bytes), bytes);
+    await show(second, titles);
+    for (const [title, , , mark] of held) await drawn(second, title, mark);
+    for (const [title, , , mark] of held) await drawn(first, title, mark);
+    for (const [, , bytes] of held) assert.ok(front.asked.includes(cidOf(bytes)), "the house's own door brought it");
+  } finally { await context.close(); front.server.close(); }
 });
