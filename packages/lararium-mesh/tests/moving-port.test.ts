@@ -9,9 +9,9 @@ type Doc = { notes: Record<string, string> };
 const turns = async (ok: () => boolean): Promise<void> => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); };
 
 /** One vessel over the store every tab of the origin shares. `fall` cuts its line and answers nothing more, as a closed tab does. */
-function vesselOver(backend: MemoryBackend, deaf = false) {
+function vesselOver(backend: MemoryBackend, unserved = false) {
   const repo = openRepo({ backend }), { port1, port2 } = new MessageChannel();
-  const stop = deaf ? () => {} : serveIsland(repo, port1, () => true);
+  const stop = unserved ? () => {} : serveIsland(repo, port1, () => true);
   return { repo, port: port2, fall: () => { stop(); port1.close(); } };
 }
 
@@ -21,7 +21,7 @@ test("a word written while no vessel stands reaches the next one, and its flush 
   await first.repo.flush();
   const line = movingPort(); line.moveTo(first.port);
   const page = makeIslandRepo({ docsPort: line.port }), mine = await page.find<Doc>(made.url);
-  expect(mine.doc().notes).toEqual({ a: "before" });
+  expect(mine.doc()!.notes).toEqual({ a: "before" });
 
   first.fall();
   mine.change((d) => { d.notes["b"] = "between vessels"; });
@@ -32,7 +32,7 @@ test("a word written while no vessel stands reaches the next one, and its flush 
 
   const second = vesselOver(store); line.moveTo(second.port);
   await flushed;
-  expect((await second.repo.find<Doc>(made.url)).doc().notes).toEqual({ a: "before", b: "between vessels" });
+  expect((await second.repo.find<Doc>(made.url)).doc()!.notes).toEqual({ a: "before", b: "between vessels" });
 });
 
 test("a word one vessel took and never vouched for goes again, and the next vessel's own words arrive", async () => {
@@ -45,14 +45,14 @@ test("a word one vessel took and never vouched for goes again, and the next vess
   const line = movingPort(); line.moveTo(first.port);
   const page = makeIslandRepo({ docsPort: line.port }), mine = await page.find<Doc>(made.url);
   mine.change((d) => { d.notes["mine"] = "taken, never flushed"; });
-  await turns(() => made.doc().notes["mine"] !== undefined);
-  expect(made.doc().notes, "CONTROL: the first vessel took it").toEqual({ mine: "taken, never flushed" });
+  await turns(() => made.doc()!.notes["mine"] !== undefined);
+  expect(made.doc()!.notes, "CONTROL: the first vessel took it").toEqual({ mine: "taken, never flushed" });
   first.fall();
 
   const there = await second.repo.find<Doc>(made.url);
   there.change((d) => { d.notes["theirs"] = "written meanwhile"; });
   line.moveTo(second.port);
-  await turns(() => there.doc().notes["mine"] !== undefined && mine.doc().notes["theirs"] !== undefined);
-  expect(there.doc().notes).toEqual({ mine: "taken, never flushed", theirs: "written meanwhile" });
-  expect(mine.doc().notes).toEqual(there.doc().notes);
+  await turns(() => there.doc()!.notes["mine"] !== undefined && mine.doc()!.notes["theirs"] !== undefined);
+  expect(there.doc()!.notes).toEqual({ mine: "taken, never flushed", theirs: "written meanwhile" });
+  expect(mine.doc()!.notes).toEqual(there.doc()!.notes);
 });

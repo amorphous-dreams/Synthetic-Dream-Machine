@@ -11,6 +11,8 @@ module-type: filteroperator
  *   [[Room 4]lar.beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
  *   [[Room 4]lar.canon[]]                      -> held | edited          what the herm says the title holds of canon
  *   [[Room 4]lar.fresher[]]                  -> {"state":"fresher",…}      its working copy, where the canon beneath it moved on
+ *   [[Room 4]lar.fresher:beneath[text]]      -> that field as the canon beneath the copy says it now
+ *   [[Room 4]lar.fresher:changed[]]          -> each field the copy and the canon beneath it say apart
  *   [[Room 4]lar.bag[]]                        -> lar:///ha.ka.ba/wikis/daemon/working  the bag the title rests in, by its address
  *
  * `lar.place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
@@ -20,7 +22,7 @@ module-type: filteroperator
  * holds (a shadow read through from the face says nothing). `lar.beside[herm]` asks that one wiki alone.
  */
 import { addressIn } from "../beside-scope.js";
-import type { FresherOf } from "../override-bases.js";
+import { partedFields, type FresherOf } from "../override-bases.js";
 
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
 interface Beside { readonly word: string; readonly status: string; readonly wiki: { tiddlerExists(title: string): boolean } }
@@ -88,7 +90,7 @@ function residency(source: Source, _operator: { operand: string }, options: { wi
  * lar:///carriage.fresher.reads asks each title for its working copy: JSON where the canon beneath it moved past the copy's base, or the
  * copy names none and differs, or a layer cannot answer. A reader who may not read both layers hears nothing of either.
  */
-function fresher(source: Source, _operator: { operand: string }, options: { wiki?: { fresherOf?: FresherOf; residencyOf?(title: string): string | undefined } }): string[] {
+function fresher(source: Source, { operand, suffix }: { operand: string; suffix?: string }, options: { wiki?: { fresherOf?: FresherOf; residencyOf?(title: string): string | undefined } }): string[] {
   const out: string[] = [], { wiki } = options;
   if (!wiki?.fresherOf) return out;
   source((_tiddler, title) => {
@@ -98,7 +100,10 @@ function fresher(source: Source, _operator: { operand: string }, options: { wiki
       const seen = new Set((JSON.parse(wiki.residencyOf(title) ?? "[]") as Array<{ bag: string }>).map((layer) => layer.bag));
       if (!seen.has(word.working) || (word.canonHash !== null && !seen.has(word.bag))) return;
     }
-    out.push(JSON.stringify(word));
+    if (!suffix) { out.push(JSON.stringify(word)); return; }
+    const { beneath, copy } = wiki.fresherOf!.records(word);
+    if (suffix === "changed") out.push(...partedFields(beneath, copy));
+    if (suffix === "beneath") { const said = beneath?.tiddler[operand]; out.push(said === undefined ? "" : String(said)); }
   });
   return out;
 }

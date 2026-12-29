@@ -13,6 +13,7 @@
 import type { ForkPoint, LarTiddlerMeta, LarTiddlerRecord } from "../tiddler-store.js";
 import { plainValue, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "../stored-value.js";
 import { storedValue, typeThenText, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
+import { OVERRIDE_BASE_META } from "../override-base.js";
 import { compareValue } from "../field-form.js";
 import { canonicalJson } from "../field-form-structure.js";
 import { VerbRefusal } from "../verb-refusal.js";
@@ -54,12 +55,14 @@ export function restingMeta(record: LarTiddlerRecord): LarTiddlerMeta {
 }
 
 /**
- * Whether `rec` moves nothing in `cur`: its fields and liveness compare equal, and its fork point where it names one. A merge keeps the
- * meta a writer omits.
+ * Whether `rec` moves nothing in `cur`: its fields and liveness compare equal, and, where it names one, its fork point and the base its
+ * copy left (`overrideBase`). A merge keeps the meta a writer omits.
  */
 export function contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
-  const fork = forkNamed(rec), held = (cur as { meta?: { fork?: unknown } }).meta;
-  if (fork !== undefined && !(held && hasOwnEntry(held, "fork") && sameValue(undefined, held.fork, fork))) return false;
+  const held = (cur as { meta?: Record<string, unknown> }).meta;
+  for (const [key, named] of [["fork", forkNamed(rec)], [OVERRIDE_BASE_META, rec.meta?.[OVERRIDE_BASE_META]]] as const) {
+    if (named !== undefined && !(held && hasOwnEntry(held, key) && sameValue(undefined, held[key], named))) return false;
+  }
   return canonicalJson(_contentValue(cur)) === canonicalJson(_contentValue(rec));
 }
 
