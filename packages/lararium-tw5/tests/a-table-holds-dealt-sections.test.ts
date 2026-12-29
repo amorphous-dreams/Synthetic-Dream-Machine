@@ -157,7 +157,28 @@ describe.skipIf(wikiSkip)(`a table holds dealt sections${skipNote}`, () => {
     expect(list()).toEqual([BURDENS, ROLLS, VOMES, `${BEAST}#/slimes`]);
   });
 
-  test("a section's mark is a handle a person can drag", () => {
-    expect(draw(QUICK)).toMatch(/<[a-z]+[^>]*draggable="true"[^>]*>(?:(?!<\/[a-z]+>).)*?#\/rolls/);
+  const HANDLE = /<[a-z]+[^>]*draggable="true"[^>]*>(?:(?!<\/[a-z]+>).)*?#\/rolls/;
+  const SWITCH = "$:/config/lares/table/MarkDrags";
+
+  test("a section's mark is a handle a person can drag, while the switch reads yes, as it ships", () => {
+    expect(wiki().getTiddlerText(SWITCH)).toBe("yes");
+    expect(draw(QUICK)).toMatch(HANDLE);
+    expect(draw(TABLE)).toMatch(HANDLE);
+  });
+
+  test("at anything else a mark draws as the bare button, on a page and on a table", () => {
+    try {
+      for (const word of ["no", ""]) {
+        e.setTiddler({ title: SWITCH, text: word });
+        for (const title of [QUICK, TABLE]) {
+          const html = draw(title);
+          expect(html, `${title} at "${word}"`).not.toMatch(HANDLE);
+          expect(html).toMatch(/<span class="lar-mark"><a[^>]*class="[^"]*lar-mark-word[^"]*"[^>]*>#\/rolls<\/a>/);
+        }
+      }
+    } finally {
+      wiki().deleteTiddler(SWITCH);
+    }
+    expect(draw(QUICK)).toMatch(HANDLE);
   });
 });
