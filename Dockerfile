@@ -143,6 +143,10 @@ COPY --from=build /app/packages/lararium-web/public         ./packages/lararium-
 COPY --from=build /app/.pronaos-build/pronaos-artifact.json ./pronaos-build/pronaos-artifact.json
 COPY --from=build /app/genesis                             ./genesis
 COPY --from=build /app/house-source.json                   ./house-source.json
+# THE CANON RIDES BESIDE THE CODE, packed in git one commit deep, so a house with no checkout and no peer opens every page.
+# The mount hands this step the pages; the layer keeps the pack alone.
+COPY tools/canon-shelf.sh /tmp/canon-shelf.sh
+RUN --mount=type=bind,from=build,source=/app/bags,target=/src/bags sh /tmp/canon-shelf.sh /src /app/canon && rm /tmp/canon-shelf.sh
 
 # THE CLI RIDES THE IMAGE. A host-installed CLI would resolve HOST paths; this one shares the daemon's /tmp
 # (the UDS rendezvous), uid and environment when reached through `docker compose exec`.

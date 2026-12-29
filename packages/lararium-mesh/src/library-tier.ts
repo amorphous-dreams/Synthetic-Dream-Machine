@@ -185,6 +185,36 @@ export interface LibraryEntryMeta {
   readonly fields?:   Readonly<Record<string, string>>;
 }
 
+/** The three facts a body should arrive with, spelled as the library's `show` card spells them; `licence` carries its terms. */
+export type BodyFact = "maker" | "source" | "licence";
+
+/**
+ * WHAT THIS BODY LACKS. A maker reads off `artist`, else `author`; a source off `origin`; terms off `licence`. A blank word
+ * records nothing. An acquire answers with this reading, and `library-reads.test.ts` holds the `show` card to it.
+ */
+export function bodyLacks(entry: Pick<LibraryEntryMeta, "origin" | "licence" | "fields">): readonly BodyFact[] {
+  const none = (word: string | undefined): boolean => (word ?? "").trim() === "";
+  return [
+    ...(none(entry.fields?.["artist"]) && none(entry.fields?.["author"]) ? ["maker" as const] : []),
+    ...(none(entry.origin) ? ["source" as const] : []),
+    ...(none(entry.licence) ? ["licence" as const] : []),
+  ];
+}
+
+/** The bodies that lack something, gathered one group to each set of missing facts, every body by its name. */
+export function lackingBodies(entries: readonly Pick<LibraryEntryMeta, "name" | "origin" | "licence" | "fields">[]): readonly { readonly lacks: readonly BodyFact[]; readonly names: readonly string[] }[] {
+  const groups = new Map<string, { lacks: readonly BodyFact[]; names: string[] }>();
+  for (const entry of entries) {
+    const lacks = bodyLacks(entry);
+    if (lacks.length === 0) continue;
+    const key = lacks.join(" ");
+    const group = groups.get(key) ?? { lacks, names: [] };
+    group.names.push(entry.name);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 /** The hex cid an RFC-6920 `ni:///sha-256;…` anchor carries, or null when it carries none. */
 export function cidFromAnchor(anchor: string): string | null {
   const m = /^ni:\/\/\/sha-256;([A-Za-z0-9_-]{43})$/.exec(anchor.trim());
@@ -267,7 +297,7 @@ export function renderShelfCatalogue(kind: string, entries: readonly LibraryEntr
     const { tags = "", ...told } = e.fields ?? {};
     const pointer = ridesAsPointer(e.mediaType);
     return [titles.get(e.name)!, {
-      ...(pointer ? { type: e.mediaType, _is_skinny: "yes", textCid: e.cid } : { anchor: e.integrity }),
+      ...(pointer ? { type: e.mediaType, textCid: e.cid } : { anchor: e.integrity }),
       ...(e.rests?.path.split("/").at(-1) === e.name ? {} : { name: e.name }),
       size: String(e.size),
       ...(e.rests ? { rests: pin === shared ? e.rests.path : renderRests(e.rests) } : {}),

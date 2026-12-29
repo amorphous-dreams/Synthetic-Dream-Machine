@@ -165,7 +165,6 @@ describe("lares nexus seal import carry=<file> · accept-carriage --nexus · sea
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });   // consent opens the vessel's store
       // Each chair holds a seat key of its own, filed under a face this vessel holds a root for.
       const keys: string[] = [];
-      await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });   // a consent reads the vessel's own key
       // A one-byte seed per chair, so the charter fixture signs the genesis's inception as each seat.
       for (const i of [0, 1, 2]) { await landTestRoot(i); keys.push((await storeSeatKey(i, new Uint8Array(32).fill(150 + i))).toLowerCase()); }
       writeNexusDoc(larSealHome(), (await charter(keys)));

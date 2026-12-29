@@ -79,6 +79,8 @@ import {
 } from "@lararium/mesh/effect-record";
 import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
+import { clashDraftTitle } from "@lararium/mesh/draft-title";
+import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
@@ -104,9 +106,11 @@ import {
   canonOfWorkingLayer,
   isWorkingLayerBag,
   overrideBaseOf,
+  basesEqual,
+  beganFrom,
   OVERRIDE_BASE_META,
 } from "@lararium/mesh/override-base";
-import { FLOOR_BASE_META, floorBaseOf } from "@lararium/mesh/floor-overlay";
+import { FLOOR_BASE_META, floorBaseOf, floorDraftOf, floorMerge } from "@lararium/mesh/floor-overlay";
 import { floorCidsAt } from "@lararium/mesh/floor-manifest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
@@ -193,7 +197,7 @@ export interface Tw5Deserializer {
   serializeBundle(records: ReadonlyArray<Record<string, unknown>>, ext: string): string;
   /** Resolve a file extension (".png") to its TW5-NATIVE media-type via `$tw`'s own
    *  `fileExtensionInfo` registry — the same chain `deserialize` defers to. A skinny handle
-   *  stamps the result in its `type` field so a rehydrated body renders native (the operator
+   *  stamps the result in its `type` field so its body renders native (the operator
    *  correction: TW5's `type`, never a `_lar_type` shadow). Undefined for an unknown extension. */
   contentTypeFromExt(ext: string): string | undefined;
   /** A file's record as it lands: words typed into a pointer's file stand as words, and no field names other bytes (`pointer-or-words`). */
@@ -228,7 +232,7 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
         .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
     configText: (title) => engine.$tw.wiki.getTiddlerText(title) || undefined,
     // A pointer's own file holds headers and an empty body, which says nothing was typed.
-    ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(engine.$tw, fields as Record<string, string>) : fields,
+    ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(fields as Record<string, string>) : fields,
     parseFields: (metaText) => {
       const utils = engine.$tw.utils as { parseFields?: (t: string, f?: Record<string, unknown>) => Record<string, unknown> };
       return typeof utils.parseFields === "function" ? (utils.parseFields(metaText) ?? {}) : {};
@@ -442,10 +446,17 @@ function normalizedAbsolutePath(path: string): string | null {
   return `${drive || "/"}${parts.join("/")}`.replace(/\/$/, drive ? "/" : "") || "/";
 }
 
-function assertDiskWavePlacement(action: IngestAction, mirrors: ActionHandlerOptions["diskMirrors"]): void {
+/**
+ * A disk wave lands only from under its bag's granted mirror. A LAYER THIS FACE ONLY READS takes no mirror, and the refusal says so by the
+ * seat (`cap-denied`): the folder belongs to a face that writes there, whose own wear pours it.
+ */
+function assertDiskWavePlacement(action: IngestAction, { diskMirrors: mirrors, composite }: Pick<ActionHandlerOptions, "diskMirrors" | "composite">): void {
   if (mirrors === undefined) return; // non-vessel unit callers carry no filesystem capability
   const source = normalizedAbsolutePath(action.sourceUri);
   const candidates = mirrors.filter((m) => m.bagId === action.toBag);
+  if (candidates.length === 0 && composite.hasBag(action.toBag) && composite.writableStoreForBag(action.toBag) === null) {
+    throw new VerbRefusal("cap-denied", `cap-denied: this face reads ${action.toBag} and writes nothing there; a face that writes in that wiki pours its folder`);
+  }
   if (source === null || candidates.length === 0) {
     throw new DiskWavePlacementRefusal(action.sourceUri, action.toBag, "the vessel grants no writable mirror for this source and destination");
   }
@@ -668,7 +679,7 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
       if ("fromBag" in action) refuseTw5DocsWrite(action.fromBag, action.verb);
     }
 
-    if (action.verb === "INGEST") assertDiskWavePlacement(action, opts.diskMirrors);
+    if (action.verb === "INGEST") assertDiskWavePlacement(action, opts);
     // THE FACE-NAMED WAVE (the lit set): it lands only in the named face's own document, and only where the device table
     // names THAT face as its owner; an unnamed wave over a face-owned layer lands only where the daemon mount owns it.
     let faceStore: LarTiddlerStore | null = null;
@@ -948,7 +959,7 @@ export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
  * resolved bytes reproduces the same string. Faults loud on an absent resolver, an absent
  * blob, or a hash mismatch.
  */
-/** The carrier bodies one INGEST wave reads off the corpus CAS at once: a count, never a clock (lazy-resolver.ts reads 16). */
+/** The carrier bodies one INGEST wave reads off the corpus CAS at once: a count, never a clock. */
 const INGEST_BODIES_IN_FLIGHT = 16;
 
 async function resolveCarrierText(
@@ -1201,12 +1212,12 @@ function refuseInlinePointerKind(label: string, ext: string | undefined, meta: s
  * Land a POINTER — the whole-carrier skinny handle. The body stays in the cid/ tier; the CRDT
  * keeps only the reference (cid + integrity + metadata, NEVER the body). This is what keeps a
  * body from materializing as a CRDT scalar-string and OOMing automerge on sync-apply. Never
- * resolves the bytes (the handle points; the read-side resolver rehydrates on render).
+ * resolves the bytes (the handle points; each wiki draws it from its own copy, `bodies-by-cid.ts`).
  *
  * The `.meta` sidecar's fields ride UNDER the pointer's own — TW5's folder-loader law (the
  * sidecar merges over the deserialized record) read for a pointer: `type` from the sidecar wins
  * over the extension's (a `.svg` declared `text/xml`, a `.bin` declared `image/png`), tags and
- * custom fields survive, and the computed `textCid` · `_integrity` · `size` · `_is_skinny` win
+ * custom fields survive, and the computed `textCid` · `_integrity` · `size` win
  * over any stale copy the sidecar carries (a projected `.meta` carries them as ordinary fields).
  * THE BLOB LAW, content-handle.ts.
  */
@@ -1217,6 +1228,7 @@ function skinnyHandleRecord(
   const metaFields: Record<string, unknown> = meta ? { ...tw5.parseFields(meta) } : {};
   delete metaFields["title"];
   delete metaFields["text"];
+  delete metaFields["_is_skinny"];
   const declared = typeof metaFields["type"] === "string" && metaFields["type"] ? (metaFields["type"] as string) : undefined;
   const mediaType = declared ?? tw5.contentTypeFromExt(ext ?? "");
   const handle = skinnyHandleTiddler(title, cid, size, ext, mediaType);
@@ -2175,7 +2187,7 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
     if (held && held.meta?.deleted !== true) { const base = overrideBaseOf(held); if (base !== null) marks = { [OVERRIDE_BASE_META]: base }; }
     else if (canon) {
       const lower = await canon.get(title);
-      if (lower && lower.meta?.deleted !== true) marks = forkMarks(title, lower);
+      if (lower && lower.meta?.deleted !== true) marks = forkMarks(title, lower, canon.headsNow?.());
     }
     return marks === null ? record : { ...record, meta: { ...(record.meta ?? {}), ...marks } };
   };
@@ -2445,11 +2457,51 @@ function transferRecord(source: LarTiddlerRecord, from: string, to: string): Lar
   return { ...source, tiddler };
 }
 
+/** The hand a promoted copy's own draft names. */
+const PROMOTED = "a copy promoted after canon changed";
+
+/** What one copy brings to the bag it enters: the record that lands, the heads it meets there, and a draft of the words that clashed. */
+interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: LarTiddlerRecord }
+
+/**
+ * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the canon it began from (`override-base.ts`). Where canon
+ * still says that, the copy lands whole. Where canon moved, that beginning weaves the two (`floorMerge`): a place both changed keeps
+ * canon's words, and the copy's stand in a draft. Where nobody can open the beginning, every field that differs stands in the draft.
+ * A copy from any other layer names no beginning, and lands as its hand asked.
+ */
+async function crossingOf(access: BagAccess, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
+  const canon = isWorkingLayerBag(from) ? await access.read(to) : null, title = String(copy.tiddler.title);
+  const base = canon?.headsNow?.() ?? undefined, stands = canon ? await canon.get(title) : null;
+  if (!canon || !stands || stands.meta?.deleted === true) return { record: copy };
+  const now = carrierHashOf(stands.tiddler);
+  if (basesEqual(now, overrideBaseOf(copy)) || basesEqual(now, carrierHashOf(copy.tiddler))) return { record: copy, base };
+  const merge = floorMerge(title, beganFrom(copy, canon), copy, stands), record = { ...copy, tiddler: merge.merged as LarTiddlerRecord["tiddler"] };
+  if (merge.conflicts.length === 0) return { record, base };
+  const { tiddler } = floorDraftOf(title, merge), named = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([carrierHashOf(copy.tiddler), now])));
+  return { record, base, draft: { tiddler: { ...tiddler, title: clashDraftTitle(title, PROMOTED, named), "lar-conflict-actor": PROMOTED } } };
+}
+
+/**
+ * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer). The drafts stand first, in the layer the copies come from: where one
+ * cannot be written the act stops there, with nothing landed and every copy still in its layer. Each record keeps its own change-id (its
+ * lineage); the gesture's id names the act. Answers the drafts that stood up, each with the fields that clashed.
+ */
+async function carryOver(access: BagAccess, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<{ drafts?: { title: string; draft: string; fields: string }[] }> {
+  const { fromBag, toBag, changeId } = action, crossings: Crossing[] = [], drafts: { title: string; draft: string; fields: string }[] = [];
+  for (const copy of copies.values()) crossings.push(await crossingOf(access, fromBag, toBag, transferRecord(copy, fromBag, toBag)));
+  for (const { draft } of crossings) if (draft) {
+    await writeIn(access, fromBag, draft, o);
+    drafts.push({ title: String(draft.tiddler["draft.of"]), draft: String(draft.tiddler.title), fields: String(draft.tiddler["lar-conflict-fields"]) });
+  }
+  for (const { record, base } of crossings) await landInBag(access, toBag, record, lineageOf(record, changeId), o, base);
+  return drafts.length > 0 ? { drafts } : {};
+}
+
 async function executeAdd(action: AddAction, access: BagAccess): Promise<Record<string, unknown>> {
   const source = await readFromBag(access, action.fromBag, action.title);
   if (!source) throw new Error(`ADD: source bag ${action.fromBag} does not hold ${action.title}`);
-  await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), origin(action));
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId };
+  const drafts = await carryOver(access, action, new Map([[action.title, source]]), origin(action));
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, ...drafts };
 }
 
 async function executeCopy(action: CopyAction, access: BagAccess): Promise<Record<string, unknown>> {
@@ -2458,8 +2510,8 @@ async function executeCopy(action: CopyAction, access: BagAccess): Promise<Recor
   // A slot copies only with the root that holds it: a lone slot would land rootless in the target.
   const read = consequence(await familyViewInBag(access, action.fromBag, action.title), { kind: "copy", title: action.title, toBag: action.toBag });
   if (read.refusals.some((r) => r.code === "slot-without-root")) throw new SlotWithoutRootRefusal("COPY", action.title, read.family);
-  await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), origin(action));
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, mode: "overwrite" };
+  const drafts = await carryOver(access, action, new Map([[action.title, source]]), origin(action));
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, mode: "overwrite", ...drafts };
 }
 
 /**
@@ -2564,13 +2616,11 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
   for (const t of group) {
     const source = await readFromBag(access, action.fromBag, t);
     if (!source) continue;
-    // change-id identity survives the move: the root and each child keep their own (the record's
-    // lineage); the gesture's id names the act in the effect record.
-    await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), o);
     landed.set(t, source);
   }
+  const drafts = await carryOver(access, action, landed, o);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}) };
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}), ...drafts };
 }
 
 /**
@@ -2604,11 +2654,11 @@ async function executeLayerMove(action: MoveAction, access: BagAccess, o: Change
   for (const t of titles) {
     const source = await readFromBag(access, action.fromBag, t);
     if (!source || source.meta?.deleted) continue;
-    await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), o);
     landed.set(t, source);
   }
+  const drafts = await carryOver(access, action, landed, o);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
-  return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept };
+  return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept, ...drafts };
 }
 
 export class TombstoneTargetHoldsNothingRefusal extends Error {

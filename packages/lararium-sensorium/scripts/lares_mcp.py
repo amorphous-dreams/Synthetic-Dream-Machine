@@ -1582,9 +1582,9 @@ def build_mcp(coordinator: LaresCoordinator):
     }
     mcp.seat_acts = seat_acts
 
-    def _run_seat(address: str, bound: dict):
+    def _run_seat(address: str, bound: dict, said: dict):
         """Run one seat act with the args the vessel bound: every word whole where the handler takes any; else each neutral name in its Python spelling, the handler's own names alone
-        (a shared entry's default the handler takes no word for stays at the vessel)."""
+        (a shared entry's default the handler takes no word for stays at the vessel, and a word the caller `said` that it cannot take refuses by name)."""
         import inspect
         handler = seat_acts.get(address)
         if handler is None:
@@ -1594,6 +1594,10 @@ def build_mcp(coordinator: LaresCoordinator):
         if any(p.kind is p.VAR_KEYWORD for p in names.values()):
             return handler(**(bound or {}))   # the handler's verb reads each word by its own neutral name
         kwargs = {k.replace("-", "_"): v for k, v in (bound or {}).items()}
+        stray = sorted(k for k in said if k != "mu" and k in (bound or {}) and k.replace("-", "_") not in names)
+        if stray:
+            raise SeatArgumentRefused(f"param-unknown: {address} takes no {', '.join(f'`{k}`' for k in stray)} in this seat, so nothing ran; "
+                                      f"it takes {', '.join(f'`{n.replace(chr(95), chr(45))}`' for n in names) or 'no words'}")
         return handler(**{k: v for k, v in kwargs.items() if k in names})
 
     def _door(word: str, params: dict, tool: "str | None" = None, **wire):
@@ -1613,7 +1617,7 @@ def build_mcp(coordinator: LaresCoordinator):
             if isinstance(carry, str) and "_" in carry and address not in SEAT_DRY:
                 raise SeatArgumentRefused(f"mu-cell-empty: {address} walks no dry path in this seat, so a {carry} call lands nothing; "
                                           f"the plain call (no mu) lands the act")
-            return _run_seat(address, out.get("params") or {})
+            return _run_seat(address, out.get("params") or {}, params)
         # AN UNLANDED WRITE RAISES BY THE CLASS THAT ANSWERED: the record write's address, whichever tool (or `act`) asked.
         writer = tool if tool in ("put", "delete", "rename") else next(
             (name for name in ("put", "delete", "rename") if answered in RECORD_ADDRESSES[name]), None)

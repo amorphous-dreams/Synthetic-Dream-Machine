@@ -52,9 +52,9 @@ describe("THE BLOB LAW — kind picks the shape", () => {
 });
 
 describe("the pointer spelling — no lar: _canonical_uri for a base64 family", () => {
-  test("a png pointer carries _is_skinny · textCid · _integrity · size · type and NO _canonical_uri", () => {
+  test("a png pointer carries textCid · _integrity · size · type and NO _canonical_uri", () => {
     const h = skinnyHandleTiddler("lar:///t/p", cid, 3072, ".png", "image/png");
-    expect(h).toMatchObject({ _is_skinny: "yes", textCid: cid, size: "3072", type: "image/png" });
+    expect(h).toMatchObject({ textCid: cid, size: "3072", type: "image/png" });
     expect(h["_integrity"]).toMatch(/^ni:\/\/\/sha-256;/);
     expect(h["_canonical_uri"]).toBeUndefined();
   });

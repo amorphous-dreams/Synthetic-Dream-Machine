@@ -68,3 +68,17 @@ test("the word fits one device alone", async () => {
   expect(await run({ member: KEY })).toBe(2);
   expect(seam.calls).toEqual([]);
 });
+
+test("the device list names what a person still owes this device, and pass=true answers each one that waits", async () => {
+  const devices = (options: Record<string, string>, flags: Record<string, boolean>) => cmdEdge({ command: "edge", positional: ["devices"], options, flags } as never);
+  seam.answer = { "edge-devices": { prefix, devices: [phone], waits: ["This device waits."] }, "edge-device-pass": { passed: 1 } };
+  expect(await devices({}, {})).toBe(0);
+  expect(said).toContain("This device waits.");
+  expect(await devices({}, { pass: true })).toBe(0);
+  expect(said.at(-1)).toBe("Done. 1 pass given: each device calls that Nexus by itself from now on.");
+  seam.answer["edge-device-pass"] = { passed: 0 };
+  await devices({}, { pass: true });
+  expect(said.at(-1)).toBe("None of your devices waits for a pass.");
+  expect(seam.calls.map((c) => c[0])).toEqual(["edge-devices", "edge-device-pass", "edge-device-pass"]);
+  expect(await devices({ name: "blue phone" }, { pass: true })).toBe(2);
+});

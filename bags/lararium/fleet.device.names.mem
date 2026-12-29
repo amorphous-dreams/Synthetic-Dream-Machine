@@ -18,39 +18,44 @@ uri-path  = "fleet.device.names"
 
 `lares edge devices` lists the devices of the face you wear: its name, its key, and whether it stands, stands set aside, or lost its seat for good. `name=` names this device, and `device=` picks another. Every device of the face reads the same names, and nobody outside it reads any. Name a device while you hold it: the day it gets lost, `lares edge kapae` finds it by that name.
 
+A device may owe you a line there too. Where your face joined another person's Nexus, a device that holds no root of the face reads that Nexus only through the one that does, until it holds a pass of its own. The list on that device says so. `pass=true`, typed on the device where you joined, gives each waiting device its pass and asks your passphrase; where none waits, it asks nothing.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ list · name · other
+!! shows ~ list · name · other · pass
 
 ```memetic-wikitext
 <<has entity=`example` name=`list` params=`~ list your devices`>>
 <<has entity=`example` name=`name` params=`name/<name> ~ name this device`>>
 <<has entity=`example` name=`other` params=`name/<name> device/<key> ~ name another device`>>
+<<has entity=`example` name=`pass` params=`pass/true ~ let each waiting device call the Nexuses your face joined by itself`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ name · device
+!! takes ~ name · device · pass
 
 ```memetic-wikitext
 <<has entity=`arg` name=`name` params=`takes/name ~ one short line, up to 60 letters`>>
 <<has entity=`arg` name=`device` params=`takes/name-or-key ~ the device that takes the name; absent, this one`>>
+<<has entity=`arg` name=`pass` params=`takes/true ~ answer each device that waits for a pass; it stands alone`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ seat
+!! gate ~ seat · root
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a name decides nothing; it only finds a key`>>
+<<has entity=`gate` name=`root` params=`who/seat-or-hand key/face-root ~ pass=true alone: a ward act, signed once by the face's root under the passphrase typed for it`>>
 ```
 
 <<~/ahu>>
@@ -68,11 +73,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ listed · named · refused
+!! answers ~ listed · named · passed · refused
 
 ```memetic-wikitext
 <<has entity=`band` name=`listed` params=`exit/0 ~ each device, its name and its key`>>
 <<has entity=`band` name=`named` params=`exit/0 ~ the name, on every device of the face`>>
+<<has entity=`band` name=`passed` params=`exit/0 ~ how many devices got a pass`>>
 <<has entity=`band` name=`refused` params=`exit/1 ~ refused by name`>>
 ```
 
@@ -104,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pC9k1rnrGRursnCdXuR0sgRMHNBIguJJuqkaOQ-VBtU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;66azYqaBqdfWHq3sHtIc-Je4yZfaQX9F-V49VlCbxp8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -145,18 +145,12 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
     if (!id) throw new Error(`nexus-document-malformed: "${url}" names no document`);
     await begins(id); await backend.carry(addressOfDocument(id));
   };
-  // EACH MOVE OF THE HIVE TRUES THE KEYS: a gap between a sibling's seat and a lock closes here, and this home learns when its own closed.
-  let opened = (): void => {}, open = false, owed = false;
-  const opens = new Promise<void>((resolve) => { opened = resolve; }), stop = hive.onMoved(() => { void trued(); });
-  const trued = async (): Promise<void> => {
-    if (owed) return;
-    owed = true;
-    try {
-      await null; owed = false;
-      if (await hive.mend(circle)) await backend.news();
-      if (open) return;
-      for (const lock of locks) if (await hive.keyed(lock)) { open = true; opened(); return; }
-    } catch (error) { if (/^hive-shut/.test((error as Error).message)) stop(); else fault(error); }
+  // THE KEY MAY COME A STEP AFTER THE SEAT (`Hive.mend`): this home looks at each move of its hive, until the register opens.
+  let opened = (): void => {};
+  const opens = new Promise<void>((resolve) => { opened = resolve; }), stop = hive.onMoved(() => { void looked(); });
+  const looked = async (): Promise<void> => {
+    try { for (const lock of locks) if (await hive.keyed(lock)) { stop(); opened(); return; } }
+    catch (error) { stop(); if (!/^hive-shut/.test((error as Error).message)) fault(error); }
   };
   return {
     keeps, opens,
@@ -167,7 +161,7 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
       for (const lock of admission.locks) locks.add(lock);
       await hive.hear(admission.records);
       await backend.handed(addressOfDocument(id), admission.locks);
-      await trued();
+      await backend.news(); await looked();
       await keeps(register);
     },
     seeks: async () => [...new Set([...(await registerCircles(hive, locks)).values()].flat())].filter((one) => one !== hive.id),

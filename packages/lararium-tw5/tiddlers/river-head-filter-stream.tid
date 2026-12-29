@@ -1,0 +1,5 @@
+title: $:/config/lares/RiverHeadFilters/stream
+tags: $:/tags/lares/RiverHeadFilter
+type: text/vnd.tiddlywiki
+
+[function[lar.river.stream]then[lar:///ha.ka.ba/lararium/templates/river/head/stream]]

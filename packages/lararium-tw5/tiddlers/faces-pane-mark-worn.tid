@@ -1,0 +1,5 @@
+title: $:/lares/faces-pane/mark/worn
+tags: $:/tags/Image
+type: text/vnd.tiddlywiki
+
+<svg class="tc-image-button lar-face-glyph" width="1em" height="1em" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.6" fill="currentColor"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>

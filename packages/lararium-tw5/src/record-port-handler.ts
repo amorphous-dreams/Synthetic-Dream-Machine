@@ -19,7 +19,8 @@ import type { IslandContext } from "./island-context.js";
 import { draftBaseFields, followedBase, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
 import { closedLayer, closedOver, draftFields, savesPrivate, sayWaiting, waitingDraft, type Waiting } from "./closed-layer.js";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
-import { base64Of, pictureCid } from "./bodies-by-cid.js";
+import { base64Of, bodyCid, readsAsWords } from "./bodies-by-cid.js";
+import { pointerOrWords } from "./pointer-or-words.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
@@ -258,6 +259,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
     const draft = tombstone ? undefined : drafted.get(title);
     return draft?.baseBag === bag ? heldBy(ctx, bag, draft.baseHeads) : readingOf(ctx, port, title, bag, at);
+  };
+  /** A page with the words its hash names standing on it; null where this vessel lacks the bytes, or they read as no words. */
+  const inWords = async (ctx: IslandContext, page: Readonly<Record<string, unknown>>): Promise<Record<string, unknown> | null> => {
+    const cid = bodyCid(page);
+    if (cid === null) return page;
+    const bytes = readsAsWords(String(page["type"] ?? "")) ? await ctx.resolveByCid?.(cid).catch(() => null) : null;
+    return bytes ? pointerOrWords({ ...page as Record<string, string>, text: new TextDecoder().decode(bytes) }) : null;
   };
   const verbs = new Map<string, VerbTable>();
   const verbTable = (ctx: IslandContext, portId: string): VerbTable => {
@@ -534,11 +542,22 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // both claimed one place, the save keeps its old beginning and stands beside the page as any clash does.
       for (const [of, base] of drafted) {
         const save = stands().find(record => record.title === of && !record.tombstone), page = await ctx.composite.get(of);
-        const began = base.title && base.baseBag ? ctx.composite.storeForBag(base.baseBag)?.getAt?.(base.title, base.baseHeads)?.tiddler : undefined;
+        const read = base.baseBag ? ctx.composite.storeForBag(base.baseBag)?.getAt?.(base.title ?? of, base.baseHeads)?.tiddler as Record<string, unknown> | undefined : undefined;
         const now = headsOf(ctx, base.baseBag ?? null);
-        if (!save || !began || !now || !page || page.meta?.deleted) continue;
-        const { merged, conflicts } = oneMerge(of, withoutDraftBase(began as Record<string, unknown>), page.tiddler, save.fields), fields = fieldStringsOf(merged as never);
-        if (conflicts.length > 0) continue;
+        if (!save || !read || !now || !page || page.meta?.deleted) continue;
+        // A page that named its text by hash weaves by the words that hash names, on both sides; a save that keeps the hash touched none of them.
+        const typed = save.fields["text"] !== undefined && bodyCid(read) !== null;
+        if (!base.title && !typed) continue;
+        const [began, theirs] = typed ? [await inWords(ctx, read), await inWords(ctx, page.tiddler)] : [read, page.tiddler];
+        if (!began || !theirs) continue;
+        const { merged, conflicts } = oneMerge(of, withoutDraftBase(began), theirs, save.fields), fields = fieldStringsOf(merged as never);
+        if (conflicts.length > 0) {
+          // A hash beside typed words would leave the page unheard, so the words it names stand first, and the two clash as any words do.
+          if (typed && theirs !== page.tiddler) {
+            await wikiLandsWhole(ctx.tw5, { ...origins.get(now.bag), act: `port:${++acts}:${crypto.randomUUID()}`, bag: now.bag, puts: [{ ...fieldStringsOf(theirs as never), title: of }], leaves: [], retracts: [], base: [...now.heads] });
+          }
+          continue;
+        }
         for (const name of Object.keys(save.fields)) if (fields[name] === undefined) delete (save.fields as Record<string, string>)[name];
         Object.assign(save.fields, fields);
         drafted.set(of, { baseBag: now.bag, baseHeads: now.heads, absent: false });
@@ -623,7 +642,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       const pack = plugin && visible(title, port) ? await carriedAt(plugin) : undefined;
       fields = pack && pageIn(pack, title);
     }
-    return fields !== undefined && pictureCid(fields) === cid;
+    return fields !== undefined && bodyCid(fields) === cid;
   };
   /** Bytes came: every page that waits on a picture this vessel holds now hears the picture's record again, and asks once more. */
   const arrivals = new CoalesceSeat<IslandContext>({

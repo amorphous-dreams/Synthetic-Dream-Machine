@@ -244,7 +244,7 @@ interface LeavingRider { readonly uri: string; readonly acks: number; readonly s
 interface Leaving { readonly riders: LeavingRider[]; readonly apart: string[] }
 
 function extractFields(tw5: TW5Engine, tiddler: unknown): Record<string, string> {
-  return pointerOrWords(tw5.$tw, toTW5FieldStrings(tw5, tiddler));
+  return pointerOrWords(toTW5FieldStrings(tw5, tiddler));
 }
 
 /** The act a receipt names where no door or act tagged the write: a hand in the wiki (a person's edit, a startup action). */
@@ -287,6 +287,8 @@ interface Whole extends WholeAct {
   readonly stood: ReadonlyMap<string, unknown>;
   /** The titles whose own hand still waited on its save before the act: a refusal gives that hand back its place. */
   readonly owed: ReadonlySet<string>;
+  /** The titles whose refused words went to a draft before the act: their alert outlives it. */
+  readonly aside: ReadonlySet<string>;
   refused?: { readonly error: unknown };
   /** True once a layer took the act's change. */
   landed?: boolean;
@@ -915,14 +917,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       // parallel draft of the title before the store's change lands over the page, so the person's words live on as a draft.
       if (outcome.kind === "failed") {
         if (!this.drain.owes(title)) throw outcome.error;
-        const standing = wiki.getTiddler(title) ?? null;
-        const source = change.bag ?? this.handBase.get(title)?.bag ?? this.ledger.landedOf(title)?.bag;
-        if (standing !== null && source !== undefined && !same(standing, this._knownOf(title))) {
-          await this._surfaceHand(title, extractFields(this.tw5, standing), source);
-        }
-        // THE REFUSAL OUTLIVES THE PAINT: the alert the refusal raised marks that the store's change landed over the hand, so the
-        // hand's next flush, reading the page equal to what landed, never clears it. The mark rides the alert, in the wiki.
-        this._markUnsavedLandedOver(title);
+        await this._standsAside(title, change.bag);
         return this._landOne(change, true);
       }
       const wrote = this.lastFlushWrote.get(title) === true;
@@ -936,6 +931,20 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       }
       return this._landOne(change, true);
     }
+  }
+
+  /**
+   * A HAND THE STORE REFUSED STANDS ASIDE for what lands over it, a wave or an act: its words stand as a draft of the page.
+   * THE REFUSAL OUTLIVES THE PAINT: the alert the refusal raised marks that other words landed over the hand, so the hand's next flush,
+   * reading the page equal to what landed, never clears it. The mark rides the alert, in the wiki.
+   */
+  private async _standsAside(title: string, bag?: string): Promise<void> {
+    const standing = this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const source = bag ?? this.handBase.get(title)?.bag ?? this.ledger.landedOf(title)?.bag;
+    if (standing !== null && source !== undefined && !same(standing, this._knownOf(title))) {
+      await this._surfaceHand(title, extractFields(this.tw5, standing), source);
+    }
+    this._markUnsavedLandedOver(title);
   }
 
   /**
@@ -1548,6 +1557,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     return !same(new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, bag })), state);
   }
 
+  /**
+   * A WRITE ANSWERED. One the store acknowledged stands ahead of the ledger. One it took nothing of equals what stood at its base, and no
+   * envelope follows: where the bag moved since, the wiki takes the bag's record, so its older words never leave again as a hand's.
+   */
+  private _took(title: string, bag: string | undefined, state: unknown, acknowledged: boolean): void {
+    if (acknowledged) this.unlanded.add(title);
+    else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
+    else this.sent.delete(title);
+  }
+
   /** Re-land the bag's current record for `title` through the landing queue. */
   private _relandFrom(title: string, bag: string): void {
     const source = this._storeFor(bag) as {
@@ -1743,8 +1762,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   async landWhole(act: WholeAct): Promise<void> {
     const wiki = this.tw5.$tw.wiki;
-    const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves];
-    const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
+    const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves], aside = new Set<string>();
+    // WORDS THAT WAIT GO FIRST, as they do ahead of a wave: saved where the store takes them, kept as a draft where it refuses.
+    for (const title of act.own ? [] : titles.filter((title) => this.unsentHand(title))) {
+      await this.awaitWikiDispatch();
+      if (!this.drain.owes(title) || (await this._drainTitle(title)).kind !== "failed") continue;
+      await this._standsAside(title, act.bag);
+      aside.add(title);
+    }
+    const whole: Whole = { ...act, titles, aside, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
     if (titles.length === 0) return this._flushWhole(whole);
     for (const title of titles) {
       this.wholes.set(title, whole);
@@ -1833,9 +1859,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const acknowledged = (this.writeAcks.get(title) ?? 0) > acks.get(title)!;
       this.lastFlushWrote.set(title, acknowledged);
       this.lastWriteBag.set(title, bag);
-      if (acknowledged) this.unlanded.add(title); else this.sent.delete(title);
+      this._took(title, bag, state, acknowledged);
       this.failedAtTeardown.delete(title);
-      this._clearUnsaved(title);
+      if (!whole.aside.has(title)) this._clearUnsaved(title);
       if (state === null) this.began.delete(title);
       if (collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: this._receiptFace(title), before: before.get(title) ?? null, after: after.get(title) ?? null, bag, act: whole.act });
     }
@@ -2024,12 +2050,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (writeBag && collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: receiptFace, before: receiptBefore, after: receiptAfter, bag: writeBag, act: receiptAct });
       this.lastFlushWrote.set(title, acknowledged);
       if (writeBag) this.lastWriteBag.set(title, writeBag);
-      if (acknowledged) this.unlanded.add(title);
-      else {
-        // THE STORE TOOK NOTHING: the state equals what stood at its base. Where the bag moved since, the wiki takes the bag's record.
-        const taken = state !== null && writeBag !== undefined && this._holdsOther(title, writeBag, state);
-        if (taken) this._relandFrom(title, writeBag!); else this.sent.delete(title);
-      }
+      this._took(title, writeBag, state, acknowledged);
       if (this.handed.get(title) === state) this.handed.delete(title);
       this.failedAtTeardown.delete(title);
       this._clearUnsaved(title);

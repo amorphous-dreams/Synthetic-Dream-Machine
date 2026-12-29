@@ -29,7 +29,8 @@ import { resolveFace } from "../face-selector.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { closedCirclesOf, faceDevicesRecord, keepClosedCircle } from "../face-devices-record.js";
-import { faceWays } from "../nexus-seats.js";
+import { faceWays, passSiblings } from "../nexus-seats.js";
+import { asksWaiting, waitingLine } from "../pass-abroad.js";
 import { spendWardCard, wardCardOf, type WardCredential } from "../ward-credential.js";
 import { runEdgeKapae } from "./edge-kapae-cmd.js";
 import { runEdgeSeatFacts, type WornFleet } from "./edge-seats.js";
@@ -46,7 +47,7 @@ export interface FaceDevice {
   readonly aside:  boolean;
   readonly seated: boolean;
 }
-export interface FaceDevices { readonly prefix: string; readonly devices: readonly FaceDevice[] }
+export interface FaceDevices { readonly prefix: string; readonly devices: readonly FaceDevice[]; /** What a person still owes this device, each as one sentence. */ readonly waits: readonly string[] }
 
 interface At { readonly repo: Repo; readonly face?: number; readonly worn?: WornFleet }
 
@@ -78,7 +79,13 @@ function named(s: Standing, word: string): FaceDevice {
 
 export async function runFaceDevices(at: At): Promise<FaceDevices> {
   const s = await standing(at);
-  return { prefix: s.anchors.personaKelPrefix!, devices: listed(s) };
+  return { prefix: s.anchors.personaKelPrefix!, devices: listed(s), waits: asksWaiting((await faceWays(at.repo, s.group, s.here)).all(), s.here).map(waitingLine) };
+}
+
+/** Give each device of the face that waits for one a pass of its own to the Nexuses the face joined (`pass-abroad`). */
+export async function runPassDevices(at: At & { readonly ward?: WardCredential }): Promise<{ readonly passed: number }> {
+  const s = await standing(at);
+  return { passed: await passSiblings(at.repo, s.group, s.here, at.ward) };
 }
 
 /** The one device a person's word means, and the face whose card ends its seat. */

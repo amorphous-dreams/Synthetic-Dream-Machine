@@ -1,0 +1,5 @@
+title: $:/config/lares/FaceMarkFilters/worn
+tags: $:/tags/lares/FaceMarkFilter
+type: text/vnd.tiddlywiki
+
+[get[here]match[yes]then[$:/lares/faces-pane/mark/worn]]

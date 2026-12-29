@@ -30,6 +30,7 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
 
   /** An island holding `fields`, its content store, and a page on its port. */
   async function stand(fields: Record<string, string>) {
+    const kept: string[] = [], written: string[] = [];
     const shelf = new Map<string, Uint8Array>(), island = await bootTestWiki(), page = await bootTestWiki();
     const r = await realPort({}, island, { resolveByCid: async (cid: string) => shelf.get(cid) ?? null });
     ends.push(() => r.close());
@@ -38,11 +39,12 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
     const post = r.ctx.post;
     Object.assign(r.ctx, { post: (msg: { type: string }) => { post(msg as never); if (msg.type.startsWith("port:")) { expect(readPortIslandMsg(msg)).not.toBeNull(); queueMicrotask(() => hear?.(msg as never)); } } });
     const adaptor = makeGlassPortAdaptor({ wiki: page.$tw.wiki as never, Tiddler: page.$tw.Tiddler as never, portId: "p", wikiUri: "wiki", actor: "p", width: "full",
-      transport: { send: (msg) => { void r.send(msg as { type: string }); }, onMessage: (listener) => { hear = listener as never; return () => { hear = null; }; } } });
+      journal: { read: () => [], keep: ({ title }) => { kept.push(title); }, drop: () => {} },
+      transport: { send: (msg) => { if (msg["type"] === "port:write") for (const { title } of msg["records"] as { title: string }[]) written.push(title); void r.send(msg as { type: string }); }, onMessage: (listener) => { hear = listener as never; return () => { hear = null; }; } } });
     ends.push(() => adaptor.close());
     await vi.waitFor(() => expect(page.$tw.wiki.getTiddler(TITLE)).toBeDefined());
     const stored = async (): Promise<Record<string, unknown>> => (await r.composite.get(TITLE) as LarTiddlerRecord).tiddler as Record<string, unknown>;
-    return { r, shelf, page, stored, adaptor };
+    return { r, shelf, page, stored, adaptor, kept, written };
   }
 
   test.each(ROADS)("%s: the first look names the picture and says it waits, and the picture draws once its bytes come", async (_road, text) => {
@@ -104,6 +106,32 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
       expect(srcOf(html(page, `{{${TITLE}}}`))).toContain("data:");
       expect(srcOf(html(page, "{{Copy}}"))).toContain("data:");
     });
+
+  test.each([["a long text", "text/vnd.tiddlywiki", new TextEncoder().encode("the ''whole'' book"), "this text waits for its bytes", "the <strong>whole</strong> book"], ["a sound", "audio/mpeg", PNG, "this sound waits for its bytes", dataOf(PNG).replace("image/png", "audio/mpeg")]])(
+    "%s waits by name, then reads on the page; a tag leaves the record a pointer, and an opened draft holds the words themselves, or the pointer where no words read", async (_name, type, bytes, waits, drawn) => {
+      const { r, shelf, page, stored } = await stand({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) });
+      shelf.set(cidOf(bytes), bytes);
+      expect(html(page, `{{${TITLE}}}`)).toContain(waits);
+      await vi.waitFor(() => expect(html(page, `{{${TITLE}}}`)).toContain(drawn));
+      const { wiki, Tiddler } = page.$tw, standing = wiki.getTiddler(TITLE)!, DRAFT = `Draft of '${TITLE}'`;
+      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: DRAFT, "draft.of": TITLE, "draft.title": TITLE }));
+      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { tags: ["read"] }));
+      await vi.waitFor(async () => { expect((await stored())["tags"]).toBeDefined(); expect(await r.composite.get(DRAFT)).not.toBeNull(); });
+      const read = async (title: string): Promise<unknown[]> => { const { tiddler } = (await r.composite.get(title))!; return [tiddler["textCid"], tiddler.text]; };
+      expect(await read(TITLE)).toEqual([cidOf(bytes), undefined]);
+      await vi.waitFor(async () => expect(await read(DRAFT)).toEqual(type === "audio/mpeg" ? [cidOf(bytes), undefined] : [undefined, new TextDecoder().decode(bytes)]));
+      expect(html(page, `{{${DRAFT}}}`)).toContain(drawn);
+    });
+
+  test("what this tab draws from stays in this tab: the body's own tiddler enters no write and no journal, where a tag beside it enters both", async () => {
+    const { shelf, page, stored, kept, written } = await stand(picture(PNG));
+    shelf.set(cidOf(PNG), PNG);
+    html(page, `{{${TITLE}}}`);
+    await vi.waitFor(() => expect(page.$tw.wiki.getTiddler(BODY_PREFIX + cidOf(PNG))?.fields["_canonical_uri"]).toBe(dataOf(PNG)));
+    page.$tw.wiki.addTiddler(new page.$tw.Tiddler(page.$tw.wiki.getTiddler(TITLE)!.fields, { tags: ["lamp"] }));
+    await vi.waitFor(async () => expect((await stored())["tags"]).toBeDefined());
+    expect([kept, written]).toEqual([[TITLE], [TITLE]]);
+  });
 
   test("another hand's change to the page keeps the picture drawn: no blink, and no second fetch", async () => {
     const { r, shelf, page } = await stand(picture(PNG));

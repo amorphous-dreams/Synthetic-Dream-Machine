@@ -26,7 +26,7 @@ interface Road {
  * One island. `like` opens it over another island's documents, as a second device of the same wiki stands: its own store, its own engine,
  * its own name, and nothing shared but history.
  */
-export async function house(layers: Layers = {}, like?: { readonly docs: Docs; readonly name: string }, more: { seatless?: boolean } = {}) {
+export async function house(layers: Layers = {}, like?: { readonly docs: Docs; readonly name: string }, more: { seatless?: boolean; /** Raw bytes this vessel holds, by hash. */ shelf?: ReadonlyMap<string, Uint8Array> } = {}) {
   const pages = new Set<Listening>();
   const grant = { edits: true, seatless: more.seatless === true };
   async function stand(over: Layers, docs?: Docs) {
@@ -36,6 +36,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     let up = true;
     const ctx = { wikiUri: "wiki", composite: s.composite, tw5: s.engine, handles: new Map(), recipe: { wikiSlug: "wiki" },
       saveBagOf: (title: string, fields?: Record<string, unknown>) => s.adaptor.saveBagOf(title, fields), deleteBagOf: (title: string) => s.adaptor.deleteBagOf(title),
+      resolveByCid: async (cid: string) => more.shelf?.get(cid) ?? null,
       post: (msg: { portId?: string }) => { if (up) for (const page of [...pages]) if (page.id === msg.portId) page.post(msg); } } as unknown as IslandContext;
     const cleanup = await cap.onEa?.(ctx);
     return { s, signal: (msg: { type: string }) => { if (up) cap.onSignal?.(msg.type, msg, ctx); },

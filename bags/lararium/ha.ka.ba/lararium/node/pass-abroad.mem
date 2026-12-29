@@ -1,0 +1,36 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/node/pass-abroad`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: how a device that holds no root of its face gets a pass of its own to another person's Nexus"
+source-file   = "packages/lararium-node/src/pass-abroad.ts"
+source-sha256 = "sha256:e6a61433acd6dcdcea182db3a0420bc594b4cae0997c51865fdec1699e091ceb"
+title         = "lar:///ha.ka.ba/lararium/node/pass-abroad"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/node/pass-abroad"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The gap it closes.'' A phone joined its face's hearth and holds no root of the face. The gate at another person's Nexus admits the face by a key the root's device alone holds. Without a pass the phone reads that Nexus through the root's device, and goes stale while that one sleeps.
+
+''Ask, answer, call.'' The phone mints a key for that one Nexus and asks for a certificate over it. The root's device answers with the certificate and the root's grant. The phone keeps both beside its join record, takes the face's admit, and dials the gate from the home it keeps there. The ask and the answer travel in the face's sealed record alone (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-abroad`>>).
+
+''An answer needs a person.'' The root signs it, so it runs under a passphrase typed for that act: `lares edge devices pass=true`, or an unlock that carries its own route into the start it stands. A keeper that holds the face open passes on no such route, so the typed act serves every house. Nothing answers by itself.
+
+''A waiting phone says so.'' `lares edge devices` on it names the Nexus and the act, and its log says it once.
+
+''What the gate learns.'' It meets one more device of a face it already admitted. The key serves that Nexus alone, and no other face stands beside it.
+
+''Whose word stands behind this.'' The forge arm leaned to an answer that needs a person, over one a device gives by itself. The operator holds no ruling on it yet, and may turn it.
+
+Proof: `packages/lararium-node/tests/pass-abroad.test.ts`; between vessels `tests/e2e/a-joiner-keeps-its-seat-on-every-device.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WDm_Rkohxq-B1wyflzl9-TGNKspLYoLUt1WZl0PaUbQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

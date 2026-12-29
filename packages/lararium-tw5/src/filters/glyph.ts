@@ -23,7 +23,7 @@ module-type: filteroperator
  * else off this engine's own copy. Where none stands, it asks for the body by that hash (`bodies-by-cid.ts`), and the glyph stays as laid.
  */
 import { cidUri } from "@lararium/mesh/lar-uris";
-import { askBody, BODY_PREFIX, pictureCid } from "../bodies-by-cid.js";
+import { askBody, BODY_PREFIX, bodyCid } from "../bodies-by-cid.js";
 import type { TW5Tiddler, TW5Wiki } from "../types/tiddlywiki.js";
 
 type Source = (callback: (tiddler: TW5Tiddler | undefined, title: string) => void) => void;
@@ -109,7 +109,7 @@ export function inlineSvg(file: string, size: string): string | null {
 function svg(source: Source, operator: Operator, { wiki }: Options): string[] {
   const out: string[] = [];
   source((_tiddler, title) => {
-    const fields = wiki.getTiddler(title)?.fields, cid = fields ? pictureCid(fields) : null;
+    const fields = wiki.getTiddler(title)?.fields, cid = fields ? bodyCid(fields) : null;
     const file = cid === null ? fields?.["text"] : (wiki.getTiddler(cidUri(cid)) ?? wiki.getTiddler(BODY_PREFIX + cid))?.fields["text"];
     if (cid !== null && file === undefined) askBody(wiki as never, cid, String(fields!["type"] ?? ""), title);
     const drawing = typeof file === "string" && file !== "" ? inlineSvg(file, operator.operand) : null;

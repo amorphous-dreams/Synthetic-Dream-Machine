@@ -15,7 +15,6 @@ vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outc
 vi.mock("../src/island-recipe.js", () => ({ layIslandComposition: () => ({}), standLayersOf: () => async () => {}, mountIslandShore: () => ({ adaptor: fake.adaptor, stores: [] }), seedDrained: async () => {} }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
 vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => {} }));
-vi.mock("../src/lazy-resolver.js", () => ({ installLazyResolver: () => () => {} }));
 vi.mock("../src/island-kernel.js", () => ({ IslandKernel: class {
   constructor(private post: (m: unknown) => void) {}
   async bootTw5(_uri: unknown, _bytes: unknown, _plugins: unknown, opts: { onInstance(instance: Record<string, unknown>): void }) {

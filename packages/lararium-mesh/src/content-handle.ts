@@ -16,13 +16,13 @@
  *   4. The CID hashes the RAW bytes (the gesture decodes a base64 carrier before it hashes), so
  *      `_integrity` verifies the file on disk and a foreign verifier agrees.
  *   5. The pointer for a base64 family carries NO `lar:` `_canonical_uri` — TW5's image widget
- *      emits `_canonical_uri` as `src` before it lazy-loads, and `lar:` fetches nothing by law.
- *      A `text/*` pointer keeps the `lar:` cid URI (the lazy path reads it).
+ *      emits `_canonical_uri` as `src`, and `lar:` fetches nothing by law.
+ *      A `text/*` pointer keeps the `lar:` cid URI.
  *
  * A CRDT carries convergence and causal order well; it carries megabytes badly — a 16MB
  * scalar-string field OOMs automerge on sync-apply, and every peer that syncs the doc pays the
- * whole weight. The read-side `lazyLoad` resolver (TW5 `getTiddlerText` shore) rehydrates a
- * pointer on render.
+ * whole weight. Each wiki draws a pointer from its own copy of the
+ * bytes (`bodies-by-cid.ts`), and the record stays as written.
  *
  * Publicity-plane addressing: the public plane (crossroads) rides a foreign-verifiable
  * `ni://` multihash (RFC-6920) — a stranger fetches AND verifies with no local context. The
@@ -94,15 +94,14 @@ export function ridesAsPointer(mediaType: string): boolean {
  * Build a whole-carrier skinny handle tiddler — the POINTER. The bytes rest in the cid/ tier
  * (staged send-side, keyed by `cid` = hex sha256 of the RAW bytes); this record NEVER carries
  * the body. Fields:
- *   - `_is_skinny`     marks the lazyLoad boundary for the read-side resolver.
- *   - `_canonical_uri` the lar: content-address the lazy path reads — a `text/*` pointer ONLY.
+ *   - `_canonical_uri` the lar: content-address, on a `text/*` pointer ONLY.
  *                      A base64-family pointer omits it: TW5's image widget would emit it as a
- *                      dead `src` before the lazy branch fires (image.js:61-90).
+ *                      dead `src` (image.js:61-90).
  *   - `_integrity`     the RFC-6920 ni:// multihash — foreign-verifiable, algorithm-agile.
  *   - `textCid`        the CAS key the daemon `resolveByCid` reads (hex sha256).
  *   - `size`           the body's byte length (metadata; the body is elsewhere).
  *   - `type`           TW5's NATIVE content-type field (from the ext via `$tw.config.contentTypeInfo`)
- *                      — the handle self-describes its media dialect, so a rehydrated body renders
+ *                      — the handle self-describes its media dialect, so its body renders
  *                      native (no `_lar_type` shadow field; `type` IS the TW5 slot).
  *   - `_source_ext`    the on-disk extension, so the read path recovers the projection filename.
  */
@@ -166,7 +165,6 @@ export function skinnyHandleTiddler(
 ): Record<string, unknown> {
   return {
     title,
-    _is_skinny:     "yes",
     ...(mediaType && ridesAsPointer(mediaType) ? {} : { _canonical_uri: cidUri(cid) }),
     _integrity:     niUriSha256FromHex(cid),
     textCid:        cid,

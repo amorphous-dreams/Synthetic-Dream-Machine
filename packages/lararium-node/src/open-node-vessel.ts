@@ -73,7 +73,8 @@ import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
-import { opensAbroad, booksBeginAbroad, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
+import { asksWaiting, waitingLine } from "./pass-abroad.js";
+import { faceWays, opensAbroad, booksBeginAbroad, passSiblings, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -242,7 +243,7 @@ import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -321,7 +322,7 @@ import { hexToBytes as carriageHexToBytes } from "@lararium/mesh/crypto";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
-import { readKeptAdmitBundles } from "./admit-bundle.js";
+import { readKeptAdmitBundle, readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
@@ -1642,6 +1643,11 @@ async function prepareNodeBootOn(
   stood.push({ what: "the word of a face's homes elsewhere", down: () => { for (const unhear of abroadHeard.values()) unhear(); abroadHeard.clear(); } });
   /** Dial a sibling's hearth from each home this face keeps elsewhere, beside the first home's own dial (set where the dial stands). */
   let dialSiblings: () => void = () => {};
+  /** Dial the gate of each Nexus the vessel's own dial leaves out, from the home this face keeps there (set once that dial had its turn). */
+  let dialFar: () => void = () => {};
+  const farDials = new Map<string, () => void>(), saidWaiting = new Set<string>();
+  const stopFar = (): void => { dialFar = () => {}; for (const stop of farDials.values()) stop(); farDials.clear(); };
+  stood.push({ what: "the calls to other Nexuses", down: stopFar });
   const abroadMoved = (): void => {
     if (abroadOwed) return;
     abroadOwed = true;
@@ -1663,12 +1669,13 @@ async function prepareNodeBootOn(
         // A SIBLING THAT CALLED BEFORE THIS HOME STOOD met the place in its stead: its call ends here, and its dial calls again.
         for (const sibling of await home.siblings()) peerLinks.get(sibling)?.close();
       }
+      for (const nexus of asksWaiting((await faceWays(repo, group, wornAtomKey())).all(), wornAtomKey())) if (!saidWaiting.has(nexus)) { saidWaiting.add(nexus); console.log(`[nexus-join] ${waitingLine(nexus)}`); }
       return abroad;
     });
     abroadTurn = run.catch(() => {});
     return run;
   };
-  const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); } };
+  const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); dialFar(); } };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
   let seating: Promise<void> = Promise.resolve(), seatingOwed = false;
@@ -2567,7 +2574,7 @@ async function prepareNodeBootOn(
     dialTurn += 1;
     representIfMoved = null;
     nexusDial?.stop();
-    nexusDial = null; dialSiblings = () => {};
+    nexusDial = null; dialSiblings = () => {}; stopFar();
     try { dropDialPresentation?.(); }
     finally { dropDialPresentation = null; dialSession = null; dialAnchor.clear(); }
   };
@@ -3405,6 +3412,11 @@ async function prepareNodeBootOn(
         console.log(`[nexus-join] dial-out skipped: ${e instanceof Error ? e.message : String(e)}`);
       }
     };
+    // A PERSON'S UNLOCK ANSWERS THE DEVICES THAT WAIT (`pass-abroad`): this composition holds the route for its own boot alone.
+    if (bootWard && wornGroup()) {
+      try { await homesAbroad(); await passSiblings(repo, wornGroup()!, wornAtomKey(), bootWard); }
+      catch (e) { console.warn(`[nexus-join] a device of this face still waits for its pass: ${e instanceof Error ? e.message : String(e)}`); }
+    }
     if (joinSyncUrl) {
       try { await standFaceDial(hearthDial); } finally { bootWard = undefined; }
     }
@@ -3418,6 +3430,34 @@ async function prepareNodeBootOn(
     }
     // No boot dial stood, or it settled: the unlock act's route leaves this composition either way.
     bootWard = undefined;
+    // EACH OTHER NEXUS THIS FACE JOINED GETS A CALL OF ITS OWN, from the home the face keeps there. A device that holds a pass there needs
+    // no sibling awake. One turn at a time; a Nexus whose dial stands gets none.
+    let farTurn: Promise<unknown> = Promise.resolve();
+    const farSaid = new Map<string, string>();
+    const standFar = async (nexus: string, home: HomeAbroad): Promise<void> => {
+      const bundle = readKeptAdmitBundle(sealHome, nexus);
+      if (!bundle?.syncUrl || !dialLives()) return;
+      const { syncUrl, pin, filings } = chooseHearthDial({ explicitUrl: bundle.syncUrl, kept: [bundle] });
+      if (syncUrl === null || pin === null || pin.nexus === dialledNexus) return;
+      const table = new SessionTable(`dial-${globalThis.crypto.randomUUID()}`);
+      const composed = await composeDialPresentation({ sealHome, pin, personaGroup: personaGroupId, table, binding: sessionBinding("socket"), profile: "face" });
+      if (!("presentation" in composed)) {
+        if (farSaid.get(nexus) !== composed.refusal) { farSaid.set(nexus, composed.refusal); console.log(`[nexus-join] no call of its own to ${nexus.slice(0, 18)}…: ${composed.refusal}`); }
+        return;
+      }
+      const drop = ownDialPresentation(composed.presentation, table);
+      if (!dialLives()) { drop(); return; }
+      fileHearthPins(gatePins, filings);
+      const dial = maybeStartNexusClientDial({ syncUrl, pins: gatePins, hearth: hearthNameOf(syncUrl), nexus: pin.nexus, hives,
+        homes: [{ home: home.key, ...home.link, presentation: composed.presentation, seeks: home.seeks }],
+        onLog: (line) => console.log(`[nexus-join] ${line}`), onReconnect: async () => { await afterRoll(); } });
+      if (dial === null) { drop(); return; }
+      farDials.set(nexus, () => { void dial.stop(); drop(); });
+    };
+    dialFar = () => { farTurn = farTurn.then(async () => {
+      for (const [nexus, home] of abroad) if (!farDials.has(nexus)) await standFar(nexus, home);
+    }).catch((e: unknown) => { console.warn(`[nexus-join] a call to another Nexus did not stand: ${e instanceof Error ? e.message : String(e)}`); }); };
+    dialFar();
     // THE LATE DIAL. `admit-take` on a RUNNING vessel keeps a bundle that names a hearth, its sync url and the sovereign pin to dial,
     // and fires `afterRoll`, and the take stands that dial: the choice is made again over the bundles kept at that moment, and a dial
     // that already stands keeps what it presents (a moved board re-dials through the adapter). A herm dials no hearth, and a floor
@@ -4895,6 +4935,8 @@ async function prepareNodeBootOn(
   let folderLaid: () => void = () => {};
   /** A wiki stands that an earlier reference found nowhere: the worn face's pour lands the files that waited for it. */
   let wikiStood: (slug: string) => void = () => {};
+  /** The catalog each wiki lookup reads on this thread, from the moment the pool stands. */
+  let lookupCatalog: DocHandle<LarDoc> | null = null;
   const subscribeWorkerEventsToDaemon = (): void => {
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
@@ -5116,6 +5158,7 @@ async function prepareNodeBootOn(
     // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
+    lookupCatalog = assembly.catalogHandle;
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVmStood.then(() => daemonVm),
       hermLayers:    async () => standHermLayers(repo, await readDaemonDoc(), vesselIdentity.verifyingKey),
@@ -5362,7 +5405,9 @@ async function prepareNodeBootOn(
       // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
       // mint outlives the composition that asked it.
       let minting: Promise<void> = Promise.resolve();
-      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; folderLaid = () => {}; wikiStood = () => {}; await minting; } });
+      let endPour = (): void => {};
+      const pourEnds = new Promise<void>((resolve) => { endPour = resolve; });
+      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; endPour(); folderLaid = () => {}; wikiStood = () => {}; await minting; } });
       minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
@@ -5426,6 +5471,11 @@ async function prepareNodeBootOn(
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
+          // EACH WIKI THE ISLAND LISTS STANDS IN THIS THREAD'S CATALOG before any folder pours into it (`catalogNames`).
+          const standing = await askDaemon("list-wikis", {}).then((a) => ((a as { wikis?: unknown } | null)?.wikis ?? []) as Array<{ uri?: unknown; kind?: unknown; automergeUrl?: unknown }>, () => []);
+          const listedBags = standing.flatMap((w) => w.kind === "user" && typeof w.automergeUrl === "string" && typeof w.uri === "string" ? [w.uri] : []);
+          if (lookupCatalog && catalogViewOf(lookupCatalog)?.faceHandle() && !await catalogNames(lookupCatalog as never, listedBags, pourEnds,
+            (waits) => console.log(`[faces] the folders wait for this vessel's catalog to name ${waits.join(" · ")}`))) return;
           const folders = readWorkspaces();
           const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:f35d3f7e31061d85fc09fb3b96b8469133097db29d9589470ec4d1962afbf1d8"
+source-sha256 = "sha256:36836b5971a2692cad3c78c066dfc0cc8e589450d7e6485d6504c835a6b8fa99"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -27,12 +27,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
 
-''A seat and a lock given apart leave a gap.'' One hand seats a new device in the circle while another seats that circle on a book. Neither knew of the other's act, so the device sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. A device opens the register only after its own key came (`opens`): a word written there before that would refuse.
+''A seat and a lock given apart leave a gap,'' in a face's first home and at another Nexus alike. One device seats a newcomer in the circle while another begins a wiki, or seats the circle on a book. Neither knew of the other's act, so the newcomer sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. The backend under every home does it (`HiveBackend.news`), so no home keeps a cure of its own. A device opens the register only after its own key came (`opens`), since its first write would refuse before that.
 
-The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>. Proof: `packages/lararium-node/tests/nexus-home.test.ts`.
+The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>. Proof: `packages/lararium-node/tests/nexus-home.test.ts`; the gap in the first home: `packages/lararium-keyhive/tests/hive-backend.test.ts`, and between vessels `tests/e2e/a-newcomer-opens-what-a-sibling-began.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Lt-LZGGw7-wgx2mL4--_pFoEvKaXiM7jEBoA0kMnN8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yZ4sNU6ceOMqBv4fKQhfVwBOISIqWiFwmrqDzvQMskA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -35,7 +35,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { makeTw5FileInfo, readSitingCascades, ruledBasePath, flattenedRelPath, type Tw5FileInfo } from "./tw5-file-info.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 
-import { skinnyCid } from "./lazy-resolver.js";
+import { pointerCid } from "@lararium/mesh/pointer-address";
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
 import { MEME_EXT, stripMemeExt } from "@lararium/mesh/mirror-paths";
@@ -177,15 +177,13 @@ function carrierFileOfFields(tw5: TW5Engine, memeUri: string, record: TiddlerFie
   const $tw = tw5.$tw as unknown as TW5Instance;
   // Words beside a hash, as two devices may merge them, write as words, so the file never loses what the page shows (`pointer-or-words`).
   const text = (record as Record<string, unknown>)["text"];
-  const fields = typeof text === "string" && text !== "" ? pointerOrWords($tw, record as Record<string, string>) as TiddlerFields : record;
+  const fields = typeof text === "string" && text !== "" ? pointerOrWords(record as Record<string, string>) as TiddlerFields : record;
   // The siting cascades, read as the stock filesystem adaptor reads them — a real
   // `$:/config/FileSystemPaths` / `FileSystemExtensions` tiddler in this wiki, and nothing else.
   const cascades = readSitingCascades($tw);
 
   // THE POINTER (THE BLOB LAW, content-handle.ts): a carrier whose body left the CRDT for the
-  // `cid/` tier. The `text` field is STRIPPED before serialization — even after the read-side
-  // lazyLoad resolver rehydrates the body INTO the VM tiddler (for render), the projection never
-  // writes a body from the VM and never re-opens the #51 overflow on re-ingest. Two shapes:
+  // `cid/` tier. The projection writes no `text` for it, so a re-ingest never re-opens the #51 overflow. Two shapes:
   //   · a base64-family pointer (a `type` the registry writes as content + `.meta`, no
   //     `_canonical_uri`) projects as the WHOLE FILE beside its `.meta` — `photo.png` +
   //     `photo.png.meta`, the stock server's own shape; the bytes come from the cid/ tier
@@ -193,12 +191,11 @@ function carrierFileOfFields(tw5: TW5Engine, memeUri: string, record: TiddlerFie
   //   · a `text/*` pointer (the `_lar_cas` override, a `lar:` `_canonical_uri`) rides TW5's own
   //     law for a `_canonical_uri` tiddler: a bodyless `.tid` handle.
   // This wins over the memetic recompose below — a pointer is never a body to recompose.
-  const isSkinny = fields["_is_skinny"] === "yes" || typeof fields["textCid"] === "string";
-  if (isSkinny) {
+  if (typeof fields["textCid"] === "string") {
     const { text: _body, ...handleFields } = fields as Record<string, unknown>;
     const info = makeTw5FileInfo($tw, memeUri, handleFields, cascades);
     const file = nativeCarrierFile(info);
-    const cid = info.hasMetaFile ? skinnyCid(handleFields) : null;
+    const cid = info.hasMetaFile ? pointerCid(handleFields) : null;
     return cid ? { ...file, body: "", pointerCid: cid } : file;
   }
 

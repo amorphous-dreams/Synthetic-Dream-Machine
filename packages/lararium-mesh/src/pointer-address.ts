@@ -98,6 +98,16 @@ export function casKeyOfCanonicalUri(uri: string): string | null {
   return cidFromUri(uri) ?? (isContentAddress(uri) ? sha256HexOfAddress(uri) : null);
 }
 
+/**
+ * The CAS key a record's pointer fields name, or null where it names none this house serves. `textCid` holds the key itself and wins; else
+ * `_canonical_uri` yields one under a content address, and a web source yields null.
+ */
+export function pointerCid(fields: Readonly<Record<string, unknown>>): string | null {
+  const { textCid, _canonical_uri: canonical } = fields;
+  if (typeof textCid === "string" && textCid !== "") return textCid;
+  return typeof canonical === "string" ? casKeyOfCanonicalUri(canonical) : null;
+}
+
 /** What a record's pointer fields read as. */
 export type PointerReading =
   /** The record holds its body inline, or names no body elsewhere. */
@@ -121,17 +131,13 @@ export function readPointerAddress(fields: Readonly<Record<string, unknown>>): P
   const canonical = typeof fields["_canonical_uri"] === "string" && fields["_canonical_uri"] !== "" ? (fields["_canonical_uri"] as string) : null;
   const textCid = typeof fields["textCid"] === "string" && fields["textCid"] !== "" ? (fields["textCid"] as string) : null;
   const integrity = typeof fields["_integrity"] === "string" && fields["_integrity"] !== "" ? (fields["_integrity"] as string) : null;
-  const skinny = fields["_is_skinny"] !== undefined;
-  if (canonical === null && textCid === null && integrity === null && !skinny) return { kind: "inline" };
+  if (canonical === null && textCid === null && integrity === null) return { kind: "inline" };
   if (canonical !== null && !isContentAddress(canonical) && textCid === null) return { kind: "source", uri: canonical };
 
   const named: Array<readonly [field: string, value: string]> = [];
   if (canonical !== null && isContentAddress(canonical)) named.push(["_canonical_uri", canonical]);
   if (textCid !== null) named.push(["textCid", textCid]);
   if (integrity !== null) named.push(["_integrity", integrity]);
-  if (named.length === 0) {
-    return { kind: "refused", code: POINTER_ADDRESS_CODE, why: `the record marks itself a pointer and names no bytes; name them in \`_canonical_uri\` as ${SPELLINGS}` };
-  }
   const read = named.map(([field, value]) => [field, value, sha256HexOfAddress(value)] as const);
   const unread = read.find(([, , digest]) => digest === null);
   if (unread) {
