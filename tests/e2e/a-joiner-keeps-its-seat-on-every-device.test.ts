@@ -2,8 +2,10 @@
  * e2e/a-joiner-keeps-its-seat-on-every-device — one person joins another's shared book, and each of their devices reads it.
  *
  * A keeps a book on her realm. B founds a house of his own and joins his phone to it. B accepts A's Nexus on the laptop alone and
- * takes her admit there. Nobody types anything on the phone: it reads A's book, and stands again
- * on the same seat after a restart.
+ * takes her admit there. Nobody types anything on the phone: it reads A's book, and stands again on the same seat after a restart.
+ * Then the phone gets lost, and B's card ends its seat at A's Nexus too.
+ *
+ * The card belongs in a person's hand. Under an AI launcher that leg skips by name; CI runs it.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { writeFileSync } from "node:fs";
@@ -12,6 +14,7 @@ import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { crossingOpens } from "../harness/crossing.js";
 import { awaitRendezvous, foundStagedHearth, joinAnotherDevice, openStaged, type CliResult, type LarInstance } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
+import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
 const BAG = "lar:///ha.ka.ba/bags/ford", SHORE = "ford-shore", PATH = "t.second.device/ledger", URI = `lar:///${PATH}`;
 const page = (slot: string): string =>
@@ -41,7 +44,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   const step = (word: string): void => { console.error(`a-joiner-keeps-its-seat: ${word}`); };
   const tail = (lar: LarInstance): string => lar.bootLog().split("\n").filter((l) => /\[realm\]|nexus-join|abroad|lar-gate/.test(l)).slice(-14).join("\n");
 
+  /** A writes the page anew under another section's name. */
+  const writes = async (slot: string): Promise<void> => { const file = join(A.root, "ledger.mem"); writeFileSync(file, page(slot)); await seedUserBag(A, file, BAG); };
+  const holds = (slot: string) => (r: CliResult): boolean => ok(r) && said(r).includes(`#/${slot}`);
+
   beforeAll(async () => {
+    nameSeatSkip("a-joiner-keeps-its-seat", ["the card ends the lost phone's seat"]);
     A = await openStaged({ tag: "seat-A", found: async (cli, root) => { await foundStagedHearth(cli, root, "ford-keeper"); } }); stood.push(A); step("the keeper stands");
     laptop = await openStaged({ tag: "seat-B", found: async (cli, root) => { await foundStagedHearth(cli, root, "highland"); } }); stood.push(laptop); step("the joiner's laptop stands");
     for (const lar of stood) if (!(await awaitRendezvous(lar))) throw new Error(`no rendezvous:\n${lar.bootLog().slice(-900)}`);
@@ -51,8 +59,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
 
     await did(A, ["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true"]);
     await stackFord(A);
-    const first = join(A.root, "ledger.mem"); writeFileSync(first, page("count"));
-    await seedUserBag(A, first, BAG);
+    await writes("count");
     await did(A, ["nexus", "realm-bag", "ford"]); step("the book stands on the realm");
 
     const charter = join(laptop.root, "charter.mem");
@@ -89,5 +96,22 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     if (!(await awaitRendezvous(phone))) throw new Error(`the phone woke and served no door:\n${phone.bootLog().slice(-900)}`);
     const r = await until(phone, READ, ok);
     expect(ok(r), `${said(r).slice(0, 400)}\n${tail(phone)}`).toBe(true);
+  });
+
+  test("A writes on, and both devices read the new page", async () => {
+    await writes("tally");
+    for (const lar of [laptop, phone]) { const r = await until(lar, READ, holds("tally")); expect(holds("tally")(r), `${said(r).slice(0, 400)}\n${tail(lar)}`).toBe(true); }
+  });
+
+  test.skipIf(seatLaunched)("the phone gets lost: the card ends its seat at A's Nexus, and A's next page reaches the laptop alone", async () => {
+    const named = await phone.cli(["edge", "devices", "name=blue phone"]);
+    expect(named.stdout, said(named)).toContain('goes by "blue phone" now');
+    await until(laptop, ["edge", "devices"], (r) => said(r).includes("blue phone"));
+    const ended = await laptop.cli(["edge", "kapae", "device=blue phone", "for-good=true"]);
+    expect(ended.stdout, said(ended)).toContain('Done. "blue phone" lost its seat for good.');
+    await writes("winter");
+    const r = await until(laptop, READ, holds("winter"));
+    expect(holds("winter")(r), `${said(r).slice(0, 400)}\n${tail(laptop)}`).toBe(true);
+    expect(holds("winter")(await until(phone, READ, holds("winter"), 20_000))).toBe(false);
   });
 });
