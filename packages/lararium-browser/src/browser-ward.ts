@@ -104,9 +104,13 @@ async function wornWardTree(idbName: string, handleIndex: number): Promise<strin
 
 /** Sign `bytes` as the worn face's root in one ward act. A miss spends one of the page's attempts for this keystore. */
 export async function browserWardSign(idbName: string, handleIndex: number, route: WardRoute, bytes: Uint8Array, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly signature: string }> {
+  return browserWardSignAt(idbName, await wornWardTree(idbName, handleIndex), route, bytes, spawn);
+}
+
+/** Sign as the root on `tree`: in the keeper where one stands, else on this thread. */
+async function browserWardSignAt(idbName: string, tree: string, route: WardRoute, bytes: Uint8Array, spawn?: WardWorkerSpawn): Promise<{ readonly key: string; readonly signature: string }> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("ward.sign", [await wornWardTree(idbName, handleIndex), route, bytes]);
-  return browserWardSignOnTree(idbName, await wornWardTree(idbName, handleIndex), route, bytes, spawn);
+  return keeper ? keeper.act("ward.sign", [tree, route, bytes]) : browserWardSignOnTree(idbName, tree, route, bytes, spawn);
 }
 
 /** Sign `bytes` as the root of the face on `faceTree` in one ward act, on this thread: the keeper's half of `browserWardSign`. */
@@ -182,12 +186,13 @@ async function browserWardActOnce<A>(request: WardActRequest | WardKeyActRequest
 /**
  * The face root as a signer for ONE ward act: its key reads off the public key beside the ward (no seed, and no unlock of the
  * page's custody), and its one signature runs one worker
- * under the route this act carries. A second signature refuses `ward-needs-fresh-unlock`: the next act asks its own route.
+ * under the route this act carries. `face` names the worn face by its ordinal, or any lit one by its own custody tree. A second signature refuses `ward-needs-fresh-unlock`: the next act asks its own route.
  */
-export async function browserWardSigner(idbName: string, handleIndex: number, route: WardRoute, spawn?: WardWorkerSpawn): Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }> {
+export async function browserWardSigner(idbName: string, face: number | { readonly tree: string }, route: WardRoute, spawn?: WardWorkerSpawn): Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }> {
   if (isKeeperRoute(route)) { if (route.kind === "passkey") refusedBy(new WardRefused("ward-passkey-refused", "the ward opens human routes alone (a passphrase, a paper sheet)")); }
   else try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
-  const line = { verifyingKey: await readBrowserWardKey(idbName, await wornWardTree(idbName, handleIndex)).catch(refusedBy) };
+  const tree = async (): Promise<string> => typeof face === "number" ? wornWardTree(idbName, face) : face.tree;
+  const line = { verifyingKey: await readBrowserWardKey(idbName, await tree()).catch(refusedBy) };
   let held: WardRoute | null = route;
   return {
     key: line.verifyingKey,
@@ -195,7 +200,7 @@ export async function browserWardSigner(idbName: string, handleIndex: number, ro
       const once = held;
       held = null;
       if (once === null) throw new BrowserWardRefused("ward-needs-fresh-unlock", "this act's route signed once; the next act asks its own");
-      const signed = await browserWardSign(idbName, handleIndex, once, bytes, spawn);
+      const signed = await browserWardSignAt(idbName, await tree(), once, bytes, spawn);
       if (signed.key !== line.verifyingKey) throw new BrowserWardRefused("ward-root-unopenable", "the warded root names another key than the roster");
       return signed.signature;
     },
