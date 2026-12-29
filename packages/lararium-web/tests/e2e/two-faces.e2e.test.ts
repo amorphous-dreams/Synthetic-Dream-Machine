@@ -4,9 +4,10 @@
  *
  *   W1  two tabs of one browser stand side by side, one wearing `gecko` and one `newt`; each writes a tiddler in its own daemon wiki
  *       and neither holds the other's.
- *   W2  with a draft open in newt's tab, gecko's tab chooses newt by `vessel choose`: that tab alone loads again and shows newt's
- *       words. Newt's tab loads nothing, hears nothing, keeps its draft, and saves it.
- *   W3  the choosing tab turns back, and gecko's words stand there. Both tabs load again and both faces' words rest.
+ *   W2  the vessel's worker lives in the tab that opened first. That tab chooses newt by `vessel choose` and loads again, so the worker
+ *       ends with its page and the other tab stands the vessel again. The other tab loads nothing, and its open draft saves.
+ *   W3  the first tab, now beside the host, turns back to gecko. The host's tab loads nothing, hears not one word, and its draft saves.
+ *   W4  both tabs load again and both faces' words rest, each in its own wiki.
  *
  * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/two-faces.e2e.test.ts --maxWorkers=1
  */
@@ -121,29 +122,45 @@ test("W1 two tabs stand under two faces, and each writes in its own daemon wiki"
   assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
 });
 
-test("W2 one tab changes face; the other loads nothing, hears nothing, keeps its draft and saves it", async () => {
-  await two.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "Draft of 'Half a thought'", "draft.of": "Half a thought", "draft.title": "Half a thought", text: "still typing" })); });
-  await story(two, "Draft of 'Half a thought'");
-  await two.evaluate(() => { (window as unknown as Tw).heard = []; });
+/** Press the draft's own save, and read what rests. */
+const saveDraft = async (page: Page, title: string): Promise<string | null> => {
+  await page.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click();
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.tiddlerExists(t), title, FOREVER); await quiet(page);
+  return words(page, title);
+};
+const draft = async (page: Page, title: string, text: string): Promise<void> => {
+  await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: `Draft of '${t}'`, "draft.of": t, "draft.title": t, text: x })); }, [title, text] as const);
+  await story(page, `Draft of '${title}'`); await page.locator(".tc-tiddler-edit-frame").first().waitFor(); await quiet(page);
+};
+const ordinalOf = async (page: Page, face: string): Promise<number> => (await verb(page, "vessel", "read")).faces.named.indexOf(face);
+
+test("W2 the tab that hosts the vessel changes face; the other loads nothing, keeps its draft and saves it", async () => {
+  await draft(two, "Half a thought", "still typing");
   const before = loads.get(two)!;
-  const index = (await verb(one, "vessel", "read")).faces.named.indexOf(newt);
-  assert.ok(index >= 0);
-  await choose(one, index);
+  await choose(one, await ordinalOf(one, newt));
   assert.equal(await worn(one), newt);
   assert.deepEqual([await words(one, "Newt's own"), await words(one, "Gecko's own")], ["a newt wrote this", null]);
-  assert.equal(loads.get(two), before, "the quiet tab loads nothing");
-  assert.deepEqual(await two.evaluate(() => (window as unknown as Tw).heard), [], "the quiet tab hears nothing");
+  assert.equal(loads.get(two), before, "the other tab loads nothing");
   assert.equal(await words(two, "Draft of 'Half a thought'"), "still typing");
-  await two.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click(); await quiet(two);
-  assert.equal(await words(two, "Half a thought"), "still typing");
+  assert.equal(await saveDraft(two, "Half a thought"), "still typing");
   assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
 });
 
-test("W3 the tab turns back, and every face's words rest across a load of both tabs", async () => {
-  await choose(one, (await verb(one, "vessel", "read")).faces.named.indexOf(gecko));
+test("W3 a tab beside the host changes face; the host's tab loads nothing, hears nothing, keeps its draft and saves it", async () => {
+  await draft(two, "A second thought", "typing on");
+  const before = loads.get(two)!, to = await ordinalOf(one, gecko);
+  await two.evaluate(() => { (window as unknown as Tw).heard = []; });
+  await choose(one, to);
   assert.equal(await worn(one), gecko);
   assert.equal(await words(one, "Gecko's own"), "a gecko wrote this");
+  assert.equal(loads.get(two), before, "the quiet tab loads nothing");
+  assert.deepEqual(await two.evaluate(() => (window as unknown as Tw).heard), [], "the quiet tab hears nothing");
+  assert.equal(await saveDraft(two, "A second thought"), "typing on");
+  assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
+});
+
+test("W4 every face's words rest across a load of both tabs", async () => {
   await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
-  assert.deepEqual([await words(one, "Gecko's own"), await words(one, "Half a thought")], ["a gecko wrote this", null]);
-  assert.deepEqual([await words(two, "Newt's own"), await words(two, "Half a thought"), await words(two, "Gecko's own")], ["a newt wrote this", "still typing", null]);
+  assert.deepEqual([await words(one, "Gecko's own"), await words(one, "Half a thought"), await words(one, "A second thought")], ["a gecko wrote this", null, null]);
+  assert.deepEqual([await words(two, "Newt's own"), await words(two, "Half a thought"), await words(two, "A second thought"), await words(two, "Gecko's own")], ["a newt wrote this", "still typing", "typing on", null]);
 });
