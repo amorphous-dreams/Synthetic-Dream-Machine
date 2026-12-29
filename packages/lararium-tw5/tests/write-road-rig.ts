@@ -8,6 +8,7 @@ import { standRefusedWords } from "../src/refused-words.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { IslandContext } from "../src/island-context.js";
 import { readPortVesselMsg } from "@lararium/mesh/record-port";
+import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki } from "./test-wiki.js";
 import { BAGS, shore, turns } from "./wiki-shore-rig.js";
 
@@ -53,8 +54,8 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     }
   }
   /** One stock page. `person` signs its edits; `journal` rests its unanswered writes outside it, as a browser's storage does. */
-  async function page(id: string, more: { person?: string; journal?: GlassJournal; /** Typed before the island's first word reaches the page. */ early?: readonly Record<string, unknown>[] } = {}) {
-    const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
+  async function page(id: string, more: { person?: string; journal?: GlassJournal; /** Typed before the island's first word reaches the page. */ early?: readonly Record<string, unknown>[]; /** The page reads this island as another wiki beside its own, through the view (`wiki-view.ts`). */ beside?: string } = {}) {
+    const engine = await bootTestWiki(), wiki = (more.beside ? viewWiki(engine.$tw as any, more.beside).wiki : engine.$tw.wiki) as any, Tiddler = engine.$tw.Tiddler as any;
     let listener: (msg: any) => void = () => {}, clock = 0;
     const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
     const waiting: any[] = [], writes: any[] = [], count = { opens: -1, posts: 0 };   // the page's own first open stands uncounted

@@ -18,9 +18,9 @@
  * A READ IN THE TURN OF A WRITE reads the write: the view looks at its own records' identity before any cache or index answers
  * (`settle`), and lets go of what moved. The face's global cache holds the walk, so TiddlyWiki itself says when to walk again.
  *
- * DAM: no clock; one listener on the face's store, removed by `close`.
+ * DAM: no clock; one hearer on the face's change event, removed by `close`.
  */
-import { addressIn } from "./beside-scope.js";
+import { addressIn, isFarPage } from "./beside-scope.js";
 import { isReaderTitle } from "./beside-store.js";
 
 interface Tid { readonly fields: Record<string, unknown> }
@@ -97,9 +97,22 @@ interface RenderOptions { readonly variables?: Readonly<Record<string, unknown>>
 function farPagesPassBy(face: ViewedWiki): void {
   if (face.restsForAnotherWiki) return;
   const asked = face.isSystemTiddler.bind(face), renders = face.renderTiddler.bind(face);
-  face.restsForAnotherWiki = (title) => FAR.test(title);
-  face.isSystemTiddler = (title) => FAR.test(title) || asked(title);
+  face.restsForAnotherWiki = isFarPage;
+  face.isSystemTiddler = (title) => isFarPage(title) || asked(title);
   face.renderTiddler = (type, title, options) => renders(type, title, { ...options, variables: { ...options?.variables, publishFilter: `${String(options?.variables?.["publishFilter"] ?? "")} -[prefix[lar://]!prefix[lar:///]]` } });
+}
+
+type Hear = (title: string, isDeleted?: boolean, isShadow?: boolean) => void;
+const HEARERS = new WeakMap<ViewedWiki, Set<Hear>>();
+/** Who hears the face's store in the turn it changes. TiddlyWiki tells its `change` listeners a turn later, all of a turn's titles at once. */
+function hearersOf(face: ViewedWiki): Set<Hear> {
+  let hearers = HEARERS.get(face);
+  if (hearers === undefined) {
+    HEARERS.set(face, hearers = new Set());
+    const all = hearers, told = face.enqueueTiddlerEvent.bind(face);
+    face.enqueueTiddlerEvent = (title, isDeleted, isShadow) => { told(title, isDeleted, isShadow); for (const hear of all) hear(title, isDeleted, isShadow); };
+  }
+  return hearers;
 }
 
 /** Read one wiki beside the face through the face's own store. */
@@ -133,9 +146,12 @@ export function viewWiki<W extends ViewedWiki = ViewedWiki>(tw: ViewTw<W>, word:
     stock.forgetAll();
     for (const name of indexers) stock.index(name)?.rebuild();
   };
+  /** The face's own shadows and reader titles that moved since the last look. */
+  const beneath = new Set<string>();
   let seen = new Map<string, Tid>(), walked: readonly string[] | null = null;
   /** What moved among this wiki's own records since the last look, told by their identity. */
   const settle = (): void => {
+    if (beneath.size > 0) { const moved = [...beneath]; beneath.clear(); letGo(moved); }
     const now = mine();
     if (now === walked && walked.length > 0) return;
     walked = now;
@@ -168,18 +184,18 @@ export function viewWiki<W extends ViewedWiki = ViewedWiki>(tw: ViewTw<W>, word:
     getCacheForTiddler: <T>(title: string, name: string, make: () => T) => { settle(); return stock.one(title, name, make); },
   });
 
-  // THE FACE SAYS WHAT MOVED BY ADDRESS; the view tells its own widgets by title. A shadow or a reader's title crosses as a shadow change.
+  // THE FACE SAYS WHAT MOVED BY ADDRESS; the view tells its own widgets by title, in the write's own turn, so its change count rises there as a
+  // plain store's does: a port reads that count to tell what it landed from what a hand wrote. A shadow or a reader's title crosses as a shadow change.
   const lead = `lar://${word}/`;
-  const onFace = (changes: Changes): void => {
-    settle();
-    const beneath: string[] = [];
-    for (const [title, mark] of Object.entries(changes)) {
-      if (title.startsWith(lead)) { const local = titleAt(word, title); if (!isReaderTitle(local)) view.enqueueTiddlerEvent(local, !face.tiddlerExists(title)); }
-      else if (isReaderTitle(title)) { beneath.push(title); view.enqueueTiddlerEvent(title, !face.tiddlerExists(title), true); }
-      else if (!holds(title) && (mark?.shadow === true || face.isShadowTiddler(title))) { beneath.push(title); view.enqueueTiddlerEvent(title, !face.isShadowTiddler(title), true); }
-    }
-    letGo(beneath);
+  const hear: Hear = (title, isDeleted, isShadow) => {
+    if (title.startsWith(lead)) { const local = titleAt(word, title); if (!isReaderTitle(local)) view.enqueueTiddlerEvent(local, isDeleted); return; }
+    if (isReaderTitle(title)) isDeleted = !face.tiddlerExists(title);
+    else if (!holds(title) && (isShadow === true || face.isShadowTiddler(title))) isDeleted = !face.isShadowTiddler(title);
+    else return;
+    beneath.add(title);
+    view.enqueueTiddlerEvent(title, isDeleted, true);
   };
-  face.addEventListener("change", onFace);
-  return { wiki: view, close: () => face.removeEventListener("change", onFace) };
+  const hearers = hearersOf(face);
+  hearers.add(hear);
+  return { wiki: view, close: () => { hearers.delete(hear); } };
 }
