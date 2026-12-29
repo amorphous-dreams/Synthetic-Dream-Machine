@@ -325,6 +325,20 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); leaveTheWalk(face, onChange); },
   };
 }
+/**
+ * A WIKI THAT SENDS NOTHING ACROSS SAYS SO. An engine that seats no `sendFarWrites` (a worker's, where a reaction or a startup action may
+ * write) keeps another wiki's page in memory alone, so a notice names the page, and leaves with it. No draft forms: an action that runs at
+ * every start would lay one more each time.
+ */
+export function farPageStays(tw: { readonly wiki: unknown; readonly Tiddler: unknown }, address: string): void {
+  const wiki = tw.wiki as ViewedWiki, Tiddler = tw.Tiddler as ViewTw["Tiddler"], place = placeOfAddress(address);
+  if (wiki.linksWait !== undefined) return;
+  const alert = farAlertTitle(address);
+  if (!wiki.tiddlerExists(address)) { if (wiki.tiddlerExists(alert)) wiki.deleteTiddler(alert); return; }
+  const page = `<$text text="${quoted(address)}"/>`, at = place === null ? "that wiki" : `''${place.word}''`;
+  wiki.addTiddler(new Tiddler({ title: alert, tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "far-write", ...wiki.getModificationFields(),
+    text: `${page} did not land: an action wrote it here, and this wiki sends no page to another one. It lasts until this wiki next starts. Write it in ${at} itself.` }));
+}
 const quoted = (address: string): string => address.replace(/"/g, "&quot;");
 /**
  * The line for a page the far wiki kept after a hand deleted it, since that hand holds no copy there to take away; null for any other answer.

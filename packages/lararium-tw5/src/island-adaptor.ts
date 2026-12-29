@@ -119,7 +119,7 @@ export function landingFailedAlertTitle(title: string): string {
  *  lives as long as the engine that answers it), the herm's wave records (`WAVE`: each road resends its wave to an engine that
  *  mounts, and a wave record that reached the store would echo back through the landing queue and move a road of its own
  *  thread), alert rail, and TW5 core prompts; and a page of another wiki (`lar://camp/…`, `wiki-view.ts`): it rests in this engine's
- *  memory under its address, and that wiki's own port carries what a hand writes there. */
+ *  memory under its address, and the page's far saves (`far-writes.ts`) carry what a hand writes there. */
 export function neverPersists(title: string): boolean {
   return isVolatileVmUri(title) || isFarPage(title) || title.startsWith("$:/state/lares/watch/") || title.startsWith(WAVE) || title.startsWith("$:/temp/lares/alert/") || title.startsWith("$:/temp/confirm/") || title.startsWith("$:/temp/alerts/");
 }
