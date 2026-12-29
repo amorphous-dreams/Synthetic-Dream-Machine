@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor, SAVING_PREFIX } from "../src/glass-port-adaptor.js";
 import { pinTitle, placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
-import { addressIn, namesPlace, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
+import { addressIn, isFarPage, namesPlace, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
 import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -773,5 +773,17 @@ describe.skipIf(wikiSkip)(`the break cases at the seat${skipNote}`, () => {
     expect([camp.wiki.getTiddlerText(BOOK), camp.wiki.getTiddlerText("$:/palette")]).toEqual(["Tita", "camp's palette"]);
     // The record itself rests as data; what of a far plugin the face wears goes through that wiki's bundle alone (`shadow-bundle.ts`).
     expect(tw.wiki.getTiddler("lar://camp/#$%3A/plugins/camp/loud")!.fields["plugin-type"]).toBeUndefined();
+  });
+});
+
+describe("every title of a wiki beside has an address that reads back to it", () => {
+  const TITLES = ["Room 4", "$:/config/x", "lar:///ha.ka.ba/notes", "lar:///ha.ka.ba/a#/slot",
+    "lar:///ha.ka.ba/bags/floor/blobs/lar_///ha.ka.ba/lararium/plugins/lares/lararium"];
+
+  test("the address parses to the same wiki and title, whatever the title spells", () => {
+    for (const title of TITLES) {
+      expect(isFarPage(addressIn("herm", title)), title).toBe(true);
+      expect(placeOfAddress(addressIn("herm", title)), title).toEqual({ word: "herm", title });
+    }
   });
 });
