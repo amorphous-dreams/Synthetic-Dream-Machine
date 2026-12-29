@@ -17,7 +17,7 @@ import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { PERSONA_SELF_TITLE } from "@lararium/mesh/lar-uris";
-import { petnameInSelves, selvesRecordOf } from "@lararium/mesh/persona-selves";
+import { petnameEverHeld, petnameInSelves, selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { personaSelvesPlaneOver, repoPersonaSelvesPlane } from "../src/persona-selves-plane.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -115,7 +115,7 @@ describe("each face's persona plane off the main thread's Repo", () => {
     const desk = device(0), laptop = device(1);
     await desk.write(0, "petname", "alpha");
     expect(await laptop.read()).toEqual([{ handleIndex: 1, petname: "alpha" }]);
-    expect(petnameInSelves(record.doc()!)).toBe("alpha");
+    expect([petnameInSelves(record.doc()!), petnameEverHeld(record.doc()!), petnameEverHeld(null)]).toEqual(["alpha", true, false]);
     await laptop.write(1, "petname", "alpha-abroad");
     expect(await desk.read()).toEqual([{ handleIndex: 0, petname: "alpha-abroad" }]);
   });

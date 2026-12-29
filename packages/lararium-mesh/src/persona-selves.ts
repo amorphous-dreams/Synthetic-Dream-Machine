@@ -48,6 +48,9 @@ export function petnameInSelves(record: LarDoc | null): string | null {
   return typeof held === "string" && held.trim() !== "" ? held.trim() : null;
 }
 
+/** Whether a face's own record ever held a pet name: the stamp stays where the name got cleared since. */
+export const petnameEverHeld = (record: LarDoc | null): boolean => typeof plainField(ownEntry(record?.tiddlers, PERSONA_SELF_TITLE), "petname@") === "string";
+
 /** One face lit on a vessel, as the bag map reads it: its group and the subject its session wears. */
 export interface LitSelvesFace { readonly group: string | null; readonly face: string | null }
 
