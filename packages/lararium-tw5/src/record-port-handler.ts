@@ -496,7 +496,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       }
       // The vessel kept none of it: every title answers refused by name.
       const rested = hold?.done(landing ? [...ctx.handles.keys()] : null, { titles });
-      if (landing && rested && (await rested) === false) refuse(records, "receipt-refused");
+      const said = await rested;
+      if (landing && rested && said !== true) refuse(records, said === "waits" ? "save-waits" : "receipt-refused");
     } catch (error) {
       console.error("[record-port] a page's write failed", error);
       refuse(records, reasonOf(error));

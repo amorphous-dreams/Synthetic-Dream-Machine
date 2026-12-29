@@ -20,12 +20,14 @@
  *   KT11 the face the vessel half acted as rides every entry after the cut and the by-hand landing; a code reads once;
  *   KT12 a backed realm whose offerings fold its origin has not heard keeps, even under `if-due=true` over standing trees: the
  *        fold rides `refs/offerings` to the origin and the realm lays `refs/remotes/origin/offerings`, the peer's last-heard fold;
+ *   KF3  a keep right after a turn waits for the commit that turn left running, so the push carries the turn's words;
  *   KH8, KH17, KH19 the host's workspace pairs and the secret-shape guard, as before.
  *
  * Real git over scratch repos; the vessel's entries answer from a recorded fake that derives the cut off the same trees.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -37,6 +39,8 @@ import { readOrMintDevice, sessionSources, type SessionSources } from "../src/ke
 import { keepSessionsOn } from "../src/keep-config.js";
 import { keepPlan } from "../src/commands/rite.js";
 import { parseArgs } from "../src/parse-args.js";
+import { custodyFrameHandler } from "../../lararium-node/src/custody-frames.js";
+import { armFacePoolWatch, sittingsSealed } from "../../lararium-node/src/watch-core.js";
 import { commitFile, ownerTree } from "../../lararium-node/tests/support/keep-trees-rig.js";
 
 let scratch: string, gitConfig: string;
@@ -553,6 +557,34 @@ describe("the keep rite flushes every shore before the cut", () => {
     const quiet = await riteKeepHost({ ...r2.ports, flush: async () => null }, { workspace: "backup" });
     expect(quiet.code).toBe(0);
     expect(r2.said.join("\n")).toMatch(/keep: the shore's flush answered nothing \(`lares shore flush` reads it\); the keep goes on/);
+  });
+
+  test("KF3 RED: a keep right after a turn carries that turn's words: the face's folder still commits as the keep asks, and the push waits for it", async () => {
+    const r = rig(), pool = r.steward.dir, gate = join(scratch, "hook-ends"), rel = "bags/daemon/memory/heron.tid";
+    must(pool, "config", "user.name", "Keeper");
+    must(pool, "config", "user.email", "keeper@example.invalid");
+    // The folder's own hook holds its commit open, past the moment the vessel answers what its islands wrote.
+    writeFileSync(join(pool, must(pool, "rev-parse", "--git-path", "hooks"), "pre-commit"), `#!/bin/sh\nwhile [ ! -e '${gate}' ]; do sleep 0.05; done\nsleep 0.5\n`, { mode: 0o755 });
+    const seat = armFacePoolWatch({ pool, watch: (() => ({ on: () => {}, close: () => {} })) as never, cookie: async () => true, log: () => {}, ports: { catchUp: async () => {}, wave: async () => {} } });
+    await seat.armed;
+    mkdirSync(dirname(join(pool, rel)), { recursive: true });
+    writeFileSync(join(pool, rel), "title: memory/heron\n\nthe words of this turn\n");
+    const before = must(pool, "rev-parse", "HEAD");
+    await seat.leave("lock");
+    expect(must(pool, "rev-parse", "HEAD"), "the turn answered while its commit still runs").toBe(before);
+    const door = custodyFrameHandler({
+      holder: { isUnlocked: () => false, openedSlot: () => null, attemptsLeft: () => 3, unlockedFaces: () => [] } as never,
+      testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {}, shoreFlush: async () => ({ islands: [], whole: true }),
+    });
+    const flush = (): Promise<ShoreFlushReading | null> => new Promise((answer) => {
+      const sock = Object.assign(new EventEmitter(), { end: (line: string) => answer((JSON.parse(line) as { reading: ShoreFlushReading }).reading) });
+      door({ op: "shore-flush" }, sock as never);
+      writeFileSync(gate, "");
+    });
+    const out = await riteKeepHost({ ...r.ports, flush }, { workspace: "backup" });
+    await sittingsSealed();
+    expect(out.code, JSON.stringify(out.data)).toBe(0);
+    expect(must(r.steward.bare!, "show", `main:${rel}`)).toContain("the words of this turn");
   });
 
   test("KT12 RED: a realm's fold its origin has not heard rides refs/offerings there, and the realm lays the peer's last-heard fold", async () => {

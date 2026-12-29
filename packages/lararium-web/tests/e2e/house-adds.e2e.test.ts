@@ -15,6 +15,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { pageRested } from "./page-rest.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;
@@ -41,7 +42,6 @@ const inContext = async (label: string, walk: (context: BrowserContext) => Promi
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 };
-const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: LIMIT });
 
 const LAW_PAGE = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface";
 
@@ -86,13 +86,13 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   const after = await splashOf(first);
   assert.equal(after.offered, true, "the next load offers safe mode");
   assert.match(after.line, /ended before the wiki painted/, "and says the last load ended unpainted");
-  // SAFE MODE, as the button asks for it: TiddlyWiki boots with every plugin but the core set aside.
+  // SAFE MODE, as the button asks for it: TiddlyWiki boots the core and the house's own plugins, which carry the road to the documents (`safe-boot.ts`).
   const safe = await context.newPage();
   await safe.goto(baseUrl + "/#:safe");
   await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .catch(async (late: unknown) => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`, { cause: late }); });
   const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("lar:///ha.ka.ba/lararium/tw5/modules/wiki-links"), painted: document.querySelector(".tc-page-container") !== null }; });
-  assert.deepEqual(mode, { safe: true, plugin: false, painted: true }, "safe mode stands and paints, with the house plugin set aside like every other");
+  assert.deepEqual(mode, { safe: true, plugin: true, painted: true }, "safe mode stands and paints, with the house plugin left on beside the core");
 }));
 
 test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", () => inContext("house-info", async (context) => {
@@ -148,6 +148,7 @@ test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core
     const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
     return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null };
   });
+  await pageRested(page);
   assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "CONTROL: a page that owes the house nothing reads clean");
   const during = await page.evaluate(async () => {
     const tw = (window as unknown as Tw).$tw;
@@ -160,7 +161,7 @@ test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core
   assert.equal(during.dirty, true);
   assert.equal(during.leave, during.stock, "the core's own unload task warns in TiddlyWiki's own words");
   assert.equal(during.tasks, 2, "no unload task of the page's own stands beside the core's");
-  await settled(page);
+  await pageRested(page);
   await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: LIMIT }).catch((late: unknown) => { throw new Error("the landed change left the body dirty", { cause: late }); });
   assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "the landed change reads clean again");
 }));

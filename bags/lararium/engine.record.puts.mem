@@ -122,7 +122,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position covers rested restWhy restCode]] ~ the record landed; decision reads put`>>
 <<has entity=`field` name=`covers` params=`seat/bag ~ a page put in your personal layer over a shared one: the layer whose copy it covers for this face, until the private copy leaves; absent where nothing stands beneath`>>
-<<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false, restWhy names why and restCode sorts it (refused, closed, unrouted, unreceipted); a door reads false as owed and exits 6, save unrouted, which owes nothing; the wait rides the drain's settle event, never a timer`>>
+<<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false, restWhy names why and restCode sorts it (refused, waits, closed, unrouted, unreceipted); a door reads false as owed and exits 6, save unrouted, which owes nothing; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 fields/[[rested restWhy restCode]] ~ the record already says it; nothing moved; rested reads false where an earlier save of these words faulted, so they still rest nowhere`>>
 <<has entity=`band` name=`family` params=`exit/0 fields/[[base canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash unsettled]] ~ the page kept moving under this many readings; nothing landed`>>
@@ -178,6 +178,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l6PizThklrj_U0Z85d2TpD2yEwPpTyAbBSciHP8Suyg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0CBKpA3vh7M9RlUzljy6vKvFHQ4vr-ALsQZujnU8Il4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

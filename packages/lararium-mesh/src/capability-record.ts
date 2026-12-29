@@ -35,8 +35,8 @@ export type SessionSignDoor = (ask: Pick<IslandMsg_SessionSign, "op" | "ask" | "
   | { readonly own: true; readonly chain: SessionOwnChain; readonly foldRead: boolean; readonly counted: readonly string[]; readonly unanswered: readonly string[] }
   | { readonly signature: string } | { readonly refusal: string }>;
 
-/** The plugin CIDs one recipe loads, or the resolver's refusal. */
-export type RecipePluginsVerdict = { readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string };
+/** The plugin CIDs one recipe loads and the digests set aside for it (`aside`), or the resolver's refusal. */
+export type RecipePluginsVerdict = { readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] } | { readonly ok: false; readonly error: string };
 /** The vessel's one plugin resolver for a recipe: its mounts and its daemon island's engines read the same answer. */
 export type RecipePlugins = (recipe: WikiRecipe) => Promise<RecipePluginsVerdict>;
 
@@ -88,7 +88,7 @@ export async function answerSessionSign(caps: CapabilityRecord, ask: Partial<Isl
 export async function answerPluginsAsk(caps: CapabilityRecord, ask: Pick<IslandMsg_PluginsAsk, "requestId" | "recipe">): Promise<IslandMsg_PluginsRead> {
   const verdict = await (caps.plugins?.(ask.recipe) ?? Promise.reject(new Error("this vessel resolves no recipe's plugins")))
     .catch((e: unknown): RecipePluginsVerdict => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
-  return { type: "plugins:read", requestId: ask.requestId, verdict: verdict.ok ? { ok: true, pluginCids: verdict.pluginCids } : { ok: false, error: verdict.error } };
+  return { type: "plugins:read", requestId: ask.requestId, verdict: verdict.ok ? { ok: true, pluginCids: verdict.pluginCids, ...(verdict.aside?.length ? { aside: verdict.aside } : {}) } : { ok: false, error: verdict.error } };
 }
 
 /**

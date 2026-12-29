@@ -160,6 +160,8 @@ export interface DaemonVmCoreOptions {
   /** CIDs of the engine's plugin-tiddler blobs — the worker pulls them by CID from its
    *  local CAS (the breath path). Absent → the worker reads blobs off the oracle doc. */
   pluginCids?:     readonly string[];
+  /** The digests set aside for this wiki: its boot holds them back. */
+  aside?:          readonly string[];
   /** Operator authn/z material for in-worker keyhive boot (Stage 1). */
   daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
   /** THE ISLAND'S REST GRANT (custody follows the keys): where its holder material rests, apart from every document. The
@@ -357,7 +359,7 @@ class DisposedMidHandshake extends Error {
 }
 
 export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions): DaemonVmCore {
-  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, rest, diskMirrors, workerScriptUrl } = opts;
+  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, aside, daemonAuth, rest, diskMirrors, workerScriptUrl } = opts;
 
   // Mutable delegation config — set via mountMainVerbs(). The worker gates routed
   // verbs (verify-then-delegate); main trusts the channel, so no main-side verifier.
@@ -793,6 +795,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       ...(rest ? { rest } : {}),
       ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
+      ...(aside?.length ? { aside } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
       ...(daemonAuth?.atom ? { hearth: hearthName(daemonAuth.atom.key) } : {}),
       // THE FLOOR THE VESSEL PINNED, read at the post: the daemon island

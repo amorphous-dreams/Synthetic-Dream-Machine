@@ -110,6 +110,7 @@ import { baseWord, HEADS_WORD } from "@lararium/mesh/crossing/call";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { faceBagWord, wordUnder } from "@lararium/mesh/handed-wiki";
 import { DAEMON_BAG_ID, assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { bookRecordsFor, type FaceWikis } from "./island-book-cap.js";
@@ -4045,7 +4046,10 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
       }
       layers.push({ bag, mounted: mounted ? "writable" : "read-only", read, write, ...(bag === working ? { working: true } : {}), ...(why !== undefined ? { why } : {}) });
     }
-    return { recipe, working, layers };
+    // A bag the recipe stacks and nothing here names stands absent by its maker's word (`stackedUnder`); the reader's own of that word never fills it.
+    const top = opts.composite.layerIds.at(-1);
+    const absent = top === undefined ? [] : opts.composite.unreadBeneath(top).flatMap(({ bag, why }) => { const named = why === "not-mounted" ? faceBagWord(bag) : null; return named === null ? [] : [{ bag, word: wordUnder(named) }]; });
+    return { recipe, working, layers, ...(absent.length > 0 ? { absent } : {}) };
   };
 });
 

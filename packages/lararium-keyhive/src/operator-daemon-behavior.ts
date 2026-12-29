@@ -162,7 +162,7 @@ import { kahuReachSourceOf, sentinelSeat } from "./kahu-reach-source.js";
 export class WorkingLayerAttachRefusal extends Error {
   constructor(slot: string, cause: unknown) {
     const detail = cause instanceof Error ? cause.message : String(cause);
-    super(`[daemon] WorkingLayerAttachRefusal: working layer "${slot}" could not attach (${detail}); start the vessel again from a fresh store (delete its store directory by hand), which re-seeds every document from the bags.`);
+    super(`[daemon] WorkingLayerAttachRefusal: working layer "${slot}" could not attach (${detail}); nothing here gets deleted: cure the cause this line names, then stand the vessel again.`);
     this.name = "WorkingLayerAttachRefusal";
   }
 }

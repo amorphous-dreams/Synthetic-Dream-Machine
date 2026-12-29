@@ -339,7 +339,7 @@ async function readLostWords(laid: LaidComposition): Promise<void> {
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
  * took; the changes the composition told during the boot (`IslandSeed.release`) land afresh.
  */
-export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held"> & { readonly warded?: boolean }): {
+export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held"> & Partial<Pick<IslandSeed, "holds">>): {
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
@@ -405,8 +405,8 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
 
   // STARTUP ACTIONS RUN, as TiddlyWiki runs them. TW5's own startup pass ran `$:/tags/StartupAction` over the preloads at boot; a
   // startup record that reached the wiki after boot (landed by the seed's waves, or a floor plugin's shadow laid after boot) runs
-  // here once the seed stands, the way it would have run had it stood in the boot store. On the herm, the one warded wiki, a
-  // StartupAction the ward held back (`IslandSeed.held`) stands as data and never runs: only a promoted digest the boot set carries runs.
+  // here once the seed stands, the way it would have run had it stood in the boot store. A
+  // StartupAction the seed held back (`IslandSeed.held`: the herm's, or one set aside) stands as data and never runs.
   //
   // A LOAD MOVES NOTHING (lar:///ha.ka.ba/lares/api/pono/nalu, wave zero): TiddlyWiki booted holding the seed, and no `change` tells
   // it. Every observer reads what stands at its own start; the modules that owe work to a standing record read it by a direct call
@@ -424,13 +424,13 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   seatShore(tw5, adaptor);
 
   // A LAYER THAT JOINS AFTER BOOT RUNS ITS CODE AS IT JOINS (`runJoinedCode`): a join's code records, once the shore lands them
-  // past the seed checkpoint, define and run through TW5's own late road. The herm (`seed.warded`) runs none: its code waits on
-  // a hand's promotion and boots in the promoted set.
-  if (seed.warded !== true) {
+  // past the seed checkpoint, define and run through TW5's own late road. Code this wiki holds back (`IslandSeed.holds`: all of
+  // the herm's, and any set aside) stays data.
+  {
     const joined = new Set<string>();
     let owed = false;
     composite.subscribe((change) => {
-      if (!change.joined || !change.record || !bootDefinesCode(change.record)) return;
+      if (!change.joined || !change.record || !bootDefinesCode(change.record) || seed.holds?.(change.record)) return;
       joined.add(change.title);
       if (owed) return;
       owed = true;

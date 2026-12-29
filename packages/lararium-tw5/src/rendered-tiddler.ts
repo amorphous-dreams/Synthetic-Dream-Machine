@@ -40,6 +40,7 @@
  *
  */
 
+import { hearChanges } from "./leave-the-walk.js";
 import { restsIn, type BagOf } from "./bag-of.js";
 import { PROJECTION_FIELD, PROJECTION_RENDERED, RENDERED_FROM_FIELD, renderedFromOf } from "@lararium/mesh/rendered-derives";
 import { wikiLandsWhole } from "./island-recipe.js";
@@ -240,8 +241,8 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
       if (guarded(render.widget, () => render.widget.refresh(reach))) emit(render);
     }
   };
-  wiki.addEventListener("change", onChange);
-  return () => { wiki.removeEventListener("change", onChange); renders.clear(); };
+  const leave = hearChanges(wiki, onChange);
+  return () => { leave(); renders.clear(); };
 }
 
 

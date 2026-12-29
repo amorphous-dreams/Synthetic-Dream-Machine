@@ -27,6 +27,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
+import { hearChanges } from "./leave-the-walk.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { LIBRARY_INDEX_PREFIX, isStandingKind, libraryIndexTitle, readShelfIndex, renderRests, shelfPath, type ShelfIndexLine, type ShelfIndexReading } from "@lararium/mesh/library-tier";
 import { ORACLE_LIBRARY_RECIPE } from "@lararium/mesh/oracle-cast";
@@ -238,10 +239,10 @@ export function layLibraryShelf(
   const onChange = (changes: Record<string, unknown>): void => {
     if (Object.keys(changes).some((title) => shelfKindOf(title) !== null)) run();
   };
-  wiki.addEventListener?.("change", onChange);
+  const leave = hearChanges(wiki, onChange);
   const teardown = (): void => {
     generation++;
-    wiki.removeEventListener?.("change", onChange);
+    leave();
     if (laid !== "") lay(LIBRARY_SHELF_PLUGIN, []);
     for (const kind of catalogued.keys()) lay(shelfCataloguePlugin(kind), []);
   };

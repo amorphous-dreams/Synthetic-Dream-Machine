@@ -47,6 +47,7 @@ const WHY: Readonly<Record<string, string>> = {
   "port-malformed": "no house could read it as it stands",
   "save-refused": "the words saved beside it did not reach the house",
   "receipt-refused": "the house could not store it",
+  "save-waits": "the disk took no word, so it waits here, sealed, and lands once the disk has room",
   "face-changed": "the face you wear changed while it was on its way",
 };
 

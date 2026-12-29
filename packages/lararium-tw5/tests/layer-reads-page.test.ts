@@ -2,6 +2,8 @@
  * `lar:///engine.layer.reads` DRAWS A WIKI'S LAYERS, OR THE VESSEL'S SURVEY where the call names no wiki. The house awaits either verb and
  * the card's page draws its answer alike on every surface. A temp layer stands opt-in, so one at rest draws no fault.
  */
+import { bagUri } from "@lararium/mesh/lar-uris";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { beforeAll, describe, expect, test } from "vitest";
 import { makeWikiRenderReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { callRig, reader, rig, type By, type CallRig } from "./door-rig.js";
@@ -51,6 +53,19 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
         "  temp (opt-in) read + write lar:///ha.ka.ba/wikis/notes/temp",
       ]);
     } finally { said = null; }
+  });
+
+  test("a bag the wiki stacks and nothing here holds stands absent, by its maker's word; a house bag at rest stays unsaid", async () => {
+    const lore = bagUri(handedSlugOf("a-maker", "lore")), [...ids] = r.opts.composite.layerIds, order = [...ids].reverse();
+    expect(await page({ title: "lar:///" })).not.toContain("absent");
+    r.opts.composite.markUnreached([...order, lore, bagUri("lararium")], [lore, bagUri("lararium")]);
+    try {
+      const drawn = await page({ title: "lar:///" });
+      expect(drawn.split("\n").filter((line) => line.includes("absent"))).toEqual([
+        "  absent       lore  (this wiki reads from it, and it stands nowhere here; whoever made it can share it)"]);
+      for (const surface of ["mcp", "tw5"]) expect(await page({ title: "lar:///" }, surface), surface).toBe(drawn);
+    } finally { r.opts.composite.markUnreached(order, []); }
+    expect(await page({ title: "lar:///" })).not.toContain("absent");
   });
 
   test("an address reads the same bare and as title=; two names for one wiki refuse", async () => {

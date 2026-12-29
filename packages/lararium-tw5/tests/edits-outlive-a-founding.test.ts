@@ -15,6 +15,8 @@ import { cutFloor, floorCutMembers, floorEntryOf, resolveFloor } from "@lararium
 import { parseResidencyAction } from "@lararium/mesh/residency-actions";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { OVERRIDE_BASE_META, overrideBaseOf } from "@lararium/mesh/override-base";
+import { fresherOfLayers } from "../src/override-bases.js";
 import { registerActionReactors } from "../src/action-handler.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
@@ -57,15 +59,16 @@ async function canonOf(text: string | null): Promise<string> {
 }
 
 /** Wednesday: a new house over `now`, its folder read in, naming the canon it lay over where `drawnOver` says. */
-async function wednesday(folder: string, now: string, drawnOver?: string) {
+async function wednesday(folder: string, now: string, drawnOver?: string, held?: (layer: AutomergeDocStore) => Promise<void>) {
   const floor = await resolveFloor(now, resolveByCid);
   if ("refusal" in floor) throw new Error(floor.reason);
   const bag = floor.bags["lararium"]!, layer = await layerOf(WORKING), composite = new CompositeStore();
+  await held?.(layer);
   composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [bag] }), writable: false, defaultWritable: false });
   await readIn(layer, WORKING, folder, composite, drawnOver === undefined ? {} : { "canon-floor": drawnOver });
   await settleEditsUnderCanon(layer, { bagFor: () => bag });
   const words = async (slot: string): Promise<string> => String((await composite.get(`${URI}#/${slot}`))?.tiddler["text"]).trim();
-  return { a: await words("a"), b: await words("b"), edits: (await layer.listVisible()).filter((t) => t.includes("#/")), layer };
+  return { a: await words("a"), b: await words("b"), fresher: (slot: string) => fresherOfLayers(composite)(`${URI}#/${slot}`)?.state, edits: (await layer.listVisible()).filter((t) => t.includes("#/")), layer };
 }
 
 const drafts = async (layer: AutomergeDocStore): Promise<string[]> => (await layer.listVisible()).filter((title) => title.startsWith("Draft of"));
@@ -104,5 +107,41 @@ describe("an edit of canon outlives a founding", () => {
     const parse = (floor: unknown) => parseResidencyAction({ action: "INGEST", requestId: "r", args: { "source-uri": "x", "to-bag": WORKING, "change-id": "c", carriers: [{ uri: URI, text: "x", diskHash: "h", syncedHash: null }], "canon-floor": floor } } as never);
     expect(parse("a".repeat(64))).toMatchObject({ canonFloor: "a".repeat(64) });
     expect(parse("today")).toBeNull();
+  });
+});
+
+describe("an edit read back names the canon it began as", () => {
+  test("canon moved under it: the edit stands for review; canon stood still: it rests quiet", async () => {
+    const monday = await canonOf(meme("a tpyo", "old b"));
+    const moved = await wednesday(meme("a typo", "old b"), await canonOf(meme("a corrected", "new b")), monday);
+    expect([moved.a, moved.fresher("a")]).toEqual(["a typo", "fresher"]);
+    const still = await wednesday(meme("a typo", "old b"), await canonOf(meme("a tpyo", "new b")), monday);
+    expect([still.a, still.fresher("a")]).toEqual(["a typo", undefined]);
+  });
+
+  test("a slot the layer holds with a base of its own keeps that base under the words read in", async () => {
+    const own = "0".repeat(64), title = `${URI}#/a`;
+    const house = await wednesday(meme("a typo", "old b"), await canonOf(meme("a tpyo", "new b")), await canonOf(meme("a tpyo", "old b")),
+      async (layer) => { await layer.put({ tiddler: { title, text: "earlier words" }, meta: { [OVERRIDE_BASE_META]: own } }, { kind: "crdt-remote", edgeIsland: "earlier" }); });
+    expect([house.a, overrideBaseOf(await house.layer.get(title))]).toEqual(["a typo", own]);
+  });
+
+  test("a page set aside reads home as a delete, and the delete gains no base", async () => {
+    const monday = await canonOf(meme("a tpyo", "old b")), layer = await layerOf(WORKING), title = `${URI}#/a`;
+    await layer.put({ tiddler: { title, text: "a typo" } }, { kind: "crdt-remote", edgeIsland: "earlier" });
+    await readIn(layer, WORKING, "", new CompositeStore(), { "canon-floor": monday, carriers: [], kapae: [title] });
+    const left = await layer.get(title);
+    expect([left === null || left.meta?.deleted === true, overrideBaseOf(left)]).toEqual([true, null]);
+  });
+
+  test("a floor nobody here holds, or one that wiki never lays, leaves the base unknown", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const house = await wednesday(meme("a typo", "old b"), await canonOf(meme("a tpyo", "new b")), "0".repeat(64));
+    expect(house.fresher("a")).toBe("base-unknown");
+    // A household's wiki lays none of the house's canon: a page that says the same words stays a page of its own.
+    const garden = "lar:///ha.ka.ba/wikis/garden/working", layer = await layerOf(garden), words = meme("a", "b");
+    await readIn(layer, garden, words, new CompositeStore(), { "canon-floor": await canonOf(words) });
+    expect((await layer.listVisible()).filter((t) => t.includes("#/"))).toEqual([`${URI}#/a`, `${URI}#/b`]);
+    expect(overrideBaseOf(await layer.get(`${URI}#/a`))).toBeNull();
   });
 });

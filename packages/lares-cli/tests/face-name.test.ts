@@ -15,9 +15,9 @@ const label = (digit: string, petname: string, handleIndex: number, { file = `${
 };
 
 describe("a face's name reads off its label", () => {
-  test("the index picks its own label; a bases sidecar and a foreign schema name nothing", () => {
+  test("the index picks its own label; a file named for no relation and a foreign schema name nothing", () => {
     label("a", "engineer", 0); label("b", "referee", 1);
-    label("c", "wrong", 0, { file: `${relation("c")}.bases.json` }); label("d", "wrong", 0, { schema: "other" });
+    label("c", "wrong", 0, { file: `${relation("c")}.other.json` }); label("d", "wrong", 0, { schema: "other" });
     expect(labelledFaceName(0, root)).toBe("engineer");
     expect(labelledFaceName(1, root)).toBe("referee");
     expect(labelledFaceName(2, root)).toBeNull();

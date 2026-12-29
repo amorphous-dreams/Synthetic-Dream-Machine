@@ -279,7 +279,7 @@ function faceLabels(root) {
   if (!existsSync(dir)) return [];
   const out = [];
   for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".json") || name.endsWith(".bases.json")) continue;
+    if (!name.endsWith(".json")) continue;
     try {
       const l = JSON.parse(readFileSync(join(dir, name), "utf8"));
       if (typeof l.relation === "string" && typeof l.petname === "string" && Number.isSafeInteger(l.handleIndex)) out.push(l);

@@ -11,6 +11,8 @@ import { seedDrained } from "../src/island-recipe.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
+import { promoteDigest } from "@lararium/mesh/promote";
+import { promotableOf } from "@lararium/mesh/promote-wiki-items";
 
 function handleOver(records: readonly LarTiddlerRecord[]): DocHandle<LarDoc> {
   const doc = overDocument(emptyLarDoc());
@@ -95,6 +97,27 @@ describe.skipIf(wikiSkip)(`the island boots a document's code from the seed${ski
       }
     });
   }
+
+  // A SET-ASIDE HOLDS WHERE THE CODE RESTS (memory-stage#/promote): a person sets one module aside in their own wiki, and the next load leaves it still.
+  test("W4: in a daemon wiki a module and a StartupAction set aside stay still and readable; CONTROL: their neighbours run, and changed words run again", async () => {
+    const STILL = "lar:///t/aside/still", RUNS = "lar:///t/aside/runs", ACT = "lar:///t/aside/act";
+    const mod = (title: string, words = "ran"): LarTiddlerRecord => ({ tiddler: { title, type: "application/javascript", "module-type": "startup", tags: ["$:/tags/one two", "three"],
+      text: `exports.name="${title}";exports.synchronous=true;exports.startup=function(){ $tw.wiki.addTiddler({title:"$:/temp/ran/${title}", text:"${words}"}); };` } });
+    const act: LarTiddlerRecord = { tiddler: { title: ACT, tags: ["$:/tags/StartupAction"], text: count("$:/temp/ran/act") } };
+    const aside = [mod(STILL), act].map((record) => promoteDigest(promotableOf(String(record.tiddler.title), record)));
+    const stand = async (records: readonly LarTiddlerRecord[]) => {
+      engine?.dispose();
+      ({ tw5: engine } = await standIslandOverSeed({ composite: new CompositeStore(), recipe: { wikiSlug: "daemon" }, aside, ready: [{ slot: wikiSlotUri("daemon", "working"), handle: handleOver(records) }] }));
+      await seedDrained(engine);
+      const wiki = engine.$tw.wiki;
+      return { said: (title: string) => wiki.getTiddlerText(`$:/temp/ran/${title}`) ?? "", words: (title: string) => wiki.getTiddlerText(title) ?? "" };
+    };
+    const first = await stand([mod(STILL), mod(RUNS), act]);
+    expect([first.said(STILL), first.said("act"), first.said(RUNS)], "the two set aside stay still, their neighbour runs").toEqual(["", "", "ran"]);
+    expect(first.words(STILL), "a person still reads the words they set aside").toContain("exports.startup");
+    const mended = await stand([mod(STILL, "mended"), mod(RUNS), act]);
+    expect(mended.said(STILL), "a mended module carries another digest").toBe("mended");
+  });
 
   for (const slug of ["startup-user", "daemon"]) {
     test(`W2: a document StartupAction runs once on the ${slug} island; CONTROL a floor-admitted plugin's StartupAction runs once`, async () => {

@@ -14,6 +14,7 @@
  */
 import { addressOfDocument, parseAutomergeUrl, type AutomergeUrl } from "./automerge-repo.js";
 import { canonOfferDocUrl, isOpenGround, nexusBoardUrls } from "./deterministic-doc.js";
+import { nexusAidOfPin, type GateBundlePin } from "./gate-bundle.js";
 import type { LinkBackend } from "./gate-link.js";
 import { storeOfTalk, type PieceLink } from "./piece-trade.js";
 
@@ -22,6 +23,17 @@ const storeOf = (url: AutomergeUrl): string => addressOfDocument(parseAutomergeU
 /** The boards a face's link may carry: those of each Nexus named here. */
 export function faceLinkBoards(nexuses: readonly string[]): ReadonlySet<string> {
   return new Set([...nexuses.flatMap((nexus) => [...nexusBoardUrls(nexus), canonOfferDocUrl(nexus)])].map(storeOf));
+}
+
+/**
+ * The Nexuses whose boards one end of a link names. The end that answers names the Nexus it stands in. The end that calls names the
+ * Nexus it dials, by the name its pin spells, and its own only where it joined that one: a vessel that stands alone, or holds a
+ * charter of its own, would tell the far end where this device's other faces live.
+ */
+export function nexusesOnLink(end: "caller" | "answerer", stands: { readonly scope: string; readonly kind: string }, ownKey: string, dialled: Pick<GateBundlePin, "nexus"> | null): readonly string[] {
+  if (end === "answerer") return [stands.scope];
+  const named = dialled && nexusAidOfPin(dialled);
+  return [...new Set([...(stands.scope !== ownKey && stands.kind !== "charter" ? [stands.scope] : []), ...(named ? [named] : [])])];
 }
 
 /** `own` as a link reads it, with the place's boards beside it. `self` names the key this end proves; `boards` answers at each act. */

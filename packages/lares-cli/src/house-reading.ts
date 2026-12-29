@@ -39,5 +39,6 @@ export function readFault(fault: unknown): HouseReading {
 export function owedLine(output: Readonly<Record<string, unknown>>): string | null {
   if (output["rested"] !== false || output["restCode"] === "unrouted") return null;
   const why = typeof output["restWhy"] === "string" ? output["restWhy"] : "the vessel named no reason";
+  if (output["restCode"] === "waits") return `waits: ${why}. Keep your words until then.`;
   return `owed: the write stands in the house's memory and rests on no disk: ${why}. A stop before it rests loses it; keep your words and send them again.`;
 }

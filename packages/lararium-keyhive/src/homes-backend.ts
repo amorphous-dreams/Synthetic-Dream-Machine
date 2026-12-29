@@ -58,6 +58,8 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
   };
   return {
     create: async (records, options) => {
+      // A founding the disk refused leaves nothing open: the next try asks again who stands, since that home may have gone dark.
+      if (options?.documentId !== undefined && !standing.has(options.documentId)) settled.delete(options.documentId);
       const home = options?.documentId === undefined ? homes()[0] : await homeOf(options.documentId), id = await home.create(records, options);
       settled.set(id, Promise.resolve(home)); wrote.set(id, home);
       return id;

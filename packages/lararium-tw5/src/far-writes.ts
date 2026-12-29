@@ -28,7 +28,7 @@
 import { landed, leaveCall, renameCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { addressIn, isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
-import { leaveTheWalk } from "./leave-the-walk.js";
+import { hearChanges } from "./leave-the-walk.js";
 import type { DraftAnswers } from "./draft-fork.js";
 import { retitled } from "./ingest-gate.js";
 import { holdsOwnCopies } from "./own-copy.js";
@@ -257,7 +257,6 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
 
   const onChange = (changes: Record<string, unknown>): void => {
-    if (closed) return;
     const left: Array<readonly [address: string, word: string]> = [], pairs = [...named], held = new Set<string>();
     named.clear();
     // A page left its name where nothing stands there, or the forwarder a ticked rename lays (`widgets/rename-forwards.ts`).
@@ -307,7 +306,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
       else if (opened?.status === "open") { if (road.draft && !face.tiddlerExists(road.draft.title)) { road.hand = null; delete road.draft; ends(address, road, "its draft left."); drop(farAlertTitle(address)); } else void send(address, road); }
     }
   };
-  face.addEventListener("change", onChange);
+  const quiet = hearChanges(face as Parameters<typeof hearChanges<Record<string, unknown>>>[0], onChange);
   face.linksWait = (address, turn) => {
     const pair = named.get(address);
     if (pair?.by === "a save") links.set(pair.to, [...links.get(pair.to) ?? [], turn]);
@@ -322,8 +321,22 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   return {
     /** The far pages whose words have not landed. */
     waiting: (): string[] => [...roads].filter(([, road]) => road.flies || road.moved || road.flight !== undefined).map(([address]) => address),
-    close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); leaveTheWalk(face, onChange); },
+    close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); quiet(); },
   };
+}
+/**
+ * A WIKI THAT SENDS NOTHING ACROSS SAYS SO. An engine that seats no `sendFarWrites` (a worker's, where a reaction or a startup action may
+ * write) keeps another wiki's page in memory alone, so a notice names the page, and leaves with it. No draft forms: an action that runs at
+ * every start would lay one more each time.
+ */
+export function farPageStays(tw: { readonly wiki: unknown; readonly Tiddler: unknown }, address: string): void {
+  const wiki = tw.wiki as ViewedWiki, Tiddler = tw.Tiddler as ViewTw["Tiddler"], place = placeOfAddress(address);
+  if (wiki.linksWait !== undefined) return;
+  const alert = farAlertTitle(address);
+  if (!wiki.tiddlerExists(address)) { if (wiki.tiddlerExists(alert)) wiki.deleteTiddler(alert); return; }
+  const page = `<$text text="${quoted(address)}"/>`, at = place === null ? "that wiki" : `''${place.word}''`;
+  wiki.addTiddler(new Tiddler({ title: alert, tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "far-write", ...wiki.getModificationFields(),
+    text: `${page} did not land: an action wrote it here, and this wiki sends no page to another one. It lasts until this wiki next starts. Write it in ${at} itself.` }));
 }
 const quoted = (address: string): string => address.replace(/"/g, "&quot;");
 /**

@@ -219,7 +219,7 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
-export { handedSlugOf, handedWikiOf, handedWikisOf, wasHanded, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { faceBagWord, handedBagOf, handedBagsMeant, handedSlugOf, handedWikiOf, handedWikisOf, stackedUnder, wasHanded, wordUnder, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
 export { handedSlugsMeant, hasLeftWiki, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy, type LeftWiki } from "./left-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
@@ -380,7 +380,7 @@ export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-v
 export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
 export { GateDial, REDIAL_PACE } from "./gate-dial.js";
 export { AsideDevices } from "./aside-devices.js";
-export { faceLinkBoards, withBoards } from "./board-link.js";
+export { faceLinkBoards, nexusesOnLink, withBoards } from "./board-link.js";
 export * from "./link-window.js";
 export { linkOverGate, HIVE_KEY_SESSION_KIND, HIVE_SEEK_SESSION_KIND, HIVE_TOOK_SESSION_KIND, type GateLink, type CallerLinkPorts, type AnswererLinkPorts, type LinkHome, type LinkBackend } from "./gate-link.js";
 export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation, DialPresentation, RedialPause } from "./gate-dial.js";

@@ -1,40 +1,22 @@
 /**
- * face-labels-kept — the vessel keeps each face's label and its bases sidecar true with no CLI door running.
+ * face-labels-kept — the vessel keeps each face's label true with no CLI door running.
  *
  *   K1  a label writes once, rewrites where the pet-name moved, and refuses no face (never throws)
- *   K2  the bases keeper writes a face's sidecar off its working documents, rewrites on each change, keeps the sidecar
- *       while a document stands unhydrated, and lets go on stop
- *   K3  two faces: each face's keeper reads its own documents and writes its own sidecar, never the bases of the
- *       face lit now
- *   K4  a fresh face that pins no stage lists an empty stage named `none`, never a refusal; every other refusal stands
- *   K5  the label and the sidecar name their shape by what they hold (`lar-face-label`, `lar-face-bases`); a sidecar
- *       whose bytes stand as the keeper would write them takes no write
+ *   K2  the label names its shape by what it holds (`lar-face-label`)
  */
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
+import { writeFaceLabel, readFaceLabel, faceLabelPath } from "../src/face-labels.js";
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";
-const B1 = `sha256:${"1".repeat(64)}`, B2 = `sha256:${"2".repeat(64)}`, B3 = `sha256:${"3".repeat(64)}`;
-
-/** A working document a keeper watches: its tiddlers, and change events a test fires. */
-class Doc implements KeptDoc {
-  listeners = new Set<() => void>();
-  constructor(public state: { tiddlers: Record<string, { meta?: Record<string, unknown> }> } | undefined) {}
-  doc() { return this.state as unknown as KeptDocState | undefined; }
-  on(_e: "change", l: () => void) { this.listeners.add(l); }
-  off(_e: "change", l: () => void) { this.listeners.delete(l); }
-  set(title: string, meta: Record<string, unknown>) { this.state = { tiddlers: { ...(this.state?.tiddlers ?? {}), [title]: { meta } } }; for (const l of this.listeners) l(); }
-}
-const turn = () => new Promise((r) => setTimeout(r, 0));
 
 let root: string;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "lar-face-labels-")); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-describe("the vessel keeps each face's label and bases", () => {
+describe("the vessel keeps each face's label", () => {
   test("K1 — a label writes once, follows a renamed pet-name, and never throws", () => {
     expect(writeFaceLabel({ relation: F1, petname: "hearth-one", handleIndex: 0 }, root)).toBe(true);
     expect(writeFaceLabel({ relation: F1, petname: "hearth-one", handleIndex: 0 }, root)).toBe(false);
@@ -46,39 +28,8 @@ describe("the vessel keeps each face's label and bases", () => {
     expect(writeFaceLabel({ relation: F3, petname: undefined, handleIndex: 1 }, root)).toBe(false);
   });
 
-  test("K2 — the keeper writes the sidecar, follows each change, keeps it while unhydrated, and lets go on stop", async () => {
-    const working = new Doc({ tiddlers: { pond: { meta: { overrideBase: B1 } }, heron: { meta: {} }, gone: { meta: { overrideBase: B2, deleted: true } } } });
-    const keeper = keepFaceBases({ relation: F1, projections: root, docs: () => [working] });
-    expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
-    working.set("lake", { overrideBase: B2 });
-    await turn();
-    expect(readFaceBases(F1, root)).toEqual({ lake: B2, pond: B1 });
-    const late = new Doc(undefined);
-    const k2 = keepFaceBases({ relation: F3, projections: root, docs: () => [late] });
-    expect(existsSync(faceBasesPath(F3, root))).toBe(false);          // nothing hydrated: nothing written, nothing wiped
-    k2.stop();
-    keeper.stop();
-    working.set("after-stop", { overrideBase: B3 });
-    await turn();
-    expect(readFaceBases(F1, root)).toEqual({ lake: B2, pond: B1 });
-  });
-
-  test("K3 — two faces: each keeper reads its own documents and writes its own sidecar", async () => {
-    const own = (base: string) => [new Doc({ tiddlers: { pond: { meta: { overrideBase: base } } } })];
-    const one = keepFaceBases({ relation: F1, projections: root, docs: () => own(B1) }), three = keepFaceBases({ relation: F3, projections: root, docs: () => own(B3) });
-    expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
-    expect(readFaceBases(F3, root)).toEqual({ pond: B3 });
-    one.stop(); three.stop();
-  });
-
-  test("K5 — the label and the sidecar name what they hold; a sidecar standing with the same bases takes no write", () => {
+  test("K2 — the label names what it holds", () => {
     expect(writeFaceLabel({ relation: F1, petname: "hearth-one", handleIndex: 0 }, root)).toBe(true);
-    expect(writeFaceBases(F1, { pond: B1 }, root)).toBe(true);
     expect(JSON.parse(readFileSync(faceLabelPath(F1, root), "utf8")).schema).toBe("lar-face-label");
-    expect(JSON.parse(readFileSync(faceBasesPath(F1, root), "utf8")).schema).toBe("lar-face-bases");
-    expect(writeFaceBases(F1, { pond: B1 }, root)).toBe(false);
-    // A face holding no bases writes its sidecar once.
-    expect(writeFaceBases(F3, {}, root)).toBe(true);
-    expect(writeFaceBases(F3, {}, root)).toBe(false);
   });
 });

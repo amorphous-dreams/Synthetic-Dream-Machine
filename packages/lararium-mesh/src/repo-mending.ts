@@ -11,7 +11,7 @@
  */
 import { diff, getHeads, hasHeads, type Doc } from "@automerge/automerge";
 import type { DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
-import { BackendError, type DocumentAddress, type DocumentBackend, type RecordBatch } from "./document-backend.js";
+import { BackendError, restsOrWaits, type DocumentAddress, type DocumentBackend, type RecordBatch } from "./document-backend.js";
 import { mergeGuarded } from "./prototype-key-shore.js";
 
 type Handle = DocHandle<Record<string, unknown>>;
@@ -78,7 +78,7 @@ export function mendingBackend(backend: DocumentBackend, ids: { idAt(address: st
     const letGo = repo.removeFromCache.bind(repo), flush = repo.flush.bind(repo), shutdown = repo.shutdown.bind(repo);
     /** Documents on their way out: the library flushes each as it goes, and that flush tries nothing again. */
     const leaving = new Set<DocumentAddress>();
-    const evict = (documentId: DocumentId): Promise<void> => { const id = ids.addressOf(documentId); leaving.add(id); return letGo(documentId).finally(() => { leaving.delete(id); }); };
+    const evict = (documentId: DocumentId): Promise<void> => { const id = ids.addressOf(documentId); leaving.add(id); return restsOrWaits(letGo(documentId)).finally(() => { leaving.delete(id); }); };
 
     /** Hand the store what it refused. A batch leaves the list only once it rests. */
     const pour = async (id: DocumentAddress): Promise<void> => {

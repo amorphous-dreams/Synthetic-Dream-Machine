@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/browser/vessel-bindings`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: a browser's vessel worker answers which documents each wiki lays, runs the house's verbs and pays each face's votums, with no engine"
+source-file = "packages/lararium-browser/src/vessel-bindings.ts"
+title       = "lar:///ha.ka.ba/lararium/browser/vessel-bindings"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/browser/vessel-bindings"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! vessel-bindings ~ the browser's vessel stands what a node's daemon island stands
+
+* ''The vessel worker holds the one Repo, the catalogs, the secret home and every lit face's hive.'' So the worn face's seat, the lift of its floor records, the house's verbs and reads, and each face's door stand here once, and no wiki engine runs for them.
+* ''Every ask passes `calls` first.'' The house's table checks nothing, so a page's call runs in its own wiki, and what that wiki lacks comes back here past the gate, under a grant read here.
+* ''A page begins the layers of the daemon wiki it stands'' (`pageSeat`), for the worn face and a face beside it alike. A visit begins nothing.
+* ''What waits for an engine hears one stand'' (`heed`): each door takes its next pass.
+
+It stands <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-bindings`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/house-verbs`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/house-reads`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-call-road`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-votums`>>. Proof: `packages/lararium-keyhive/tests/binding-reads-the-composition.test.ts`, `packages/lararium-browser/tests/browser-two-faces-visit.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V1_lvWtllY7YlE1JDEpIS5viMtQItEMVgu41YOD9jW4`>>
+
+<<^ code=`&#x0004;` to=`?`>>

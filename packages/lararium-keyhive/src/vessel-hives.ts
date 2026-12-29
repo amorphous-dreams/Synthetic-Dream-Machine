@@ -3,7 +3,7 @@
  *
  * A node process and a browser's vessel worker both stand this one module; each hands it its own rests (`HiveRests`: files, or
  * IndexedDB). A face that lights brings its seed, its circle and its rests, and from then on the vessel's one Repo reaches that
- * face's documents. A face that darkens closes its hive and its rests, and what it held answers no more.
+ * face's documents. A face that darkens closes its hive and its rests, and what it alone held answers no more.
  *
  * WHO BEGINS A DOCUMENT NAMES ITS HOME. A document no home holds yet could belong to any lit face, so whoever begins one at a
  * computed address says whose it is first (`begins`). A document some home already reads finds that home by itself, and one that
@@ -117,7 +117,8 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
         standing.delete(key);
         for (const hear of darkeners) hear(key);
         for (const [id, whose] of begun) { const left = whose.filter((one) => one !== key); if (left.length > 0) begun.set(id, left); else begun.delete(id); }
-        try { await leave(key); await end(home); } finally { faces.delete(key); }
+        // A document another lit home holds reads on there: it moves while this home still stands, so no writer meets a closed store.
+        try { await leave(key); await moved(); await end(home); } finally { faces.delete(key); }
       })().finally(() => { closings.delete(key); });
       closings.set(key, closing);
       return closing;
