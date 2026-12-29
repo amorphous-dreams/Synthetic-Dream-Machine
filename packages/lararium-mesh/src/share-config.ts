@@ -12,8 +12,8 @@
  * writes the key of the face that wears it, and every later reading weighs keys alone. So a face named again keeps its shares, and
  * another face that takes up that word gains none. A word no face wears stands as a word and waits.
  *
- * THE FILE SPEAKS THE WORD BESIDE EACH KEY (`faces`, `shareFileNames`): a founding gives each face a new key and clears the old
- * labels, so the word a person called a face by carries its shares across. While a key's own face stands, the key decides and the
+ * THE FILE SPEAKS THE WORD BESIDE EACH KEY (`faces`, `shareFileNames`): a founding gives each face a new key and clears its
+ * label, so the word a person called a face by carries its shares across. While a key's own face stands, the key decides and the
  * word beside it says nothing. The file stays on this device, as the labels do (`face-label`); the vessel's records and every
  * document hold keys alone.
  *
