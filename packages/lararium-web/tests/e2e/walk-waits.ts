@@ -4,7 +4,7 @@
  * A walk waits on states the page names, and a slow machine reaches them late, so nothing here ends a wait. Every half minute a
  * standing wait says its own name and lists what the page still holds: the writes not yet at the vessel
  * (`window.lares.page.unkept()`, and the wikis beside it) and the wait board's standing waits. A hung walk thus names its cause
- * while it hangs. A hand that wants an end sets `LAR_PAGE_WAIT` in milliseconds; the error then carries the same words.
+ * while it hangs.
  *
  * A walk hands each browser context it opens to `reportsWaits`, and leaves `timeout` off its waits or names `LIMIT`.
  */
@@ -12,7 +12,7 @@ import type { BrowserContext, Page } from "playwright";
 import { named } from "./page-rest.js";
 
 /** The longest wait a timer can hold, some twenty-four days: past the end of any walk. */
-export const LIMIT = Number(process.env["LAR_PAGE_WAIT"] ?? 2 ** 31 - 1);
+export const LIMIT = 2 ** 31 - 1;
 
 /** How long the report listens for a hung page before it says the page answers nothing. */
 const ANSWER = 10_000;

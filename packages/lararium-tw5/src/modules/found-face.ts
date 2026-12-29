@@ -39,13 +39,13 @@ export function startup(): void {
 			return true;
 		}
 		if(typeof house.foundFace !== "function") {
-			say({outcome: "refused", text: "No face was made: this page holds no door that makes one."});
+			say({outcome: "refused", text: "No new face stands: this page holds no door that makes one."});
 			return true;
 		}
 		house.foundFace(name).then(function(answer: any) {
 			say({outcome: "asked", who: answer.who, text: "Making " + answer.who + ". The page loads again and asks what the new face needs."});
 		},function(error: any) {
-			say({outcome: "refused", text: "No face was made: " + String((error && error.message) || error)});
+			say({outcome: "refused", text: "No new face stands: " + String((error && error.message) || error)});
 		});
 		return true;
 	});
