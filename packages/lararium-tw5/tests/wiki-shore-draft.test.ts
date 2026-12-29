@@ -182,9 +182,11 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
     expect([s.alerts(), places(s)]).toEqual([[], { x: "old", y: null, draft: null }]);
   });
 
-  test("a page with nowhere to rest still lets its draft rest, and says which pointer holds it back", async () => {
+  test("a page with nowhere to rest lets its draft rest, and its save says which pointer holds it back", async () => {
     const s = await shore({}, { pointers: { bag: "" } });
-    await s.draftOf(X, "typed");
-    expect([s.held("draft", D), s.alerts()]).toEqual(["typed", [`unrouted-save/${POINTER("bag")}`]]);
+    const draft = await s.draftOf(X, "typed");
+    expect([s.held("draft", D), s.alerts()]).toEqual(["typed", []]);
+    s.save(draft); await s.rest();
+    expect([s.held("draft", D), s.says(X), s.alerts()]).toEqual(["typed", "typed", [`unrouted-save/${POINTER("bag")}`]]);
   });
 });

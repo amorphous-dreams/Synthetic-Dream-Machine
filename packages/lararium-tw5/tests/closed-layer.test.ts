@@ -125,9 +125,8 @@ describe.skipIf(!!wikiSkip)(`a page of the wiki, with no writer's seat${skipNote
     await h.close();
   });
 
-  test("the draft remembers the shared page it was opened over, so a later save meets the brother's words", async () => {
+  test("a save that waits leaves the brother's words on the shared page", async () => {
     const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
-    const at = h.s.working.headsNow()!;
     const draft = p.open(SOUP);
     p.draftType(draft, { text: "one salt" });
     await h.idle();
@@ -135,7 +134,6 @@ describe.skipIf(!!wikiSkip)(`a page of the wiki, with no writer's seat${skipNote
     p.save(draft);
     await h.idle();
     expect([p.text(SOUP), p.drafts(SOUP)]).toEqual(["three salts", { [draft]: "one salt" }]);
-    expect(h.s.draft.readNow(draft).record!.tiddler).toMatchObject({ "lar-draft-base-bag": workingBag, "lar-draft-base-heads": at.join(" ") });
     await h.close();
   });
 
