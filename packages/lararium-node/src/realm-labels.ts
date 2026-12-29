@@ -398,6 +398,13 @@ export function realmPlacement(projections: string): RealmPlacement {
 /** What a quiet point's settle did: each folder it moved, and each it left because both places stand. */
 export interface RealmSettle { readonly moved: ReadonlyArray<{ readonly from: string; readonly to: string }>; readonly held: readonly string[] }
 
+/** Whether a wiki or bag folder stands under a realm other than the one its label names, so `settleRealmMoves` has a move to make. */
+export function realmMoveWaits(projections: string): boolean {
+  const labels = readRealmLabels(projections).filter((l) => faceSegmentRefusal(l.petName) === null);
+  return labels.some((l) => [...l.realms.map((r) => [REALM_PLANES.wikis, r.slug] as const), ...l.bags.map((bag) => [REALM_PLANES.bags, bag] as const)]
+    .some(([plane, slug]) => standingRealmFolders(projections).some((f) => f !== l.petName && isDir(join(projections, REALMS_PROJECTION_DIR, f, plane, slug)))));
+}
+
 /**
  * THE QUIET POINT'S MOVES. A realm root no label names (a rename) whose every wiki and bag folder goes to ONE realm with no root
  * standing yet moves whole in one rename, its one tree with it (the tree's house author takes the new pet name). Else each wiki and

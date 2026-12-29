@@ -239,12 +239,12 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
 import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
-import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
+import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
@@ -1338,7 +1338,7 @@ async function prepareNodeBootOn(
       floor: checkoutFloorLands ?? Promise.resolve(), log: (line) => console.log(`[faces] face ${faceWho(ordinal)}: ${line}`),
     }));
   };
-  /** The hat rests: its watch hushes with its last wave landed, its island settles, and its sitting commits. */
+  /** The hat rests: its watch hushes with its last wave landed, its island settles, and its sitting's commit follows by itself. */
   const restHat = async (ordinal: number): Promise<void> => {
     const keyId = hatKeyIds.get(ordinal);
     if (keyId === undefined) return;
@@ -1354,7 +1354,7 @@ async function prepareNodeBootOn(
     await watch?.hush().catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s folders took no last wave: ${e instanceof Error ? e.message : String(e)}`));
     await wikiActivation?.hats.rest(keyId);
     if (own.length > 0) { await repo.flush(); for (const id of own) void repo.removeFromCache(id as never).catch(() => {}); }
-    await watch?.down("lock").catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s sitting took no commit: ${e instanceof Error ? e.message : String(e)}`));
+    await watch?.leave("lock").catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s sitting took no commit: ${e instanceof Error ? e.message : String(e)}`));
   };
   /**
    * EACH FACE LIVES ONE LIFE (`face-lifecycle`): one lifecycle actor per face this composition may light, the mount's beside each
@@ -5412,16 +5412,19 @@ async function prepareNodeBootOn(
 
   /** What the closing flush settled: each commit seam names its own bags from here. */
   let settledAtClose: readonly SettledMark[] = [];
-  const sealFacePool = async (): Promise<void> => {
+  /** A sitting closes: a hat that turns leaves its commit to follow (`leave`), a vessel that goes down waits it out. */
+  const sealFacePool = async (by: "down" | "leave" = "down"): Promise<void> => {
     const watch = facePoolWatch;
     if (watch === null) return;
-    await watch.down("lock");
+    await watch[by]("lock");
     if (facePoolWatch === watch) facePoolWatch = null;
   };
-  const sealWorkspaces = async (): Promise<void> => {
+  const sealWorkspaces = async (by: "down" | "leave" = "down"): Promise<void> => {
     const watches = [...workspaceWatches];
     if (watches.length === 0) return;
-    await Promise.all(watches.map(async (w) => { await w.down("lock"); workspaceWatches.delete(w); }));
+    await Promise.all(watches.map(async (w) => { await w[by]("lock"); workspaceWatches.delete(w); }));
+    // A folder moves only once no commit runs on its tree.
+    if (workspaceWatches.size === 0 && realmMoveWaits(larHouseRoot())) await sittingsSealed();
     if (workspaceWatches.size === 0) settleRealmFolders();
   };
   /** The checkout floor's catch-up cut, once its hints stand: one watch for the vessel's life, whichever face pours behind it. */
@@ -5436,12 +5439,14 @@ async function prepareNodeBootOn(
     // down in reverse), so the face pool's commit seam takes every record the sitting made, the flush's last writes included. The
     // watch already hushed in the producers phase, so the flush's own writes wake no wave. A seam that ran ahead of the flush
     // missed its writes and left the sitting's last edit for the next sitting's close to commit.
-    stood.push({ what: "the face pool's sitting seam", phase: "flush", down: sealFacePool });
+    stood.push({ what: "the face pool's sitting seam", phase: "flush", down: () => sealFacePool() });
     // EACH SHARED WIKI'S WORKSPACE SEALS THE SAME WAY: a wiki island's flush writes that wiki's working layer into its workspace
     // folder, so each workspace's commit seam runs here, after the flush, its watch hushed in the producers phase. A watch armed
     // after the teardown took its registry seals here too. The last seam marks the quiet point: a rename or regroup the operator
     // made while the watches held the folders moves now.
-    stood.push({ what: "the workspaces' sitting seams", phase: "flush", down: sealWorkspaces });
+    stood.push({ what: "the workspaces' sitting seams", phase: "flush", down: () => sealWorkspaces() });
+    // A face that turned away or locked left its commit running beside the vessel.
+    stood.push({ what: "the sittings' commits", phase: "resources", down: sittingsSealed });
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
@@ -5871,8 +5876,8 @@ async function prepareNodeBootOn(
       // The seams below commit what THIS flush settled: a put that landed after the wear's own flush rides it, and an unlock turns with no other.
       const reading = await flushShores("hat");
       settledAtClose = reading.islands.flatMap((part) => (part.answered ? part.settled ?? [] : []));
-      await sealWorkspaces();
-      await sealFacePool();
+      await sealWorkspaces("leave");
+      await sealFacePool("leave");
       settledAtClose = [];
       await wikiActivation.worn.rest();
     }
@@ -6077,7 +6082,7 @@ async function prepareNodeBootOn(
     // island's memory section under the vessel's own signed ask, and the face's key history off the local board.
     sessionDoor: nodeSessionDoor({ pin: dialAnchor.pin, sealHome, onLog: (line) => console.log(`[session] ${line}`) }),
     liftSessionSign,
-    facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches, ...hatFolders.values()].map((w) => w.down("down"))); },
+    facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches, ...hatFolders.values()].map((w) => w.down("down"))); await sittingsSealed(); },
     shoreFlush: () => flushShores(),
     // THE DOCUMENT CENSUS reads this vessel's own homes, read-only: the pointers this composition reads back, the roles it knows
     // its documents by, and one document at a time where no handle holds it and a standing home may read it.
