@@ -37,7 +37,7 @@ import {
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath, type WriteIndexOptions,
 } from "@lararium/node";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
+import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage, lackingBodies } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -205,14 +205,16 @@ async function libraryAcquire(args: ParsedArgs, ask: HouseAsk): Promise<number> 
   const out = acquireIntoLibrary(file, opts);
   const page = await publishCataloguePage(ask, to, previous);
   if (!keep) removeSources([{ path: file, target: out.path, cid: out.meta.cid }]);
+  const lacking = lackingBodies([out.meta]);
   emit(args, {
-    ok: true, data: { ...out, moved: !keep, page, ref: libraryRef(to, out.meta.name) },
+    ok: true, data: { ...out, moved: !keep, page, ref: libraryRef(to, out.meta.name), lacking },
     human: () => {
       console.log(`${out.held ? "HELD (the same bytes already rest under this name)" : "ACQUIRED"} → ${libraryRef(to, out.meta.name)}`);
       console.log(`  ${(out.meta.size / 1024).toFixed(0)} KiB · cid ${out.meta.cid}`);
       console.log(`  anchor: ${out.meta.integrity}`);
       console.log(`  path:   ${out.path}`);
       console.log(keep ? `  keep=true: the source stands where it was.` : `  the source left its old home — which is the point.`);
+      sayLacking(lacking);
       console.log(`  page ${page}`);
     },
   });
@@ -231,17 +233,24 @@ async function acquireFolder(args: ParsedArgs, folder: string, manifest: string 
   }));
   const held = out.filter((o) => o.held).length, bytes = out.reduce((n, o) => n + o.meta.size, 0);
   const commits = [...new Set(out.map((o) => o.meta.rests!.commit))];
+  const lacking = lackingBodies(out.map((o) => o.meta));
   emit(args, {
-    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: !keep, page },
+    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: !keep, page, lacking },
     human: () => {
       console.log(`ACQUIRED ${out.length - held} bodies → ${libraryRef(opts.kind)}${held > 0 ? ` (${held} already stood)` : ""}`);
       console.log(`  ${(bytes / 1024 / 1024).toFixed(1)} MiB · ${commits.length === 1 ? `commit ${commits[0]}` : `${commits.length} commits`}`);
       if (unnamed.length > 0) console.log(`  the manifest names ${unnamed.length} of the folder's files nowhere, and they stayed: ${unnamed.slice(0, 8).join(", ")}${unnamed.length > 8 ? ", … (json=true lists each)" : ""}`);
       console.log(keep ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+      sayLacking(lacking);
       console.log(`  page ${page}`);
     },
   });
   return 0;
+}
+
+/** One line for each set of missing facts, naming every body that shares it. The acquire took them all the same. */
+function sayLacking(lacking: ReturnType<typeof lackingBodies>): void {
+  for (const { lacks, names } of lacking) console.log(`  no ${lacks.join(", no ")} recorded: ${names.join(", ")}`);
 }
 
 async function libraryMove(args: ParsedArgs, ask: HouseAsk): Promise<number> {

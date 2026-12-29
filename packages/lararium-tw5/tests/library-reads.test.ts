@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { libraryIndexTitle, renderIndexPage, renderShelfCatalogue, shelfMediaType, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
+import { bodyLacks, libraryIndexTitle, renderIndexPage, renderShelfCatalogue, shelfMediaType, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
 import { layLibraryShelf } from "../src/library-shelf-cap.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { DAEMON, callRig, refusalOf, restIn, rig, type CallRig, type Rig } from "./door-rig.js";
@@ -62,6 +62,17 @@ describe.skipIf(wikiSkip)(`the library's reading acts${skipNote}`, () => {
     expect(icons).toContain("licence: CC BY 3.0");
     const doa = await said("library.collection.shows", { kind: "Oracles/DOA" });
     for (const line of ["maker: not recorded", "source: not recorded", "licence: not recorded"]) expect(doa).toContain(line);
+  });
+
+  test("the show card says `not recorded` for exactly the facts an acquire names as lacking", async () => {
+    for (const [kind, entry] of [
+      ["glyphs/game-icons", { fields: { artist: "lorc" }, licence: "CC BY 3.0", origin: "game-icons.net" }],
+      ["oracles/doa", {}],
+    ] as const) {
+      const text = await said("library.collection.shows", { kind });
+      const silent = ["maker", "source", "licence"].filter((fact) => text.includes(`${fact}: not recorded`));
+      expect(silent).toEqual(bodyLacks(entry));
+    }
   });
 
   test("a reference resolves a shelf, a body by name and a body by cid", async () => {
