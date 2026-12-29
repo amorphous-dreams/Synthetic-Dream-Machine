@@ -15,7 +15,6 @@
 /** The folder the labels rest in: the node's `<root>/config/face-labels`, the browser's origin-private root. */
 export const FACE_LABELS_DIR = "face-labels";
 export const FACE_LABEL_SCHEMA = "lar-face-label";
-export const FACE_BASES_SCHEMA = "lar-face-bases";
 
 /** One label: the pet-name a face relation wore when it last stood or a door last read it, and the PersonaGroup it wore
  *  (`group`, where the vessel read one; `persona list` prints no group id, so a re-founding's admit reads it here). */
@@ -47,12 +46,6 @@ export function isFaceLabelRelation(relation: unknown): relation is string {
 export function faceLabelFileName(relation: string): string {
   if (!isFaceLabelRelation(relation)) throw new Error(`face label: invalid relation ${JSON.stringify(relation)}`);
   return `${relation}.json`;
-}
-
-/** `<F>.bases.json`: the bases sidecar's file name under the labels folder. */
-export function faceBasesFileName(relation: string): string {
-  if (!isFaceLabelRelation(relation)) throw new Error(`face bases: invalid relation ${JSON.stringify(relation)}`);
-  return `${relation}.bases.json`;
 }
 
 /** The label a face's facts name, or null where they name none (no relation, no pet-name). */
@@ -122,9 +115,9 @@ export async function writeFaceLabelTo(shelf: FaceLabelShelf, face: FaceLabelInp
   } catch { return false; }
 }
 
-/** The relation a label file's name carries (`<F>.json`), or null for a bases sidecar or any other name. */
+/** The relation a label file's name carries (`<F>.json`), or null for any other name. */
 export function faceLabelRelationOfFile(name: string): string | null {
-  if (!name.endsWith(".json") || name.endsWith(".bases.json")) return null;
+  if (!name.endsWith(".json")) return null;
   const relation = name.slice(0, -".json".length);
   return isFaceLabelRelation(relation) ? relation : null;
 }

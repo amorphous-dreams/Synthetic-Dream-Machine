@@ -410,7 +410,7 @@ lares rite receipts face=0                                       # conferre read
 
 ''A burned face's root leaves by the hand.'' The reset keeps `faces/` and `realms/` (survive-refound ruling), and with them every face's cleartext root. A root whose pet name no standing face carries stays where it stands, and its tree still pushes at each keep: found that face again, rename the face that should hold it, or move the root out of the house root. A burned root leaves the house root by the hand (`git rm` in its pool), and its git history keeps what it held.
 
-''The override base travels.'' A working copy's base (the carrier identity, `carrierHash` tagged `sha256:<hex>`, of the canon record it forked from) rests beside the face label (`config/face-labels/<relation>.bases.json`), kept by the vessel off that face's own working slots; the lay stamps each base back on the copy it lays, so canon's fresher-than-the-copy warning still reads after found -> up -> lay.
+''A copy read back names no base.'' A copy read back from its folder names no base, so the glass shows it for review wherever it differs from canon.
 
 ''See'': `wear N pour=true` names each leaf that did not land; the AI's memories read back through MCP (`get(title=<uri>, aperture="arc")`) on the new face.
 
@@ -571,6 +571,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Of9rA5TEErSnHdoupnQf8zKDkp76fUzYHAxyKY7-i8o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jf0xlAO5zAnVZBLjURQSZT33KbGadddoNDTckyg2eeU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

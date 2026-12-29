@@ -407,7 +407,7 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { writeFaceLabel, keepFaceBases, readFaceLabel, faceSiteOf, type KeptDoc } from "./face-labels.js";
+import { writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -2435,8 +2435,6 @@ async function prepareNodeBootOn(
     // THE VISIT'S READ LEAVES WITH THE FACE: its daemon layers and its catalog half drop from this Repo's cache with its light.
     for (const id of [...expected.daemonDocs, ...(expected.catalogDoc === null ? [] : [expected.catalogDoc])]) void repo.removeFromCache(id as never).catch(() => {});
     endSiblingSession(expected);
-    siblingBasesKeepers.get(group)?.stop();
-    siblingBasesKeepers.delete(group);
   };
   /** A CLOSED FACE'S LIT LIFE ENDS: its holds free at the hold budget and the grains it held become cooling candidates.
    *  The holder derives from the face's own group, so a close never frees another face's holds. */
@@ -2826,12 +2824,8 @@ async function prepareNodeBootOn(
       // a doc nobody wrote: a founding seeds it moments earlier in this same process.
       { tideline: "hearth-private", label: PLANE_LABELS.daemon, settled: () => repo.flush() });
 
-  // The per-device daemon documents the vessel's fixed-title state names, each filed by its owner (answers whether any moved).
-  const readDeviceDaemonDocs = (stateDoc: LarDoc | undefined): boolean => {
-    const moved = deviceDocs.readState(stateDoc);
-    if (moved) { faceBasesKeeper?.refresh(); for (const k of siblingBasesKeepers.values()) k.refresh(); }
-    return moved;
-  };
+  // The per-device daemon documents the vessel's fixed-title state names, each filed by its owner.
+  const readDeviceDaemonDocs = (stateDoc: LarDoc | undefined): void => { deviceDocs.readState(stateDoc); };
   /** Reconcile `$LAR_ROOT/config/share.tid` into the vessel's fixed-title state: the file wins; with no file, the entries stand. */
   const reconcileShareConfig = async (state: DocHandle<LarDoc>): Promise<void> => {
     const path = join(larConfigHome(), SHARE_CONFIG_FILE);
@@ -2842,19 +2836,9 @@ async function prepareNodeBootOn(
     await landRecords(state, Object.fromEntries(put.map((entry) => { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug, entry.kind, entry.owner); return [title, storedLarRecord(title, fields, "share-config")]; })), remove);
     console.log(`[share] the share config's file reconciled into the vessel state: ${put.length} entry(s) written, ${remove.length} removed`);
   };
-  // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.
-  let faceBasesKeeper: { stop(): void; refresh(): void } | null = null;
   /** The documents of these this vessel holds a ready copy of. */
-  const heldDocs = (ids: readonly string[]): KeptDoc[] =>
+  const heldDocs = (ids: readonly string[]): DocHandle<LarDoc>[] =>
     ids.map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never;
-  // ONE BASES KEEPER PER LIT SIBLING: each keeps its own face's sidecar off its own working slots (the lit set).
-  const siblingBasesKeepers = new Map<string, { stop(): void; refresh(): void }>();
-  stood.push({ what: "the face bases keepers", phase: "producers", down: () => {
-    faceBasesKeeper?.stop();
-    faceBasesKeeper = null;
-    for (const keeper of siblingBasesKeepers.values()) keeper.stop();
-    siblingBasesKeepers.clear();
-  } });
 
   // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each entry files a floor
   // document under the floor's rest key and keeps it on this vessel, with no secret home standing.
@@ -3843,12 +3827,8 @@ async function prepareNodeBootOn(
     const faceWikiBags = (): string[] => wornFaceWikiBags({ slot, lit: faceStandsLit, ...(canonBagId ? { daemonCanon: canonBagId } : {}), announced: catalogFaceSlotBags(assembly.catalogHandle.doc()) }).registered;
     // THE LIT FACE'S DEVICE DAEMON DOCUMENTS (the vessel state names them): they seal under that face from here on.
     dress({ session: faceStandsLit ? { place: wornPlace() } : null });
-    // THE FACE LABEL AND ITS BASES, written by the vessel whenever a face stands (`face-labels`): the label names the pet-name
-    // the face's relation wears, and the sidecar keeps each working copy's override base, read off the daemon
-    // layers this face's own private name computes (never whichever face stands lit later), so a seed after a re-founding
-    // keeps each fork's base with no CLI door having run. The pet name then names the face's root (`faces/<pet name>/`).
-    faceBasesKeeper?.stop();
-    faceBasesKeeper = null;
+    // THE FACE LABEL, written by the vessel whenever a face stands (`face-labels`): it names the pet-name the face's relation
+    // wears. The pet name then names the face's root (`faces/<pet name>/`).
     dress({ folder: null });
     if (faceStandsLit && personaGroupId && wornRelation !== null) {
       const relation = wornRelation, group = personaGroupId, projections = larHouseRoot();
@@ -3858,8 +3838,6 @@ async function prepareNodeBootOn(
       const folder = await faceSegmentOf(relation, handleIndex, group);
       dress({ folder });
       if (folder !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), folder)]);
-      const savesIn = daemonDocsOf(faceAddressSecret);
-      faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => heldDocs(savesIn) });
     }
     // A place whose secret home does not open (a locked or faceless floor) names no device document here.
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
@@ -3915,7 +3893,7 @@ async function prepareNodeBootOn(
         ward: async () => cosignPortWitness(await loadNodeWardCosignPort(repo, catalogHandle.url, { group })),
         stores: nodePromoteStores(group), cas: nodePromoteCas(heldHomes, atom.key, group), atom,
         epoch: () => readFace(chain, entry.faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
-        wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: () => (catalogDoc === null ? null : heldDocs([catalogDoc])[0]?.doc() as LarDoc | undefined), place: async () => null, addressSecret: () => readFaceAddressSecret(group) }),
+        wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: () => (catalogDoc === null ? null : heldDocs([catalogDoc])[0]?.doc()), place: async () => null, addressSecret: () => readFaceAddressSecret(group) }),
         restart: restartWikiIsland,
       }));
       promotes.watch(group);
@@ -4002,10 +3980,7 @@ async function prepareNodeBootOn(
             console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`);
           }
         }
-        if (current() && !siblingBasesKeepers.has(group)) {
-          siblingBasesKeepers.set(group, keepFaceBases({ relation, projections, docs: () => current() ? heldDocs(mine.daemonDocs) : [] }));
-        }
-      })().catch((e: unknown) => { if (current()) console.warn(`[lit-set] the sibling ${group.slice(0, 8)}…'s canon or sidecar stands not yet: ${e instanceof Error ? e.message : String(e)}`); });
+      })().catch((e: unknown) => { if (current()) console.warn(`[lit-set] the sibling ${group.slice(0, 8)}…'s canon stands not yet: ${e instanceof Error ? e.message : String(e)}`); });
     };
     /** The custody opening a face stands under now, read off the standing holder by the custody id; null where none reads. */
     const custodyOpeningNow = (ordinal: number): string | null => {
@@ -4179,8 +4154,6 @@ async function prepareNodeBootOn(
     } });
     if (first) stood.push({ what: "the lit set", down: () => {
       faceLife.stop();
-      for (const keeper of siblingBasesKeepers.values()) keeper.stop();
-      siblingBasesKeepers.clear();
     } });
     // The register set the island's last open carried: the lift re-asks only the bags beyond it.
     let sentRegisterBags: readonly string[] = [];
@@ -5950,8 +5923,6 @@ async function prepareNodeBootOn(
     islandHat.leave();
     await undressPhases("flush", "signers", "islands", "resources");
     catalogViewOf(composed?.assembly.catalogHandle)?.bindFace(null);
-    faceBasesKeeper?.stop();
-    faceBasesKeeper = null;
     for (const holder of kelHolders.splice(0)) holder.dispose();
     if (hats.worn() !== null) promotes.leave(hats.worn()!.group);
     promoteHandlers = null; pushPromoteSnapshot = null; setupPromotePanel = null; rebuildPromoteWiring = () => {};

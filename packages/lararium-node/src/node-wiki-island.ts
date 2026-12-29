@@ -28,7 +28,6 @@ createEngineMeter({ isolate: "wiki island", log: (line) => console.warn(`[wiki i
 // A wiki verb's changes tag its call across every await (`call-touches`): its answer reports them, even none.
 seatNodeCallScope();
 speakFacesFromShelf();
-// A HAT'S WORKING DOCUMENT RESTS IN THIS THREAD: the vessel's bases keeper asks here, so the reader stands here by name.
 import { makeWikiPrimaryBehavior } from "./island-behaviors.js";
 
 runSovereignWorker((manifest) => {
