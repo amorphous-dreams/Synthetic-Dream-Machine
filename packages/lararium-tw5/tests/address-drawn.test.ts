@@ -128,7 +128,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       expect(html()).toContain("tc-tiddler-edit-frame");
       // Before a word gets typed, the draft says whose tiddler this edits.
       expect(html()).toContain("You edit herm's own tiddler: every face here sees it.");
-      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten", "lar-conflict-actor": "disk", "lar-conflict-why": "a reason" }));
+      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten", "lar-conflict-actor": "disk" }));
       await turn();
       inside(ROOM4).dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
       await turn();

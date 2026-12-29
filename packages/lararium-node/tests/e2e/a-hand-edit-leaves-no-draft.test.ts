@@ -59,7 +59,7 @@ describe("a hand saves a file in a face's folder", () => {
   });
   const said = async (title: string): Promise<string> => JSON.stringify(await call({ title }));
   const drafts = async (of = PAGE): Promise<unknown> => {
-    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${of}]]`, fields: "title,lar-conflict-fields,lar-conflict-why" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
+    const answer = await call({ filter: `[all[tiddlers]prefix[Draft of '${of}]]`, fields: "title,lar-conflict-fields" }) as { results?: { summary?: { output?: { entries?: unknown } } } };
     return answer.results?.summary?.output?.entries;
   };
   const fileUnder = (dir: string, name = "edited-by-hand.mem"): string | undefined => existsSync(dir)
@@ -132,17 +132,20 @@ describe("a hand saves a file in a face's folder", () => {
     expect([await drafts(copy), await drafts(from)]).toEqual([[], []]);
   });
 
-  test("H4: a file that takes another page's title over a standing page waits as a draft that says why", async () => {
+  test("H4: a file that takes another page's title over a standing page stays as the hand left it, both pages stand, and an alert says why", async () => {
     const from = PAGE.replace("edited", "moved"), copy = PAGE.replace("edited", "copied");
     const file = fileUnder(join(ROOT, "faces"), "copied-by-hand.mem")!;
-    writeFileSync(file, readFileSync(file, "utf8").replaceAll("copied-by-hand", "moved-by-hand").replace("second by hand", "a stranger's words"));
-    await until(async () => JSON.stringify(await drafts(copy)), `the title inside names ${from}`);
-    // The words stand as a draft of the one section they changed, never as a whole raw file: a hand takes it like any other draft.
-    const waiting = await drafts(copy) as Array<{ title: string }>;
-    expect(waiting.map((d) => d.title)).toEqual([expect.stringContaining(`Draft of '${copy}#/two'`)]);
-    expect(await said(waiting[0]!.title)).toContain("a stranger's words");
-    expect(await said(waiting[0]!.title)).not.toContain("<<^ code");
-    expect(await said(`${copy}#/two`)).toContain("second by hand");
-    expect(await said(`${from}#/two`)).toContain("second by hand");
+    const saved = readFileSync(file, "utf8").replaceAll("copied-by-hand", "moved-by-hand").replace("second by hand", "a stranger's words");
+    writeFileSync(file, saved);
+    await until(async () => JSON.stringify(await call({ filter: "[tag[$:/tags/Alert]]", fields: "title,text" })), `the title inside names ${from}`);
+    await vessel.poolSettled();
+    expect(readFileSync(file, "utf8"), "nothing writes over the hand's words").toBe(saved);
+    expect([await drafts(copy), await drafts(from)], "no draft carries them").toEqual([[], []]);
+    for (const page of [copy, from]) expect(await said(`${page}#/two`)).toContain("second by hand");
+    // The hand writes the page's own title inside: the words land, and the alert leaves.
+    writeFileSync(file, saved.replaceAll("moved-by-hand", "copied-by-hand"));
+    await until(() => said(`${copy}#/two`), "a stranger's words");
+    await vessel.poolSettled();
+    expect(JSON.stringify(await call({ filter: "[tag[$:/tags/Alert]]", fields: "title" }))).not.toContain("refused-file");
   });
 });
