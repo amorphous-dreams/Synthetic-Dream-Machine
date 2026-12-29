@@ -556,7 +556,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, daemonLayerOf, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

@@ -28,7 +28,7 @@ import { ownEntry, plainRecord } from "../src/stored-value.js";
 import { nameInCatalog } from "../src/catalog-entry.js";
 import { bagUri, CATALOG_DOC_URI, CROSSROADS_DOC_URI, FLOOR_DOC_URI, catalogCorpusEntryUri, recipeUri } from "../src/lar-uris.js";
 import { personaScopedBagIds } from "../src/persona-scope.js";
-import { recipeHostFacets, wikiSlotUri, wikiDraftDocKey } from "../src/wiki-recipe.js";
+import { recipeHostFacets, wikiSlotUri } from "../src/wiki-recipe.js";
 import { catalogNamedBags } from "../src/register-bags.js";
 import {
   catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, FLOOR_WIKI, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
@@ -129,17 +129,14 @@ describe("the catalog splits by face (U1)", () => {
     const priv = bagUri("diary");
     const plane = personaScopedBagIds("ab".repeat(32)).persona;
     const slot = wikiSlotUri("notes", "working");
-    // The draft floor's entry, keyed by the vessel's DID: it rests on the floor half (a wiki's working layer rests in its realm
-    // working layer and takes no catalog entry).
-    const workingFloor = wikiDraftDocKey("notes", `0x${"cd".repeat(32)}` as never);
     // The floor stood alone first: every entry it wrote rests there.
     floor.change((doc) => {
-      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, slot, workingFloor]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`);
+      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, slot]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`);
     });
     const face = await faceA;
     const moved = await liftFaceCatalogEntries(floor, face);
     expect(moved.sort()).toEqual([priv, plane, slot].sort());
-    expect(titlesOf(floor.doc())).toEqual([FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, workingFloor].sort());
+    expect(titlesOf(floor.doc())).toEqual([FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI].sort());
     expect(catalogNamedBags(floor.doc()).every((b) => catalogEntryHalf(b) === "floor")).toBe(true);
     expect(titlesOf(face.doc())).toEqual([priv, plane, slot].sort());
     // Twice, one effect.
@@ -177,7 +174,7 @@ describe("the catalog splits by face (U1)", () => {
 
   test("NONSENSE — the classifier: floor entries name public, signed infrastructure alone; everything else routes D", async () => {
     for (const t of [CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, catalogCorpusEntryUri("x"), bagUri("lararium"),
-      bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`, wikiDraftDocKey("w", `0x${"cd".repeat(32)}` as never)]) {
+      bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`]) {
       expect([t, catalogEntryHalf(t)]).toEqual([t, "floor"]);
     }
     for (const t of [bagUri("anything"), recipeUri("catalog", "notes"), wikiSlotUri("daemon", "working"), "lar:///nowhere/at/all", ""]) {

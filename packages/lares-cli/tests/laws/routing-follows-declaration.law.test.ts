@@ -40,7 +40,7 @@ import { parseArgs, type ParsedArgs } from "../../src/parse-args.js";
 const ROOT = "lar:///ha.ka.ba";
 const CANON = `${ROOT}/bags/witness`;
 const OTHER_CANON = `${ROOT}/bags/other`;
-const SLOT_NAMES = ["temp", "draft", "personal", "working"] as const;
+const SLOT_NAMES = ["temp", "personal", "working"] as const;
 const witnessSlot = (n: string) => `${ROOT}/wikis/witness/${n}`;
 const daemonSlot = (n: string) => `${ROOT}/wikis/daemon/${n}`;
 

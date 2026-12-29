@@ -129,7 +129,7 @@ describe("one ask visits every wiki, on a real vessel", () => {
     const ask = async (filter: string) => { const t = performance.now(); const raw = await call("get", { filter }); return { raw, out: outputOf(raw), ms: performance.now() - t }; };
     const cold = await ask("[all[wikis]] :visit[search[zephyrboat]]");
     const titles = (cold.out["titles"] ?? []) as string[];
-    expect(cold.out["visited"], JSON.stringify(cold.raw).slice(0, 800)).toMatchObject({ asked: cards.length, failed: [], unsearched: ["personal", "draft", "temp"] });
+    expect(cold.out["visited"], JSON.stringify(cold.raw).slice(0, 800)).toMatchObject({ asked: cards.length, failed: [], unsearched: ["personal", "temp"] });
     expect(titles).toHaveLength(slugs.length + 1);
     expect((cold.out["visited"] as { found: { total: number }[] }).found.map((one) => one.total), "each wiki counts its own one").toEqual(titles.map(() => 1));
     for (const address of titles) {

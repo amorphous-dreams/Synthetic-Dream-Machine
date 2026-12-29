@@ -19,8 +19,8 @@ describe("recipeLayerIndex — a slot mounted late seats where the recipe orders
     mount(composite, working, recipeLayerIndex(composite, recipe, working));
     expect(composite.layerIndexOf(working)).toBeGreaterThan(composite.layerIndexOf(SHARED));
     expect(composite.layerIndexOf(working)).toBeLessThan(composite.layerIndexOf(wikiSlotUri("daemon", "temp")));
-    // The canon mounting later seats between working and the library; the edit slots seat above working.
-    for (const slot of [daemonFaceCanonBag(F), wikiSlotUri("daemon", "personal"), wikiSlotUri("daemon", "draft")] as SlotUri[]) mount(composite, slot, recipeLayerIndex(composite, recipe, slot));
+    // The canon mounting later seats between working and the library; the personal slot seats above working.
+    for (const slot of [daemonFaceCanonBag(F), wikiSlotUri("daemon", "personal")] as SlotUri[]) mount(composite, slot, recipeLayerIndex(composite, recipe, slot));
     const want = expandRecipe(recipe).filter((slot) => composite.hasBag(slot)).reverse();
     expect(composite.layerIds).toEqual(want);
   });

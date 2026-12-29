@@ -25,13 +25,13 @@ describe("the daemon answers a binding over its composition", () => {
     const ctx = composed(post);
     const behavior = makeDaemonBehavior({
       onComposed: (c) => { started.push(c); },
-      resolveBinding: async (_c, fingerprint) => ({ personalUrl: `p:${fingerprint}`, draftUrl: "d", workingUrl: null }),
+      resolveBinding: async (_c, fingerprint) => ({ personalUrl: `p:${fingerprint}`, workingUrl: null }),
     });
     behavior.onComposed?.(ctx);
     expect(started).toEqual([ctx]);
     expect(behavior.onComposedSignal?.("daemon:resolve-binding-request", { type: "daemon:resolve-binding-request", requestId: "r1", fingerprint: "f", recipeTrace: { wikiDocId: "w", libraryBagDocIds: [] }, wikiSlug: "home" }, ctx)).toBe(true);
     await vi.waitFor(() => expect(post).toHaveBeenCalled());
-    expect(post.mock.calls[0]![0]).toMatchObject({ requestId: "r1", personalUrl: "p:f", draftUrl: "d" });
+    expect(post.mock.calls[0]![0]).toMatchObject({ requestId: "r1", personalUrl: "p:f" });
   });
 
   test("a signal that reads the engine or the dispatcher stays unclaimed until the whole context stands", () => {

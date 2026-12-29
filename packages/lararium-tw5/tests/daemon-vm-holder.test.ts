@@ -62,7 +62,7 @@ function fakeVm(pluginCids: readonly string[] = []): Fake {
       calls.push("resolveBinding:start");
       if (self.gate) await self.gate.promise;
       calls.push("resolveBinding:end"); log.push(`vm${id}:resolveBinding:end`);
-      return { personalUrl: `p${id}`, draftUrl: `d${id}`, workingUrl: `w${id}` };
+      return { personalUrl: `p${id}`, workingUrl: `w${id}` };
     },
     shutdown: async () => { downs += 1; live -= 1; log.push(`vm${id}:shutdown`); return { acked: true }; },
     dispose: () => { downs += 1; live -= 1; },

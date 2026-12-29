@@ -5,7 +5,7 @@ import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 
 function rig() {
   const stands: Record<string, SlotBindings> = {
-    garden: { personalUrl: "p", draftUrl: "d", workingUrl: "w" }, notes: { personalUrl: "p2", draftUrl: "d2", workingUrl: "w2" },
+    garden: { personalUrl: "p", workingUrl: "w" }, notes: { personalUrl: "p2", workingUrl: "w2" },
   };
   const posts: { slugs: readonly string[]; left: readonly string[] }[] = [];
   let reads = 0;
@@ -47,10 +47,10 @@ describe("the seat watch", () => {
 
   test("an opening that mints layer by layer names no half-minted wiki, though each layer raises its own event", async () => {
     const r = rig();
-    r.stands["garden"] = { personalUrl: null, draftUrl: null, workingUrl: null };
+    r.stands["garden"] = { personalUrl: null, workingUrl: null };
     await r.watch.answer("garden", async () => ({ ...r.stands["garden"]! }));
     await r.watch.answer("garden", async () => {
-      for (const layer of ["personalUrl", "draftUrl", "workingUrl"] as const) {
+      for (const layer of ["personalUrl", "workingUrl"] as const) {
         r.stands["garden"] = { ...r.stands["garden"]!, [layer]: layer };
         r.watch.moved();
         await new Promise<void>((done) => setImmediate(done));
@@ -67,7 +67,7 @@ describe("the seat watch", () => {
     await r.watch.settled();
     expect(r.posts).toEqual([{ slugs: ["garden"], left: [] }]);
     r.watch.left("garden");
-    r.stands["garden"] = { personalUrl: null, draftUrl: null, workingUrl: null };
+    r.stands["garden"] = { personalUrl: null, workingUrl: null };
     r.watch.moved();
     await r.watch.settled();
     expect(r.posts.slice(1)).toEqual([{ slugs: [], left: ["garden"] }]);

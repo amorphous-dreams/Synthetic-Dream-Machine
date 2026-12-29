@@ -381,7 +381,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       left: (wikiId: string) => { laidAtVessel.delete(wikiId); seatsPost?.(mkDaemonWikiSeatsMoved([], [wikiId])); },
     } } : {}),
   });
-  const { asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, daemonLayerOf, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+  const { asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, seatWatchOf, standSeat, seatOver, faceComposed } = bindings;
 
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
@@ -718,14 +718,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const worn = asLit(daemonAuth);
     const face = worn !== null && worn.handleIndex === handleIndex ? worn : litSiblingFaces().find((f) => f.handleIndex === handleIndex) ?? null;
     if (face === null) return null;
-    // PRIVATE BY DOCUMENT: every document a lit face's private slot names here, which the view refuses whatever label binds it;
+    // PRIVATE BY DOCUMENT: every document a personal binding names here, which the view refuses whatever label binds it;
     // a deny set that could not read whole refuses the view (fail closed).
-    const guard = await crossFacePrivateDocs({
-      faces: [...(worn ? [worn] : []), ...litSiblingFaces()],
-      mounted: (slot) => ctx.handles.get(slot) ?? null,
-      layer: daemonLayerOf(ctx),
-      daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
-    });
+    const guard = await crossFacePrivateDocs({ daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null });
     return composeCrossFaceView(await composeCrossFaceViewSource({
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
       docs: makeLitFaceDocs(litDaemonDocs(ctx)),
@@ -868,13 +863,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
       }, slug, { mint: false });
       if (source === null) return null;
-      // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a lit face's personal layer names.
-      const guard = await crossFacePrivateDocs({
-        faces: [...(asLit(daemonAuth) ? [asLit(daemonAuth)!] : []), ...litSiblingFaces()],
-        mounted: (slot) => ctx.handles.get(slot) ?? null,
-        layer: daemonLayerOf(ctx),
-        daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
-      });
+      // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a personal binding names.
+      const guard = await crossFacePrivateDocs({ daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null });
       // The view lays every layer read-only, with no actor door and no write slot (`composeCrossFaceView`).
       return composeCrossFaceView({ boot: source.boot, recipe: source.recipe, ready: source.ready, ...(source.floorBags ? { floorBags: source.floorBags } : {}) }, { privateDocs: guard.docs, unread: guard.unread });
     })();
@@ -1726,7 +1716,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           catalog,
           ...(sysPlane ? { floor: sysPlane } : {}),
           rootDir:     "",
-          vesselDid: async () => didFromVerifyingKey(wornHand().key),
         };
         // The wiki-minting and composing verbs write under the face's reach, so a floor refuses them by
         // naming the lift, as it does the ACTION verbs.
@@ -1742,7 +1731,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // files as the vessel's own in the same act (announced `floor`, then named by the floor registry).
         const veilMintOpts = {
           ...wikiMintOpts,
-          vesselDid: async () => didFromVerifyingKey(daemonAuth.placeVerifyingKey),
           veilFloor: {
             mintedBy: daemonAuth.placeVerifyingKey,
             nameCanon: async (slug: string, documentId: string, url: string) => {
@@ -1766,7 +1754,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             ...wikiMintOpts,
             // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
             ...(beside === null || key === null ? wornCanonHome(ctx) : {
-              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key),
+              catalog: beside.catalog,
               ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
             }),
           })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };

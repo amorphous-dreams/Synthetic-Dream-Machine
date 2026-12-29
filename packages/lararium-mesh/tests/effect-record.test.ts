@@ -100,7 +100,7 @@ describe("effect-record URI builders", () => {
     // A residency verb run in a wiki writes its ledger under the working slot; the
     // deeper `wikis/<slug>/working/` prefix must still read as audit, never a carrier.
     expect(isEffectRecordUri("lar:///ha.ka.ba/wikis/lararium/working/ledger/residency/1jt7fmda8-joc6o7ju")).toBe(true);
-    expect(isEffectRecordUri("lar:///ha.ka.ba/wikis/synthetic-dream-machine/draft/ledger/residency/x")).toBe(true);
+    expect(isEffectRecordUri("lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal/ledger/residency/x")).toBe(true);
   });
 
   test("isEffectRecordUri rejects non-residency-log titles", () => {

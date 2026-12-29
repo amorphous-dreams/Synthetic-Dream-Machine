@@ -281,7 +281,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(w.minted(), "a read mints nothing").toBe(0);
     const put = await makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "First of mine", text: "x" }, ctx());
     expect(put).toMatchObject({ decision: "put", bag: PERSONAL });
-    expect(w.minted(), "the write minted the face's personal layer, and the draft layer where a shared page's words wait").toBe(2);
+    expect(w.minted(), "the write minted the face's personal layer alone").toBe(1);
     await landIn(w.slots.get("personal")!, "First of mine");
     const before = composed;
     const first = await engines.of(SLUG, { write: false });

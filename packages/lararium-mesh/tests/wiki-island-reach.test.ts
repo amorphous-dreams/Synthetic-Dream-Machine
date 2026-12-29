@@ -18,15 +18,15 @@ const LIBRARY = wikiBagUri("library-garden"), PLANE = personaScopedBagIds("a".re
 const mount = { slug: "lararium", bags: expandRecipe({ wikiSlug: "lararium", libraryBags: [LIBRARY] } as never) };
 const catalog = emptyLarDoc();
 for (const [bag, id] of [[DAEMON_BAG_ID, "daemon"], [PLANE, "plane"], [LIBRARY, "library"]] as const) catalog.tiddlers[bag] = storedLarRecord(bag, { text: `automerge:${id}` }, "test");
-const slot = (slug: string, kind: "personal" | "draft"): string => wikiSlotUri(slug, kind);
-const books = { vesselOnly: (id: string) => ["key-home", "my-draft", "their-draft"].includes(id), bagOf: vesselDocBags({
-  slotDocs: new Map([[slot("lararium", "personal"), new Set(["own-personal"])], [slot("lararium", "draft"), new Set(["my-draft", "their-draft"])], [slot("notes", "personal"), new Set(["notes-personal"])], [slot("notes", "draft"), new Set(["notes-draft"])]]),
+const slot = (slug: string, kind: "personal" | "working"): string => wikiSlotUri(slug, kind);
+const books = { vesselOnly: (id: string) => ["key-home", "my-pages", "their-pages"].includes(id), bagOf: vesselDocBags({
+  slotDocs: new Map([[slot("lararium", "personal"), new Set(["own-personal"])], [slot("lararium", "working"), new Set(["my-pages", "their-pages"])], [slot("notes", "personal"), new Set(["notes-personal"])], [slot("notes", "working"), new Set(["notes-pages"])]]),
   catalog: () => catalog,
 }) };
 
 it("an island opens and stores what its mount names, and nothing filed under another wiki, the daemon or a face", () => {
   const may = wikiIslandReach(mount, books);
-  const all = ["own-personal", "library", "engine", "key-home", "notes-personal", "notes-draft", "daemon", "plane"];
+  const all = ["own-personal", "library", "engine", "key-home", "notes-personal", "notes-pages", "daemon", "plane"];
   for (const act of ["open", "store", "flush"] as const) expect(all.filter((id) => may(act, id)), act).toEqual(["own-personal", "library", "engine"]);
   expect(may("create", null), "a fresh document").toBe(true);
   expect(may("create", "plane"), "a document under an address another owner holds").toBe(false);
@@ -34,6 +34,6 @@ it("an island opens and stores what its mount names, and nothing filed under ano
 });
 
 it("two hats each hold a wiki of one name, and each hat's island reaches its own layers alone", () => {
-  const may = wikiIslandReach({ ...mount, own: new Set(["my-draft"]) }, books);
-  expect(["my-draft", "their-draft", "library"].filter((id) => may("open", id))).toEqual(["my-draft", "library"]);
+  const may = wikiIslandReach({ ...mount, own: new Set(["my-pages"]) }, books);
+  expect(["my-pages", "their-pages", "library"].filter((id) => may("open", id))).toEqual(["my-pages", "library"]);
 });

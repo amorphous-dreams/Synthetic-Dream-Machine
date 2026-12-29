@@ -52,7 +52,7 @@ async function founded() {
 
 describe("L1: a lit sibling mounts its intents and persona planes alone", () => {
   test("RED: a personal, a draft or an unknown slot kind refuses at the read and at the mount; CONTROL: the bare pair reads", () => {
-    for (const stray of ["personal", "draft", "working", "catalog"]) {
+    for (const stray of ["personal", "working", "catalog"]) {
       const raw = { persona: PLANES.persona, intents: PLANES.intents, [stray]: "automerge:x" };
       expect(readSiblingFacePlanes(raw)).toMatchObject({ ok: false, refusal: "sibling-mount-slot-refused" });
       const mounts = siblingPlaneMounts();
