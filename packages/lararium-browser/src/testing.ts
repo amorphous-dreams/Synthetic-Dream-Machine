@@ -5,4 +5,4 @@
  * `seatWardWorkerSpawn` seats the spawn every ward act on this page runs (a witness runs the pure ward core in-process); null takes
  * the worker back. No door takes a caller's spawn, so a product caller cannot swap the per-act worker for its own.
  */
-export { seatWardWorkerSpawnForTests as seatWardWorkerSpawn, type WardWorkerHandle, type WardWorkerSpawn } from "./browser-ward.js";
+export { seatWardWorkerSpawn, type WardWorkerHandle, type WardWorkerSpawn } from "./browser-ward.js";

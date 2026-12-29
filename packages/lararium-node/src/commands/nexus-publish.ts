@@ -58,7 +58,8 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readGenesisCasManifest } from "../genesis-artifact.js";
 import { FaceNotNamed, resolveFace } from "../face-selector.js";
 import { casDirForStorage } from "../node-cas.js";
-import { holdBodies, releaseHeld, vesselHeldHomes } from "../held-git.js";
+import { holdBodies, releaseHeld } from "../held-git.js";
+import { vesselHeldHomes } from "../vessel-held-homes.js";
 import {
   loadPersonaGroupRootVerifyingKey,
   loadVesselVerifyingKey,

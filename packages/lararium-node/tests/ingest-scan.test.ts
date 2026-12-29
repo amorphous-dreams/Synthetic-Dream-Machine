@@ -159,7 +159,8 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     const daemon = island(), { sense } = shore();
     const personal = (slug: string) => { expect(slug).toBe("daemon"); return { submit: daemon.submit, sense }; };
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal, log: () => {} }).catchUp();
-    expect(daemon.waves.map((w) => [w.toBag, w.candidates.map((c) => c.uri).sort()])).toEqual([["lar:///ha.ka.ba/wikis/daemon/personal", ["$:/lares/names/ab12", "Aside"]]]);
+    // The wave names no wiki to be carried into: the daemon island holds these layers itself.
+    expect(daemon.waves.map((w) => [w.toBag, w.wiki, w.candidates.map((c) => c.uri).sort()])).toEqual([["lar:///ha.ka.ba/wikis/daemon/personal", undefined, ["$:/lares/names/ab12", "Aside"]]]);
   });
 
   test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {

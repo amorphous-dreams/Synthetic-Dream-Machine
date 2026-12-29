@@ -14,7 +14,7 @@ import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { defaultCryptoProvider, utf8Bytes, type RandomProvider } from "./crypto.js";
-import { HIVE_REST_INFO } from "./domains.js";
+import { HIVE_REST_INFO, NEXUS_CIRCLE_INFO, NEXUS_HOME_INFO } from "./domains.js";
 
 /** The one format this build writes. */
 export const HIVE_FORMAT = 1;
@@ -37,6 +37,11 @@ export function hiveUnframed(image: Uint8Array, what: string): Uint8Array {
 export function hiveRestKey(seed: Uint8Array): Uint8Array {
   return hkdf(sha256, seed, new Uint8Array(0), utf8Bytes(HIVE_REST_INFO), 32);
 }
+
+/** The seed of the home a device keeps at one Nexus, grown one way from the device's own. The caller zero-fills it. */
+export function nexusHomeSeed(atomSeed: Uint8Array, nexus: string): Uint8Array { return hkdf(sha256, atomSeed, utf8Bytes(nexus), utf8Bytes(NEXUS_HOME_INFO), 32); }
+/** The cold key that founds that home's circle. The caller zero-fills it. */
+export function nexusCircleSeed(homeSeed: Uint8Array): Uint8Array { return hkdf(sha256, homeSeed, new Uint8Array(0), utf8Bytes(NEXUS_CIRCLE_INFO), 32); }
 
 export function sealHiveArchive(key: Uint8Array, archive: Uint8Array, rng: RandomProvider = defaultCryptoProvider): Uint8Array {
   const nonce = new Uint8Array(NONCE);

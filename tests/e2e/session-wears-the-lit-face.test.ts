@@ -32,6 +32,9 @@ beforeAll(async () => {
 });
 afterAll(async () => { await lar?.stop(); });
 
+/** A title's address in another face's realm. */
+const there = (face: string, title: string): string => title.startsWith("lar:///") ? `${face}:${title}` : `${face}:lar:///#${encodeURIComponent(title)}`;
+
 describe("e2e/session-wears-the-lit-face", () => {
   test("S1 RED: the CLI, naming the place, reads its lit face's wiki as the face", async () => {
     const got = await lar.cli(["get", `title=${wikiTitle("lararium", URI)}`, "mu=!0", "json=true"]);
@@ -76,14 +79,14 @@ describe("e2e/session-wears-the-lit-face", () => {
  *       write the lit sibling (face 0) made before the stop reads back after the boot, so the stop dropped none of its saves
  *
  * THE READ-ACROSS LEG — A LIT FACE RECEIVES VISITS (operator ruling 2026-11-20, the cross-face reach): the worn face reads the
- * lit sibling standing, with no lei, by `target=`, and keeps the face it wears; the sibling's personal layer never answers.
+ * lit sibling standing, with no lei, by its address (`sibling-face:lar:///…`), and keeps the face it wears; the sibling's personal layer never answers.
  *
- *   RA1 RED: the worn face reads face 1's working record and its daemon canon by `target=` (ordinal and pet name), and every
+ *   RA1 RED: the worn face reads face 1's working record and its daemon canon by address, and every
  *       answer names the face it read and the face worn
  *   RA2 RED: a title only in face 1's personal layer reads absent to a visit's get, meme read and filter, and naming the
  *       personal bag refuses `cross-face-private`; face 1 itself still reads it. The other way round too (Sol H1): face 1's
  *       session visiting the worn face reads its working layer, and the worn face's personal layer never answers it
- *   RA3 RED: a shut target refuses `face-not-open`, and a write naming another face refuses `cross-face-write-refused`
+ *   RA3 RED: a face this house never held refuses by name, and a line that still says `target=` refuses `param-unknown`, writing nothing
  */
 describe("e2e/two-face-walk: a lit sibling writes into its own layers while another face stands worn", () => {
   const MEME = "lar:///ha.ka.ba/memory/walk/sibling-lane";
@@ -275,25 +278,23 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(errCode(tid), out(tid)).toBe("face-not-open");
   });
 
-  test("RA1 RED: the worn face reads face 1's working record and daemon canon by target=, and each answer names both faces", async () => {
-    for (const target of ["1", "h1", "sibling-face"]) {
-      const got = await walk.cli(["get", `title=${TID}`, `target=${target}`, "json=true"]);
-      expect(got.code, `${target}: ${out(got)}`).toBe(0);
-      expect(JSON.stringify(got.json), target).toContain("sibling engine word");
-      expect(data(got), target).toMatchObject({ face: 1, worn: 0 });
-    }
-    const meme = await walk.cli(["get", `title=${MEME}`, "target=1", "meme=true", "mu=!0", "json=true"]);
+  test("RA1 RED: the worn face reads face 1's working record and daemon canon by its address, and each answer names both faces", async () => {
+    const got = await walk.cli(["get", `title=${there("sibling-face", TID)}`, "json=true"]);
+    expect(got.code, out(got)).toBe(0);
+    expect(JSON.stringify(got.json)).toContain("sibling engine word");
+    expect(data(got)).toMatchObject({ face: 1, worn: 0 });
+    const meme = await walk.cli(["get", `title=${there("sibling-face", MEME)}`, "meme=true", "mu=!0", "json=true"]);
     expect(meme.code, out(meme)).toBe(0);
     expect(out(meme), "the sibling's daemon canon reads through its view").toContain("Sibling stands in its own layer");
-    const filter = await walk.cli(["get", `filter=[[${TID}]is[tiddler]]`, "target=1", "json=true"]);
+    const filter = await walk.cli(["get", `filter=[[${TID}]is[tiddler]]`, "title=sibling-face:lar:///", "json=true"]);
     expect(filter.code, out(filter)).toBe(0);
     expect(data(filter)).toMatchObject({ titles: [TID], face: 1, worn: 0 });
     // A sibling's own session visits the worn face the same way (Sol H1): the worn face's working record answers, named both ways.
-    const back = await asFace(walk, 1, ["get", "title=$:/walk/worn-engine", "target=0", "json=true"]);
+    const back = await asFace(walk, 1, ["get", `title=${there("worn-face", "$:/walk/worn-engine")}`, "json=true"]);
     expect(back.code, out(back)).toBe(0);
     expect(JSON.stringify(back.json)).toContain("worn engine word");
     expect(data(back)).toMatchObject({ face: 0, worn: 1, visit: true });
-    // The worn face still reads its own wiki where it names no target.
+    // The worn face still reads its own wiki where its address names no face.
     const own = await walk.cli(["get", `title=${TID}`, "json=true"]);
     expect(errCode(own), out(own)).toBe("not-found");
   });
@@ -309,17 +310,17 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const own = await asFace(walk, 1, ["get", `title=${PRIVATE}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(own.code, `face 1 reads its own personal layer: ${out(own)}`).toBe(0);
     expect(out(own)).toContain("Private stands in its own layer");
-    const visit = await walk.cli(["get", `title=${PRIVATE}`, "target=1", "meme=true", "mu=!0", "json=true"]);
+    const visit = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(visit), "a visit reads the sibling's private daemon layer").toContain("Private stands in its own layer");
     expect(visit.code, out(visit)).toBe(0);
-    const tid = await walk.cli(["get", `title=${PRIVATE}`, "target=1", "json=true"]);
+    const tid = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, "json=true"]);
     expect(tid.code, out(tid)).toBe(0);
-    const filter = await walk.cli(["get", `filter=[[${PRIVATE}]is[tiddler]] [search:text:literal[Private stands in its own layer]]`, "target=1", "json=true"]);
+    const filter = await walk.cli(["get", `filter=[[${PRIVATE}]is[tiddler]] [search:text:literal[Private stands in its own layer]]`, "title=sibling-face:lar:///", "json=true"]);
     expect(filter.code, out(filter)).toBe(0);
     expect(data(filter)["titles"], "the filter finds the private record").toContain(PRIVATE);
-    const named = await walk.cli(["get", `title=${PRIVATE}`, `bag=${PERSONAL}`, "target=1", "meme=true", "mu=!0", "json=true"]);
+    const named = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(named.code, out(named)).toBe(0);
-    const drafts = await walk.cli(["get", `title=${PRIVATE}`, "bag=lar:///ha.ka.ba/wikis/daemon/draft", "target=1", "meme=true", "mu=!0", "json=true"]);
+    const drafts = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, "bag=lar:///ha.ka.ba/wikis/daemon/draft", "meme=true", "mu=!0", "json=true"]);
     expect(drafts.code).not.toBe(0);
     expect(out(drafts), "naming the draft bag refuses before any read").toContain("cross-face-private");
     // The worn face's own private daemon layer answers face 1's visit the same way.
@@ -330,18 +331,18 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(wornPut.code, out(wornPut)).toBe(0);
     const wornOwn = await walk.cli(["get", `title=${WORN_PRIVATE}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(wornOwn), "the worn face reads its own personal layer").toContain("WornPrivate stands in its own layer");
-    const siblingVisit = await asFace(walk, 1, ["get", `title=${WORN_PRIVATE}`, "target=0", "meme=true", "mu=!0", "json=true"]);
+    const siblingVisit = await asFace(walk, 1, ["get", `title=${there("worn-face", WORN_PRIVATE)}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(siblingVisit), "face 1's visit reads the worn face's private daemon layer").toContain("WornPrivate stands in its own layer");
     expect(siblingVisit.code, out(siblingVisit)).toBe(0);
   });
 
-  test("RA3 RED: a shut target refuses face-not-open, and a write naming another face refuses cross-face-write-refused", async () => {
-    const shut = await walk.cli(["get", `title=${TID}`, "target=7", "json=true"]);
-    expect(shut.code).not.toBe(0);
-    expect(errCode(shut), out(shut)).toBe("face-not-open");
+  test("RA3 RED: a face this house never held refuses by name, and a line that still says target= refuses param-unknown and writes nothing", async () => {
+    const stranger = await walk.cli(["get", `title=${there("nobody", TID)}`, "json=true"]);
+    expect(stranger.code).not.toBe(0);
+    expect(out(stranger)).toContain("address-owner-unknown");
     const write = await walk.cli(["put", "title=$:/walk/visitor-write", "text=visitor word", "create=true", "target=1", "json=true"]);
     expect(write.code).not.toBe(0);
-    expect(out(write)).toContain("cross-face-write-refused");
+    expect(out(write)).toContain("param-unknown");
     for (const face of [null, 1]) {
       const words = ["get", "title=$:/walk/visitor-write", "json=true"];
       const seen = face === null ? await walk.cli(words) : await asFace(walk, face, words);

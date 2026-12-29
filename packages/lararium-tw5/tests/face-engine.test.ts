@@ -10,8 +10,9 @@
  *   E4  RED: an engine composed before its face recorded a working slot rebuilds over the slot on its arrival, and lands a put there
  *   E4b RED: the rebuild says itself aloud: `rebuilding` resolves before the old engine closes, and `rebuilt` names the new one
  *   E5  RED (a lit face receives visits): the CROSS-FACE VIEW of a face reads its daemon canon and working layer, and its
- *       personal layer never appears: a title only there reads absent to a get, a filter and a transclusion, and a title
- *       there that shadows a working record reads the working record; the view never asks for a private slot
+ *       drafts never appear: a title only there reads absent to a get, a filter and a transclusion, and a title there that
+ *       shadows a working record reads the working record; the view never asks for a draft
+ *   E5b RED: one human wears every face, so a visit reads the private layer the daemon wiki keeps beside its working one
  *   E6  RED: the view refuses a source that binds a private layer (`cross-face-private`) before any engine boots, and takes
  *       no write: a put through it lands nothing
  *   E7  RED (Sol H3): the view classifies the DOCUMENT each binding resolves to: a binding labelled as a library or the
@@ -38,7 +39,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 
-const WORKING = wikiSlotUri("daemon", "personal");
+const WORKING = wikiSlotUri("daemon", "working");
 const R1 = "11111111-1111-4111-8111-111111111111", R2 = "22222222-2222-4222-8222-222222222222";
 const downs: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
@@ -176,6 +177,22 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     expect(filtered["titles"]).toEqual(["Note of h1"]);
     const rendered = await makeWikiRenderReactor(view as never)({ recipe: "default", text: "[{{Draft of Note}}] [{{Note of h1}}] [{{Shadowed}}]" }, ctx());
     expect(rendered["text"]).toBe("[] [the working word] [the working text]");
+  });
+
+  test("E5b RED: a visit from one's own other face reads what the daemon wiki keeps in its private layer", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }); downs.push(() => repo.shutdown());
+    const { docs } = await visited(repo);
+    const kept = await repo.create<LarDoc>(emptyLarDoc());
+    kept.change((d) => { (d.tiddlers as Record<string, unknown>)["Kept aside"] = { tiddler: { title: "Kept aside", text: "the private word" } }; });
+    docs.set(wikiSlotUri("daemon", "personal"), kept);
+    const source = await crossFaceViewSource({
+      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe: { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) },
+      bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
+    });
+    const view = await composeCrossFaceView(source, { privateDocs: new Set([docs.get(DRAFT)!.documentId]) }); downs.push(() => view.close());
+    const get = makeTiddlerGetReactor(view as never);
+    expect(((await get({ recipe: "default", title: "Kept aside" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"]).toBe("the private word");
+    expect(((await get({ recipe: "default", title: "Note of h1" }, ctx()))["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"]).toBe("the working word");
   });
 
   test("E6 RED: a source binding a private layer refuses before any engine boots, and the view takes no write", async () => {

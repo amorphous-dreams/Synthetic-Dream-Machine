@@ -49,7 +49,7 @@ function witnessDigests(value: unknown): GenesisDigests {
 }
 
 /** One git read in `cwd`, the operator's global config kept out; null where git refuses. */
-function gitLine(cwd: string, args: readonly string[]): string | null {
+export function gitLine(cwd: string, args: readonly string[]): string | null {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
   env["GIT_CONFIG_GLOBAL"] = "/dev/null";

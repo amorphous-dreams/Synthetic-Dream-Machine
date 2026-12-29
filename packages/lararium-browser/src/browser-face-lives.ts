@@ -71,12 +71,14 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       if (!proved) throw new Error(`face h${ordinal} stands shut, or proves nothing here`);
       if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
       const custody = await seat.custodyIdOf(proved.personaGroupId);
-      await seat.seal?.seat(proved, live);
+      // A light that faults takes down what it seated: no half-lit face stays among the hats.
+      const undo = async (error: unknown): Promise<never> => { await seat.seal?.unseat(proved.personaGroupId, "its light did not finish"); throw error; };
+      try { await seat.seal?.seat(proved, live); } catch (error) { return await undo(error); }
       // The hat reads lit here before its own door drains in the daemon island, so no word left for it meets a shut face.
       const hat = hearthName(proved.atom.key);
       seat.hats()?.stand(hat);
       try { await seat.island().lightFace(proved); }
-      catch (error) { void seat.hats()?.rest(hat).catch(() => {}); throw error; }
+      catch (error) { void seat.hats()?.rest(hat).catch(() => {}); return await undo(error); }
       entries.set(ordinal, proved);
       // A browser writes no folder, so the hat's island wakes at its first call.
       await seat.hats()?.light(hat, { holds: false });

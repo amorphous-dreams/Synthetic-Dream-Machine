@@ -72,6 +72,10 @@ import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, c
 import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
+import { booksBeginAbroad, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
+import { runNexusMembersList } from "./commands/nexus-contract.js";
+import type { HomeAbroad } from "@lararium/keyhive/nexus-home";
+import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
@@ -175,7 +179,9 @@ import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
-import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
+import { boardReleaseManifests, foundingKey, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, houseBodyReader, houseGitReader, lackingPagesLine, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
+import type { CanonGit } from "./canon-git-reader.js";
+import { vesselHeldHomes } from "./vessel-held-homes.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
@@ -317,7 +323,7 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs, readVerifiedCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
+import { readCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import { builtHouseSource, checkoutMoves, sourceAheadOf } from "./house-source.js";
@@ -904,6 +910,8 @@ interface NodeBootPrep {
   cidDir: string;
   /** A clear body by CID, checked: the runtime `cid/` first, then the git that holds it. Every public door reads through it. */
   readBody: (cid: string) => Uint8Array | null;
+  /** The canon in this house's git history: it names the page a door lacks. */
+  canon: CanonGit | undefined;
   restartWiki: (wiki: string) => Promise<void>;
   promoteActs: PromoteActGate;
   mountFace: () => { readonly face: number; readonly personaGroup: string } | null;
@@ -1613,12 +1621,35 @@ async function prepareNodeBootOn(
   // landing stays owed, every refold tries it again, so one failed landing never leaves an epoch off the doc for
   // the vessel's life.
   let landOwedHostingActs: (() => Promise<void>) | null = null;
+  // A FACE'S HOMES AT OTHER PEOPLE'S NEXUSES STAND BEFORE THEIR REALMS DO: the home trusts the keeper's locks, and only then does the
+  // register open. Each stands under its Nexus's name; a face that darkens takes its own away.
+  const homesAbroad = async (): Promise<ReadonlyMap<string, HomeAbroad>> => {
+    const group = hats.worn()?.group ?? null;
+    return group === null ? new Map() : await standHomesAbroad(repo, sealHome, group, (nexus, e) => { console.warn(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${e instanceof Error ? e.message : String(e)}`); });
+  };
+  const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); } };
+  // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
+  // at its own turn. A run that finds every seat true moves nothing.
+  let seating: Promise<void> = Promise.resolve(), seatingOwed = false;
+  const trueSeats = (): Promise<void> => {
+    if (seatingOwed) return seating;
+    seatingOwed = true;
+    return seating = seating.then(async () => {
+      seatingOwed = false;
+      const abroad = await homesAbroad();
+      for (const realm of realmPlane?.realms() ?? []) {
+        const plane = realmPlane!.plane(realm), books = [...(await plane?.standing() ?? new Map()).values()], away = abroad.get(realm);
+        if (away) await booksBeginAbroad(repo, away, books);
+        else if (realm === realmPlane!.realmId()) await trueMemberSeats(repo, realm, books, async () => (await runNexusMembersList({ sealHome, repo })).members);
+      }
+    }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
+  };
   // The chain stands in `after-roll-chain.ts`: the pass order and the bounded, per-holder queue live there.
   const afterRollQueue = createAfterRoll({
     landOwedHostingActs: async () => { await landOwedHostingActs?.(); },
     refoldAntigen: () => antigenHolder.refold(),
     refoldMembership: () => membershipHolder.refold(),
-    refreshRealmPlane: async () => { await realmPlane?.refresh(readNexusDoc(sealHome)); },
+    refreshRealmPlane: () => refreshRealms(),
     refoldEdgeShadows: async () => { await edgeShadows?.refold(); },
     representIfMoved: async (ward, nexusAid) => { await representIfMoved?.(ward, nexusAid); },
     log: (line) => console.log(`[nexus] ${line}`),
@@ -1902,7 +1933,7 @@ async function prepareNodeBootOn(
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
   // carries (its tip, the commit the seed witness pins, or a commit a held ref names) rests in the checkout's git and takes no copy,
   // a canon floor body as much as a founding member (iris.genesis.rests-in-git, iris.canon-floor.rests-in-checkout-git).
-  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
+  const heldHomes: HeldHomes = vesselHeldHomes(cidDir, { genesisDir, genesisPin: readGenesisPinCommit(storageDir) });
   // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
   // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
   const restedBeforeLife = new Set(listCasBlobs(cidDir).map((b) => b.cid));
@@ -1934,9 +1965,11 @@ async function prepareNodeBootOn(
       }
     }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
   };
-  const heldBytes = heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit);
+  // THE HOUSE'S GIT answers one way for every caller (held-git.ts `houseGitReader`): this resolver's fifth tier, the floor's reads, the
+  // `/cas` door and the census. A canon page neither the shelf nor a held ref carries gets cut out of the checkout's own history.
+  const houseGit = houseGitReader(heldHomes), houseBody = houseBodyReader(heldHomes);
   const resolveCid = makeNodeCasResolver({
-    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBytes,
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: houseGit,
     shards: shardBlobReader(larRealmsHome(), dirname(resolvePath(daemonBagsDir()))),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
@@ -2653,7 +2686,7 @@ async function prepareNodeBootOn(
   // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
-  const floorBytes = shelfOrHeld(cidDir, heldBytes, (cid) => { sweepProtect.add(cid); });
+  const floorBytes = shelfOrHeld(cidDir, houseGit, (cid) => { sweepProtect.add(cid); });
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   // CANON WAITS FOR ITS CODE (`house-source`): a checkout whose packages moved past what this house got built from cuts nothing here.
   const builtFrom = builtHouseSource(dirname(genesisDir ?? defaultGenesisDir()));
@@ -2687,7 +2720,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(cidDir, stageFloor);
+      const last = await lastVerifiedCheckoutFloor(cidDir, stageFloor, houseBody);
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -2770,8 +2803,8 @@ async function prepareNodeBootOn(
         if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache · ${rested} rest in the checkout's git, uncopied`);
         const refusal = heldCensusRefusal(readings, heldHomes);
         if (refusal !== null) throw new Error(refusal);
-        const travelling = new Set(readings.flatMap((r) => r.travelling)).size;
-        if (travelling > 0) console.log(`[openNodeVessel] held: ${travelling} ${what} page(s) have not arrived; each wiki stands and names its own`);
+        const lacking = lackingPagesLine(readings, heldHomes);
+        if (lacking !== null) console.warn(`[openNodeVessel] ${what}: ${lacking}`);
       };
       const founding = genesisCasCidsFromFloor(islandHandle.doc()!);
       const foundingSet = foundingKey(founding);
@@ -3198,6 +3231,7 @@ async function prepareNodeBootOn(
         announceHandle:   await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey), "board:realm-announce"),
         membership:       nexusMembership,
         base:             new DeterministicFederationGate(nexusPubkey),
+        onRefold:         () => { void trueSeats(); },
         // THE LEASE: a registration's `expiry` reads against the realm's own pace in rolls (0 = cannot judge).
         pace:             () => (realmPaceCell.read() > 0 ? realmPaceCell.read() : null),
         // THE MEMBER SHADOW: a member set aside reads none of the realm's documents, by any lane.
@@ -3230,10 +3264,10 @@ async function prepareNodeBootOn(
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,
         onLog:            (line) => console.log(`[realm] ${line}`),
       });
-      await realmPlane.refresh(readNexusDoc(sealHome));
-      const stopRealmOnOpen = watchCustodyOpened(() => { void realmPlane?.refresh(readNexusDoc(sealHome)).catch((e: unknown) => console.warn(`[realm] the plane did not re-read when the custody opened: ${e instanceof Error ? e.message : String(e)}`)); });
+      await refreshRealms();
+      const stopRealmOnOpen = watchCustodyOpened(() => { void refreshRealms().catch((e: unknown) => console.warn(`[realm] the plane did not re-read when the custody opened: ${e instanceof Error ? e.message : String(e)}`)); });
       stood.push({ what: "the realm plane's custody open watch", down: () => { stopRealmOnOpen(); } });
-    } else if (realmPlane) await realmPlane.refresh(readNexusDoc(sealHome));   // the realms this hat's ledger notes
+    } else if (realmPlane) await refreshRealms();   // the realms this hat's ledger notes
 
     // ── The CLIENT dial-out fires here (config read above): present the ContactCard + the self device edge ──
     // AFTER THE BOARDS THIS VESSEL DERIVES FROM ITS OWN KEY STAND (crossroads · realm). A find that a connected
@@ -3299,10 +3333,12 @@ async function prepareNodeBootOn(
         standDialSession(dialPresentationNow);
         if (!live()) { disposePresentation(); return; }
         // THE WORN FACE'S OWN HOME DIALS, under its own hive key, and seeks its circle at the far end. The place dials only as a place.
+        // AT ANOTHER PERSON'S NEXUS THE FACE DIALS FROM THE HOME IT KEEPS THERE, so that gate never meets the first home's key.
         const atom = hats.worn()?.atom ?? null, home = atom ? hives.face(atom.key) : null, group = wornGroup();
+        const abroad = dialPin ? (await homesAbroad()).get(nexusAidOfPin(dialPin) ?? "") : undefined;
         nexusDial = maybeStartNexusClientDial({
           repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
-          homes: atom && home && group && dialPresentationNow
+          homes: abroad && dialPresentationNow ? [{ home: abroad.key, ...abroad.link, presentation: dialPresentationNow, seeks: abroad.seeks }] : atom && home && group && dialPresentationNow
             ? [{ home: atom.key, ...linkOf(atom.key)!, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
           ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
           onLog: (line) => console.log(`[nexus-join] ${line}`),
@@ -4489,7 +4525,7 @@ async function prepareNodeBootOn(
         const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
         return vesselFloorCid(args);
       });
-      const read = async (cid: string): Promise<Uint8Array | null> => readVerifiedCasBlobFromFs(cid, cidDir);
+      const read = async (cid: string): Promise<Uint8Array | null> => houseBody(cid);
       const codeMoved = moves.find((m) => m.from !== null) ? await Promise.all(moves.map((m) => floorCodeMoved(m.from, m.to, read))) : [];
       const moved = moves.find((_m, i) => codeMoved[i] === true);
       if (moved) {
@@ -4542,7 +4578,7 @@ async function prepareNodeBootOn(
       // carries the record; the entry's change event decides, and the caller's leaving ends the hold.
       floorSettle: (ask, signal) => holdFloorSettle({
         handle: assembly.islandHandle, slug: ask.recipe, title: ask.title, cid: ask.cid,
-        resolveByCid: async (cid) => readVerifiedCasBlobFromFs(cid, cidDir), ...(signal ? { signal } : {}),
+        resolveByCid: async (cid) => houseBody(cid), ...(signal ? { signal } : {}),
       }),
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
@@ -5638,7 +5674,7 @@ async function prepareNodeBootOn(
     dropCompositionSessions, dropHatSessions, wearMounted,
     standingParts: () => stood.map((entry) => entry.what),
     onLiftTurn: (turn) => { turnLift = turn; },
-    cidDir, readBody: (cid) => readVerifiedCasBlobFromFs(cid, cidDir) ?? heldBytes(cid),
+    cidDir, readBody: houseBody, canon: heldHomes.canon,
     ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
     repo, storeClaim, catalogHandle, placeSigner, nexusPubkey, floorGates, carriagePull, mountFace: mountGateFace,
     restartWiki: reloadWikiAfterVerb, promoteActs,
@@ -5855,7 +5891,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   if (opts.httpServer || opts.dispatcher) {
     const porch = mountFloorPorch({
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
-      nexusPubkey: p.nexusPubkey, read: p.readBody, serveCas: true,
+      nexusPubkey: p.nexusPubkey, read: p.readBody, canon: p.canon, serveCas: true,
       seeded: () => { const names = genesisProtectSet(opts.genesisDir); return names === "unreadable" ? new Set() : names; },
       bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),

@@ -24,7 +24,7 @@ The answer reads {recipe, filter, titles, total, next, asOf}, and a page from an
 
 The answer pages: at most 32 entries and `max-bytes` (65536 by default) per call; `total` counts every match and `next` names the cursor of the page behind: hand it back as `after` until `next` reads null (a terminal's `all` walks every page). A wiki that moved between pages refuses `filter-cursor-stale`; read again from the first page. A filter the engine cannot parse refuses `filter-malformed` with the engine's words.
 
-A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. The wiki rides in the address: `title=lar://forge/` beside the filter names forge, and a call with no title reads the worn face's daemon wiki; the filter runs in the named wiki's own engine, and a word no label binds refuses `address-out-of-reach`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `target` names another lit face this read visits, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
+A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. The wiki rides in the address: `title=lar://forge/` beside the filter names forge, and a call with no title reads the worn face's daemon wiki; the filter runs in the named wiki's own engine, and a word no label binds refuses `address-out-of-reach`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `title=<face>:lar:///` beside the filter visits another lit face, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
 
 One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, in every realm, and `:visit[…]` at the filter's end runs that one run inside each. `realm[forge]`, `wiki[notes]` and `face[engineer]` narrow the list; a face named asks from its own seat, else the worn face asks where it holds one. Each answer wears its full address, ready to hand back as `title=`, grouped by wiki and ranked nowhere; a record one bag holds answers once. `visited` says how many wikis the ask reached (`asked`), how many records each one answered (`found`, beside every page), which failed and why, which faces stand locked, and that personal, draft and temp layers went unsearched. A list that names no wiki refuses `visit-no-wikis` and names what stands in reach, so a typing slip never reads as nothing found. A wiki's card, `<realm>:lar:///ha.ka.ba/wikis/<slug>`, tells about it: its realm, its seats, its recipe; its `place` goes in. The house derives each card and no hand writes one.
 
@@ -47,14 +47,14 @@ One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, i
 <<has entity=`example` name=`the-work-slots` params=`filter/[prefix[lar:///ha.ka.ba/memory/rulings/]] aperture/measure ~ each meme entry as its card: its bytes and its slots`>>
 <<has entity=`example` name=`a-page-of-cards` params=`filter/[tag[memory]sort[title]] aperture/measure ~ a page of has lines: the card's range on a filter's page`>>
 <<has entity=`example` name=`hear-one-voice` params=`filter/[[[all[tiddlers]search:text:literal[Lares (Stranger)]]]] match/[[Lares (Stranger)]] ~ one persona heard across every body: the filter narrows, the lens shows the lines`>>
-<<has entity=`example` name=`a-visit` params=`filter/[tag[memory]] target/h1 ~ a lit sibling's daemon wiki, read while you keep your own face`>>
+<<has entity=`example` name=`a-visit` params=`title/sibling:lar:/// filter/[tag[memory]] ~ a lit sibling's daemon wiki, read while you keep your own face`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ filter · title · recipe · bag · fields · collapse · match · context · limit · max-bytes · after · all · target · mu · aperture
+!! takes ~ filter · title · recipe · bag · fields · collapse · match · context · limit · max-bytes · after · all · mu · aperture
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
@@ -64,7 +64,7 @@ One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, i
 <<has entity=`cell` name=`*?` params=`mu/relation ~ a page of has lines, one per entry, each the card a get answers`>>
 <<has entity=`cell` name=`*!` params=`mu/detail ~ a page whose entries carry their has line and their text; beside match, their matching lines`>>
 <<has entity=`arg` name=`filter` params=`takes/filter needs/required seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine`>>
-<<has entity=`arg` name=`title` params=`takes/address rides/fold ~ lar://<wiki>/ names the wiki whose engine runs the filter; left out, the worn face's daemon wiki runs it`>>
+<<has entity=`arg` name=`title` params=`takes/address rides/fold ~ lar://<wiki>/ names the wiki whose engine runs the filter, <face>:lar:/// another lit face's; left out, the worn face's daemon wiki runs it`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ a bag names no wiki and takes no filter; it refuses wiki-not-anchored by name`>>
 <<has entity=`arg` name=`fields` params=`takes/names ~ each entry carries these fields`>>
@@ -75,7 +75,6 @@ One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, i
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on one page, 65536 by default`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind the cursor a prior answer named in next`>>
 <<has entity=`arg` name=`all` params=`kind/switch skins/cli ~ follow every cursor to the end`>>
-<<has entity=`arg` name=`target` params=`takes/face ~ another lit face this read visits, by handle index or pet name`>>
 ```
 
 <<~/ahu>>
@@ -170,6 +169,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Msjzajdf2VCq3SqFZumdNrlMEwF4YwzkhF_SlRbsDhc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u-TmvQzrqQQzOmUHBhIgBspFX8sNRy90AT3b_zBm64I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

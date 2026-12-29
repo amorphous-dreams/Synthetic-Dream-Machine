@@ -27,7 +27,7 @@ seatFaceRoute(async () => [TEST_SLOT]);
 seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
-const WORKING = wikiSlotUri("daemon", "personal");
+const WORKING = wikiSlotUri("daemon", "working");
 const leaving: Array<() => Promise<void>> = [];
 afterEach(async () => { while (leaving.length) await leaving.pop()!(); vi.restoreAllMocks(); });
 

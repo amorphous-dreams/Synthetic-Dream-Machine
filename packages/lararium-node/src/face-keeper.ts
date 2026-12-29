@@ -11,7 +11,7 @@ import { resolveFace } from "./face-selector.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 
-export const { acts: faceActsOf, key: faceKeyOf, stand: standFaceOn } = faceKeeping({
+export const { acts: faceActsOf, key: faceKeyOf, stand: standFaceOn, nexusHome: nexusHomeOn } = faceKeeping({
   keeper: async (group) => (await openedCustody()).faceActs?.(group) ?? null,
   seed: async (group) => {
     const seed = await loadFaceAtomOfGroup(group);

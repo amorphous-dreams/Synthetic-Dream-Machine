@@ -61,10 +61,12 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(await status.reactor({ title: "lar://ahi-nalu@notes/" }, ctx)).toMatchObject({ face: 1, visit: true, wiki: "notes" });
     expect(await status.reactor({ title: "lar://mara@/" }, ctx), "the worn face's own seat reads home").toEqual({ face: 0 });
     await expect(status.reactor({ title: "lar://quiet@/" }, ctx)).rejects.toMatchObject({ reason: "face-not-open" });
-    await expect(status.reactor({ title: "lar://ahi-nalu@/", target: "h2" }, ctx)).rejects.toMatchObject({ reason: "address-target-crossed" });
-    const render = door("wiki-render");
-    expect(await render.reactor({ title: `ahi-nalu:${TITLE}` }, ctx)).toMatchObject({ face: 1, visit: true });
-    expect(render.ran, "the view hears the title as its own wiki holds it").toEqual([{ title: TITLE }]);
+    for (const verb of ["wiki-render", "wiki-parse", "meme-project"]) {
+      const read = door(verb);
+      expect(await read.reactor({ title: `ahi-nalu:${TITLE}` }, ctx), verb).toMatchObject({ face: 1, visit: true });
+      expect(read.ran, "the view hears the title as its own wiki holds it").toEqual([{ title: TITLE }]);
+      await expect(read.reactor({ title: `quiet:${TITLE}` }, ctx), verb).rejects.toMatchObject({ reason: "face-not-open" });
+    }
     const rename = door("tiddler-rename");
     await expect(rename.reactor({ title: `ahi-nalu:${TITLE}`, to: `ahi-nalu:${TITLE}-two` }, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
     expect(rename.ran).toEqual([]);
@@ -78,14 +80,11 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     await expect(reactorFor("tiddler-put")(fold({ title: `ahi-nalu:${TITLE}` }).params!, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
   });
 
-  it("refusals by name: a dark face, a wiki inside B's realm, a crossed target; and a stranger stays unknown", () => {
+  it("refusals by name: a dark face, a wiki inside B's realm, a crossed wiki; and a stranger stays unknown", () => {
     expect(fold({ title: `quiet:${TITLE}` }).refusal).toMatchObject({ reason: "face-not-open" });
     // A wiki word inside B's realm names B's named wiki: it folds to a visit of that wiki (the island decides seat and reach).
     expect(fold({ title: `ahi-nalu:lar://garden/${TITLE.slice("lar:///".length)}` }).params).toMatchObject({ title: TITLE, recipe: "garden", target: "h1" });
     expect(fold({ title: `ahi-nalu:lar://garden/${TITLE.slice("lar:///".length)}`, recipe: "notes" }).refusal).toMatchObject({ reason: "address-target-crossed" });
-    expect(fold({ title: `ahi-nalu:${TITLE}`, target: "h2" }).refusal).toMatchObject({ reason: "address-target-crossed" });
-    expect(fold({ title: `mara:${TITLE}`, target: "h1" }).refusal).toMatchObject({ reason: "address-target-crossed" });
-    expect(fold({ title: `ahi-nalu:${TITLE}`, target: "h1" }).params).toMatchObject({ target: "h1" });
     expect(fold({ title: `nowhere:${TITLE}` }).refusal).toMatchObject({ reason: "address-owner-unknown" });
   });
 
@@ -98,8 +97,6 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(worn.params).toMatchObject({ title: TITLE, recipe: "default" });
     expect(fold({ title: `lar://quiet@default/${TITLE.slice("lar:///".length)}` }).refusal).toMatchObject({ reason: "face-not-open" });
     expect(fold({ title: `lar://stranger@default/${TITLE.slice("lar:///".length)}` }).refusal).toMatchObject({ reason: "address-who-unknown" });
-    // A seat beside a target naming another face refuses as crossed.
-    expect(fold({ title: `lar://ahi-nalu@default/${TITLE.slice("lar:///".length)}`, target: "h2" }).refusal).toMatchObject({ reason: "address-target-crossed" });
     // Another lit face's NAMED wiki folds to a visit of that wiki, under that face's own seat.
     expect(fold({ title: `lar://ahi-nalu@notes/${TITLE.slice("lar:///".length)}` }).params).toMatchObject({ title: TITLE, recipe: "notes", target: "h1" });
   });

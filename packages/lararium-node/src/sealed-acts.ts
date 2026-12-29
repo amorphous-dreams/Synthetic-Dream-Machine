@@ -529,9 +529,10 @@ export const SEALED_ACTS = Object.freeze({
   "crossing.sign": act({ handleIndex: index }, async (a) => ({ ...(await ceremonyOrRefuse(signCrossing(a.handleIndex))) })),
   "crossing.witness": act({ handleIndex: index, note: label, ward: optional(ward) }, async (a) => ({ ...(await ceremonyOrRefuse(witnessCrossing(a.handleIndex, a.note, a.ward))) })),
   "crossing.seal": act({}, async () => ({ ...(await ceremonyOrRefuse(sealCrossing())) })),
-  "carriage.accept": act({ handleIndex: index, aid: optional(text) }, async (a) => {
+  "carriage.accept": act({ handleIndex: index, aid: optional(text) }, async (a, ctx) => {
+    const accept = async (repo?: Repo) => ({ ...(await runNexusAcceptCarriage({ handleIndex: a.handleIndex, sealHome: larSealHome(), ...(a.aid !== undefined ? { aid: a.aid } : {}), ...(repo ? { repo } : {}) })) });
     try {
-      return { ...(await runNexusAcceptCarriage({ handleIndex: a.handleIndex, sealHome: larSealHome(), ...(a.aid !== undefined ? { aid: a.aid } : {}) })) };
+      return await (ctx.hosting ? ctx.hosting.withRepo(accept) : accept());
     } catch (err) {
       // The contract's own refusal keeps its words and crosses the door as the act's refusal.
       if (err instanceof NexusContractError) throw refuse(err.message);

@@ -286,7 +286,7 @@ step "B signs its contract-in (the joiner's half)"
 if CARRIAGE=$(as_b nexus accept-carriage index=0 nexus="$A_AID" json=true 2>&1); then
   ok
   B_NYM=$(printf '%s' "$CARRIAGE" | grep -oE '"nym":"[0-9a-fx]+"' | head -1 | cut -d'"' -f4)
-  B_SIG=$(printf '%s' "$CARRIAGE" | grep -oE '"contractSig":"[0-9a-f]+"' | head -1 | cut -d'"' -f4)
+  B_SIG=$(printf '%s' "$CARRIAGE" | grep -oE '"contractSig":"[0-9A-Za-z._-]+"' | head -1 | cut -d'"' -f4)
   printf '%s\n%s\n' "$B_NYM" "$B_SIG" > "$XFER/contract-in.txt"
   note "token written to the transfer dir — the out-of-band hand-off the CLI instructs"
 else bad "$?"; printf '%s\n' "$CARRIAGE" | tail -4 | sed 's/^/      /'; B_NYM=""; B_SIG=""; fi
@@ -388,7 +388,7 @@ switch (mode) {
       signer, sign: async (bytes) => M.hex(await signAsSeat(signer, bytes)),
     }));
     const act = await M.signCarriageQuorum({ nym, action: "admit", parents: [], sealEpochCid: r.roster.sealEpochCid }, signers,
-      { signer: nym, sig: contractSig });
+      { signer: nym, sig: contractSig.split(".", 1)[0] });   // the joiner's card rides after the dot
     writeFileSync(out, JSON.stringify(act));
     console.log("signed");
     break;
@@ -612,7 +612,7 @@ note "A's kahu-0 consents as its own LEAF and A's quorum admits it, so A's repli
 step "A's kahu-0 leaf is admitted on A's board"
 if SELF=$(as_a nexus accept-carriage index=0 json=true 2>&1); then
   A_LEAF=$(printf '%s' "$SELF" | grep -oE '"nym":"[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
-  A_LEAF_SIG=$(printf '%s' "$SELF" | grep -oE '"contractSig":"[0-9a-f]+"' | head -1 | cut -d'"' -f4)
+  A_LEAF_SIG=$(printf '%s' "$SELF" | grep -oE '"contractSig":"[0-9A-Za-z._-]+"' | head -1 | cut -d'"' -f4)
   if as_a nexus contract "$A_LEAF" sig="$A_LEAF_SIG" json=true 2>&1 | grep '"memberHeld":true' >/dev/null; then ok
   else bad "the leaf admit did not land"; fi
 else bad "$?"; A_LEAF=""; fi

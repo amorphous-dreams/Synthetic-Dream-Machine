@@ -177,7 +177,8 @@ import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { islandFaultPhase, type LarOpenPhase } from "@lararium/mesh/lararium-vessel";
 import { FaceCardMissing, type FaceCardAsk } from "@lararium/mesh/face-card";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
-import { readFaceMount } from "@lararium/mesh/persona-vault";
+import { FaceMountRefused, readFaceMount } from "@lararium/mesh/persona-vault";
+import { hatOfMount, litHats } from "@lararium/mesh/lit-hat";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
   generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed,
@@ -794,9 +795,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     inFlight = readOnce();
     return { shadows: () => shadows, read: () => inFlight };
   };
-  /** B2b ~ EACH LIT SIBLING'S OWN SEAT, by PersonaGroup: its relation, its bare atom key, and the place session its light seated
+  /** B2b ~ WHAT CLOSES WITH EACH LIT SIBLING, by PersonaGroup, beside its hat: its relation, and the place session its light seated
    *  in the lift's one book (no chain where its place session stood not). */
-  const siblingSeats = new Map<string, { readonly relation: string | null; readonly atomKey: string; readonly chain: SessionOwnChain | null; readonly signer: { drop?: () => void } | null; readonly close: () => void }>();
+  const siblingSeats = new Map<string, { readonly relation: string | null; readonly chain: SessionOwnChain | null; readonly signer: { drop?: () => void } | null; readonly close: () => void }>();
   const bareAtom = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 
   // ── Keypair (WebCrypto substrate) + founding (the personaGroup capability) ───
@@ -1405,9 +1406,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
 
   // ── Residency MECHANISM (parity with node — a tab has finite memory too) ────
   let vmManager!: BrowserVesselIslandPool;   // set in makePool
-  let portFaceId: string | null = null;
   /** What each page's port may do here; the pool asks it at every open, and a wake asks it before it warms a wiki. */
-  const portPolicy: PortPolicy = opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID }));
+  /** The worn face's group once its own log proved it: no port opens for a face before that. */
+  const provenGroup = (): string | null => { const hat = hats.worn(); return hat?.proof ? hat.group : null; };
+  const portPolicy: PortPolicy = opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: provenGroup(), daemonKey: DAEMON_SURFACE_ID }));
   /** A daemon island mid-restart takes no port message: its pages hear it leave, and wake again. */
   const daemonPort = (act: () => PortPlacement): PortPlacement => {
     try { return act(); } catch (err) { if (err instanceof DaemonRestarting) return { ok: false, reason: err.code }; throw err; }
@@ -1440,12 +1442,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let daemon!:     DaemonVmCore;      // set in openDaemon
   let standDaemon: () => void = () => {};
   const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
-  /** The booted face's atom key, public: the provider door drops that face's provider by it. */
-  let bootedAtomKey: string | null = null;
-  /** Its ordinal on this browser's face index: a page's call speaks as this face, and as nobody where none booted worn. */
-  let bootedOrdinal: number | null = null;
-  /** Its trail key (`trailKeyOf`), or null where none booted worn. */
-  let bootedTrail: string | null = null;
+  /** The faces this browser lights, each as one value, and the one pointer that names the worn one (`@lararium/mesh/lit-hat`). */
+  const hats = litHats();
+  /** Stand one face's own dial to the hearth, worn or beside it: its home, its presentation, its circle. */
+  const dialHome = (group: string, key: string, presentation: BrowserFacePresentation) => {
+    const home = hives.face(key)!;
+    return homeDials.stand(key, { ...linkOf(key)!, presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) });
+  };
+  /** The worn face's atom key, public; null at the veil floor. */
+  const wornKey = (): string | null => hats.worn()?.atom?.key ?? null;
   /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
   let faceLivesNow: BrowserFaceLives | null = null;
   let wikiSense!:  WikiSenseSupervisor;   // set in wireVerbs (post-daemon)
@@ -1485,7 +1490,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // A LIT FACE'S OWN RECORDS cross the daemon island's record doors (`face-record-door`), as the node's do.
   const faceRecords = faceRecordDoor((verb, args) => daemonHolder.guardAsk(askIslandVerb({
     answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel" }); },
-    verb, args, requestedBy: `0x${(bootedAtomKey ?? vesselVerifyingKey).replace(/^0x/, "")}`, requestId: crypto.randomUUID(),
+    verb, args, requestedBy: `0x${(wornKey() ?? vesselVerifyingKey).replace(/^0x/, "")}`, requestId: crypto.randomUUID(),
   })).answer, () => daemonStood.then(() => daemon.workerEa));
   // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`).
   const faceWikis = wikiVerbs({
@@ -1732,24 +1737,28 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           (why) => console.warn(`[lararium-browser] ${why}`),
           { refuse: "throw" },   // a face whose mount entry stands torn refuses; it never comes up as another face
         );
-        if (wornMount && wornMount.handleIndex !== 0) {
+        if (wornMount !== null && wornMount.handleIndex !== 0) {
           console.log(`[lararium-browser] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
         }
         // THE WORN FACE'S ATOM: the random seed in this face's own custody record. A face whose record is absent refuses by
         // name, and an atom the device edge does not name refuses too: this browser never signs a face act with
         // another key.
-        const wornGroup = wornMount?.personaGroupId ?? social.personaGroupId;
-        const wornEdge = wornMount?.deviceEdge ?? social.deviceEdge;
+        if (wornMount === null) throw new FaceMountRefused(FOUNDING_PERSONA_INDEX, "any anchors at all");
+        const wornGroup = wornMount.personaGroupId, wornEdge = wornMount.deviceEdge;
+        const ordinal = await browserFaceOrdinal(idbName, wornGroup);
+        if (ordinal === null) throw new Error("[lararium-browser] this browser's face index names no entry for the face its mount names; re-found or re-admit it");
+        // THE ORDINAL READS OFF THIS BROWSER'S FACE INDEX (its join order), never the mount entry's hearth-side handle: a joined h1 can sit at index 0 here.
+        hats.stand({ ...hatOfMount(wornMount), ordinal, edge: wornEdge });
+        hats.wear(wornGroup);
         const wornAtom = await keeping.hat(wornGroup);
         if (wornAtom === null) throw new FaceAtomMissing(wornGroup);
-        bootedAtomKey = wornAtom.key;
-        if (wornEdge && wornAtom.key !== wornEdge.deviceVerifyingKey) {
+        hats.dress(wornGroup, { atom: wornAtom });
+        if (wornAtom.key !== wornEdge.deviceVerifyingKey) {
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
         await keeping.stand(repo, wornGroup);
         if (social.contactCard && facePresentation !== null) {
-          const home = hives.face(wornAtom.key)!;
-          const dial = homeDials.stand(wornAtom.key, { ...linkOf(wornAtom.key)!, presentation: facePresentation, seeks: () => circleSeeks(home.hive, circleOf(wornGroup)) });
+          const dial = dialHome(wornGroup, wornAtom.key, facePresentation);
           if (dial) { followRelay(dial); dial.connect(); }
         }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
@@ -1767,7 +1776,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           repo, begins: (documentId) => hives.begins(documentId, wornAtom.key), log: (line) => { console.log(line); } }) });
         const placeKel = await loadBrowserPlaceKel(idbName).catch(() => null);
         const faceAnchor = await requireBrowserFaceAnchor(idbName, wornGroup);
-        const personaKelPrefix = wornMount?.personaKelPrefix ?? social.personaKelPrefix;
+        const personaKelPrefix = wornMount.personaKelPrefix;
         // THE PERSONA-KEL PIN — the continuity anchor the Binding Gate walks. Read the pinned identifier's
         // seq-sorted key-event-log from the per-Nexus KEL board of the ISLAND this vessel stands in,
         // against the LOCAL replica "as of last sync" (no-global-now). FAIL-CLOSED: a chain the replica does not
@@ -1798,11 +1807,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // daemon doc (where an admit bundle's acts rest) both carry records; the fold judges them.
         // WHAT THE FACE PROOF VOUCHED FOR, read by everything below that mounts or authorizes a plane: the worn face's persona plane (the
         // url the proof checked) and the proven persona planes by group. Nothing below reads the founding bootstrap's singular fields.
-        let provenWornPlaneUrl: string | null = null;
         let provenPromoteUrl: string | null = null;
         const provenPlanes = new Map<string, string>();
-        let wornFaceProjection: Parameters<typeof provenPlaneUrls>[0] | null = null;
-        let wornRelation: string | null = null;
         let daemonCanon: FaceDaemonCanon | undefined;
         {
           // A FACED BOOT PROVES ITS FACE: a social record that omits the persona plane cannot skip the proof.
@@ -1818,11 +1824,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           const proof = proveFaceFromLog({
             // THE CARRIED ACTS rest in the secret home until the plane syncs (an unsynced plane proves from the admit's acts there).
             records: faceRecordsOf([planeDoc, secretHome?.handle.doc()], wornGroup),
-            chain: personaKelChain, group: wornGroup, anchor: faceAnchor, deviceKey: wornAtom.key, ...(wornEdge ? { edge: wornEdge } : {}),
+            chain: personaKelChain, group: wornGroup, anchor: faceAnchor, deviceKey: wornAtom.key, edge: wornEdge,
             planes: { persona: wornPlaneUrl, intents: wornIntentsUrl, ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl } : {}) },   // the face's shared documents; sessions stay per vessel
           });
           if (!proof.ok) throw new Error(`[lararium-browser] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
-          wornRelation = faceRelationOf(proof.projection);
+          const wornRelation = faceRelationOf(proof.projection);
           if (wornRelation) daemonCanon = await standFaceDaemonCanon({ repo, state: await readStateDoc(), faceRelation: wornRelation });
           provenPromoteUrl = adoptedPromoteUrl(adoptPromotePlane(proof.projection, wornGroup));
           // THE VERIFIED HEAD PINS THE ANCHOR'S LOG FRONTIER: a later boot that reads an older valid log names `frontier-falls`.
@@ -1847,26 +1853,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // EVERY PLANE FAMILY REGISTERS THROUGH A FACE PROOF, and only after it: the worn face's planes ride the proof above, and a
           // face this boot does not wear registers its persona plane only where its own sealed anchor, the verified KEL and its
           // signed log vouch for that url. A bootstrap entry no proof backs registers nothing.
-          portFaceId = wornGroup;
-          wornFaceProjection = proof.projection;
+          hats.dress(wornGroup, { anchor: pinned, proof: { projection: proof.projection, relation: wornRelation, kel: { prefix: personaKelPrefix, chain: personaKelChain } } });
           // THE WORN FACE'S PLANES CROSS AT ITS OWN HEARTH as its signed log names them, and only now: no plane url read off the
           // unsealed bootstrap crossed before this proof. The repo asks the hearth again for what the gate now opens.
           crossing.openFacePlanes(provenCrossingPlanes(proof.projection, {
             persona: wornPlaneUrl, intents: wornIntentsUrl, promote: provenPromoteUrl,
             ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl, sessions: social.sessionsUrl } : {}),
           }));
-          provenWornPlaneUrl = wornPlaneUrl;
           provenPlanes.set(wornGroup, wornPlaneUrl);
           // A browser's record names the worn face's plane alone; every other face proves at its own lift (`browserJoinedFacePorts`).
           registerPersonaPlanes(social.personaPlanes, provenPlanes, () => registerInCatalog);
           if (!foundingFace) registerInCatalog(wornIntentsBag, wornIntentsUrl);
+          const named = provenPlaneUrls(proof.projection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: wornIntentsUrl });
           if (foundingFace && social.personaBagId) {
             // The bootstrap rests unsealed in this origin's IndexedDB, so a url read from it proves nothing alone: each sibling
             // registers only as the face's signed log names it, the one rule the node composer holds too.
-            const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: social.intentsUrl ?? null }) : null;
             registerProvenPlanes(registerInCatalog, wornGroup, named);
           }
           provenPromoteUrl = await adoptPromoteBoard({ repo, group: wornGroup, projection: proof.projection });
+          hats.dress(wornGroup, { docs: { canonBag: wornRelation ? daemonFaceCanonBag(wornRelation) : null, board: provenPromoteUrl, plane: { url: wornPlaneUrl, proved: named } } });
           const promoteFace = liveFace({ group: wornGroup, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
           const devices = new Set(proof.projection.devices);
           // THE PORT FOLDS THE WORN FACE AT EACH ACT (node parity: the node loads its face per act): the persona plane and the admit
@@ -1876,7 +1881,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             const intents = await repo.find<LarDoc>(wornIntentsUrl as AutomergeUrl);
             return browserWardCosignPort({ group: wornGroup, atom: wornAtom, plane: intents, flush: () => repo.flush(),
               fold: browserFaceFold({ records: () => faceRecordsOf([heldDocOf(repo, wornPlaneUrl), secretHome?.handle.doc()], wornGroup),
-                chain: liveKelChain, group: wornGroup, anchor: pinned, deviceKey: wornAtom.key, ...(wornEdge ? { edge: wornEdge } : {}),
+                chain: liveKelChain, group: wornGroup, anchor: pinned, deviceKey: wornAtom.key, edge: wornEdge,
                 planes: { persona: wornPlaneUrl, intents: wornIntentsUrl } }),
               lineage: () => { const lineage = readFace(liveKelChain())?.lineage; if (!lineage) throw new Error("[lararium-browser] the worn face's KEL folds no lineage"); return lineage; },
               fleet: () => fleetShadows });
@@ -1951,24 +1956,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
-        return { wornMount, wornGroup, wornEdge, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenPromoteUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
+        return { wornAddressSecret, placeKel, provenPlanes, daemonCanon };
       })(bootFace);
-      const wornMount = faced?.wornMount ?? null;
-      const wornGroup = faced?.wornGroup ?? null;
-      const wornEdge = faced?.wornEdge ?? null;
-      const wornAtom = faced?.wornAtom ?? null;
-      const wornAddressSecret = faced?.wornAddressSecret ?? null;
-      const placeKel = faced?.placeKel ?? null;
-      const faceAnchor = faced?.faceAnchor ?? null;
-      const personaKelPrefix = faced?.personaKelPrefix ?? null;
-      const personaKelChain = faced?.personaKelChain ?? null;
-      const provenWornPlaneUrl = faced?.provenWornPlaneUrl ?? null;
-      const wornRelation = faced?.wornRelation ?? null;
-      const daemonCanon = faced?.daemonCanon ?? null;
-      const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
-      const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
-      bootedOrdinal = wornOrdinal;
-      bootedTrail = personaKelPrefix ? trailKeyOf(personaKelPrefix) : null;
+      // THE WORN FACE AS ONE VALUE, whole by here: this opening moves no pointer, so everything below reads the one hat.
+      const hat = hats.worn();
+      const { wornAddressSecret = null, placeKel = null, daemonCanon = null, provenPlanes = new Map<string, string>() } = faced ?? {};
       const daemonAuth = {
         // Each wiki runs in its own island here too, so the daemon sends an act there and boots no second engine for it.
         wikisAtHome: true as const,
@@ -1980,35 +1972,35 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // THE ATOM rides to the island by its public key alone; the island asks this vessel to sign, by named act, over its hive's port.
         // THE VEIL FLOOR RIDES NONE OF THE FACE PINS (the node's floor shape, `daemonAuthNow`): no atom, no group, no anchor,
         // no KEL and no edge. The island then boots faceless on the place key, and its floor verbs gate on the control document.
-        ...(wornAtom ? { atom: { key: wornAtom.key } } : {}),
+        ...(hat?.atom ? { atom: { key: hat.atom.key } } : {}),
         ...(wornAddressSecret ? { faceAddressSecret: wornAddressSecret } : {}),
         ...(secretHome ? { secretUrl: secretHome.url } : {}),
-        ...(wornGroup ? { personaGroupId: wornGroup } : {}),
+        ...(hat ? { personaGroupId: hat.group } : {}),
         // THE WORN FACE'S ORDINAL AND RELATION, as the node's manifest carries them: the island's lanes, visits and address fold
         // read the worn face by them, and its ordinal on this browser's face index matches the one each lit sibling reads.
-        ...(wornAtom && wornOrdinal !== null ? { handleIndex: wornOrdinal } : {}),
-        ...(wornAtom && wornRelation ? { faceRelation: wornRelation } : {}),
-        ...(faceAnchor ? { faceAnchor } : {}),
-        ...(bootFace ? { meshCabalDocIdHex: wornMount?.meshCabalDocIdHex ?? bootFace.meshCabalDocIdHex } : {}),
+        ...(hat ? { handleIndex: hat.ordinal } : {}),
+        ...(hat?.proof?.relation ? { faceRelation: hat.proof.relation } : {}),
+        ...(hat?.anchor ? { faceAnchor: hat.anchor } : {}),
+        ...(hat ? { meshCabalDocIdHex: hat.mount.meshCabalDocIdHex } : {}),
         // The face registers its catalog's wiki layers before the island resolves their documents.
         registerBags: deriveRegisterBags({
           // EVERY compartment registers; exactly one mounts. The two verbs part company here.
           // Only the planes a face proof vouched for: the worn face's and each anchored face's own (never a raw bootstrap entry).
           fleets: [...provenPlanes.keys()].map((personaGroupId) => ({
             personaGroupId,
-            catalogNamed: personaGroupId === wornGroup ? catalogNamedBags(catalogHandle.doc()) : [],
+            catalogNamed: personaGroupId === hat?.group ? catalogNamedBags(catalogHandle.doc()) : [],
           })),
           wikiBags: wornFaceWikiBags({
-            slot, lit: wornAtom !== null && wornGroup !== null && faced?.wornFaceProjection != null,
-            ...(wornRelation ? { daemonCanon: daemonFaceCanonBag(wornRelation) } : {}),
+            slot, lit: hat?.proof != null,
+            ...(hat?.docs.canonBag ? { daemonCanon: hat.docs.canonBag } : {}),
             announced: catalogFaceSlotBags(catalogHandle.doc()),
           }).registered,
         }),
         // The WORN persona-root's binding (founder-signed): the gate pins personaKel.prefix and walks the KEL
         // to the current head; deviceEdge is the signed device→hearth edge. From the single bootstrap.
-        ...(bootFace ? { signerDid: wornMount?.signerDid ?? bootFace.signerDid } : {}),
-        ...(personaKelPrefix && personaKelChain ? { personaKel: { prefix: personaKelPrefix, chain: personaKelChain, board: personaKelBoardDocUrl(nexusPubkey) } } : {}),
-        ...(wornEdge ? { deviceEdge: wornEdge } : {}),
+        ...(hat ? { signerDid: hat.mount.signerDid } : {}),
+        ...(hat?.proof ? { personaKel: { ...hat.proof.kel, board: personaKelBoardDocUrl(nexusPubkey) } } : {}),
+        ...(hat?.edge ? { deviceEdge: hat.edge } : {}),
       };
       const resolveDaemonPlugins = async () => {
         const verdict = await recipePlugins({ wikiSlug: "daemon" });
@@ -2016,14 +2008,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return verdict.pluginCids;
       };
       // The leaf reads its fleet board for sibling sync; the island reads its own copy for binding.
-      const fleetRootOfFace = daemonAuth.deviceEdge?.personaRootDid;
-      if (fleetRootOfFace && wornAtom) {
+      const fleetRootOfFace = hat?.edge?.personaRootDid;
+      if (fleetRootOfFace && hat?.atom) {
         const worn = followFleet({
-          rootDid: fleetRootOfFace, vesselKey: wornAtom.key, chain: () => daemonAuth.personaKel?.chain,
+          rootDid: fleetRootOfFace, vesselKey: hat.atom.key, chain: () => daemonAuth.personaKel?.chain,
           moved: () => { fleetShadows = null; },
           landed: (ledger, shadows) => { floorLedger = ledger; fleetShadows = shadows; },   // the floor pick reads each recipe's realm off this ledger
         });
-        wornFleet = { root: () => (wornAtom ? fleetRootOfFace : null), shadows: () => fleetShadows, read: worn.read };
+        wornFleet = { root: () => fleetRootOfFace, shadows: () => fleetShadows, read: worn.read };
         await worn.read();
       }
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
@@ -2057,28 +2049,28 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (facePresentation !== null) {
         const certificate = facePresentation.certificate;
         unlocked = { session: { signer: facePresentation.signer, chain: { scope: certificate.scope, vesselFaceKey: certificate.vesselFaceKey } }, close: () => {} };
-      } else if (wornGroup !== null && wornAtom !== null && browserLiftsAtPlace(placeReading = {
+      } else if (hat?.atom && browserLiftsAtPlace(placeReading = {
         presented: false,
         joined: faceJoined || Boolean(admit) || Boolean(social.hearthDaemonUrl),
-        rootHeld: await browserPersonaRootHeld(idbName, wornMount?.handleIndex ?? FOUNDING_PERSONA_INDEX).catch(() => false),
+        rootHeld: await browserPersonaRootHeld(idbName, hat.mount.handleIndex).catch(() => false),
         // leaf-fleet (Leaf-Finisher): a joined face whose carried seat grant this browser keeps lifts at its own place, roadless.
-        seatKept: (seatReading = await browserSeatKept({ idbName, repo, personaGroup: wornGroup, ground: seatGround() })).kept,
-        proved: provenWornPlaneUrl !== null,
+        seatKept: (seatReading = await browserSeatKept({ idbName, repo, personaGroup: hat.group, ground: seatGround() })).kept,
+        proved: hat.docs.plane !== null,
         placeStands: placeKel?.ok === true,
       })) {
-        const minted = await mintBrowserPlaceSession({ idbName, personaGroup: wornGroup, atomKey: wornAtom.key });
+        const minted = await mintBrowserPlaceSession({ idbName, personaGroup: hat.group, atomKey: hat.atom.key });
         if ("refusal" in minted) console.log(`[lift] the place session stands not (${minted.refusal}): the face signs nothing`);
         else unlocked = minted;
       }
       // A joined face holds no root here and lifts at its place only on a kept seat grant: a face that lifts nowhere names why.
       if (unlocked === null && placeReading !== null && !placeReading.rootHeld) console.log(`[lift] the joined face lifts at no place (seat grant ${placeReading.seatKept ? "verified" : seatReading?.reason ? `refused: ${seatReading.reason}` : "absent"}, proved ${placeReading.proved}, place ${placeReading.placeStands ? "stands" : "absent"}): it signs nothing`);
       // THE VEIL FLOOR STANDS NO LIFT: no face signs here.
-      if (unlocked !== null && wornGroup !== null) {
+      if (unlocked !== null && hat !== null) {
         const closeSession = unlocked.close;
         liftStands = true;
         const lift = browserSessionLift(unlocked.session, {
           // EACH HAT ITS OWN CHAIN (B2b): a lit sibling's call reads its own place chain, never the worn face's.
-          siblingChain: (face) => { for (const seat of siblingSeats.values()) if (seat.atomKey === bareAtom(face)) return seat.chain; return null; },
+          siblingChain: (face) => { const lit = hats.all().find((each) => each.atom !== null && bareAtom(each.atom.key) === bareAtom(face)); return (lit && siblingSeats.get(lit.group)?.chain) ?? null; },
         });
         const lifted = await composeVessel(islandLiftStack(islandVessel, lift.lift));
         // THE LOCK FLUSHES FIRST: every pending save lands, the face's hive darkens, and the lift drops its signer.
@@ -2087,7 +2079,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (locked) return;
           locked = true;
           await repo.flush();
-          if (wornAtom) await homeDials.darken(wornAtom.key);
+          if (hat.atom) await homeDials.darken(hat.atom.key);
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
           if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
           residency.dropLit(BROWSER_WIKI_HOLDER);
@@ -2099,7 +2091,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         held.stood.push({ what: "the lift's lock", down: onBrowserCustodyLock(idbName, () => { void lockThenDrop(); }) });
         // THE KEEPER CLOSES ONE FACE LIVE (two phases): the worn face's lift flushes and drops here, then the keeper locks its key.
         const keeperHere = keeperSeatOf(idbName);
-        const liftGroup = wornGroup;
+        const liftGroup = hat.group;
         if (keeperHere) held.stood.push({ what: "the lift's close", down: keeperHere.onClosing(async (custodyId) => {
           if ((await faceTreeIdOf(idbName, liftGroup)) === custodyId) await lockThenDrop();
         }) });
@@ -2132,12 +2124,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // a person's face — so absence here names an unfinished founding rather than a crossroads, and
         // the VM stands faceless instead of resolving a document nobody founded.
         // The plane the face proof checked is the plane the worker mounts (a switched face's own, never the founding bootstrap's).
-        ...(provenWornPlaneUrl && wornGroup ? { personaUrl: provenWornPlaneUrl, personaBagId: personaBagIdFor(wornGroup) } : {}),
+        ...(hat?.docs.plane ? { personaUrl: hat.docs.plane.url, personaBagId: personaBagIdFor(hat.group) } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         workerScriptUrl: daemonWorkerUrl,
         ...(opts.onPortMessage ? { ports: { key: DAEMON_SURFACE_ID, policy: portPolicy, say: opts.onPortMessage } } : {}),
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
-        faceRelation: wornRelation,
+        faceRelation: hat?.proof?.relation ?? null,
         grants: {
           // The floor registry's gate in the island: the hive seals the floor's documents, so the floor always stands.
           floorKey:  "stands",
@@ -2170,20 +2162,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       daemon = daemonHolder.vm;
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
-      if (wornGroup) {
+      if (hat !== null) {
         const ownIsland = nexusScopeOrThrow(nexusIdentity(nexusStandsAt));
         /** A face's ordinal on THIS browser's face index (its join order here), by its group digest; null where none stands. */
         const ordinalOf = (group: string): Promise<number | null> => browserFaceOrdinal(idbName, group);
         const lives = browserFaceLives({
-          // The face the vessel reports booting (`bootedFace` below, read off the same record before it stands).
-          mountedGroup: social.personaGroupId ?? null,
+          mountedGroup: hat.group,
           ordinalOf,
           prove: async (ordinal, live) => {
             let litHere: string | null = null;
-            // THE MOUNTED ORDINAL READS OFF THE SAME INDEX the sibling's ordinal reads off: the worn group's place in this
-            // browser's join order, never the mount entry's hearth-side handle (a joined h1 can sit at index 0 here, or h0 at 1).
-            const mountedAt = social.personaGroupId ? await ordinalOf(social.personaGroupId) : null;
-            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: mountedAt ?? -1,
+            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: hat.ordinal,
               ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`),
               light: async (key, group) => { if (!hives.face(key)) litHere = key; await keeping.stand(repo, group); }, carried: () => [secretHome?.handle.doc()] });
             // A SILENT NULL NAMES ITS CAUSE: the mounted ordinal and a shut custody prove nothing without a log line of their own.
@@ -2211,41 +2199,46 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const group = entry.personaGroupId;
               const atomKey = bareAtom(entry.atom.key);
               const prior = siblingSeats.get(group);
-              if (prior && prior.atomKey === atomKey) return;
-              if (prior) { siblingSeats.delete(group); prior.close(); await homeDials.darken(prior.atomKey); }
+              const priorKey = hats.of(group)?.atom?.key;
+              if (prior && priorKey && bareAtom(priorKey) === atomKey) return;
+              if (prior) { siblingSeats.delete(group); prior.close(); if (priorKey) await homeDials.darken(bareAtom(priorKey)); }
               await keeping.stand(repo, group);
+              const atom = await keeping.hat(group);
+              if (atom === null) throw new FaceAtomMissing(group);
+              if (entry.handleIndex === undefined) throw new Error(`face ${group.slice(0, 12)}… names no place in this browser's face index`);
               if (!live()) { await homeDials.darken(atomKey); return; }
+              // THE FACE STANDS AS A HAT BESIDE THE WORN ONE: what it holds reads off that one value, and `siblingSeats` keeps its closers.
+              hats.stand({ ...hatOfMount({ handleIndex: entry.handleIndex, personaGroupId: group, meshCabalDocIdHex: entry.meshCabalDocIdHex ?? "", signerDid: entry.signerDid, personaKelPrefix: entry.personaKel.prefix, deviceEdge: entry.deviceEdge }),
+                atom, edge: entry.deviceEdge, anchor: entry.faceAnchor });
               // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
               if (gateHeld) {
                 const shown = await composeBrowserFacePresentation({ idbName, pin: relayHeld!, personaGroup: group });
                 if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
-                else if (live()) {
-                  const home = hives.face(atomKey)!;
-                  homeDials.stand(atomKey, { ...linkOf(atomKey)!, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
-                }
+                else if (live()) dialHome(group, atomKey, shown.presentation)?.connect();
               }
               const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
               if ("refusal" in minted) {
                 console.log(`[lift] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): it signs nothing`);
-                if (live()) siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, chain: null, signer: null, close: () => {} });
+                if (live()) siblingSeats.set(group, { relation: entry.faceRelation ?? null, chain: null, signer: null, close: () => {} });
                 return;
               }
               if (!live()) { minted.close(); return; }
-              siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
+              siblingSeats.set(group, { relation: entry.faceRelation ?? null, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
             },
             drain: async () => { await repo.flush(); },
             unseat: async (group, why) => {
               const seat = siblingSeats.get(group);
-              if (!seat) return;
               siblingSeats.delete(group);
-              seat.signer?.drop?.();
-              seat.close();
-              await homeDials.darken(seat.atomKey);
-              console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
+              seat?.signer?.drop?.();
+              seat?.close();
+              const key = hats.of(group)?.atom?.key;
+              hats.leave(group);
+              if (key) await homeDials.darken(bareAtom(key));
+              if (seat) console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
           },
           hats: () => wikiActivation?.hats,
-          dropMounted: async () => { if (bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
+          dropMounted: async () => { const key = wornKey(); if (key) await daemon.dropFace(key); },
           restart: (reason) => daemonHolder.restart(reason),
           custodyIdOf: (group) => faceTreeIdOf(idbName, group),
           nonce: globalThis.crypto.randomUUID(),
@@ -2505,7 +2498,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
         docBooks,
-        hearth: () => bootedAtomKey === null ? null : hearthName(bootedAtomKey),
+        hearth: () => { const key = wornKey(); return key === null ? null : hearthName(key); },
         portPolicy,
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
@@ -2553,7 +2546,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           }
           // NOI PRESENTS AS THE WORN FACE here too (`islandEventPlaced`, the node vessel's one reading): a crossing a
           // browser-booted island fires lands at the far space and reads `crossed`, never `fired` alone.
-          const ask = islandEventPlaced(msg.listenable, msg.payload, bootedAtomKey);
+          const ask = islandEventPlaced(msg.listenable, msg.payload, wornKey());
           if (ask) {
             try { daemon.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
           }
@@ -2615,12 +2608,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // NOI LEAVES THE DAEMON ISLAND TOO (noi.lands.the-far-record): the daemon wiki's own kilo crossings and its arrivals'
           // answers home place as the worn face on the vessel's channel (`noiAsk`), as the node vessel places them; read as a
           // `daemon-surface` content ask, the daemon's content fence refuses them `content-mounted-only`.
-          const noi = e.listenable === undefined ? null : noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "");
+          const noi = e.listenable === undefined ? null : noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, wornKey() ? `0x${wornKey()!.replace(/^0x/, "")}` : "");
           try {
             if (noi) { void daemon.placeVerb(noi); return; }
             // A PERSON'S SURFACE ACT WEARS THE MOUNTED FACE (the content fence's own reading): a click on the console's born panes
             // presents as the face worn. An ask that a record's text made keeps the bare label, which no provider answers.
-            const presenter = e.origin === "surface" && bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "daemon-surface";
+            const presenter = e.origin === "surface" && wornKey() ? `0x${wornKey()!.replace(/^0x/, "")}` : "daemon-surface";
             void daemon.placeVerb({
               verb: e.verb, args: e.args, requestedBy: presenter, origin: e.origin,
               ...(e.fromUri ? { fromUri: e.fromUri } : {}),
@@ -2659,7 +2652,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // served page can report which node wiki it rendered instead of treating a live socket as mount proof.
   if (result.wikiHandle) connectionState.setWikiDocUrl(result.wikiHandle.url);
 
-  const bootedFace = social.personaGroupId ?? null;
+  /** The face the daemon's manifest carries; null at the veil floor. */
+  const bootedFace = hats.worn()?.group ?? null;
   // THE VESSEL'S FLOOR PIN on the browser (w26-floor-lane#/the-vessel-pin): the same Nexus the porch read names, the vessel's
   // fixed-title state the boot opened, the genesis floor its island document witnesses, and the live wikis the alert reaches.
   const floorBinding = (baseUrl: string): BrowserFloorBinding => ({
@@ -2723,7 +2717,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       },
       drop: async (face: string, why: string) => {
         if (faceLivesNow) { await faceLivesNow.provider.drop(face, why); return; }
-        if (face === bootedFace && bootedAtomKey) await daemon.dropFace(bootedAtomKey);
+        const key = wornKey(); if (face === bootedFace && key) await daemon.dropFace(key);
       },
     },
     restartDaemonIsland: (reason: string) => daemonHolder.restart(reason),
@@ -2787,8 +2781,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (call !== null) {
           if (portPolicy(binding, surface) === null) return { ok: false, reason: "port-not-granted" };
           void answerPageCall(call, surface === DAEMON_SURFACE_ID ? null : surface, {
-            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(bootedAtomKey !== null && bootedOrdinal !== null ? { ordinal: bootedOrdinal } : {}) }); },
-            guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${(bootedAtomKey ?? vesselVerifyingKey).replace(/^0x/, "")}`,
+            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(hats.worn()?.atom ? { ordinal: hats.worn()!.ordinal } : {}) }); },
+            guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${(wornKey() ?? vesselVerifyingKey).replace(/^0x/, "")}`,
           }).then((answer) => opts.onPortMessage?.(binding, surface, answer));
           return { ok: true };
         }
@@ -2806,7 +2800,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     activeSurface: () => activeSurfaceId,
     openWiki,
     readAddress: (address) => addressInVessel(address, wikisNamed(), handedWikisOf(catalogHandle?.doc())),
-    trailKey: () => bootedTrail,
+    trailKey: () => { const kel = hats.worn()?.proof?.kel; return kel ? trailKeyOf(kel.prefix) : null; },
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.
     setActiveSurface: (surfaceId: string) => {

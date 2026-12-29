@@ -30,7 +30,6 @@ export const pourReturnsTo = (): number | null => (mark !== null && mountedFaceO
 
 /** Whether a call's own words name a place: an address with a realm, a seat or a wiki in it, another face, or a wiki by recipe. */
 function namesPlace(params: Readonly<Record<string, unknown>>): boolean {
-  if (params["target"] !== undefined) return true;
   if (typeof params["recipe"] === "string" && params["recipe"] !== "" && params["recipe"] !== "default") return true;
   const lar = typeof params["title"] === "string" ? qualifiedLarOf(params["title"]) : null;
   return lar !== null && (lar.owner !== null || lar.who !== null || (lar.slug !== null && lar.slug !== "default"));

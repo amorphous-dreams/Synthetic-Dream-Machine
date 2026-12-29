@@ -108,7 +108,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state ($:/state/, $:/status/) writes as any record`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat wearing a household face edits an existing canon bag; publishing (the floor or CAS cut, CID signing, the DreamNet relay, an offer's promotion) and shaping (a new or removed bag) stay the Kahu face's, and a shared tier reaches canon through a recipe's copy-up and an offer (lar:///realm.offer.signs)`>>
-<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put through a target flag writes the face it wears; name another face's own realm, under its pet name, in the address (<realm>:lar:///<path>) and the put leaves its record in that face's working layer`>>
+<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put writes the face it wears; name another face's own realm, under its pet name, in the address (<realm>:lar:///<path>) and the put leaves its record in that face's working layer`>>
 ```
 
 <<~/ahu>>
@@ -118,7 +118,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ put · noop · family · conflict · exists · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position rested restWhy]] ~ the record landed; decision reads put`>>
+<<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position covers rested restWhy]] ~ the record landed; decision reads put`>>
+<<has entity=`field` name=`covers` params=`seat/bag ~ a page put in your personal layer over a shared one: the layer whose copy it covers for this face, until the private copy leaves; absent where nothing stands beneath`>>
 <<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false and restWhy names why; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 ~ the record already says it; nothing moved`>>
 <<has entity=`band` name=`family` params=`exit/0 fields/[[base canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
@@ -175,6 +176,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oCGM5xqbDEqXOJttJ3a3CTtsjjZzBTeN1GS1FiyeVGI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yg5E4knD3eaeUL_XsYxQY1LsuH8RFaQtn5_kLKxDplQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

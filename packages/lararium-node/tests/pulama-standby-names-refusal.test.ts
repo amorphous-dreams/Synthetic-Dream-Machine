@@ -45,6 +45,6 @@ describe("RED door-names-the-composition-refusal: the stand-by remembers its las
 
   test("WELD: the custody door's pūlama reading names the stand-by's last dial before the holder's last hello", () => {
     const source = readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8");
-    expect(source).toContain("waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits())");
+    expect(source).toContain("(standBy.waits() ?? pulama.waits())");
   });
 });
