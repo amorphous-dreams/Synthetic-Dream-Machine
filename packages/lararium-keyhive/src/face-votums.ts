@@ -5,8 +5,7 @@
  * on the face's own turn, and pays it as that face: `run` lands the verb in the wiki it names, wherever that wiki's engine stands. A thing
  * one face leaves for another crosses the same doors (`leave`).
  *
- * One shore answers them: the vessel where it binds its wikis, else the daemon island. The other seats the same planes to read and vow by
- * (`answers`), so no votum pays twice.
+ * One shore per vessel answers them: a node's daemon island, a browser's vessel worker. So no votum pays twice.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-votums
  */
@@ -54,8 +53,6 @@ export interface FaceOrdinal { readonly handleIndex: number; readonly relation: 
 export interface WornVota { readonly group: string; readonly door: ReturnType<typeof makeFaceIntentDoor>; readonly atom: IntentSigner; readonly plane: DocHandle<LarDoc> }
 
 export interface FaceVotumPorts<C> {
-  /** False where another shore answers these doors: each face's planes seat here to read and vow by, and nothing pays. */
-  readonly answers?: boolean;
   readonly auth: DaemonAuth;
   readonly siblings: () => ReadonlyMap<string, JoinedFaceAuth>;
   readonly callingFace: FaceBindings["callingFace"];
@@ -289,7 +286,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
       },
       log: ports.log,
     });
-    return ports.answers === false ? { ...door, heed: async () => {}, attach: () => () => {}, outcomeOf: door.outcomeNow } : door;
+    return door;
   };
   /**
    * A LIT SIBLING'S OWN DOOR, stood at its light: the pair its own signed log named when the vessel proved it (`facePlanes`)
@@ -407,7 +404,6 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
         });
         let summonsSaid: string | null = null;
         const summon = (): void => {
-          if (ports.answers === false) return;
           void summons.summon().then((answer) => {
             if (answer === "issued" || answer === "seated" || answer === summonsSaid) return;
             summonsSaid = answer;

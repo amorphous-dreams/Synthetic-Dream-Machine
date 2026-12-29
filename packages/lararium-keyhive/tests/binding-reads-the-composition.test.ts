@@ -404,7 +404,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     unhear(); vessel.stop(); rig.shut();
   });
 
-  test("RED the worn face's vow pays at the vessel, once, after the wiki it needs comes back; a shore that only seats the plane pays nothing", async () => {
+  test("RED the worn face's vow pays at the vessel, once, after the wiki it needs comes back; a second shore over the plane pays nothing", async () => {
     const rig = await wornHive(), at = await browserVessel(rig), { vessel, ctx, daemonAuth } = at, group = ceremony.personaGroupId;
     const { catalogUrl, faceCatalogUrl } = ctx as unknown as { catalogUrl: string; faceCatalogUrl: string };
     // A door reads its face's lineage off the board the manifest names.
@@ -420,10 +420,10 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     vessel.calls({ registry: new VerbTable(), wake: async () => {}, place: async () => ({}),
       rest: async (verb) => { if (away) throw new Error("the engine left"); ran.push(verb); return { text: "Sweetmorn" }; } });
 
-    // The other shore: the same plane, the same face, and no answer of its own.
-    const paid = vi.fn(async () => ({})), key = ceremony.founderEdge.deviceVerifyingKey, hives = await wornHive(), doorOf = async (atom: string) => hivesOverPort(hives.port)(atom), stops: (() => void)[] = [];
-    const seats = faceVotums<{ repo: Repo }>({ answers: false, auth: daemonAuth as never, siblings: () => new Map(), callingFace: () => null as never, doorOf: doorOf as never, dyadReading: async () => "clear" as const,
-      handOf: (atom) => faceHand(atom, () => doorOf(atom) as never), petOf: () => null, stands: () => true, runs: () => true, run: paid, edits: async () => ({ ok: true }), wornWrites: async () => true, laneOf: async () => null,
+    // A second shore over the same plane and face, which runs no verb: it reads what the vessel paid.
+    const paid = vi.fn(async () => ({})), key = ceremony.founderEdge.deviceVerifyingKey, hives = await wornHive(), hiveAt = hivesOverPort(hives.port), doorOf = async (atom: string) => hiveAt(atom), stops: (() => void)[] = [];
+    const seats = faceVotums<{ repo: Repo }>({ auth: daemonAuth as never, siblings: () => new Map(), callingFace: () => null as never, doorOf: doorOf as never, dyadReading: async () => "clear" as const,
+      handOf: (atom) => faceHand(atom, () => doorOf(atom) as never), petOf: () => null, stands: () => true, runs: () => false, run: paid, edits: async () => ({ ok: true }), wornWrites: async () => true, laneOf: async () => null,
       hold: (_key, pending) => pending, onStop: (stop) => { stops.push(stop); }, log: (line) => { console.log(`[seats] ${line}`); } });
     let seated!: (door: { outcomeNow(id: string): Promise<{ status: string }> }) => void;
     const seat = new Promise<Parameters<typeof seated>[0]>((settle) => { seated = settle; });

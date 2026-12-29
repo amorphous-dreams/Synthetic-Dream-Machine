@@ -2020,7 +2020,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // Each wiki runs in its own island here too, so an act runs there and no second engine boots for it.
         wikisAtHome: true as const,
         // THIS WORKER ANSWERS EACH WIKI'S BINDING (`vessel-bindings`).
-        bindsAtVessel: true as const,
         placeVerifyingKey: vesselIdentity.verifyingKey,
         stand: globalThis.crypto.randomUUID(),
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so no seal stands that could hold the archive-write door shut.

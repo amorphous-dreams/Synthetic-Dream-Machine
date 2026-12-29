@@ -122,10 +122,11 @@ const founded = new Map<string, { readonly seed: string; readonly group: string;
  * THE VESSEL'S SIDE OF THE HIVE PORT: one real hive per founded face, grown from its atom seed over the Archive its founding
  * left, as a founded vessel's rest holds it. An island takes the port as `hivePort`; a face nobody founded here has no door.
  */
-export const foundedHivePort = (): Promise<MessagePort> => hivePortFor([...founded].map(([key, face]) => ({ key, ...face })));
+export const foundedHivePort = (holds?: (address: string) => boolean): Promise<MessagePort> => hivePortFor([...founded].map(([key, face]) => ({ key, ...face })), holds);
 
 /** The same port over the faces named: each hive grows from its atom seed, over its founding's Archive where one comes along. */
-export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly group: string; readonly archive?: Uint8Array }>): Promise<MessagePort> {
+export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly group: string; readonly archive?: Uint8Array }>,
+  holds: (address: string) => boolean = (address) => /^[0-9a-f]{64}$/.test(address)): Promise<MessagePort> {
   const hives = new Map<string, Hive>();
   for (const face of faces) {
     let sealed: Uint8Array | null = null;
@@ -133,7 +134,7 @@ export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; r
     hives.set(face.key, await Hive.open({ seed: async () => meshHexToBytes(face.seed), rest: { read: async () => sealed, swap: async (next: Uint8Array) => { sealed = next; } } } as never));
   }
   const acts = new Map(faces.map(({ key, group, seed: held }) => [key, faceActs({ key, group, seed: async () => meshHexToBytes(held) })]));
-  const homeOf = (hive: Hive, key: string | null) => ({ hive, acts: key === null ? null : acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } });
+  const homeOf = (hive: Hive, key: string | null) => ({ hive, acts: key === null ? null : acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => holds(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();
   serveHives({ place: homeOf([...hives.values()][0]!, null), face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
   return port2 as unknown as MessagePort;

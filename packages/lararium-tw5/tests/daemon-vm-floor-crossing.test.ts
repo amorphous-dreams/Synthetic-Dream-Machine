@@ -89,7 +89,7 @@ test("a face change asked before the island listens reaches it after its manifes
   const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
   core.workerEa.catch(() => {});
   try {
-    const asked = core.registerFaceBags("abc", ["lar:///ha.ka.ba/bags/x"], []);
+    const asked = core.registerFaceBags("abc", ["lar:///ha.ka.ba/bags/x"]);
     asked.catch(() => {});
     await new Promise((r) => setTimeout(r, 20));
     expect(posted, "CONTROL: the island has said no ready, so nothing crosses yet").toEqual([]);
