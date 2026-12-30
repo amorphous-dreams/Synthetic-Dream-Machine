@@ -578,7 +578,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (conn) conn.session = null;
         void litVessel?.endPageWiki(s.sessionId, why).catch((err: unknown) => console.warn("[vessel] a page's wiki closed badly:", err));
         // A HAND ASK ENDS WITH ITS TAB: no ceremony window stands to answer it, so its act refuses and the vessel moves on.
-        for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand") conn!.door.refused(ask.askId, "glass-closed");
+        // A FACE'S MAKING ENDS WITH ITS TAB too: its card and its bind wait on nobody now, and the next tab may make one.
+        for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand" || conn === founder) conn!.door.refused(ask.askId, "glass-closed");
         for (const [binding, owner] of bindings) {
           if (owner !== s.sessionId) continue;
           bindings.delete(binding);

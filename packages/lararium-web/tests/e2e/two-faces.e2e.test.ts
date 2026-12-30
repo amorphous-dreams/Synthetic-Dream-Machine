@@ -8,6 +8,8 @@
  *       ends with its page and the other tab stands the vessel again. The other tab loads nothing, and its open draft saves.
  *   W3  the first tab, now beside the host, turns back to gecko. The host's tab loads nothing, hears not one word, and its draft saves.
  *   W4  both tabs load again and both faces' words rest, each in its own wiki.
+ *   W5  a third face gets made in one tab while the other stands open. The other tab loads nothing, hears no close, and what it saves
+ *       afterwards stands after its own reload.
  *
  * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/two-faces.e2e.test.ts --maxWorkers=1
  */
@@ -162,4 +164,20 @@ test("W4 every face's words rest across a load of both tabs", async () => {
   await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
   assert.deepEqual([await words(one, "Gecko's own"), await words(one, "Half a thought"), await words(one, "A second thought")], ["a gecko wrote this", null, null]);
   assert.deepEqual([await words(two, "Newt's own"), await words(two, "Half a thought"), await words(two, "A second thought"), await words(two, "Gecko's own")], ["a newt wrote this", "still typing", "typing on", null]);
+});
+
+test("W5 a face made in one tab closes no other tab's wiki: a later save there stands after a reload", async () => {
+  const before = loads.get(two)!;
+  await two.evaluate(() => { (window as unknown as Tw).heard = []; });
+  await foundByForm(one, "skink");
+  const skink = await worn(one);
+  assert.ok(skink !== null && skink !== gecko && skink !== newt, "the asking tab wears the face it made");
+  assert.equal(loads.get(two), before, "the other tab loads nothing");
+  assert.equal(await worn(two), newt);
+  assert.ok(!(await two.evaluate(() => (window as unknown as Tw).heard!)).includes("ended"), "the other tab's wiki stays open");
+  await write(two, "After skink", "a newt went on writing"); await write(one, "Skink's own", "a skink wrote this");
+  assert.deepEqual([await alerts(one), await alerts(two)], [[], []]);
+  await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
+  assert.deepEqual([await words(two, "After skink"), await words(two, "Newt's own"), await words(two, "Skink's own")], ["a newt went on writing", "a newt wrote this", null]);
+  assert.deepEqual([await words(one, "Skink's own"), await words(one, "After skink"), await words(one, "Newt's own")], ["a skink wrote this", null, null]);
 });

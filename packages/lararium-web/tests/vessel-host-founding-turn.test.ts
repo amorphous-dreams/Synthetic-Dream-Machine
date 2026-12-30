@@ -5,6 +5,7 @@
  *       tab's session opened wearing the face it kept. CONTROL: a first founding posts none, and a plain hello posts none.
  *   FT2 RED a second tab stays open through another tab's founding and the made face's first load: the vessel makes the face inside
  *       itself, boots once and closes nothing, and each page's asks reach its own face's surface.
+ *   FT3 RED a tab that leaves while its card ceremony waits gives the making up: the next tab makes its face.
  *
  * The vessel the host lights stands in for the real one: on a founding ask it writes the new face into the scratch store's
  * boot record, as a founding does.
@@ -89,5 +90,31 @@ describe("the vessel tells the founding tab which face it made", () => {
     expect(two.all("ended").map((m) => m.refusal), "the second tab stands").toEqual([]);
     expect(reached.sort()).toEqual([`kept ${first}`, `made ${made}`]);
     expect(log.filter((line) => /^(boots|makes|closes) /.test(line)), "one vessel stands through it").toEqual([`boots ${first}`, "makes newt"]);
+  });
+
+  test("FT3 RED a tab that leaves in the middle of its card frees the making for the next tab", async () => {
+    const idbName = `host-founding-left-${crypto.randomUUID()}`;
+    const first = await boundFace(idbName), made = await boundFace(idbName);
+    await nameFaces(idbName, [first]);
+    const log: string[] = [], base = fakeVessel(log);
+    const open = async (o: { idbName: string; face?: string | null }) => ({ ...(await base(o)),
+      makeFace: async (name: string, doors: { faceCard: (at: { index: number; stands: boolean }) => Promise<unknown> }) => {
+        log.push(`asks ${name}`);
+        if (name === "newt") await doors.faceCard({ index: 1, stands: false });
+        log.push(`makes ${name}`); await nameFaces(o.idbName, [first, made]); return made;
+      } });
+    const sit = hostOver(idbName, open);
+    const kept = sit({ face: first });
+    await stands(kept);
+    const asks = (faceName: string) => sit({ face: first, hello: { boot: { ...boot(idbName), foundFace: { beside: [first] }, faceName } } });
+    const left = asks("newt");
+    await until("the card ceremony waits", () => left.all("ask").some((m) => m.kind === "card"));
+    left.send({ t: "page:life", life: "pagehide" });
+    await until("the making gives up its card", () => left.all("ask:settled").length > 0);
+    const next = asks("skink");
+    await until("the next tab hears its face, or a refusal", () => turns(next).length > 0 || next.all("ended").length > 0);
+    expect(next.all("ended").map((m) => m.refusal)).toEqual([]);
+    expect(turns(next)).toEqual([made]);
+    expect(log.filter((line) => /^(asks|makes) /.test(line))).toEqual(["asks newt", "asks skink", "makes skink"]);
   });
 });
