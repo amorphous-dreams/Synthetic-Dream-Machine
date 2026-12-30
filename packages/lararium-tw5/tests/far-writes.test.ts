@@ -409,6 +409,34 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect(says("lar://daemon/#Room%205")).toContain("already stands here");
   });
 
+  describe("a new section saved before the page that calls it", () => {
+    const PAGE = "lar://camp/ha.ka.ba/trail", SECTION = `${PAGE}#/beside`;
+    const UNCALLED: CrossingAnswer = { status: "refused", reason: "refused", detail: "family-joins-by-text: no page calls it" };
+    test("it waits with its words kept, goes as its page lands, and leaves nothing behind", async () => {
+      const { calls, answers, write, says, drafts, writes, face } = await page();
+      answers.push(UNCALLED); await write(SECTION, { text: "Beside the page." });
+      expect([says(SECTION), drafts().length, face.getTiddlerText(SECTION), writes.waiting()]).toEqual([expect.stringContaining("waits for its page"), 1, "Beside the page.", [SECTION]]);
+      await write(PAGE, { text: "calls it" }); await tick();
+      expect(calls.map(({ params }) => params["text"])).toEqual(["Beside the page.", "calls it", "Beside the page."]);
+      expect([says(SECTION), drafts(), writes.waiting()]).toEqual([undefined, [], []]);
+    });
+    test("its page landed while the refusal was on its way: it goes again at once", async () => {
+      const { calls, answers, write, says, drafts } = await page();
+      let refuse!: (said: CrossingAnswer) => void; answers.push(new Promise((resolve) => { refuse = resolve; }));
+      await write(SECTION, { text: "Beside the page." }); await write(PAGE, { text: "calls it" });
+      refuse(UNCALLED); await tick();
+      expect([calls.length, says(SECTION), drafts()]).toEqual([3, undefined, []]);
+    });
+    test("a page turned down leaves it waiting, and a page that never calls it leaves it waiting again", async () => {
+      const { calls, answers, write, says, drafts } = await page();
+      answers.push(UNCALLED); await write(SECTION, { text: "Beside the page." });
+      answers.push(REFUSED); await write(PAGE, { text: "first" }); await tick();
+      expect([calls.length, says(SECTION)]).toEqual([2, expect.stringContaining("waits for its page")]);
+      answers.push(PUT, UNCALLED); await write(PAGE, { text: "second" }); await tick();
+      expect([calls.length, says(SECTION), drafts().filter((draft) => draft["text"] === "Beside the page.").length]).toEqual([4, expect.stringContaining("waits for its page"), 1]);
+    });
+  });
+
   test("an address no wiki answers says so and keeps its words, and a plain or three-slash title stirs nothing", async () => {
     const { beside, drafts, face, write, says } = await page();
     await write("lar://nowhere/#X"); await write("lar://camp/"); await write("Room 7"); await write("lar:///a.b.c/d");

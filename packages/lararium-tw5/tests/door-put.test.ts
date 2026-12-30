@@ -105,6 +105,17 @@ describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
     expect(r.stands(`${MEME}#/c`)).toBe(false);
   });
 
+  test("a section its page calls and nobody wrote yet takes its first words, whatever fields they carry", async () => {
+    await r.family("a");
+    const c = `${MEME}#/c`;
+    expect(await r.put({ title: MEME, text: `${r.text(MEME)}\n\n<<~ kahea ahu slot=\`${c}\`>>` })).toMatchObject({ decision: "put" });
+    expect(r.text(c) ?? null).toBeNull();
+    expect(await r.put({ title: c, text: "first words", fields: { type: "text/memetic-wikitext+tiddlywiki", caption: "Third" }, create: true })).toMatchObject({ decision: "put", created: true, position: "slot", family: MEME });
+    expect(r.text(c)).toMatch(/first words/);
+    expect((await carrier()).text).toMatch(/body of a[\s\S]*first words/);
+    await refuses(r.put({ title: `${MEME}#/d`, text: "x" }), "family-joins-by-text");
+  });
+
   test("a slot's new text leaves the words after its child standing", async () => {
     const nested = memeText(["a", "b"]).replace("body of a\n", "body of a\n\n<<~ ahu slot=`#/a/z`>>\n\nbody of z\n\n<<~/ahu>>\n\na tail after the child\n");
     await r.put({ title: MEME, text: nested });
