@@ -1,8 +1,11 @@
 /**
  * file-stands — whether a file truly left, or stands where this process may not read it. A locked file holds somebody's words:
  * every reader that calls a failed read "gone" would let the house draw over them, or offer to remove their page.
+ * A DAMAGED FILE reads the same way: its name says text and its bytes hold none, so no page speaks for it and nothing draws over it.
  */
 import { accessSync, constants, lstatSync, readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 
 const codeOf = (error: unknown): string => (error as NodeJS.ErrnoException | null)?.code ?? "";
 
@@ -13,6 +16,22 @@ export const isGone = (error: unknown): boolean => ["ENOENT", "ENOTDIR"].include
 export function lockedAt(path: string): string | null {
   try { accessSync(path, constants.R_OK); return null; }
   catch (error) { return isGone(error) ? null : `it did not open (${codeOf(error) || String(error)}), so its words stay in the file`; }
+}
+
+/** Whether bytes read as text: they survive the utf8 round trip. An empty file reads as text. */
+export const readsAsText = (bytes: Buffer): boolean => Buffer.from(bytes.toString("utf8"), "utf8").equals(bytes);
+
+/** Whether a file's name promises words a page would hold: a carrier, a pack, a `.meta`. A picture and an ending nobody registered promise none. */
+function namesText(path: string): boolean {
+  const ext = extname(path), type = ext === ".meta" ? "text/plain" : mediaTypeFromExt(ext, true);
+  return type !== "application/octet-stream" && !ridesAsPointer(type);
+}
+
+/** Why a file whose name says text reads as none, or null where it reads, promises no text, or does not open (`lockedAt` speaks for that). */
+export function damagedAt(path: string): string | null {
+  if (!namesText(path)) return null;
+  try { return readsAsText(readFileSync(path)) ? null : "its bytes read as no UTF-8 text, so no page speaks for it and the file stays as it was left"; }
+  catch { return null; }
 }
 
 /** False only where nothing stands at a path: a file inside a folder that will not open still counts as standing. */
