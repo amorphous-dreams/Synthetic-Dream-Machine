@@ -814,7 +814,7 @@
   "tests/normalize-names-the-dirty.test.ts": 3.5,
   "tests/normalize-restamps.test.ts": 29.8,
   "tests/oracle-cmd.test.ts": 0,
-  "tests/pack-echo-gate.test.ts": 0,
+  "tests/a-landed-file-stays-quiet.test.ts": 0,
   "tests/palace-procs.test.ts": 0,
   "tests/parse-args.test.ts": 0,
   "tests/persona-faceless-by-class.test.ts": 0,
