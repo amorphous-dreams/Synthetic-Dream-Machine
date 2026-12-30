@@ -11,7 +11,8 @@ type Fields = Record<string, unknown>;
 type Face = { h: number; mine: boolean; lit?: boolean; worn?: boolean; name?: string };
 
 function rig(faces: Face[], unsent?: { seat(h: number): void; waiting(): { h: number | null; n: number }[] }) {
-  const store = new Map<string, Fields>(), asked: string[][] = [];
+  const heard: Array<(changes: Record<string, unknown>) => void> = [];
+  const store = new Map<string, Fields>([["$:/status/UserName", { title: "$:/status/UserName", text: KEY }]]), asked: string[][] = [];
   const state: { faces: Face[]; refuses?: Error } = { faces };
   const verb = async (argv: readonly string[]): Promise<unknown> => { asked.push([...argv]); if (argv[1] === "choose" && state.refuses) throw state.refuses; return argv[1] === "faces" ? { faces: state.faces } : { op: "choose" }; };
   const engine = {
@@ -19,15 +20,17 @@ function rig(faces: Face[], unsent?: { seat(h: number): void; waiting(): { h: nu
     wiki: {
       addTiddler: (t: unknown) => { const f = (t as { fields: Fields }).fields; store.set(String(f["title"]), f); },
       deleteTiddler: (title: string) => { store.delete(title); },
-      getTiddler: (title: string) => store.get(title),
+      getTiddler: (title: string) => { const fields = store.get(title); return fields && { fields }; },
+      addEventListener: (_type: "change", listener: (changes: Record<string, unknown>) => void) => { heard.push(listener); },
     },
   };
   const reading = makeFacesReading({ readFace: () => "https://porch.example", ...(unsent ? { unsent: () => unsent } : {}) });
-  const stood = (trailKey: string | null = KEY): void => reading.hear({ kind: "stood", stood: { vessel: { verb }, trailKey } } as unknown as VesselBootEvent);
+  const lay = (fields: Fields): void => { store.set(String(fields["title"]), fields); for (const hear of heard) hear({ [String(fields["title"])]: { modified: true } }); };
+  const stood = (): void => reading.hear({ kind: "stood", stood: { vessel: { verb } } } as unknown as VesselBootEvent);
   const status = (s: Fields): void => reading.hear({ kind: "status", status: s } as unknown as VesselBootEvent);
   const face = (n: number): Fields | undefined => store.get(`${FACES_PREFIX}h${n}`);
   const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
-  return { store, state, asked, reading, engine, stood, status, face, settle, open: async () => { stood(); reading.seat(engine); await settle(); } };
+  return { store, lay, state, asked, reading, engine, stood, status, face, settle, open: async () => { stood(); reading.seat(engine); await settle(); } };
 }
 
 test("each held face lands as one tiddler: its short form, whether this tab wears it, and how it stands", async () => {
@@ -50,11 +53,14 @@ test("a tab the vessel does not paint keeps no key; a session with nothing open 
   expect([waiting.face(0)?.["stands"], waiting.face(1)?.["stands"]]).toEqual(["unsaid", "unsaid"]);
 });
 
-test("the tab's own pet name writes into the reader's book once, under the worn face's key, and never over an entry", async () => {
+test("the tab's own pet name writes into the reader's book once, under the id it signs by, and never over an entry", async () => {
   const faces: Face[] = [{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }];
   const fresh = rig(faces);
   await fresh.open();
-  expect(fresh.store.get(BOOK)).toMatchObject({ title: BOOK, text: "gecko" });
+  expect(fresh.store.get(BOOK)).toMatchObject({ title: BOOK, text: "gecko", wiki: "daemon" });
+  // The vessel's word names the ids of its other wikis later, and each takes the name with the wiki it signs in.
+  fresh.lay({ title: "$:/temp/lares/switcher", "user-id-daemon": KEY, "user-id-camp": "ba9876543210", list: "daemon camp" });
+  expect(fresh.store.get("$:/lares/names/ba9876543210")).toEqual({ title: "$:/lares/names/ba9876543210", text: "gecko", wiki: "camp" });
   const kept = rig(faces);
   kept.store.set(BOOK, { title: BOOK, text: "my own word" });
   await kept.open();
@@ -88,7 +94,7 @@ test("every held face carries its pet name in page temp state, and no sibling's 
   const r = rig([{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }, { h: 1, mine: false, lit: false, worn: false, name: "moth" }, { h: 2, mine: false, lit: false, worn: false, name: "heron" }]);
   await r.open();
   expect([0, 1, 2].map((n) => r.face(n)?.["name"])).toEqual(["gecko", "moth", "heron"]);
-  const travels = [...r.store].filter(([title]) => !title.startsWith("$:/temp/"));
+  const travels = [...r.store].filter(([title]) => !title.startsWith("$:/temp/") && title !== "$:/status/UserName");
   expect(travels.map(([title]) => title), "the tab's own entry in its own book alone").toEqual([BOOK]);
   expect(JSON.stringify(travels), "no sibling's name and no joining of faces").not.toMatch(/moth|heron|face h|h1|h2/);
 });

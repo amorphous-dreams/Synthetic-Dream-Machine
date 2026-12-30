@@ -33,7 +33,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   wikiWearsFace, startKairosBridge,
-  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
+  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, signerFor, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { offerBoardOver, standHouseReads } from "./house-reads.js";
@@ -368,9 +368,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     evict: (ctx, ids) => { for (const id of ids) void ctx.repo.removeFromCache(id as never).catch(() => {}); },
     onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[daemon] ${line}`),
   });
-  /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
   /** Whether the face this island mounts asks, by the presenter its door settled. */
   const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
+  /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
     return typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex ? null : wikisOfFace(ctx, handleIndex).catch(() => null);
@@ -889,7 +889,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (slug === null) return here(args, vctx);
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
-        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
       };
       const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
@@ -915,7 +915,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
-          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
+          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
         },
         view: (face) => crossPorts.view(face),
       };
