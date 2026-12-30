@@ -419,7 +419,7 @@ export function renderIndexPage(kind: string, anchor: string): string {
     "",
     "<table><tr><th>Body</th><th>Bytes</th><th>Digest</th><th>Rests</th><th>Source</th><th>Licence</th></tr>",
     `<$list filter="[${tagged}search:title,rests,source,licence,tags{${find}}sort[title]limit[200]]">`,
-    "<tr><td><$link/></td><td><$text text={{!!size}}/></td><td><code><$text text={{!!textCid}}/><$text text={{!!anchor}}/></code></td><td><$text text={{!!rests}}/></td><td><$text text={{!!source}}/></td><td><$text text={{!!licence}}/></td></tr>",
+    `<tr><td><$link/><$list filter="[<currentTiddler>get[body]suffix[.md]]"><$link to={{{ [<currentTiddler>addprefix[${libraryIndexTitle(kind)}/]] }}}> · read</$link></$list></td><td><$text text={{!!size}}/></td><td><code><$text text={{!!textCid}}/><$text text={{!!anchor}}/></code></td><td><$text text={{!!rests}}/></td><td><$text text={{!!source}}/></td><td><$text text={{!!licence}}/></td></tr>`,
     "</$list>",
     "</table>",
     "",
