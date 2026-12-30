@@ -15,6 +15,7 @@
  */
 import type { Repo, DocHandle, DocumentId } from "@automerge/automerge-repo";
 import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
+import { repoAt } from "./automerge-repo.js";
 import { save as automergeSave } from "@automerge/automerge";
 import { pinnedDoc } from "./pinned-doc.js";
 import { hex, hexToBytes, sha256BytesSync, utf8Bytes } from "./crypto.js";
@@ -231,11 +232,12 @@ export function personaKelBoardDocUrl(nexusPubkey: string): AutomergeUrl {
  * So boards read `board:<what-it-carries>`, and the sigil stays honest: `@` names a bag, everywhere.
  */
 export async function materializeSharedLarDoc(
-  repo: Repo,
+  through: Repo,
   url: AutomergeUrl,
   label: string,
 ): Promise<DocHandle<LarDoc>> {
   labelDerived(url, label);
+  const repo = repoAt(through, url);   // the worn face's own copy, where it keeps one at that Nexus
   try {
     const existing = await resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label });
     return existing;   // present (persisted or synced) → use it

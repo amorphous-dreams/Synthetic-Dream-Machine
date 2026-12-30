@@ -25,7 +25,7 @@ import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js"
  * Meme: lar:///ha.ka.ba/lararium/mesh/vessel-island-pool-core
  */
 
-import { serveIsland } from "./island-repo.js";
+import { docsBeneath, serveIsland, type IslandDocs } from "./island-repo.js";
 import { wikiIslandReach, type VesselDocBooks } from "./wiki-island-reach.js";
 import { awaitIslandMsg } from "./vessel-host.js";
 import { VerbRefusal } from "./verb-refusal.js";
@@ -46,7 +46,6 @@ import type { SensoriumSignalType } from "./island-protocol.js";
 import type {
   AutomergeUrl,
   DocHandle,
-  DocumentId,
   Repo,
 } from "@automerge/automerge-repo";
 import { hasHeads } from "@automerge/automerge";
@@ -336,6 +335,8 @@ export interface VesselIslandPoolCoreOptions {
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
   /** Vessel main Repo — each island's port reaches the documents beneath it. */
   mainRepo?: Repo | null;
+  /** The documents as the face behind one wiki's island reads them, asked at each mount; a mount waits for the answer. Unsaid, every island reads the main Repo's. */
+  docsOf?: (wikiId: string) => IslandDocs | Promise<IslandDocs>;
   /** Held disk-write capability — bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: DiskMirrorGrant;
   /** This hearth's short name under the worn face (`hearthName`), read at each mount; null where no face stands lit. */
@@ -501,9 +502,10 @@ export class VesselIslandPoolCore {
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
   private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
-  private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null }>();
+  private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null; docs: IslandDocs | null }>();
   private readonly _mainRepo:       Repo | null;
   private readonly _docBooks: VesselDocBooks | null;
+  private readonly _docsOf: NonNullable<VesselIslandPoolCoreOptions["docsOf"]>;
   private readonly _diskMirrorGrant: DiskMirrorGrant;
   private readonly _hearth: () => string | null;
   private readonly _onWorkerEvent:  ((wikiId: string, msg: IslandMsg_Event) => void) | null;
@@ -565,6 +567,7 @@ export class VesselIslandPoolCore {
     this._onWorkerEvent   = opts.onWorkerEvent ?? null;
     if (opts.mainRepo && !opts.docBooks) throw new Error("[vessel-pool] docBooks is required beside mainRepo: without it every wiki island would reach every document");
     this._docBooks        = opts.docBooks ?? null;
+    this._docsOf          = opts.docsOf ?? (() => docsBeneath(this._mainRepo!));
     this._onSurfaceEvent  = opts.onSurfaceEvent ?? null;
     this._resolvePluginCids = opts.resolvePluginCids;
     this._floorCid = opts.floorCid;
@@ -738,7 +741,7 @@ export class VesselIslandPoolCore {
   private async _joinLayers(wikiId: string, spec: WikiMountSpec, gained: Partial<IslandGrants>): Promise<boolean> {
     const slot = this._slots.get(wikiId);
     if (slot?.temperature !== "wela" || slot.surface) return false;
-    this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
+    this._slotGrants.set(slot.worker, { grants: spec.grants, view: null, docs: this._slotGrants.get(slot.worker)?.docs ?? null });
     // Its reach widens to the layers it gains before the island asks for them.
     for (const id of grantDocsOf(gained)) this._grantDocs.get(wikiId)?.add(id);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
@@ -1084,6 +1087,9 @@ export class VesselIslandPoolCore {
     // BOOT PATH: serving never waits on its answer, so a content reader or tally store that hangs stalls no mount.
     if (!plan.surface) void this._shadowReadFloor(floorCid, plan.coreHash);
 
+    // THE ISLAND READS AS ITS FACE DOES: what that face keeps at another person's Nexus answers from its own copy there.
+    const docs = this._mainRepo ? await Promise.resolve(this._docsOf(plan.surface?.mount.recipe.wikiId ?? wikiId)).catch((err: unknown) => { warm?.worker.terminate(); throw err; }) : null;
+
     // THE FENCE READS BEFORE ANY VIEW ATTACHES. A session that ended or switched while the plugins resolved,
     // or a pool that began to close, opens no channel at all.
     const fencedEarly = this._disposing ? "pool-closing" : plan.surface ? this._fenceOf(plan.surface.parts) : null;
@@ -1113,19 +1119,19 @@ export class VesselIslandPoolCore {
     // Every pool island renders one wiki: a session's port reaches what its view states, any other what its mount names
     // (`wiki-island-reach`), so another wiki's layers, the daemon document and a face's planes stay out of both.
     let endService = (): void => {};
-    if (this._mainRepo) {
+    if (docs) {
       // Every face's daemon wiki lays bags of the same names, the worn face's among them, so each names the documents its own face owns.
       const granted = new Set(grantDocsOf(plan.grants, plan.recipe.wikiSlug !== DAEMON_WIKI_SLUG));
       this._grantDocs.set(wikiId, granted);
       const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), granted, ...(plan.hat || wikiId === DAEMON_WIKI_SLUG ? { own: granted } : {}) };
-      endService = serveIsland(this._mainRepo, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));
+      endService = serveIsland(docs, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));
       void view?.whenClosed().then(endService);
     }
 
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
     // stands wired as a wiki island (no view, no session).
     const worker = warm?.worker ?? plan.surface?.mount.body ?? this._host.spawnWorker(plan.surface ? { session: true, name: "session" } : { name: threadNameOf(wikiId) });
-    this._slotGrants.set(worker, { grants: plan.grants, view });
+    this._slotGrants.set(worker, { grants: plan.grants, view, docs });
     if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 
     // Disk-mirror = designation ∩ grant: the recipe (synced) DESIGNATES bags;
@@ -1572,11 +1578,10 @@ export class VesselIslandPoolCore {
    * counts for nothing here: the view never took the island's change to it. A view that closed, or closes
    * while this waits, answers false at once.
    */
-  private async _answerSettle(ask: IslandMsg_ViewSettle, view: SessionDocumentView | null): Promise<boolean> {
-    const repo = this._mainRepo;
-    if (!view || view.closed || !repo) return false;
+  private async _answerSettle(ask: IslandMsg_ViewSettle, view: SessionDocumentView | null, docs: IslandDocs | null): Promise<boolean> {
+    if (!view || view.closed || !docs) return false;
     if (typeof ask.heads !== "object" || ask.heads === null) return false;
-    const written: DocumentId[] = [];
+    const written: DocHandle<unknown>[] = [];
     const closed = view.whenClosed().then(() => false);
     // THE OWNER WALKS ITS OWN LIST, never the island's: only a document the session may write gets read off
     // the ask, so what the island names beyond that costs nothing, whatever its size.
@@ -1586,7 +1591,7 @@ export class VesselIslandPoolCore {
       if (!Array.isArray(heads) || heads.length > SETTLE_MAX_HEADS || !heads.every((h) => typeof h === "string" && HEAD_HASH.test(h))) return false;
       if (heads.length === 0) continue;
       let handle: DocHandle<unknown>;
-      try { handle = await repo.find(url as AutomergeUrl); } catch { return false; }
+      try { handle = await docs.repoOf(url).find(url as AutomergeUrl); } catch { return false; }
       const holds = (): boolean => { try { return hasHeads(handle.doc() as Parameters<typeof hasHeads>[0], heads); } catch { return false; } };
       if (!holds()) {
         let stop = (): void => {};
@@ -1599,10 +1604,10 @@ export class VesselIslandPoolCore {
         stop();
         if (!reached) return false;
       }
-      written.push(handle.documentId);
+      written.push(handle);
     }
     if (view.closed) return false;
-    try { if (written.length > 0) await repo.flush(written); } catch { return false; }
+    try { for (const handle of written) await docs.repoOf(handle.url).flush([handle.documentId]); } catch { return false; }
     return !view.closed;
   }
 
@@ -1627,7 +1632,7 @@ export class VesselIslandPoolCore {
   private _wireWorkerListeners(
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
-    const slots = this._mainRepo ? slotSourceAnswers(this._mainRepo, {
+    const slots = this._mainRepo ? slotSourceAnswers({ findWithProgress: ((url: AutomergeUrl) => (this._slotGrants.get(worker)?.docs?.repoOf(url) ?? this._mainRepo!).findWithProgress(url)) as Repo["findWithProgress"] }, {
       privateSource: url => {
         const grants = this._slotGrants.get(worker)?.grants;
         return !!grants && [grants.catalogUrl].includes(url);
@@ -1688,7 +1693,7 @@ export class VesselIslandPoolCore {
           if (standing.epoch === epoch) { standing.settling = false; standing.settled = settled; }
           answer(settled);
         };
-        void this._answerSettle(ask, view).then(land, () => land(false));
+        void this._answerSettle(ask, view, this._slotGrants.get(worker)?.docs ?? null).then(land, () => land(false));
         return;
       }
       if (raw.type === "view:content") {

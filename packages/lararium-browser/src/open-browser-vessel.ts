@@ -821,9 +821,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE DEVICES SET ASIDE from a fleet followed here (`followFleet`): every face's home asks.
   const asideDevices = new AsideDevices();
   const keeping = browserFaceKeeping(idbName);
-  const { repo, hives, found: lightFounded, linkOf } = await standRepoHomes({
+  const { repo, hives, found: lightFounded, linkOf, docsOfWiki } = await standRepoHomes({
     place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
-    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group), boards: () => boardsOfLink(), aside: (device) => asideDevices.holds(device),
+    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group), boards: () => boardsOfLink(), worn: () => hats.worn()?.atom?.key ?? null, aside: (device) => asideDevices.holds(device),
     acts: keeping.acts, fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
@@ -2562,6 +2562,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // never twice) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
+        docsOf: async (wikiId) => { await guest?.stood; return docsOfWiki(wikiId); },
         docBooks,
         hearth: () => { const key = wornKey(); return key === null ? null : hearthName(key); },
         portPolicy,

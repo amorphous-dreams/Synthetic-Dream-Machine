@@ -15,7 +15,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-ways
  */
-import { addressOfDocument, type AutomergeUrl, type DocumentId, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -113,7 +113,7 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
   const out: GuestWay[] = [];
   for (const [nexus, way] of ways) {
     const home = at.home(nexus), consent = way.consent === null ? null : readConsentText(way.consent), nym = consent?.nym ?? null;
-    const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
+    const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(home?.repo ?? repo, realmDocUrl(nexus), "realm")).doc() : undefined;
     const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === null ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
     out.push({ nexus, nym, answer: way.admit === null && consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null,
       stands: way.admit === null ? "asked" : opensAbroad(home) === true ? "open" : "answered", link: at.link(nexus) ?? "none",
@@ -144,17 +144,15 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
 }
 
 /**
- * Name each book of a realm to the home this face keeps there, before anybody opens it. A book the face's `first` home began goes
- * over with its words: the home there lays a lock of its own, and the words get sealed again under it.
+ * Name each book of a realm to the home this face keeps there, before anybody opens it. A book the face's `first` home began keeps its
+ * copy there and gets one here, in step (`HomeAbroad.follows`): the home here lays a lock of its own, and each word gets sealed again under it.
  */
-export async function booksBeginAbroad(repo: Repo, first: Pick<KeeperHome, "backend"> | null, home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
+export async function booksBeginAbroad(first: Pick<KeeperHome, "backend"> | null, home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
   for (const { docUrl } of booksForMembers(books)) {
     const id = documentIdOfUrl(docUrl);
     if (!id) continue;
-    const at = addressOfDocument(id), goes = first !== null && await first.backend.holds(at);
-    if (goes) { await repo.find(docUrl as AutomergeUrl); await home.backend.locks(at); }   // opened where its words rest, so they travel as it moves
     await home.keeps(docUrl);
-    if (goes) await repo.flush([id as DocumentId]);
+    if (first !== null && await first.backend.holds(addressOfDocument(id))) await home.follows(docUrl, first.backend);
   }
 }
 

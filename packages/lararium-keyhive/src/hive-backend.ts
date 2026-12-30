@@ -70,6 +70,8 @@ export interface HiveBackendPorts {
   readonly kin?: () => Promise<readonly string[]>;
   /** Whether a device stands set aside from this home's fleet. It draws what a stranger draws: no word, no address, no key news. */
   readonly aside?: (device: string) => boolean;
+  /** The open boards this home keeps, by address: it holds, trades and answers for no other. Unsaid, it keeps any. */
+  readonly boards?: ReadonlySet<string>;
   /** This home may read a document from now on, by a lock a peer claimed or a share handed over. */
   held?(store: string): void;
   /** A piece or a peer's message failed. Everything else goes on. */
@@ -245,7 +247,7 @@ export class HiveBackend implements DocumentBackend {
    * beside the claimed ones: the claim travels by news, and the seat already opens the document without it.
    */
   async holds(store: string): Promise<boolean> {
-    if (isOpenGround(store)) return true;
+    if (isOpenGround(store)) return this.#boards(store);
     for (const lock of new Set([...await this.#locksOf(store), ...this.#handed.get(store) ?? []])) {
       const power = await this.ports.hive.power(lock, this.ports.hive.id);
       if (power !== null && power !== "relay") return true;
@@ -378,13 +380,14 @@ export class HiveBackend implements DocumentBackend {
     this.trade.close();
   }
 
+  #boards(store: string): boolean { return this.ports.boards?.has(store) ?? true; }
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "the store stands closed"); }
   /** A 16-byte address that fails its own check belongs to a private document gone astray. */
   #served(operation: "open" | "store", store: string): void {
     if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes answer to no public board`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
-    return isOpenGround(lock) || !this.ports.aside?.(peer) && await this.ports.hive.power(lock, peer) !== null;
+    return isOpenGround(lock) ? this.#boards(lock) : !this.ports.aside?.(peer) && await this.ports.hive.power(lock, peer) !== null;
   }
   /** A piece as this document's word; null where no key opens it, `other` where its writer wrote it for another document. */
   async #read(store: string, lock: string, piece: Uint8Array): Promise<(Omit<Opened, "plain"> & { record: DocumentRecord }) | "other" | null> {

@@ -6,6 +6,7 @@
  */
 import { getHeads } from "@automerge/automerge";
 import { backendOf, documentIdAt, openRepo, type Repo } from "./automerge-repo.js";
+import type { DocumentBackend } from "./document-backend.js";
 import { portBackend, serveBackend, type PortAct } from "./backend-port.js";
 
 /** The worker's side: its Repo over the port. */
@@ -13,9 +14,14 @@ export function makeIslandRepo({ docsPort }: { readonly docsPort: MessagePort })
   return openRepo({ backend: portBackend(docsPort) });
 }
 
-/** The vessel's side: serve one worker the documents beneath `repo`. `reach` hears each document by the id its url writes. Answers its stop. */
-export function serveIsland(repo: Repo, port: MessagePort, reach: (act: PortAct, documentId: string | null) => boolean): () => void {
-  return serveBackend(backendOf(repo), port, (act, address) => reach(act, address === null ? null : documentIdAt(address)));
+/** The documents one island reads through its vessel: the backend its port serves, and the vessel's own Repo that opens a document beside it. */
+export interface IslandDocs { readonly backend: DocumentBackend; repoOf(url: string): Repo }
+/** The documents beneath one Repo, for an island that stands for no face of its own. */
+export const docsBeneath = (repo: Repo): IslandDocs => ({ backend: backendOf(repo), repoOf: () => repo });
+
+/** The vessel's side: serve one worker the documents beneath a Repo, or those one face reads. `reach` hears each document by the id its url writes. Answers its stop. */
+export function serveIsland(over: Repo | IslandDocs, port: MessagePort, reach: (act: PortAct, documentId: string | null) => boolean): () => void {
+  return serveBackend("repoOf" in over ? over.backend : backendOf(over), port, (act, address) => reach(act, address === null ? null : documentIdAt(address)));
 }
 
 /** The heads a replica holds of one document, as hex change hashes; empty while the document has not loaded. */

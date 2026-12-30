@@ -23,11 +23,12 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/nexus-home
  */
-import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
 import { base64UrlDecode, base64UrlEncode, utf8Bytes } from "@lararium/mesh/crypto";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { Hive } from "./hive.js";
+import type { HiveBackend } from "./hive-backend.js";
 import { seatGrantee, seatOnLocks, unseatOnLocks, type SharedSeat } from "./share-seat.js";
 import type { LitHome } from "./vessel-hives.js";
 
@@ -115,8 +116,18 @@ export interface HomeAbroad extends LitHome, KeeperHome {
   readonly key: string;
   readonly nexus: string;
   readonly circle: string;
-  /** The home as its dial reads it, with that Nexus's boards beside it and no other's. */
+  /** The home as its dial reads it. It carries that Nexus's boards out of its own store, and no other's. */
   readonly link: LinkHome;
+  /** This home's documents, opened here alone: the register, the books and the boards as this face took them in, each written by a writer no other face shares. */
+  readonly repo: Repo;
+  /** Every Repo that writes here or for here, for whoever asks what words still wait. */
+  repos(): readonly Repo[];
+  /** Rest what its Repos still hold and end them, ahead of the home's own close. A word that finds no rest gets named. */
+  rest(): Promise<void>;
+  /** Whether this home keeps that document: a board of its Nexus, the register, or a book somebody shares there. */
+  names(documentId: string): boolean;
+  /** Keep a book the face began in its `first` home level with the copy here: a Repo over each home, and Automerge merges the one document both ways. Answers once each rests what the other held. */
+  follows(url: string, first: HiveBackend): Promise<void>;
   card(): Promise<NexusCard>;
   /** This home keeps the register too, under a lock its own circle holds, and answers once that lock stands. */
   keepsRegister(register: string): Promise<void>;

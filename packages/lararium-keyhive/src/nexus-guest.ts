@@ -77,6 +77,8 @@ export interface GuestPorts {
 }
 
 export interface NexusGuest {
+  /** Answers once the first turn stood each home this face keeps elsewhere and named its books, or failed at it: a wiki that mounts after it opens a shared book where it rests. */
+  readonly stood: Promise<void>;
   accept(charter: string): Promise<{ readonly nexus: string; readonly nym: string; readonly contract: string }>;
   take(bundle: string): Promise<{ readonly nexus: string; readonly nym: string }>;
   book(args: Record<string, unknown>): Promise<RealmBagVerbResult>;
@@ -125,12 +127,16 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   };
   /** Name each book a realm shares to the home that shows it, so its first word opens there. */
   const books = async (): Promise<void> => {
-    for (const [nexus, home] of homes) await booksBeginAbroad(repo, hives.face(device), home, [...(await plane.plane(nexus)?.standing() ?? new Map<string, RealmBagRegistration>()).values()]);
+    for (const [nexus, home] of homes) await booksBeginAbroad(hives.face(device), home, [...(await plane.plane(nexus)?.standing() ?? new Map<string, RealmBagRegistration>()).values()]);
     ports.moved?.();
   };
+  let homesStood = (): void => {};
+  const stood = new Promise<void>((done) => { homesStood = done; });
   const run = async (): Promise<void> => {
-    homes = await trueHomesAbroad({ ways, own: null, fault: (nexus, error) => { silent.set(nexus, error instanceof Error ? error.message : String(error)); log(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${silent.get(nexus)}`); }, opened: () => { void again(); } });
-    await plane.refresh(null); await books();
+    try {
+      homes = await trueHomesAbroad({ ways, own: null, fault: (nexus, error) => { silent.set(nexus, error instanceof Error ? error.message : String(error)); log(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${silent.get(nexus)}`); }, opened: () => { void again(); } });
+      await plane.refresh(null); await books();
+    } finally { homesStood(); }
     for (const [nexus, home] of homes) await call(nexus, home);
     ports.moved?.();
   };
@@ -145,7 +151,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   /** Every call closes, the running turn ends, and only then does a close that failed speak. No far side has to answer. */
   let stopping: Promise<void> | null = null;
   const down = async (): Promise<void> => {
-    stopped = true; record.off("change", heard);
+    stopped = true; homesStood(); record.off("change", heard);
     const closing = [...calls.values()].map(async ({ dials, off }) => { off(); await dials.close(); });
     calls.clear();
     const closed = await Promise.allSettled(closing);
@@ -154,7 +160,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   };
 
   return {
-    refresh: again,
+    stood, refresh: again,
     async accept(text) {
       const charter = parseNexusDoc(text), head = foundingRoster(charter).sealEpochCid, nexus = nexusAidOf(charter);
       if (!charter || head.length === 0 || !nexus || !namesANexus(nexus)) throw new GuestRefused("charter-unread", "this text holds no charter a Nexus signed: ask for the invitation again, whole");

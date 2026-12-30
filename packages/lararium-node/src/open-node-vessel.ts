@@ -84,7 +84,7 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, } from "@automerge/automerge-repo";
-import { addressOfDocument, interpretAsDocumentId, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, interpretAsDocumentId, repoAt, type Repo } from "@lararium/mesh/automerge-repo";
 import { onceArrived } from "@lararium/mesh/rest-read";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -1453,9 +1453,9 @@ async function prepareNodeBootOn(
   // in this process, and a lock always finds a floor to stand on.
   const floorHold = sovereign ? null : hiveDir(storageDir, placeHome.key);
   if (floorHold !== null) holdHive(floorHold, "the house's own record");
-  const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf, keys: homeKeys } = await standRepoHomes({
+  const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf, keys: homeKeys, docsOf, docsOfWiki, abroadRepos } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
-    acts: faceActsOf, boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
+    acts: faceActsOf, boards: (group, end) => boardsOfLink(group, end), worn: () => hats.worn()?.atom?.key ?? null, aside: (device) => asideDevices.holds(device),
   });
   /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
   const lightHomeOf = (group: string): Promise<HatAtom | null> => standFaceOn(repo, group);
@@ -1810,8 +1810,8 @@ async function prepareNodeBootOn(
       seatingOwed = false;
       for (const realm of realmPlane?.realms() ?? []) {
         const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm);
-        if (away) await booksBeginAbroad(repo, hives.face(wornAtomKey()), away, books);
-        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm));
+        if (away) await booksBeginAbroad(hives.face(wornAtomKey()), away, books);
+        await trueMemberSeats(away?.repo ?? repo, () => homeAt(realm), realm, books, () => membersAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
@@ -2515,7 +2515,7 @@ async function prepareNodeBootOn(
     return [
       ...(daemonHolder ? [{ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: WORDS_OWED_VERB, args, requestedBy, requestId: newRequestId() })).answer }] : []),
       ...wikis.map(({ wikiId }) => ({ island: wikiId, ask: () => vmManager.placeWikiVerb(wikiId, { verb: WORDS_OWED_VERB, args, requestedBy }) })),
-      { island: "the vessel", ask: async () => ({ owed: await wordsOwed(repo, [], "the house's own record") }) },
+      { island: "the vessel", ask: async () => ({ owed: (await Promise.all([repo, ...abroadRepos()].map((one) => wordsOwed(one, [], "the house's own record")))).flat() }) },
     ];
   };
   /** A dark mount whose key still stands open reads lit again (bound once the composition stands). */
@@ -3585,7 +3585,7 @@ async function prepareNodeBootOn(
         for (const drop of besidePresented.values()) drop();
         besidePresented.clear();
         const gate = {
-          repo: { find: (url: string) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
+          repo: { find: (url: string) => repoAt(repo, url).find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
           ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
           onLog: (line: string) => console.log(`[nexus-join] ${line}`),
           // THE RETURN: a link that stands again re-folds the boards a partition staled.
@@ -4218,7 +4218,7 @@ async function prepareNodeBootOn(
     islandHat.stand({
       readJoinedFaces,
       open: async ({ pluginCids, aside, joinedFaces }) => openDaemonVm({
-        repo,
+        repo, docs: docsOf(hats.worn()?.atom?.key ?? null),
         hivePort: hiveDoorPort(),
         // Custody names the secret home: a shut custody refuses `vessel-locked`, and one that names none `place-faceless`.
         vesselDoor: async () => {
@@ -5397,6 +5397,7 @@ async function prepareNodeBootOn(
     vmManager = new VesselIslandPool({
       caps:        islandCaps,
       mainRepo:    repo,
+      docsOf:      (wikiId) => docsOfWiki(wikiId),
       docBooks,
       // D4 lends the actor grant; this vessel opens a read-only port until then.
       portPolicy: opts.portPolicy ?? ((binding, islandKey) => ({ faceId: mountGateFace()?.personaGroup ?? islandKey, actor: binding, edits: false, bags: [], admin: false })),
