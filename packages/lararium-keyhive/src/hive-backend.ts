@@ -366,10 +366,14 @@ export class HiveBackend implements DocumentBackend {
     this.#standing("flush");
     const ends = await Promise.allSettled(ids ? ids.map((id) => this.#turns.get(id)) : [...this.#turns.values()]);
     const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
-    const { rest } = this.ports, stores = ids && rest.waits ? (await Promise.all(ids.map(async (id) => [id, ...await this.#locksOf(id)]))).flat() : undefined;
-    const why = await rest.waits?.(stores) ?? null;
-    if (why !== null) failed.push(new WordsWait(why));
+    await this.waits(ids).catch((error: unknown) => { failed.push(error); });
     if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
+  }
+  /** Rejects `WordsWait` while sealed files of these documents (all, unnamed) wait for room. A home that closed answers too, since they outlast it. */
+  async waits(ids?: readonly DocumentAddress[]): Promise<void> {
+    const { rest } = this.ports, stores = ids && rest.waits ? (await this.#noted, ids.flatMap((id) => [id, ...this.#locks.get(id) ?? []])) : undefined;
+    const why = await rest.waits?.(stores) ?? null;
+    if (why !== null) throw new WordsWait(why);
   }
   deleteLocal(id: DocumentAddress): Promise<void> {
     try { this.#standing("delete"); } catch (error) { return Promise.reject(error as Error); }

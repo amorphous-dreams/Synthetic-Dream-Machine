@@ -1845,14 +1845,12 @@
  },
  "packages/lararium-web": {
   "tests/arrival-relay.test.ts": 0,
-  "tests/carriage-frames.test.ts": 0,
   "tests/ceremony.test.ts": 0.1,
   "tests/engine-refusal.test.ts": 0,
   "tests/floor-broker.test.ts": 0,
   "tests/floor-tab.test.ts": 0.2,
   "tests/genesis-anchor.test.ts": 0,
   "tests/keyhive-wasm-boot.test.ts": 0.5,
-  "tests/loaf-buffer.test.ts": 0,
   "tests/page-life.test.ts": 0,
   "tests/port-transport.test.ts": 0,
   "tests/vessel-port.test.ts": 0.1

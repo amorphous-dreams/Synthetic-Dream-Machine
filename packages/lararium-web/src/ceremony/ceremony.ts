@@ -17,7 +17,7 @@ import { RESET_CHANNEL, type BrokerToCeremony, type CeremonyAsk, type CeremonyTo
 import { askIdOf, ceremonyRefusal, evalRuns, faceLineWords, resetAskOf, sendDecline, sendPasskey, sendPassphrase } from "./ceremony-core.js";
 import { gateDemandOf, GateRefused, gateWords, passCriticalGate, readGateStanding, type GateDemand } from "./critical-gate.js";
 import { ambientGateEnv } from "./gate-ambient.js";
-import { ambientResetEnv, burnPlace, forgetResetAsk, originAskRecord, RESET_PHRASE, RESET_PROCEDURE, resetAskStands, ResetRefused, resetRefusal } from "./reset-core.js";
+import { ambientResetEnv, burnPlace, forgetResetAsk, originAskRecord, RESET_PHRASE, RESET_PROCEDURE, resetAskStands, resetLosesBlock, ResetRefused, resetRefusal } from "./reset-core.js";
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -140,10 +140,9 @@ function standReset(askId: string): void {
     painted = null;
     const demand = gateDemandOf((await readGateStanding(gate)).standing);
     const asks = gateWords(demand, RESET_PROCEDURE);
-    $("ceremony-label").textContent =
-      "Reset this browser's vessel to its anon floor. Every key, face, wiki and pin this browser holds for this site burns, in every tab. "
-      + "A face that also lives on another vessel lives on there; a face that lives only here ends with this reset, and nothing recovers it. "
-      + `${asks.ask} ${asks.platform}`;
+    document.querySelector(".reset-loses")?.remove();
+    $("ceremony-label").before(resetLosesBlock(document, record as Storage | null));
+    $("ceremony-label").textContent = `${asks.ask} ${asks.platform}`;
     pass.value = "";
     pass.type = demand === "passphrase" ? "password" : "text";
     pass.autocomplete = demand === "passphrase" ? "current-password" : "off";

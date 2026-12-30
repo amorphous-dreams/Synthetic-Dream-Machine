@@ -21,7 +21,8 @@ import { homedSession } from "./homed-session.js";
 import { type DocumentAddress, type DocumentBackend, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { RecordSession } from "@lararium/mesh/record-session";
 
-export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
+/** `waits` rejects while sealed files of these documents wait for room; a home that closed answers it too. */
+export type Home = DocumentBackend & { holds(store: string): Promise<boolean>; waits(ids: readonly DocumentAddress[]): Promise<void> };
 
 /** `homes` answers who stands now, first home first. A home that holds a document answers for it, those `named` names before any other, in their order; where no home holds it yet, the first named one answers. */
 export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => readonly Home[] = () => [], onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}, fault: (where: string, error: unknown) => void = (_where, error) => { throw error; }, whole?: (left: Home, home: Home) => boolean): DocumentBackend {
@@ -92,8 +93,8 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
       await Promise.all(settled.values());   // a store asked before this flush has reached its home once these settle
       const by = new Map<Home, DocumentAddress[]>();
       for (const id of ids ?? [...wrote.keys()] as DocumentAddress[]) { const home = wrote.get(id) ?? await homeOf(id); by.set(home, [...by.get(home) ?? [], id]); }
-      // A home that left rested its own work as it closed, so nothing waits on it here.
-      const stands = homes(), ends = await Promise.allSettled([...by].filter(([home]) => stands.includes(home)).map(([home, held]) => home.flush(held)));
+      // A home that left ended its own work as it closed. What its store refused still waits, sealed, and reads as waiting here.
+      const stands = homes(), ends = await Promise.allSettled([...by].map(([home, held]) => stands.includes(home) ? home.flush(held) : home.waits(held)));
       const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
       if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
     },

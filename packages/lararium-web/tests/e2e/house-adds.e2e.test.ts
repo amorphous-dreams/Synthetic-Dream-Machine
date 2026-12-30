@@ -14,8 +14,8 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;
@@ -90,7 +90,7 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   const safe = await context.newPage();
   await safe.goto(baseUrl + "/#:safe");
   await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
-    .catch(async (late: unknown) => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`, { cause: late }); });
+    .catch(async () => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`); });
   const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("lar:///ha.ka.ba/lararium/tw5/modules/wiki-links"), painted: document.querySelector(".tc-page-container") !== null }; });
   assert.deepEqual(mode, { safe: true, plugin: true, painted: true }, "safe mode stands and paints, with the house plugin left on beside the core");
 }));

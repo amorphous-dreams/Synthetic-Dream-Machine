@@ -33,6 +33,7 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { isUserId } from "@lararium/mesh/user-id";
 import { callsWhole } from "./meme-ast/ahu-scan.js";
 import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
@@ -2452,12 +2453,16 @@ function lineageOf(source: LarTiddlerRecord, gestureChangeId: string): string {
   return typeof own === "string" && own !== "" ? own : gestureChangeId;
 }
 
-/** A wiki keeps the names of its hands: a person signs by another id in each wiki, so a record that leaves one wiki's layers for anywhere else names nobody. */
+/**
+ * A wiki keeps the names of its hands: a person signs by another id in each wiki, so a record that leaves one wiki's layers for anywhere else
+ * names nobody. A copy from a shared bag to any other leaves people's ids behind too, since two of one person's faces may have signed there
+ * and a new reader would meet both; an author's name written in words is a credit, and it travels.
+ */
 function transferRecord(source: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
   const wikiOf = (bag: string): string | null => isFaceOwnedLayer(bag) ? "daemon" : wikiSlotOf(bag)?.slug ?? null;
   const home = wikiOf(from);
-  if (home === null || home === wikiOf(to)) return source;
-  const { creator: _creator, modifier: _modifier, ...tiddler } = source.tiddler;
+  if (from === to || (home !== null && home === wikiOf(to))) return source;
+  const tiddler = Object.fromEntries(Object.entries(source.tiddler).filter(([field, value]) => !((field === "creator" || field === "modifier") && (home !== null || isUserId(value))))) as LarTiddlerRecord["tiddler"];
   return { ...source, tiddler };
 }
 

@@ -33,6 +33,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
@@ -51,7 +52,6 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 type Tw = { $tw: any; lares: any; herm: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
 const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
-const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && ($tw.lares.wikis?.unkept().length ?? 0) === 0; }, undefined, { timeout: LIMIT });
 
 test("N0–N11 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1100 } }));
@@ -153,7 +153,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await shot(page, "n0-faceless");
   await card.locator(".lar-note-drop").click();
   await card.waitFor({ state: "detached", timeout: LIMIT });
-  await landed(page);
+  await pageRested(page);
   await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await page.waitForFunction(() => (window as unknown as Tw).$tw?.lares?.wikis?.get("herm")?.status === "open", undefined, { timeout: LIMIT });
   faced = true;
@@ -192,7 +192,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   const draft = await page.evaluate(() => { const { herm } = window as unknown as Tw; return herm.getTiddler(herm.filterTiddlers("[has[lar-note-card]]")[0]).fields as Record<string, string>; });
   assert.equal(draft["note-of"], SECTION); assert.equal(draft["annotate-text"], picked); assert.equal(draft["text"], WORDS);
   assert.equal(await page.locator(".lar-note-refused").count(), 0, "typing in the box raises no popup");
-  await landed(page);
+  await pageRested(page);
   await page.goto("about:blank");
   await open();
   await card.waitFor({ state: "visible", timeout: LIMIT });
@@ -212,7 +212,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   };
   await level();
   assert.equal(await textOf(SECTION), before, "the meme's own words stand as they stood");
-  await landed(page);
+  await pageRested(page);
   // N2
   await page.goto("about:blank");
   await open();
@@ -244,7 +244,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
     throw new Error(`the note stays: ${await aside.innerText()} ${JSON.stringify(await page.evaluate(() => (window as unknown as Tw).herm.filterTiddlers("[prefix[$:/temp/lares/note/leave/]]").map((t: string) => (window as unknown as Tw).herm.getTiddler(t).getFieldStrings())))}`, { cause: late });
   });
   assert.deepEqual(await standing(), [mine]);
-  await landed(page);
+  await pageRested(page);
   const held = await box(body);
   await badge.click();
   await aside.waitFor({ state: "visible", timeout: LIMIT });
@@ -266,7 +266,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   assert.deepEqual(["text", "msg-from", "caused-by", "note-of", "annotate-text"].map((name) => held11.fields[name]), ["The walk answers beside the note.", trail, mine, SECTION, picked]);
   assert.deepEqual(held11.face, [], "the face's own wiki holds no answer");
   await shot(page, "n11-answer-beside");
-  await landed(page);
+  await pageRested(page);
   await page.goto("about:blank");
   await open();
   await badge.click();
@@ -290,7 +290,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await beside.waitFor({ state: "detached", timeout: LIMIT }).catch(async (late: unknown) => { await shot(page, "n11-will-not-go"); throw new Error(`the answer stays: ${await aside.innerText()}`, { cause: late }); });
   assert.deepEqual(await standing(), [mine]);
   await shot(page, "n11-answer-gone");
-  await landed(page);
+  await pageRested(page);
   await badge.click();
   await aside.waitFor({ state: "detached", timeout: LIMIT });
   const tinted = await box(light);
@@ -397,13 +397,18 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "This page rests in the wiki of the person who wrote it." })); new $tw.Story({ wiki: $tw.wiki }).navigateTiddler(title); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([title]) })); }, OWN);
   const mineAt = page.locator(`.dynannotate-chunk[id="lar-note:${OWN}"]`).first(), own = mineAt.locator("xpath=..");
   await mineAt.waitFor({ state: "visible", timeout: LIMIT });
-  await landed(page);
+  await pageRested(page);
   const { first, last } = await run(mineAt);
   await drag({ x: first.x + 1, y: first.y + first.height / 2 }, { x: last.x + last.width - 1, y: last.y + last.height / 2 });
   await own.locator(".lar-note-this").waitFor({ state: "visible", timeout: LIMIT }).catch(async (late: unknown) => { await shot(page, "own-page-offers-nothing"); throw new Error(`no offer: ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { held: document.getSelection()!.toString(), said: $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()) }; }))} ${await own.innerText()}`, { cause: late }); });
   await own.locator(".lar-note-this").click();
   await own.locator("textarea").fill("A question on my own page?");
   await own.locator(".lar-note-save").click();
+  // The press ends in the badge or in the door's refusal, so the wait reads both and the red names the refusal.
+  const told = await page.waitForFunction((of) => { const { $tw } = window as unknown as Tw; if (document.querySelector(`.dynannotate-chunk[id="lar-note:${of}"]`)?.parentElement?.querySelector(".lar-note-badge")) return "badge";
+    const no = $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()).find((f: Record<string, string>) => f["band"] === "void" && String(f["params"]).includes(of));
+    return no ? `${no["word"]} refused ${no["refused"]}: ${no["text"]}` : false; }, OWN, { timeout: LIMIT }).then((handle) => handle.jsonValue());
+  assert.equal(told, "badge", "N9: the note on the person's own page draws its badge");
   await own.locator(".lar-note-badge").waitFor({ state: "visible", timeout: LIMIT }).catch(async (late: unknown) => { await shot(page, "own-page-no-badge"); throw new Error(`no badge: ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/]] [has[note-of]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()); }))} ${await own.innerText()}`, { cause: late }); });
   await own.locator(".lar-note-badge").click();
   await own.locator(".lar-note-answer").click();
@@ -421,7 +426,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await reply.waitFor({ state: "detached", timeout: LIMIT });
   await own.locator(".lar-note-release").click();
   await own.locator(".lar-note-badge").waitFor({ state: "detached", timeout: LIMIT });
-  await landed(page);
+  await pageRested(page);
   assert.deepEqual(faults, [], "the page raised no error");
   await context.close();
 });

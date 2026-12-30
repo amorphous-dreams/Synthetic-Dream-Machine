@@ -1,4 +1,3 @@
-import type { RefusedWrite } from "./refused-words.js";
 import { isReaderTitle } from "./wiki-view.js";
 import { leaveTheWalk } from "./leave-the-walk.js";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
@@ -208,8 +207,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   let chunks: PortWireRecord[] = [];
   const peerListeners = new Set<(change: Change) => void>();
   const presenceListeners = new Set<(presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void>();
-  const refusedListeners = new Set<(result: RefusedWrite) => void>();
-  const say = (word: RefusedWrite): void => { for (const listener of refusedListeners) listener(word); };
+  const shutListeners = new Set<(reason: string) => void>();
   let askNumber = 0;
   let closed = false;
   // A title another port owns reads as local here: this adaptor neither lands it nor sweeps it.
@@ -333,7 +331,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const refusedOpen = (reason: string): void => {
     if (road !== "opening") return;
     road = "shut";
-    say({ title: opts.wikiUri, reason, shut: () => { if (!closed && road === "shut") open(); } });
+    for (const listener of shutListeners) listener(reason);
   };
   /** The wiki whole, as the island reads it: every title no words of this page's wait at takes it, and each other one waits for `settle`. */
   const whole = (records: readonly PortWireRecord[], at: readonly PortHeads[] | undefined): void => {
@@ -343,7 +341,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     for (const record of records) arrive(record);
     road = "open";
     bodies.again();
-    say({ title: opts.wikiUri, reason: "", kept: true });
     for (const title of unasked.splice(0)) ask(title);
   };
   // ONE PORT MESSAGE, ONE CREST: a snapshot's records or a changes batch land together through the engine's door, in
@@ -466,8 +463,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     onPresence(listener: (presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void) {
       presenceListeners.add(listener); return () => presenceListeners.delete(listener);
     },
-    onRefused(listener: (result: RefusedWrite) => void) {
-      refusedListeners.add(listener); return () => refusedListeners.delete(listener);
+    /** The house refused to open this wiki, for the reason it named. */
+    onShut(listener: (reason: string) => void) {
+      shutListeners.add(listener); return () => shutListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
     close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); leaveTheWalk(wiki, onChange); [...told].forEach(tell); unsubscribe(); if (unshade) unshade(); later.clear(); shown.clear();
