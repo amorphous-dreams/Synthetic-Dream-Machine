@@ -33,7 +33,7 @@ vi.mock("../src/carried-set.js", () => ({ importCarriedCharter: () => {
   fs.writeFileSync(seam.charterPath, "the incoming charter");
   return { aid: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", sealEpochCid: "head", outcome: seam.outcome, path: seam.charterPath };
 }, readCarriedCharters: () => new Map(), primaryNexusAid: () => null }));
-vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async () => null }));
+vi.mock("../src/identity-anchors.js", () => ({ listAnchoredPersonas: async () => [], loadIdentityAnchors: async () => null }));
 vi.mock("../src/face-key-custody.js", () => ({ nodeFaceKeyCustody: {}, nodeVesselFaceKeyCustody: {} }));
 vi.mock("../src/node-vessel-identity.js", () => ({ vesselFloorKeyDoor: async () => ({}) }));
 vi.mock("../src/face-provisional.js", () => ({ FaceProvisional: class extends Error {}, refuseWhileProvisional: async () => {} }));

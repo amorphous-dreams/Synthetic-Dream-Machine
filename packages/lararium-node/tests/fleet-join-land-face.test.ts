@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 
 /** A face standing in the bootstrap reads as its plane-entry membership entry; no entry pins one face as worn. */
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
-const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false, startedOn: null as string | null }));
+const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false, startedOn: null as string | null, standing: [] as Array<{ personaGroupId: string; personaKelPrefix: string }> }));
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 vi.mock("../src/face-household-admit.js", () => ({ ensureFaceHouseholdLeaf: async () => ({ seed: new Uint8Array(32) }), ensureFaceHouseholdAdmit: async () => HOUSEHOLD }));
@@ -18,7 +18,7 @@ vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstra
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => { seam.writes.push("floor-pins"); } }));
 vi.mock("../src/vessel-paths.js", () => ({ larBootstrapPath: () => seam.bootstrapPath, larSealHome: () => `${seam.bootstrapPath}.seal` }));
 vi.mock("../src/carried-set.js", () => ({ importCarriedCharter: () => { seam.writes.push("charter"); }, readCarriedCharters: () => new Map(), primaryNexusAid: () => null }));
-vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async () => null }));
+vi.mock("../src/identity-anchors.js", () => ({ listAnchoredPersonas: async () => seam.standing.map((_, index) => index), loadIdentityAnchors: async (index = 0) => seam.standing[index] ?? null }));
 vi.mock("../src/face-key-custody.js", () => ({ nodeFaceKeyCustody: {}, nodeVesselFaceKeyCustody: {} }));
 vi.mock("../src/node-vessel-identity.js", () => ({ vesselFloorKeyDoor: async () => ({}) }));
 vi.mock("../src/face-provisional.js", () => ({ FaceProvisional: class extends Error {}, refuseWhileProvisional: async () => {} }));
@@ -34,7 +34,7 @@ vi.mock("../src/fleet-join-custody.js", () => ({
 }));
 vi.mock("@noble/ed25519", () => ({}));
 // The landing opens the archive that waited with the join (`openJoiningHive`) and starts the hive on it.
-vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit" }), openJoiningHive: (_seed: Uint8Array, archive: string) => new TextEncoder().encode(`opened:${archive}`) }));
+vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit", personaKelPrefix: "persona-one-card" }), openJoiningHive: (_seed: Uint8Array, archive: string) => new TextEncoder().encode(`opened:${archive}`) }));
 // The veil-lift link a landing keeps (node-veil-lift), signed over the atom the join minted.
 vi.mock("../src/node-veil-lift.js", () => ({ keepNodeVeilLift: async () => { seam.writes.push("veil-lift"); } }));
 vi.mock("../src/face-atom-store.js", () => ({ standFaceAtom: async () => new Uint8Array(32) }));
@@ -84,7 +84,7 @@ const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPa
 
 describe("a landing keeps the face a joined vessel wears", () => {
   beforeEach(() => {
-    seam.writes = []; seam.gateless = false;
+    seam.writes = []; seam.gateless = false; seam.standing = [];
     seam.bootstrapPath = join(tmpdir(), `lar-fleet-join-land-face-${process.pid}.json`);
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
@@ -114,6 +114,16 @@ describe("a landing keeps the face a joined vessel wears", () => {
     seam.gateless = true;
     await runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } });
     expect(seam.writes).toEqual(["secret", "record", "veil-lift", "init", "clear"]);
+  });
+
+  test("RED: a face founded here from the same card refuses the join by name and writes nothing; CONTROL: another card's face lets it land", async () => {
+    bootstrapNaming(null);
+    seam.standing = [{ personaGroupId: "group-zero", personaKelPrefix: "persona-other-card" }, { personaGroupId: "group-alone", personaKelPrefix: "persona-one-card" }];
+    await expect(runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } })).rejects.toMatchObject({ refusal: "face-founded-here", message: expect.stringContaining("stay safe") });
+    expect(seam.writes).toEqual([]);
+    seam.standing = seam.standing.slice(0, 1);
+    await runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } });
+    expect(seam.writes).toContain("init");
   });
 
   test("a torn bootstrap refuses bootstrap-torn and writes nothing", async () => {

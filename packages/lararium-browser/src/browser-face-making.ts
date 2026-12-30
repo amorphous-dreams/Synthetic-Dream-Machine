@@ -17,7 +17,7 @@ import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, listFace, nameFac
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import {
-  browserPersonaRootHeld, keepBrowserFaceMount, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, makeBrowserPersonaPetnameStore, wearBrowserPersona, wearFaceOfVessel,
+  browserPersonaRootHeld, keepBrowserFaceMount, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, makeBrowserPersonaPetnameStore, readBrowserPersonaRootKey, wearBrowserPersona, wearFaceOfVessel,
 } from "./browser-vessel-identity.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { foundFaceNamed } from "./face-pet-name.js";
@@ -79,7 +79,9 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
     make: async () => {
       // THE CARD COMES BEFORE THE FACE'S TREE AND ROOT. A root an earlier run left at this handle answers to its own card alone.
       const index = first ? 0 : (await readFaceIndexEntries(idbName)).length;
-      const card = await seat.faceCard({ index, stands: await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, heldUnnamedFace(idbName) ?? undefined).catch(() => false) });
+      const torn = heldUnnamedFace(idbName) ?? undefined, stands = await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, torn).catch(() => false);
+      const root = stands ? await readBrowserPersonaRootKey(idbName, FOUNDING_PERSONA_INDEX, torn) : null;
+      const card = await seat.faceCard({ index, stands, ...(root === null ? {} : { root }) });
       let bornUnder: CustodyAnswer = null;
       const ask = seat.askCustody;
       const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });

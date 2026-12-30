@@ -644,7 +644,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
   // THE CARD COMES BEFORE THE FACE'S CUSTODY AND ROOT: no card refuses `face-card-missing` with nothing of the face written.
-  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }) : null;
+  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }, opts.ward) : null;
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;

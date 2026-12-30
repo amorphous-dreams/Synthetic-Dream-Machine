@@ -55,12 +55,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ offer-absent · offer-unread · join-pending · refused
+!! refuses ~ offer-absent · offer-unread · join-pending · face-founded-here · refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`offer-absent` params=`cure/[[face.fleet.requests offer/offer.json]] ~ name the offer file`>>
 <<has entity=`refusal` name=`offer-unread` params=`~ the file reads as no JSON`>>
 <<has entity=`refusal` name=`join-pending` params=`~ another join stands pending; land it or abandon it`>>
+<<has entity=`refusal` name=`face-founded-here` params=`~ the face already stands here, founded from its card apart from the other device; nothing changed, and both devices keep their words`>>
 <<has entity=`refusal` name=`refused` params=`~ the request refused by name (FleetJoinRefused, a store door refusal, or StoreHeld); the line names the code`>>
 ```
 
@@ -102,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3Fk0mAh11DdsNm_TslA4662rSbd701x7wEdad9yQuhc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eLt8WBOqNW6DK4zVedikLA5lUQ1qgXO73Uv-mdMAv3Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

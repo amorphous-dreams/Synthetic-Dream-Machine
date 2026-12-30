@@ -4,7 +4,7 @@
  */
 import { expect, test } from "vitest";
 import { coldKeyCardLines, coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, faceInception } from "@lararium/mesh/face-card";
+import { faceFromCard, faceInception, findFaceOnCard } from "@lararium/mesh/face-card";
 import type { CeremonyAskSpec } from "../src/workers/ceremony-door.js";
 import { ceremonyFaceCard } from "../src/workers/face-card.js";
 
@@ -20,7 +20,8 @@ test("the first face shows a card and reads it back; the next face grows from th
   const next = await ask({ index: 1, stands: false });
   const seed = coldKeySeedFromCode(paper);
   expect(first.root.verifyingKey).toBe((await faceFromCard(seed, 0)).root.verifyingKey);
-  expect(next.root.verifyingKey).toBe((await faceFromCard(seed, 1)).root.verifyingKey);
+  expect(await findFaceOnCard(seed, { verifyingKey: next.root.verifyingKey })).toMatchObject({ name: next.name });
+  expect(next.name).not.toBe(first.name);
   expect(asks.map((a) => (a.card ?? []).length > 0)).toEqual([true, false]);
 });
 
@@ -31,7 +32,7 @@ test("RED a later face turns away the paper of a try that never finished, says s
     words.push(spec.words ?? "");
     if ((spec.card ?? []).length > 0) { papers.push(spec.card!.filter((line) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(line)).join("-")); return { kind: "passphrase", passphrase: papers.at(-1)! }; }
     return { kind: "passphrase", passphrase: typed.shift()! };
-  } }, async () => [prefix]);
+  } }, async () => [{ personaKelPrefix: prefix }]);
   let prefix = "";
   await ask({ index: 0, stands: false });   // the try that never finished
   await ask({ index: 0, stands: false });   // the one that stood
@@ -39,8 +40,8 @@ test("RED a later face turns away the paper of a try that never finished, says s
   prefix = faceInception(await faceFromCard(kept, 2)).prefix;
   typed.push(papers[0]!, papers[1]!);
   const next = await ask({ index: 3, stands: false });
-  expect(next.root.verifyingKey).toBe((await faceFromCard(kept, 3)).root.verifyingKey);
-  expect(next.root.verifyingKey).not.toBe((await faceFromCard(lost, 3)).root.verifyingKey);
+  expect(await findFaceOnCard(kept, { verifyingKey: next.root.verifyingKey })).not.toBeNull();
+  expect(await findFaceOnCard(lost, { verifyingKey: next.root.verifyingKey })).toBeNull();
   expect(words.at(-1)).toContain("a card that grew none of your faces here");
   expect(typed).toEqual([]);
 });
