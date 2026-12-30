@@ -553,7 +553,7 @@ const marked = async (words: string): Promise<void> => { await campWrite(two, { 
 const bothStand = async (): Promise<void> => {
   await one.evaluate(() => { (window as unknown as Tw).$tw.lares.wikis.pin("lararium"); });
   await campOpen(one); await pageRested(one);
-  if (two.isClosed()) {
+  if (!two || two.isClosed()) {
     two = await context.newPage(); hear(two, "two");
     await two.goto(baseUrl); await stood(two); await herm(two);
   }
