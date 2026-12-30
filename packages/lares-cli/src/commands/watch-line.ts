@@ -25,6 +25,7 @@
 
 import { waitForHouse } from "@lararium/mesh/house-wait";
 import { DOOR_LOOK_PACE_MS, restOnDoor } from "../door-wait.js";
+import { houseAsk, seatHouseAsk } from "../house-door.js";
 import { readFault, readRefusal } from "../house-reading.js";
 import { OutcomeUnknown } from "../local-connector.js";
 import { openLocalSession, SessionRefused, type LocalSession } from "../session-connector.js";
@@ -88,6 +89,9 @@ export interface WatchDoor {
   readonly face?: string | null;
 }
 
+/** Knock afresh: a rested house wakes in a new container, and the door this process held names the old one. False: none answers yet. */
+const knockAfresh = async (): Promise<boolean> => { seatHouseAsk(null); return (await houseAsk()) !== null; };
+
 /**
  * The asker a line rides: ONE session of the worn face (the default reach; `recipe` reaches another wiki). A watch names
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
@@ -95,6 +99,7 @@ export interface WatchDoor {
 export async function watchAsker(
   openAs: (faceRef: string) => Promise<LocalSession> = (faceRef) => openLocalSession({ faceRef, hand: "cli" }),
   rest: () => Promise<void> = () => restOnDoor(DOOR_LOOK_PACE_MS),
+  knock: () => Promise<boolean> = knockAfresh,
 ): Promise<Required<WatchDoor> & { readonly close: () => Promise<void> }> {
   let session = await openAs("worn");
   const face = session.face;
@@ -112,6 +117,7 @@ export async function watchAsker(
         met: true,
         rest,
         probe: async () => {
+          if (!await knock()) return { ready: false };
           try { return { ready: true, value: await openAs(face ?? "worn") }; }
           catch (error) { if (stillRaising(error)) return { ready: false }; throw error; }
         },

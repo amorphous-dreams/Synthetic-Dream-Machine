@@ -172,7 +172,6 @@ export async function riteWalk(opts, say = console.log) {
   const home = join(minted, "home");
   mkdirSync(home, { recursive: true });
   process.env.HOME = home;
-  process.env.LAR_SAME_ORIGIN = "true";
   if (!opts.from) cpSync(join(CHECKOUT, "bags"), join(minted, "bags"), { recursive: true });
 
   const ctx = await hands(minted, state, boxHome);

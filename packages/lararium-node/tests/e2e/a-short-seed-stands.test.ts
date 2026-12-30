@@ -7,7 +7,7 @@
  *
  *   T1  RED: founding, lighting and mounting over such a seed stand; a write lands in the face's own wiki; a canon title reads as
  *       "not arrived yet", never as a page with no words and never as a title nobody holds.
- *   T2  a peer the house names (`LAR_HERM_SHORE`) fills it at the next start: one ask brings every lacking page, the page reads
+ *   T2  a peer the house names (`$:/config/lares/mesh/herm-shore`) fills it at the next start: one ask brings every lacking page, the page reads
  *       whole, and the bytes stay in the house after the peer leaves.
  *   T3  CONTROL: a seed that lacks a plugin's bytes refuses to stand.
  */
@@ -22,6 +22,8 @@ import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { readFloorIndex } from "@lararium/mesh/floor-manifest";
+import { HERM_SHORE_TITLE } from "@lararium/mesh/config-defaults";
+import { seatSettings } from "../../../../tests/harness/instance.js";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
@@ -189,8 +191,8 @@ describe("a house over a seed with canon's titles, its doors and no other page",
       expect(whole).toContain(`"text":"`);
       await again.down();
     };
-    process.env["LAR_HERM_SHORE"] = `http://127.0.0.1:${(peer.address() as AddressInfo).port}`;
-    try { await readsWhole(); } finally { delete process.env["LAR_HERM_SHORE"]; peer.closeAllConnections(); await new Promise((r) => { peer.close(r); }); }
+    seatSettings(at.root, { [HERM_SHORE_TITLE]: `http://127.0.0.1:${(peer.address() as AddressInfo).port}` });
+    try { await readsWhole(); } finally { peer.closeAllConnections(); await new Promise((r) => { peer.close(r); }); }
     expect([packs.length, singly], "one ask brings every page").toEqual([1, []]);
     for (const cid of family) expect(packs[0]).toContain(cid);
     await readsWhole();

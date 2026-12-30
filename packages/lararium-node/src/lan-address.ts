@@ -9,13 +9,14 @@
  * (calling `os.networkInterfaces()`, printing the banner) lives at the boot shore in main.ts. That split
  * lets the whole derivation run under a fixed interface table in a test, with no host to depend on.
  *
- * `LAR_PUBLIC_URL` leads when the operator sets it: a declared reach-face names the RELAY reachability
+ * A declared reach face (`declaredReachFace`, house-config-read) leads: it names the RELAY reachability
  * the OPERATOR made (a tunnel, a reverse proxy, a name in DNS), which the interface table cannot see and
- * must never override. It does not silently name the Web or flow origin; those are explicit composition
- * inputs below.
+ * must never override. The Web page and the read-face share it unless the house's settings name another origin for one.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/lan-address
  */
+
+import { WEB_ORIGIN_TITLE } from "@lararium/mesh/config-defaults";
 
 /** The shape `os.networkInterfaces()` yields, narrowed to the two fields the ranking reads. */
 export interface InterfaceAddress {
@@ -62,7 +63,7 @@ export function lanIPv4Addresses(interfaces: InterfaceTable): string[] {
 
 /** One face the vessel answers on. `origin` carries an http origin; `host` carries the bare authority. */
 export interface ReachFace {
-  /** `declared` names the relay reach face (usually LAR_PUBLIC_URL), `loopback` names localhost, `lan` names an interface address. */
+  /** `declared` names the relay reach face (`$:/config/lares/mesh/reach-face`), `loopback` names localhost, `lan` names an interface address. */
   kind:   "declared" | "loopback" | "lan";
   host:   string;
   origin: string;
@@ -111,12 +112,10 @@ export type OriginStanding = "lararium" | "herm";
 
 /** Explicit origin composition supplied by the operator or deployment recipe. */
 export interface ExplicitOriginComposition {
-  /** Caller-declared Web origin; absent unless `sameOrigin` explicitly names the relay origin. A herm refuses it. */
+  /** The Web page's own origin; absent, the page shares the relay face's. A herm refuses one. */
   readonly webOrigin?: string | null;
-  /** Caller-declared flow/read-face origin; never inferred from the relay or Web origin. */
+  /** The read-face's own origin; absent, it shares the relay face's. */
   readonly flowOrigin?: string | null;
-  /** Explicitly declare that every surface the standing has shares the relay face's origin. */
-  readonly sameOrigin?: boolean;
 }
 
 /** A lararium's three reachability strings; the values carry no cap, identity, document, or merge decisions. */
@@ -153,7 +152,7 @@ function declaresWeb(declaration: ExplicitOriginComposition): boolean {
 
 /**
  * Refuse, for a herm, every input that would hand it origin custody: a declared Web origin
- * (`LAR_WEB_ORIGIN` / `origins.web`) or any `LAR_PRONAOS_*` input carrying a value. A lararium passes
+ * (`$:/config/lares/origins/web`) or any `LAR_PRONAOS_*` input carrying a value. A lararium passes
  * untouched. The caller runs this before listen, so a refused waystone never answers a request.
  * Owed and unbuilt: a declared Pronaos cap served on its own origin, apart from any vessel.
  */
@@ -163,86 +162,27 @@ export function assertWaystoneCustody(
   env: Readonly<Record<string, string | undefined>>,
 ): void {
   if (standing !== "herm") return;
-  if (declaresWeb(declaration)) throw waystoneRefusal("LAR_WEB_ORIGIN / origins.web");
+  if (declaresWeb(declaration)) throw waystoneRefusal(WEB_ORIGIN_TITLE);
   const pronaos = Object.keys(env).filter((key) => key.startsWith("LAR_PRONAOS_") && env[key] !== undefined).sort();
   if (pronaos.length > 0) throw waystoneRefusal(pronaos.join(", "));
 }
 
-/**
- * A refused declaration names its cure. The Web and read (flow) origins each ride one environment variable
- * or one config key, and `sameOrigin` covers both; a person at a terminal reading the boot fault cures it
- * from the line itself (the Founding Walk, W2: a hearth stood bare on a desk read "Web origin must be
- * declared" and no carrier named a declaration).
- */
-const ORIGIN_DECLARATIONS: Readonly<Record<string, { env: string; key: string }>> = {
-  Web:  { env: "LAR_WEB_ORIGIN",  key: "origins.web" },
-  flow: { env: "LAR_FLOW_ORIGIN", key: "origins.flow" },
-};
-
-function explicitOrigin(value: string | null | undefined, label: string): string {
-  const origin = value?.trim().replace(/\/+$/, "");
-  if (!origin) {
-    const declaration = ORIGIN_DECLARATIONS[label];
-    const cure = declaration
-      ? `: set ${declaration.env}=<origin> (or \`${declaration.key}\` in the root's config.json), or LAR_SAME_ORIGIN=true (\`origins.sameOrigin\`) when every surface shares the relay face's origin`
-      : "";
-    throw new Error(`[origin composition] ${label} origin must be declared${cure}`);
-  }
-  return origin;
-}
+const bareOrigin = (value: string | null | undefined): string | null => value?.trim().replace(/\/+$/, "") || null;
 
 /**
- * Resolve a face's origins for the vessel's standing from an explicit composition declaration.
- *
- * A lararium composes relay + read (flow) + Web; a herm composes relay + read and returns no Web origin,
- * and a herm handed a Web origin refuses with the waystone message. The read origin stays explicit for both
- * standings, and a lararium's Web origin stays explicit too.
- *
- * THE `sameOrigin` LAW: `sameOrigin: true` declares that every surface this standing has shares the relay
- * face's origin — relay = read for a herm, relay = read = Web for a lararium. It cannot be combined with a
- * separately named origin. Without it, each surface must be named on its own. No port, hostname,
- * `LAR_PUBLIC_URL`, cap, identity, document, or clock value is promoted across surfaces by this helper.
+ * A face's origins for the vessel's standing. One server answers every surface, so a surface shares the relay face's origin
+ * unless the house's settings name another for it. A lararium composes relay, read (flow) and Web; a herm composes relay and
+ * read, and a herm handed a Web origin refuses with the waystone message.
  */
 export function originCompositionForFace(face: ReachFace, declaration: ExplicitOriginComposition, standing: "herm"): WaystoneOriginComposition;
 export function originCompositionForFace(face: ReachFace, declaration: ExplicitOriginComposition, standing: "lararium"): FaceOriginComposition;
 export function originCompositionForFace(face: ReachFace, declaration: ExplicitOriginComposition, standing: OriginStanding): StandingOriginComposition;
 export function originCompositionForFace(face: ReachFace, declaration: ExplicitOriginComposition, standing: OriginStanding): StandingOriginComposition {
   if (standing === "herm" && declaresWeb(declaration)) throw waystoneRefusal("a Web origin");
-  const relayOrigin = explicitOrigin(face.origin, "relay");
-  if (declaration.sameOrigin === true) {
-    if (declaresWeb(declaration) || declaration.flowOrigin?.trim()) {
-      throw new Error("[origin composition] sameOrigin cannot be combined with separate Web/flow origins");
-    }
-    return standing === "herm"
-      ? { relayOrigin, flowOrigin: relayOrigin }
-      : { webOrigin: relayOrigin, relayOrigin, flowOrigin: relayOrigin };
-  }
-  if (standing === "herm") {
-    return { relayOrigin, flowOrigin: explicitOrigin(declaration.flowOrigin, "flow") };
-  }
-  return {
-    webOrigin: explicitOrigin(declaration.webOrigin, "Web"),
-    relayOrigin,
-    flowOrigin: explicitOrigin(declaration.flowOrigin, "flow"),
-  };
-}
-
-/**
- * The Web origin a lararium's reach-face advertises, from an explicit composition declaration.
- *
- * Only a lararium carries a Web origin, so this reads the lararium composition. `webPort` stays in the
- * signature and never infers an origin; an omitted declaration refuses.
- */
-export function webOriginForFace(face: ReachFace, webPort: number, declaration?: ExplicitOriginComposition): string {
-  if (!declaration) {
-    throw new Error(`[origin composition] Web origin is undeclared; provide webOrigin or sameOrigin=true (webPort ${webPort} is not an origin declaration)`);
-  }
-  return originCompositionForFace(face, declaration, "lararium").webOrigin;
-}
-
-/** Resolve the flow/read-face origin for a standing without deriving it from the relay or Web origin. */
-export function flowOriginForFace(face: ReachFace, declaration: ExplicitOriginComposition, standing: OriginStanding): string {
-  return originCompositionForFace(face, declaration, standing).flowOrigin;
+  const relayOrigin = bareOrigin(face.origin);
+  if (relayOrigin === null) throw new Error("[origin composition] a reach face names no origin");
+  const flowOrigin = bareOrigin(declaration.flowOrigin) ?? relayOrigin;
+  return standing === "herm" ? { relayOrigin, flowOrigin } : { webOrigin: bareOrigin(declaration.webOrigin) ?? relayOrigin, relayOrigin, flowOrigin };
 }
 
 /**

@@ -45,7 +45,7 @@ describe.runIf(REAL_DISK)("the lock door of a standing process", () => {
       await direct(runFoundTheFace)({ storageDir, genesisDir, handleIndex: 0, petname: "ana" });
     });
     const port = await new Promise<number>((free) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port: at } = s.address() as AddressInfo; s.close(() => { free(at); }); }); });
-    env = { ...process.env, LAR_ROOT: root, HOME: join(root, "home"), LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+    env = { ...process.env, LAR_ROOT: root, HOME: join(root, "home"), LAR_PORT: String(port) };
     delete env["LARES_HOUSE"]; delete env["LARES_OUTBOX"];
     child = spawn(process.execPath, [MAIN, "--root", root, "--port", String(port)], { cwd: join(REPO, "packages/lararium-node"), env });
     for (const out of [child.stdout!, child.stderr!]) out.on("data", (said: Buffer) => { log += String(said); process.stdout.write(said); });

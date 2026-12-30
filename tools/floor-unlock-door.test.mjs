@@ -36,7 +36,7 @@ const freePort = () => new Promise((resolve) => {
 test("the floor stands over the face's home wiki and lives; the unlock mounts it", async () => {
   const root = mkdtempSync(join(tmpdir(), "lares-floor-unlock-"));
   const port = await freePort();
-  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port) };
   delete env.LAR_BAGS;
   const lares = (...args) => {
     const r = spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env, timeout: 300_000 });

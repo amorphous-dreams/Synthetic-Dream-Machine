@@ -3,11 +3,11 @@
 # host's own glibc (2.39), so the host's native claude binary, codex and copilot run in it; it takes git from the git-core PPA
 # (relative worktree links need git 2.48 or later) and Node 24 from nodejs.org, and carries the tools stage's outputs. It reads
 # no vessel image: the lares CLI tree reaches it at run time through the read-only checkout bind (links below).
-# The node pin follows the vessel's node major (Dockerfile NODE_IMAGE); the final stage's Node matches the host's (24.15.0).
-ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
-ARG FORGE_BASE_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
-ARG FORGE_NODE_VERSION=24.15.0
-ARG FORGE_NODE_SHA256=472655581fb851559730c48763e0c9d3bc25975c59d518003fc0849d3e4ba0f6
+# The node pin follows the vessel's node major (Dockerfile NODE_IMAGE); the final stage's Node takes the vessel's exact version.
+ARG NODE_IMAGE=node:24.24.0-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+ARG FORGE_BASE_IMAGE=ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+ARG FORGE_NODE_VERSION=24.24.0
+ARG FORGE_NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
 
 FROM ${NODE_IMAGE} AS forge-tools
 USER root

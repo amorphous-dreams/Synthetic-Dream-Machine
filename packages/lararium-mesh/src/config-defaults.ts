@@ -28,6 +28,13 @@ const PREFIX = "$:/config/lares/";
 export const PERSONA_SLOTS_TITLE = "$:/config/lares/persona/slots";
 export const CARRIAGE_RADIUS_TITLE = "$:/config/lares/carriage/radius";
 export const SIBLING_HERMS_TITLE = "$:/config/lares/mesh/sibling-herms";
+export const REACH_FACE_TITLE = "$:/config/lares/mesh/reach-face";
+export const MESH_PEERS_TITLE = "$:/config/lares/mesh/peers";
+export const DIAL_LABEL_TITLE = "$:/config/lares/mesh/dial-label";
+export const LAN_DISCOVERY_TITLE = "$:/config/lares/mesh/lan-discovery";
+export const HERM_SHORE_TITLE = "$:/config/lares/mesh/herm-shore";
+export const WEB_ORIGIN_TITLE = "$:/config/lares/origins/web";
+export const FLOW_ORIGIN_TITLE = "$:/config/lares/origins/flow";
 export const BROKER_MAX_GB_TITLE = "$:/config/lares/forge/broker-max-gb";
 export const DISK_MIN_C_GB_TITLE = "$:/config/lares/disk/min-c-gb";
 export const DISK_MIN_ROOT_GB_TITLE = "$:/config/lares/disk/min-root-gb";
@@ -44,6 +51,19 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   [CARRIAGE_RADIUS_TITLE]: { text: "1", kind: "whole" },
   // The herms a face's sibling channel stands over, one per line; empty stands no sibling channel.
   [SIBLING_HERMS_TITLE]: { text: "", kind: "list" },
+  // The one http(s) origin a browser or a peer reaches this vessel by. Unset, the address its starter mapped stands (`LAR_PUBLIC_URL`).
+  [REACH_FACE_TITLE]: { text: "", kind: "text" },
+  // The peers a vessel dials first, each `<http read-face>#<publisher key hex>`.
+  [MESH_PEERS_TITLE]: { text: "", kind: "list" },
+  // The name this vessel's dial wears on the routing chart; unset, its key names it.
+  [DIAL_LABEL_TITLE]: { text: "", kind: "text" },
+  // `announce` answers mDNS questions for `_lararium._tcp` with a bare service and port; anything else stays quiet.
+  [LAN_DISCOVERY_TITLE]: { text: "", kind: "text" },
+  // The herm read-face a missing public byte is asked of; unset asks nobody beyond the fleet.
+  [HERM_SHORE_TITLE]: { text: "", kind: "text" },
+  // The Web page's and the read-face's own origins. Unset, each shares the reach face's origin.
+  [WEB_ORIGIN_TITLE]: { text: "", kind: "text" },
+  [FLOW_ORIGIN_TITLE]: { text: "", kind: "text" },
   // The forge's bounds: the broker root's size, the disk floors beneath the house, the lane and Codex worktree caps.
   [BROKER_MAX_GB_TITLE]: { text: "10", kind: "number" },
   [DISK_MIN_C_GB_TITLE]: { text: "30", kind: "number" },

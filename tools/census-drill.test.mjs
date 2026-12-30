@@ -263,7 +263,7 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
   cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
   seed(root);
   const port = await freePort();
-  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port) };
   /** Say each step as it begins, so a drill that falls silent names the step it stands in. */
   const say = (step) => { process.stderr.write(`[drill] ${tag}: ${step}\n`); };
   const lares = (args) => say(`lares ${args.join(" ")}`) ?? spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });

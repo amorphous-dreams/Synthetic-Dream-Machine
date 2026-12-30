@@ -14,7 +14,7 @@ import { larBootstrapPath, larDataDir } from "@lararium/node";
 import { cmdHerm } from "../src/commands/herm.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const ORIGIN_ENV = ["LAR_WEB_ORIGIN", "LAR_FLOW_ORIGIN", "LAR_SAME_ORIGIN", "LAR_PUBLIC_URL", "LAR_RECIPE"];
+const ORIGIN_ENV = ["LAR_PUBLIC_URL", "LAR_RECIPE"];
 const WAYSTONE = /a waystone serves no arrival page; light a Pronaos on a lararium/;
 
 let root: string;
@@ -39,6 +39,12 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+/** The house names a Web origin of its own, which a herm refuses. */
+const nameWebOrigin = (): void => {
+  mkdirSync(join(root, "config"), { recursive: true });
+  writeFileSync(join(root, "config", "config-origins-web.tid"), "title: $:/config/lares/origins/web\n\nhttp://web.local\n", "utf8");
+};
+
 const verb = (): ParsedArgs => ({ command: "herm", positional: [], options: { port: "0", "relay-port": "0" }, flags: { json: true } });
 
 /** The stand-up returns 0 by design (`ok` carries the verdict), so read the emitted payload. */
@@ -56,10 +62,10 @@ async function run(): Promise<{ ok: boolean; note: string }> {
 }
 
 describe("lares herm — a refused herm reads as a fault", () => {
-  it("★ a herm handed LAR_WEB_ORIGIN attests a boot fault within seconds, with the waystone line in its log ★", async () => {
+  it("★ a herm whose house names a Web origin attests a boot fault within seconds, with the waystone line in its log ★", async () => {
     mkdirSync(larDataDir(), { recursive: true });
     writeFileSync(larBootstrapPath(), "{}", "utf8");
-    process.env["LAR_WEB_ORIGIN"] = "http://web.local";
+    nameWebOrigin();
 
     const started = Date.now();
     const r = await run();
@@ -73,7 +79,7 @@ describe("lares herm — a refused herm reads as a fault", () => {
   });
 
   it("CONTROL — a root with no bootstrap spawns nothing and names the preflight, not a fault", async () => {
-    process.env["LAR_WEB_ORIGIN"] = "http://web.local";
+    nameWebOrigin();
     const r = await run();
     expect(r.ok).toBe(false);
     expect(r.note).toMatch(/no bootstrap/);

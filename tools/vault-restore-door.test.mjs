@@ -55,7 +55,7 @@ function stageFounded(tag, face) {
 /** Stand the built daemon on `root`; resolves once it reads live. */
 async function stand(root) {
   const port = await freePort();
-  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port) };
   const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
   let log = "";
   child.stdout.on("data", (d) => { log += String(d); });

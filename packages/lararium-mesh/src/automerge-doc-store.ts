@@ -28,7 +28,7 @@
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
 import { decodeChange, diff, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, isAutomerge } from "@automerge/automerge";
-import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
+import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions, EditedSince } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
@@ -330,7 +330,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const draft = Object.freeze({ tiddler: Object.freeze({
         ...fields,
         ...pageMeant(title, fields),
-        title: unseenDraftTitle(pageMeant(title, fields)["draft.of"], words.slice(0, 8)),
+        title: unseenTitle(title, fields, words),
         "lar-conflict-actor": actor,
         "lar-conflict-ops": page,
         "lar-conflict-fields": "*",
@@ -472,13 +472,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
-   * WHETHER A MEME OR TIDDLER TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under
-   * the title after that version, null where it held still. A delete that read an older version asks here before it lets the key leave.
+   * WHAT WORDS A MEME OR TIDDLER TOOK SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand"), null where its words read
+   * as they did. A delete that read an older version asks here, ahead of its landing, which draft will hold the words it never read
+   * (`_raiseUnseen` gives it that name).
    */
-  editedSince(title: string, base: readonly string[]): string | null {
-    if (!this._titlesMovedSince(base as string[], [title])) return null;
-    const modifier = (ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler?.["modifier"];
-    return typeof modifier === "string" && modifier !== "" ? modifier : "another hand";
+  editedSince(title: string, base: readonly string[]): EditedSince | null {
+    const doc = this.handle.doc();
+    if (!doc || !this._titlesMovedSince(base as string[], [title])) return null;
+    const backend = getBackend(doc), tiddlers = getObjectId(doc.tiddlers)!, held = ownEntry(doc.tiddlers, title), now = backend.getWithType(tiddlers, title);
+    if (!held || now?.[0] !== "map") return null;
+    const page = String(now[1]), fields = plainRecord(held).tiddler as Record<string, unknown>;
+    const modifier = fields["modifier"], by = typeof modifier === "string" && modifier !== "" ? modifier : "another hand";
+    if (!backend.getAll(tiddlers, title, base as string[]).some(([, stood]) => stood === page)) return { by, draft: null, anew: true };
+    if (_wordsOf(recordAt(doc, page, base)) === _wordsOf(held as unknown as LarTiddlerRecord)) return null;
+    const words = conflictWords([page], fields);
+    return { by, draft: this.everHeldWords(words) ? null : unseenTitle(title, fields, words) };
   }
 
   /**
@@ -821,4 +829,6 @@ function _writtenAnew(path: readonly unknown[], before: LarDoc): boolean {
   return stood !== undefined && hasOwnEntry(stood, String(path[2])) && isContainer(stood[String(path[2])]);
 }
 
+/** The draft that holds `words` a delete of `title` never saw. */
+const unseenTitle = (title: string, fields: Record<string, unknown>, words: string): string => unseenDraftTitle(pageMeant(title, fields)["draft.of"], words.slice(0, 8));
 const _wordsOf = (record: LarTiddlerRecord): string => wordsOf(plainRecord(record as unknown as StoredLarRecord).tiddler as Record<string, unknown>);

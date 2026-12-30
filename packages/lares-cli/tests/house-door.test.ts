@@ -17,6 +17,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
 import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
+import { watchAsker } from "../src/commands/watch-line.js";
+import type { LocalSession } from "../src/session-connector.js";
 import { composeProject, houseProject, doorRoad, houseAsk, relayFault, relaySpawnFor, runningVessel, seatHouseAsk, seatHouseDoor, standingIslands } from "../src/house-door.js";
 import { renderSpan } from "../src/command-help.js";
 import { writeFileSync } from "node:fs";
@@ -215,6 +217,17 @@ describe("the process's one door", () => {
     await second!("call", { bind: true });
     expect((doorRoad as unknown as { opened: number }).opened).toBe(1);
     expect(h.calls).toEqual([{ verb: "wiki-render", by: `0x${KEY}` }, { verb: "call", by: `0x${KEY}` }]);
+  });
+
+  it("RED: a watch taken up again reaches the container the house woke in, never the one it rested", async () => {
+    await plant();
+    const knocked: string[] = [], standing = ["the-old-one", "", "the-new-one"];
+    doorRoad.ports = { run: (() => { const id = standing.shift() ?? ""; return { status: 0, stdout: id && `${id} lares\n` }; }) as never, relay: (id) => { knocked.push(id); return relayFor(root); } };
+    await houseAsk();
+    const session = { face: "h0", close: async () => {}, call: async () => ({ status: "done" }) } as unknown as LocalSession;
+    const line = await watchAsker(async () => session, async () => {});
+    await line.retake();
+    expect(knocked).toEqual(["the-old-one", "the-new-one"]);
   });
 
   it("help renders its span in the herm, where canon rests", async () => {

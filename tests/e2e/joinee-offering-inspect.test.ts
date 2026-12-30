@@ -32,7 +32,6 @@ let boardUrl = "";
 beforeAll(async () => {
   fleet = await openStagedJoinee({
     tag: "inspect-door",
-    daemonEnv: { LAR_SAME_ORIGIN: "true" },
     facesA: STAGED_KAHU_FACES,
     afterA: async (standingA) => {
       const source = standingA.cli;

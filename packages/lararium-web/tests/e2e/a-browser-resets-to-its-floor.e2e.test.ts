@@ -127,6 +127,7 @@ test("W2 not now, the ceremony's decline and a wrong passphrase each leave every
   const declined = await ceremonyOf(page);
   const asked = await declined.locator("#ceremony-form").innerText();
   assert.match(asked, new RegExp(`${String(sealed)} saves? still waiting for room`));
+  assert.match(asked, /Anything half-typed in another open tab of this site/);
   assert.doesNotMatch(asked, /Nothing happens yet/, "the confirm window carries no reassurance");
   await declined.locator("#ceremony-decline").click();
   await page.locator(NOTICE).waitFor({ state: "detached", timeout: LIMIT });

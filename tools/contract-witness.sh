@@ -88,11 +88,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# EACH VESSEL DECLARES ITS ORIGIN COMPOSITION. A lararium composes its relay, read and Web origins before it
-# listens and refuses an undeclared one by name; both witness vessels serve every surface from the one loopback
-# face, so both declare `sameOrigin`.
-export LAR_SAME_ORIGIN=true
-
 # Each vessel runs in its OWN environment. A subshell per call keeps A's LAR_ROOT from leaking into B's —
 # a single exported root would silently make this a one-vessel test again, which is the exact failure the
 # harness exists to rule out.

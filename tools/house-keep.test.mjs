@@ -69,7 +69,7 @@ async function standHouse(tag, name, seed = () => {}) {
   writeFileSync(join(claudeHome, "projects", "-scratch-proj", "memory", "MEMORY.md"), "# Memory Index\n");
   writeFileSync(join(root, "claude.json"), '{"userID": "u-scratch", "numStartups": 1}\n');
   writeFileSync(join(root, "machine-id"), `${tag}0123456789abcdef0123456789ab`.slice(0, 32) + "\n");
-  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true", CLAUDE_HOME: claudeHome, CLAUDE_JSON: join(root, "claude.json"), XDG_CONFIG_HOME: join(root, "xdg-config"), LARES_MACHINE_ID_FILE: join(root, "machine-id") };
+  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), CLAUDE_HOME: claudeHome, CLAUDE_JSON: join(root, "claude.json"), XDG_CONFIG_HOME: join(root, "xdg-config"), LARES_MACHINE_ID_FILE: join(root, "machine-id") };
   delete env.LARES_KEEP_SESSIONS;
   // THE TREES' PRE-COMMIT HOOK CALLS `lares surface check` off PATH, as an operator's shell carries it; a runner with no
   // `lares` installed (CI) gets this checkout's CLI there, so the commit seams commit as they do on a seated host.

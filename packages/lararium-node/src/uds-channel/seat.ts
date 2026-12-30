@@ -646,7 +646,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
      */
     const admit = (holds: boolean): boolean => {
       if (!gate) return true;
-      const ticket = gate.admit(holds ? () => { faceClosed = true; withdrawHeld?.(); } : undefined);
+      const ticket = gate.admit(holds ? () => { faceClosed = true; log("a listening call ends with its face; its caller may ask again"); withdrawHeld?.(); } : undefined);
       if (!ticket.ok) { fail(ticket.message, ticket.refusal); return false; }
       settled = () => ticket.work.done();
       return true;
