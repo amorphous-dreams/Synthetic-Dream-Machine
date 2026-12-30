@@ -16,7 +16,7 @@ uri-path  = "vessel.wait.ends"
 
 ! vessel.wait.ends ~ the one end door over the vessel's wait board
 
-Every wait a person may end stands on one board, one record per wait: what it waits on, its blocker where it reads one, and the outcome its end lands (the nalu wave board's sibling). `lares vessel end` reads them; `lares vessel end <wait>` ends the one named by the person's word, each by its own end: a wiki island's teardown answers unacked and a late answer lands nowhere, the mempalace holder's calls reject by the person's words and the holder dies, never retried as a death. A python holder's named job (an Rscript leg, a mine) stands as `job <name>` off the holder's own road, and its end interrupts that job alone: it answers `JobEnded` by name and the holder lives on. No clock ends a wait. The browser vessel's console door holds the same family (`lares("vessel", "end", …)`), and its glass lists what stands.
+Every wait a person may end stands on one board, one record per wait: what it waits on, its blocker where it reads one, and the outcome its end lands (the nalu wave board's sibling). `lares vessel end` reads them; `lares vessel end <wait>` ends the one named by the person's word, each by its own end: a wiki island's teardown answers unacked and a late answer lands nowhere, the mempalace holder's calls reject by the person's words and the holder dies, never retried as a death. A python holder's named job (an Rscript leg, a mine) stands as `job <name>` off the holder's own road, and its end interrupts that job alone: it answers `JobEnded` by name and the holder lives on. No clock ends a wait. The browser vessel's verb table holds the same family (`vessel end <wait>`), and its glass lists what stands.
 
 <<~/ahu>>
 
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mSU4zNJDaoFlLOLbgIWgDY3D5IgaCkss-ITXgSb9fMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ep6gMaFTkazg0snoXBd-XRnbBNyzzlfHO09xOLf1r7c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
