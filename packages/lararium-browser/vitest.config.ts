@@ -108,7 +108,6 @@ export const browserProjects: TestProjectConfiguration[] = [
         test: {
           name: "chromium",
           include: LISTED ? [...LISTED] : ["tests/**/*.test.ts"],
-          testTimeout: 30_000,
           browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: "chromium" }] },
         },
       },
