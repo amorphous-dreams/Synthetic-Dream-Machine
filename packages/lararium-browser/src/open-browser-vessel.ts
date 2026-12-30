@@ -1152,7 +1152,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // device-delegation edge. That root grows from the person's card (`face-card`), lands under the face's ward, signs, and gets
     // WORN, as node's `lares found` runs it.
     // ONE MAKING STEP SERVES BOTH (`browser-face-making.ts`): a first face here, and each later one inside a standing vessel.
-    bootstrap = overlayFace(floor, await makeBrowserFace(faceMaking({ faceCard, ...(opts.askCustody ? { askCustody: opts.askCustody } : {}), ...(opts.askWardRoute ? { askWardRoute: opts.askWardRoute } : {}) }), { first: foundsFirst, name: opts.faceName, floor }));
+    bootstrap = overlayFace(floor, await makeBrowserFace(faceMaking({ faceCard, ...(opts.askCustody ? { askCustody: opts.askCustody } : {}), ...(opts.askWardRoute ? { askWardRoute: opts.askWardRoute } : {}) }), {
+      first: foundsFirst, name: opts.faceName, floor,
+      // The record rests before the index line: the boot's own closing write lays the same one again.
+      lay: async (overlay) => { await repo.flush(); await writeBootKeys(idbName, { bootstrap: overlayFace(floor, overlay) }); },
+    }));
     bootKeyWrites.bootstrap = bootstrap;
   }
   // THE BURN'S FALL BACK (the-veil-ladder#/the-base-model: every vessel "MUST always fall back" to its floor). A face whose
@@ -2786,14 +2790,18 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       },
     },
     makeFace: async (name, doors) => {
-      const made = await makeBrowserFace(faceMaking(doors), { first: false, name, floor: bootstrap });
-      // THE FACE'S DOCUMENTS REST BEFORE THE RECORD NAMES THEM, and the record goes on booting the face it booted.
-      await repo.flush();
-      const record: BrowserBootstrap = (await readBootKeys(idbName)).bootstrap ?? bootstrap;
-      const faces = { ...overlaysOf(record), [made.personaGroupId]: overlayOf(made) };
-      await writeBootKeys(idbName, { bootstrap: { ...record, faces } });
-      // Every later light reads its overlay here, at its own call.
-      social.faces = faces;
+      const made = await makeBrowserFace(faceMaking(doors), {
+        first: false, name, floor: bootstrap,
+        lay: async (overlay) => {
+          // THE FACE'S DOCUMENTS REST BEFORE THE RECORD NAMES THEM, and the record goes on booting the face it booted.
+          await repo.flush();
+          const record: BrowserBootstrap = (await readBootKeys(idbName)).bootstrap ?? bootstrap;
+          const faces = { ...overlaysOf(record), [overlay.personaGroupId]: overlayOf(overlay) };
+          await writeBootKeys(idbName, { bootstrap: { ...record, faces } });
+          // Every later light reads its overlay here, at its own call.
+          social.faces = faces;
+        },
+      });
       return made.personaGroupId;
     },
     endPageWiki: async (session: string, why: string) => { unseated.left(session); pageFaces.delete(session); pageStands.delete(session); await pageWikis?.end(session, why); },

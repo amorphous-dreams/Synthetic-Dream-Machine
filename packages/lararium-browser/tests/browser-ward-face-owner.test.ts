@@ -20,7 +20,7 @@ import { describe, expect, test } from "vitest";
 import { nobleKdf } from "@lararium/mesh/keyslot-door";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, FIXTURE_WARD } from "./browser-custody-fixture.js";
 import * as faceCustody from "../src/browser-face-custody.js";
-import { CLEAR_FACE_QUESTION, clearFaceCustody, faceTreeIdOf, nameFace, writeFaceRecord } from "../src/browser-face-custody.js";
+import { CLEAR_FACE_QUESTION, clearFaceCustody, faceTreeIdOf, listFace, nameFace, writeFaceRecord } from "../src/browser-face-custody.js";
 import { browserKeystoreCustodyIo, sealBrowserKeystore } from "../src/browser-custody.js";
 import { browserPersonaRootHeld, listBrowserPersonaRoots, wearFaceOfVessel } from "../src/browser-vessel-identity.js";
 import { landTestBrowserRoot } from "./support/test-face-root.js";
@@ -54,6 +54,7 @@ async function foundedFace(tag: string, group: string) {
   const unnamed = await bindSyntheticBrowserCustodySlot(idbName);
   const root = await landTestBrowserRoot(idbName, 0, FIXTURE_WARD, unnamed);
   await nameFace(idbName, unnamed, group);
+  await listFace(idbName, group);
   wearFaceOfVessel(idbName, group);
   return { idbName, root };
 }

@@ -51,7 +51,7 @@ import {
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
+  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -424,7 +424,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // place KEL arms only once the person types it back.
       placeFoundingCard: ceremonyPlaceCard(conn.door),
       // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
-      faceCard: ceremonyFaceCard(conn.door),
+      faceCard: ceremonyFaceCard(conn.door, standingPrefixes),
       onPagePress: ofThisLight((session: string, verb: string, args: Record<string, unknown>) => {
         const conn = conns.get(session);
         if (conn) pressedBy(conn, conn.session?.face ?? null, askKey(verb, args));
@@ -492,6 +492,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       }]),
     };
   };
+  /** The log prefix of each face this browser's boot record holds: a later face's card proves itself against them. */
+  const standingPrefixes = async (): Promise<readonly string[]> => Object.values(await keptOverlays(idbName)).flatMap((o) => o.personaKelPrefix ?? []);
   /** The keeper this host dialed for its store; null where the page seats none. */
   let keeperClient: BrowserKeeperClient | null = null;
   /** The face a person last chose through this host; null until a choice lands here. */
@@ -623,7 +625,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       const standing = await readBrowserVesselFaces(idbName);
       if (beside.length !== standing.length || !beside.every((face) => standing.includes(face))) throw new ConsoleRefused("face-not-founded", "the faces standing in this browser moved since this ask: ask again");
       if (worn !== null && litVessel && typeof asked === "object") {
-        const made = await litVessel.makeFace(foundings.get(conn)?.faceName, { faceCard: ceremonyFaceCard(conn.door), askCustody: askCustodyOf(conn, "vessel"), askWardRoute: askWardOf(conn) });
+        const made = await litVessel.makeFace(foundings.get(conn)?.faceName, { faceCard: ceremonyFaceCard(conn.door, standingPrefixes), askCustody: askCustodyOf(conn, "vessel"), askWardRoute: askWardOf(conn) });
         await turnTab(conn, made);
         return litVessel;
       }

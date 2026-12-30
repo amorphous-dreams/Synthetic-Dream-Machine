@@ -569,7 +569,7 @@ export function heldUnnamedFace(idbName: string): string | null {
   return unnamed.length === 1 ? unnamed[0]! : null;
 }
 
-/** Name an unnamed founding face by the PersonaGroup its ceremony minted: the anchor seals, the index entry lands, the key reseats. */
+/** Name an unnamed founding face by the PersonaGroup its ceremony minted: the anchor seals and the key reseats. `listFace` lays its line. */
 export async function nameFace(idbName: string, unnamed: string, face: string): Promise<void> {
   const keeper = keeperSeatOf(idbName);
   if (keeper) return keeper.act("face.name", [unnamed, face]);
@@ -583,10 +583,23 @@ export async function nameFace(idbName: string, unnamed: string, face: string): 
   await io.exclusive(async () => {
     const entries = await readIndex(idbName);
     if (entries.some((e) => e.group === group && !e.removed)) throw new FaceCustodyRefused("already-bound");
-    await writeIndex(idbName, [...entries, { group, custodyId: held.custodyId }]);
   });
   seated.get(idbName)!.delete(unnamed);
   seat(idbName, face, held.custodyId, held.fck);
+}
+
+/** Lay a named face's line in the index, its making's last act: from here on the browser lists it and its own passphrase opens it. */
+export async function listFace(idbName: string, face: string): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.list", [face]);
+  const held = seated.get(idbName)?.get(checkFaceName(face));
+  if (!held) throw new FaceCustodyRefused("face-locked", undefined, "no named face stands on this thread under that key");
+  const group = await groupDigest(face);
+  await browserKeystoreCustodyIo(idbName).exclusive(async () => {
+    const entries = await readIndex(idbName);
+    if (entries.some((e) => e.group === group && !e.removed)) throw new FaceCustodyRefused("already-bound");
+    await writeIndex(idbName, [...entries, { group, custodyId: held.custodyId }]);
+  });
 }
 
 export type FaceCustodyUnlock =

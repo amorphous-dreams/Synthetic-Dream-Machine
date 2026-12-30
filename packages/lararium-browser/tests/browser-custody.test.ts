@@ -82,7 +82,7 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, foundedGroupOf } from "./browser-custody-fixture.js";
 import { wornFaceTreeOf } from "../src/browser-ward-tree.js";
 import { wardRootTreeOf } from "../src/ward-core.js";
-import { FaceCustodyRefused, lockFaceCustody, nameFace, standUnnamedFace, unlockFaceCustody } from "../src/browser-face-custody.js";
+import { FaceCustodyRefused, listFace, lockFaceCustody, nameFace, standUnnamedFace, unlockFaceCustody } from "../src/browser-face-custody.js";
 import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import {
   readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity,
@@ -993,6 +993,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     wearFaceOfVessel(v.idbName, first);
     await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, first);
     await nameFace(v.idbName, first, "group-first");
+    await listFace(v.idbName, "group-first");
     wearFaceOfVessel(v.idbName, "group-first");
     const kept = await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD);
     const { face: making } = await standUnnamedFace(v.idbName, PASS);
