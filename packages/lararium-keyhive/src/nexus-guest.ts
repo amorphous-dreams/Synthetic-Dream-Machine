@@ -30,11 +30,12 @@ import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import type { HeldKeys } from "@lararium/mesh/signer-class";
 import type { FaceKeeping } from "./face-keeping.js";
 import { bareId } from "./bare-id.js";
-import { bookMayMove, booksBeginAbroad, faceWays, goAbroad, heardAbroad, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
+import { bookMayMove, booksBeginAbroad, faceWays, goAbroad, heardAbroad, houseHands, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
 import { type HomeAbroad } from "./nexus-home.js";
 import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText } from "./nexus-papers.js";
 import { runRealmBag, runRealmBags, stewardGuard, type RealmBagVerbResult, type StewardVault } from "./realm-steward.js";
+import { docAtRest } from "./repo-homes.js";
 import type { VesselHives } from "./vessel-hives.js";
 
 /** A refusal of one of the person's acts, by name. */
@@ -61,6 +62,8 @@ export interface GuestPorts {
   /** This device's key in the face. */
   readonly device: string;
   readonly custody: GuestCustody;
+  /** Every face of this vessel, with its private name (the reader zero-fills it) and its pet names. */
+  readonly faces: () => Promise<readonly { readonly group: string; readonly secret: Uint8Array | null; readonly petNames: readonly string[] }[]>;
   /** The catalog a wiki reads a shared book's address from. */
   readonly catalog: DocHandle<LarDoc>;
   /** This vessel's own key: what it says of a realm lands on its own board, which no link of a face carries. */
@@ -189,7 +192,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
     },
     async book(args) {
       const said = await runRealmBag({ plane, args: typeof args["realm"] === "string" ? args : { ...args, realm: onlyRealm() }, vault, registryDocs: () => [catalog.doc()],
-        mayMove: async (book) => { const first = hives.face(device); await bookMayMove({ ...book, ways, planes: plane, home: homes.get(book.realm), first: first && { hive: first.hive, backend: first.backend, circle: bareId(group) } }); } });
+        mayMove: async (book) => { const first = hives.face(device); await bookMayMove({ ...book, ways, hands: async () => houseHands(repo, group, await ports.faces()), read: (url) => docAtRest(repo, url), planes: plane, home: homes.get(book.realm), first: first && { hive: first.hive, backend: first.backend, circle: bareId(group) } }); } });
       await again();
       return said;
     },

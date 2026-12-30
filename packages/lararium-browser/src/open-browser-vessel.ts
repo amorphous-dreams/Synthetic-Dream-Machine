@@ -2195,6 +2195,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const standing = guest = await standNexusGuest({
           repo, hives, keeping, group, device: atom.key, catalog: catalogHandle, vesselKey: vesselVerifyingKey, cardKey: social.circle?.key, pins: gatePins, audience: DAEMON_BAG_ID,
           custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act)) }),
+          faces: async () => Promise.all([...new Set([group, ...Object.keys(social.faces ?? {})])].map(async (one) => {
+            const ordinal = await browserFaceOrdinal(idbName, one), name = ordinal === null ? undefined : await (await makeBrowserPersonaPetnameStore(idbName)).get(ordinal);
+            return { group: one, secret: await readBrowserFaceAddressSecret(idbName, one), petNames: name ? [name] : [] };
+          })),
           called: (nexus) => Boolean(gateHeld) && nexus === sovereignNexus, moved: () => { pushNexusState(); }, log: (line) => { console.log(line); },
         });
         void standing.refresh();

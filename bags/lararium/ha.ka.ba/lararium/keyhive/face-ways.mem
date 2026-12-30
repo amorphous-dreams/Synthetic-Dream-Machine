@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the homes a face keeps at each Nexus it goes to, trued on any vessel"
 source-file   = "packages/lararium-keyhive/src/face-ways.ts"
-source-sha256 = "sha256:7a8abf66ae713342949468c88afd671e69493a7bc5ba0e8c5a119c5a7bbac2ec"
+source-sha256 = "sha256:866769021a59167bf6da5e3f0ad46d6972b1088a02f9a24354f335bdd88521ea"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-ways"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
@@ -27,12 +27,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''The keeper's half'' lives here too. `trueMemberSeats` seats every member the board admits on the register and the books, and lifts whoever left. `booksBeginAbroad` names each shared book to the home that shows it before its first word opens.
 
-''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the copy at home stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one.
+''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the copy at home stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one. A book travels with its whole history, so sharing refuses too while any `creator` or `modifier` it ever held names another face of this house, or an id this house cannot place. A fresh book with the pages copied in shares freely.
 
 A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>); a browser reaches them through <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wrKyyEBRRqHd3KCkHQ8T0HuogDZ5BkcAPSHyN3M6xag`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7aMIo8MgeuYWKgK2oc_rv-yexCk1mLkv126hirM9IGk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

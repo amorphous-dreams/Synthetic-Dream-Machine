@@ -77,7 +77,7 @@ import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
 import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
 import { bareId } from "@lararium/keyhive/bare-id";
-import { bookMayMove, bookReaders, booksBeginAbroad, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
+import { bookMayMove, bookReaders, booksBeginAbroad, houseHands, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad, KeeperHome } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -414,7 +414,7 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
+import { labelledFaceName, writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -4990,7 +4990,11 @@ async function prepareNodeBootOn(
       registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
       mayMove: async (book) => {
         const group = wornGroup(), first = group === null ? null : hives.face(wornAtomKey());
-        if (first) await bookMayMove({ ...book, ways: await faceWays(repo, group!, wornAtomKey()), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
+        const faces = async () => Promise.all((await listAnchoredPersonas()).map(async (index) => {
+          const held = (await loadIdentityAnchors(index))?.personaGroupId;
+          return held ? [{ group: held, secret: await readFaceAddressSecret(held), petNames: [await petnameOf(index, held), labelledFaceName(index)].flatMap((name) => name ?? []) }] : [];
+        })).then((found) => found.flat());
+        if (first) await bookMayMove({ ...book, hands: async () => houseHands(repo, group!, await faces()), read: (url) => docAtRest(repo, url), ways: await faceWays(repo, group!, wornAtomKey()), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
       },
       // The seats true before the answer leaves, so it names who reads the book now.
       readers: async (realm, docUrl) => { await trueSeats(); return await readersOf(realm, docUrl); },

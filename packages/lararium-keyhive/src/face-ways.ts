@@ -22,6 +22,11 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { NOWHERE_ABROAD, facesAbroad, sayBookAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
 import { deviceNamesOf, devicesNamed } from "@lararium/mesh/face-devices";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { hex } from "@lararium/mesh/crypto";
+import { handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { valuesEverHeld } from "@lararium/mesh/history-census";
+import { handsOf, isUserId, type FaceHand } from "@lararium/mesh/user-id";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { landOn } from "@lararium/mesh/land-on";
 import { realmBagProposalKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
@@ -32,7 +37,9 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { FaceKeeping } from "./face-keeping.js";
 import { NexusSeatWaits, bookSeats, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
 import { contractInText, readAdmitBundleText, readConsentText, type CarriageConsent } from "./nexus-papers.js";
-import { homesOf } from "./repo-homes.js";
+import { docAtRest, homesOf } from "./repo-homes.js";
+import { recipeSlugsOf } from "@lararium/tw5";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
 export interface FaceWays { all(): ReadonlyMap<string, FaceAbroad>; at(nexus: string): AbroadPorts; /** The names its person gave the devices. */ names(): ReadonlyMap<string, string> }
 /** The ways a lit face's record names, each with the ports its seats act through. `device` names this device's key in the face. */
@@ -159,23 +166,54 @@ export async function booksBeginAbroad({ nexus, record }: Pick<AbroadPorts, "nex
   for (const { docUrl } of booksForMembers(books)) if (documentIdOfUrl(docUrl) && await home.shares(docUrl) && !record.read().books.has(docUrl)) await record.say((draft) => { sayBookAbroad(draft, nexus, docUrl); });
 }
 
+/**
+ * The words the faces of this house may have signed by, in any wiki a readable catalog of theirs names: `self`'s own, and every other face's.
+ * They stand in memory for one asking: no log, no record and no answer carries one.
+ */
+export interface HouseHands { readonly mine: ReadonlySet<string>; readonly others: ReadonlySet<string> }
+export async function houseHands(repo: Repo, self: string, faces: Iterable<{ readonly group: string; readonly secret: Uint8Array | null; readonly petNames: readonly string[] }>): Promise<HouseHands> {
+  const slugs = new Set<string>([DAEMON_WIKI_SLUG]), hands: { readonly own: boolean; readonly hand: FaceHand }[] = [];
+  for (const { group, secret, petNames } of faces) {
+    const catalog = secret && await docAtRest(repo, faceCatalogDocUrl(secret));
+    for (const slug of [...recipeSlugsOf(catalog?.tiddlers, "catalog"), ...handedWikisOf(catalog).map((wiki) => wiki.slug)]) slugs.add(slug);
+    hands.push({ own: group === self, hand: { privateName: secret && hex(secret), petNames } });
+    secret?.fill(0);
+  }
+  const mine = new Set(hands.flatMap(({ own, hand }) => own ? [...handsOf(hand, slugs)] : []));
+  return { mine, others: new Set(hands.flatMap(({ own, hand }) => own ? [] : [...handsOf(hand, slugs)]).filter((word) => !mine.has(word))) };
+}
+
 /** A device as a terminal takes it: its name where that reads as one word and names it alone, else its key. */
 const endsBy = (who: string, names: ReadonlyMap<string, string>): string => { const name = names.get(who); return name !== undefined && /^[\w-]+$/.test(name) && devicesNamed(name, names).length === 1 ? name : who; };
 /**
  * WHOEVER WOULD LOSE THEIR REACH GETS NAMED BEFORE A BOOK MOVES. Sharing a book at another person's Nexus moves its one copy there, so it refuses
  * while somebody else reads it at home, while a device of this face keeps no home at that Nexus, or while it stands shared at a second one.
+ * It refuses too while the book's history names another face of this house, or an id this house cannot place.
  */
 export async function bookMayMove(at: {
   readonly realm: string; readonly bagUri: string; readonly docUrl: string;
   readonly first: Pick<KeeperHome, "hive" | "backend" | "circle"> | null;
   readonly home: HomeAbroad | undefined;
   readonly ways: Pick<FaceWays, "all" | "names">;
+  /** The words this house's faces sign by (`houseHands`), read into memory alone. */
+  readonly hands: () => Promise<HouseHands>;
+  readonly read: (url: string) => Promise<LarDoc | null>;
   readonly planes: { realms(): readonly string[]; plane(realm: string): { standing(): Promise<ReadonlyMap<string, RealmBagRegistration>> } | null };
 }): Promise<void> {
   const { realm, bagUri, docUrl, first, home } = at, id = documentIdOfUrl(docUrl);
   if (!id || isHouseCanonBag(bagUri)) return;
-  for (const other of at.planes.realms()) if (other !== realm && [...(await at.planes.plane(other)?.standing() ?? new Map<string, RealmBagRegistration>()).values()].some((book) => book.docUrl === docUrl)) {
+  const shown = async (realm: string): Promise<boolean> => [...(await at.planes.plane(realm)?.standing() ?? new Map<string, RealmBagRegistration>()).values()].some((book) => book.docUrl === docUrl);
+  for (const other of at.planes.realms()) if (other !== realm && await shown(other)) {
     throw new VerbRefusal("book-shared-elsewhere", `book-shared-elsewhere: "${bagUri}" already stands shared at ${other.slice(0, 18)}…, and a book keeps one copy. Sharing it here too would leave its readers there without your later words. Share another book here instead`);
+  }
+  // A BOOK TRAVELS WITH ITS WHOLE HISTORY, so a name of another face stands there for whoever reads it, deleted or written over. The answer
+  // says neither the name nor the face.
+  if (!await shown(realm)) {
+    const book = await at.read(docUrl), { mine, others } = await at.hands();
+    const names = book === null ? [] : [...valuesEverHeld(book as never, ["creator", "modifier"])].map((name) => name.trim());
+    if (names.some((name) => others.has(name))) throw new VerbRefusal("book-names-two-faces", `book-names-two-faces: "${bagUri}" still carries the name of another of your faces from earlier writing, and whoever reads it there could join the two. Start a fresh book, copy the pages you want into it, and share that one`);
+    // An id grows from a face and a wiki, so one from a wiki no catalog names any more could belong to any face.
+    if (names.some((name) => isUserId(name) && !mine.has(name))) throw new VerbRefusal("book-names-a-stranger", `book-names-a-stranger: "${bagUri}" carries a writer this house cannot name, perhaps another of your faces. Start a fresh book, copy the pages you want into it, and share that one`);
   }
   if (!first || !home || home.names(id) || !await first.backend.holds(addressOfDocument(id))) return;
   const devices = await first.hive.seats(first.circle), others = [...(await bookSeats(first, docUrl)).keys()].filter((who) => who !== first.circle && who !== first.hive.id && !devices.has(who));

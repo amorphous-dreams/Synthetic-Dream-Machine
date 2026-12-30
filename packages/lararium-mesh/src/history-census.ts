@@ -102,20 +102,52 @@ function charsOf(value: unknown): number {
   return typeof value === "string" ? value.length : 0;
 }
 
+/** One op of a document's history, with the record and the field it lands in. */
+interface PlacedOp { readonly index: number; readonly actor: string; readonly time: number; readonly op: DecodedOp; readonly opId: string; readonly title: string; readonly field: string | undefined }
+
+/** Walk every op a document ever held, in its own causal order, so an object always gets made before an op lands in it. `begins` hears each change's writer. */
+function* placedOps(doc: A.Doc<unknown>, begins?: (actor: string) => void): Generator<PlacedOp> {
+  const owner = new Map<string, string>();      // object id -> the title it rests under
+  const tiddlerMaps = new Set<string>();        // the object ids of the root's `tiddlers` map (a conflict may hold two)
+  const nested = new Map<string, string>();     // a list's or a text's object id -> the field whose items, lines or letters it holds, its inner lists alike
+  let index = 0;
+  for (const bytes of A.getAllChanges(doc)) {
+    const change = A.decodeChange(bytes), { actor, time } = change;
+    begins?.(actor);
+    for (const [i, op] of (change.ops as unknown as DecodedOp[]).entries()) {
+      const opId = `${change.startOp + i}@${actor}`;
+      if (op.obj === "_root" && op.key === "tiddlers" && op.action === "makeMap") tiddlerMaps.add(opId);
+      const title = op.obj === "_root" ? ROOT_TITLE : (tiddlerMaps.has(op.obj) ? op.key : owner.get(op.obj)) ?? ROOT_TITLE;
+      if (MAKES.has(op.action)) owner.set(opId, title);
+      const field = nested.get(op.obj) ?? op.key;
+      if ((op.action === "makeList" || op.action === "makeText") && field !== undefined) nested.set(opId, field);
+      yield { index, actor, time, op, opId, title, field };
+    }
+    index++;
+  }
+}
+
+/** Every value these fields ever held in any record, deleted records and older values too. */
+export function valuesEverHeld(doc: A.Doc<unknown>, fields: readonly string[]): ReadonlySet<string> {
+  const out = new Set<string>(), typed = new Map<string, string>();   // a text's object id -> the letters its history inserted
+  for (const { op, opId, field } of placedOps(doc)) {
+    if (field === undefined || !fields.includes(field)) continue;
+    if (op.action === "makeText") typed.set(opId, "");
+    else if (op.action === "set" && typeof op.value === "string") { const letters = typed.get(op.obj); if (letters === undefined) out.add(op.value); else typed.set(op.obj, letters + op.value); }
+  }
+  for (const word of typed.values()) if (word !== "") out.add(word);
+  return out;
+}
+
 /**
  * The census of one document (a loaded doc, or its saved bytes). `top` cuts the ranking; every total still counts the whole.
- * Changes are read in the document's own causal order, so an object is always made before an op lands in it.
  */
 export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: { readonly top?: number } = {}): HistoryCensus {
   const doc = source instanceof Uint8Array ? A.load<unknown>(source) : source;
-  const owner = new Map<string, string>();      // object id -> the title it rests under
-  const tiddlerMaps = new Set<string>();        // the object ids of the root's `tiddlers` map (a conflict may hold two)
   const textObjs = new Set<string>();
-  const listField = new Map<string, string>();  // a list's object id -> the field whose items or lines it holds, its inner lists alike
   const lastSave = new Map<string, number>();   // title and field -> the last change that moved it, so one save counts one version
   const tallies = new Map<string, Tally>();
   const actors = new Map<string, { changes: number; ops: number; loadBytes: number }>();
-  let changeCount = 0;
   let opCount = 0;
 
   const tallyOf = (title: string): Tally => {
@@ -127,60 +159,40 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
     return t;
   };
 
-  for (const bytes of A.getAllChanges(doc)) {
-    const change = A.decodeChange(bytes);
-    const index = changeCount++;
-    const actor = change.actor;
-    const who = actors.get(actor) ?? { changes: 0, ops: 0, loadBytes: 0 };
-    who.changes++;
-    actors.set(actor, who);
-    const ops = change.ops as unknown as DecodedOp[];
-    for (let i = 0; i < ops.length; i++) {
-      const op = ops[i]!;
-      const opId = `${change.startOp + i}@${actor}`;
-      opCount++;
-      who.ops++;
-      let title: string;
-      if (op.obj === "_root") {
-        if (op.key === "tiddlers" && op.action === "makeMap") tiddlerMaps.add(opId);
-        title = ROOT_TITLE;
-      } else if (tiddlerMaps.has(op.obj)) {
-        title = op.key ?? ROOT_TITLE;
-      } else {
-        title = owner.get(op.obj) ?? ROOT_TITLE;
-      }
-      if (MAKES.has(op.action)) owner.set(opId, title);
-      const field = listField.get(op.obj) ?? op.key;
-      if (op.action === "makeList" && field !== undefined) listField.set(opId, field);
-      const t = tallyOf(title);
-      t.ops++;
-      t.changes.add(index);
-      t.lastActor = actor;
-      t.lastTime = change.time;
-      if (op.action === "makeText") {
-        textObjs.add(opId);
-        if (op.key === "text") t.textVersions++;
-        continue;
-      }
-      if (op.action !== "set") continue;
-      if (textObjs.has(op.obj)) {
-        const n = charsOf(op.value);
-        t.textChars += n;
-        who.loadBytes += n * TEXT_LOAD_BYTES_PER_CHAR;
-        continue;
-      }
-      if (field === undefined) continue;
-      const n = charsOf(op.value), slot = `${title}\u0000${field}`, fresh = lastSave.get(slot) !== index;
-      lastSave.set(slot, index);
-      if (field === "text" && fresh) t.textVersions++;
-      if (n === 0) continue;
-      t.scalarChars += n;
-      who.loadBytes += n * SCALAR_LOAD_BYTES_PER_CHAR;
-      const f = t.byField.get(field) ?? { chars: 0, versions: 0 };
-      f.chars += n;
-      if (fresh || f.versions === 0) f.versions++;
-      t.byField.set(field, f);
+  let changeCount = 0;
+  const begins = (actor: string): void => { const who = actors.get(actor) ?? { changes: 0, ops: 0, loadBytes: 0 }; who.changes++; changeCount++; actors.set(actor, who); };
+  for (const { index, actor, time, op, opId, title, field } of placedOps(doc, begins)) {
+    const who = actors.get(actor)!;
+    opCount++;
+    who.ops++;
+    const t = tallyOf(title);
+    t.ops++;
+    t.changes.add(index);
+    t.lastActor = actor;
+    t.lastTime = time;
+    if (op.action === "makeText") {
+      textObjs.add(opId);
+      if (op.key === "text") t.textVersions++;
+      continue;
     }
+    if (op.action !== "set") continue;
+    if (textObjs.has(op.obj)) {
+      const n = charsOf(op.value);
+      t.textChars += n;
+      who.loadBytes += n * TEXT_LOAD_BYTES_PER_CHAR;
+      continue;
+    }
+    if (field === undefined) continue;
+    const n = charsOf(op.value), slot = `${title}\u0000${field}`, fresh = lastSave.get(slot) !== index;
+    lastSave.set(slot, index);
+    if (field === "text" && fresh) t.textVersions++;
+    if (n === 0) continue;
+    t.scalarChars += n;
+    who.loadBytes += n * SCALAR_LOAD_BYTES_PER_CHAR;
+    const f = t.byField.get(field) ?? { chars: 0, versions: 0 };
+    f.chars += n;
+    if (fresh || f.versions === 0) f.versions++;
+    t.byField.set(field, f);
   }
 
   const present = new Map(plainEntries((A.toJS(doc) as Partial<LarDoc> | null)?.tiddlers));

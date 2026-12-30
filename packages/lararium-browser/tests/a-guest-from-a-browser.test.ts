@@ -173,7 +173,7 @@ function custodyOf(kai: Vessel, root: Uint8Array): GuestCustody & { asked: numbe
 }
 async function guestOf(kai: Vessel, custody: GuestCustody, far: () => ReturnType<Awaited<ReturnType<typeof hearth>>["dialSocket"]>, catalog: string | null = null) {
   const handle = catalog === null ? await kai.repo.create<LarDoc>(emptyLarDoc()) : await kai.repo.find<LarDoc>(catalog as AutomergeUrl);
-  const guest = await standNexusGuest({ repo: kai.repo, hives: kai.hives, keeping: kai.keeping, group: kai.circle, device: kai.key, custody, catalog: handle, vesselKey: kai.vesselKey, pins: hearthPinIndex(), audience: AUDIENCE, dialSocket: far });
+  const guest = await standNexusGuest({ repo: kai.repo, hives: kai.hives, keeping: kai.keeping, group: kai.circle, device: kai.key, custody, faces: async () => [], catalog: handle, vesselKey: kai.vesselKey, pins: hearthPinIndex(), audience: AUDIENCE, dialSocket: far });
   downs.push(() => guest.stop());
   await guest.refresh();
   return { guest, catalog: handle };

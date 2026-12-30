@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the word a face signs its pages by in one wiki, alike on every device of the face and apart from its keys"
 source-file   = "packages/lararium-mesh/src/user-id.ts"
-source-sha256 = "sha256:89d5533895cf940a83c720e1412fe8edc71df1425414b819c498bae16330e388"
+source-sha256 = "sha256:48c34f776277f8873bbb62a0cbc8982685213b3e52e85c02f05cc1b1790afe2e"
 title         = "lar:///ha.ka.ba/lararium/mesh/user-id"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/user-id"
@@ -23,6 +23,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/user-id"
 
 ''Who signs nobody:'' a place's wiki (the herm, the crossroads), a face with no seat in the wiki, and a device the private name has not reached. No device mints a second name to fill the wait. A seat or a name that arrives reaches a standing engine in place.
 
+''A house asks which words its faces signed by'' through `handsOf`: one face's id in each wiki named, and its pet names. A share compares a book's history against them (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-ways`>>).
+
 ''One page may show several wikis, and signs each by its own id.'' The vessel paints the ids beside its list of wikis (`user-id-<slug>`), and a wiki beside reads its own there. Where none stands it signs nobody: the id from home never fills the gap, the save goes on, and the vessel signs it. A page of another wiki written in the face's own river crosses unsigned for the same reason. A note in the herm rests on its writer's trail from home.
 
 ''An id claims, and proves nothing.'' A page's `modifier` holds whatever its writer's engine laid there. Who wrote a word stands proven in the signed change that carried it.
@@ -35,6 +37,6 @@ Two devices, two realms and the seat: `packages/lararium-keyhive/tests/a-face-si
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yaJnS-sxXPEeKEP2aT2CqxSs1qF8_zsi2BJ_PpjgbMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L-_q5hKuchQkcmlUNOzPd3UHGsQyADeR0PvGn8CLTyw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
