@@ -568,7 +568,7 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
         }
       }
       // A delete or a rename that finds nothing says so as a read does.
-      if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
+      if (answer["decision"] !== "absent" || answer["shows"] !== undefined || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
       return { ...answer, miss: missAt(args["title"], titlesSeen(view)) };
     };
@@ -3782,15 +3782,20 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
-  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead,
+  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead
+  // (over a page that shows from beneath none does, and the unread words come back beside it as a draft),
   // and the answer names whose edit it covered and the heads where those words stay in history.
   const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-  const leaving = await leavingOf(sink, [title], by !== null);
+  const leaving = await leavingOf(sink, [title], by !== null && !(because === null && await held.sink.beneath?.(title)));
   const answer = { ...from, title, decision: "removed", mode: "plain", ...leaving, hash, ...coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
   if (dry !== null) return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
   await leaveBy(sink, leaving, { ...(mark !== undefined ? { message: mark } : {}), ...(leftAt !== undefined ? { base: leftAt } : {}) });
   return answer;
 }
+
+/** The layers of a wiki that take writes, the topmost first: a delete reads the hand's earlier saves, and its own first sending, in whichever took them. */
+const writtenLayers = ({ composite }: Pick<TiddlerVerbOptions, "composite">): Array<{ readonly bag: string; readonly store: LarTiddlerStore }> =>
+  [...composite.layerIds].reverse().filter((bag) => composite.hasWritableBag(bag)).flatMap((bag) => { const store = composite.storeForBag(bag); return store ? [{ bag, store }] : []; });
 
 export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsFirst((opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
@@ -3803,14 +3808,15 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     refuseEffectLedgerWrite(title, "tiddler-delete");
     const anchor = anchorOf(opts, args, "tiddler-delete", true);
     await requireWrite(opts, anchor, ctx.cap, "tiddler delete", ctx.asker);
-    const stoodOn = afterSaid(opts.composite.storeForBag(anchor.bag) ?? {}, args);
+    const written = writtenLayers(opts);
+    const stoodOn = afterSaid({ headsSaying: (said) => { for (const { store } of written) { const heads = store.headsSaying?.(said) ?? null; if (heads !== null) return heads; } return null; } }, args);
     const named = optionalStringArg(args, "mode");
     if (named !== null && named !== "kapae" && named !== "reveal") {
       throw new VerbRefusal("delete-mode-unknown", `delete-mode-unknown: args.mode reads "kapae" (a tombstone that keeps a lower layer's record of the title hidden) or "reveal" (the topmost record retracts and the one beneath surfaces); got "${named}". Name none for a plain delete.`);
     }
     // A DELETE THIS LAYER ALREADY CARRIES MOVES NOTHING: another face's delete names its votum in the change (`leaveMark`), so a replay spares what stands there since.
     const mark = leaveMark(args);
-    if (mark !== undefined && await opts.composite.storeForBag(anchor.bag)?.carriesMessage?.(mark)) return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], already: mark };
+    if (mark !== undefined) for (const { store } of written) if (await store.carriesMessage?.(mark)) return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], already: mark };
     const wiki = anchor.engine.wiki;
     const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
     if (!standing) return await retractBareKapae(opts, anchor, args, ctx, title, named);
@@ -3841,6 +3847,21 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A SLOT STANDS AS ITS OWN TIDDLER (lar:///ha.ka.ba/kina/one-section-edit-has-no-way-back): where another layer's copy stands beneath, a plain
     // delete takes this layer's copy and that one shows. The parent keeps every word, so nothing gets cut and no call dangles.
     const live = layers.of.get(title)?.filter((layer) => layer.state === "live") ?? [];
+    // A PLAIN DELETE TAKES THE COPY ITS HAND READ. Heads name one layer's document, so the layer where this title stood at them held that copy.
+    // Above the page that shows now, the copy has left already, and the page beneath stays, for nobody asked for it. Beneath the page that shows,
+    // the copy leaves from its own layer, and the words on top, which this hand never read, stay. Hiding (`way=kapae`) asks for the page itself.
+    const base = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
+    const givenHeads = base !== null ? headsOfBase(base) : null;
+    const rests = live[0]?.bag ?? anchor.bag, lane = opts.composite.storeForBag(rests);
+    if (named !== "kapae" && givenHeads !== null && lane?.holdsHeads?.(givenHeads) !== true) {
+      const stood = written.find(({ store }) => { const then = store.holdsHeads?.(givenHeads) === true ? store.getAt?.(title, givenHeads) : null; return then && then.meta?.deleted !== true; })?.bag;
+      if (stood !== undefined && opts.composite.layerIndexOf(stood) > opts.composite.layerIndexOf(rests)) {
+        return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], left: stood, shows: rests };
+      }
+      if (named === null && stood !== undefined && stood !== rests && opts.composite.layerIndexOf(stood) >= opts.composite.layerIndexOf(anchor.bag)) {
+        return { ...await bagDelete(opts, { ...container, bag: stood }, args, ctx), shows: rests };
+      }
+    }
     const shows = read.acts.find((entry) => entry.act === "retract" && entry.title === title)?.reveals ?? null;
     const letsGo = shows !== null;
     const stays = named !== "kapae" && live.length > 0 && read.refusals.some((entry) => entry.code === "reveal-top-unwritable" && entry.title === title);
@@ -3849,8 +3870,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     if (!letsGo && !stays && cutsAsSlot(standsAs)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
-      const slotBase = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
-      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, hides ? null : named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, base, hides ? null : named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
     // THE FAMILY WORD GUARDS WHAT THE HAND NEVER NAMED: a root whose delete moves its own record alone hides nothing, so it leaves plainly.
@@ -3889,15 +3909,14 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     const unknown = (under: string): boolean => opts.composite.unknownBeneath?.(under) === true;
     const unread = named === null && (shows === null || !unknown(shows)) && read.acts.some((entry) => entry.act === "retract" && unknown(entry.bag ?? anchor.bag));
     // A DELETE LANDS AT THE HEADS IT READ: heads this wiki's layer holds name the version the shore removes the record from.
-    const base = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
-    const givenHeads = base !== null ? headsOfBase(base) : null;
-    const lane = opts.composite.storeForBag(anchor.bag);
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
     // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
+    // Over a page that shows from beneath no kāpae rises: that page shows, and the words nobody read come back beside it as a draft.
+    const marks = over !== null && !(named === null && shows !== null);
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
       ...(unread ? { note: `a layer beneath stands unread here; where it holds a copy of "${title}", that copy shows once the layer gets read (\`way=kapae\` hides it)` } : {}),
-      tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
+      tombstoned: !marks ? tombstones : [...tombstones, title], retracted: !marks ? retracts : retracts.filter((member) => member !== title),
       hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
@@ -3912,7 +3931,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // kāpae for a hand's delete, so that one names its retract below.
     if (named === null && !unread && read.position === "plain" && mark === undefined && shows === null) {
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
-      if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
+      if (leftAt) wikiLandsAt(opts.tw5, title, rests, leftAt);
       wiki.deleteTiddler(title);
       return removed;
     }
@@ -3925,11 +3944,12 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
       if (entry.act !== "tombstone" && entry.act !== "retract") continue;
       if (entry.bag === null || (entry.holds?.length ?? 0) === 0 || !opts.composite.hasWritableBag(entry.bag)) { byHand.push(entry.title); continue; }
       const group = perBag.get(entry.bag) ?? { tombstones: [], retracts: [] };
-      (entry.act === "tombstone" || (over !== null && entry.title === title) ? group.tombstones : group.retracts).push(entry.title);
+      (entry.act === "tombstone" || (marks && entry.title === title) ? group.tombstones : group.retracts).push(entry.title);
       perBag.set(entry.bag, group);
     }
     for (const [landing, group] of perBag) {
       await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts,
+        ...(leftAt && landing === rests ? { base: leftAt } : {}),
         ...(mark !== undefined ? { message: mark } : {}) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }

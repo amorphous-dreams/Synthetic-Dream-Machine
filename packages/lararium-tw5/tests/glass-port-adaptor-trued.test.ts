@@ -1,18 +1,16 @@
 /**
- * THE PORT ADAPTOR, TRUED AGAINST SHADOWS AND SHARED STORES. Three laws, each over a real TiddlyWiki store and a transport that
- * only records what the adaptor sends:
- *   a. a shadow never speaks for the wiki: a deleted override crosses as a tombstone;
- *   b. a change of shadows alone crosses no port: a plugin landing live sends its own record and none of the titles it packs;
- *   c. two adaptors on one store each send, land and sweep only the titles they own, through their own title map.
+ * THE PORT ADAPTOR, TRUED AGAINST SHADOWS AND SHARED STORES. Each law reads over a real TiddlyWiki store and a transport that only
+ * records what the adaptor sends:
+ *   a. a road the house shut stays shut until a person asks again or edits: a change of shadows alone counts as no edit;
+ *   b. no landing reads as typing, and an entry speaks for its whole tiddler;
+ *   c. two adaptors on one store each land, sweep and ask for only the titles they own, through their own title map.
  */
 import { describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { GlassPortOptions } from "../src/glass-port-adaptor.js";
-import { readPortVesselMsg } from "@lararium/mesh/record-port";
-import { standRefusedWords } from "../src/refused-words.js";
+import { ROAD_ALERT, refusedDeleteAlertTitle, refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string; from?: string };
 type Store = Awaited<ReturnType<typeof bootTestWiki>>;
 /** TiddlyWiki dispatches a change on its own next tick; a few turns of the timer queue let it and the adaptor's follow-up run. */
 const turn = async (): Promise<void> => { for (let i = 0; i < 3; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
@@ -23,12 +21,10 @@ function port(store: Store, portId: string, extra: Partial<GlassPortOptions> = {
   const adaptor = makeGlassPortAdaptor({ wiki: store.wiki as never, Tiddler: store.$tw.Tiddler as never, portId, wikiUri: portId, actor: portId, width: "full",
     ...extra,
     transport: { send(msg) { sent.push(msg); }, onMessage(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } });
-  return { adaptor, sent,
-    writes: (): Wire[] => sent.filter(msg => msg["type"] === "port:write").flatMap(msg => msg["records"] as Wire[]),
+  return { adaptor,
+    opens: (): number => sent.filter(msg => msg["type"] === "port:open").length,
     asks: (): string[] => sent.filter(msg => msg["type"] === "port:ask").map(msg => String(msg["subject"])),
     hear(msg: Record<string, unknown>) { for (const listener of listeners) listener({ portId, ...msg }); },
-    /** The island's answer to one write: each title whole, or whole and refused. */
-    answer(...records: Array<Record<string, unknown>>) { for (const listener of listeners) listener({ type: "port:written", portId, records: records.map(record => ({ fields: {}, ...record })) }); },
     snapshot(records: Array<{ title: string; fields: Record<string, string>; bag?: string }>) {
       for (const listener of listeners) listener({ type: "port:snapshot", portId, i: 1, n: 1, records });
     } };
@@ -38,289 +34,79 @@ const plugin = (title: string, shadows: Record<string, string>) => ({ title, typ
   text: JSON.stringify({ tiddlers: Object.fromEntries(Object.entries(shadows).map(([shadow, text]) => [shadow, { title: shadow, text }])) }) });
 
 describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
-  it("adaptor-tombstones-a-deleted-override: a deleted tiddler with a shadow beneath crosses as a tombstone, never as the shadow's words", async () => {
-    const store = await bootTestWiki();
-    const SHADOWED = "$:/config/Witness/Shadowed";
-    add(store, plugin("$:/plugins/witness/base", { [SHADOWED]: "the plugin's word" }));
-    await turn();
-    // The wiki's own override stands landed (a snapshot handed it), so no write waits ahead of the delete.
-    const page = port(store, "p");
-    page.snapshot([{ title: SHADOWED, fields: { text: "the wiki's own word" } }]);
-    await turn();
-    expect(store.wiki.getTiddlerText(SHADOWED)).toBe("the wiki's own word");
-    expect(page.writes()).toEqual([]);
-    store.wiki.deleteTiddler(SHADOWED);
-    await turn();
-    // PRECONDITION: the shadow shows through, so `getTiddler` still answers the title.
-    expect(store.wiki.getTiddlerText(SHADOWED)).toBe("the plugin's word");
-    const crossed = page.writes().filter(record => record.title === SHADOWED);
-    expect(crossed.length).toBe(1);
-    expect(crossed[0]!.tombstone).toBe(true);
-    expect(crossed[0]!.mode, "TiddlyWiki's own delete reveals").toBe("reveal");
-    expect(crossed[0]!.fields["text"]).toBeUndefined();
-  });
-
-  it("adaptor-raises-a-kapae-by-name: the hide-here act sends one leave whose mode reads kapae, and answers once the island does", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Any Title", fields: { text: "words" } }]);
-    await turn();
-    const raised = page.adaptor.raiseKapae("Any Title");
-    await turn();
-    expect(store.wiki.tiddlerExists("Any Title")).toBe(false);
-    expect(page.writes()).toEqual([{ title: "Any Title", fields: {}, tombstone: true, mode: "kapae" }]);
-    page.answer({ title: "Any Title", deleted: true });
-    expect(await raised).toMatchObject({ status: "answered" });
-    // A title this page keeps to itself holds no record on the island, so nothing leaves.
-    expect(await page.adaptor.raiseKapae("$:/state/mine")).toEqual({ status: "refused", reason: "local-title" });
-    expect(page.writes()).toHaveLength(1);
-  });
-
-  it("adaptor-kapae-follows-a-write: a hide asked while an edit travels leaves at once, still a kapae; a refused hide gives the words back", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
-    await turn();
-    add(store, { title: "Page", text: "edited" });
-    await turn();
-    const raised = page.adaptor.raiseKapae("Page");
-    await turn();
-    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "kapae"]);
-    page.answer({ title: "Page", fields: { text: "edited" } });
-    expect(store.wiki.tiddlerExists("Page"), "the hide still waits").toBe(false);
-    page.answer({ title: "Page", fields: { text: "edited" }, refused: "edits-not-granted" });
-    expect(await raised).toEqual({ status: "refused", reason: "edits-not-granted" });
-    await turn();
-    expect([store.wiki.getTiddlerText("Page"), page.writes().length, page.adaptor.quiescent()]).toEqual(["edited", 2, true]);
-  });
-
-  it("adaptor-reset-keeps-the-mode: a kapae unanswered when the island restarts goes again as a kapae", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
-    await turn();
-    void page.adaptor.raiseKapae("Page");
-    await turn();
-    page.hear({ type: "port:reset", reason: "island-restarted" });
-    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
-    await turn();
-    expect(page.writes().map(record => record.mode)).toEqual(["kapae", "kapae"]);
-  });
-
-  it("adaptor-reveal-names-its-layer-again: a reveal whose answer got lost goes again naming the same layer, and the copy beneath shows once the island answers", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "working" }]);
-    await turn();
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    page.hear({ type: "port:reset", reason: "island-restarted" });
-    page.snapshot([{ title: "Page", fields: { text: "beneath" }, bag: "beneath" }]);
-    await turn();
-    expect(page.writes().map(record => [record.mode, record.from])).toEqual([["reveal", "working"], ["reveal", "working"]]);
-    expect(store.wiki.tiddlerExists("Page")).toBe(false);
-    page.answer({ title: "Page", fields: { text: "beneath" }, bag: "beneath" });
-    await turn();
-    expect([store.wiki.getTiddlerText("Page"), page.writes().length, page.adaptor.quiescent()]).toEqual(["beneath", 2, true]);
-  });
-
-  const reset = { type: "port:reset", reason: "island-restarted" };
-
-  it("adaptor-delete-behind-a-save-survives-a-reset: what the page owes goes once, as it reads now", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
-    await turn();
-    add(store, { title: "Page", text: "edited" });
-    await turn();
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "edited" }, bag: "working" }]);
-    await turn();
-    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "reveal", "reveal"]);
-    page.answer({ title: "Page", deleted: true });
-    await turn();
-    expect([page.writes().length, store.wiki.tiddlerExists("Page"), page.adaptor.quiescent()]).toEqual([3, false, true]);
-  });
-
-  it.each([
-    ["the same words", { text: "mine" }],
-    ["a stamp the island wrote itself", { text: "mine", modified: "20261224000000000" }],
-  ])("adaptor-delete-survives-a-reset beside %s: the copy still rests in the layer the person deleted from, so the delete goes again", async (_why, fields) => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "working" }]);
-    await turn();
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields, bag: "working" }]);
-    await turn();
-    expect(page.writes().map(record => [record.mode, record.from])).toEqual([["reveal", "working"], ["reveal", "working"]]);
-    expect(store.wiki.tiddlerExists("Page")).toBe(false);
-  });
-
-  /** A page whose own copy of "Page" landed, with the hand that speaks its refusals. */
+  /** A page whose own copy of "Page" landed, with the hand that speaks the house's refusals. */
   const paged = async (fields: Record<string, string> = { text: "base" }) => {
     const store = await bootTestWiki(), page = port(store, "p"), words = standRefusedWords(store.$tw as never);
     page.adaptor.onRefused(words.keep);
     page.snapshot([{ title: "Page", fields, bag: "working" }]);
     await turn();
-    return { store, page, text: (title: string) => store.wiki.getTiddlerText(title), alerts: () => store.wiki.filterTiddlers("[tag[$:/tags/Alert]get[reason]]"),
-      answer: (record: Record<string, unknown>) => page.answer({ title: "Page", ...record }) };
+    return { store, page };
   };
+  const reset = { type: "port:reset", reason: "island-restarted" }, refused = { type: "port:reset", reason: "too-many-ports" };
 
-  it("adaptor-waiting-titles: a write stays counted from the reset until an answer, and no edit made meanwhile leaves before the snapshot", async () => {
-    const { store, page } = await paged();
-    add(store, { title: "Page", text: "edited" });
+  it("adaptor-sends-no-shadow-title: on a shut road a plugin's shadows that land live open nothing; CONTROL a hand's edit of a title a shadow also holds opens it", async () => {
+    const { store, page } = await paged(), LIVE = "$:/config/Witness/LiveA";
+    page.hear(reset); page.hear(refused);
+    expect(page.opens()).toBe(2);
+    // A plugin that a port message lands reads as no hand's edit, and neither do the titles it packs.
+    store.wiki.enqueueTiddlerEvent(LIVE, false, true);
     await turn();
-    page.hear(reset);
-    expect([page.adaptor.waitingTitles(), page.adaptor.quiescent()]).toEqual([["Page"], false]);
-    add(store, { title: "Other", text: "typed on a dead road" });
+    expect(page.opens()).toBe(2);
+    add(store, plugin("$:/plugins/witness/live", { [LIVE]: "a" }));
     await turn();
-    expect(page.writes()).toHaveLength(1);
-    expect(page.adaptor.waitingTitles().sort()).toEqual(["Other", "Page"]);
-    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
+    // PRECONDITION: the engine unpacked the plugin live, so its shadow change events fired. The plugin's own record asked the road to open.
+    expect([store.wiki.getTiddlerText(LIVE), store.wiki.tiddlerExists(LIVE), page.opens()]).toEqual(["a", false, 3]);
+    page.hear(refused);
+    add(store, { title: LIVE, text: "the wiki's own" });
     await turn();
-    expect(page.writes().map(record => [record.title, record.fields["text"]])).toEqual([["Page", "edited"], ["Page", "edited"], ["Other", "typed on a dead road"]]);
-    page.answer({ title: "Page", fields: { text: "edited" } }, { title: "Other", fields: { text: "typed on a dead road" } });
-    expect([page.adaptor.waitingTitles(), page.adaptor.quiescent()]).toEqual([[], true]);
+    expect(page.opens()).toBe(4);
   });
 
-  it("adaptor-edit-outlives-a-peers-delete-through-a-reset: the snapshot lacks the title, and the page sends its words, never a delete", async () => {
-    const { store, page, text } = await paged();
-    add(store, { title: "Page", text: "edited" });
+  it("a road the house shut says so in one alert, whose button asks again; the alert goes as the wiki opens", async () => {
+    const { store, page } = await paged(), alert = () => store.wiki.getTiddler(ROAD_ALERT)?.fields as Record<string, unknown> | undefined;
+    page.hear(reset); page.hear(refused);
+    expect(alert()).toMatchObject({ reason: "too-many-ports", wiki: "p" });
+    add(store, { ...alert(), again: "yes" });
     await turn();
-    page.hear(reset);
+    expect([page.opens(), alert() !== undefined]).toEqual([3, true]);
     page.snapshot([]);
     await turn();
-    expect(text("Page")).toBe("edited");
-    expect(page.writes().map(record => record.mode ?? record.fields["text"])).toEqual(["edited", "edited"]);
+    expect(alert()).toBeUndefined();
   });
 
-  it("adaptor-resent-save-goes-whole: the page's words stay on screen and go again, with no draft and no alert", async () => {
-    const { store, page, text, alerts } = await paged();
-    add(store, { title: "Page", text: "edited" });
-    await turn();
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "a second tab's words" }, bag: "working" }]);
-    await turn();
-    const sent = page.sent.filter(msg => msg["type"] === "port:write");
-    expect(sent[1]).toEqual(sent[0]);
-    expect([sent.length, text("Page"), store.wiki.tiddlerExists("Draft of 'Page'"), alerts()]).toEqual([2, "edited", false, []]);
-  });
-
-  it.each([
-    ["a title past 1024 letters", "title-too-long", { title: "T".repeat(1100), text: "words" }],
-    ["more than 256 fields", "too-many-fields", { title: "Wide", text: "words", ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }],
-  ])("adaptor-unreadable-write-ends: %s crosses no port, an alert says why and the words stay in the page", async (_why, reason, fields) => {
-    const { store, page, alerts } = await paged();
-    add(store, fields);
-    await turn(); await turn();
-    for (const msg of page.sent) expect(readPortVesselMsg(msg), JSON.stringify(msg).slice(0, 80)).not.toBeNull();
-    expect(alerts()).toEqual([reason]);
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
-    await turn();
-    expect([store.wiki.getTiddlerText(fields.title), page.adaptor.unkeptDrafts()]).toEqual(["words", [fields.title]]);
-    expect(store.wiki.filterTiddlers("[has[draft.of]]")).toEqual([]);
-    expect(page.writes()).toEqual([]);
-    expect(page.adaptor.quiescent()).toBe(true);
-  });
-
-  it("adaptor-delete-names-its-layer, and so does one made between a reset and its snapshot", async () => {
-    const store = await bootTestWiki(), page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "body" }, bag: "working" }]);
-    await turn();
-    page.hear(reset);
+  it("a refusal stands beside the words in one alert that says why, and goes with the tiddler or once the house keeps a later save; a title gone already raises none", async () => {
+    const store = await bootTestWiki(), words = standRefusedWords(store.$tw as never);
+    const reasons = () => store.wiki.filterTiddlers("[tag[$:/tags/Alert]get[reason]]");
+    add(store, { title: "Page", text: "typed" });
+    words.keep({ title: "Page", reason: "edits-not-granted" }); words.keep({ title: "Page", reason: "receipt-refused" });
+    words.keep({ title: "Gone", reason: "edits-not-granted" });
+    expect([reasons(), store.wiki.getTiddlerText("Page")]).toEqual([["receipt-refused"], "typed"]);
+    expect(store.wiki.getTiddler(refusedWordsAlertTitle("Page"))?.fields).toMatchObject({ "refused-title": "Page", why: "the house could not store it" });
+    words.keep({ title: "Page", reason: "", kept: true });
+    expect(reasons()).toEqual([]);
+    words.keep({ title: "Page", reason: "edits-not-granted", left: "reveal" });
+    expect(store.wiki.tiddlerExists(refusedDeleteAlertTitle("Page"))).toBe(true);
     store.wiki.deleteTiddler("Page");
     await turn();
-    expect(page.writes()).toEqual([]);
-    page.snapshot([{ title: "Page", fields: { text: "body" }, bag: "working" }]);
-    await turn();
-    expect(page.writes()).toMatchObject([{ mode: "reveal", from: "working" }]);
+    expect(reasons()).toEqual([]);
+    words.stop();
   });
 
-
-  it("adaptor-refused-delete-raises-no-title-another-hand-took: the port heard the title go before the refusal came", async () => {
-    const { store, page, answer, alerts } = await paged();
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    page.hear({ type: "port:changes", entries: [{ title: "Page", fields: {}, deleted: true }] });
-    answer({ deleted: true, refused: "edits-not-granted" });
-    await turn();
-    expect([store.wiki.tiddlerExists("Page"), alerts()]).toEqual([false, []]);
-  });
-
-  it("adaptor-one-tick-one-message: forty edits of one tick leave together, saves ahead of leaves, and one answer settles them", async () => {
+  it("adaptor-reads-no-landing-as-typing: a reset between a peer's landing and TiddlyWiki's word of it holds no words nobody typed", async () => {
     const { store, page } = await paged();
-    const titles = Array.from({ length: 40 }, (_, i) => `Import ${i}`);
-    store.wiki.deleteTiddler("Page");
-    for (const title of titles) add(store, { title, text: title });
-    await turn();
-    expect(page.sent.filter(msg => msg["type"] === "port:write").map(msg => msg["records"].map((record: Wire) => record.title))).toEqual([[...titles, "Page"]]);
-    page.answer({ title: "Page", deleted: true }, ...titles.map((title) => ({ title, fields: { text: title } })));
-    expect(page.adaptor.quiescent()).toBe(true);
-  });
-
-
-
-
-  it("adaptor-reads-no-landing-as-typing: a reset between a peer's landing and TiddlyWiki's word of it raises no draft of words nobody typed", async () => {
-    const { page, text, alerts } = await paged();
     page.hear({ type: "port:changes", entries: [{ title: "Page", fields: { text: "a peer's words" }, bag: "working" }] });
     page.hear(reset);
-    await turn();
-    expect(page.adaptor.waitingTitles()).toEqual([]);
     page.snapshot([{ title: "Page", fields: { text: "the peer's next words" }, bag: "working" }]);
+    expect(store.wiki.getTiddlerText("Page"), "shown at once, set by for nobody").toBe("the peer's next words");
     await turn();
-    expect([text("Page"), alerts(), page.writes()]).toEqual(["the peer's next words", [], []]);
+    expect([store.wiki.getTiddlerText("Page"), store.wiki.filterTiddlers("[tag[$:/tags/Alert]]"), page.asks()]).toEqual(["the peer's next words", [], []]);
   });
 
   it("adaptor-a-field-a-peer-took-off-leaves: an entry speaks for its whole tiddler", async () => {
     const { store, page } = await paged({ text: "base", tags: "old", caption: "old" });
     page.hear({ type: "port:changes", entries: [{ title: "Page", fields: { text: "base" }, bag: "working" }] });
     await turn();
-    expect(Object.keys(store.wiki.getTiddler("Page")!.fields).sort()).toEqual(["bag", "text", "title"].filter(key => key !== "bag"));
-  });
-
-  it("adaptor-reveal-names-the-layer-its-own-save-landed-in, read off the save's answer", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "canon" }, bag: "canon" }]);
-    await turn();
-    add(store, { title: "Page", text: "mine" });
-    await turn();
-    page.answer({ title: "Page", fields: { text: "mine" }, bag: "working" });
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    expect(page.writes().at(-1)).toMatchObject({ mode: "reveal", from: "working" });
-  });
-
-  it("adaptor-sends-no-shadow-title: a plugin that lands live crosses as its own record and never as the titles it packs", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([]);
-    add(store, plugin("$:/plugins/witness/live", { "$:/config/Witness/LiveA": "a", "$:/witness/live-b": "b" }));
-    await turn();
-    // PRECONDITION: the engine unpacked the plugin live, so its shadow change events fired.
-    expect(store.wiki.getTiddlerText("$:/config/Witness/LiveA")).toBe("a");
-    expect(store.wiki.tiddlerExists("$:/config/Witness/LiveA")).toBe(false);
-    const titles = page.writes().map(record => record.title);
-    expect(titles).toContain("$:/plugins/witness/live");
-    expect(titles.filter(title => title === "$:/config/Witness/LiveA" || title === "$:/witness/live-b")).toEqual([]);
-  });
-
-  it("adaptor-sends-no-shadow-title CONTROL: a real edit of a title a shadow also holds still crosses", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([]);
-    add(store, plugin("$:/plugins/witness/live", { "$:/config/Witness/LiveA": "a" }));
-    await turn();
-    add(store, { title: "$:/config/Witness/LiveA", text: "the wiki's own" });
-    await turn();
-    expect(page.writes().filter(record => record.title === "$:/config/Witness/LiveA").map(record => record.fields["text"]).at(-1)).toBe("the wiki's own");
+    expect(Object.keys(store.wiki.getTiddler("Page")!.fields).filter(key => key !== "bag").sort()).toEqual(["text", "title"]);
   });
 
   const CAMP = "lar://camp/#";
@@ -328,10 +114,10 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     titles: { toStore: (wire: string) => `${CAMP}${encodeURIComponent(wire)}`, toWire: (stored: string) => decodeURIComponent(stored.slice(CAMP.length)) } };
   const face = { owns: (title: string) => !title.startsWith(CAMP) };
 
-  it("adaptors-share-a-store: each port sends, lands and sweeps only its own titles, through its own title map", async () => {
-    const store = await bootTestWiki();
-    const a = port(store, "face", face);
-    const b = port(store, "camp", camp);
+  it("adaptors-share-a-store: each port lands, sweeps and asks for only its own titles, through its own title map", async () => {
+    const store = await bootTestWiki(), held = new Set<string>(), waits = { held: (title: string) => held.has(title) };
+    const a = port(store, "face", { ...face, ...waits });
+    const b = port(store, "camp", { ...camp, ...waits });
     // The camp port hands its page by the camp's own title; the store holds it by full address.
     b.snapshot([{ title: "Room 4", fields: { text: "a camp room" } }, { title: "Room 5", fields: { tags: "camp" } }]);
     a.snapshot([{ title: "Face Page", fields: { text: "a face page" } }, { title: "Face Other", fields: { text: "another" } }]);
@@ -339,17 +125,11 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(store.wiki.getTiddlerText(`${CAMP}Room%204`)).toBe("a camp room");
     expect(store.wiki.tiddlerExists("Room 4")).toBe(false);
     expect(store.wiki.getTiddlerText("Face Page")).toBe("a face page");
-    expect([a.writes(), b.writes()]).toEqual([[], []]);
-    // An edit of the camp's page leaves on the camp's port under the camp's own title.
-    add(store, { title: `${CAMP}Room%204`, text: "a camp room, edited on the face's page" });
-    await turn();
-    expect(b.writes().map(record => [record.title, record.fields["text"]])).toEqual([["Room 4", "a camp room, edited on the face's page"]]);
-    expect(a.writes()).toEqual([]);
-    // An edit of the face's page leaves on the face's port alone.
-    add(store, { title: "Face Page", text: "a face page, edited" });
-    await turn();
-    expect(a.writes().map(record => record.title)).toEqual(["Face Page"]);
-    expect(b.writes().length).toBe(1);
+    // An arrival over the camp's page while its words wait: once they rest, the camp's port asks, by the camp's own title.
+    held.add(`${CAMP}Room%204`);
+    b.hear({ type: "port:changes", entries: [{ title: "Room 4", fields: { text: "another hand's" } }] });
+    held.clear(); a.adaptor.settle(); b.adaptor.settle();
+    expect([a.asks(), b.asks(), store.wiki.getTiddlerText(`${CAMP}Room%204`)]).toEqual([[], ["Room 4"], "a camp room"]);
     // The face's next whole snapshot sweeps a face title it no longer holds and leaves the camp's standing.
     a.snapshot([{ title: "Face Page", fields: { text: "a face page" } }]);
     await turn();
@@ -363,23 +143,11 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(store.wiki.tiddlerExists("Face Page")).toBe(true);
   });
 
-  it("adaptors-share-a-store CONTROL: with no ownership each port writes the other's records (the hazard stands real)", async () => {
-    const store = await bootTestWiki();
-    const a = port(store, "face");
-    const b = port(store, "camp");
-    a.snapshot([]);
-    b.snapshot([{ title: "Camp Page", fields: { text: "a camp page" } }]);
+  it("adaptors-share-a-store CONTROL: a port with no predicate and no map lands every title as its island names it, over another wiki's page of that name", async () => {
+    const store = await bootTestWiki(), a = port(store, "face"), b = port(store, "camp");
+    a.snapshot([{ title: "Room 4", fields: { text: "the face's" } }]);
+    b.snapshot([{ title: "Room 4", fields: { text: "the camp's" } }]);
     await turn();
-    expect(a.writes().map(record => record.title)).toEqual(["Camp Page"]);
-  });
-
-  it("adaptor-owns-all-by-default: a single port with no predicate and no map sends every title as the store names it", async () => {
-    const store = await bootTestWiki();
-    const page = port(store, "p");
-    page.snapshot([]);
-    add(store, { title: `${CAMP}Room%204`, text: "any title" });
-    add(store, { title: "Plain", text: "plain" });
-    await turn();
-    expect(page.writes().map(record => record.title).sort()).toEqual(["Plain", `${CAMP}Room%204`].sort());
+    expect(store.wiki.getTiddlerText("Room 4")).toBe("the camp's");
   });
 });

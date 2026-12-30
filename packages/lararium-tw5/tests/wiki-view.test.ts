@@ -114,24 +114,11 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
     expect(face.getTiddlerText("$:/camp/shout"), "CONTROL: the same plugin as the face's own unpacks").toBe("loud");
   });
 
-  test("RED: a page that arrives from its own wiki never goes back out, and an edit in the view goes once", async () => {
-    const h = await house();
-    const hand = await h.page("hand"), page = await h.page("page", { beside: "camp", person: "ana" });
-    try {
-      hand.type("Room 4", { text: "from camp" }); await h.idle();
-      expect([page.text("Room 4"), page.wiki.getTiddler("Room 4").fields.title, page.writes, page.unsent()]).toEqual(["from camp", "Room 4", [], []]);
-      page.type("Room 4", { text: "ana's words" }); await h.idle();
-      expect([hand.text("Room 4"), page.writes.map(({ title }: { title: string }) => title)]).toEqual(["ana's words", ["Room 4"]]);
-      hand.type("Room 4", { text: "camp again" }); await h.idle();
-      expect([page.text("Room 4"), page.writes.length, page.unsent()], "the next arrival shows, and no echo leaves").toEqual(["camp again", 1, []]);
-    } finally { await h.close(); }
-  });
-
-  test("a page saved under another wiki's address gets refused by name, and its words stay", async () => {
-    const h = await house(), page = await h.page("page", { person: "ana" });
+  test("a page saved under another wiki's address rests in no layer here, its words stay on the page, and an act that names one gets refused", async () => {
+    const h = await house({}, undefined, { person: "ana" }), page = h.p;
     try {
       page.type("lar://camp/#Soup", { text: "for camp" }); await h.idle();
-      expect([page.text("lar://camp/#Soup"), page.unsent()]).toEqual(["for camp", ["lar://camp/#Soup"]]);
+      expect([page.text("lar://camp/#Soup"), await h.s.composite.resolveAll("lar://camp/#Soup")]).toEqual(["for camp", []]);
       await expect(h.s.adaptor.landWhole({ act: "a", bag: "lar:///ha.ka.ba/wikis/shore-road/working", puts: [{ title: "lar://camp/#Tea", text: "x" }], leaves: [] } as never)).rejects.toMatchObject({ reason: "page-of-another-wiki" });
     } finally { await h.close(); }
   });

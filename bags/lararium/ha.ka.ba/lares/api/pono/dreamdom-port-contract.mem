@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
-role      = "dreamdom-port-contract — the record port's contract: the door and its grant, widths, the snapshot and the changes after it, the reset, the write and its `at` reading, leaving by `reveal` or `kapae`, presence, and the asks filter, load, render, invoke, verb, call and cas; each named red stands as a test"
+role      = "dreamdom-port-contract — the record port's contract: the door and its grant, widths, the snapshot and the changes after it, the reset, the roads a save takes beside the port and the `at` reading they stand on, presence, and the asks filter, load, render, invoke, verb, call and cas; each named red stands as a test"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -20,11 +20,11 @@ uri-path  = "ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 
 ! The record port contract
 
-''The record port carries records between an island's store and a projection.'' A projection opens a port, reads the wiki whole as a chunked snapshot, hears each change as it lands, writes whole tiddlers and hears each title back, asks the island questions, and shares presence. Page and island stand in one browser, a thread apart: a message arrives in order or its thread died. So the port numbers nothing, acknowledges nothing, resumes nothing and keeps no log; a page whose island left opens again and reads the wiki whole.
+''The record port carries records between an island's store and a projection.'' A projection opens a port, reads the wiki whole as a chunked snapshot, hears each change as it lands, asks the island questions, and shares presence. No save crosses it (#/saves). Page and island stand in one browser, a thread apart: a message arrives in order or its thread died. So the port numbers nothing, acknowledges nothing, resumes nothing and keeps no log; a page whose island left opens again and reads the wiki whole.
 
 The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` asks stand for the other screens the house plans (Mudlet among them). The page's TiddlyWiki opens at `full`. The record beside this contract rests at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom-port-contract`>>.
 
-''Kinds.'' A holder sends `port:open`, `port:write`, `port:ask`, `port:presence`, `port:close`. The vessel alone sends `port:lease` and `port:gone` to an island. An island sends `port:snapshot`, `port:changes`, `port:reset`, `port:written`, `port:answer`, `port:presence`. A reader at each end (`record-port.ts`) drops a malformed message before any handler sees it.
+''Kinds.'' A holder sends `port:open`, `port:ask`, `port:presence`, `port:close`. The vessel alone sends `port:lease` and `port:gone` to an island. An island sends `port:snapshot`, `port:changes`, `port:reset`, `port:answer`, `port:presence`. A reader at each end (`record-port.ts`) drops a malformed message before any handler sees it.
 
 <<~/ahu>>
 
@@ -32,14 +32,14 @@ The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` as
 
 !! The door ~ one binding, one grant
 
-* The binding that opens a `portId` owns it. The door (`port-lease.ts`) refuses another binding `port-owned`, a message with no lease `port-unleased`, a vessel kind from a page `port-kind-refused`, and an unreadable one `port-malformed`.
-* The vessel's policy answers a grant at every message: `{faceId, actor, edits, bags, admin, casTier?, kahu?}`. The door posts it as `port:lease` at an open, and again before a write or an ask once it moved. A policy that answers none refuses `port-not-granted` and ends a held port with `port:gone`. A page can neither forge nor widen a grant.
+* The binding that opens a `portId` owns it. The door (`port-lease.ts`) refuses another binding `port-owned`, a message with no lease `port-unleased`, a vessel kind or a save from a page `port-kind-refused`, and an unreadable one `port-malformed`.
+* The vessel's policy answers a grant at every message: `{faceId, actor, edits, bags, admin, casTier?, kahu?}`. The door posts it as `port:lease` at an open, and again before an ask once it moved. A policy that answers none refuses `port-not-granted` and ends a held port with `port:gone`. A page can neither forge nor widen a grant.
 * The island lends every gate from that lease alone (`record-port-lease.ts`): the face, the actor, the edit right, bag grants, `casTier`, Kahu facts, and `authority`, which answers `not-admin` unless the grant holds `admin`.
 * A node vessel's default grant reads only. A browser vessel lends its page the edit right (on the daemon's wiki, under a worn face alone), no bag and no `admin`.
-* On the daemon's own wiki the port reads through a view of the shown bags (`fenced-port.ts`). There `filter`, `render`, `invoke`, `verb` and `call` refuse `ask-runs-past-the-fence`, a save outside the face's own layers refuses `bag-not-granted`, and a turned reach resets each page `island-restarted`.
+* On the daemon's own wiki the port reads through a view of the shown bags (`fenced-port.ts`). There `filter`, `render`, `invoke`, `verb` and `call` refuse `ask-runs-past-the-fence`, and a turned reach resets each page `island-restarted`.
 * One island serves one face: it keeps the first proven `faceId` for its life (a wiki the place holds serves every face). An open under another face, or one with no proven face, resets `face-changed`. Each later message and each delayed answer reads the face again: an ask that meets a moved face refuses `face-changed`, and the port resets `island-restarted`.
 * An island serves 64 live ports (`maxPorts`; one past it resets `too-many-ports`) and holds 32 unanswered asks a port (`maxAsks`; the next refuses `ask-queue-full`).
-* Reds: `no-lease-open-resets-and-holds-nothing`, `face-change-retires-open-port`, `port-one-island-one-face`, `port-face-key-is-the-stable-id`, `port-face-must-hold-for-every-ask-and-write`, `port-open-count-is-bounded`, `port-ask-queue-is-bounded`.
+* Reds: `no-lease-open-resets-and-holds-nothing`, `face-change-retires-open-port`, `port-one-island-one-face`, `port-face-key-is-the-stable-id`, `port-face-must-hold-for-every-ask`, `port-open-count-is-bounded`, `port-ask-queue-is-bounded`.
 
 <<~/ahu>>
 
@@ -52,10 +52,10 @@ The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` as
 * The island reads the layers' heads, then the records, and posts `port:snapshot{i, n, records, at}`. Chunks cut at `maxBatchBytes`; a record heavier than that rides a chunk alone.
 * What moves while the island reads waits, each title's latest, and follows the snapshot as `port:changes`.
 * `port:changes{entries}` carries what the wiki now reads at each title, a leave as `deleted: true`. A retract over a lower copy crosses as that copy; a write beneath a higher record or a raised kāpae crosses nothing. Changes keep the store's order; one family arrives in one message. No message names an origin.
-* A record names its `bag` (the layer it rests in) and `at`. On the herm each also carries `canon`: `held` or `edited`, beside the fields, so no save carries it back; a canon title a hand hid crosses as a leave marked `edited`.
+* A record names its `bag` (the layer it rests in) and `at`. On the herm each also carries `canon`: `held` or `edited`, beside the fields, so a save, which weighs the fields alone, never carries it; a canon title a hand hid crosses as a leave marked `edited`.
 * ''A record crosses whole or stays out named.'' One with more than 256 fields stays out, and `$:/temp/lares/arriving/<bag address>` names it (`bag`, `offers`, `version`, `list`). The island engine's own arriving tiddler joins that roll. The page shows it and never sends it.
 * ''Titles that stay home:'' `$:/StoryList`, `$:/HistoryList`, `$:/state`, `$:/temp`, `$:/status`, `$:/info/browser` and the open's `localFilter` prefixes. The island's own alerts under `$:/temp/lares/` cross outward alone. The page keeps all of `$:/info` home besides.
-* Reds: `port-narrow-then-load`, `port-whole-or-named`, `port-arriving-crosses`, `port-record-has-no-size`, `port-storylist-stays-local`, `port-info-browser-local-on-write-and-change`, `port-says-canon-beside`, `port-other-writer-echoes-once`, `port-local-write-echoes-once`, `port-memory-family-lands-in-one-stretch`, `port-rejected-opening-read-resets`.
+* Reds: `port-narrow-then-load`, `port-whole-or-named`, `port-arriving-crosses`, `port-record-has-no-size`, `port-storylist-stays-local`, `port-info-browser-local-as-it-opens-and-on-change`, `port-says-canon-beside`, `port-other-writer-echoes-once`, `port-local-write-echoes-once`, `port-memory-family-lands-in-one-stretch`, `port-rejected-opening-read-resets`.
 
 <<~/ahu>>
 
@@ -63,34 +63,20 @@ The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` as
 
 !! The reset names why
 
-* `port:reset{reason}`: `island-restarted` says the port stands on no island now; `open-failed`, `too-many-ports` and `face-changed` turn down an open. A write or an ask on a port the island never opened draws `island-restarted`.
+* `port:reset{reason}`: `island-restarted` says the port stands on no island now; `open-failed`, `too-many-ports` and `face-changed` turn down an open. An ask on a port the island never opened draws `island-restarted`.
 * `port:gone{reason}` reaches a holder whose island left: `island-remounted`, `island-cooled`, `island-reloading`, `island-failed`, `island-down`, `wiki-retired`, `vessel-closing`.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/write`>>
+<<~ ahu slot=`#/saves`>>
 
-!! The write ~ whole tiddlers, each title answered
+!! Where a save leaves ~ two roads, neither the port
 
-* `port:write{records}` carries what one tick changed: each tiddler whole, saves ahead of leaves. A record holds `title`, `fields`, and may name `bag`, `at`, and a leave's `tombstone`, `mode`, `from`.
-* ''Gates, in order.'' A write needs `edits` at the open and `mayEdit` from the lease (`edits-not-granted`). A tier-local title refuses `local-title`. A named `bag` needs a bag grant (`bag-not-granted`), Kahu reach on system canon (`kahu-reach` or the predicate's own reason) and a mounted layer (`bag-unavailable`).
-* ''Routing.'' With no `bag`, a save lands where the wiki's cascade sends it (a draft beside its page, in the working layer), and a delete in the layer its record rests in. A delete of a page this face may not take away moves nothing, answers applied, and one alert names the page that stands; no route refuses `unrouted-save`. Each layer passes its precheck before any layer lands, so a retired bag or a refused title stops it there (as do `non-atomic-layer` and `late-notifying-layer`).
-* ''Each title stands or falls for itself, save one rule:'' where any save refuses, every leave of that write refuses `save-refused`, so a rename loses no words. Layers land one after another; no transaction spans them.
-* ''The `at` reading.'' A snapshot and each record name the heads of the layer a save would land in. The page sends back the reading it last showed, and the island lands the write there, so Automerge merges what the page never heard. A second write of the same reading builds on the page's own last one, so typing ahead makes no draft. A title set aside, or heads the layer never held, give no base. One field moved twice shows one value and stands the other as a draft.
-* ''`port:written` names each title once'', whole and merged, as the wiki holds it after the write settled, with `refused` where the write moved nothing. It leaves after the changes and after the vessel's receipt; a receipt the vessel refuses answers `receipt-refused`.
-* Writes run one at a time on an island.
-* Reds: `port-write-needs-server-grant`, `port-write-revoked-server-grant`, `port-claimed-actor-lends-no-edit`, `port-write-named-bag-needs-a-bag-grant`, `port-write-explicit-system-bag-meets-kahu`, `port-write-refused-by-title`, `port-family-refusal-carries-reason`, `port-late-notifying-layer`, `port-real-write-boundary-drift`.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/leave`>>
-
-!! Leaving ~ `reveal` or `kapae`
-
-* A leave carries `tombstone: true` and `mode` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/delete-reveals-or-shadows`>>). A leave with no mode, or a mode on a record that stays, reads malformed; no island picks for the sender.
-* `reveal` retracts the topmost copy and what lies beneath surfaces, as TiddlyWiki's own delete does. It names in `from` the layer of the copy it takes, so two deletes of one copy never take two. A reveal that finds nothing to take moves nothing and answers as applied: a copy beneath the layers this wiki writes, a copy already gone, or a title a kāpae hides. It lowers no kāpae, and an unread layer beneath never holds it up.
-* `kapae` raises the shadow-tombstone, over nothing beneath too.
-* Reds: `port-leave-names-its-mode`, `port-reveal-surfaces-the-lower-copy`, `port-kapae-hides-the-lower-copy`, `port-kapae-over-nothing-beneath`, `port-reveal-over-a-lower-record`, `port-reveal-lowers-no-kapae`, `port-two-deletes-take-one-copy`, `port-unnamed-reveal-takes-the-top-copy`, `port-reveal-passes-an-unread-layer`, `page-delete-of-a-copy-beneath`, `page-rename-beside-a-peer`.
+* ''A wiki's own save'' leaves by that wiki's shore (`island-adaptor.ts`), in the engine that holds it.
+* ''A save of another wiki's page'' leaves by the house's own call: a `put`, `delete` or `rename` card (`far-writes.ts`) that names the page by its address. The gates, the routing and the ways a delete leaves stand with those cards and with <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/delete-reveals-or-shadows`>>.
+* ''The `at` reading.'' A snapshot and each record name the heads of the layer a save would land in. The page keeps the copy it last showed with those heads (`arrived`), and a save of that page names them as its `base`, so Automerge merges what the page never heard.
+* ''An arrival never covers words that wait.'' While a page's own words have not landed, what the port says of that title stands aside. Once they rest, the page asks a `load` of it and shows what the wiki holds then.
+* A title the island speaks and the page only shows leaves by no road: a person closes such an alert on the page alone.
 
 <<~/ahu>>
 
@@ -100,13 +86,10 @@ The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` as
 
 The page's port (`glass-port-adaptor.ts`) holds it.
 
-* A `port:gone`, a moved vessel or an `island-restarted` reset opens the port again. A refused open says why once and waits for a person.
-* Between the reset and the next whole snapshot the page sends nothing. Then every title it still owes leaves once, as it reads now.
-* While a title's answer waits, nothing the island says of it shows over the page's words.
-* Words typed before the page ever heard its wiki, over a page standing there, open beside it as a draft.
-* Each unanswered write rests in a journal for a later page. `$:/temp/lares/saving/<title>` shows where it stands (`saving`, `replaying`, `refused`, `here`, `left`).
-* A refused save stays on screen as typed, beside its code; a refused delete stands the tiddler back. A person presses `again` or `let-go`, and a new edit of the title sends it anew.
-* A record the port cannot read (`title-too-long`, `too-many-fields`, `port-malformed`) never leaves. A tiddler past one sync message between two vessels (16 MB) stays in its house, and its saving tiddler says `here`.
+* A `port:gone`, a moved vessel or an `island-restarted` reset opens the port again. A refused open says why once and waits for a person: the alert's button asks again, and so does the next edit.
+* Between the reset and the next whole snapshot the page asks for no title. The `load` asks the road lost go again once the snapshot stands, and a `call` it lost answers `port-reopened`, since it may have run.
+* A far save whose answer went astray goes again under its own word as its wiki opens (`far-writes.ts`), and lands once.
+* A tiddler past one sync message between two vessels (16 MB) stays in its house, and `$:/temp/lares/saving/<title>` says `here`.
 
 <<~/ahu>>
 
@@ -176,6 +159,6 @@ The port's authority gate covers `invoke`, `verb` and `call`. The routed-envelop
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s07qKQbBvpiFOLSai2jj1XqvUkjIM4EmRWZQB3ICmAs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eimRx18uE9LrYC55UPte7Nn4MgrJiS4X_0aK6l198Q0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

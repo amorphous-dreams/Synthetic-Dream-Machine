@@ -18,20 +18,20 @@ async function page(here = "daemon") {
   const engine = await bootTestWiki();
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = here;
-  const roads = new Map<string, { sent: any[]; snapshot(records: Array<{ title: string; fields: Record<string, string> }>): void; change(record: { title: string; fields: Record<string, string>; deleted?: true }): void }>();
+  const roads = new Map<string, { snapshot(records: Array<{ title: string; fields: Record<string, string> }>): void; change(record: { title: string; fields: Record<string, string>; deleted?: true }): void }>();
   const hidden = new Set<string>();
   const wikis = standWikisBeside(tw, {
     here,
     hidden: (_word, title) => hidden.has(title),
     door: async (word) => ({ status: "answered", answer: { decision: word === "delete" ? "removed" : "put" } }),
     port(word) {
-      const portId = `port-${word}`, sent: any[] = [], listeners = new Set<(message: any) => void>();
+      const portId = `port-${word}`, listeners = new Set<(message: any) => void>();
       const hear = (message: Record<string, unknown>): void => { for (const listener of [...listeners]) listener({ portId, ...message }); };
-      roads.set(word, { sent,
+      roads.set(word, {
         snapshot: (records) => hear({ type: "port:snapshot", i: 1, n: 1, records }),
         change: (record) => hear({ type: "port:changes", entries: [record] }) });
       return { portId, wikiUri: word, actor: "me", width: "full",
-        transport: { send(message: any) { sent.push(message); if (message.type === "port:write") queueMicrotask(() => hear({ type: "port:written", records: message["records"].map((record: any) => record.tombstone ? { title: record.title, fields: {}, deleted: true } : { title: record.title, fields: record.fields }) })); },
+        transport: { send() {},
           onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; } } as never };
     },
   });

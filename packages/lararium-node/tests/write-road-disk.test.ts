@@ -2,8 +2,8 @@
  * THE WRITE ROAD, STORY 12: a file edited on disk while a page edits another field of the same tiddler. The other stories stand in
  * lararium-tw5/tests/write-road-stories.test.ts; this one stands beside the disk capture it runs.
  *
- * A WITNESS OF TODAY'S READING, never a wish: the disk shore keeps its own merge, and a change of the page's road moves none of this. With the
- * disk first, the page's whole save stands over the disk's words; with the page first, the disk's words stand as a draft.
+ * A WITNESS OF TODAY'S READING, never a wish: the disk shore keeps its own merge, and a change of the page's road moves none of this. A page and
+ * a file that move two fields of one tiddler both stand, whichever came first; over the same text one shows and the other stands beside it.
  */
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +13,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { carrierPour, makeTw5Deserializer } from "@lararium/tw5";
 import { diskCapture } from "../src/disk-capture.js";
 import { executableField, nativeCarrierLanding } from "../src/native-landing.js";
-import { stopShores, turns, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
+import { stopShores, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { house } from "../../lararium-tw5/tests/write-road-rig.js";
 
 const X = "Page", standing = { title: X, text: "base", caption: "base", tags: "a b" };
@@ -38,12 +38,12 @@ describe("the write road, from the disk", () => {
   });
 
   test.each(["the disk first", "the page first"])("story 12: a file edited on disk while a page edits another field of it, %s", async (order) => {
-    const h = await house({ working: [standing] }), p = await h.page("p");
+    const h = await house({ working: [standing] }), { p } = h;
     const path = join(mkdtempSync(join(tmpdir(), "write-road-")), "Page.tid"), body = `title: ${X}\ncaption: base\ntags: a b\n\nfrom the disk`;
     const capture = captureOver(h), agreed = drawnAs(h, standing);
     const drawn = h.s.working.headsNow()!;
     const disk = async (moved: boolean) => { writeFileSync(path, body); await capture({ bagId: workingBag, uri: X, path, disk: carrierHash(body), base: { disk: agreed, heads: drawn }, records: moved ? carrierHash("moved") : agreed }); };
-    if (order === "the disk first") { p.road.holdsPosts = true; await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); p.type(X, { caption: "from the page" }); await turns(20); p.hear(); }
+    if (order === "the disk first") { await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); await h.idle(); p.type(X, { caption: "from the page" }); }
     else { p.type(X, { caption: "from the page" }); await h.idle(); await disk(true); }
     await h.idle();
     expect({ text: h.held(X, "text"), caption: h.held(X, "caption"), drafts: Object.values(p.drafts()) }).toEqual({ text: "from the disk", caption: "from the page", drafts: [] });
@@ -51,7 +51,7 @@ describe("the write road, from the disk", () => {
   });
 
   test("story 13: a file edited on disk while a page edits the same text: one shows, the other stands beside it", async () => {
-    const h = await house({ working: [standing] }), p = await h.page("p");
+    const h = await house({ working: [standing] }), { p } = h;
     const path = join(mkdtempSync(join(tmpdir(), "write-road-")), "Page.tid"), body = `title: ${X}\ncaption: base\ntags: a b\n\nfrom the disk`, drawn = h.s.working.headsNow()!;
     const capture = captureOver(h), agreed = drawnAs(h, standing);
     p.type(X, { text: "from the page" }); await h.idle();

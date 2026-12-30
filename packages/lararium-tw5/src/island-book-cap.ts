@@ -60,12 +60,13 @@ export interface FaceWikis { readonly slugs: readonly string[]; readonly handed:
 /**
  * THE LABEL RECORDS ONE ASKER'S BOOK READS. The records laid in this engine speak for the face it wears; a lit sibling that asks
  * brings its own catalog's wikis (`theirs`), since its `notes` and the worn face's name two wikis.
+ * The place's own wikis stand in every house by code (`PLACE_WIKIS`), so each asker's book names them, whatever its catalog holds.
  */
 export const bookRecordsFor = (wiki: BookWiki | undefined, theirs: FaceWikis | null): Record<string, unknown>[] => {
   if (typeof wiki?.filterTiddlers !== "function") return [];   // an engine still booting holds no label
   if (theirs === null) return wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {});
   const standing = standingLabels(wiki);
-  return [...standing, ...derivedIslandLabels(theirs.slugs, standing, theirs.handed)];
+  return [...standing, ...derivedIslandLabels([...PLACE_WIKIS, ...theirs.slugs], standing, theirs.handed)];
 };
 
 /**

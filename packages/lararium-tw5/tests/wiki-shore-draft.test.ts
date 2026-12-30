@@ -73,6 +73,15 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
     expect(places(other)).toEqual({ x: null, y: "typed", draft: null });
   });
 
+  test("whose page covers a shared one, renamed, takes the person's words along and shows the shared page again; a shared page renamed bare stays hidden", async () => {
+    const s = await shore({ working: [{ title: X, text: "shared" }, { title: "Z", text: "shared too" }], personal: [{ title: X, text: "mine" }] }, { seatless: true });
+    const press = navigator(s);
+    press("tm-save-tiddler", await s.draftOf(X, "mine", Y)); await s.rest(); await s.rest();
+    expect([s.says(X), s.held("personal", X), s.held("personal", Y)]).toEqual(["shared", null, "mine"]);
+    press("tm-save-tiddler", await s.draftOf("Z", "my z", "Z2")); await s.rest(); await s.rest();
+    expect([s.says("Z"), s.held("personal", "Z"), s.held("personal", "Z2")]).toEqual([null, "(kapae)", "my z"]);
+  });
+
   test("whose page overrides a plugin's shadow, renamed, uncovers the shadow and copies it into no store", async () => {
     const s = await shore({ working: [{ title: X, text: "override" }] });
     const wiki = s.engine.$tw.wiki as unknown as { readPluginInfo(): void; registerPluginTiddlers(type: string): void; unpackPluginTiddlers(): void };

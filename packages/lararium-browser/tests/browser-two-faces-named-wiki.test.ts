@@ -64,10 +64,8 @@ async function page(v: BrowserVesselResult, group: string, wiki: string, binding
   await once(binding, (m) => m.type === "port:snapshot" && m["i"] === m["n"]);
   let asks = 0;
   return {
-    save: async (title: string, text: string): Promise<Record<string, any>> => {
-      place({ type: "port:write", records: [{ title, fields: { title, text } }] });
-      return (await once(binding, (m) => m.type === "port:written" && m["records"].some((r: { title: string }) => r.title === title)))["records"].find((r: { title: string }) => r.title === title);
-    },
+    /** A page's save of this wiki leaves by the face's own call. */
+    save: (title: string, text: string): Promise<unknown> => surface.call(wiki, "put", { title, text, create: "true" }),
     reads: async (title: string): Promise<string | null> => {
       const askId = `load-${++asks}`;
       place({ type: "port:ask", askId, kind: "load", subject: title });
@@ -78,7 +76,7 @@ async function page(v: BrowserVesselResult, group: string, wiki: string, binding
 }
 
 const TITLE = "A page both faces keep", AT_HERM = "A page the place keeps";
-const saved: Record<string, Record<string, any>> = {}, read: Record<string, string | null> = {};
+const saved: Record<string, unknown> = {}, read: Record<string, string | null> = {};
 let rested: string | null = null;
 
 beforeAll(async () => {
@@ -115,7 +113,7 @@ beforeAll(async () => {
 });
 
 test("NW1 RED each face's save on a named wiki lands in its own layer, and the other's page hears nothing", () => {
-  expect([saved["b"]!["refused"], saved["a"]!["refused"]]).toEqual([undefined, undefined]);
+  for (const face of ["b", "a"]) expect(saved[face], JSON.stringify(saved[face])).toMatchObject({ status: "answered", answer: { decision: "put" } });
   expect(read).toMatchObject({ "a before its own": null, a: "words of A", b: "words of B" });
   const toldOf = (binding: string, words: string): boolean => heard.some((h) => h.binding === binding && JSON.stringify(h.msg).includes(words));
   expect([toldOf("a-named", "words of B"), toldOf("b-named", "words of A")]).toEqual([false, false]);
@@ -128,5 +126,5 @@ test("NW2 RED the words of a face that wrote beside the worn one rest, and it re
 });
 
 test("NW3 CONTROL: the herm stands once for the place, whichever face writes there", () => {
-  expect([saved["herm"]!["refused"], read["herm on a"]]).toEqual([undefined, "words of B"]);
+  expect([saved["herm"], read["herm on a"]]).toEqual([expect.objectContaining({ status: "answered" }), "words of B"]);
 });

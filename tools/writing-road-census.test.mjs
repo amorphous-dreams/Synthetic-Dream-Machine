@@ -63,7 +63,6 @@ const TABLE = {
   "tw5/persona-selves-plane.ts": own(1, "a persona's own card"),
   "tw5/plugin-watch.ts": own(2, "a notice"),
   "tw5/recipe-watch.ts": own(1, "a notice"),
-  "tw5/record-port-handler.ts": told(1, ["lararium-tw5/tests/write-road-stories.test.ts", "a draft opened over a page whose newer words the tab never heard"]),
   "tw5/rendered-tiddler.ts": told(1, ["lararium-tw5/tests/rendered-tiddler.test.ts", "a render never takes the place of a page somebody wrote"],
     ["lararium-tw5/tests/renders-and-drafts-enter-the-wiki.test.ts", "a render that leaves uncovers the page canon holds beneath it"]),
   "tw5/rotate-recipe.ts": own(1, "a wiki's recipe"),

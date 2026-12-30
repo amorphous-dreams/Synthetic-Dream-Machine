@@ -21,7 +21,7 @@ test("a delivered reply reaches listeners once and another binding stays outside
   transport.deliver({ type: "port:snapshot", binding: "page-b" });
   transport.deliver({ type: "port:snapshot", binding: "page-a" });
   expect(events).toEqual([{ type: "port:snapshot", binding: "page-a" }]);
-  expect(transport.send({ type: "port:write" })).toEqual({ ok: true }); // control
+  expect(transport.send({ type: "port:ask" })).toEqual({ ok: true }); // control
 });
 
 test("close releases its binding once", () => {
@@ -29,7 +29,7 @@ test("close releases its binding once", () => {
   const transport = makePortTransport({ doors: { place: () => ({ ok: true }), close: (binding) => closes.push(binding) }, surface: () => "wiki", mint: () => "page-a" });
   transport.close(); transport.close();
   expect(closes).toEqual(["page-a"]);
-  expect(transport.send({ type: "port:write" })).toEqual({ ok: false, reason: "transport-closed" });
+  expect(transport.send({ type: "port:ask" })).toEqual({ ok: false, reason: "transport-closed" });
 });
 
 const deliveryDoors = { place: () => ({ ok: true as const }), close: () => {} };

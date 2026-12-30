@@ -3,7 +3,7 @@
  *
  * The page's engine belongs to the worn face's wiki. Any other wiki the vessel can open stands BESIDE it: opened on demand,
  * several at once. Its tiddlers rest in the page's one store under their full address, and a view reads them by their own titles
- * (`wiki-view.ts`). Its records ARRIVE over that wiki's record port (`glass-port-adaptor.ts`, `arrivalOnly`). A HAND'S SAVE LEAVES BY THE
+ * (`wiki-view.ts`). Its records ARRIVE over that wiki's record port (`glass-port-adaptor.ts`). A HAND'S SAVE LEAVES BY THE
  * HOUSE'S CALL (`far-writes.ts`): a tiddler saved in the view of `camp` crosses whole, by the put card at its address, with the heads
  * its reading stood at. An arrival never overwrites a page whose save waits.
  *
@@ -48,7 +48,7 @@ import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleT
 export { placeOfAddress, wikiStateTitle };
 
 export type BesideRank = "pinned" | "loaded" | "beneath";
-export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "crest" | "arrivalOnly" | "held" | "saving">;
+export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "crest" | "held" | "saving">;
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
 
 /**
@@ -175,7 +175,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   const seatPort = (entry: Entry): void => {
     const port = options.port(entry.word);
     const adaptor = makeGlassPortAdaptor({ ...port, wiki: entry.wiki as unknown as GlassWiki, Tiddler: tw.Tiddler as GlassPortOptions["Tiddler"],
-      arrivalOnly: true, held: (title) => sends.waiting().includes(addressIn(entry.word, title)),
+      held: (title) => sends.waiting().includes(addressIn(entry.word, title)),
       // The page's one saving line reads the face's store, so this wiki's heaviest tiddlers show there under their full address.
       saving: { wiki: face as unknown as GlassWiki, named: (title) => addressIn(entry.word, title) } });
     entry.adaptor = adaptor;

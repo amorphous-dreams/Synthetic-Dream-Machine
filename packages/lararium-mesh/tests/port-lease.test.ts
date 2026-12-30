@@ -5,7 +5,7 @@ import type { PortGrant, PortMsg_Open } from "../src/record-port.js";
 
 const grant: PortGrant = { faceId: "face", actor: "actor", edits: true, bags: ["b"], admin: false };
 const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "skinny", actor: "page", edits: true, maxBatchBytes: 8192 };
-const write = { type: "port:write", portId: "p", records: [{ title: "T", fields: {} }] };
+const ask = { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" };
 const refused = (reason: string) => ({ ok: false, reason });
 
 function door(first: PortGrant | null = grant) {
@@ -16,7 +16,7 @@ function door(first: PortGrant | null = grant) {
 
 describe("a page's port", () => {
   test.each([
-    open, write, { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" },
+    open, ask,
     { type: "port:presence", portId: "p", actorKey: "a", beat: 1 }, { type: "port:close", portId: "p" },
   ])("$type: its holder alone acts on it", (msg) => {
     const { place, posted } = door();
@@ -31,7 +31,8 @@ describe("a page's port", () => {
   test.each([
     ["a forged lease", { type: "port:lease", portId: "p", grant }, "port-kind-refused"],
     ["the island's own word", { type: "port:snapshot", portId: "p" }, "port-kind-refused"],
-    ["a write with no records", { type: "port:write", portId: "p" }, "port-malformed"],
+    ["a save", { type: "port:write", portId: "p", records: [{ title: "T", fields: {} }] }, "port-kind-refused"],
+    ["an ask of no kind", { type: "port:ask", portId: "p", askId: "a" }, "port-malformed"],
   ])("%s never crosses", (_name, msg, reason) => {
     const { place, posted } = door();
     expect(place("wiki", "A", msg)).toEqual(refused(reason));
@@ -42,12 +43,12 @@ describe("a page's port", () => {
     const { place, posted, now } = door(null);
     expect(place("wiki", "A", open)).toEqual(refused("port-not-granted"));
     now.grant = grant;
-    place("wiki", "A", open); place("wiki", "A", write);
+    place("wiki", "A", open); place("wiki", "A", ask);
     now.grant = { ...grant, edits: false };
-    place("wiki", "A", write);
+    place("wiki", "A", ask);
     now.grant = null;
-    expect(place("wiki", "A", write)).toEqual(refused("port-not-granted"));
-    expect(posted.map((p) => p.slice("wiki port:".length))).toEqual(["lease", "open", "write", "lease", "write", "gone"]);
+    expect(place("wiki", "A", ask)).toEqual(refused("port-not-granted"));
+    expect(posted.map((p) => p.slice("wiki port:".length))).toEqual(["lease", "open", "ask", "lease", "ask", "gone"]);
     now.grant = grant;
     expect(place("wiki", "B", open).ok).toBe(true);
   });

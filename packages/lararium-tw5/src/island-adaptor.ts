@@ -51,7 +51,7 @@ import { onlyWaits, waitOf } from "@lararium/mesh/document-backend";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -1419,6 +1419,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     }
     // A page written again while this wiki stood shut leaves its line behind.
     this._trueBeneath();
+    this._hooks()?.addHook("th-deleting-tiddler", this._hearPress);
+    this._hooks()?.addHook("th-saving-tiddler", this._hearRename);
     return () => this.stop();
   }
 
@@ -1427,6 +1429,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * owed title rests.
    */
   async stop(): Promise<string[]> {
+    this._hooks()?.removeHook("th-deleting-tiddler", this._hearPress);
+    this._hooks()?.removeHook("th-saving-tiddler", this._hearRename);
     await this.landing?.stop();
     // An act whose dispatch end never reached the shore rests with the drain like any other: its receipt asks before the door shuts.
     if (this.actHolds.length > 0) this.dispatchEnded();
@@ -1620,7 +1624,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore;
     if (typeof layers.removeInBag !== "function") return;
     for (const line of wiki.getTiddlersWithTag(TW5_ALERT_TAG)) {
-      if (![OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX].some((kind) => line.startsWith(kind))) continue;
+      if (![OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX].some((kind) => line.startsWith(kind))) continue;
       const list = wiki.getTiddler(line)?.fields["list"], pages = Array.isArray(list) ? moved.filter((page) => (list as string[]).includes(page)) : [];
       if (pages.length === 0) continue;
       const waits = this.movedCopies.get(line);
@@ -1745,6 +1749,51 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   /**
+   * THE PAGES A PERSON PRESSED DELETE ON, whose leaving the store has not taken yet. A plain delete takes one copy, and the copy beneath
+   * shows (operator, 2026-12-25). TiddlyWiki names a person's press at `th-deleting-tiddler` (`modules/hand-deletes.ts`); a page house code
+   * drops rides unnamed and stays hidden, so a section cut from a page stays cut. The hook also speaks for a page of a wiki shown beside:
+   * only the very tiddler this wiki holds counts here. The flush that finds the page gone takes the press with it, and gives it back on a
+   * refusal; one that finds the page written again forgets it. A press made while an earlier save still travels waits for the next flush.
+   */
+  private readonly pressed = new Set<string>();
+  private readonly _hearPress = (tiddler: { readonly fields?: { readonly title?: unknown } } | undefined): unknown => {
+    const title = tiddler?.fields?.title;
+    if (typeof title === "string" && !neverPersists(title) && this.tw5.$tw.wiki.getTiddler(title) === tiddler) this.pressed.add(title);
+    return tiddler;
+  };
+  /** A RENAME BY THE CHECK MARK: TiddlyWiki's navigator drops the name the page leaves right after this hook, and that drop counts as a press. */
+  private readonly _hearRename = (next: unknown, draft?: { readonly fields?: Readonly<Record<string, unknown>> }): unknown => {
+    const wiki = this.tw5.$tw.wiki, named = (field: string): string => String(draft?.fields?.[field] ?? "").trim(), left = named("draft.of"), title = named("title");
+    if (left !== "" && left !== named("draft.title") && !neverPersists(left) && wiki.getTiddler(left) && wiki.getTiddler(title) === draft) this.pressed.add(left);
+    return next;
+  };
+  private _hooks(): { addHook(name: string, hear: unknown): void; removeHook(name: string, hear: unknown): void } | undefined {
+    return (this.tw5.$tw as unknown as { hooks?: { addHook(name: string, hear: unknown): void; removeHook(name: string, hear: unknown): void } }).hooks;
+  }
+
+  private async _holdsLive(title: string, bag: string): Promise<boolean> {
+    return (await this.store.resolveAll(title)).some((entry) => entry.bagId === bag);
+  }
+
+  /**
+   * WHAT LEAVES WITH A COPY LET GO: each section written beside it in its own layer, and the mark a cut left there, so the page beneath
+   * shows whole. A section another layer holds belongs to the page that shows again. Each section leaves the wiki as the page did, and the wave
+   * from beneath lands on an empty place; a refused change brings every one back to its own owed road, still let go.
+   */
+  private async _leavingWithCopy(title: string, bag: string): Promise<Leaving> {
+    const wiki = this.tw5.$tw.wiki, riders: LeavingRider[] = [], layer = this._storeFor(bag) as { listTombstoned?: () => string[] } | null;
+    for (const rider of this._leavingWith(title, bag).riders) if (await this._holdsLive(rider.uri, bag)) riders.push({ ...rider, standing: false });
+    // Only an address holds sections (lar:///ha.ka.ba/memory/rulings/a-title-stays-free): `C# notes` stands as a page of its own beside `C`.
+    const within = title.startsWith("lar:") ? `${title}${title.includes("#/") ? "/" : "#/"}` : null;
+    for (const uri of within === null ? [] : layer?.listTombstoned?.() ?? []) if (uri.startsWith(within!) && !this.sent.has(uri)) riders.push({ uri, acks: this.writeAcks.get(uri) ?? 0, standing: false });
+    // A section still on its way to the store leaves after its own save, on its own road, let go as the page was.
+    const leaves = new Set(riders.map(({ uri }) => uri));
+    for (const uri of this._beneath(title)) if (!leaves.has(uri) && wiki.getTiddler(uri) && (this.sent.has(uri) || this.drain.owes(uri))) { this.pressed.add(uri); wiki.deleteTiddler(uri); }
+    for (const { uri } of riders) { this.sent.set(uri, null); if (wiki.getTiddler(uri)) wiki.deleteTiddler(uri); }
+    return { riders, apart: [] };
+  }
+
+  /**
    * HOW A HAND'S DELETE LEAVES (operator ruling 2026-11-20: a kāpae is needed only where a record beneath would otherwise
    * surface). Each member of the delete splits by its own layers: a member with a live record in a layer beneath `bag`
    * leaves as a tombstone that keeps that record hidden (the browser's delete of a canon tiddler stays gone); any other
@@ -1752,15 +1801,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * not read (a recipe slot the composer skipped, a stand-in for an unread document: `unknownBeneath`) counts as holding
    * every member, since another face's composition of the same recipe reads what it holds. A member that took an edit past the heads
    * the hand read (`base`) leaves as a tombstone too: the key leaving would take those newer words in silence, and the kāpae keeps them beneath.
+   * Where a person let go of their copy (`letsGo`), nothing hides the page beneath: words the hand never read come back
+   * beside it as a draft, which the store raises from its own history.
    */
-  private async _leavesAs(bag: string, members: readonly string[], base?: readonly string[]): Promise<{ tombstones: string[]; retracts: string[] }> {
-    if (this.store.unknownBeneath?.(bag)) return { tombstones: [...members], retracts: [] };
+  private async _leavesAs(bag: string, members: readonly string[], base?: readonly string[], letsGo = false): Promise<{ tombstones: string[]; retracts: string[] }> {
+    if (!letsGo && this.store.unknownBeneath?.(bag)) return { tombstones: [...members], retracts: [] };
     const at = this.store.layerIndexOf(bag);
     const tombstones: string[] = [];
     const retracts: string[] = [];
     for (const member of members) {
-      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at)
-        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null);
+      const lower = !letsGo && ((await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at)
+        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null));
       (lower ? tombstones : retracts).push(member);
     }
     return { tombstones, retracts };
@@ -1850,6 +1901,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
     const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
+    for (const title of titles) this.pressed.delete(title);
     const before = new Map(collecting ? titles.map((title) => [title, this._landedHash(title)] as const) : []);
     const acks = new Map(titles.map((title) => [title, this.writeAcks.get(title) ?? 0] as const));
     const puts: LarTiddlerRecord[] = [], after = new Map<string, string | null>();
@@ -1909,6 +1961,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     // ABSOLUTE STATE: what leaves is the title's state at flush. A caller that handed a value the wiki does
     // not hold (`handed`) is the one exception, and its value stands in for the wiki's.
     const state = this.handed.has(title) ? this.handed.get(title)! : this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const press = this.pressed.delete(title) && state === null;
     // A state equal to what the last wave landed, with nothing sent since, owes the store nothing: the hand
     // returned to the landed value inside its window. A title the store never saw and the wiki does not
     // hold raises no tombstone. A state identical to the value already sent owes nothing either.
@@ -1990,12 +2043,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       // THE FAMILY LEAVES AS ONE CHANGE. A record's delete takes every component beneath it: root and slots
       // ride one `writeFamily`, so no peer ever reads a dead root over live children. A title that holds
       // no component leaves as the single tombstone it always was.
-      const leaving = this._leavingWith(title, bag);
+      // A press lets go of the copy `bag` holds. Over canon's own untouched copy it still hides.
+      const letsGo = press && await this._holdsLive(title, bag);
+      const leaving = letsGo ? await this._leavingWithCopy(title, bag) : this._leavingWith(title, bag);
       for (const rider of leaving.riders) this.sent.set(rider.uri, null);
-      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base).then((leaves) => naluOut(this.store, { bag, base, ...leaves, origin }));
+      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base, letsGo).then((leaves) => naluOut(this.store, { bag, base, ...leaves, origin }));
       task = issued.then(
-        () => { this._settleLeaving(leaving, bag); },
-        (error: unknown) => { this._returnLeaving(leaving, bag, error); throw error; },
+        () => this._settleLeaving(leaving, bag),
+        (error: unknown) => { if (letsGo) for (const { uri } of leaving.riders) this.pressed.add(uri); this._returnLeaving(leaving, bag, error); throw error; },
       );
     }
     try {
@@ -2019,6 +2074,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       // The title stays owed in the drain, so the next change, wave or teardown tries again;
       // no timer is armed, because a timer would decide when the refusal ends.
       this.sent.delete(title);
+      if (press) this.pressed.add(title);
       this.lastFlushWrote.set(title, false);
       this.failedAtTeardown.set(title, error);
       this._raiseUnsaved(title, writeBag, error);
