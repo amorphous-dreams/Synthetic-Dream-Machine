@@ -74,9 +74,6 @@ let page: Page | null = null;
 let standRun = 0;
 /** The wikis that stand beside the face: each rides a transport and a binding of its own through the vessel's doors. */
 let wikisBeside: WikisBeside | null = null;
-/** A reading for a surface or a walk: how many port messages of each type the vessel's reply door carried to this page. */
-const heard: Record<string, number> = {};
-house["portHeard"] = heard;
 
 const splash = <T extends HTMLElement>(selector: string): T | null => document.querySelector<T>(`.tc-remove-when-wiki-loaded ${selector}`);
 /** The splash's own line: the boot's latest word, in the shell's splash while it stands. */
@@ -354,8 +351,6 @@ boot.on((event) => {
   }
   // The vessel's reply door feeds the ports of the wikis beside, each by its binding.
   else if (event.kind === "port-message") {
-    const type = String((event.msg as { type?: unknown } | null)?.type ?? "untyped");
-    heard[type] = (heard[type] ?? 0) + 1;
     ports.deliver(event.binding, event.msg);
   }
 });
