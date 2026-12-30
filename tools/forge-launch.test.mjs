@@ -291,7 +291,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   // Vulcan's records rest in one wiki the test holds across its sweeps: the default reads (and writes) the host's house through the
   // lares CLI, which a CI runner lacks ("every bench kept") and an operator's host must never take a throwaway bench's facts into.
   const vulcan = memoryWiki();
-  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, house: (streams) => seedStreams(vulcan, streams), out: () => {} });
+  const sweep = (edges) => reap({ cwd: root, trunks: async () => ({ trunk: "develop", lines: [] }), sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, house: (streams) => seedStreams(vulcan, streams), out: () => {} });
   await sweep([]);
   equal(existsSync(bench), true);
   const exited = new Promise((resolve) => body.once("exit", resolve)); body.kill(); await exited;
