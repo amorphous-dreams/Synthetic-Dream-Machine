@@ -1650,6 +1650,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const now = JSON.stringify(unrested());
     if (now === unrestedSaid) return;
     unrestedSaid = now;
+    console.log(`[hive] sealed files the storage refused: ${now}`);
     for (const face of facesOnPages()) paintPanel(face, UNRESTED_VERB, unrested());
   }) });
   /** Paint every panel of one page afresh, as its wiki stands. */

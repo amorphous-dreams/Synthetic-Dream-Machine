@@ -9,7 +9,7 @@
  *   files   how many sealed files wait in this browser, a locked face's among them; a page that came later hears this number and no title
  *   cause   `memory-only` where no storage took them and they live as long as the house stands open, `no-room` where the database stands
  *           full and the sealed files rest beside it, else `refused`
- *   text    the sentence for the person
+ *   text    the sentence for the person, with no title in it: a title is anybody's words, so whoever draws this reads `list`
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
@@ -32,9 +32,8 @@ export function unrestedFields(hands: readonly UnrestedHand[], sealed: SealedHer
   if (hands.length === 0 && files === 0) return null;
   const titles = hands.map(({ title }) => title), full = titles.length === 0 || hands.some(({ why }) => noRoom(why));
   const memory = files > 0 && rest === "memory", kept = files > 0 && rest === "kept" && hands.every(({ waits }) => waits);
-  const names = titles.slice(0, 12).map((title) => `<$text text="""${title}"""/>`).join(", ") + (titles.length > 12 ? `, and ${titles.length - 12} more` : "");
   const what = titles.length === 0 ? "Words written here before still wait for room on this device."
-    : `${full ? "This device has no room left" : "This device's storage refused a save"}, so ${titles.length === 1 ? "one change waits" : `${titles.length} changes wait`} to be saved: ${names}.`;
+    : `${full ? "This device has no room left" : "This device's storage refused a save"}, so ${titles.length === 1 ? "one change waits" : `${titles.length} changes wait`} to be saved.`;
   const then = memory ? "Nothing on this device could take them, so they live only while the house stays open here: closing its page loses them. Free some space, then come back to this page."
     : kept ? "This browser holds them sealed meanwhile, and you find them here again once you unlock. Free some space, and they get saved."
     : full ? "Free some space and come back to this page, and they get saved. Keep this page open until then: closing it can lose them."

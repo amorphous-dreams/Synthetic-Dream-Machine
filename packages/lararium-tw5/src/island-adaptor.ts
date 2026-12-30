@@ -53,7 +53,7 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/island-adaptor
  */
 
-import { onlyWaits } from "@lararium/mesh/document-backend";
+import { onlyWaits, waitOf } from "@lararium/mesh/document-backend";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
@@ -1729,7 +1729,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     console.warn(`[island-adaptor] write of "${title}" to ${bag ?? "its bag"} refused: ${message} — it stays owed`);
     this._addAlertIfChanged({
       title: unsavedHandAlertTitle(title),
-      text: onlyWaits(error) ? `The edit of <code>${title}</code> waits. ${message}.` : `The edit of <code>${title}</code> could not be stored in <code>${bag ?? "its bag"}</code> (${message}). ` +
+      text: onlyWaits(error) ? `The edit of <code>${title}</code> waits, sealed: the storage took no word (${waitOf(error)}).` : `The edit of <code>${title}</code> could not be stored in <code>${bag ?? "its bag"}</code> (${message}). ` +
         `It stays owed: the next change to this title, or closing the wiki, tries again.`,
       tags: TW5_ALERT_TAG,
       "alert-kind": UNSAVED_HAND_KIND,

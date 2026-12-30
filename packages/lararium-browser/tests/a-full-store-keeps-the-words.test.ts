@@ -48,7 +48,8 @@ async function tab(v: BrowserVesselResult, face: string, session: string): Promi
 const save = (island: PageIsland, title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler({ title, text })); };
 const reads = (island: PageIsland, title: string): string | undefined => (island.context.tw5 as any).$tw.wiki.getTiddlerText(title);
 const unrested = (island: PageIsland): Record<string, unknown> | undefined => { const { fields } = (island.context.tw5 as any).$tw.wiki.getTiddler(UNRESTED_TITLE) ?? {}; return fields && { list: fields.list, waits: fields.waits, files: fields.files, cause: fields.cause, text: fields.text }; };
-const owed = (island: PageIsland): string[] => island.context.owedTitles!();
+/** The unsaved titles; a state the page keeps for itself alone rests a moment later and counts as nobody's word. */
+const owed = (island: PageIsland): string[] => island.context.owedTitles!().filter((title) => !title.startsWith("$:/temp/"));
 
 /** Whether the browser refuses one small write now. */
 const refuses = (): Promise<boolean> => new Promise((done) => {

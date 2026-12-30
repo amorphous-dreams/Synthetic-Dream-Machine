@@ -32,7 +32,7 @@ export const browserHiveName = (idbName: string, key: string): string =>
 const of = (store: string): IDBKeyRange => IDBKeyRange.bound([store], [store, []]);
 
 /** What the browser said, its name first: `QuotaExceededError` reads as no room, and only the message crosses a port. */
-const refusal = (error: DOMException | null): Error => error ? new Error(`${error.name}: ${error.message}`, { cause: error }) : new Error("hive-idb-aborted: the browser ended the write");
+const refusal = (error: DOMException | null): Error => error ? new Error(error.message === "" ? error.name : `${error.name}: ${error.message}`, { cause: error }) : new Error("hive-idb-aborted: the browser ended the write");
 
 /** One home's database, with `holdingRests` over it. */
 export const openHiveIdb = (name: string): Promise<HiveRests> => { holdHive(name, "this browser"); return holdingRests(name, () => openDatabase(name)); };

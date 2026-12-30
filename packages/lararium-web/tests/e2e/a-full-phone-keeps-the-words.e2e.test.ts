@@ -30,7 +30,7 @@ const said: string[] = [];
  */
 const full = async (yes: boolean): Promise<void> => {
   await cdp.send("Storage.overrideQuotaForOrigin", { origin: baseUrl, ...(yes ? { quotaSize: 1 } : {}) });
-  if (yes) await named("the storage refuses", page.waitForFunction(() => new Promise<boolean>((done) => {
+  const refuses = (): Promise<boolean> => page.evaluate(() => new Promise<boolean>((done) => {
     const asked = indexedDB.open("walk-room", 1);
     asked.onupgradeneeded = () => { asked.result.createObjectStore("room"); };
     asked.onerror = () => { done(true); };
@@ -39,7 +39,8 @@ const full = async (yes: boolean): Promise<void> => {
       act.oncomplete = () => { answer(false); }; act.onabort = () => { answer(true); };
       act.objectStore("room").put(1, 1);
     };
-  }), undefined, { timeout: LIMIT, polling: 500 }));
+  }));
+  if (yes) await named("the storage refuses", (async () => { while (!await refuses()) await page.waitForTimeout(500); })());
 };
 const stood = async (): Promise<void> => {
   const line = await page.waitForFunction(() => {
@@ -51,8 +52,10 @@ const stood = async (): Promise<void> => {
   assert.equal(line, "stood");
 };
 const open = async (): Promise<void> => {
+  said.length = 0;
   page = await context.newPage();
   page.on("console", (m) => { said.push(m.text().slice(0, 300)); });
+  page.on("worker", (w) => { (w as unknown as { on(event: "console", hear: (m: { text(): string }) => void): void }).on("console", (m) => { said.push(`[worker] ${m.text().slice(0, 300)}`); }); });
   page.on("pageerror", (e) => { said.push(`[error] ${e.message.slice(0, 300)}`); });
   await page.goto(baseUrl); await stood();
 };
@@ -64,6 +67,7 @@ const notice = (): Promise<Record<string, unknown> | null> => page.evaluate(() =
 });
 const says = (want: string): Promise<unknown> => named(`the notice says ${want}`, page.waitForFunction((words) => String((window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested")?.fields.text ?? "").includes(words), want, { timeout: LIMIT }), notice);
 const gone = (): Promise<unknown> => named("the notice leaves", page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested") === undefined, undefined, { timeout: LIMIT }), notice);
+const here = (): Promise<string> => page.evaluate(() => (window as unknown as Tw).lares.here);
 const sealed = (): Promise<[string, string][]> => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("lares:sealed:")));
 
 beforeAll(async () => {
@@ -87,16 +91,21 @@ test("P1 a full storage: the page says the word waits, and its sealed files rest
   await panel.locator('input[placeholder="a pet name"]').click(); await page.keyboard.type(FACE);
   await Promise.all([page.waitForEvent("load"), panel.locator("button", { hasText: "Make a face with this name" }).click()]);
   await stood();
-  assert.equal(await page.evaluate(() => (window as unknown as Tw).lares.here), "daemon");
+  assert.equal(await here(), "daemon");
   await write("Written at low tide", "rests as ever"); await pageRested(page);
+  await page.close();
+  await open();
+  assert.equal(await here(), "daemon", `CONTROL: with room, a tab opened anew wears the face: ${said.slice(-60).join(" | ")}`);
   assert.deepEqual([await sealed(), await notice()], [[], null], "CONTROL: with room, nothing waits");
 
   await full(true);
   await write(TITLE, WORDS);
+  await named("the notice names the title", page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested")?.fields.list?.includes(title) === true, TITLE, { timeout: LIMIT }), notice);
   await says("find them here again");
   const now = (await notice())!;
   console.log("P1", JSON.stringify(now));
   assert.equal(now["cause"], "no-room");
+  assert.ok((await page.evaluate(() => (window as unknown as Tw).lares.page.unkept())).includes(TITLE), "the page's own mark stays lit");
   assert.ok((now["list"] as string[]).includes(TITLE), "the notice names the title");
   const entries = await sealed(), shown = JSON.stringify(entries);
   assert.ok(entries.length > 0);
@@ -107,7 +116,7 @@ test("P1 a full storage: the page says the word waits, and its sealed files rest
 test("P2 the one tab closes and opens again, the storage still full: the face unlocks and the words stand", async () => {
   await page.close();
   await open();
-  assert.equal(await page.evaluate(() => (window as unknown as Tw).lares.here), "daemon", "the tab wears its face again");
+  assert.equal(await here(), "daemon", `the tab wears its face again: ${said.slice(-60).join(" | ")}`);
   assert.equal(await textOf(TITLE), WORDS);
   await says("find them here again");
   console.log("P2", JSON.stringify(await notice()));

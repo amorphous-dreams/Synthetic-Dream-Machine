@@ -18,6 +18,8 @@ export function onlyWaits(error: unknown): boolean {
   if (error instanceof AggregateError) return error.errors.length > 0 && error.errors.every(onlyWaits);
   return error instanceof Error && error.cause !== undefined && onlyWaits(error.cause);
 }
+/** The store's own reason in an error `onlyWaits` answers for. */
+export const waitOf = (error: unknown): string => error instanceof WordsWait ? error.why : waitOf(error instanceof AggregateError ? error.errors[0] : (error as Error).cause);
 /** A closing's own flush: words that wait sealed outlive whatever closes, so only another refusal stops it. */
 export const restsOrWaits = (flush: Promise<void>): Promise<void> => flush.catch((error: unknown) => { if (!onlyWaits(error)) throw error; });
 /** Reads which changes one folded record holds. */
