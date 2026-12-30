@@ -245,6 +245,10 @@ describe("a put at an older version", () => {
     expect(await h.put({ title, text: "all new", base: (await h.get({ title }))["tiddler"].base })).not.toHaveProperty("covered");
     // A hash names no moment, so it reads as no base.
     expect(await h.put({ title, text: "newer", base: `sha256-${"0".repeat(64)}` })).toMatchObject({ note: expect.any(String), covered: { words: expect.stringMatching(/^covers 1 line /) } });
+    // A line said twice stands twice: a save that keeps one of them covers the other.
+    await h.put({ title, text: "- salt\nbread\n- salt", base: (await h.get({ title }))["tiddler"].base });
+    expect(await h.put({ title, text: "- salt\nbread" })).toMatchObject({ covered: { words: expect.stringMatching(/^covers 1 line /) } });
+    expect(await h.put({ title, text: "bread\n- salt" })).not.toHaveProperty("covered");
   });
 
   test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the same hand wrote them", async () => {
