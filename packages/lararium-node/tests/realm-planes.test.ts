@@ -48,6 +48,8 @@ import {
   realmDocUrl,
   realmDocPointer,
   realmStandingPointer,
+  realmPacePointer,
+  realmBookHeld,
   realmStewardPointer,
   REALM_ID_TIDDLER,
   RealmBagGate,
@@ -101,7 +103,7 @@ async function makeHolder(repo: Repo, options: {
   realms?: () => readonly (string | NotedRealm)[] | Promise<readonly (string | NotedRealm)[]>; noteRealm?: (realm: string, nexusAid: string) => Promise<void>;
   standsInRealm?: (peer: string, realm: string) => boolean;
   membership?: NexusMembership; base?: FederationGate;
-  carried?: () => readonly NexusDoc[];
+  carried?: () => readonly NexusDoc[]; pace?: () => number | null;
   leafAidOf?: (peerId: string) => string | null; dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null }; charter?: RealmCharterConsult;
 } = {}) {
   const registry = await repo.create<LarDoc>(emptyLarDoc());
@@ -112,7 +114,7 @@ async function makeHolder(repo: Repo, options: {
     ...(options.realms ? { realms: async () => (await options.realms!()).map((r) => typeof r === "string" ? { realm: r, nexus: null } : r) } : {}),
     ...(options.noteRealm ? { noteRealm: options.noteRealm } : {}),
     ...(options.standsInRealm ? { standsInRealm: options.standsInRealm } : {}),
-    ...(options.carried ? { carried: options.carried } : {}),
+    ...(options.carried ? { carried: options.carried } : {}), ...(options.pace ? { pace: options.pace } : {}),
     ...(options.leafAidOf ? { leafAidOf: options.leafAidOf } : {}),
     ...(options.dialedHearth ? { dialedHearth: options.dialedHearth } : {}),
     ...(options.charter ? { charter: options.charter } : {}),
@@ -431,6 +433,18 @@ describe("a plane's lanes scope to its own Nexus", () => {
       const pinned = JSON.parse(tiddlerText((await catalogDoc(repo, holder)).tiddlers[realmStandingPointer(A)])!) as Array<{ bagUri: string }>;
       expect(pinned.map((r) => r.bagUri).sort()).toEqual(bags);
     } finally { spy.mockRestore(); holder.dispose(); }
+  });
+
+  test("a lease reads against the pace its plane landed: the keeper writes through its last roll, reads on past it, and another Nexus's realm never reads this vessel's pace", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), who = await actor(23), theirs = aidOf("pace-theirs"); let rolls: number | null = null;
+    const { holder } = await makeHolder(repo, { pace: () => rolls, carried: () => [charter("pace-theirs")] }), own = charter("pace-own"), book = async () => realmBookHeld(await catalogDoc(repo, holder), BAG_A);
+    await holder.refresh(own);
+    await bag(holder, { bag: BAG_A, expiry: 12 }, who, [[BAG_A, DOC_A]]); await bag(holder, { bag: BAG_B, realm: theirs, expiry: 12 }, who, [[BAG_B, DOC_B]]);
+    expect(await book(), "no feed heard yet, so nothing judges the lease").toEqual({ writes: true });
+    rolls = 12; await holder.refresh(own); expect(await book()).toEqual({ writes: true });
+    rolls = 13; await holder.refresh(own); expect(await book()).toEqual({ writes: false });
+    expect(realmBookHeld(await catalogDoc(repo, holder), BAG_B)).toEqual({ writes: true });
+    expect((await catalogDoc(repo, holder)).tiddlers[realmPacePointer(theirs)]).toBeUndefined(); holder.dispose();
   });
 
   // R15

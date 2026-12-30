@@ -74,6 +74,8 @@ export function realmDocPointer(realmId: string): string { return `${REALM_DOC_U
 export function realmStewardPointer(realmId: string): string { return `${REALM_DOC_URI}/steward/${encodeURIComponent(realmId)}`; }
 /** The oracle-plane key that carries one realm's STANDING registrations as this vessel's own plane folded them. */
 export function realmStandingPointer(realmId: string): string { return `${REALM_DOC_URI}/standing/${encodeURIComponent(realmId)}`; }
+/** The oracle-plane key that carries the pace, in rolls, this vessel judges one realm's leases by; absent where it hears no feed of that realm. */
+export function realmPacePointer(realmId: string): string { return `${REALM_DOC_URI}/pace/${encodeURIComponent(realmId)}`; }
 /** Land a realm's standing registrations on the vessel's OWN plane draft: a JSON array sorted by bagUri.
  *  Returns false and writes nothing when the stored text already equals it. Call INSIDE `handle.change()`. */
 export function writeRealmStanding(draft: LarDoc, realmId: string, standing: ReadonlyMap<string, RealmBagRegistration>): boolean {
@@ -123,7 +125,12 @@ export const realmStandingDocUrl = (catalog: LarDoc | undefined | null, bagUri: 
 /** Whether this vessel holds a book a realm shares, and whether its own steward keeps it (`mayWriteRealmBag`). Null: no realm shares one by that word. */
 export function realmBookHeld(catalog: LarDoc | undefined | null, bagUri: string): { readonly writes: boolean } | null {
   const book = realmStandingOf(catalog, bagUri);
-  return book && { writes: mayWriteRealmBag(new Map([[bagUri, book]]), bagUri, tiddlerText(ownEntry(catalog?.tiddlers, realmStewardPointer(book.realmId)))) };
+  return book && { writes: keepsRealmBook(catalog, book) };
+}
+/** Whether this vessel's own steward writes the book that standing registration names, by the steward and the pace its plane landed beside it. */
+export function keepsRealmBook(catalog: LarDoc | undefined | null, book: RealmBagRegistration): boolean {
+  const said = (key: string): string | null => tiddlerText(ownEntry(catalog?.tiddlers, key)) ?? null, pace = said(realmPacePointer(book.realmId));
+  return mayWriteRealmBag(new Map([[book.bagUri, book]]), book.bagUri, said(realmStewardPointer(book.realmId)), pace === null ? null : Number(pace));
 }
 
 /** The signing / content domain of a realm-bag registration — minted in the registry (`domains.ts`). */
@@ -772,4 +779,11 @@ export async function landRealmBagRegistration(realm: Landing<LarDoc>, rec: Real
 }
 export async function landRealmBagAnnounce(board: Landing<LarDoc>, rec: RealmBagRegistration): Promise<void> { await landOn(board, (draft) => writeRealmBagAnnounce(draft, rec)); }
 
-export async function landRealmStanding(registry: Landing<LarDoc>, realmId: string, standing: ReadonlyMap<string, RealmBagRegistration>): Promise<void> { await landOn(registry, (draft) => { writeRealmStanding(draft, realmId, standing); }); }
+/** Land a realm's verdict whole: the standing registrations, beside the pace their leases read against. */
+export async function landRealmStanding(registry: Landing<LarDoc>, realmId: string, standing: ReadonlyMap<string, RealmBagRegistration>, pace: number | null = null): Promise<void> {
+  await landOn(registry, (draft) => {
+    writeRealmStanding(draft, realmId, standing);
+    const key = realmPacePointer(realmId);
+    if (pace !== null && tiddlerText(ownEntry(draft.tiddlers, key)) !== String(pace)) draft.tiddlers[key] = storedLarRecord(key, { text: String(pace) }, realmId);
+  });
+}

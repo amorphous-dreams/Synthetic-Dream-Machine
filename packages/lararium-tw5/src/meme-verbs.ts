@@ -61,10 +61,9 @@ import {
   REALM_ID_TIDDLER,
   realmDocPointer,
   realmDocUrl,
-  realmStewardPointer,
   realmStandingPointer,
   readRealmStanding,
-  mayWriteRealmBag,
+  keepsRealmBook,
 } from "@lararium/mesh/realm-bag";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
@@ -228,9 +227,8 @@ export function memeVerbOptions(
     realmWritable: async (bag) => {
       const standing = await realmStanding(bag);
       if (!standing) return null;
-      const nym = tiddlerText(await catalog!.recordOf(realmStewardPointer(standing.realmId)).catch(() => null));
-      if (!mayWriteRealmBag(standing.bags, bag, nym)) return null;
       const rec = standing.bags.get(bag)!;
+      if (!keepsRealmBook((await catalog!.handle()).doc(), rec)) return null;
       const handle = await findOrThrow(ctx.repo, rec.docUrl, `${bag} (realm bag)`).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag) : null;
     },

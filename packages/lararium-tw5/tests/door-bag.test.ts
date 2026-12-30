@@ -45,6 +45,8 @@ describe.skipIf(wikiSkip)(`a book the realm keeps${skipNote}`, () => {
     ["a member", [{ bag: BOOK, keptBy: steward }], reads],
     ["a member beside another realm's steward", [{ bag: BOOK, keptBy: steward }, { realm: CLUB, bag: BOOK, doc: "club-book", steward }], reads],
     ["the steward of a contracted realm", [{ bag: SHELF, doc: "other" }, { realm: CLUB, bag: BOOK, steward }], writes],
+    ["its steward, on the lease's last roll", [{ bag: BOOK, steward, expiry: 12, pace: 12 }], writes],
+    ["its steward, a roll past the lease", [{ bag: BOOK, steward, expiry: 12, pace: 13 }], reads],
     ["a hand no realm holds", [], nothing],
     ["a realm whose document stands unpinned", [{ bag: BOOK, steward, pin: null }], nothing],
     ["a realm whose pin names another document", [{ bag: BOOK, steward, pin: "automerge:elsewhere" }], nothing],

@@ -2758,6 +2758,8 @@ async function prepareNodeBootOn(
   const residency = residencyWiring.residency;
   // A ROLL THE VESSEL HEARS SWEEPS THE STOWAGE: the pace cell moves on the realm's own clock, and that edge alone ages a grain.
   realmPaceCell.onRoll(() => residency.requestSweep());
+  // The write doors read a lease's pace beside the standing each realm's plane lands, so a roll lands it again.
+  realmPaceCell.onRoll(() => { void refreshRealms().catch((e: unknown) => console.warn(`[realm] the planes did not hear a roll: ${e instanceof Error ? e.message : String(e)}`)); });
 
   // EVERYTHING THE CLOSURES BELOW STAND, read at teardown through the same forward refs they set. Each line
   // tolerates a ref no closure reached, so a boot that refuses midway stands down exactly what stood.

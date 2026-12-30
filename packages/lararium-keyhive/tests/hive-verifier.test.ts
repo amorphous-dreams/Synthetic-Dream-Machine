@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
-import { REALM_ID_TIDDLER, realmBookHeld, realmDocPointer, realmDocUrl, realmStandingPointer, realmStewardPointer } from "@lararium/mesh/realm-bag";
+import { REALM_ID_TIDDLER, realmBookHeld, realmDocPointer, realmDocUrl, realmPacePointer, realmStandingPointer, realmStewardPointer } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { LARARIUM_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { Hive } from "../src/hive.js";
@@ -75,7 +75,7 @@ test("a bag another face handed over answers from the hive: a reader reads and h
 test("a book a realm shares answers from the realm's list: a member reads, a keeper it names writes, and house canon, a stranger's word and one's own bag never answer there", async () => {
   const one = await face(0x51), realm = "nexus-ford", BOOK = bagUri("ford"), mine = "aa".repeat(32), hers = "bb".repeat(32);
   const lands = (key: string, text: string): void => { one.catalog.tiddlers[key] = storedLarRecord(key, { text }, "test") as never; };
-  const shared = (keptBy: readonly string[], bag = BOOK): void => lands(realmStandingPointer(realm), JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl: URL, keptBy, readTier: "contract", signatures: [] }]));
+  const shared = (keptBy: readonly string[], bag = BOOK, expiry?: number): void => lands(realmStandingPointer(realm), JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl: URL, keptBy, readTier: "contract", signatures: [], ...(expiry === undefined ? {} : { expiry }) }]));
   lands(realmDocPointer(realm), realmDocUrl(realm)); shared([hers]);
   const verifier = verifierOver({ one: { ...one, realm: async (bag) => realmBookHeld(one.catalog, bag) }, beside: one });
   const ask = (access: "read" | "edit", bag = BOOK, presenter = "one") => verifier.verify({ presenter, bagUrl: bag, access });
@@ -85,6 +85,11 @@ test("a book a realm shares answers from the realm's list: a member reads, a kee
   expect((await ask("edit")).reason, "an ask no keeper answered gives no pen").toMatch(/^read-only-seat: /);
   shared([hers, mine]);
   expect(await ask("edit")).toEqual({ ok: true, reason: "realm-book" });
+  shared([hers, mine], BOOK, 12); lands(realmPacePointer(realm), "12");
+  expect(await ask("edit"), "the lease stands through its last roll").toEqual({ ok: true, reason: "realm-book" });
+  lands(realmPacePointer(realm), "13");
+  expect((await ask("edit")).reason, "the lease ran out").toMatch(/^read-only-seat: /);
+  expect(await ask("read"), "an expired book reads on").toEqual({ ok: true, reason: "realm-book" });
   expect((await ask("edit", BOOK, "beside")).reason, "the list speaks for the face it names alone").toMatch(/^bag-unnamed: /);
   expect((await ask("read", bagUri("elsewhere"))).reason).toMatch(/^bag-unnamed: /);
   shared([hers, mine], LARARIUM_BAG); lands(REALM_ID_TIDDLER, realm);

@@ -40,6 +40,7 @@ import {
   realmDocPointer,
   realmStewardPointer,
   realmStandingPointer,
+  realmPacePointer,
   landRealmStanding,
   realmDocUrl,
   RealmBagGate,
@@ -311,9 +312,11 @@ export function makeRealmPlane(opts: {
       // THE VERDICT RESTS ON THE VESSEL'S OWN CATALOG: the daemon island reads the standing registrations this
       // plane folded, and folds nothing itself.
       const folded = realmGate.registrations();
-      const image = JSON.stringify([...folded.values()].sort((a, b) => (a.bagUri < b.bagUri ? -1 : a.bagUri > b.bagUri ? 1 : 0)));
+      // Another Nexus's feed never reaches this vessel, so its own pace says nothing of a lease there.
+      const pace = kind === "carried" ? null : opts.pace?.() ?? null;
+      const image = JSON.stringify([pace, ...[...folded.values()].sort((a, b) => (a.bagUri < b.bagUri ? -1 : a.bagUri > b.bagUri ? 1 : 0))]);
       if (image !== lastStanding) {
-        await landRealmStanding(registry, realmId, folded);
+        await landRealmStanding(registry, realmId, folded, pace);
         lastStanding = image;
       }
       opts.onRefold?.();
@@ -493,7 +496,7 @@ export function makeRealmPlane(opts: {
   const dropAll = (): void => { for (const s of stood.values()) s.drop(); stood.clear(); };
   /** A realm this vessel left takes its pointers with it: the island reads no verdict of a plane that stands no more. */
   const unpin = async (realmId: string): Promise<void> => {
-    const keys = [realmDocPointer(realmId), realmStewardPointer(realmId), realmStandingPointer(realmId)];
+    const keys = [realmDocPointer(realmId), realmStewardPointer(realmId), realmStandingPointer(realmId), realmPacePointer(realmId)];
     if (!keys.some((k) => ownEntry(registry.doc()?.tiddlers, k) !== undefined)) return;
     await landRecords(registry, {}, keys);
   };
