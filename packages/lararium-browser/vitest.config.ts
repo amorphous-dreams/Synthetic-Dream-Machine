@@ -54,7 +54,7 @@ const browserNode = {
       "tests/browser-dyad-refusal.test.ts",
       "tests/browser-face-join.test.ts",
       "tests/browser-face-lives.test.ts",
-      "tests/sealed-overflow.test.ts",
+      "tests/sealed-overflow.test.ts", "tests/a-dropped-commit-rejects.test.ts",
       "tests/browser-cid-shore.test.ts",
       "tests/browser-bundle-closure.test.ts",
       "tests/browser-invite-seed.test.ts",

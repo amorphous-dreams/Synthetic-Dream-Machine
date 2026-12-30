@@ -179,24 +179,19 @@ test("P6 the person locks the face while the storage refuses: the words before w
   assert.equal(await textOf(early), "sealed ahead of the lock");
 });
 
-test("P7 a browser with no room at all founds nothing, and its page says why in plain words", async () => {
-  const bare = reportsWaits(await browser.newContext()), first = page;
+test("P7 a browser with no room at all founds nothing, and its page says why in plain words; with room the same press stands it", async () => {
+  const bare = reportsWaits(await browser.newContext()), first = page, held = cdp;
   try {
     await armTestCustody(bare, "full-from-the-start");
-    const held = cdp;
     cdp = await bare.newCDPSession(await bare.newPage());
     await bare.route(`${baseUrl}/bare.html`, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>bare</title>" }));
     page = await bare.newPage();
     await page.goto(`${baseUrl}/bare.html`);
     await full(true);
-    said.length = 0; page.on("console", (m) => { said.push(m.text().slice(0, 400)); }); page.on("pageerror", (m) => { said.push(m.message); });
     await page.goto(baseUrl);
-    const line = await page.waitForFunction(() => {
-      const text = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
-      return document.querySelector(".tc-story-river") !== null ? "stood" : /did not stand/.test(text) ? text : false;
-    }, undefined, { timeout: 90_000 }).then((handle) => handle.jsonValue(), (e: unknown) => String(e).slice(0, 80));
-    console.log("P7", line, "|", await page.evaluate(() => document.body.innerText.slice(0, 1200)), JSON.stringify(await page.evaluate(() => { const st = (window as unknown as Tw).lares?.boot?.state?.(); return st && { ended: st.ended, waits: st.waits, asks: st.asks, phases: st.phases }; })), "SAID", said.slice(-40).join(" || "));
-    assert.match(String(line), /room|full/);
-    cdp = held;
-  } finally { page = first; await bare.close(); }
+    await page.waitForFunction(() => document.querySelector("[data-lar-boot-line]")?.textContent === "This device has no room left, so the house could not stand here. Free some space, then press Try again.", undefined, { timeout: LIMIT });
+    await full(false);
+    await page.locator("[data-lar-boot-again]").click();
+    await stood();
+  } finally { page = first; cdp = held; await bare.close(); }
 });
