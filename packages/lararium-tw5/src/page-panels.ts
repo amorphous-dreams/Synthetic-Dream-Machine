@@ -20,6 +20,7 @@ import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
 import { paintCircle } from "./circle-verbs.js";
 import { paintNexusWays } from "./nexus-panel.js";
 import { RELOAD_FLAG } from "./shadow-bundle.js";
+import { seatUnrested, UNRESTED_VERB, type SealedHere } from "./page-unrested.js";
 
 /** Seed the panels in this page's wiki, and seat the verbs the vessel paints them by. */
 export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (registry, ctx) => {
@@ -44,6 +45,8 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
     ctx.tw5.setTiddler({ title: RELOAD_FLAG, text: "yes" });
     return { asked: true };
   });
+  const sealedHere = seatUnrested(ctx);
+  registry.register(UNRESTED_VERB, async (args) => { sealedHere({ files: Number(args["files"]) || 0, rest: args["rest"] as SealedHere["rest"] }); return { said: true }; });
   registry.register("circle-state", async (args) => { paintCircle(ctx.tw5, args); return { seeded: true }; });
   registry.register("nexus-state", async (args) => { paintNexusWays(ctx.tw5, args); return { seeded: true }; });
 };

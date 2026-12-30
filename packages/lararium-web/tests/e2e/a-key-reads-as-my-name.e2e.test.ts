@@ -18,7 +18,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 const SHOTS = process.env["LAR_SHOTS"];
 const FRIEND = "123456789abc", NAME = "Tita", MINE = "Me Myself";
@@ -75,7 +75,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
   /** The picture waits for the story's motion to end; a motion that never rests draws as it stands. */
   const shot = async (name: string): Promise<void> => {
     if (!SHOTS) return;
-    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => undefined);
+    await motionsRest(page);
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
   };
   try {

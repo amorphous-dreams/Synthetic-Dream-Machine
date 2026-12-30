@@ -10,7 +10,7 @@
  * A PORT THAT CLOSES ENDS ITS OWN PART: the vessel shuts what that worker had open, and the worker's waiting acts refuse `closed`.
  * Nobody else's session moves.
  */
-import { BackendError, WordsWait, onlyWaits, sedimentreeId, type BackendOperation, type RecordBatch, type DocumentBackend, type DocumentEvent, type DocumentAddress } from "./document-backend.js";
+import { BackendError, WordsWait, onlyWaits, sedimentreeId, waitOf, type BackendOperation, type RecordBatch, type DocumentBackend, type DocumentEvent, type DocumentAddress } from "./document-backend.js";
 import { RecordSession } from "./record-session.js";
 
 /** What an act asks of the vessel. `create` names one only where its address stands computed already. */
@@ -20,7 +20,6 @@ export type Ask = { readonly docs: "ask"; readonly n: number; readonly act: Port
 type Answer = { readonly docs: "answer"; readonly n: number; readonly id?: string; readonly fault?: Said };
 type Heard = { readonly docs: "event"; readonly n: number; readonly event: DocumentEvent | { readonly type: "failure"; readonly sequence: number; readonly fault: Said } };
 
-const waitOf = (error: unknown): string => error instanceof WordsWait ? error.why : waitOf(error instanceof AggregateError ? error.errors[0] : (error as Error).cause);
 const said = (operation: BackendOperation, error: unknown): Said => onlyWaits(error) ? { operation, code: "waits", message: waitOf(error) } : error instanceof BackendError
   ? { operation: error.operation, code: error.code, message: error.message } : { operation, code: "io", message: error instanceof Error ? error.message : String(error) };
 const spoken = (fault: Said): Error => fault.code === "waits" ? new WordsWait(fault.message) : new BackendError(fault.operation, fault.code, fault.message);
