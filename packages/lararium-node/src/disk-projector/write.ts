@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync } from "fs";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { metaInItsOwnOrder } from "@lararium/mesh/carrier-form";
 import type { CarrierFile } from "@lararium/tw5";
 import { stageAtomicWrite, type StagedFile } from "../fs-atomic.js";
 import type { ProjectorCore } from "./core.js";
@@ -26,6 +27,12 @@ export function noteFirstWrite(core: ProjectorCore): void {
 /** The raw bytes standing at a path, or null where none read. */
 export function bytesAt(path: string): Buffer | null {
   try { return readFileSync(path); } catch { return null; }
+}
+
+/** The `.meta` this house writes beside a file: its own block, laid in the order the standing one gives its lines (`metaInItsOwnOrder`). */
+export function metaBeside(file: string, drawn: string | undefined): string | undefined {
+  const standing = drawn === undefined ? null : bytesAt(`${file}.meta`);
+  return standing === null ? drawn : metaInItsOwnOrder(standing.toString("utf8"), drawn!);
 }
 
 /** Whether a path still holds the bytes a reader found there: a wait on the disk gives a hand time to save the file. */

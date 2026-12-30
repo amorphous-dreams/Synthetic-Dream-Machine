@@ -76,6 +76,37 @@ export function carrierFormOf(fields: CarrierFields): { readonly body: string; r
   return { body: text === undefined || text === null ? "" : String(text), meta: block };
 }
 
+/** One line of a `.meta`: the field it names and the value it gives, as TiddlyWiki reads them. Null for a line that names none. */
+function fieldLineOf(line: string): readonly [string, string] | null {
+  const at = line.indexOf(":");
+  return at < 1 || line.startsWith("#") ? null : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+}
+
+/**
+ * A PERSON'S `.meta` KEEPS ITS OWN LINES. The engine draws the block sorted; a file already standing says the same fields in the order
+ * its person gave them. Each standing line whose value still holds stays byte for byte, a changed value takes its line's place, a
+ * dropped field leaves, and a new one comes last. A file naming one field twice, or a line that reads as no field, answers the drawn block.
+ */
+export function metaInItsOwnOrder(standing: string, drawn: string): string {
+  const block = drawn.split("\n").map((line) => [line, fieldLineOf(line)] as const);
+  if (block.some(([, field]) => field === null)) return drawn;
+  const owed = new Map(block.map(([line, field]) => [field![0], { line, value: field![1] }]));
+  const end = standing.includes("\r\n") ? "\r\n" : "\n", kept: string[] = [], named = new Set<string>();
+  const lines = standing.split(end), tail: string[] = [];
+  while (lines.at(-1) === "") tail.push(lines.pop()!);
+  for (const line of lines) {
+    if (line === "" || line.startsWith("#")) { kept.push(line); continue; }
+    const field = fieldLineOf(line);
+    if (field === null || named.has(field[0])) return drawn;
+    named.add(field[0]);
+    const now = owed.get(field[0]);
+    if (now === undefined) continue;
+    kept.push(now.value === field[1] ? line : now.line);
+    owed.delete(field[0]);
+  }
+  return [...kept, ...[...owed.values()].map(({ line }) => line), ...tail].join(end);
+}
+
 /** The carrier identity of a record: `carrierHash` over its carrier form (`sha256:<hex>`). */
 export function carrierHashOf(fields: CarrierFields): string {
   const { body, meta } = carrierFormOf(fields);

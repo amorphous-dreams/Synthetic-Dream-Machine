@@ -21,7 +21,7 @@ import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
 import { neverOnDisk, type StandingCarrier } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
-import { bytesAt, renderedOutput, stageWrite, stillHolds } from "./write.js";
+import { bytesAt, metaBeside, renderedOutput, stageWrite, stillHolds } from "./write.js";
 
 /**
  * `signal`: the reconcile's own (the gate's settle aborts it). THE TOLD FLUSH TOUCHES NOTHING: each await may return after
@@ -45,8 +45,6 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   const base = siteBase(core, mirror, file, tiddlerUri);
   if (!base) return;
   const relPath  = base + file.ext;
-  const metaBody = file.metaBody;
-  const metaHash = metaBody === undefined ? undefined : carrierHash("", metaBody);
   const isBinary  = file.encoding === "base64";
   // A POINTER carries no body: its raw bytes come from the local cid/ tier, verified by hash.
   // The whole file lands beside the `.meta`; a miss or a fault lands the `.meta` alone (the
@@ -64,6 +62,8 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     return;
   }
   const candidate = gate.path;
+  const metaBody = metaBeside(candidate, file.metaBody);
+  const metaHash = metaBody === undefined ? undefined : carrierHash("", metaBody);
 
   // Projection-side hash gate: bytes already on disk == would-write
   // bytes → skip the write entirely (no event for any watcher, no mtime
