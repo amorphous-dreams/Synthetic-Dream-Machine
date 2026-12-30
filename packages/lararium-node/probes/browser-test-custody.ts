@@ -27,11 +27,15 @@ export class TestDoorRefusal extends Error {
   override readonly name = "TestDoorRefusal";
 }
 
+/** The paper a person wrote their face card on. A second device armed with the same paper types that card over the new one it gets shown. */
+export interface FacePaper { card: string; readonly heard: string[] }
+export const blankPaper = (): FacePaper => ({ card: "", heard: [] });
+
 /**
  * Arm `target` (a context, or one page) so every ask any of its pages raises gets the test route through the ceremony.
  * Call before the first `goto`: the watch rides an init script, so a reload or a second tab stays armed.
  */
-export async function armTestCustody(target: BrowserContext | Page, label: string): Promise<void> {
+export async function armTestCustody(target: BrowserContext | Page, label: string, paper: FacePaper = blankPaper()): Promise<void> {
   const context: BrowserContext = "context" in target && typeof target.context === "function" ? (target as Page).context() : target as BrowserContext;
   const loopbackOrRefuse = (where: string): void => {
     const url = new URL(where);
@@ -40,7 +44,7 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     console.error(`[test-custody:${label}] ${refusal.message}`);
     throw refusal;
   };
-  let faceCard = "";
+  const kept = paper.card;
   await target.exposeBinding("__larTestCustodyAsked", async ({ page }: { page: Page }, kind: unknown, askId: unknown) => {
     loopbackOrRefuse(page.url());
     console.log(`[test-custody:${label}] ⚠ the vessel asked (${String(kind)}); answering through the ceremony with the PUBLISHED TEST ROUTE — a harness door, never a person's passphrase`);
@@ -60,8 +64,10 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     // none. Every other ask takes the published test passphrase.
     const shown = await ceremony.locator("#ceremony-card").textContent() ?? "";
     const code = shown.split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-");
-    if (code !== "" && /every face of yours/.test(shown)) faceCard = code;
-    const typed = (await form.getAttribute("data-kind")) === "card" ? code || faceCard : TEST_PASSPHRASE;
+    const face = code !== "" && /every face of yours/.test(shown);
+    if (face && kept === "") paper.card = code;
+    paper.heard.push(await ceremony.locator("#ceremony-label").textContent() ?? "");
+    const typed = (await form.getAttribute("data-kind")) === "card" ? (face ? paper.card : code || paper.card) : TEST_PASSPHRASE;
     for (const field of await form.locator('input[type="password"]:visible').all()) await field.fill(typed);
     await form.locator('button[type="submit"]').click();
   });
