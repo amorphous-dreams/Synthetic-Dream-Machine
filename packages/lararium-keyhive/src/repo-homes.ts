@@ -202,7 +202,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       const { keeps, ...nexusHome } = nexusHomeOver(home, circle, locks, begins, (error) => { fault(key, error); });
       const shared = new Map<string, Promise<boolean>>(), leaving = new Set<DocumentSession>();
       /**
-       * THE OLD COPY HANDS OVER WHAT IT HOLDS, AND WHATEVER STILL ARRIVES THERE: a word another device wrote before it heard of the move comes
+       * THE COPY AT HOME HANDS OVER WHAT IT HOLDS, AND WHATEVER STILL ARRIVES THERE: a word another device wrote before it heard of the move comes
        * by that copy's own link, and goes on from here. One session on the store carries both, so no word rests where nobody reads. A
        * record that stands here already stays one record, so a stop part way costs nothing and the next start goes over all of it.
        * EACH RECORD CROSSES WHOLE, one store's record to the other's, unsealed and sealed again on the way: no Automerge document opens here, and nothing merges.
@@ -237,7 +237,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
         return step;
       };
       // WHAT RESTS HERE FROM AN EARLIER START GETS NAMED BEFORE ANYBODY READS, so no reader opens the copy a book left behind at home. A move that
-      // stopped part way ends first; one that cannot end leaves the book to the old copy, which still holds every word.
+      // stopped part way ends first; one that cannot end leaves the book to the copy at home, which holds every word.
       for (const [store] of await homeRests.locks.all()) if (!isOpenGround(store)) await shares(`automerge:${documentIdAt(store)}`).catch((error: unknown) => { fault(key, error); });
       // A HOME THAT GOES DARK RESTS ITS WORDS FIRST. What the storage refuses waits sealed where this hive holds; where nothing holds it, the Repo names it as it leaves.
       const rest = async (): Promise<void> => { await Promise.all([...leaving].map((reading) => reading.close())); await kept.flush().catch(() => {}); await kept.shutdown(); };

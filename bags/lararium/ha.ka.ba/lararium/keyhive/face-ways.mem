@@ -27,12 +27,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''The keeper's half'' lives here too. `trueMemberSeats` seats every member the board admits on the register and the books, and lifts whoever left. `booksBeginAbroad` names each shared book to the home that shows it before its first word opens.
 
-''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the old copy stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one.
+''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the copy at home stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one.
 
 A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>); a browser reaches them through <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tyQ8bH62UGJrg0mt3VCy_oZJqOg7Oo7bdUh9TbgESq0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wrKyyEBRRqHd3KCkHQ8T0HuogDZ5BkcAPSHyN3M6xag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

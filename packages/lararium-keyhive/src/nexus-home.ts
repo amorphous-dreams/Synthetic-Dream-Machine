@@ -125,7 +125,7 @@ export interface HomeAbroad extends LitHome, KeeperHome {
   names(documentId: string): boolean;
   /**
    * Share a book here. THIS HOME KEEPS ITS ONE COPY FROM THEN ON: what the face's first home holds of it moves here, sealed again under a lock
-   * of this home's, and so does whatever still arrives there. Nothing flows back, and the old copy stays on disk. A lock made at home would
+   * of this home's, and so does whatever still arrives there. Nothing flows back, and the copy at home stays on disk. A lock made at home would
    * show this Nexus the key the face wears everywhere else. `bookMayMove` says beforehand who would lose their reach.
    * Answers whether the face began the book at home.
    */

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:82e1f8d7d6774b784f0a43fe724088e2802a9d5d175095bf4939c1b510219e4c"
+source-sha256 = "sha256:d5d55cbc167f001018a47db7ddb9e41d41eefb6a53280f8267b0c5a8fd2adfeb"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -37,6 +37,6 @@ The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jTuE2WsE8gtIntcpNQ5OaYJkV3kF914UhzZhYcMLj48`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Aghv2FkBuzV7DR6UVghg-QiJ75aStSIIWcNlGsi3sGY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
