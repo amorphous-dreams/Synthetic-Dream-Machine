@@ -102,7 +102,7 @@ export function readRealmStanding(text: string | null | undefined): ReadonlyMap<
 }
 
 /** Read a bag's standing registration from the vessel's pinned realm planes. */
-export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: string): string | null {
+export function realmStandingOf(catalog: LarDoc | undefined | null, bagUri: string): RealmBagRegistration | null {
   const primary = tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER));
   const entries = Object.entries(catalog?.tiddlers ?? {}).sort(([a], [b]) =>
     a === realmStandingPointer(primary ?? "") ? -1 : b === realmStandingPointer(primary ?? "") ? 1 : a < b ? -1 : a > b ? 1 : 0);
@@ -114,9 +114,16 @@ export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: 
     // alone: a realm this vessel contracted into keeps its own book (w26-floor-lane: a second vessel holds no live house-canon document).
     if (!registration || (registration.realmId !== primary && (CABAL_REALM_RE.test(registration.realmId) || isHouseCanonBag(bagUri))) || title !== realmStandingPointer(registration.realmId)) continue;
     if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
-    return registration.docUrl;
+    return registration;
   }
   return null;
+}
+/** The document that registration names. */
+export const realmStandingDocUrl = (catalog: LarDoc | undefined | null, bagUri: string): string | null => realmStandingOf(catalog, bagUri)?.docUrl ?? null;
+/** Whether this vessel holds a book a realm shares, and whether its own steward keeps it (`mayWriteRealmBag`). Null: no realm shares one by that word. */
+export function realmBookHeld(catalog: LarDoc | undefined | null, bagUri: string): { readonly writes: boolean } | null {
+  const book = realmStandingOf(catalog, bagUri);
+  return book && { writes: mayWriteRealmBag(new Map([[bagUri, book]]), bagUri, tiddlerText(ownEntry(catalog?.tiddlers, realmStewardPointer(book.realmId)))) };
 }
 
 /** The signing / content domain of a realm-bag registration — minted in the registry (`domains.ts`). */
