@@ -136,7 +136,7 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldNexusLeaves, mintNexusLeaf } from "../nexus-leaf.js";
 import { charterHomeFor, primaryNexusAid, writeConsent } from "../carried-set.js";
 import { heldSeatSigners } from "../held-quorum.js";
-import { nexusCardOf, seatJoiner } from "../nexus-seats.js";
+import { nexusCardOf, quorumBoards, seatJoiner } from "../nexus-seats.js";
 import { consentTo, contractInText, readContractIn, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import { judgeStillBeforeWrite } from "../partial-landing.js";
 import { realmNexusIn } from "../edge-board.js";
@@ -405,10 +405,10 @@ interface ContractCore {
 }
 
 /** The carriage board one charter home's island names on this vessel, with the gate key that resolved the island. */
-async function carriageBoardFor(repo: Repo, home: string): Promise<Pick<ContractCore, "gateKey" | "boardUrl" | "handle">> {
+async function carriageBoardFor(repo: Repo, sealHome: string, home: string): Promise<Pick<ContractCore, "gateKey" | "boardUrl" | "handle">> {
   const gateKey  = await loadVesselVerifyingKey();
   const boardUrl = carriageDocUrl(nodeNexusIsland({ ownVesselKey: gateKey, sealHome: home }));
-  const handle   = await materializeSharedLarDoc(repo, boardUrl, "board:carriage-contracts");
+  const handle   = await materializeSharedLarDoc(await quorumBoards(repo, sealHome, home), boardUrl, "board:carriage-contracts");
   return { gateKey, boardUrl, handle };
 }
 
@@ -425,7 +425,7 @@ async function contractCore(opts: NexusContractOptions): Promise<ContractCore> {
   let contract: ContractCore["contract"] = null;
   if (opts.action === "admit") contract = await resolveContractIn(homed, nym, roster.sealEpochCid);
   else if (opts.action === "carry") contract = { contractSig: await resolveCarrierIn(homed, nym, roster.sealEpochCid), how: "supplied" };
-  const { gateKey, boardUrl, handle } = await carriageBoardFor(opts.repo, home);
+  const { gateKey, boardUrl, handle } = await carriageBoardFor(opts.repo, opts.sealHome, home);
   const board = handle.doc();
   const boardFold = await foldCarriageDetails(carriageEntriesFromBoard(board), roster,
     carriageAncestryFromBoard(readNexusDoc(home)?.sealLineage, board));
@@ -617,7 +617,7 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
   const roster = seatedRosterOrRefuse(home);
   const repo = opts.repo;
   try {
-    const { gateKey, boardUrl, handle } = await carriageBoardFor(repo, home);
+    const { gateKey, boardUrl, handle } = await carriageBoardFor(repo, opts.sealHome, home);
     const core: ContractCore = { nym: entry0.nym, home, roster, contract: null, gateKey, boardUrl, handle, parents: entry0.parents,
       opening: read.act.family === "admit" ? read.act.opening ?? null : null,
       // A carry partial carries the place's claim and its KEL entries; they land ONLY with the counted act, in one write.
@@ -756,11 +756,11 @@ function rolledRostersOrRefuse(home: string): { readonly opened: KahuQuorumSeats
  * charter, and a charter outranks every lower rung of the gradient. The vessel key rides in only as that gradient's
  * floor, so a seal home whose vessel holds no key of its own still anchors on its charter's board.
  */
-async function rollAnchorBoardFor(repo: Repo, sealHome: string): Promise<Pick<ContractCore, "boardUrl" | "handle">> {
+async function rollAnchorBoardFor(repo: Repo, sealHome: string, home: string = sealHome): Promise<Pick<ContractCore, "boardUrl" | "handle">> {
   const ownVesselKey = await loadVesselVerifyingKey().catch(() => "");
-  const boardIsland  = nodeNexusIsland({ ownVesselKey, sealHome });
+  const boardIsland  = nodeNexusIsland({ ownVesselKey, sealHome: home });
   const boardUrl     = carriageDocUrl(boardIsland);
-  return { boardUrl, handle: await materializeSharedLarDoc(repo, boardUrl, "board:carriage-contracts") };
+  return { boardUrl, handle: await materializeSharedLarDoc(await quorumBoards(repo, sealHome, home), boardUrl, "board:carriage-contracts") };
 }
 
 /** What the roll's open reads of the head's own roll: no prior roll (a genesis), no anchor owed, or the counted anchor that stands. */
@@ -792,7 +792,7 @@ export async function runNexusRollPriorAnchorCheck(opts: { readonly sealHome: st
   const closed = head.predecessors.length === 1 ? lineage.find((e) => e.epochCid === head.predecessors[0]) : undefined;
   if (!closed || !epochSeats(closed) || opened.sealEpochCid.length === 0 || opened.keys.length < opened.threshold) return { state: "nothing-to-anchor" };
   try {
-    const { handle } = await rollAnchorBoardFor(opts.repo, home);
+    const { handle } = await rollAnchorBoardFor(opts.repo, opts.sealHome, home);
     for (const a of rollAnchorsFromBoard(handle.doc())) {
       if (a.prevEpochCid === closed.epochCid && a.sealEpochCid === opened.sealEpochCid && await rollAnchorCounts(a, opened)) {
         return { state: "anchored", anchorCid: rollAnchorCid(a) };
@@ -837,7 +837,7 @@ export async function runNexusRollAnchorOpen(opts: { readonly sealHome: string; 
   }
   const repo = opts.repo;
   try {
-    const { handle } = await carriageBoardFor(repo, home);
+    const { handle } = await carriageBoardFor(repo, opts.sealHome, home);
     // No seat signs an anchor this board already holds for the same roll: a counted anchor from the closed epoch
     // to the head refuses here, before any custody opens.
     for (const a of rollAnchorsFromBoard(handle.doc())) {
@@ -874,7 +874,7 @@ export async function runNexusRollAnchorPartial(opts: { readonly partial: unknow
   const { opened } = rolledRostersOrRefuse(home);
   const repo = opts.repo;
   try {
-    const { boardUrl, handle } = await carriageBoardFor(repo, home);
+    const { boardUrl, handle } = await carriageBoardFor(repo, opts.sealHome, home);
     let partial: NexusActPartial = read;
     let judged = await judgeNexusActPartial(partial, anchorReader(home, handle));
     if (judged.verdict === "ready") {
@@ -1231,7 +1231,7 @@ export async function runNexusMembersList(opts: {
   const boardIsland = nodeNexusIsland({ ownVesselKey, sealHome: home });
   const repo        = opts.repo;
   try {
-    const handle  = await materializeSharedLarDoc(repo, carriageDocUrl(boardIsland), "board:carriage-contracts");
+    const handle  = await materializeSharedLarDoc(await quorumBoards(repo, opts.sealHome, home, true), carriageDocUrl(boardIsland), "board:carriage-contracts");
     const entries = carriageEntriesFromBoard(handle.doc());
     // An admit minted at a closed epoch reads as a member where a counted roll anchor carries it to the head.
     const folded  = await foldCarriageSet(entries, roster, { sealLineage: doc?.sealLineage ?? [], anchors: rollAnchorsFromBoard(handle.doc()) });

@@ -46,6 +46,7 @@ import {
   type KapaeAntigenEntry,
   type KahuQuorumSeats,
 } from "@lararium/mesh/kapae-antigen";
+import { quorumBoards } from "../nexus-seats.js";
 import { foundingRoster, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { kapaeAntigenDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import {
@@ -144,11 +145,11 @@ const nymOrRefuse = (raw: string): string => {
  * the door lands. A CARRIED charter (`carried` names its home) keys on that charter's own home, the way the
  * contract door keys its carriage board.
  */
-async function antigenBoardFor(repo: Repo, carried?: string): Promise<{ boardUrl: string; handle: Awaited<ReturnType<typeof materializeSharedLarDoc>> }> {
+async function antigenBoardFor(repo: Repo, sealHome: string, carried?: string, looks = false): Promise<{ boardUrl: string; handle: Awaited<ReturnType<typeof materializeSharedLarDoc>> }> {
   const ownVesselKey = await loadVesselVerifyingKey();
   const boardIsland = carried === undefined ? nodeNexusIsland({ ownVesselKey }) : nodeNexusIsland({ ownVesselKey, sealHome: carried });
   const boardUrl = kapaeAntigenDocUrl(boardIsland);
-  return { boardUrl, handle: await materializeSharedLarDoc(repo, boardUrl, "board:kapae-antigen") };
+  return { boardUrl, handle: await materializeSharedLarDoc(carried === undefined ? repo : await quorumBoards(repo, sealHome, carried, looks), boardUrl, "board:kapae-antigen") };
 }
 
 /** The home a carried charter reads from, or undefined for the primary (whose board the boot resolves). */
@@ -214,7 +215,7 @@ export async function runNexusKapae(opts: NexusKapaeOptions): Promise<NexusKapae
   const selected = await selectHeldQuorumSigners(roster, subQuorum);
   const repo     = opts.repo;
   try {
-    const { boardUrl, handle } = await antigenBoardFor(repo, carriedHome(opts.sealHome, home));
+    const { boardUrl, handle } = await antigenBoardFor(repo, opts.sealHome, carriedHome(opts.sealHome, home));
     const parents = await antigenFrontier(antigenEntriesFromBoard(handle.doc()), nym, roster);
     // Sign with the held seats' own keys: each hand opens its one cold record for its one signature (mesh holds
     // no key). A vessel that holds no seat record never reaches this branch.
@@ -261,7 +262,7 @@ export async function runNexusKapaeOpen(opts: NexusKapaeOptions): Promise<NexusK
   if (!aid) throw new NexusKapaeError("no seated charter to name the Nexus by, so no partial can say where it lands.");
   const repo = opts.repo;
   try {
-    const { handle } = await antigenBoardFor(repo, carriedHome(opts.sealHome, home));
+    const { handle } = await antigenBoardFor(repo, opts.sealHome, carriedHome(opts.sealHome, home));
     const parents = await antigenFrontier(antigenEntriesFromBoard(handle.doc()), nym, roster);
     const entry = await signAntigenEntry({ nym, action: opts.action, parents, sealEpochCid: roster.sealEpochCid },
       held.map((s) => ({ signer: s.verifyingKey, sign: s.sign })));
@@ -295,7 +296,7 @@ export async function runNexusKapaePartial(opts: {
   const roster = seatedRosterOrRefuse(home);
   const repo   = opts.repo;
   try {
-    const { boardUrl, handle } = await antigenBoardFor(repo, carriedHome(opts.sealHome, home));
+    const { boardUrl, handle } = await antigenBoardFor(repo, opts.sealHome, carriedHome(opts.sealHome, home));
     let partial: NexusActPartial = read;
     let judged = await judgeNexusActPartial(partial, kapaeReader(read.aid, roster, handle));
     if (judged.verdict === "ready") {
@@ -330,7 +331,7 @@ export async function runNexusKapaeList(opts: { readonly sealHome: string; reado
   const repo        = opts.repo;
   try {
     // The same board the raise wrote: one island resolution, over the same charter home.
-    const { handle } = await antigenBoardFor(repo, carriedHome(opts.sealHome, home));
+    const { handle } = await antigenBoardFor(repo, opts.sealHome, carriedHome(opts.sealHome, home), true);
     const entries = antigenEntriesFromBoard(handle.doc());
     const folded  = await foldAntigenSet(entries, roster, makeMultiSigQuorumVerifier());
     return {

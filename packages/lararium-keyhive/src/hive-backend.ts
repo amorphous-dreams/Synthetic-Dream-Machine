@@ -268,7 +268,7 @@ export class HiveBackend implements DocumentBackend {
   readonly #handed = new Map<string, Set<string>>();
   /**
    * A Nexus register names these circles as the keepers of one document: their devices vouch for its locks by writing under them, as this
-   * home's own do, and for no other document. The saying lasts while this backend stands; whoever reads the register says it again.
+   * home's own do, and for no other document. A document this home already keeps under a lock of its own circle takes none of them. The saying lasts while this backend stands; whoever reads the register says it again.
    */
   async keptBy(store: DocumentAddress, circles: Iterable<string>): Promise<void> {
     const named = [...new Set(circles)].sort(), stood = this.#keepers.get(store) ?? [];
@@ -487,7 +487,10 @@ export class HiveBackend implements DocumentBackend {
       this.#family = { at, writers };
     }
     if (this.#family.writers.has(by)) return true;
-    for (const keeper of this.#keepers.get(store) ?? []) if (writes((await hive.seats(keeper)).get(by) ?? null)) return true;
+    const keepers = this.#keepers.get(store) ?? [];
+    // A document this home's own circle keeps a lock on takes no keeper from a register, whoever registered it there.
+    if (keepers.length > 0) for (const lock of await this.#locksOf(store)) if (await hive.knows(lock) && (await hive.seats(lock)).get(circle) === "admin") return false;
+    for (const keeper of keepers) if (writes((await hive.seats(keeper)).get(by) ?? null)) return true;
     return false;
   }
   #family: { readonly at: number; readonly writers: ReadonlySet<string> } | null = null;

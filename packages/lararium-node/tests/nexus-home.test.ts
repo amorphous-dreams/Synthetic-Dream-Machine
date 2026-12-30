@@ -143,6 +143,18 @@ test("a guest shares a book of their own: whoever keeps the Nexus reads it, thou
   await say(guest.repo, book, "Reed");
   await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toContain("Reed");
   expect(await keeper.keeper.backend.trusts(at)).toEqual([]);
+  // Nor does it hand a guest the keeper's own book: registered again under another name, that book still takes words under the keeper's lock alone.
+  const mine = privateDocUrl("the keeper's book"), own = addressOfDocument(idOf(mine)), claimed = [{ bagUri: "lar:///ha.ka.ba/bags/taken", docUrl: mine, keptBy: [nym] } as never];
+  await keeper.keeper.begins(idOf(mine)); await say(keeper.repo, mine, "Keeper's");
+  const [lock] = await keeper.keeper.backend.trusts(own);
+  await home.begins(idOf(mine)); await say(guest.repo, mine, "Taken");
+  await trueMemberSeats(guest.repo, async () => home, NEXUS, claimed, async () => [nym]);
+  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, claimed, async () => [nym]);
+  const [other] = (await home.backend.trusts(own)).filter((one) => one !== lock);
+  await expect.poll(() => keeper.home.hive.power(other!, keeper.home.hive.id), { timeout: 15_000 }).toBe("read");
+  await say(guest.repo, book, "Oats"); await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toContain("Oats");
+  expect(await keeper.keeper.backend.trusts(own)).toEqual([lock]);
+  expect(await words(keeper.repo, mine)).toEqual(["Keeper's"]);
 });
 
 test("CONTROL: one home that dials both gates shows them one key", async () => {

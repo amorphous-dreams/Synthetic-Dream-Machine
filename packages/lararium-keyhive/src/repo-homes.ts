@@ -100,6 +100,9 @@ export function homesOf(repo: Repo): RepoHomes {
   return homes;
 }
 
+/** Whether this module stood the hives behind a Repo; a store one holder opened by itself keeps one home. */
+export const homesStand = (repo: Repo): boolean => STOOD.has(repo);
+
 /** Light a face's home on whatever Repo an act runs on; a Repo this module never stood keeps one home, already lit. */
 export async function lightFaceOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<void> { await STOOD.get(repo)?.light(key, atomSeed, group); }
 

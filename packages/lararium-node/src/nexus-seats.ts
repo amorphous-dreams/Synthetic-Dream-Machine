@@ -26,6 +26,7 @@ import { readFileSync } from "node:fs";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { sayWayAbroad } from "@lararium/mesh/face-abroad";
+import { foundingRoster, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
 import { bareId } from "@lararium/keyhive/bare-id";
@@ -33,14 +34,15 @@ import { standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad
 import { faceWays as waysOf, goAbroad, trueHomesAbroad, type FaceWays } from "@lararium/keyhive/face-ways";
 import { admitGuest, nexusAdmissionText, readNexusCard, type HomeAbroad, type KeeperHome } from "@lararium/keyhive/nexus-home";
 import { readConsentText, type CarriageConsent } from "@lararium/keyhive/nexus-papers";
-import { faceLitOn, homesOf } from "@lararium/keyhive/repo-homes";
+import { faceLitOn, homesOf, homesStand } from "@lararium/keyhive/repo-homes";
 import { readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
 import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, writeConsent } from "./carried-set.js";
 import { faceOfGroup } from "./dial-presentation.js";
 import { faceKeyOf, nexusHomeOn, standFaceOn } from "./face-keeper.js";
 import { listAnchoredPersonas, loadAnchorsOfGroup, loadIdentityAnchors } from "./identity-anchors.js";
 import { hearthCustodyGroup } from "./kahu-realm.js";
-import { nexusCharterDocPath } from "./nexus-doc.js";
+import { heldSeatSigners } from "./held-quorum.js";
+import { nexusCharterDocPath, readNexusDoc } from "./nexus-doc.js";
 import { heldNexusLeaves } from "./nexus-leaf.js";
 import { loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
 import { answerPassesAbroad, holdPassAbroad } from "./pass-abroad.js";
@@ -110,19 +112,32 @@ export async function foundingHome(repo: Repo): Promise<KeeperHome | null> {
   const homes = homesOf(repo), home = await homes.standing(atom.key);
   return home && { hive: home.hive, backend: home.backend, circle: bareId(group!), begins: (id) => homes.hives.begins(id, atom.key) };
 }
-/** The home a founder keeps at a Nexus several hearths founded: the face that already went there keeps it, else the founding face goes now. */
-async function sharedHome(repo: Repo, nexus: string): Promise<HomeAbroad | null> {
+/** The home a founder keeps at a Nexus several hearths founded: the face that already went there keeps it, else the founding face goes now, unless somebody only looks. */
+async function sharedHome(repo: Repo, nexus: string, looks = false): Promise<HomeAbroad | null> {
   const founding = await hearthCustodyGroup(), groups = new Set<string>();
   for (const index of await listAnchoredPersonas()) { const group = (await loadIdentityAnchors(index))?.personaGroupId; if (group) groups.add(group); }
   let first: { readonly group: string; readonly ports: AbroadPorts } | null = null;
   for (const group of groups) {
     const key = await faceKeyOf(group);
-    if (!key || !(group === founding ? await standFaceOn(repo, group) : await faceLitOn(repo, key))) continue;
+    if (!key || !(group === founding && !looks ? await standFaceOn(repo, group) : await faceLitOn(repo, key))) continue;
     const ports = (await faceWays(repo, group, key)).at(nexus);
     if (ports.record.read().circles.size > 0) return await standSeatAbroad(ports);
     if (group === founding) first = { group, ports };
   }
-  return first && await standSeatAbroad(first.ports, { cardKey: (await loadAnchorsOfGroup(first.group))?.circle?.key });
+  return first && !looks ? await standSeatAbroad(first.ports, { cardKey: (await loadAnchorsOfGroup(first.group))?.circle?.key }) : null;
+}
+
+/**
+ * The Repo that keeps a Nexus's boards for this hearth's own quorum acts. A Nexus it founded alone keeps them at the place. At one several
+ * hearths founded they rest in the home its founder keeps there, whichever face stands worn, and that home stands BEFORE the first act: an
+ * act laid on the place's copy would vanish from every read once the home stood. Whoever only `looks` stands no home.
+ */
+export async function quorumBoards(repo: Repo, sealHome: string, charterHome: string, looks = false): Promise<Repo> {
+  const doc = charterHome === sealHome ? null : readNexusDoc(charterHome), nexus = nexusAidOf(doc);
+  if (nexus === null || !homesStand(repo) || heldSeatSigners(foundingRoster(doc)).length === 0) return repo;
+  const home = await sharedHome(repo, nexus, looks);
+  if (!home && !looks) throw new Error("hive-dark: the founding face stands dark, so the boards its hearth keeps at this Nexus open to no act; unlock it (`lares wear`)");
+  return home?.repo ?? repo;
 }
 
 /** Seat a joiner's circle on the register and answer what the admit bundle carries home. */
