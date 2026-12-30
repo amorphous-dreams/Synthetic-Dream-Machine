@@ -236,7 +236,7 @@ describe("the browser's fleet join", () => {
     await stands({ signerDid: didFromVerifyingKey((await pair("another card")).key) });   // CONTROL: another card's face stands in nobody's way
     const answer = await answerTo(s, await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD }));
     // The face's key turned since: its root differs, and its log's prefix still names it.
-    const { personaKelPrefix } = carriedAdmitOfFleetJoin(answer) as { personaKelPrefix: string };
+    const { personaKelPrefix } = carriedAdmitOfFleetJoin(answer as never) as { personaKelPrefix: string };
     await stands({ personaKelPrefix });
     await expect(browserFleetJoinLand({ answer, idbName: s.idbName })).rejects.toThrow(/face-founded-here/);
     expect(await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)).toBeUndefined();
