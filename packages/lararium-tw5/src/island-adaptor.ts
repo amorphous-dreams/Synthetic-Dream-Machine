@@ -509,10 +509,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * change after the read reaches the shore as a wave.
    */
   standFromSeed(seed: Pick<IslandSeed, "stands" | "layerHeads">): void {
-    const wiki = this.tw5.$tw.wiki;
     for (const [bag, heads] of seed.layerHeads) this._noteLanded(bag, heads);
     for (const [title, stand] of seed.stands) {
-      this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, bag: stand.bag, ...(stand.heads !== undefined ? { heads: stand.heads } : {}) });
+      this.ledger.set(title, { tiddler: this._own(title), bag: stand.bag, ...(stand.heads !== undefined ? { heads: stand.heads } : {}) });
     }
   }
 
@@ -528,7 +527,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     this.syncedAtStart.clear();
     for (const title of wiki.filterTiddlers("[all[tiddlers]]")) {
       if (neverPersists(title) || this.ledger.landedOf(title) !== undefined) continue;
-      this.syncedAtStart.set(title, wiki.getTiddler(title) ?? null);
+      this.syncedAtStart.set(title, this._own(title));
     }
   }
 
@@ -829,18 +828,22 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     return false;
   }
 
+  /**
+   * THE WIKI'S OWN PAGE, or null. TiddlyWiki's `getTiddler` answers a plugin's shadow where the wiki holds no page of that name; nobody
+   * wrote that shadow and no wave landed it, so the shore never reads it as ours: a page of ours lands over it, the same words or others,
+   * and a delete that uncovers it leaves as a delete.
+   */
+  private _own(title: string): unknown | null {
+    const wiki = this.tw5.$tw.wiki;
+    return typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title) ? null : wiki.getTiddler(title) ?? null;
+  }
+
   /** True while the wiki holds a value of `title` some hand wrote and no store has yet: a marked save, or a write the bridge has not heard. */
   unsentHand(title: string): boolean {
-    const wiki = this.tw5.$tw.wiki;
-    const standing = wiki.getTiddler(title) ?? null;
+    const standing = this._own(title);
     // A marked title holds a hand even when its state has returned to the landed value: the flush decides
     // from the state at flush, and a write still in flight for it must be superseded before this wave lands.
     if (this.drain.owes(title) && !this.drain.parked(title)) return true;
-    // A SHADOW CARRIES NO HAND. TiddlyWiki answers a plugin's shadow where the wiki holds no record of its
-    // own; nobody wrote it and no wave landed it. A hand that reveals a shadow marks the title (the bridge
-    // saves what the wiki shows), so an unmarked shadow meets a wave as an empty title does and the wave
-    // lands over it.
-    if (standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title)) return false;
     // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
     // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
     // both read empty, so only the sent value shows the move.
@@ -862,7 +865,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   private _applyLanding(change: LarTiddlerChange, prepared: PreparedLanding, settled?: SettledHand, cutSettled = false): LandingVerdict {
     const title = change.title;
-    const wiki = this.tw5.$tw.wiki;
     const envelopeHeads = change.heads;
     const { record } = prepared;
     let { bag, heads } = prepared;
@@ -875,7 +877,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     // THE NALU FORM the applier writes (`naluFieldsOf`): the value this landing would leave, compared with what stands. Wave zero
     // preloaded the seed through the same form and stood the books from it (`standFromSeed`), so no landing re-lands a preload.
     const incoming = live ? new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, ...(bag !== undefined ? { bag } : {}) })) : null;
-    const standing = wiki.getTiddler(title) ?? null;
+    const standing = this._own(title);
     if (this.landing?.isStopped()) return "landed";
     // A REMOVAL WAITING BEHIND ITS TICK'S SAVES owns the view of its title: a queued wave of the title's earlier write never lands it back. An act
     // that lands whole sent its removals with its saves, so from there the page beneath may show.
@@ -887,16 +889,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.
     if (!cutSettled && this._cutMoved(title, prepared.cut)) return "moved";
     // A page that moved between layers with its words unmoved still lands: the wiki tells its readers, who weigh the layer it rests in now.
-    // Nor does a plugin's page stand as ours: a page of ours lands over it, the same words or others.
-    const beneath = live && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title);
-    const applies = beneath || !same(incoming, standing) || (live && bag !== undefined && entry?.bag !== undefined && entry.bag !== bag);
+    const applies = !same(incoming, standing) || (live && bag !== undefined && entry?.bag !== undefined && entry.bag !== bag);
     if (applies) {
       const write = this.crestHand ?? this.engineApply;
       if (!write) throw new LandingDoorUnavailableError();
       write({ ...change, record: record, ...(bag !== undefined ? { bag } : {}) });
     }
     this.familyPlaced.delete(title);
-    this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, ...(bag !== undefined ? { bag } : {}), ...(heads !== undefined ? { heads } : {}) });
+    this.ledger.set(title, { tiddler: this._own(title), ...(bag !== undefined ? { bag } : {}), ...(heads !== undefined ? { heads } : {}) });
     if (change.bag !== undefined && envelopeHeads !== undefined && envelopeHeads.length > 0) this._noteLanded(change.bag, envelopeHeads);
     this.sent.delete(title);
     this.handBase.delete(title);
@@ -908,7 +908,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /** The single-change road: prepare and apply back to back, and where a hand stands, the hand leaves through the drain first. */
   private async _landOne(change: LarTiddlerChange, settled?: SettledHand, heard = false, cutSettled = false): Promise<void> {
     const title = change.title;
-    const wiki = this.tw5.$tw.wiki;
     const prepared = await this._prepareLanding(change);
     const verdict = this.crested(() => this._applyLanding(change, prepared, settled, cutSettled));
     if (verdict === "landed") return;
@@ -932,7 +931,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         return this._landOne(change, { value: await this._standsAside(title, change.bag) });
       }
       const wrote = this.lastFlushWrote.get(title) === true;
-      const latest = wiki.getTiddler(title) ?? null;
+      const latest = this._own(title);
       const currentEntry = this.ledger.landedOf(title);
       const unsent = (this.drain.owes(title) && !this.drain.parked(title))
         || (!same(latest, currentEntry ? currentEntry.tiddler : null) && !(this.sent.has(title) && this.sent.get(title) === latest));
@@ -952,7 +951,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * typed while the draft was being written are a newer hand.
    */
   private async _standsAside(title: string, bag?: string): Promise<unknown> {
-    const standing = this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const standing = this._own(title);
     const source = bag ?? this.handBase.get(title)?.bag ?? this.ledger.landedOf(title)?.bag;
     if (standing !== null && source !== undefined && !same(standing, this._knownOf(title))) {
       await this._surfaceHand(title, extractFields(this.tw5, standing), source);
@@ -1001,7 +1000,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   keepInEngine(title: string): void {
     if (this.holdsHand(title)) return;
-    this.ledger.set(title, { tiddler: this.tw5.$tw.wiki.getTiddler(title) ?? null });
+    this.ledger.set(title, { tiddler: this._own(title) });
   }
 
   /**
@@ -1418,7 +1417,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /** Alert rail writes are idempotent at their source; temp records never enter the CRDT road. */
   private _addAlertIfChanged(fields: Record<string, unknown>): void {
     const title = String(fields.title ?? "");
-    const current = this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const current = this._own(title);
     const next = new this.tw5.$tw.Tiddler(fields);
     if (same(current, next)) return;
     this.tw5.$tw.wiki.addTiddler(next);
@@ -1861,7 +1860,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * the same change and never enters the wiki; an act that lies beneath whole goes straight to its write.
    */
   async landWhole(act: WholeAct): Promise<void> {
-    const wiki = this.tw5.$tw.wiki;
     const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves], aside = new Set<string>();
     // ANOTHER WIKI'S PAGE NEVER RESTS HERE, so an act that names one hears so by name, before anything moves.
     const far = titles.find(isFarPage);
@@ -1873,7 +1871,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       await this._standsAside(title, act.bag);
       aside.add(title);
     }
-    const whole: Whole = { ...act, titles, aside, stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
+    const whole: Whole = { ...act, titles, aside, stood: new Map(titles.map((title) => [title, this._own(title)])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
     if (titles.length === 0) return this._flushWhole(whole);
     for (const title of titles) {
       this.wholes.set(title, whole);
@@ -1893,7 +1891,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       await this.awaitWikiDispatch();
       for (const title of titles) {
         this.returned.delete(title);
-        if (!whole.owed.has(title) && (wiki.getTiddler(title) ?? null) === whole.stood.get(title)) this.drain.forget(title);
+        if (!whole.owed.has(title) && this._own(title) === whole.stood.get(title)) this.drain.forget(title);
       }
       throw whole.refused.error;
     }
@@ -1918,7 +1916,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const base = whole.base ?? (!whole.own ? undefined : wiki.getTiddler(titles[0]!) ? this._baseFor(titles[0]!, bag) : this._handBaseFor(titles[0]!, bag));
     const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
-    const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
+    const states = new Map(titles.map((title) => [title, this._own(title)] as const));
     for (const [title, state] of states) { const press = this.pressed.delete(title); if (state !== null) this.letGo.delete(title); else if (press) this.letGo.add(title); }
     const before = new Map(collecting ? titles.map((title) => [title, this._landedHash(title)] as const) : []);
     const acks = new Map(titles.map((title) => [title, this.writeAcks.get(title) ?? 0] as const));
@@ -1948,10 +1946,10 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         this.sent.delete(title);
         this.lastFlushWrote.set(title, false);
         // A newer hand of a title stands: only the act's own value leaves the wiki.
-        if ((wiki.getTiddler(title) ?? null) !== state) continue;
+        if (this._own(title) !== state) continue;
         const stood = whole.stood.get(title) as Parameters<typeof wiki.addTiddler>[0] | null;
         if (stood === null) wiki.deleteTiddler(title); else wiki.addTiddler(stood);
-        if (!whole.owed.has(title)) this.returned.set(title, wiki.getTiddler(title) ?? null);
+        if (!whole.owed.has(title)) this.returned.set(title, this._own(title));
       }
       throw error;
     }
@@ -1974,11 +1972,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     if (this.returned.has(title)) {
       const stands = this.returned.get(title);
       this.returned.delete(title);
-      if ((this.tw5.$tw.wiki.getTiddler(title) ?? null) === stands) { this.lastFlushWrote.set(title, false); return; }
+      if (this._own(title) === stands) { this.lastFlushWrote.set(title, false); return; }
     }
     // ABSOLUTE STATE: what leaves is the title's state at flush. A caller that handed a value the wiki does
     // not hold (`handed`) is the one exception, and its value stands in for the wiki's.
-    const state = this.handed.has(title) ? this.handed.get(title)! : this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const state = this.handed.has(title) ? this.handed.get(title)! : this._own(title);
     const press = this.pressed.delete(title) && state === null;
     if (state !== null) this.letGo.delete(title);
     // A state equal to what the last wave landed, with nothing sent since, owes the store nothing: the hand
@@ -2215,7 +2213,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (entry?.bag && entry.heads) this.handBase.set(title, { bag: entry.bag, heads: entry.heads });
     }
     // A mark names the title; the flush reads the wiki. Only a value the wiki does not hold rides pinned.
-    if ((this.tw5.$tw.wiki.getTiddler(title) ?? null) === tiddler) this.handed.delete(title);
+    if (this._own(title) === tiddler) this.handed.delete(title);
     else this.handed.set(title, tiddler);
     return this._answer(title, this.drain.mark(title));
   }
