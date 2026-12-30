@@ -142,6 +142,22 @@ test("a doors-only wake takes no bench: it starts at the forge's home with its l
   equal(seen.find((a) => a.startsWith("log=")), "log=/home/forge/.lares/body-kukui-lines_sail_owed.log");
 });
 
+test("a bench cut on a line stands on that line's trunk, and a branch with work off the seat's trunk refuses the line's name", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs"), { rejects } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-line-cut-")); t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout"), benches = join(root, "benches");
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const lands = (at, branch, word) => { git("-C", source, "checkout", "-q", ...(at ? ["-b", branch, at] : [branch])); git("-C", source, "commit", "-q", "--allow-empty", "-m", word); git("-C", source, "push", "-q", "origin", branch); return git("-C", source, "rev-parse", "HEAD"); };
+  git("init", "-q", "--bare", remote); git("init", "-q", "-b", "develop", source); git("-C", source, "remote", "add", "origin", remote);
+  git("-C", source, "commit", "-q", "--allow-empty", "-m", "root"); lands(null, "develop", "first"); const line = lands("develop", "found", "the line's own"); lands("develop", "bench/p/off.the.line", "work off develop");
+  git("clone", "-q", "--no-checkout", remote, checkout); await mkdir(benches);
+  const opts = { checkout, repos: join(root, "repos"), benches, trunk: async () => "develop", lines: async () => [{ line: "founding", trunk: "found" }], line: "founding", provision: async () => {} };
+  equal(git("-C", await provisionBench("bench/p/on.the.line", opts), "rev-parse", "HEAD"), line);
+  await rejects(provisionBench("bench/p/off.the.line", opts), /bench-line-missed: .* would land on develop/);
+  equal(typeof await provisionBench("bench/p/off.the.line", { ...opts, line: undefined }), "string", "the same branch stands on the seat's own trunk");
+  await rejects(provisionBench("bench/p/off.the.line", opts), /bench-line-missed/, "a bench already standing refuses the same");
+});
+
 test("library mirror cuts exclusive linked benches and fetches without moving held branches", async (t) => {
   const { provisionBench, refreshMirror } = await import("./forge-launch.mjs");
   const { rejects, match, notEqual } = await import("node:assert/strict");
