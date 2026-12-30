@@ -49,7 +49,7 @@ export {
   loadLaresConfig, laresConfigPath, daemonCorpusRoot, daemonGenesisDir, daemonBagsDir, daemonCasDir,
   runtimeCasOverride, originDeclaration, tempConsentedSlugs, tempProjectionConsented,
 } from "./lares-config.js";
-export type { LaresConfig, LaresResourceRoots, LaresVesselState, LaresOriginConfig } from "./lares-config.js";
+export type { LaresConfig, LaresResourceRoots, LaresVesselState } from "./lares-config.js";
 
 // The SHEAF-TRUE sensorium primitive — a dir that `#has` fiber-caps (content/structure/form) with
 // bands + coupling as base-caps living IN the manifest. The filetree IS the composition.
@@ -237,7 +237,7 @@ export { handedWords, keepsItsOwn, madeHere, runsUnder, setAsideRetiredWiki, set
 export { wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 // The trees the keep carries off the machine: each owner root's own history and the `origin` it pushes to.
 export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, treeOwesPush, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";
-export { readHouseConfig } from "./house-config-read.js";
+export { declaredReachFace, houseSetting, readHouseConfig } from "./house-config-read.js";
 export { makeConfigCell, type ConfigAsk, type ConfigCell, type ConfigCellSpec } from "./config-cell.js";
 export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
 export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
@@ -360,7 +360,7 @@ export { faceSigningSeat, FaceSigningRefused } from "./face-signing-seat.js";
 // The reach-face helpers — every http origin a vessel answers on + the ws:// dial each yields. Re-used by the
 // `lares herm` stand-up verb to print the carriage crossroads' dial URLs (host from the face, the relay's own port).
 export {
-  deriveReachFaces, wsUrlForOrigin, originCompositionForFace, webOriginForFace, flowOriginForFace,
+  deriveReachFaces, wsUrlForOrigin, originCompositionForFace,
   assertWaystoneCustody, crossingBannerLines, OriginCustodyRefusal,
   type ReachFace, type InterfaceTable, type ExplicitOriginComposition, type FaceOriginComposition,
   type WaystoneOriginComposition, type StandingOriginComposition, type OriginStanding,

@@ -51,8 +51,8 @@ if [ ! -f "$_bootstrap" ] || [ -n "$_resume" ]; then
   # A HEARTH FOUNDS BY THE STABLE FOUNDING ACT. `LAR_STAND_FACE` names persona zero: the act stands the place, the
   # face's root, its one-seat PRIVATE seed charter (the seat's own key, its next key on a card read back) and the
   # face that binds the charter's AID, in one act. A Herm container leaves it unset on purpose: a place with no face
-  # IS its standing (Lares Viales). The face lifts peerless: every doc it mints lives on local disk, and with
-  # LAR_PEERS set the repo reaches for peers that have not yet stood.
+  # IS its standing (Lares Viales). The face lifts peerless: every doc it mints lives on local disk, and the
+  # staged peers below seat only after the founding.
   if [ -n "${LAR_STAND_FACE:-}" ]; then
     echo "[boot] founding the hearth '${LAR_STAND_FACE}' by the Stable founding act…"
     # THE KAHU'S FACES FOUND IN THIS SAME ACT (`faces=`): a face after the founding founds only at the pūlama, and the vessel's
@@ -64,12 +64,12 @@ if [ ! -f "$_bootstrap" ] || [ -n "$_resume" ]; then
     fi
     if [ -n "${LAR_STAGE_DIR:-}" ]; then
       # A staged root: the read-back stands in, and the JSON answer carries the card's code for the roll below.
-      _out="$(LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true json=true)" \
+      _out="$(test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true json=true)" \
         || { echo "$_out"; echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"; }
       _card="$(printf '%s\n' "$_out" | _json_line | _card_of)"
     else
       # A live root: the card prints on this terminal and reads back there, and no answer carries its code.
-      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true \
+      test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true \
         || echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"
     fi
   else
@@ -137,6 +137,14 @@ if [ -n "${LAR_STAGE_DIR:-}" ]; then
     if [ "$_rc" -eq 0 ]; then seat_kahu; fi
     echo "[boot] staged custody unlock: door rc $_rc"
   ) &
+fi
+
+# A STAGED ROOT'S SETTINGS. A house's settings rest in its config home as tiddlers a person edits; a mesh scenario has no
+# person, so its compose names two of them and this boot writes them there. A blank one stands at the shipped default.
+if [ -n "${LAR_STAGE_DIR:-}" ]; then
+  mkdir -p "$LAR_ROOT/config"
+  printf 'title: $:/config/lares/mesh/peers\n\n%s\n' "${LAR_STAGE_PEERS:-}" > "$LAR_ROOT/config/config-mesh-peers.tid"
+  printf 'title: $:/config/lares/mesh/dial-label\n\n%s\n' "${LAR_STAGE_DIAL_LABEL:-}" > "$LAR_ROOT/config/config-mesh-dial-label.tid"
 fi
 
 echo "[boot] serving…"

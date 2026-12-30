@@ -1,7 +1,7 @@
 /**
  * reach-face-watch — what a vessel says about the one setting that names its reach face.
  *
- * One setting, `LAR_PUBLIC_URL`, names the face a browser or a peer dials. Every URL the vessel writes about
+ * One setting, `$:/config/lares/mesh/reach-face`, names the face a browser or a peer dials. Every URL the vessel writes about
  * itself derives from that setting, and nothing a request says renames the vessel: `Host`,
  * `X-Forwarded-Host`, `X-Forwarded-Proto` and every other header arrive from whoever sent the request.
  *
@@ -24,8 +24,10 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/secure-context (#/behind-the-terminator)
  */
 
+import { REACH_FACE_TITLE } from "@lararium/mesh/config-defaults";
+
 /** The setting that names the reach face. */
-export const REACH_FACE_SETTING = "LAR_PUBLIC_URL" as const;
+export const REACH_FACE_SETTING = REACH_FACE_TITLE;
 
 /**
  * The authority (`host[:port]`, lowercase, default port dropped) a declared reach face names, or null where the

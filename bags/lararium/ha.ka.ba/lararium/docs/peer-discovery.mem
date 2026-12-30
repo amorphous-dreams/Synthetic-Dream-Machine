@@ -150,7 +150,7 @@ An announcement carries a random eight-hex instance label and the listen port in
 The listener builds `http://<datagram source IPv4 address>:<SRV port>` from a valid announcement and ignores the packet's host name.
 A candidate grants nothing: `candidatePin` needs a separately carried 64-hex gate key before it can form a peer entry.
 No timer expires a candidate; the listener retains candidates until its caller closes it.
-`packages/lararium-node/src/main.ts` calls `dgramLanSocket`, `createLanAnnouncement` and `createLanAnnouncer` to announce when `LAR_LAN_DISCOVERY` reads `announce`, and refuses any other value of that setting; no production caller invokes `createLanListener`. A browser opens no multicast socket, so a browser peer reaches a vessel through an address a human carried. The law of the tier stands at `lar:///ha.ka.ba/lararium/mesh/harbor#/lan-discovery`.
+`packages/lararium-node/src/main.ts` calls `dgramLanSocket`, `createLanAnnouncement` and `createLanAnnouncer` to announce when `$:/config/lares/mesh/lan-discovery` reads `announce`, and refuses any other value of that setting; no production caller invokes `createLanListener`. A browser opens no multicast socket, so a browser peer reaches a vessel through an address a human carried. The law of the tier stands at `lar:///ha.ka.ba/lararium/mesh/harbor#/lan-discovery`.
 
 !! Tier 5 — Social Graph Record
 
@@ -273,6 +273,6 @@ state stays local-first, no-global-now enacted rather than breached.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fz7gJ1aJPZvlaLwZ3v9NEUm53Y-KawPZBJhi7zxmSKQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2vaHR34C4eqfJG5kNkAxv2FYf6HKIVst6NrUc3duBqo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

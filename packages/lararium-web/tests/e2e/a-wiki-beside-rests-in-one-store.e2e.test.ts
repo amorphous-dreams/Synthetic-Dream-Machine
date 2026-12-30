@@ -716,61 +716,27 @@ step("P3 a delete pressed while the last save still travels takes the page, and 
   for (const tab of [one, two]) await campWaits(tab, "Kite", null);
 });
 
-/** A page's kāpae press on the view toolbar, its question answered yes, then what each tab holds and draws. */
-const hideFromMyView = async (press: string, title: string): Promise<void> => {
-  const at = farOf(title);
-  await show(one, at);
-  await show(two, at);
-  const frame = (tab: Page) => tab.locator(`.lar-address-tiddler[data-lar-address="${at}"]`);
-  for (const tab of [one, two]) await frame(tab).locator(".tc-tiddler-controls").first().waitFor();
-  await pageRested(one);
-  const button = frame(one).locator('button[aria-label="Hide it from my view"]');
-  console.log(`[view-walk] ${press} title ${title}; kāpae buttons on tab one's page ${await button.count()}`);
-  const before = await callsSoFar(one);
-  let native = "";
-  const accept = (dialog: { message(): string; accept(): Promise<void> }): void => { native = dialog.message(); void dialog.accept(); };
-  one.on("dialog", accept);
-  await button.first().click();
-  if (native === "") {
-    const asked = one.locator(".tc-confirm-accept").first();
-    await asked.waitFor();
-    console.log(`[view-walk] ${press} question drawn: ${JSON.stringify(await one.locator(".tc-confirm-message").first().innerText())}`);
-    await asked.click();
-  } else console.log(`[view-walk] ${press} native question: ${JSON.stringify(native)}`);
-  one.off("dialog", accept);
-  const results = (tab: Page) => tab.evaluate(() => {
-    const { $tw } = window as unknown as Tw, camp = $tw.lares.wikis.get("lararium").wiki;
-    const of = (wiki: any) => wiki.allTitles().filter((t: string) => t.includes("$:/temp/lares/glass/kapae/")).map((t: string) => wiki.getTiddler(t).fields);
-    return { face: of($tw.wiki), beside: of(camp) };
-  });
-  await one.waitForFunction(() => { const { $tw } = window as unknown as Tw, camp = $tw.lares.wikis.get("lararium").wiki;
-    return [$tw.wiki, camp].some((wiki: any) => wiki.allTitles().some((t: string) => t.includes("$:/temp/lares/glass/kapae/") && wiki.getTiddler(t).fields.band !== "owed")); });
-  await pageRested(one);
-  await marked(`after ${press}`);
-  console.log(`[view-walk] ${press} result tiddlers, tab one ${JSON.stringify(await results(one))}`);
-  console.log(`[view-walk] ${press} door calls ${JSON.stringify(await callsSince(one, before))}`);
-  const tabShows = async (tab: Page) => ({ store: await campText(tab, title), faceStoreAtAddress: await tab.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? null, at), drawn: (await frame(tab).count()) > 0 ? (await frame(tab).first().innerText()).slice(0, 400) : null });
-  console.log(`[view-walk] ${press} shows ${JSON.stringify({ tabOne: await tabShows(one), tabTwo: await tabShows(two) })}`);
-  console.log(`[view-walk] ${press} layers ${await one.evaluate(async (t) => { try { return JSON.stringify(await (window as unknown as Tw).$tw.lares.crossingDoor("lar:///engine.residency.resolves", { title: t })); } catch (fault) { return `no answer: ${String(fault)}`; } }, at)}`);
-  await shot(one, `${press}-tab-one`);
-  await shot(two, `${press}-tab-two`);
-};
 /** How many calls this tab's door has taken and answered so far, and those past such a count. */
 const callsSoFar = (tab: Page) => tab.evaluate(() => ({ asked: (window as unknown as Tw).__asked.length, answered: (window as unknown as Tw).__answers.length }));
 const callsSince = (tab: Page, from: { asked: number; answered: number }) => tab.evaluate((n) => ({ asked: (window as unknown as Tw).__asked.slice(n.asked), answered: (window as unknown as Tw).__answers.slice(n.answered) }), from);
 
-step("K1 Hide it from my view, pressed on a shared wiki's page", async () => {
+step("K1 a writer's wiki beside draws no Hide it from my view button", async () => {
   await bothStand();
   await campWrite(one, { title: "Buoy", text: "a buoy of the walk's own" });
   await campWaits(two, "Buoy", "a buoy of the walk's own");
-  await hideFromMyView("K1-own", "Buoy");
-  const [, , title] = await shipped(one);
-  assert.ok(title, "the lararium wiki holds a third page that came with it");
-  const shared = await campText(one, title!);
-  await campWrite(one, { title: title!, text: "my own words over the third shared page" });
-  await campWaits(two, title!, "my own words over the third shared page");
-  await hideFromMyView("K1-over-shared", title!);
-  console.log(`[view-walk] K1-over-shared tab one holds the shared words ${(await campText(one, title!)) === shared}, tab two ${(await campText(two, title!)) === shared}`);
+  const at = farOf("Buoy");
+  await show(one, at);
+  await one.locator(`.lar-address-tiddler[data-lar-address="${at}"] .tc-tiddler-controls button`).first().waitFor();
+  await pageRested(one);
+  // A READING, NOT A CLAIM: which layer the pointer names for a page beside and for the face's own page. The beside view answers from the
+  // face's store at the wiki's address. The line carries each value's last segment alone, since a whole bag address may carry an id.
+  console.log(`[view-walk] K1 save-layer pointer ${JSON.stringify(await one.evaluate((address) => {
+    const { $tw } = window as unknown as Tw, camp = $tw.lares.wikis.get("lararium").wiki, pointer = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
+    const tail = (wiki: any, title: string) => wiki.tiddlerExists(title) ? String(wiki.getTiddlerText(title)).split("/").at(-1) : null;
+    return { insideTheView: tail($tw.wiki, address), lararium: tail(camp, pointer), facePage: tail($tw.wiki, pointer) };
+  }, farOf("lar:///ha.ka.ba/lararium/config/current-wiki-bag")))}`);
+  await shot(one, "k1-no-hide-button");
+  assert.equal(await one.locator(`.lar-address-tiddler[data-lar-address="${at}"] button[aria-label="Hide it from my view"]`).count(), 0, "a writer's kāpae would take the page from every reader, so the toolbar draws no such button");
 });
 
 step("P4 words another hand wrote that the delete never read come back as a draft beside the page", async () => {

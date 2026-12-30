@@ -10,7 +10,10 @@ import { readAtRest } from "@lararium/mesh/rest-read";
 import { HERM_WIKI_SLUG, hatWikiId } from "@lararium/mesh/wiki-recipe";
 import * as A from "@automerge/automerge";
 import { MemoryBackend, type DocumentAddress, type DocumentBackend, type DocumentRecord } from "@lararium/mesh/document-backend";
-import { bookMayMove } from "../src/face-ways.js";
+import { hex } from "@lararium/mesh/crypto";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { userIdOf } from "@lararium/mesh/user-id";
+import { bookMayMove, houseHands } from "../src/face-ways.js";
 import { foundNexusCircle } from "../src/nexus-home.js";
 import { Hive } from "../src/hive.js";
 import type { Fold, HiveBackend } from "../src/hive-backend.js";
@@ -139,13 +142,40 @@ test("a move that stopped part way leaves the book readable, and the next start 
   expect((await recordsHeld(first.abroad.backend, id)).length).toBe(old.length);
 });
 
+test("a book whose history names another face of the house gets refused, though the page says so no longer", async () => {
+  const at = await vessel(), faces = () => [
+    { group: "worn", secret: seedOf(0x61), petNames: ["Kai"] },
+    { group: "engineer", secret: seedOf(0x62), petNames: ["Kai the engineer"] },
+  ];
+  const mine = userIdOf(hex(seedOf(0x61)), "daemon")!, theirs = userIdOf(hex(seedOf(0x62)), "daemon")!, bagUri = "lar:///ha.ka.ba/bags/ford";
+  let shown = false, told = "";
+  const asks = async (book: string) => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first: null, home: undefined, ways: { all: () => new Map(), names: () => new Map() }, hands: () => houseHands(at.repo, "worn", faces()), read: (url) => docAtRest(at.repo, url),
+    planes: { realms: () => [NEXUS], plane: () => ({ standing: async () => new Map(shown ? [[bagUri, { docUrl: book } as never]] : []) }) } }).then(() => "shares", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
+  const book = async (name: string, ...hands: string[]): Promise<string> => {
+    const url = privateDocUrl(name), page = await materializeSharedLarDoc(at.repo, url as AutomergeUrl, "test");
+    for (const modifier of hands) page.change((d) => { d.tiddlers["Salt"] = storedLarRecord("Salt", { text: "x", modifier, creator: hands[0]! }, "test"); });
+    await at.repo.flush();
+    return url;
+  };
+  expect(await asks(await book("mine alone", mine, "Kai", "somebody else")), "CONTROL").toBe("shares");
+  expect(await asks(await book("an older value", theirs, mine))).toBe("book-names-two-faces");
+  expect(told, "the answer names neither the hand nor the face").not.toMatch(new RegExp(`${theirs}|engineer`));
+  expect(await asks(await book("a pet name in words", mine, "Kai the engineer", mine))).toBe("book-names-two-faces");
+  expect(await asks(await book("a forgotten wiki", mine, userIdOf(hex(seedOf(0x62)), "a wiki no catalog names")!, mine)), "an id nobody here can place").toBe("book-names-a-stranger");
+  const gone = await book("a page that left", theirs); (await at.repo.find<LarDoc>(gone as AutomergeUrl)).change((d) => { delete d.tiddlers["Salt"]; }); await at.repo.flush();
+  expect(await words(at.repo, gone)).toEqual([]);
+  expect(await asks(gone)).toBe("book-names-two-faces");
+  shown = true;
+  expect(await asks(gone), "a book its readers already hold hides nothing by a refusal").toBe("shares");
+});
+
 test("the person hears who would lose their reach before a book moves", async () => {
   const at = await vessel(), [one, two] = at.faces, book = privateDocUrl("a ledger others read"), bagUri = "lar:///ha.ka.ba/bags/ford";
   await at.hives.begins(idOf(book), one.key); await say(at.repo, book, "Salt");
   const phone = await Hive.open({ seed: async () => seedOf(0x51), rest: { read: async () => null, swap: async () => {} } }); downs.push(() => phone.close());
   let told = "";
   const first = { hive: one.first.hive, backend: one.first.backend, circle: at.circles[0]! }, standing = new Map<string, ReadonlyMap<string, never>>();
-  const asks = () => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first, home: one.abroad, ways: { all: () => new Map(), names: () => new Map([[phone.id, "old phone"]]) }, planes: { realms: () => [NEXUS, ...standing.keys()], plane: (realm) => ({ standing: async () => standing.get(realm) ?? new Map() }) } }).then(() => "moves", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
+  const asks = () => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first, home: one.abroad, hands: async () => ({ mine: new Set<string>(), others: new Set<string>() }), read: async () => null, ways: { all: () => new Map(), names: () => new Map([[phone.id, "old phone"]]) }, planes: { realms: () => [NEXUS, ...standing.keys()], plane: (realm) => ({ standing: async () => standing.get(realm) ?? new Map() }) } }).then(() => "moves", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
   expect(await asks()).toBe("moves");
   standing.set("cd".repeat(32), new Map([[bagUri, { docUrl: book } as never]]));
   expect(await asks(), "one copy serves one Nexus").toBe("book-shared-elsewhere");

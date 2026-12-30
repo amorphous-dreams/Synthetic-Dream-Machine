@@ -26,7 +26,7 @@
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
  *   the fleet-join door               page → vessel  `join:offer{text, name?}` / `join:answer{text}` / `join:abandon{face}`, answered by `reply`
  *   a boot that stops                 vessel → page  `ended{why, refusal?}` (`store-owned`: another worker owns the store)
- *   the console door                  page → vessel  `verb{argv}`, answered by `reply` (`console-door.ts`: a held verb's exact
+ *   the console door                  page → vessel  `verb{argv}`, answered by `reply` (`console-lines.ts`: a held verb's exact
  *                                     path alone crosses, never a word past it, so no secret rides this message)
  *
  * THE SESSION (`@lararium/browser` vessel-sessions.ts). The port opens one session at `hello`; the vessel answers

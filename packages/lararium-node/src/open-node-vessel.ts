@@ -77,7 +77,7 @@ import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
 import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
 import { bareId } from "@lararium/keyhive/bare-id";
-import { bookMayMove, bookReaders, booksBeginAbroad, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
+import { bookMayMove, bookReaders, booksBeginAbroad, houseHands, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad, KeeperHome } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -183,7 +183,7 @@ import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
 import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
-import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, hermShoreFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
+import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitOfHouse, hermShoreOfHouse, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
 import { boardReleaseManifests, foundingKey, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, houseBodyReader, houseGitReader, lackingPagesLine, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
@@ -210,7 +210,6 @@ import {
   type ShareEntry,
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
-import type { ShareVerdictSink } from "@lararium/mesh/federation-gate";
 import type { CapabilityRecord, DyadReader } from "@lararium/mesh/capability-record";
 import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
@@ -414,7 +413,7 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
+import { labelledFaceName, writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -600,11 +599,6 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    * makes the dial's own table (`@lararium/mesh/session-contract`, one per boot) and opens a "socket" binding.
    */
   dialSessions?: Pick<Parameters<typeof composeDialPresentation>[0], "table" | "binding" | "profile">;
-  /** THE WIRE PROBE — an injectable sink over every share verdict this vessel answers and every sync message
-   *  its Repo generates or receives. ABSENT (and `LAR_WIRE_LOG` unset) → nothing wraps the policy and nothing
-   *  listens; the boot behaves exactly as it did (provably inert). A witness arms it to read WHERE a document
-   *  enters or leaves a peer's sync session. */
-  onShareVerdict?: ShareVerdictSink;
   /** The floor this composition stands on. Given: the composition uses its claim and never releases it, so the
    *  caller composes again on the same floor after a `teardown`. Absent: the composition stands its own floor and
    *  releases it when it tears down or refuses. */
@@ -2107,7 +2101,7 @@ async function prepareNodeBootOn(
   stood.push({ what: "the carriage crossroads", down: async () => { await carriageRelay?.close(); } });
 
   // ── THE CAS CAPABILITY, vessel side — `makeCidResolver(localRead, casTransit, cacheWriteThrough)` ─────────────
-  // Fetch-on-read: a read that misses the local `cid/` asks the Herm's public shore (`LAR_HERM_SHORE`), the bytes
+  // Fetch-on-read: a read that misses the local `cid/` asks the Herm's public shore (`$:/config/lares/mesh/herm-shore`), the bytes
   // verify against the cid's own class, and the verified body lands write-through in `cid/`. Every worker (the
   // daemon island, each wiki island) reaches this ONE `islandCaps.cas` through `cas:want`. No shore → it answers every
   // ask from `cid/` alone (PENDING stays PENDING; a dead upstream faults nothing).
@@ -2129,7 +2123,7 @@ async function prepareNodeBootOn(
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
   const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
-  const hermShore = hermCasTransitFromEnv(), shoreOrigin = hermShoreFromEnv();
+  const hermShore = hermCasTransitOfHouse(), shoreOrigin = hermShoreOfHouse();
   /** The canon pages the boot's census found in no home; the shore gets one ask for them all (`makeNodeCasResolver`). */
   const travelling = new Set<string>();
   // THE LIBRARY SHELVES ride as the third local tier: an island's `cas:want` for a shelf body reads the library realm's git at the
@@ -4990,7 +4984,11 @@ async function prepareNodeBootOn(
       registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
       mayMove: async (book) => {
         const group = wornGroup(), first = group === null ? null : hives.face(wornAtomKey());
-        if (first) await bookMayMove({ ...book, ways: await faceWays(repo, group!, wornAtomKey()), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
+        const faces = async () => Promise.all((await listAnchoredPersonas()).map(async (index) => {
+          const held = (await loadIdentityAnchors(index))?.personaGroupId;
+          return held ? [{ group: held, secret: await readFaceAddressSecret(held), petNames: [await petnameOf(index, held), labelledFaceName(index)].flatMap((name) => name ?? []) }] : [];
+        })).then((found) => found.flat());
+        if (first) await bookMayMove({ ...book, hands: async () => houseHands(repo, group!, await faces()), read: (url) => docAtRest(repo, url), ways: await faceWays(repo, group!, wornAtomKey()), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
       },
       // The seats true before the answer leaves, so it names who reads the book now.
       readers: async (realm, docUrl) => { await trueSeats(); return await readersOf(realm, docUrl); },

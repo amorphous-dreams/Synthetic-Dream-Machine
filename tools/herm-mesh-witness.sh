@@ -3,7 +3,7 @@
 # dial (lar:///ha.ka.ba/@floor/node/alpha) crossed the relay chain, served at each hop's content-addressed
 # snapshot.
 #
-#   source (LAR_SEED=alpha) → relay-1 (pulls source) → relay-2 (pulls relay-1, transitive)
+#   source (LAR_STAGE_DIAL_LABEL=alpha) → relay-1 (pulls source) → relay-2 (pulls relay-1, transitive)
 #
 # This delegates to the DECODING witness (herm-mesh-witness.mjs): the read-face serves an Automerge-saved
 # snapshot (compressed binary), so a plaintext grep of the raw bytes can never match a bearing — it decodes

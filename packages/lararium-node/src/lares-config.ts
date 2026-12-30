@@ -15,6 +15,8 @@ import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
 import { resolveGenesis } from "./genesis-site.js";
 import { HouseRootUnnamed, larConfigHome } from "./vessel-paths.js";
+import { FLOW_ORIGIN_TITLE, WEB_ORIGIN_TITLE } from "@lararium/mesh/config-defaults";
+import { houseSetting } from "./house-config-read.js";
 import type { ExplicitOriginComposition } from "./lan-address.js";
 
 /** Per-resource root overrides an operator may site in `<root>/config/config.json`. Each sites INDEPENDENTLY. */
@@ -37,22 +39,11 @@ export interface LaresVesselState {
   readonly cas?: string;
 }
 
-/** Explicit Web/relay/flow reach composition. `LAR_PUBLIC_URL` remains the relay face only. */
-export interface LaresOriginConfig {
-  /** Declare that Web, relay, and flow share the relay face's origin. */
-  readonly sameOrigin?: boolean;
-  /** The Web-surface origin. Required unless `sameOrigin` is true. */
-  readonly web?: string;
-  /** The flow/read-face origin. Required unless `sameOrigin` is true. */
-  readonly flow?: string;
-}
-
 /** The `<root>/config/config.json` shape. `resources` carries corpus-root overrides; `vessel` carries
  *  vessel-STATE overrides — the two kept apart so corpus and state never blur. */
 export interface LaresConfig {
   readonly resources?: LaresResourceRoots;
   readonly vessel?:    LaresVesselState;
-  readonly origins?:    LaresOriginConfig;
   /** A herm's public rung. Absent, the herm stands SILENT; `waymark: true` serves its unsigned waymark. */
   readonly herm?: LaresHermConfig;
   /** What this hearth gives the walkers it hosts. Absent, the house defaults stand. */
@@ -131,7 +122,7 @@ export function hermWaymarkDeclared(cfg: LaresConfig): boolean {
   const herm: unknown = cfg.herm;
   if (herm === undefined) return false;
   if (herm === null || typeof herm !== "object" || Array.isArray(herm)) throw new Error("[lares config] herm must be an object");
-  return originBoolean((herm as { waymark?: unknown }).waymark, "herm.waymark") ?? false;
+  return switchOf((herm as { waymark?: unknown }).waymark, "herm.waymark") ?? false;
 }
 
 /** The per-daemon config file — `<root>/config/config.json`, under the house root LAR_ROOT names, so each
@@ -175,35 +166,16 @@ export function loadLaresConfig(given?: string): LaresConfig {
   return parsed as LaresConfig;
 }
 
-function originBoolean(value: unknown, label: string): boolean | undefined {
+function switchOf(value: unknown, label: string): boolean | undefined {
   if (value === undefined) return undefined;
   if (typeof value === "boolean") return value;
   throw new Error(`[lares config] ${label} must be true or false`);
 }
 
-/**
- * Resolve the explicit origin declaration once at the configuration shore.
- *
- * Environment values are ephemeral overrides of the per-daemon config. `LAR_PUBLIC_URL` deliberately
- * does not participate here: it names the relay reach face and never becomes Web or flow authority.
- * Missing Web/flow values remain missing so `originCompositionForFace` can refuse at the boot/banner edge.
- */
-export function originDeclaration(cfg: LaresConfig = loadLaresConfig()): ExplicitOriginComposition {
-  const envSame = process.env["LAR_SAME_ORIGIN"];
-  const sameOrigin = envSame === undefined
-    ? originBoolean(cfg.origins?.sameOrigin, "origins.sameOrigin")
-    : (() => {
-        if (["1", "true", "yes"].includes(envSame.toLowerCase())) return true;
-        if (["0", "false", "no"].includes(envSame.toLowerCase())) return false;
-        throw new Error("[lares config] LAR_SAME_ORIGIN must be true or false");
-      })();
-  const webOrigin = process.env["LAR_WEB_ORIGIN"] ?? cfg.origins?.web;
-  const flowOrigin = process.env["LAR_FLOW_ORIGIN"] ?? cfg.origins?.flow;
-  return {
-    ...(sameOrigin === undefined ? {} : { sameOrigin }),
-    ...(webOrigin === undefined ? {} : { webOrigin }),
-    ...(flowOrigin === undefined ? {} : { flowOrigin }),
-  };
+/** The Web and read origins the house's settings name; a surface with none shares the reach face's origin. */
+export function originDeclaration(configHome?: () => string): ExplicitOriginComposition {
+  const webOrigin = houseSetting(WEB_ORIGIN_TITLE, configHome), flowOrigin = houseSetting(FLOW_ORIGIN_TITLE, configHome);
+  return { ...(webOrigin === null ? {} : { webOrigin }), ...(flowOrigin === null ? {} : { flowOrigin }) };
 }
 
 // ── The composable daemon resource caps ───────────────────────────────────────────────────────────

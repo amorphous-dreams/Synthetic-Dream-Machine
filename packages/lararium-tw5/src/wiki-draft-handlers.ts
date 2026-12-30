@@ -47,7 +47,7 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
       // A COPY INTO A LAYER BENEATH the one the wiki shows edits nothing there: it crosses as any copy between layers does, whole
       // (`carryOver`).
       const { composite } = opts, changeId = ctx.invocation.requestId;
-      await carryOver({ write: async (bag) => composite.writableStoreForBag(bag) },
+      await carryOver({ write: async (bag) => composite.writableStoreForBag(bag), namesOwnFace: undefined },
         { fromBag: fromBag ?? toBag, toBag, changeId }, new Map([[tiddler, { tiddler: { ...record.tiddler, ...marks }, meta: { ...(record.meta ?? {}), authority: "lares-draft" } }]]),
         { kind: "lares-verb", requestId: changeId, ...wornOrigin(ctx.worn) });
     }

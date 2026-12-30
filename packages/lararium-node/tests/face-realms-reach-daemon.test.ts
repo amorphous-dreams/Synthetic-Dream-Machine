@@ -8,6 +8,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VerbTable } from "@lararium/tw5";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { hatWikiId } from "@lararium/mesh/wiki-recipe";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
@@ -68,6 +71,36 @@ describe("the island's call verb folds a face's realm through the real wiring", 
     expect(worn?.reason, String(worn?.message)).not.toBe("address-owner-unknown");
     // A presenter this island cannot place as the worn face or a lit sibling maps nothing: the realm refuses as unknown, never reads a wiki.
     await expect(asked(`mara:${ADDRESS}`, "0xstranger")).rejects.toMatchObject({ reason: "address-owner-unknown" });
+  });
+});
+
+describe("a copy between two shared books leaves every pet name of this house behind", () => {
+  const teardown: Array<() => void> = [];
+  afterEach(() => { while (teardown.length) teardown.pop()!(); });
+  const FROM = "lar:///ha.ka.ba/bags/one-circle", TO = "lar:///ha.ka.ba/bags/another-circle";
+
+  test("the worn face's name and a shut face's drop, an author's credit travels, and a rename reads true at the next copy", async () => {
+    writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
+    writeFaceLabel({ relation: DARK, petname: "quiet", handleIndex: 2 }, root);
+    const a = await standFoundedIsland(teardown), { composite } = a.ctx as { composite: CompositeStore };
+    const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN } } as never, { faceRealms: houseFaceRealms, dyadReading: () => "clear", hivePort: await foundedHivePort() } as never);
+    await opts.verifierFactory!(a.ctx);
+    for (const bagId of [FROM, TO]) {
+      const store = new AutomergeDocStore(await a.vesselRepo.create<LarDoc>(emptyLarDoc()), bagId);
+      composite.addLayer({ bagId, store, writable: true }); store.markSyncComplete();
+    }
+    const registry = new VerbTable();
+    opts.wireWorkerVerbs!(registry, a.ctx);
+    const copied = async (creator: string): Promise<unknown> => {
+      const args = { title: `By ${creator}`, "from-bag": FROM, "to-bag": TO, "change-id": `c-${creator}` };
+      await composite.put({ tiddler: { title: args.title, text: "words", creator, modifier: creator }, meta: { changeId: args["change-id"] } } as never, { kind: "crdt-remote", edgeIsland: FROM }, { bag: FROM });
+      await registry.get("COPY")!(args, { daemon: composite, invocation: { requestId: "r1", args } as never, cap: async () => ({ ok: true }), presenter: `0x${a.daemonAuth.atom.key}`, local: true } as never);
+      const { creator: said, modifier } = (await composite.writableStoreForBag(TO)!.get(args.title))!.tiddler as { creator?: string; modifier?: string };
+      return [said, modifier];
+    };
+    expect([await copied("mara"), await copied("quiet"), await copied("Jeremy Ruston"), await copied("iris")]).toEqual([[undefined, undefined], [undefined, undefined], ["Jeremy Ruston", "Jeremy Ruston"], ["iris", "iris"]]);
+    writeFaceLabel({ relation: DARK, petname: "iris", handleIndex: 2 }, root);
+    expect(await copied("iris")).toEqual([undefined, undefined]);
   });
 });
 

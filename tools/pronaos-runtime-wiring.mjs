@@ -39,14 +39,13 @@ export function assertPronaosRuntimeConfiguration({ dockerfile, compose }) {
     if (!environment.includes("LAR_ROOT: /app/.lararium-data") && !environment.includes("<<: *vessel-data-env")) throw new Error(`${profile.toUpperCase()} environment does not name the durable house root`);
     if (!environment.includes("\n      LAR_PRONAOS_WEB_ROOT: " + WEB_ROOT)) throw new Error(`${profile.toUpperCase()} environment does not name the Web artifact root`);
     if (!environment.includes("\n      LAR_PRONAOS_ARTIFACT_RECORD: " + RECORD_PATH)) throw new Error(`${profile.toUpperCase()} environment does not name the Pronaos artifact receipt`);
-    if (!environment.includes('\n      LAR_SAME_ORIGIN: "true"')) throw new Error(`${profile.toUpperCase()} environment does not declare the direct Node same-origin composition`);
   }
   return { webRoot: WEB_ROOT, artifactRecord: RECORD_PATH, profiles };
 }
 
 /**
  * The SURFACE compose (docker-compose.surface.yml), the preferred container path: its standing `lares` service
- * names the Web root, the receipt and the same-origin declaration, each exactly. The `herm` service composes
+ * names the Web root and the receipt, each exactly. The `herm` service composes
  * no page by law and is not asked. The block is bounded by the next service key at the same indent.
  */
 export function assertSurfacePronaosConfiguration({ compose }) {
@@ -58,7 +57,6 @@ export function assertSurfacePronaosConfiguration({ compose }) {
   const want = [
     ["LAR_PRONAOS_WEB_ROOT", WEB_ROOT],
     ["LAR_PRONAOS_ARTIFACT_RECORD", RECORD_PATH],
-    ["LAR_SAME_ORIGIN", '"true"'],
   ];
   for (const [name, value] of want) {
     if (!service.includes(`\n      ${name}: ${value}`)) throw new Error(`surface lares service does not declare ${name}: ${value}`);

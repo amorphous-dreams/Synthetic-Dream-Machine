@@ -33,6 +33,8 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { freePort, unlockStaged } from "../harness/instance.js";
 import { markTestScratch } from "../harness/test-door.js";
+import { MESH_PEERS_TITLE } from "../../packages/lararium-mesh/src/config-defaults.js";
+import { seatSettings } from "../harness/instance.js";
 
 const REPO = new URL("../..", import.meta.url).pathname;
 const CLI  = join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
@@ -77,11 +79,11 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
   });
 
   test("lighting a face PEERLESS does not move the place's daemon document", () => {
-    // The container lifts its place with LAR_PEERS cleared, so the mint reaches only local disk. The Stable founding
+    // The container lifts its place peerless, so the mint reaches only local disk. The Stable founding
     // act over the standing place writes the PersonaGroup id INTO this bootstrap — it must not re-seed the place
     // underneath itself.
     const before = daemonUrlFromBootstrap();
-    lares(["found", "hearth=true", "name=alpha", "skip-build=true"], { LAR_PEERS: "" });
+    lares(["found", "hearth=true", "name=alpha", "skip-build=true"]);
     expect(daemonUrlFromBootstrap()).toBe(before);
   });
 
@@ -105,13 +107,14 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
 
   test("★ and it boots with PEERS CONFIGURED that have not yet stood ★", () => {
     // THE CONTAINER'S ACTUAL CONDITION, which the arms above omit. `lararium-a` boots with
-    // `LAR_PEERS=http://herm-source:8080#<its gate key>` — a pinned peer that on a cold mesh may not be serving
+    // `$:/config/lares/mesh/peers` at `http://herm-source:8080#<its gate key>` — a pinned peer that on a cold mesh may not be serving
     // yet. The entry carries a gate key, so it is DIALED rather than refused for naming none. A vessel is
     // a CAUSAL ISLAND: it reads its own state and knows only "as of my last sync". So a peer that has not
     // answered names nothing about whether THIS island's own daemon doc stands, and a boot that reported
     // "local corruption (no peer carries it)" would be reading an absence somewhere else as damage here.
     lares(["vessel", "stop"]);
-    const out = lares(["vessel", "stand", "skip-build=true"], { LAR_PEERS: `http://127.0.0.1:9/never-stands#${"ab".repeat(32)}` });
+    seatSettings(root, { [MESH_PEERS_TITLE]: `http://127.0.0.1:9/never-stands#${"ab".repeat(32)}` });
+    const out = lares(["vessel", "stand", "skip-build=true"]);
     unlockStaged(root);
     expect(out).not.toMatch(/hearth-private doc unavailable/);
     expect(out).not.toMatch(/local corruption/);

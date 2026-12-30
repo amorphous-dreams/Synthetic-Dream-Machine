@@ -89,11 +89,11 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("where this one deletes a page the other just wrote take it off the page and keep the other's words beneath the mark", async () => {
+  test("where this one deletes a page the other just wrote take it off the page and keep the other's words: as a draft, or beneath the mark that hides canon's copy", async () => {
     for (const [layer, lives] of [["working", "working"], ["personal", "personal"], ["working", "canon"]] as const) {
       const s = await shore({ [lives]: [{ title: X, text: "old" }] });
       await meet(s, layer, put("theirs"), () => s.wiki.deleteTiddler(X), "theirs stands unheard");
-      expect([lives, s.says(X), await s.composite.getLive(X), s.beneath(layer, X)]).toEqual([lives, null, null, "theirs"]);
+      expect([lives, s.says(X), await s.composite.getLive(X), s.beneath(layer, X), s.kept(X)]).toEqual([lives, null, null, ...(lives === "canon" ? ["theirs", []] : [null, ["theirs"]])]);
       await s.stop();
     }
   });

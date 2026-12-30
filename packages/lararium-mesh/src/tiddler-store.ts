@@ -253,6 +253,13 @@ export interface LarRemoveOptions {
 // LarTiddlerStore — the canonical store interface
 // ---------------------------------------------------------------------------
 
+/**
+ * WHAT A PAGE TOOK SINCE ITS READER'S HEADS: whose words, and the draft those words come back as once a plain delete at those heads takes the
+ * page. `anew`: the page they read has left, and somebody made another of that name, so a delete at those heads takes nothing.
+ * `draft` reads null there, and where a person already closed a draft of these very words.
+ */
+export interface EditedSince { readonly by: string; readonly draft: string | null; readonly anew?: true }
+
 export interface LarTiddlerStore {
   /**
    * Returns titles of all non-deleted tiddlers visible under current authority.
@@ -303,8 +310,8 @@ export interface LarTiddlerStore {
 
   /** Optional: true where the document holds every head in `named` (those changes reached this replica). */
   holdsHeads?(named: readonly string[]): boolean;
-  /** Whose edit a meme or tiddler took since `named` (null where it held still): a delete at older heads raises the kāpae over that edit. */
-  editedSince?(title: string, named: readonly string[]): string | null;
+  /** What a meme or tiddler took since `named`, null where its words held still: a delete at older heads says what it left unread. */
+  editedSince?(title: string, named: readonly string[]): EditedSince | null;
   /** Optional: every value standing at once on a meme or tiddler, one draft per hand (`parallel-drafts`). */
   parallelDrafts?(title: string): LarTiddlerRecord[];
 

@@ -8,8 +8,8 @@
 #
 #   lararium-a    operator A — the Nexus founder, three kahu faces                           :18090
 #   lararium-b    operator B — an independent root; contracts into A's Nexus, then the cabal :18094
-#   herm-source   composeHerm + LAR_SEED=alpha (announces a dial on its FLOW-map)            :18092
-#   herm-relay    composeHerm + carriage (LAR_PEERS=herm-source → pulls + re-serves)         :18091
+#   herm-source   composeHerm + LAR_STAGE_DIAL_LABEL=alpha (announces a dial on its FLOW-map)            :18092
+#   herm-relay    composeHerm + carriage (LAR_STAGE_PEERS=herm-source → pulls + re-serves)         :18091
 #   browser-a     a REAL Chromium vessel sharing A's namespace — floor, veiled, then admitted
 #   browser-b     the same, in B's namespace
 #
@@ -73,11 +73,8 @@ services:
       LAR_PORT: "8080"
       # A SCENARIO DECIDES WHETHER AN OPERATOR CARRIES. Blank stands a sovereign hearth alone —
       # `peers` filters empty away, so a lone vessel is a supported shape rather than a broken one.
-      LAR_PEERS: "${LAR_A_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"
+      LAR_STAGE_PEERS: "${LAR_A_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"
       LAR_PUBLIC_URL: "http://lararium-a:8080"
-      # A LARARIUM DECLARES ITS ORIGINS. Its relay, oracle and Web surface share the one HTTP origin it serves;
-      # an undeclared Web origin refuses the boot (`origin composition`), as the staged harness declares too.
-      LAR_SAME_ORIGIN: "true"
       LAR_STAND_FACE: "alpha"                    # a FULL Lararium stands as a hearth — a face lifts it off the floor
       # OPERATOR A FOUNDS THE NEXUS, so it seats the founding kahu who tend it. Three chairs derive a
       # majority threshold of 2; a hearth with no cabal carries records it cannot govern.
@@ -111,11 +108,8 @@ services:
       # through tools/seed-test-custody.mjs (a production founding gathers its route from a TTY alone).
       <<: *test-founding
       LAR_PORT: "8080"
-      LAR_PEERS: "${LAR_B_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"
+      LAR_STAGE_PEERS: "${LAR_B_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"
       LAR_PUBLIC_URL: "http://lararium-b:8080"
-      # A LARARIUM DECLARES ITS ORIGINS. Its relay, oracle and Web surface share the one HTTP origin it serves;
-      # an undeclared Web origin refuses the boot (`origin composition`), as the staged harness declares too.
-      LAR_SAME_ORIGIN: "true"
       LAR_STAND_FACE: "beta"
       # B SEATS NO CABAL BY DEFAULT: she founds charterless and contracts into A's Nexus. A scenario that needs
       # two independently-founded charters names B's chairs (`LAR_B_KAHU`), and she seats her own at boot.
@@ -208,7 +202,7 @@ services:
       <<: *test-founding
       LAR_PORT: "8080"
       LAR_RECIPE: "herm"
-      LAR_SEED: "alpha"          # announces lar:///ha.ka.ba/bags/oracle/node/alpha → endpoint http://herm-source:8080
+      LAR_STAGE_DIAL_LABEL: "alpha"          # announces lar:///ha.ka.ba/bags/oracle/node/alpha → endpoint http://herm-source:8080
       LAR_PUBLIC_URL: "http://herm-source:8080"
     ports:
       - "127.0.0.1:${MESH_PORT_SOURCE:-18092}:8080"
@@ -226,7 +220,7 @@ services:
       <<: *test-founding
       LAR_PORT: "8080"
       LAR_RECIPE: "herm"
-      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"
+      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"
       LAR_PUBLIC_URL: "http://herm-relay:8080"
     ports:
       - "127.0.0.1:${MESH_PORT_RELAY:-18091}:8080"
@@ -247,7 +241,7 @@ services:
       <<: *test-founding
       LAR_PORT: "8080"
       LAR_RECIPE: "herm"
-      LAR_PEERS: "http://herm-relay:8080#${HERM_RELAY_PUBLISHER-}"
+      LAR_STAGE_PEERS: "http://herm-relay:8080#${HERM_RELAY_PUBLISHER-}"
       LAR_PUBLIC_URL: "http://herm-relay-2:8080"
     ports:
       - "127.0.0.1:${MESH_PORT_RELAY_2:-18093}:8080"

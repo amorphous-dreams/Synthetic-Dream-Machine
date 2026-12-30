@@ -59,6 +59,7 @@ import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { fleetLineageForVessel } from "../fleet-lineage.js";
 import { loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { wsUrlForOrigin } from "../lan-address.js";
+import { declaredReachFace } from "../house-config-read.js";
 import { appendPersonaActs, readFacePersonaRecords } from "../persona-act-store.js";
 
 import { resolveFace } from "../face-selector.js";
@@ -105,7 +106,7 @@ export function admitBoardIsland(ownVesselKey: string): string {
 
 /**
  * The relay address an admit carries when the caller names none: the vessel's DECLARED reach face
- * (`LAR_PUBLIC_URL`), turned into its relay URL by the one derivation the banner uses, so an `https` name
+ * (`$:/config/lares/mesh/reach-face`), turned into its relay URL by the one derivation the banner uses, so an `https` name
  * carries `wss`.
  *
  * The declaration counts only as a bare http(s) ORIGIN: a scheme, a host and an optional port. Credentials, a
@@ -116,7 +117,7 @@ export function admitBoardIsland(ownVesselKey: string): string {
  */
 export function deviceAdmitSyncUrl(explicitSyncUrl?: string): string | null {
   if (explicitSyncUrl !== undefined) return explicitSyncUrl;
-  const declared = process.env["LAR_PUBLIC_URL"]?.trim();
+  const declared = declaredReachFace();
   if (!declared) return null;
   let url: URL;
   try { url = new URL(declared); } catch { return null; }
