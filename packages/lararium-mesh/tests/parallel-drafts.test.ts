@@ -359,6 +359,30 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect([tiddler, { ...tiddler, text: "written on" }, { ...tiddler, "draft.title": "another name" }].map(untouchedRescue)).toEqual([true, false, false]);
   });
 
+  test("three hands on one line, or one field, met one after another in any order: each version that reads nowhere gets raised as it arrives", async () => {
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (const field of ["text", "caption"]) {
+      const repo = openRepo({ backend: new MemoryBackend() }), first = await repo.create<LarDoc>(emptyLarDoc());
+      const page = (word: string): LarTiddlerRecord => ({ tiddler: { title: TITLE, text: "same\n", [field]: field === "text" ? `one\n${word}\nthree\n` : word } }) as LarTiddlerRecord;
+      await new AutomergeDocStore(first, "bag-a").put(page("base"), origin);
+      const hands = await Promise.all(["A", "B", "C"].map(async (word) => { const handle = await repo.clone(first); await new AutomergeDocStore(handle, "bag-a").put(page(word), origin); return handle; }));
+      const listener = await repo.clone(first), store = new AutomergeDocStore(listener, "bag-a"), word = ({ tiddler }: LarTiddlerRecord): string => String(tiddler[field]).replace(/^one\n|\nthree\n$/g, "");
+      const heard = new Set<string>();
+      store.onParallelDrafts((change) => { for (const draft of draftsOffLive(change.drafts)) heard.add(word(draft)); });
+      for (const at of order) listener.merge(hands[at]!);
+      expect([...new Set([...heard, word((await store.get(TITLE))!)])].sort(), `${field}, in the order ${order}`).toEqual(["A", "B", "C"]);
+    }
+  });
+
+  test("an edit inside a copy the page does not show gets raised as it arrives", async () => {
+    for (let go = 0; go < 6; go++) {
+      const { a, b, ha, hb } = await twoPeers(), heard: LarTiddlerRecord[] = [];
+      await a.put(rec("from Alice", "Alice"), origin); await b.put(rec("from Bea", "Bea"), origin); ha.merge(hb);
+      a.onParallelDrafts((change) => { heard.push(...draftsOffLive(change.drafts)); });
+      await b.put(rec("from Bea, whole", "Bea"), origin); ha.merge(hb);
+      expect([...texts(heard), (await a.get(TITLE))!.tiddler.text]).toContain("from Bea, whole");
+    }
+  });
+
   test("a second delete that arrives later finds the same draft", async () => {
     for (let round = 0; round < 8; round++) {
       const { a, b, ha, hb } = await twoPeers();
