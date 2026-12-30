@@ -98,16 +98,65 @@ test.skipIf(!!wikiSkip)(`a page's saved draft closes, its words show, and one al
   await h.close();
 });
 
-/*
- * AN OPEN FAULT, HELD BY NAME. A plain delete takes the copy, and the page beneath shows (operator, 2026-12-25). The delete card does so; the
- * wiki's own shore raises a hiding mark in the private layer instead (`IslandAdaptor._leavesAs`), so "Use the shared page" hides that page.
- * `test.fails` turns red the day the shore learns it: drop the mark, and let the tests of the notice below ask for the shared words again.
+/**
+ * A PERSON'S DELETE TAKES ONE COPY, AND THE PAGE BENEATH SHOWS (operator, 2026-12-25). TiddlyWiki names a press at `th-deleting-tiddler`; a
+ * page house code drops keeps the page beneath hidden, as a section cut from a page must stay cut.
  */
-(wikiSkip ? test.skip : test.fails)(`RED: a delete of one's own copy shows the shared page again, and says nothing${skipNote}`, async () => {
-  const s = await shore(layers, { seatless: true });
-  s.type(SOUP, "one salt"); await s.rest();
-  s.wiki.deleteTiddler(SOUP); await s.rest();
-  expect([s.says(SOUP), s.held("personal", SOUP), s.alerts()]).toEqual(["two salts", null, []]);
+describe.skipIf(!!wikiSkip)(`a person lets their own copy go${skipNote}`, () => {
+  const MEME = "lar:///ha.ka.ba/t/meal", slot = (name: string): string => `${MEME}#/${name}`, part = (title: string, text: string) => ({ title, text, "type": "text/vnd.tiddlywiki" });
+  const meal = (word: string, slots: readonly string[]) => [{ ...part(MEME, `${word}\n\n${slots.map((name) => `<<~ kahea ahu slot=\`${slot(name)}\`>>`).join("\n\n")}`) }, ...slots.map((name) => part(slot(name), `${word} ${name}`))];
+  type Stood = Awaited<ReturnType<typeof shore>>;
+  /** The toolbar's delete, as the navigator sends it. */
+  const press = (s: Stood, title: string): void => { (s.engine.$tw as unknown as { hooks: { invokeHook(name: string, tiddler: unknown): void } }).hooks.invokeHook("th-deleting-tiddler", s.wiki.getTiddler(title)); s.wiki.deleteTiddler(title); };
+
+  test("the shared page shows again, nothing hides it, and nothing gets said", async () => {
+    const s = await shore(layers, { seatless: true });
+    s.type(SOUP, "one salt"); await s.rest();
+    press(s, SOUP); await s.rest();
+    expect([s.says(SOUP), s.held("personal", SOUP), s.held("working", SOUP), s.alerts()]).toEqual(["two salts", null, "two salts", []]);
+  });
+
+  test("a copy that house code drops keeps the shared page hidden, and so does a press on a page with no copy to let go", async () => {
+    const s = await shore(layers, { seatless: true });
+    s.type(SOUP, "one salt"); await s.rest();
+    s.wiki.deleteTiddler(SOUP); press(s, ROAD); await s.rest();
+    expect([s.says(SOUP), s.held("personal", SOUP), s.says(ROAD), s.held("personal", ROAD)]).toEqual([null, "(kapae)", null, "(kapae)"]);
+  });
+
+  test("a press counts once: a copy written again and dropped by house code hides the page", async () => {
+    const s = await shore(layers, { seatless: true });
+    s.type(SOUP, "one salt"); await s.rest();
+    press(s, SOUP); s.type(SOUP, "second thoughts"); await s.rest();
+    s.wiki.deleteTiddler(SOUP); await s.rest();
+    expect([s.says(SOUP), s.held("personal", SOUP)]).toEqual([null, "(kapae)"]);
+  });
+
+  test("a press on another wiki's page of one name, shown beside, says nothing of this one", async () => {
+    const s = await shore(layers, { seatless: true });
+    s.type(SOUP, "one salt"); await s.rest();
+    (s.engine.$tw as unknown as { hooks: { invokeHook(name: string, tiddler: unknown): void } }).hooks.invokeHook("th-deleting-tiddler", new s.Tiddler({ title: SOUP, text: "camp's" }));
+    s.wiki.deleteTiddler(SOUP); await s.rest();
+    expect(s.held("personal", SOUP)).toBe("(kapae)");
+  });
+
+  test("a store that refuses leaves the press owed, and the next try still lets every copy go", async () => {
+    const s = await shore({ canon: meal("shared", ["a"]) }, { seatless: true });
+    for (const { title, text } of meal("mine", ["a"])) s.type(title, text); await s.rest();
+    s.failures.tombstone = new Error("the disk stands full");
+    press(s, MEME); await s.rest();
+    expect([s.held("personal", MEME) === null, s.held("personal", slot("a"))]).toEqual([false, "mine a"]);
+    s.failures.tombstone = null; await s.rest(); await s.rest();
+    expect([s.says(MEME)?.startsWith("shared"), s.says(slot("a")), s.held("personal", MEME), s.held("personal", slot("a"))]).toEqual([true, "shared a", null, null]);
+  });
+
+  test("a whole page's copy leaves with the sections written beside it; every shared section shows again, and one only the copy held goes", async () => {
+    const s = await shore({ canon: meal("shared", ["a", "b"]) }, { seatless: true });
+    for (const { title, text } of meal("mine", ["a", "c"])) s.type(title, text); await s.rest();
+    expect([s.held("personal", MEME) === null, s.held("personal", slot("a")), s.held("personal", slot("c"))]).toEqual([false, "mine a", "mine c"]);
+    press(s, MEME); await s.rest(); await s.rest();
+    expect([s.says(MEME)?.startsWith("shared"), s.says(slot("a")), s.says(slot("b")), s.says(slot("c"))]).toEqual([true, "shared a", "shared b", null]);
+    expect([MEME, slot("a"), slot("b"), slot("c")].map((title) => s.held("personal", title))).toEqual([null, null, null, null]);
+  });
 });
 
 test.skipIf(!!wikiSkip)(`a delete by a face that may write takes the shared page and says nothing${skipNote}`, async () => {
@@ -138,6 +187,7 @@ test.skipIf(!!wikiSkip)(`a person hands copies back from the notice: one by its 
   expect(mine()).toHaveLength(29);
   expect(await press(/^Use the shared page for all 29$/)).toMatch(/^29 copies of yours leave, with what you wrote in them, and the shared pages show: (?:Page \d+, ){11}Page \d+ …$/);
   expect([mine(), p.text("Mine"), h.s.held("working", "Page 3")]).toEqual([[], "only mine", "shared"]);
+  expect([p.text("Page 3"), h.s.held("personal", "Page 3"), p.alerts()], "the shared page shows, and no mark hides it").toEqual(["shared", null, []]);
   await h.close();
 });
 

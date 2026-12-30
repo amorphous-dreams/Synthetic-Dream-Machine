@@ -130,7 +130,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "filters/meme-pin",
   "modules/place-meme", "modules/meme-face", "modules/lar-root-services",
   "filters/lar-book", "modules/pen-names",
-  "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
+  "modules/seat-wake", "modules/said-words", "modules/hand-deletes", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/lar-draft", "modules/draft-accept", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
