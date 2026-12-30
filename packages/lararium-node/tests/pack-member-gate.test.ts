@@ -162,6 +162,19 @@ describe.skipIf(coreBlobSkip)(
     expect(carrier["landed"]).toBe(0);
   });
 
+  test("a map that travelled from another house keeps no member out, and one this house let go stays gone", async () => {
+    const first = makeComposite(), pack = jsonArgs([{ title: "Alpha", text: "a" }, { title: "Beta", text: "b" }]);
+    await runIngest(first, engine, pack);
+    const map = (await first.resolveAll(ORIGINAL_TIDDLER_HASHES)).find((e) => e.bagId === BAG)!.record;
+    const second = makeComposite();
+    await second.writableStoreForBag(BAG)!.put(map, { kind: "tw-local", instanceId: "the-folder" });
+    expect(memberDecisions(await runIngest(second, engine, pack))).toEqual({ Alpha: "ingest", Beta: "ingest" });
+    expect(await textOf(second, "Beta")).toBe("b");
+    await second.writableStoreForBag(BAG)!.tombstone("Beta", { kind: "tw-local", instanceId: "a-hand" });
+    expect(memberDecisions(await runIngest(second, engine, pack))["Beta"]).toBe("noop");
+    expect((await second.writableStoreForBag(BAG)!.get("Beta"))?.meta?.deleted).toBe(true);
+  });
+
   test("a .multids SHARED-field change flags every member (a shared field touches all)", async () => {
     const composite = makeComposite();
     const MD_URI = "lar:///ha.ka.ba/lares/api/native/langs";
