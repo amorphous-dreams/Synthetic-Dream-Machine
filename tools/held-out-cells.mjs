@@ -57,6 +57,8 @@ export const DRIVERS = [
   // The walks that stand a node vessel and a Chromium page together (packages/lararium-web/vitest.crossing.config.ts): the floor crossing,
   // the genesis anchor, one face on node and page, a guest who joins a keeper, a page the seed left out. The seconds stand estimated.
   { driver: "node-and-page-walks", seconds: 900 },
+  // Every walk of the built page, dealt over shards; the per-push run walks three of them.
+  { driver: "page-walks", unfold: "tools/page-walks.sh" },
 ];
 
 /**

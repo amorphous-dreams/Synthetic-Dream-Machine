@@ -285,6 +285,10 @@ jobs:
               run_logged 45m env -C packages/lararium-web PW_MOUNTS="$LAR_STAGE_DIR" PW_ENV=LAR_STAGE_DIR ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --config vitest.crossing.config.ts --maxWorkers=1
               status=$?
               ;;
+            page-walks)
+              run_logged 50m bash tools/page-walks.sh "${{ matrix.scenario }}"
+              status=$?
+              ;;
             *)
               echo "unknown held-out driver: ${{ matrix.driver }}" >&2
               status=2
