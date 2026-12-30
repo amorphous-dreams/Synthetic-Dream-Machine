@@ -10,7 +10,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 });
 import { forgetCarrierFiles } from "@lararium/tw5";
 // The one placement function every INGEST door lays through (the tw5 barrel keeps it host-internal).
-import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor } from "../src/genesis-floor.js";
+import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor, treeDoors } from "../src/genesis-floor.js";
 import { readFloorIndex, type FloorBagCut, type FloorIndex } from "@lararium/mesh/floor-manifest";
 
 /** The titles one bag's record index names, off its verified bytes. */
@@ -244,6 +244,52 @@ describe("genesis floor carry", () => {
     expect(carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toEqual(short);
     rmSync(join(dir, "cas", short.bags["lararium"]!.envelopes[0]!.cid));
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*holds no such member/);
+  });
+
+  test("a door's card moves with this tree while lore stands as the release cut it; a new door arrives, a closed one leaves its body to canon", () => {
+    const door = (name: string) => readFileSync(join(REPO, `bags/lararium/${name}.mem`), "utf8"), say = (text: string) => text.replace(/^! .*$/m, "! Said anew on develop");
+    const cards = ["carriage.bag.clears", "carriage.bag.drops", "carriage.bag.moves"].map(door);
+    const [lore, stays, renamed, closed] = fixture([realA, cards[0]!, cards[1]!, cards[2]!]);
+    const released = cutGenesisFloor({ ...opts(root), doorsAlone: true }), dir = standGenesis(released);
+    const indexOf = (cut: ReturnType<typeof cutGenesisFloor>) => (readFloorIndex(cut.bags["lararium"]!.index.bytes, cut.bags["lararium"]!.index.cid) as { index: FloorIndex }).index;
+    const carry = () => { forgetCarrierFiles(root); return carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64), doors: treeDoors(opts(root)) }); };
+    expect(carry(), "an unmoved tree carries the release byte for byte").toEqual(released);
+
+    writeFileSync(join(root, lore!), say(realA));
+    expect(carry().manifestCid, "lore waits for the release").toBe(released.manifestCid);
+
+    writeFileSync(join(root, renamed!), say(cards[1]!));
+    writeFileSync(join(root, closed!), cards[2]!.replaceAll("lar:///ha.ka.ba/lares/api\"", "lar:///ha.ka.ba/lares/closed\""));
+    const added = "bags/lararium/carriage.bag.creates.mem";
+    writeFileSync(join(root, added), door("carriage.bag.creates"));
+    fixtureFiles = [lore!, stays!, renamed!, closed!, added];
+    const now = carry(), was = indexOf(released), index = indexOf(now), tree = indexOf(cutGenesisFloor(opts(root)));
+    const family = (at: FloorIndex, name: string) => Object.fromEntries(Object.entries(at).filter(([title]) => title.split("#", 1)[0] === `lar:///${name}`));
+    expect(family(index, "carriage.bag.drops")).toEqual(family(tree, "carriage.bag.drops"));
+    expect(family(index, "carriage.bag.drops")).not.toEqual(family(was, "carriage.bag.drops"));
+    expect(Object.keys(family(index, "carriage.bag.creates")).length).toBeGreaterThan(0);
+    for (const title of Object.keys(was).filter((t) => t.includes("RFC-2119"))) expect(index[title], title).toEqual(was[title]);
+    expect(Object.keys(family(tree, "carriage.bag.moves")).length, "CONTROL: the closed card still stands in canon").toBeGreaterThan(0);
+    expect(family(index, "carriage.bag.moves")).toEqual(family(tree, "carriage.bag.moves"));
+    const ships = new Set(now.bags["lararium"]!.envelopes.map((e) => e.cid));
+    for (const [title, { cid }] of Object.entries(index)) expect(ships.has(cid), title).toBe(/carriage\.bag\.(clears|drops|creates)/.test(title));
+    expect(now.manifest.records["lararium"]).toBe(now.bags["lararium"]!.index.cid);
+  });
+
+  test("a meme a door calls into itself moves with it, through a second call too; a page it only links waits", () => {
+    const meme = (name: string, body: string, tags = "") => realA.slice(0, realA.indexOf("```toml meta")).replaceAll("ha.ka.ba/lares/ref/RFC-2119", name)
+      + `\`\`\`toml meta\ntitle = "lar:///${name}"\ntype = "text/memetic-wikitext+tiddlywiki"\nuri-path = "${name}"\n${tags}\`\`\`\n\n${body}\n` + realA.slice(realA.lastIndexOf("<<^ code=`&#x0003;`"));
+    const door = (says: string) => meme("a.door.opens", `! Door ${says}\n\n<<~ kahea uri=\`lar:///ha.ka.ba/shared/take\`>>\n\n<<~ loulou uri=\`lar:///ha.ka.ba/linked/page\`>>`, 'tags = ["lar:///ha.ka.ba/lares/api"]\n');
+    const take = (says: string) => meme("ha.ka.ba/shared/take", `! Take ${says}\n\n<<~ kahea uri=\`lar:///ha.ka.ba/shared/deeper\`>>`);
+    const deeper = (says: string) => meme("ha.ka.ba/shared/deeper", `! Deeper ${says}`), linked = (says: string) => meme("ha.ka.ba/linked/page", `! Linked ${says}`);
+    const files = fixture([door("one"), take("one"), deeper("one"), linked("one")]);
+    const dir = standGenesis(cutGenesisFloor({ ...opts(root), doorsAlone: true }));
+    [door, take, deeper, linked].forEach((of, i) => { writeFileSync(join(root, files[i]!), of("two")); });
+    forgetCarrierFiles(root);
+    const indexOf = (cut: ReturnType<typeof cutGenesisFloor>) => (readFloorIndex(cut.bags["lararium"]!.index.bytes, cut.bags["lararium"]!.index.cid) as { index: FloorIndex }).index;
+    const tree = indexOf(cutGenesisFloor(opts(root))), index = indexOf(carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64), doors: treeDoors(opts(root)) }));
+    const fresh = (name: string) => index[`lar:///${name}`]!.cid === tree[`lar:///${name}`]!.cid;
+    expect(["a.door.opens", "ha.ka.ba/shared/take", "ha.ka.ba/shared/deeper", "ha.ka.ba/linked/page"].map(fresh)).toEqual([true, true, true, false]);
   });
 
   test("a page that canon moved past comes back into the short seed, and leaves again once canon cuts it; where nobody holds it, the bake refuses", () => {

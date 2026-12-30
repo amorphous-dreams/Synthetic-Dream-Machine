@@ -10,14 +10,17 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { carrierFiles, declaresCarrier, forgetCarrierFiles, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
 import { verdict } from "@lararium/memetic-frame";
+import { kaheaTitles } from "@lararium/tw5/affordance-lines";
 import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
   cutFloor,
   floorCarriesTier,
   floorDoorCids,
+  FLOOR_DOOR_TAG,
   floorIndexBlobId,
   floorManifestBytes,
   floorWithDoorsAlone,
+  floorWithDoorsFrom,
   readFloorIndex,
   readFloorManifest,
   FLOOR_REQUIRED_SLUGS,
@@ -183,6 +186,22 @@ export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugin
   return opts.doorsAlone ? floorWithDoorsAlone(cut) : cut;
 }
 
+/** The tree's own doors: its whole cut, and the memes those doors' cards call into themselves by `kahea`, to any depth. A `loulou` names a page and pulls nothing. */
+export interface TreeDoors { readonly cut: FloorCut; readonly calls: ReadonlySet<string> }
+export function treeDoors(opts: { repoRoot: string; engine: string; plugins: string }): TreeDoors {
+  const texts = new Map<string, string[]>(), rootOf = (title: string): string => title.split("#", 1)[0]!, ask: string[] = [];
+  for (const items of Object.values(readCheckoutCanon(opts.repoRoot).bags)) for (const [title, { tiddler }] of Object.entries(items)) {
+    const root = rootOf(title);
+    texts.set(root, [...texts.get(root) ?? [], String(tiddler["text"] ?? "")]);
+    if (title === root && [tiddler["tags"]].flat().includes(FLOOR_DOOR_TAG)) ask.push(root);
+  }
+  const calls = new Set<string>();
+  for (let root = ask.pop(); root !== undefined; root = ask.pop()) {
+    for (const called of (texts.get(root) ?? []).flatMap(kaheaTitles).map(rootOf)) if (texts.has(called) && !calls.has(called)) { calls.add(called); ask.push(called); }
+  }
+  return { cut: cutGenesisFloor(opts), calls };
+}
+
 /** What a carry refuses: a genesis dir that stands no floor to carry, or a floor entry whose bytes fail their name. */
 function uncarried(reason: string): Error {
   return new Error(`[genesis-floor] genesis-floor-uncarried: ${reason}`);
@@ -204,11 +223,14 @@ export interface CanonBeside { readonly cuts: ReadonlySet<string>; readonly body
  * offering this bake packs, so the records stand as the last release cut them (`cutGenesisFloor`, the release bake). A genesis dir
  * that stands no floor refuses: a release bake cuts the first one.
  *
+ * A DOOR MOVES WITH ITS CODE. `doors` holds the tree's own cut, and every card that opens a door comes from there with each meme it calls
+ * into itself (`treeDoors`, `floorWithDoorsFrom`), so a verb never meets a card written for another engine.
+ *
  * SEED AND CANON TOGETHER HOLD EVERY PAGE. A house with no history reads each page the seed leaves out from the `canon` beside it. Once
  * canon moves past the release, a page's older words come from nowhere there, so the seed takes that page back in; where nobody holds
  * it, the bake refuses. A page canon cuts again leaves the seed.
  */
-export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string; canon?: CanonBeside }): FloorCut {
+export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string; canon?: CanonBeside; doors?: TreeDoors }): FloorCut {
   const seed = readGenesisSeed(opts.genesisDir);
   const manifestEntry = seed ? ownEntry(seed.blobs, "floor-manifest") : undefined;
   if (!seed || !manifestEntry || manifestEntry.kind !== "floor") {
@@ -246,5 +268,6 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
   }
   const manifest = { ...standing.manifest, engine: opts.engine, plugins: opts.plugins };
   const manifestBytes = floorManifestBytes(manifest);
-  return { manifest, manifestBytes, manifestCid: sha256HexBytesSync(manifestBytes), bags, entries: Object.fromEntries(Object.entries(bags).map(([slug, bag]) => [slug, bag.entries])) };
+  const carried: FloorCut = { manifest, manifestBytes, manifestCid: sha256HexBytesSync(manifestBytes), bags, entries: Object.fromEntries(Object.entries(bags).map(([slug, bag]) => [slug, bag.entries])) };
+  return opts.doors ? floorWithDoorsFrom(carried, opts.doors.cut, opts.doors.calls) : carried;
 }
