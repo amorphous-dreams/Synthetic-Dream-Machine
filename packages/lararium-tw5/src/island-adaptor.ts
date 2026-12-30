@@ -126,6 +126,11 @@ export function landingFailedAlertTitle(title: string): string {
   return `$:/temp/lares/alert/landing-failed/${title}`;
 }
 
+/** The cut, where each section it made holds a title of its own; null where two share one. */
+function seatedApart(split: ReturnType<typeof splitBodyTiddler>): ReturnType<typeof splitBodyTiddler> | null {
+  return new Set(split.children.map((child) => child["title"])).size === split.children.length ? split : null;
+}
+
 /** True for a title that never persists: the volatile VM plane, the watch records (`stay-home`'s `WATCH_RECORD_PREFIX`: a watch
  *  lives as long as the engine that answers it), the herm's wave records (`WAVE`: each road resends its wave to an engine that
  *  mounts, and a wave record that reached the store would echo back through the landing queue and move a road of its own
@@ -2439,11 +2444,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const isDraft = fields["draft.of"] !== undefined;
     // A RECORD THAT HOLDS NO TEXT LANDS WITH NONE: a pointer names its bytes elsewhere, and an empty `text` beside that name
     // would read as its whole body (`readPointerAddress`), so no reader would ask for the bytes.
-    const { parent, children }: ReturnType<typeof splitBodyTiddler> = isDraft || fields["text"] === undefined
-      ? { parent: { ...fields, title }, children: [] }
-      : cut < 0
+    // A CUT GIVES EVERY SECTION A SEAT, OR THE PAGE LANDS WHOLE. A section seats at its page's `lar:` address under a name of its own: a page of a
+    // plain title offers no address, and two sections of one name share a seat, where the second would land over the first one's words.
+    const whole = { parent: { ...fields, title }, children: [] };
+    const { parent, children }: ReturnType<typeof splitBodyTiddler> = isDraft || fields["text"] === undefined || !title.startsWith("lar:")
+      ? whole
+      : seatedApart(cut < 0
         ? splitBodyTiddler(title, "", bodyText, fields)
-        : splitBodyTiddler(title.slice(0, cut), title.slice(cut), bodyText, fields);
+        : splitBodyTiddler(title.slice(0, cut), title.slice(cut), bodyText, fields)) ?? whole;
     // `bag` is the author's and rides through whole.
     const persist = <T extends Record<string, unknown>>(record: T, draft: boolean): T => {
       return (draft ? record : withoutDraftBase(record)) as unknown as T;
@@ -2457,7 +2465,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const newChildren = new Set<string>();
     for (const child of children) {
       const childTitle = String(child["title"] ?? "");
-      if (!childTitle.startsWith("lar:")) continue;
       newChildren.add(childTitle);
       puts.push(toLarTiddlerRecord({ ...persist(child, false), title: childTitle }));
     }
