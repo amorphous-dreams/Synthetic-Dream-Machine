@@ -117,7 +117,7 @@ describe("lares watch takes its ask up again", () => {
     const answers: Array<() => Promise<LocalSession>> = [];
     const session = { face: "h0", close: async () => {}, call: async () => ({ status: "done" }) } as unknown as LocalSession;
     answers.push(async () => session, async () => { throw new SessionRefused("face-dark"); }, async () => session);
-    const door = await watchAsker((faceRef) => { asked.push(faceRef); return answers.shift()!(); }, async () => {});
+    const door = await watchAsker((faceRef) => { asked.push(faceRef); return answers.shift()!(); }, async () => {}, async () => true);
     await door.retake();
     expect(asked).toEqual(["worn", "h0", "h0"]);
   });

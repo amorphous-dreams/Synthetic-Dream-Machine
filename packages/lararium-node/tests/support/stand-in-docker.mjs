@@ -32,7 +32,7 @@ const services = {
 const file = (service) => join(at, `${service}.json`);
 const read = (service) => { try { return JSON.parse(readFileSync(file(service), "utf8")); } catch { return null; } };
 const all = () => readdirSync(at).filter((n) => /^(lares|pulama|pulama-b|forge-node)\.json$/.test(n)).map((n) => read(n.slice(0, -5))).filter(Boolean);
-const byId = (id) => all().find((c) => c.id === id) ?? refuse(`no container ${id}`);
+const byId = (id) => all().find((c) => c.id === id) ?? (console.error(`Error response from daemon: No such container: ${id}`), process.exit(1));
 const running = (c) => c !== null && lives(c.pid);
 
 function start(service) {
