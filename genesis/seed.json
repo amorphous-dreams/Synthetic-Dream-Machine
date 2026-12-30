@@ -1,11 +1,11 @@
 {
   "format": "lararium-genesis-seed",
-  "actorSeed": "727492ba5dbc25941474d9eefff67864ac29d3129fc40cbe9c654d360f220f75",
+  "actorSeed": "d49ab3261503b947bba4936649bb856dff416aa9218079eb799300bdc2a93b4a",
   "blobs": {
     "tiddlywikicore": {
       "id": "tiddlywikicore",
       "version": "5.5.0-prerelease",
-      "sha256": "d10ccda1caf6ae04ca1a68025ccf45da4e8fd2916728f9c411a68137c381c4c8",
+      "sha256": "51ae12fdff693a16e8e2a3b9c5392ef514d88d20b89fb10a69b7470ab4c51b2c",
       "mimeType": "application/javascript",
       "license": "BSD-3-Clause",
       "author": "UnaMesa Association",
@@ -21,7 +21,7 @@
     "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge": {
       "id": "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge",
       "version": "5.5.0-prerelease",
-      "sha256": "d992f3e70db5885645801ed4145bf319144bdfa616e2714b3a2a52225f00f448",
+      "sha256": "4cf65989fd7588765fd73cd840cfa7224a76d6cdc0f581578e27a66e95cab261",
       "mimeType": "application/json",
       "kind": "recipe-plugin",
       "license": "MIT",
@@ -147,13 +147,13 @@
     },
     "floor-manifest": {
       "id": "floor-manifest",
-      "sha256": "346c71a3bf1b5de24c3d5a857536dca003518566abf346b7b585dad7c562d447",
+      "sha256": "63925ffca5c9630346ae83abe52a82bb58438072364fd8d75ca61c22f5337fa0",
       "mimeType": "application/vnd.lararium.floor-manifest+json",
       "kind": "floor"
     },
     "floor-plugin-offering": {
       "id": "floor-plugin-offering",
-      "sha256": "bd7d3fdf5e0f03fd01bd9ee5105bf6ad81f81bc1eafd7e809c87da1872831a40",
+      "sha256": "9ed8eff7b4d03604be780757c02e776cf3e07723f515d48cfe3505087cbc4c2c",
       "mimeType": "application/vnd.lararium.plugin-offering+json",
       "kind": "floor"
     },
@@ -469,7 +469,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-manifest",
         "text": "floor-manifest",
-        "sha256": "346c71a3bf1b5de24c3d5a857536dca003518566abf346b7b585dad7c562d447",
+        "sha256": "63925ffca5c9630346ae83abe52a82bb58438072364fd8d75ca61c22f5337fa0",
         "mimeType": "application/vnd.lararium.floor-manifest+json",
         "tags": "blob-descriptor"
       },
@@ -481,7 +481,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-plugin-offering",
         "text": "floor-plugin-offering",
-        "sha256": "bd7d3fdf5e0f03fd01bd9ee5105bf6ad81f81bc1eafd7e809c87da1872831a40",
+        "sha256": "9ed8eff7b4d03604be780757c02e776cf3e07723f515d48cfe3505087cbc4c2c",
         "mimeType": "application/vnd.lararium.plugin-offering+json",
         "tags": "blob-descriptor"
       },
@@ -546,7 +546,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/lar_///ha.ka.ba/lararium/plugins/lares/lararium-forge",
         "text": "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge",
-        "sha256": "d992f3e70db5885645801ed4145bf319144bdfa616e2714b3a2a52225f00f448",
+        "sha256": "4cf65989fd7588765fd73cd840cfa7224a76d6cdc0f581578e27a66e95cab261",
         "version": "5.5.0-prerelease",
         "mimeType": "application/json",
         "author": "lares",
@@ -605,7 +605,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/tiddlywikicore",
         "text": "tiddlywikicore",
-        "sha256": "d10ccda1caf6ae04ca1a68025ccf45da4e8fd2916728f9c411a68137c381c4c8",
+        "sha256": "51ae12fdff693a16e8e2a3b9c5392ef514d88d20b89fb10a69b7470ab4c51b2c",
         "version": "5.5.0-prerelease",
         "mimeType": "application/javascript",
         "author": "UnaMesa Association",
@@ -621,7 +621,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-engine",
         "text": "",
-        "cid": "41d8df97214ad377181fb376d849010f3360196539696c30e7d237ddda6e169c",
+        "cid": "7f77e748ac8299819a418bdd211a7d36c9c74cc1fb234668c8c534d7e1a6b1b9",
         "note": "engine content-CID (the TW5 core blob's sha256 alone) — slow ratchet"
       },
       "meta": {
@@ -632,7 +632,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins",
         "text": "",
-        "cid": "d4ea38f5d240306ac64e6262591f06306d35d9f7748ae923f41275086d5ad89a",
+        "cid": "724dcc46ccf27e2d302c82156f2b47f336ad18341d0ce2f9343d24c00e9e27e2",
         "note": "plugins content-CID — the shared seed's optional plugins, folded over none (each operator's own collection travels as a signed offering, never in the seed)"
       },
       "meta": {
@@ -643,7 +643,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-floor",
         "text": "",
-        "cid": "346c71a3bf1b5de24c3d5a857536dca003518566abf346b7b585dad7c562d447",
+        "cid": "63925ffca5c9630346ae83abe52a82bb58438072364fd8d75ca61c22f5337fa0",
         "note": "genesis floor manifest content-CID"
       },
       "meta": {

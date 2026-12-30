@@ -20,7 +20,7 @@ const turns = (t: Tab): string[] => t.all("status").flatMap((m) => (m.status.wea
 const worn = (t: Tab): string[] => t.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []));
 const ended = (t: Tab) => t.all("ended");
 
-/** A store of two bound faces in its boot record, and a vessel whose surface switches land in `log`. */
+/** A store of two bound faces in its boot record, and a vessel whose port placements land in `log`. */
 async function twoFaces(label: string) {
   const idbName = `host-tabs-${label}-${crypto.randomUUID()}`;
   const first = await boundFace(idbName), second = await boundFace(idbName);
@@ -29,7 +29,7 @@ async function twoFaces(label: string) {
   const base = fakeVessel(log);
   const openVessel = async (o: { idbName: string; face?: string | null }) => {
     log.push(`open ${o.face ?? "none"}`);
-    return { ...(await base(o)), activeSurface: () => "s", setActiveSurface: (surface: string) => { log.push(`surface ${surface}`); } };
+    return { ...(await base(o)), activeSurface: () => "s", ports: { place: (_surface: string, binding: string) => { log.push(`port ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null } };
   };
   return { idbName, first, second, log, openVessel };
 }
@@ -47,7 +47,7 @@ async function founding(label: string, refuse?: string) {
       if (refuse) throw Object.assign(new Error("the founding refuses"), { refusal: refuse });
       await nameFaces(o.idbName, [standing, made]);
     }
-    return { ...(await base(o)), activeSurface: () => "s", setActiveSurface: (surface: string) => { log.push(`surface ${surface}`); } };
+    return { ...(await base(o)), activeSurface: () => "s", ports: { place: (_surface: string, binding: string) => { log.push(`port ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null } };
   };
   const ask = { boot: { ...boot(idbName), foundFace: { beside: [standing] }, faceName: "newt" } };
   return { idbName, standing, made, log, openVessel, ask };
@@ -63,8 +63,8 @@ describe("a tab that names no face wears the face the lit vessel wears", () => {
     await until("the fresh tab admitted", () => stoodIn(b) || ended(b).length > 0);
     expect(worn(b), "the fresh tab hears the lit face as its own").toEqual([s.second]);
     expect(b.asks().every((q) => q.face === s.second), "its unlock asks that face").toBe(true);
-    b.send({ t: "set-surface", surface: "from-fresh" });
-    await until("the fresh tab's surface act lands", () => s.log.includes("surface from-fresh"));
+    b.send({ t: "port:place", surface: "s", binding: "from-fresh", msg: { type: "port:open" } });
+    await until("the fresh tab's port act lands", () => s.log.includes("port from-fresh"));
 
     const own = sit({ face: s.first });
     await until("the naming tab admitted", () => stoodIn(own) || ended(own).length > 0);
@@ -101,8 +101,8 @@ describe("a founding asked over a standing house answers the asking tab", () => 
     b.send({ t: "page:life", life: "pagehide" });
     const next = sit({ face: s.made });
     await until("the made face stands", () => stoodIn(next) || ended(next).length > 0);
-    next.send({ t: "set-surface", surface: "from-made" });
-    await until("the made face's surface act lands", () => s.log.includes("surface from-made"));
+    next.send({ t: "port:place", surface: "s", binding: "from-made", msg: { type: "port:open" } });
+    await until("the made face's port act lands", () => s.log.includes("port from-made"));
     expect(s.log.filter((l) => l.startsWith("open")), "the vessel stood again wearing the made face").toEqual([`open ${s.standing}`, `open ${s.standing} founding`, `open ${s.made}`]);
   });
 
@@ -130,8 +130,8 @@ describe("a founding asked over a standing house answers the asking tab", () => 
     const b = sit({ face: s.standing, hello: s.ask });
     await until("the asking tab hears an answer", () => turns(b).length > 0 || ended(b).length > 0 || stoodIn(b));
     expect(ended(b).map((m) => m.refusal), "the asking tab hears the founding's own code").toEqual(["face-name-unfit"]);
-    a.send({ t: "set-surface", surface: "still-standing" });
-    await until("the first tab's surface act lands", () => s.log.includes("surface still-standing"));
+    a.send({ t: "port:place", surface: "s", binding: "still-standing", msg: { type: "port:open" } });
+    await until("the first tab's port act lands", () => s.log.includes("port still-standing"));
 
     // A roster that moved since the person asked founds nothing, and takes nothing down.
     const stale = sit({ face: s.standing, hello: { boot: { ...boot(s.idbName), foundFace: { beside: ["pg-gone"] }, faceName: "vole" } } });

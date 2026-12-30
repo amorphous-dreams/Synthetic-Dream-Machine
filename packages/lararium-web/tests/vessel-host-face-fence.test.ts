@@ -40,7 +40,6 @@ async function twoLit(label: string) {
   const openVessel = async (o: { idbName: string; face?: string | null } & Hooks) => (hooks = o, log.push(`open ${o.face}`), {
     ...(await base(o)),
     openWiki: (slug: string, face?: string | null) => { shown.push(`open ${slug} ${face}`); return null; },
-    setActiveSurface: (surface: string, face?: string | null) => { shown.push(`show ${surface} ${face}`); },
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
     siblingSeals: () => [],
     faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
@@ -87,7 +86,7 @@ describe("each lit face's page reaches its own wiki", () => {
     expect(s.under).toEqual([`sib ${s.sibling}`, `sib ${s.sibling}`, `own ${s.worn}`]);
   });
 
-  test("FF2 RED a sibling's call, opened wiki and switch run under its own face", async () => {
+  test("FF2 RED a sibling's call and opened wiki run under its own face", async () => {
     const s = await twoLit("call");
     for (const [surface, binding] of [[DAEMON_SURFACE_ID, "sib-daemon"], ["notes", "sib-notes"]] as const) {
       place(s.b, surface, binding, call(`ask-${binding}`));
@@ -95,9 +94,7 @@ describe("each lit face's page reaches its own wiki", () => {
       expect([answers(s.b, binding), s.reached.at(-1)]).toEqual([[], `${surface} ${binding} port:ask call`]);
     }
     expect(await s.b.call({ t: "open-wiki", surface: "notes" })).toMatchObject({ ok: true, value: null });
-    s.b.send({ t: "set-surface", surface: "herm" });
-    await until("the sibling's switch lands", () => s.shown.length > 1);
-    expect(s.shown).toEqual([`open notes ${s.sibling}`, `show herm ${s.sibling}`]);
+    expect(s.shown).toEqual([`open notes ${s.sibling}`]);
   });
 });
 

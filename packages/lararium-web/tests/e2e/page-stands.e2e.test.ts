@@ -76,7 +76,7 @@ test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the sto
     } catch (error) {
       const state = await page.evaluate(() => {
         const boot = (window as unknown as { lares?: { boot?: { state(): { phases: string[]; ended: unknown; stood: { activeWikiId?: string } | null } } } }).lares?.boot?.state();
-        return { phases: boot?.phases, ended: boot?.ended, stood: boot?.stood?.activeWikiId ?? null, line: document.querySelector("[data-lar-boot-line]")?.textContent, heard: (window as unknown as { lares?: { portHeard?: unknown } }).lares?.portHeard, body: document.body.className,
+        return { phases: boot?.phases, ended: boot?.ended, stood: boot?.stood?.activeWikiId ?? null, line: document.querySelector("[data-lar-boot-line]")?.textContent, body: document.body.className,
           children: [...document.body.children].map((el) => `${el.tagName.toLowerCase()}.${el.className}`).slice(0, 12),
           tw: (() => { const tw = (window as unknown as { $tw?: { wiki?: { getTiddlerText(t: string): unknown; getTiddlerList(t: string): string[] }; rootWidget?: unknown; boot?: { remainingStartupModules?: Array<{ name?: string }>; executedStartupModules?: Record<string, boolean> } } }).$tw;
             return tw?.wiki ? { alerts: (tw.wiki as unknown as { filterTiddlers(f: string): string[] }).filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/Alert]]").map((t) => `${t}: ${String(tw.wiki!.getTiddlerText(t)).slice(0, 700)}`), browser: (tw as { browser?: unknown }).browser, container: (() => { const c = (tw as { pageContainer?: HTMLElement }).pageContainer; return c ? { connected: c.isConnected, parent: c.parentNode?.nodeName, html: c.innerHTML.length, sameDoc: c.ownerDocument === document } : null; })(), layout: tw.wiki.getTiddlerText("$:/layout"), story: tw.wiki.getTiddlerList("$:/StoryList"), root: tw.rootWidget !== undefined, remaining: tw.boot?.remainingStartupModules?.map((m) => m.name), ran: Object.keys(tw.boot?.executedStartupModules ?? {}) } : null; })() };
@@ -222,9 +222,9 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   assert.deepEqual(midHandoff, { engine: false, tab: "follower" }, "the walk closed the owner inside the follower's handoff");
   await named("W5: the follower stands after its owner closed mid-handoff", second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, FOREVER),
     () => second.evaluate(() => {
-        const house = (window as unknown as { lares: { portHeard?: unknown; boot: { state(): { phases: readonly string[]; stood: { tab: string } | null; ended: unknown } } } }).lares;
+        const house = (window as unknown as { lares: { boot: { state(): { phases: readonly string[]; stood: { tab: string } | null; ended: unknown } } } }).lares;
         const state = house.boot.state();
-        return JSON.stringify({ phases: state.phases, tab: state.stood?.tab ?? null, ended: state.ended, heard: house.portHeard, splash: (document.querySelector("[data-lar-boot-line]") ?? document.body).textContent?.trim().slice(0, 300) });
+        return JSON.stringify({ phases: state.phases, tab: state.stood?.tab ?? null, ended: state.ended, splash: (document.querySelector("[data-lar-boot-line]") ?? document.body).textContent?.trim().slice(0, 300) });
       }));
   await write(second, "Walk Mid Handoff", "written after the owner left mid-handoff");
   await landed(second, "W5");
