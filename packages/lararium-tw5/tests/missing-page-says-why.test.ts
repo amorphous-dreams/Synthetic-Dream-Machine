@@ -65,4 +65,26 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
     hold.swap([]);
     expect(tw.tiddlerExists(`${ARRIVING_PREFIX}${BAG}`)).toBe(false);
   });
+  test("the page says which of the two holds: still travelling, or asked of a house that lacks it; the lack speaks first and promises no arrival", async () => {
+    const r = await rig(), tw = r.wiki as any, LACKED = "lar:///ha.ka.ba/lares/docs/the-house-lacks";
+    tw.addTiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-temp", text: "lar:///ha.ka.ba/wikis/daemon/temp" });
+    // A lacked title stands in `list` and in `lacked` both, as `floor-arriving` writes it.
+    tw.addTiddler({ title: `${ARRIVING_PREFIX}${BAG}`, list: [PAGE, LACKED], lacked: r.engine.$tw.utils.stringifyList([LACKED]), text: "Two pages have not arrived yet." });
+    const body = (title: string) => {
+      const doc = r.engine.$tw.fakeDocument as any, box = doc.createElement("div");
+      const widget = tw.makeWidget(tw.parseText("text/vnd.tiddlywiki", "<$transclude $tiddler='$:/core/ui/ViewTemplate' $mode='block'/>"), { document: doc, variables: { currentTiddler: title, storyTiddler: title } });
+      widget.render(box, null);
+      tw.addEventListener("change", (changes: unknown) => widget.refresh(changes));
+      return () => String(box.textContent);
+    };
+    const lacked = body(LACKED), travelling = body(PAGE);
+    expect(lacked()).toContain(`The house you asked for ${BAG} does not hold this page's words. It may gain them later; nothing you wrote stands at risk.`);
+    expect(lacked()).not.toMatch(/has not arrived yet|as soon as it lands|look for it there|to create it/);
+    expect(travelling()).toContain(`This page has not arrived yet. It travels with ${BAG}`);
+    expect(travelling()).not.toContain("does not hold this page's words");
+    // A later answer that brings the page takes it off `lacked`: the page reads as travelling until it lands.
+    tw.addTiddler({ title: `${ARRIVING_PREFIX}${BAG}`, list: [PAGE, LACKED], text: "Two pages have not arrived yet." });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lacked()).toContain("This page has not arrived yet");
+  });
 });
