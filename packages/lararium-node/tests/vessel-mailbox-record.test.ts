@@ -33,6 +33,16 @@ describe("the mailbox record", () => {
     expect(await after.parked()).toEqual([]);            // the delivered verb left the record
   });
 
+  test("RED: a notice said again waits once, in its newest words; another key waits beside it; a word that takes one back takes the waiting one", async () => {
+    const box = makeDurableMailbox(async () => {}), says = async () => (await box.parked()).map((p) => p.args["message"]);
+    const notice = (message: string, key: string, more = {}): MailboxVerb => ({ verb: "system-alert", args: { message, kind: "disk-ward", key, ...more }, requestedBy: "daemon" });
+    for (const words of ["first", "second"]) await box.park("daemon", notice(words, "ab12cd34"));
+    await box.park("daemon", notice("another file", "ef56ab78"));
+    expect(await says()).toEqual(["second", "another file"]);
+    await box.park("daemon", notice("resolved", "ab12cd34", { clear: true }));
+    expect(await says()).toEqual(["another file"]);
+  });
+
   test("a failed delivery keeps the verb parked for the next breath", async () => {
     const box = makeDurableMailbox(async () => { throw new Error("island died mid-drain"); });
     await box.park("w1", alert);

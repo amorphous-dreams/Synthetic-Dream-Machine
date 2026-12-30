@@ -191,7 +191,7 @@ export {
 } from "./vessel-residency-wiring.js";
 export type {
   HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
-  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, WiredDaemon, PlaceInHerm,
+  VesselAlertVerbOpts, WireToPoolArgs, WiredDaemon, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";

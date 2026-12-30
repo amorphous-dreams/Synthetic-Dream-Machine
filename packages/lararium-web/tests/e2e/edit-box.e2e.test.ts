@@ -178,7 +178,10 @@ test("B4 inside a herm page drawn under its address, the press opens the section
   await drawn.locator(".lar-ahu-create").click({ timeout: LIMIT });
   const beside = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}#/walk-beside"]`);
   await boxOf(beside).waitFor({ state: "visible", timeout: LIMIT });
-  assert.deepEqual(await drafts(), { face: [], herm: [CANON, MADE] }, "both drafts stand in the herm's store");
+  // A far draft rests in the herm and shows on the page under its full address; a draft titled any other way would rest in the face's own wiki.
+  const own = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[has[draft.of]!prefix[lar://herm/]]"));
+  assert.deepEqual(own, [], "before any save the face's own wiki holds no draft");
+  assert.deepEqual(await drafts(), { face: [AT_HERM, `${AT_HERM}#/walk-beside`], herm: [CANON, MADE] }, "both drafts stand in the herm's store, and the page shows each under its full address");
   await boxOf(beside).click();
   await page.keyboard.type("Beside the page.");
   await shot(page, "b4-beside");
