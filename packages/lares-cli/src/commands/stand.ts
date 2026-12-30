@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
-import { fatalLine, derivePronaosDeskInputs, larContentDir, originDeclaration } from "@lararium/node";
+import { fatalLine, derivePronaosDeskInputs, larContentDir } from "@lararium/node";
 import { faceStandsOnDisk } from "../floor-cure.js";
 import { engineHeldByHost } from "../port-control.js";
 import { standingVerdict } from "@lararium/mesh/rendezvous-path";
@@ -228,9 +228,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
       // `--page` (an explicit act) names the desk's prepared Web root for the child; the node's composition verifies it.
       let childEnv: NodeJS.ProcessEnv = { ...process.env, LAR_CAS: larCasDir() };
       if (args.flags["page"] === true) {
-        const declared = originDeclaration();
-        const page = standPageEnv(childEnv, derivePronaosDeskInputs(repoRoot),
-          { originDeclared: declared.sameOrigin !== undefined || declared.webOrigin !== undefined || declared.flowOrigin !== undefined });
+        const page = standPageEnv(childEnv, derivePronaosDeskInputs(repoRoot));
         childEnv = { ...page.env };
         if (page.note !== null) console.error(`lares vessel stand: ${page.note}`);
       }

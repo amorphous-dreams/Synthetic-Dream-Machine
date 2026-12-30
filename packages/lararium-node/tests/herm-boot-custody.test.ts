@@ -19,15 +19,16 @@
  * asserts it linked: a child that never reached main fails naming the link error, never as a custody verdict.
  */
 import { afterEach, describe, expect, test } from "vitest";
+import { WEB_ORIGIN_TITLE, configFileName } from "@lararium/mesh/config-defaults";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
-const ORIGIN_ENV = ["LAR_WEB_ORIGIN", "LAR_FLOW_ORIGIN", "LAR_SAME_ORIGIN", "LAR_PUBLIC_URL", "LAR_RECIPE"];
+const ORIGIN_ENV = ["LAR_PUBLIC_URL", "LAR_RECIPE"];
 
 const REPO = resolve(process.cwd(), "../..");
 
@@ -93,9 +94,12 @@ function scratchEnv(extra: Record<string, string>, root = mkdtempSync(join(tmpdi
 }
 
 /** Boot `src/main.ts` in a child under a scratch root; the boot under test exits before listen. */
-function boot(recipe: "herm" | "lararium", extra: Record<string, string>): { status: number | null; stdout: string; stderr: string } {
+function boot(recipe: "herm" | "lararium", extra: Record<string, string>, settings: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
+  const env = scratchEnv(extra);
+  mkdirSync(join(env["LAR_ROOT"]!, "config"), { recursive: true });
+  for (const [title, text] of Object.entries(settings)) writeFileSync(join(env["LAR_ROOT"]!, "config", configFileName(title)), `title: ${title}\n\n${text}\n`);
   const result = spawnSync(process.execPath, ARGS(recipe), {
-    cwd: process.cwd(), env: scratchEnv(extra), encoding: "utf8", timeout: 60_000,
+    cwd: process.cwd(), env, encoding: "utf8", timeout: 60_000,
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -125,17 +129,17 @@ const WAYSTONE = /a waystone serves no arrival page; light a Pronaos on a larari
 const LINKED = "the child never reached main: the tree it boots from does not link";
 
 describe("a herm-standing boot refuses origin custody before listen", () => {
-  test("a herm handed LAR_WEB_ORIGIN refuses with the waystone message and never listens", () => {
-    const run = boot("herm", { LAR_WEB_ORIGIN: "http://web.local" });
+  test("a herm whose house names a Web origin refuses with the waystone message and never listens", () => {
+    const run = boot("herm", {}, { [WEB_ORIGIN_TITLE]: "http://web.local" });
     expect(linkFault(run.stderr), LINKED).toBeNull();
     expect(run.status).not.toBe(0);
     expect(run.stderr).toMatch(WAYSTONE);
-    expect(run.stderr).toMatch(/LAR_WEB_ORIGIN \/ origins\.web/);
+    expect(run.stderr).toMatch(/\$:\/config\/lares\/origins\/web/);
     expect(run.stdout).not.toContain("WS relay on");
   });
 
   test("a herm handed a Pronaos input refuses with the waystone message and never listens", () => {
-    const run = boot("herm", { LAR_SAME_ORIGIN: "true", LAR_PRONAOS_WEB_ROOT: "/srv/web", LAR_PRONAOS_ARTIFACT_RECORD: "/srv/r.json" });
+    const run = boot("herm", { LAR_PRONAOS_WEB_ROOT: "/srv/web", LAR_PRONAOS_ARTIFACT_RECORD: "/srv/r.json" });
     expect(linkFault(run.stderr), LINKED).toBeNull();
     expect(run.status).not.toBe(0);
     expect(run.stderr).toMatch(WAYSTONE);
@@ -143,14 +147,6 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     expect(run.stdout).not.toContain("WS relay on");
   });
 
-  test("CONTROL: a lararium handed the same Web origin passes custody and refuses only its undeclared read origin", () => {
-    const run = boot("lararium", { LAR_WEB_ORIGIN: "http://web.local" });
-    expect(linkFault(run.stderr), LINKED).toBeNull();
-    expect(run.status).not.toBe(0);
-    expect(run.stderr).not.toMatch(WAYSTONE);
-    expect(run.stderr).toMatch(/flow origin must be declared/);
-    expect(run.stdout).not.toContain("WS relay on");
-  });
 
   test("a herm with no origin declaration reaches listen with no Web origin", async () => {
     const run = await bootUntilListen({});

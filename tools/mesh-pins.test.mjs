@@ -1,5 +1,5 @@
 // mesh-pins.test.mjs — every bootstrap peer in the docker mesh is pinned to a publisher key the pin tool writes, and the
-// pins file round-trips. A bare `LAR_PEERS` entry is refused aloud at boot and never dialed, so a compose file
+// pins file round-trips. A bare `LAR_STAGE_PEERS` entry is refused aloud at boot and never dialed, so a compose file
 // carrying one stands a mesh that cannot peer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,11 +11,11 @@ import { PINNED, readPins, pinsText, pinsNeeded, pinsOfPeers, standPlan, standIn
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Every `LAR_PEERS` value in a compose text, and the entries in it that name no pin the tool writes. */
+/** Every `LAR_STAGE_PEERS` value in a compose text, and the entries in it that name no pin the tool writes. */
 export function unpinnedPeers(composeText) {
   const names = new Set(PINNED.map((p) => p.name));
   const bad = [];
-  for (const m of composeText.matchAll(/LAR_PEERS:\s*"([^"]*)"/g)) {
+  for (const m of composeText.matchAll(/LAR_STAGE_PEERS:\s*"([^"]*)"/g)) {
     // Strip an outer `${VAR-default}` override so the default the mesh stands with is what is read.
     const value = m[1].replace(/^\$\{[A-Z_]+-(.*)\}$/, "$1");
     for (const entry of value.split(",").map((e) => e.trim()).filter(Boolean)) {
@@ -27,14 +27,14 @@ export function unpinnedPeers(composeText) {
 }
 
 test("CONTROL: the scanner flags a bare entry and one pinned to a name the tool never writes", () => {
-  assert.deepEqual(unpinnedPeers('LAR_PEERS: "http://herm-source:8080"'), ["http://herm-source:8080"]);
-  assert.deepEqual(unpinnedPeers('LAR_PEERS: "http://x:8080#${NOBODY_WRITES_THIS-}"'), ["http://x:8080#${NOBODY_WRITES_THIS-}"]);
-  assert.deepEqual(unpinnedPeers('LAR_PEERS: "${LAR_A_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"'), []);
+  assert.deepEqual(unpinnedPeers('LAR_STAGE_PEERS: "http://herm-source:8080"'), ["http://herm-source:8080"]);
+  assert.deepEqual(unpinnedPeers('LAR_STAGE_PEERS: "http://x:8080#${NOBODY_WRITES_THIS-}"'), ["http://x:8080#${NOBODY_WRITES_THIS-}"]);
+  assert.deepEqual(unpinnedPeers('LAR_STAGE_PEERS: "${LAR_A_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}}"'), []);
 });
 
 test("RED: every bootstrap peer in docker-compose.mesh.yml is pinned to a publisher key the pin tool writes", () => {
   const compose = readFileSync(join(ROOT, "docker-compose.mesh.yml"), "utf8");
-  assert.ok((compose.match(/LAR_PEERS:/g) ?? []).length >= 4, "the scan reads the compose file's peers");
+  assert.ok((compose.match(/LAR_STAGE_PEERS:/g) ?? []).length >= 4, "the scan reads the compose file's peers");
   assert.deepEqual(unpinnedPeers(compose), []);
 });
 
@@ -84,32 +84,32 @@ test("a stand reads every key of a wave before the next wave boots, and only a w
   assert.deepEqual(whole, ["herm-source", "*"]);
 });
 
-/** A compose text with one service whose LAR_PEERS line reads as given. */
+/** A compose text with one service whose LAR_STAGE_PEERS line reads as given. */
 const oneService = (peersLine) => `services:\n  herm-relay:\n    image: node:24-slim\n    environment:\n${peersLine}\n  herm-source:\n    image: node:24-slim\n`;
 
-test("CONTROL: the one spelling the reader reads plans its pins, an override reads as its default, and a service with no LAR_PEERS pins nobody", () => {
-  assert.deepEqual(pinsNeeded(oneService('      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"')), { "herm-relay": ["HERM_SOURCE_PUBLISHER"], "herm-source": [] });
+test("CONTROL: the one spelling the reader reads plans its pins, an override reads as its default, and a service with no LAR_STAGE_PEERS pins nobody", () => {
+  assert.deepEqual(pinsNeeded(oneService('      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"')), { "herm-relay": ["HERM_SOURCE_PUBLISHER"], "herm-source": [] });
   assert.deepEqual(pinsOfPeers("${LAR_A_PEERS-http://herm-source:8080#${HERM_SOURCE_PUBLISHER-},http://herm-relay:8080#${HERM_RELAY_PUBLISHER}}"), ["HERM_SOURCE_PUBLISHER", "HERM_RELAY_PUBLISHER"]);
   assert.deepEqual(pinsOfPeers("${LAR_A_PEERS-}"), [], "an override whose default stands empty is a lone vessel, pinning nobody");
-  assert.deepEqual(pinsNeeded(`# LAR_PEERS: 'a column-0 comment never reads as a spelling'\n${oneService('      # LAR_PEERS: bare, inside a comment\n      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"')}`)["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
+  assert.deepEqual(pinsNeeded(`# LAR_STAGE_PEERS: 'a column-0 comment never reads as a spelling'\n${oneService('      # LAR_STAGE_PEERS: bare, inside a comment\n      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"')}`)["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
 });
 
 test("RED: the one spelling followed by a YAML comment reads its pins, never a refusal", () => {
-  assert.deepEqual(pinsNeeded(oneService('      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}" # trailing note'))["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
-  assert.deepEqual(pinsNeeded(oneService('      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"   #note, "quoted" inside'))["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
+  assert.deepEqual(pinsNeeded(oneService('      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}" # trailing note'))["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
+  assert.deepEqual(pinsNeeded(oneService('      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"   #note, "quoted" inside'))["herm-relay"], ["HERM_SOURCE_PUBLISHER"]);
   // CONTROL: YAML reads a `#` that touches the closing quote as no comment, so that line stays a spelling it refuses.
-  assert.throws(() => pinsNeeded(oneService('      LAR_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"#note')), /spelling this reader cannot read/);
+  assert.throws(() => pinsNeeded(oneService('      LAR_STAGE_PEERS: "http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}"#note')), /spelling this reader cannot read/);
 });
 
-test("RED: a LAR_PEERS spelling the reader cannot read throws, and never plans the service as pinning nobody", () => {
+test("RED: a LAR_STAGE_PEERS spelling the reader cannot read throws, and never plans the service as pinning nobody", () => {
   for (const line of [
-    "      LAR_PEERS: 'http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}'",
-    "      LAR_PEERS: http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
-    "      LAR_PEERS: >-\n        http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
-    "      - LAR_PEERS=http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
+    "      LAR_STAGE_PEERS: 'http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}'",
+    "      LAR_STAGE_PEERS: http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
+    "      LAR_STAGE_PEERS: >-\n        http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
+    "      - LAR_STAGE_PEERS=http://herm-source:8080#${HERM_SOURCE_PUBLISHER-}",
   ]) assert.throws(() => pinsNeeded(oneService(line)), /spelling this reader cannot read/, line);
-  assert.throws(() => pinsNeeded(oneService('      LAR_PEERS: "http://herm-source:8080"')), /carries no pin/);
-  assert.throws(() => pinsNeeded(oneService('      LAR_PEERS: "${LAR_A_PEERS-http://herm-source:8080}"')), /carries no pin/);
+  assert.throws(() => pinsNeeded(oneService('      LAR_STAGE_PEERS: "http://herm-source:8080"')), /carries no pin/);
+  assert.throws(() => pinsNeeded(oneService('      LAR_STAGE_PEERS: "${LAR_A_PEERS-http://herm-source:8080}"')), /carries no pin/);
 });
 
 /** The lines in a text that stand the docker mesh with a bare `compose … up`, outside the pin order. */

@@ -9,7 +9,7 @@
 //
 //   node tools/mesh-pins.mjs           read the pins of every pinned service that stands; write .mesh-pins.env
 //   node tools/mesh-pins.mjs --up      stand the mesh in PIN ORDER: each wave boots against the pins every earlier
-//                                      wave founded (the order derives from the compose file's LAR_PEERS), then the
+//                                      wave founded (the order derives from the compose file's LAR_STAGE_PEERS), then the
 //                                      browser vessels stand against the full set
 //   node tools/mesh-pins.mjs --up <service…>
 //                                      stand only the named services and the peers they pin, in the same order
@@ -141,11 +141,11 @@ function up(services) {
 }
 
 /**
- * The pins one `LAR_PEERS` value names. An outer `${VAR-default}` override reads as its default, the value the mesh
+ * The pins one `LAR_STAGE_PEERS` value names. An outer `${VAR-default}` override reads as its default, the value the mesh
  * stands with. Every entry must end in its pin (`<url>#${NAME-}`); an entry this reader cannot pin throws, because
  * a service planned as pinning nobody boots before the peer it dials has founded.
  */
-export function pinsOfPeers(value, where = "LAR_PEERS") {
+export function pinsOfPeers(value, where = "LAR_STAGE_PEERS") {
   const outer = /^\$\{[A-Z0-9_]+-(.*)\}$/.exec(value);
   const entries = (outer ? outer[1] : value).split(",").map((e) => e.trim()).filter(Boolean);
   return entries.map((entry) => {
@@ -156,10 +156,10 @@ export function pinsOfPeers(value, where = "LAR_PEERS") {
 }
 
 /**
- * The publisher keys each compose service pins, read off its `LAR_PEERS` default and never listed by hand:
- * `{ service: [pin name…] }` for every service under `services:`. A service that names no `LAR_PEERS` maps to
+ * The publisher keys each compose service pins, read off its `LAR_STAGE_PEERS` default and never listed by hand:
+ * `{ service: [pin name…] }` for every service under `services:`. A service that names no `LAR_STAGE_PEERS` maps to
  * `[]`. The reader reads ONE spelling, a double-quoted single-line map entry, which a YAML comment may follow; any
- * other spelling of `LAR_PEERS` (single-quoted, bare, a block scalar, a `- LAR_PEERS=` list item) throws rather
+ * other spelling of `LAR_STAGE_PEERS` (single-quoted, bare, a block scalar, a `- LAR_STAGE_PEERS=` list item) throws rather
  * than planning the service as pinning nobody.
  */
 export function pinsNeeded(composeText) {
@@ -172,10 +172,10 @@ export function pinsNeeded(composeText) {
     if (!inServices) continue;
     const head = /^  ([a-z0-9-]+):\s*$/.exec(line);
     if (head) { current = head[1]; out[current] = []; continue; }
-    if (!current || !/\bLAR_PEERS\b/.test(line)) continue;
-    const peers = /^\s+LAR_PEERS:\s*"([^"]*)"(?:\s+#.*)?\s*$/.exec(line);
-    if (!peers) throw new Error(`${current}: LAR_PEERS at line ${n + 1} has a spelling this reader cannot read: ${line.trim()}`);
-    out[current].push(...pinsOfPeers(peers[1], `${current} LAR_PEERS`));
+    if (!current || !/\bLAR_STAGE_PEERS\b/.test(line)) continue;
+    const peers = /^\s+LAR_STAGE_PEERS:\s*"([^"]*)"(?:\s+#.*)?\s*$/.exec(line);
+    if (!peers) throw new Error(`${current}: LAR_STAGE_PEERS at line ${n + 1} has a spelling this reader cannot read: ${line.trim()}`);
+    out[current].push(...pinsOfPeers(peers[1], `${current} LAR_STAGE_PEERS`));
   }
   return out;
 }

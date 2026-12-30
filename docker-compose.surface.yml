@@ -46,18 +46,14 @@
 #                     set 0.0.0.0 or a LAN address to serve the house)
 #   LARES_IMAGE       image reference (default lares-surface:local)  LAR_PUBLIC_URL  the REACHABLE face of this
 #                     vessel (the name a browser or peer dials; HTTPS needs a WSS-capable name)
-#   LAR_PEERS         pinned peers, `<url>#<publisher key>` comma-separated (the peer's vessel verifying key, which its
-#                     FLOW-map pointer verifies under; the knock rides a held floor pin, never this key; empty: a
-#                     sovereign hearth alone)
-#   LAR_LAN_DISCOVERY `announce` answers mDNS questions for `_lararium._tcp` with a bare service and port (empty: off).
-#                     A candidate grants nothing; the gate key reaches a device by a carried admission. THE NETWORK
-#                     DECIDES ITS REACH: on this file's bridge network an announcement reaches the containers of this
-#                     compose project and nothing on the household LAN. Reaching the LAN takes host networking
-#                     (`network_mode: host` in an override file: the container then shares the host's interfaces, the
-#                     `ports:` map stops applying and LARES_BIND stops fencing the listener) or a macvlan/ipvlan
-#                     attachment (needs a parent interface; the host itself usually cannot reach the container).
-#                     Neither stands on by default. Without multicast, the admit's QR code or `lar:` URI carries
-#                     the address.
+#
+# Every other setting rests in the house's config home (`$LARES_HOUSE/config/`), a `$:/config/lares/…` tiddler a person edits:
+# the peers it dials (`mesh/peers`), its dial label, LAN discovery (`mesh/lan-discovery`), the herm shore, and a reach face
+# (`mesh/reach-face`) that outranks LAR_PUBLIC_URL. LAN DISCOVERY'S REACH FOLLOWS THE NETWORK: on this file's bridge network
+# an announcement reaches the containers of this compose project and nothing on the household LAN. Reaching the LAN takes host
+# networking (`network_mode: host` in an override file: the container then shares the host's interfaces, the `ports:` map stops
+# applying and LARES_BIND stops fencing the listener) or a macvlan/ipvlan attachment. Without multicast, the admit's QR code
+# or `lar:` URI carries the address.
 #
 # Optional household HTTPS slot (off by default), in two profiles. Both stay off until the operator turns them.
 #
@@ -214,19 +210,12 @@ services:
     environment:
       <<: *roots
       LAR_PUBLIC_URL: ${LAR_PUBLIC_URL:-http://localhost:${LARES_PORT:-4321}}
-      LAR_PEERS: ${LAR_PEERS:-}
-      LAR_LAN_DISCOVERY: ${LAR_LAN_DISCOVERY:-}
-      # The relay, oracle and Web surface share the one HTTP origin this vessel serves; a vessel that leaves
-      # its Web origin undeclared refuses to boot.
-      LAR_SAME_ORIGIN: "true"
       # The Web shore and its finite receipt ride as two explicit inputs; copying the bytes alone never widens
       # Node's route ownership. Only a Lararium (a vessel with a lit face) mounts them — see `herm` below.
       LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist
       LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json
       # THE PŪLAMA (road L47e). The host shim sets it on every call, since the house always stands under its pūlama: the
       # vessel keeps no key and asks the standing pūlama for custody operations over the socket below.
-      # The wire probe (open-node-vessel.ts): `LAR_WIRE_LOG=1` on the shim's call logs each share verdict, for one diagnostic compose.
-      LAR_WIRE_LOG: ${LAR_WIRE_LOG:-}
       LAR_PULAMA_SOCKET: ${LAR_PULAMA_SOCKET:-}
       LAR_KUKULU_OFFER: ${LAR_KUKULU_OFFER:-}
       # THE KEEP WORKSPACE (packages/lares-cli/src/keep-config.ts). The keep rite runs in here and reads the keep lei where
@@ -479,9 +468,6 @@ services:
       LAR_RECIPE: herm
       LAR_HERM_RELAY_PORT: "8090"
       LAR_PUBLIC_URL: ${LAR_PUBLIC_URL:-http://localhost:${LARES_PORT:-4321}}
-      LAR_PEERS: ${LAR_PEERS:-}
-      LAR_LAN_DISCOVERY: ${LAR_LAN_DISCOVERY:-}
-      LAR_SAME_ORIGIN: "true"
     command: ["--root", "/lar", "--genesis", "/app/genesis"]
     init: true
     # A fallen Automerge engine exits 70 after its shore flush, and this policy raises a fresh engine once; a second fall

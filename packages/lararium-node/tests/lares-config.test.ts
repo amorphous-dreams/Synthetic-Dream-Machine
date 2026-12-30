@@ -7,9 +7,11 @@ import {
   loadLaresConfig, originDeclaration, daemonCorpusRoot, daemonGenesisDir, daemonBagsDir, daemonCasDir,
   type LaresConfig,
 } from "../src/lares-config.js";
+import { declaredReachFace } from "../src/house-config-read.js";
+import { FLOW_ORIGIN_TITLE, REACH_FACE_TITLE, WEB_ORIGIN_TITLE, configFileName } from "@lararium/mesh/config-defaults";
 
 // The env vars the resolvers read — saved + restored so one test never leaks into the next.
-const ENV_KEYS = ["LAR_ROOT", "LAR_GENESIS", "LAR_BAGS", "LAR_PUBLIC_URL", "LAR_WEB_ORIGIN", "LAR_FLOW_ORIGIN", "LAR_SAME_ORIGIN"] as const;
+const ENV_KEYS = ["LAR_ROOT", "LAR_GENESIS", "LAR_BAGS", "LAR_PUBLIC_URL"] as const;
 
 describe("lares-config — the per-daemon resource-override reader", () => {
   let dir: string;
@@ -58,38 +60,20 @@ describe("lares-config — the per-daemon resource-override reader", () => {
     expect(cfg.resources?.genesis).toBe("/srv/gen");
   });
 
-  test("origin declaration reads explicit config values and leaves relay reach separate", () => {
-    const cfg: LaresConfig = {
-      origins: { web: "https://web.home", flow: "https://flow.home" },
-    };
-    expect(originDeclaration(cfg)).toEqual({ webOrigin: "https://web.home", flowOrigin: "https://flow.home" });
+  test("the house's settings name a Web or read origin of its own; unset, neither stands", () => {
+    expect(originDeclaration(() => dir)).toEqual({});
+    writeFileSync(join(dir, configFileName(WEB_ORIGIN_TITLE)), `title: ${WEB_ORIGIN_TITLE}\n\nhttps://web.home\n`);
+    expect(originDeclaration(() => dir)).toEqual({ webOrigin: "https://web.home" });
+    writeFileSync(join(dir, configFileName(FLOW_ORIGIN_TITLE)), `title: ${FLOW_ORIGIN_TITLE}\n\nhttps://flow.home\n`);
+    expect(originDeclaration(() => dir)).toEqual({ webOrigin: "https://web.home", flowOrigin: "https://flow.home" });
   });
 
-  test("same-origin config is explicit and does not need Web/flow copies", () => {
-    expect(originDeclaration({ origins: { sameOrigin: true } })).toEqual({ sameOrigin: true });
-  });
-
-  test("origin env values override config, while LAR_PUBLIC_URL has no role in Web/flow declaration", () => {
-    process.env["LAR_PUBLIC_URL"] = "https://relay.home";
-    process.env["LAR_WEB_ORIGIN"] = "https://web.env";
-    process.env["LAR_FLOW_ORIGIN"] = "https://flow.env";
-    const declaration = originDeclaration({ origins: { web: "https://web.config", flow: "https://flow.config" } });
-    expect(declaration).toEqual({ webOrigin: "https://web.env", flowOrigin: "https://flow.env" });
-  });
-
-  test("the config's flow key and LAR_FLOW_ORIGIN declare the origin", () => {
-    try {
-      expect(originDeclaration({ origins: { web: "https://web.config", flow: "https://flow.config" } })).toEqual({ webOrigin: "https://web.config", flowOrigin: "https://flow.config" });
-      process.env["LAR_FLOW_ORIGIN"] = "https://flow.env";
-      expect(originDeclaration({ origins: { web: "https://web.config" } })).toEqual({ webOrigin: "https://web.config", flowOrigin: "https://flow.env" });
-    } finally { delete process.env["LAR_FLOW_ORIGIN"]; }
-  });
-
-  test("invalid same-origin env/config values refuse instead of degrading", () => {
-    process.env["LAR_SAME_ORIGIN"] = "maybe";
-    expect(() => originDeclaration({})).toThrow(/LAR_SAME_ORIGIN must be true or false/);
-    delete process.env["LAR_SAME_ORIGIN"];
-    expect(() => originDeclaration({ origins: { sameOrigin: "yes" as unknown as boolean } })).toThrow(/origins\.sameOrigin must be true or false/);
+  test("the reach-face setting outranks the address the starter mapped; that address answers where no setting stands", () => {
+    expect(declaredReachFace(() => dir)).toBeNull();
+    process.env["LAR_PUBLIC_URL"] = "http://localhost:4321";
+    expect(declaredReachFace(() => dir)).toBe("http://localhost:4321");
+    writeFileSync(join(dir, configFileName(REACH_FACE_TITLE)), `title: ${REACH_FACE_TITLE}\n\nhttps://hearth.example\n`);
+    expect(declaredReachFace(() => dir)).toBe("https://hearth.example");
   });
 
   // ── The composable caps: no-config → repo-relative; config → sited; env wins ─────────────────────

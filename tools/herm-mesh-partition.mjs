@@ -5,7 +5,7 @@
 //
 // The test that falsifies (or confirms) the claim: cut relay-1 out of the chain and watch relay-2.
 //   · baseline — relay-2 carries the source's alpha dial (learned via relay-1), its pointer at act A0.
-//   · partition — stop relay-1. relay-2's only configured peer (LAR_PEERS) is now dead.
+//   · partition — stop relay-1. relay-2's only configured peer (LAR_STAGE_PEERS) is now dead.
 //   · verdict — if relay-2's pointer ADVANCES to a fresh act past A0 while still carrying alpha, it pulls the
 //     source directly through the learned dial (the claim holds). If the pointer FREEZES at A0, relay-2 only
 //     ever relayed through relay-1 (stale cache, the claim fails) — the source re-publishes as it works, so a

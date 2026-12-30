@@ -206,7 +206,7 @@ export function hashUnit(s: string): number {
 /**
  * deriveMeshSelf — the ONE mesh self-dial derivation; every boot branch reads this one.
  * Every vessel is a NODE on the chart: θ = a content-blind FNV hash of the address, r = carriage standing
- * (radius, default 1 — the node entry supplies the house's `$:/config/lares/carriage/radius`), bearing = `…/bags/floor/node/<label>` (`LAR_SEED` label, else hash-derived).
+ * (radius, default 1 — the node entry supplies the house's `$:/config/lares/carriage/radius`), bearing = `…/bags/floor/node/<label>` (the `$:/config/lares/mesh/dial-label` setting, else hash-derived).
  */
 export function deriveMeshSelf(
   publicUrl: string, peers: readonly MeshPeer[], opts: { label?: string; radius?: number; gatePubKey?: string } = {},

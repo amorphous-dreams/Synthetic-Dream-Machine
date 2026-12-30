@@ -290,7 +290,7 @@ describe("nothing a request says names the vessel", () => {
     const interfaces = { eth0: [{ address: "192.168.1.20", family: "IPv4", internal: false }] };
     const derive = (declaredUrl: string | null) => {
       const faces = deriveReachFaces({ port: 4321, declaredUrl, interfaces });
-      const entries = faces.map((face) => ({ face, composition: originCompositionForFace(face, { sameOrigin: true }, "lararium") }));
+      const entries = faces.map((face) => ({ face, composition: originCompositionForFace(face, {}, "lararium") }));
       return { faces, relays: faces.map((f) => wsUrlForOrigin(f.origin)), banner: crossingBannerLines("lararium", entries) };
     };
     const declared = derive(DECLARED);
@@ -304,14 +304,14 @@ describe("nothing a request says names the vessel", () => {
     expect(derive(null).faces[0]!.kind).toBe("loopback");
 
     // The address an admit carries reads the setting alone.
-    const prior = process.env[REACH_FACE_SETTING];
+    const prior = process.env["LAR_PUBLIC_URL"];
     try {
-      process.env[REACH_FACE_SETTING] = DECLARED;
+      process.env["LAR_PUBLIC_URL"] = DECLARED;
       expect(deviceAdmitSyncUrl()).toBe("wss://hearth.house.example/ws");
-      delete process.env[REACH_FACE_SETTING];
+      delete process.env["LAR_PUBLIC_URL"];
       expect(deviceAdmitSyncUrl()).toBeNull();
     } finally {
-      if (prior === undefined) delete process.env[REACH_FACE_SETTING]; else process.env[REACH_FACE_SETTING] = prior;
+      if (prior === undefined) delete process.env["LAR_PUBLIC_URL"]; else process.env["LAR_PUBLIC_URL"] = prior;
     }
   });
 

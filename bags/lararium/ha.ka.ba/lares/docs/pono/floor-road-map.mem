@@ -68,7 +68,7 @@ Every caller that wants a floor's bytes asks `houseBodyReader` (`packages/larari
 
 ''One ask brings a pack.'' A browser that opens a floor reads every index first, then posts the CIDs its store lacks to `/cas/pack`, and the house answers one stream of the bodies it holds (`cas-pack.ts`). Each body that hashes to its CID lands, all of them in one file, and every wiki of that browser reads them there. The wikis take turns on the ask, so the second one finds what the first one brought. A connection cut midway keeps each page that came whole and asks for the rest. A page left out of a pack that came whole rests nowhere in that house, so nobody asks for it singly.
 
-''A house far from any checkout'' takes the same pack from the peer `LAR_HERM_SHORE` names. Its census names the pages no home holds; the first wiki that wants one brings them all, and the next start copies them into the house's own git. A peer that answers no pack still answers each page by its own ask, a few in a second.
+''A house far from any checkout'' takes the same pack from the peer `$:/config/lares/mesh/herm-shore` names. Its census names the pages no home holds; the first wiki that wants one brings them all, and the next start copies them into the house's own git. A peer that answers no pack still answers each page by its own ask, a few in a second.
 
 ''A page nobody holds'' gets named once for each cause, by title and CID: at the boot census, and at the `/cas` door. A stranger's CID draws the closed door and no line.
 
@@ -108,6 +108,6 @@ A release house and a herm mount a manifest whole: the pin's, or the carried one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1UX3YguijVu66Ce32vl9-E3c7YH32MqodU-2Gy9YgvU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9Iu-s_R15Ekquo4s8C5suJ8vsJORlsgC3LU1dXXgmgs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

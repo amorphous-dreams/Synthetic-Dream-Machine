@@ -22,6 +22,8 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { verifyCidBytes, makeCidResolver, type CasHolder, type CasTransitTransport } from "@lararium/mesh/cas-transit";
 import { gatherCasPack } from "@lararium/mesh/cas-pack";
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
+import { HERM_SHORE_TITLE } from "@lararium/mesh/config-defaults";
+import { houseSetting } from "./house-config-read.js";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larDataDir } from "./vessel-paths.js";
@@ -284,15 +286,15 @@ async function* mergeDiscoveries(answers: ReturnType<CasTransitTransport["discov
   }
 }
 
-/** The Herm shore a vessel dials for public bytes — `LAR_HERM_SHORE` (`http://host:port`, the Herm's read-face);
+/** The Herm shore a vessel dials for public bytes — `$:/config/lares/mesh/herm-shore` (`http://host:port`, the Herm's read-face);
  *  unset → no leg (the fleet alone, exactly as before). */
-export function hermCasTransitFromEnv(env: NodeJS.ProcessEnv = process.env): CasTransitTransport | null {
-  const url = hermShoreFromEnv(env);
+export function hermCasTransitOfHouse(): CasTransitTransport | null {
+  const url = hermShoreOfHouse();
   return url !== null ? hermCasTransit(url) : null;
 }
 
 /** That shore's origin, with no slash at its end; null where none is named. */
-export const hermShoreFromEnv = (env: NodeJS.ProcessEnv = process.env): string | null => env["LAR_HERM_SHORE"]?.replace(/\/+$/, "") || null;
+export const hermShoreOfHouse = (): string | null => houseSetting(HERM_SHORE_TITLE)?.replace(/\/+$/, "") || null;
 
 /**
  * The vessel's `cas` capability over its CAS dirs, fixed at construction: the replica cache first, the CORPUS store

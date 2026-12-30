@@ -460,12 +460,12 @@ describe("container-root reads the lares service by name", () => {
       "    <<: *vessel",
       "    environment:",
       "      <<: *roots",
-      "      LAR_PEERS: ${LAR_PEERS:-}",
+      "      LAR_PORT: ${LAR_PORT:-}",
       "",
     ].join("\n");
     expect(resolveLaresSurface(cloneWith(merged))?.env).toEqual({ LAR_ROOT: "/merged" });
     // A key the service names itself beats the merged one, as YAML's merge reads.
-    const own = merged.replace("      LAR_PEERS: ${LAR_PEERS:-}", "      LAR_ROOT: /own");
+    const own = merged.replace("      LAR_PORT: ${LAR_PORT:-}", "      LAR_ROOT: /own");
     expect(resolveLaresSurface(cloneWith(own))?.env).toEqual({ LAR_ROOT: "/own" });
   });
 
@@ -473,7 +473,7 @@ describe("container-root reads the lares service by name", () => {
     const absent = cloneWith(["services:", "  pulama:", "    environment:", "      LAR_ROOT: /lar", ""].join("\n"));
     expect(resolveLaresSurface(absent)).toBeNull();
     expect(seatAbsentCause()).toMatch(/`lares` service/);
-    const rootless = cloneWith(["x-roots: &roots", "  LAR_ROOT: /lar", "services:", "  lares:", "    environment:", "      LAR_PEERS: \"\"", ""].join("\n"));
+    const rootless = cloneWith(["x-roots: &roots", "  LAR_ROOT: /lar", "services:", "  lares:", "    environment:", "      LAR_PORT: \"\"", ""].join("\n"));
     expect(resolveLaresSurface(rootless)).toBeNull();
   });
 });

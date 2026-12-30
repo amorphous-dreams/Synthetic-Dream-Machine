@@ -4,7 +4,7 @@
  *
  * The fleet (`openStagedFleet`): a HERM at the crossroads (Socket B relay + the public read-face), a founder A
  * dialing it, a same-operator joiner C dialing A's `/ws` for the CRDT and the Herm for bytes, naming the Herm's
- * read-face as its public shore (`LAR_HERM_SHORE`). Then:
+ * read-face as its public shore (`$:/config/lares/mesh/herm-shore`). Then:
  *
  *   ③ The book walks W27's road: A LOADs `photo.png` (+ `.meta`) into working, MOVEs it to canon, and declares it PUBLIC → A's git rests the bytes (`refs/offered/<cid>`) and its CAS cache holds them
  *   ④ C lists its face's public book and canon pointer through every realm it stands in
