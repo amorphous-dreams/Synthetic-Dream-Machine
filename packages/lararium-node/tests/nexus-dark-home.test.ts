@@ -1,4 +1,4 @@
-/** A hearth's boards at a shared Nexus rest in its founder's home there: a dark home refuses a look by name, and a look stands none. */
+/** A hearth's boards at a shared Nexus rest in its founding face's home there: a dark home refuses a look by name, and a look stands none. */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { mkdtemp, rm } from "node:fs/promises";
@@ -80,23 +80,22 @@ test("a look and the prior-anchor check stand no home", async () => {
   expect(await circles()).toBe(0);
 });
 
-test("a second face went there first: an act lands in its home, and while it stands dark no look reads empty", async () => {
+test("the founding face keeps the boards though another face went there first, and no other face's lock closes them", async () => {
   const { homes, repo, aid, key, group, dir, lockFace } = await hearth();
   await landTestRoot(1);
   const two = await face(dir, 1, 11);
   await standFaceOn(repo, two.group);
   const ways = async (of: { group: string; key: string }) => (await faceWays(repo, of.group, of.key)).at(aid);
-  const kept = await standSeatAbroad(await ways(two), { cardKey: undefined }), boards = () => quorumBoards(repo, larSealHome(), charterHomeFor(larSealHome(), aid)!);
-  expect(await boards()).toBe(kept!.repo);
-  await homes.hives.darken(two.key);
-  for (const list of lists(repo, aid)) await expect(list()).rejects.toMatchObject({ reason: "hive-dark" });
-  await boards();   // an act lights the face it asks
-  expect(homes.hives.face(two.key)).not.toBeNull();
-  for (const list of lists(repo, aid)) await list();
-  expect((await ways({ group, key })).record.read().circles.size).toBe(0);
+  const theirs = await standSeatAbroad(await ways(two), { cardKey: undefined }), boards = () => quorumBoards(repo, larSealHome(), charterHomeFor(larSealHome(), aid)!);
   await homes.hives.darken(two.key);
   await lockFace(1);
-  await expect(boards()).rejects.toMatchObject({ reason: "hive-dark" });   // locked, it may keep the boards: no second home stands
+  const kept = await boards();
+  expect(kept, "no founder's act goes through another face's home, where a reader could join the two").not.toBe(theirs!.repo);
+  expect((await ways({ group, key })).record.read().circles.size).toBe(1);
+  expect(homes.hives.face(two.key), "an act asks nothing of the other face").toBeNull();
+  for (const list of lists(repo, aid)) await list();
+  await homes.hives.darken(key);
+  await lockFace(0);
+  await expect(boards()).rejects.toMatchObject({ reason: "hive-dark" });
   for (const list of lists(repo, aid)) await expect(list()).rejects.toMatchObject({ reason: "hive-dark" });
-  expect((await ways({ group, key })).record.read().circles.size).toBe(0);
 });
