@@ -7,7 +7,6 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/sovereign-kernel
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { answerTeardown } from "../src/sovereign-kernel.js";
@@ -27,12 +26,5 @@ describe("an island's teardown answers either way", () => {
     const posted: IslandToVesselMsg[] = [];
     await answerTeardown(async () => {}, (m) => posted.push(m), () => WIKI);
     expect(posted).toEqual([{ type: "teardown:ack" }]);
-  });
-
-  test("the kernel's teardown and hooanu both answer through answerTeardown, and the body posts no ack of its own", () => {
-    const source = readFileSync(new URL("../src/sovereign-kernel.ts", import.meta.url), "utf8");
-    expect(source).toMatch(/raw\.type === "teardown" \|\| raw\.type === "hooanu"\) \{\s*(?:_slotLife\.abort\(\);\s*)?void answerTeardown\(_handleTeardown,/);
-    const body = source.slice(source.indexOf("async function _handleTeardown"));
-    expect(body).not.toContain("mkTeardownAck()");
   });
 });

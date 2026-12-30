@@ -145,10 +145,11 @@ export interface IslandHostShore {
    */
   soleHand?(take: () => void): () => void;
   /**
-   * The engine outlives this shore: a page runs it and a person writes on after the vessel closed the wiki. The teardown leaves the engine
-   * standing, and each later write reads as owed by name. Omitted: the engine leaves with its shore.
+   * This island outlives its vessel: a page runs it, and a person writes on after the vessel closed the wiki. A teardown then rests every
+   * word and answers, and the whole island stays: its engine, its layers, its save road. Each later write reads as owed by name until
+   * another vessel joins the same wiki, and `joined` hears that. Omitted: the island leaves with its vessel.
    */
-  readonly engineOutlives?: boolean;
+  onVesselJoined?(joined: () => void): void;
 }
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
@@ -176,7 +177,6 @@ export function runSovereignKernel(
   let _handles:   Map<string, DocHandle<LarDoc>> = new Map();
   let _receipt:   ReceiptCapability | null = null;
   /** The shore that left an engine still standing: it names what nobody keeps. */
-  let _alone: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _composite: CompositeStore | null = null;
   /** The daemon island's answer store (`grants.answers`); null on every wiki island. */
   let _answers: CompositeStore | null = null;
@@ -227,8 +227,9 @@ export function runSovereignKernel(
     }
 
     if (raw.type === "teardown" || raw.type === "hooanu") {
-      _slotLife.abort();
-      void answerTeardown(_handleTeardown, _post, () => _activeWikiUri);
+      const stays = host.onVesselJoined !== undefined && _adaptor !== null;
+      if (!stays) _slotLife.abort();
+      void answerTeardown(() => _handleTeardown(stays), _post, () => _activeWikiUri);
       return;
     }
 
@@ -249,6 +250,7 @@ export function runSovereignKernel(
   // Inversion of control: signal the vessel that this worker's message handler
   // is registered (browser also waits on WASM top-level await). The vessel MUST
   // NOT send a manifest until it receives this "ready" signal. Node omits it.
+  host.onVesselJoined?.(() => _adaptor?.vesselJoined());
   host.ready?.();
 
   // ── Manifest (OTP init) ───────────────────────────────────────────────────
@@ -688,7 +690,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => (_adaptor ?? _alone)?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => (_adaptor ?? _alone)?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => _adaptor?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => _adaptor?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // A page that names its body by hash draws from this island's own copy of it (`bodies-by-cid.ts`), off the shore engine and plugin
               // bytes come by. The page keeps its fields as written.
               _bodies = seatBodies(tw5, resolveByCid);
@@ -750,20 +752,19 @@ export function runSovereignKernel(
 
   // ── Teardown / Demote (OTP terminate) ──────────────────────────────────────
 
-  async function _handleTeardown(): Promise<void> {
+  /** `stays`: the island outlives this vessel (`onVesselJoined`), so its words rest and nothing of it comes down. */
+  async function _handleTeardown(stays: boolean): Promise<void> {
     // A hand whose `change` dispatch still sits queued in the wiki reaches the shore before the bridge
     // unhooks, so `stop()` flushes it as a marked title.
     if (_adaptor) await _adaptor.awaitWikiDispatch();
-    _bridgeUnsub?.();
-    _bridgeUnsub = null;
-    if (host.engineOutlives) { _adaptor?.standsAlone(); _alone = _adaptor; }
+    if (!stays) { _bridgeUnsub?.(); _bridgeUnsub = null; }
     // Everything this island wrote rests before it leaves: the owed titles, the acts still out, then each document it holds, since a
     // verb's direct edit rides no owed title. What the vessel's store refused reads unsaved by name, so the teardown never acks over it.
     const receipt = _receipt;
     let unsaved: readonly string[] = [];
     const dark = new Set<string>();   // each layer whose words the vessel refused: its heads never reach the vessel
     try {
-      if (_adaptor) unsaved = (await _adaptor.stop()) ?? [];
+      if (_adaptor) unsaved = (await (stays ? _adaptor.vesselLeaves() : _adaptor.stop())) ?? [];
       await receipt?.idle();
       const refused: string[] = [];
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
@@ -776,16 +777,20 @@ export function runSovereignKernel(
       })));
       if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {
-      receipt?.close();
-      // The next hand reads what stands, so this one leaves once its own words rest.
-      _giveHandBack?.();
-      _giveHandBack = null;
+      if (!stays) {
+        receipt?.close();
+        // The next hand reads what stands, so this one leaves once its own words rest.
+        _giveHandBack?.();
+        _giveHandBack = null;
+      }
     }
-    _adaptor = null;
-    _bodies?.stop();
-    _bodies = null;
-    if (_ctx && behavior) await behavior.onHooAnu(_ctx);
-    handler.teardown(host.engineOutlives);
+    if (!stays) {
+      _adaptor = null;
+      _bodies?.stop();
+      _bodies = null;
+      if (_ctx && behavior) await behavior.onHooAnu(_ctx);
+      handler.teardown();
+    }
 
     // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
     // receipts above. A SESSION ISLAND also names the heads of every document it laid and waits for the vessel's
@@ -798,16 +803,18 @@ export function runSovereignKernel(
       catch (err) { console.warn(`[sovereign-kernel] teardown settle failed: ${String(err)}`); }
     }
 
-    _view?.close();
-    _view = null;
-    _receipt = null;
-    _handles.clear();
-    _composite = null;
-    _ctx       = null;
-    // EACH REPO SHUTS DOWN BEFORE THE ACK. A shutdown closes the storage adapter, so a sync arrival after the
-    // flush starts no save the vessel's terminate could cut: a later save reads as late and lands no byte.
-    try { await _repo?.shutdown(); } catch { /* teardown remains best-effort after flush */ }
-    _repo      = null;
+    if (!stays) {
+      _view?.close();
+      _view = null;
+      _receipt = null;
+      _handles.clear();
+      _composite = null;
+      _ctx       = null;
+      // EACH REPO SHUTS DOWN BEFORE THE ACK. A shutdown closes the storage adapter, so a sync arrival after the
+      // flush starts no save the vessel's terminate could cut: a later save reads as late and lands no byte.
+      try { await _repo?.shutdown(); } catch { /* teardown remains best-effort after flush */ }
+      _repo      = null;
+    }
 
     // Every durable step above ran. A title that never reached durable storage reaches the vessel BY NAME, never a silent ack:
     // the throw becomes answerTeardown's named `teardown-fault`, which ends the vessel's teardown wait unacked.

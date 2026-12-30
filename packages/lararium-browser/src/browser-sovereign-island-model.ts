@@ -42,8 +42,8 @@ export interface BrowserIslandScope {
   readonly readsContent?: boolean;
   /** The one hand over this wiki, where several bodies of one browser run it (`IslandHostShore.soleHand`). */
   readonly soleHand?: IslandHostShore["soleHand"];
-  /** This body's engine outlives its shore (`IslandHostShore.engineOutlives`). */
-  readonly engineOutlives?: boolean;
+  /** This island outlives its vessel and hears the next one join (`IslandHostShore.onVesselJoined`). */
+  readonly onVesselJoined?: IslandHostShore["onVesselJoined"];
 }
 
 // ── runBrowserSovereignWorker — browser host shore over the shared kernel ────
@@ -65,7 +65,7 @@ export function runBrowserSovereignWorker(
     },
     ...(scope?.readsContent ? { readsContent: true } : {}),
     ...(scope?.soleHand ? { soleHand: scope.soleHand } : {}),
-    ...(scope?.engineOutlives ? { engineOutlives: true } : {}),
+    ...(scope?.onVesselJoined ? { onVesselJoined: scope.onVesselJoined } : {}),
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from
     // the house that served the page (road step-5b §B), each house byte re-hashed: never CRDT-synced over the port.

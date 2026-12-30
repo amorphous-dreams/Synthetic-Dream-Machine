@@ -51,7 +51,7 @@ import { onlyWaits, waitOf } from "@lararium/mesh/document-backend";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, localFilter } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -109,6 +109,8 @@ export const RESTS_BENEATH_PREFIX = "$:/lares/rests-beneath/";
 
 /** The alert a hand whose store write was refused raises — one per title, cleared when a later write lands. */
 export const UNSAVED_HAND_ALERTS = "$:/temp/lares/alert/unsaved/", UNSAVED_HAND_KIND = "unsaved-hand";
+/** Why a word waits in a page whose vessel left. */
+export const HOUSE_CLOSED = "the house closed this wiki";
 export function unsavedHandAlertTitle(title: string): string {
   return `${UNSAVED_HAND_ALERTS}${title}`;
 }
@@ -605,25 +607,29 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   private readonly restHears = new Set<() => void>();
-  /** What a hand wrote since this shore left its engine; null while the shore stands. */
-  private alone: Set<string> | null = null;
+  /** True from a vessel's leaving until the next one joins: each receipt asked meanwhile refuses at once (`HOUSE_CLOSED`), so the word reads as owed. */
+  private away = false;
+  private tellLeft: () => void = () => {};
+  private left = new Promise<void>((tell) => { this.tellLeft = tell; });
   /**
-   * AN ENGINE OUTLIVES ITS SHORE where a page runs it: the vessel closes the wiki, and the person writes on. From the breath the bridge
-   * unhooks, each change a layer would have taken counts as owed and stands on the alert rail, so nothing reads it as kept.
+   * AN ISLAND OUTLIVES ITS VESSEL where a page runs it: every word so far rests, and this shore stands on. What the person writes next
+   * lands in the page's own layers and stays owed, by the same drain, until a vessel that joins says it rests. Answers what never rested.
    */
-  standsAlone(): void {
-    if (this.alone) return;
-    const alone = this.alone = new Set<string>(), wiki = this.tw5.$tw.wiki as unknown as { addEventListener(type: "change", hear: (changes: Record<string, unknown>) => void): void };
-    wiki.addEventListener("change", (changes) => {
-      const wrote = Object.keys(changes).filter((title) => !alone.has(title) && !neverPersists(title) && !localFilter(title) && !this.isFoam(title, this._own(title) ?? null) && this.routesSave(title));
-      for (const title of wrote) { alone.add(title); this._raiseAlone(title); }
-      if (wrote.length > 0) for (const hear of this.restHears) hear();
-    });
+  async vesselLeaves(): Promise<string[]> {
+    await this.handsRested().catch((error: unknown) => console.warn(`[island-adaptor] the vessel leaves over words it refused: ${String(error)}`));
+    this.away = true; this.tellLeft();
+    return this.owedTitles();
+  }
+  /** The next vessel joined this wiki: what waited asks it now. */
+  vesselJoined(): void {
+    if (!this.away) return;
+    this.away = false; this.left = new Promise<void>((tell) => { this.tellLeft = tell; });
+    this.requestDrain();
   }
 
   /** The titles whose latest state no durable receipt covers yet: what closing this engine now could lose. A `$:/temp/` title
    *  leaves with its engine by design, as TiddlyWiki's own unsaved count (`$:/config/SaverFilter`) passes it by. */
-  owedTitles(): string[] { return [...new Set([...this.drain.titles(), ...this.alone ?? []])].filter((title) => !neverPersists(title) && !title.startsWith("$:/temp/")); }
+  owedTitles(): string[] { return [...this.drain.titles()].filter((title) => !neverPersists(title) && !title.startsWith("$:/temp/")); }
   /** Hear each write rest or refuse (`owedTitles` moved with no tiddler changing); answers the hand that stops hearing. */
   onRested(hear: () => void): () => void { this.restHears.add(hear); return () => { this.restHears.delete(hear); }; }
 
@@ -697,6 +703,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const bag = this.lastWriteBag.get(title) ?? this.unreceipted.get(title);
     const settled = this._ackDurably(bag).then(() => {
       if (this.unreceipted.delete(title)) this._clearUnsaved(title);
+      this.caps.receipt?.rested?.(title);
     }, (error: unknown) => {
       if (bag !== undefined) this.unreceipted.set(title, bag);
       this.failedAtTeardown.set(title, error);
@@ -715,7 +722,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const receipt = this.caps.receipt;
     if (!receipt) return this.receiptRequired ? Promise.reject(new ReceiptCapabilityUnavailable()) : Promise.resolve();
     // A bag the island holds no replica of (the vessel's own temp plane) names no heads here: the store call that wrote it already answered.
-    return receipt.holds?.(bag) ?? true ? receipt.ack([bag]) : Promise.resolve();
+    return receipt.holds?.(bag) ?? true ? Promise.race([receipt.ack([bag]), this.left.then(() => { throw new Error(HOUSE_CLOSED); })]) : Promise.resolve();
   }
   /** The titles waiting for a write (owed, not in flight at their latest state, not parked behind an act's target). */
   pendingTitles(): string[] { return this.drain.pending(); }
@@ -747,8 +754,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   async titlesRested(titles: readonly string[]): Promise<TitlesRested> {
     await this.awaitWikiDispatch();
-    const kept = titles.find((title) => this.alone?.has(title));
-    if (kept !== undefined) return { rested: false, code: "closed", why: `"${kept}": the house closed this wiki before it was written` };
     for (const title of new Set(titles)) {
       if (!this.drain.owes(title)) {
         if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, code: "unrouted", why: `"${title}" routes to no layer that rests: the engine holds it alone` };
@@ -1747,15 +1752,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       "hand-title": title,
       bag: bag ?? "",
       error: message,
-    });
-  }
-
-  /** The words over a change made once the house closed this wiki: no later try can land it here. */
-  private _raiseAlone(title: string): void {
-    const why = "the house closed this wiki";
-    this._addAlertIfChanged({
-      title: unsavedHandAlertTitle(title), tags: TW5_ALERT_TAG, "alert-kind": UNSAVED_HAND_KIND, "alert-waits": "no", "hand-title": title, bag: "", error: why,
-      text: `The edit of <code>${title}</code> stands in this page alone: ${why}. Copy it before you reload.`,
     });
   }
 

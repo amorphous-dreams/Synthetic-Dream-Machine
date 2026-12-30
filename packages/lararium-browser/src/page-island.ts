@@ -97,7 +97,7 @@ export interface PageIslandOptions {
   readonly port: MessagePort;
   /** Further caps the page seats on its island. */
   readonly caps?: readonly IslandCap[];
-  /** The vessel ended this page's island: what the page writes from here on lands nowhere. */
+  /** The vessel ended this page's island: what the page writes from here on waits in it. */
   readonly ended?: () => void;
 }
 
@@ -123,7 +123,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
   /** The documents this page mounted, by layer: a vessel that hands over any other wiki serves another page. */
   let mounted: string | null = null;
   let breath: unknown = null;
-  let hear: (raw: unknown) => void = () => {};
+  let hear: (raw: unknown) => void = () => {}, joined: () => void = () => {};
   /** Take one vessel's control line. `first` boots the engine; every later line only carries the standing one. */
   const takeLine = (port: MessagePort, onManifest: (msg: IslandMsg_Manifest) => void, ended: (why: Error) => void): void => {
     vessel = port;
@@ -145,6 +145,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
       line.moveTo(msg.docsPort as unknown as MessagePort);
       port.postMessage(breath);
       for (const ask of asked.values()) port.postMessage(ask);
+      joined();
       resolve();
     }, reject);
     port.postMessage(mkReady());
@@ -176,7 +177,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
       ready: () => vessel.postMessage(mkReady()),
       // The page shares the vessel's origin, so it reads each body from the origin's own content store.
       readsContent: true,
-      engineOutlives: true,
+      onVesselJoined: (cb) => { joined = cb; },
     });
   });
 }
