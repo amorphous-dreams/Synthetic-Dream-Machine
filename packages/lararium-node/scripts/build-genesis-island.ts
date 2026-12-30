@@ -60,7 +60,7 @@ import { larRealmsHome } from "../src/vessel-paths.js";
 import { writeCasEntriesFs } from "../src/node-cas.js";
 import { genesisSeedFileBytes } from "../src/genesis-artifact.js";
 import { deriveGenesisActorSeed, genesisPackedPluginFiles } from "../src/genesis-actor-seed.js";
-import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor } from "../src/genesis-floor.js";
+import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor, treeDoors } from "../src/genesis-floor.js";
 import { houseCanonGit } from "../src/canon-git-reader.js";
 
 // ---------------------------------------------------------------------------
@@ -277,16 +277,17 @@ async function main(): Promise<void> {
     }),
   });
   // THE FLOOR RIDES RELEASES: a release bake cuts it from canon; a develop bake carries the records the checkout's tracked
-  // genesis names (read before any write, so a bake into that same dir reads the floor it replaces) and re-stamps the code fields.
+  // genesis names (read before any write, so a bake into that same dir reads the floor it replaces), cuts each door's card from this
+  // tree, since the card and the verb it speaks for move together, and re-stamps the code fields.
   const release = releaseBake();
   const floorArgs = { engine: computeEngineCid(coreSha256), plugins: offering.cid };
   const cut = release
     ? cutGenesisFloor({ repoRoot: REPO_ROOT, ...floorArgs, doorsAlone: process.argv.slice(2).includes("--doors-alone") })
-    : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs, canon: { cuts: checkoutCanonCids(REPO_ROOT),
+    : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs, doors: treeDoors({ repoRoot: REPO_ROOT, ...floorArgs }), canon: { cuts: checkoutCanonCids(REPO_ROOT),
         bodyOf: houseCanonGit({ casDir: join(DEFAULT_GENESIS_DIR, "cas"), genesisDir: DEFAULT_GENESIS_DIR, checkouts: [REPO_ROOT] }).bodyOf } });
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"
-    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (indexes byte for byte, and each page the canon beside it no longer cuts; a release bake re-cuts them)`);
+    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (each door as this tree cuts it, every other page as the last release did, and each page the canon beside it no longer cuts)`);
   const floor = { ...cut, offering: { bytes: offering.bytes, cid: offering.cid } };
   console.log(`[genesis] floor plugins offering = ${offering.cid}  (${offering.offering.blobs.length} blob(s), offeror ${offering.offering.offeror.slice(0, 16)}…)`);
   const inputs: GenesisInputs = {

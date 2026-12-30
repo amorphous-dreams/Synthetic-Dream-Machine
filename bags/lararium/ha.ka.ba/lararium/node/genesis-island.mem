@@ -67,12 +67,15 @@ reads carriers and never a document: a vessel carries the floor as content and d
 !! The floor rides releases ~ two bakes, by intent
 
 Genesis carries two kinds of bytes on two clocks. CODE (the engine, the memetic-wikitext grammar, the boot shadows, the stock
-themes, and the floor's plugins offering, whose bytes derive from those blobs alone) moves with the tree. The FOUNDING FLOOR
+themes, and the floor's plugins offering, whose bytes derive from those blobs alone) moves with the tree. So does each DOOR: a card that
+opens an affordance holds the procedure its verb runs, and the two part the moment a word between them gets renamed. The FOUNDING FLOOR
 stays in genesis as the fallback an offline founding stands on and the vessel pin's starting point (no pin record reads as the
 genesis floor), and it moves only at a `main` release (local-first: a founding with no network still stands on house canon).
 
 * ''The develop bake'' (`pnpm --filter @lararium/node build:genesis`, the default, and every staged bake a vessel runs)
-re-cuts the code and CARRIES the floor (`carryGenesisFloor`, `packages/lararium-node/src/genesis-floor.ts`): it reads the
+re-cuts the code and the doors and CARRIES the rest of the floor (`carryGenesisFloor`, `packages/lararium-node/src/genesis-floor.ts`). A door
+reads as such by its tag, `lar:///ha.ka.ba/lares/api`; it brings every meme its card calls into itself by `kahea`, to any depth
+(`treeDoors`), while a `loulou` only names a page and brings nothing. For the rest the bake reads the
 record indexes the checkout's tracked `genesis/` names and the envelopes resting there, each checked against its CID, and carries their
 bytes forward unchanged. ''Seed and canon together hold every page:'' a house that ships with no history reads each page the seed leaves
 out from the canon packed beside it (`tools/canon-shelf.sh`), and canon moves on between releases. So the bake reads that canon, brings
@@ -87,12 +90,13 @@ from a peer, in one pack (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/floor-
 
 ''The manifest keeps its code fields.'' The floor manifest names `engine` and `plugins` beside its record indexes (the format road rank
 4h ruled), so a develop bake re-stamps those two fields with the engine and offering it packs. A plugin change moves the
-offering, the manifest and the seed's floor witness, and leaves every index and envelope as the last release cut it; the manifest stays
+offering, the manifest and the seed's floor witness; a door's change moves its bag's index and its own envelopes; every other entry stands
+as the last release cut it. The manifest stays
 honest about the code its floor rides beside. Dropping the code fields would change the format rank 4h ruled, so the fields stay.
 
 ''What reads which.'' The genesis-parity witness reads each code blob against its source, so a plugin or engine edit reads
 DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, index entries, the
-seed's floor witness), never against the live tree, so a canon edit reads green. A Nexus moves a standing vessel's floor
+seed's floor witness), never against the live tree, so a canon edit reads green, a door's edit with it until the next bake. A Nexus moves a standing vessel's floor
 by its own release road (`lares nexus release cut=true` from the checkout, the accept, a reboot), apart from genesis.
 
 ''The seed follows the image.'' A node vessel adopts the seed its image offers at the boot that image stands, before any mount
@@ -178,6 +182,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bcX2w2RwpNrW_t154QpkeryszZQYo88dr9ZWTDZEx1k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ayr7FHD3yRZAx7gD6MNhetP-fhWABuSIEUasmXT-iWM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
