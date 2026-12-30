@@ -60,6 +60,7 @@ export const renameCall = (address: string, to: string, once: string): CrossingC
  * THE WORDS EACH CALL ABOVE CARRIES FOR THE FAR STORE, never for a reader: which save this is, which reading it stands on, and that it names the
  * whole. A person's house runs new code beside canon it accepted before, so a card may stand older than the calls written here. The door
  * takes these words whatever that card says (`modules/call.ts`, `bindCall`), and any other word a card lacks still refuses by name.
+ * `way` stays off this list: it carries a person's choice, hide or delete, so a card that never learned it refuses out loud.
  */
 export const CROSSING_MARKS: Readonly<Record<CrossingCall["word"], readonly string[]>> = {
   put: ["whole", "base", "once"], delete: ["family", "base", "once"], rename: ["once"],
