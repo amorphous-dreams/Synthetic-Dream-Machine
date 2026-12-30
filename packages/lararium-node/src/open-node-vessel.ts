@@ -75,7 +75,7 @@ import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
+import { faceNames, faceWays, foundingHome, keysOfFace, passSiblings, standHomesAbroad } from "./nexus-seats.js";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { bookMayMove, bookReaders, booksBeginAbroad, houseHands, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
@@ -237,7 +237,7 @@ import { engineBlessingLine } from "./engine-blessing.js";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
-import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
+import { canonSourceStandsInCheckout, hearthCustodyGroup, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
 import { armedLight, recardArms } from "./recard-arms.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
@@ -271,7 +271,6 @@ import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { heldNexusLeaves } from "./nexus-leaf.js";
-import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
 import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
@@ -438,7 +437,7 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodyHandStoreWiki }                       from "./hand-store-wiki.js";
-import { contractedInto, readCarriedCharters, readKeyLine }       from "./carried-set.js";
+import { contractedInto, readCarriedCharters }                    from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
@@ -1807,11 +1806,13 @@ async function prepareNodeBootOn(
   const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); dialFar(); } };
   /** The home that keeps this hearth's seats at a Nexus: the one the worn face holds there, else the founding face's own at the Nexus this hearth founded alone. */
   const homeAt = async (realm: string): Promise<KeeperHome | null> => abroad.get(realm) ?? (realm === realmPlane?.realmId() ? await foundingHome(repo) : null);
+  /** The keys that home's own face signs by there. */
+  const namesAt = async (realm: string): Promise<readonly string[]> => faceNames(repo, sealHome, realm, abroad.has(realm) ? wornGroup() : await hearthCustodyGroup());
   const membersAt = async (realm: string): Promise<readonly string[]> => (await runNexusMembersList({ sealHome, repo, aid: realm })).members;
   /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
   const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
     const home = await homeAt(realm);
-    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), (await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), [...(await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()), ...await namesAt(realm)]);
   };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
@@ -1825,7 +1826,7 @@ async function prepareNodeBootOn(
         const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), group = wornGroup();
         if (away && group !== null) await booksBeginAbroad((await faceWays(repo, group, wornAtomKey())).at(realm), away, books);
         // The vessel's Repo routes the register: a home nobody seated yet opens none, since its first word would land under a lock no keeper reads.
-        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm));
+        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm), () => namesAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
@@ -3511,10 +3512,7 @@ async function prepareNodeBootOn(
         wornNames:        async (aid) => {
           const worn = hats.worn(), face = worn?.atom ? worn.ordinal : null;
           if (face === null) return undefined;
-          try {
-            const line = readKeyLine(sealHome, aid), keys = (await heldNexusLeaves(aid)).flatMap((leaf) => { leaf.seed.fill(0); return leaf.handleIndex === face ? [leaf.verifyingKey.toLowerCase()] : []; });
-            return [...new Set(keys.flatMap((key) => [key, admittedKeyOf({ nexus: aid, key, carried: line }) ?? key]))];
-          } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
+          try { return await keysOfFace(sealHome, aid, face); } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
         },
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).

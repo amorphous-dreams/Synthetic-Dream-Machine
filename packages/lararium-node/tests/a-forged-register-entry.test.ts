@@ -17,7 +17,7 @@ import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
-import { realmDocUrl } from "@lararium/mesh/realm-bag";
+import { coSignRealmBagRegistration, foldRealmBags, proposeRealmBagRegistration, realmDocUrl, signRealmBagRegistration, writeRealmBagRegistration, type RealmBagRegistration, type StewardSigner } from "@lararium/mesh/realm-bag";
 import { AUDIENCE, presenter, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
 import { gateSyncServer } from "../src/gate-sync-server.js";
@@ -109,7 +109,7 @@ async function threeAtOneNexus(byte: number) {
     await lands(keeper, register, NYM[who], home.circle, SEED[who]);
     homes.push(home);
   }
-  const trues = (admitted: readonly string[]) => trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, books, async () => admitted);
+  const trues = (admitted: readonly string[]) => trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, books, async () => admitted, async () => [NYM.keeper]);
   const seat = async (home: HomeAbroad) => (await bookSeats(keeper.keeper, book)).get(home.circle);
   await trues([NYM.mallory, NYM.ann]);
   for (const at of [mallory, ann]) await expect.poll(() => words(at.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
@@ -150,4 +150,72 @@ test("a member who rewrites the register takes no other member's seat", async ()
   expect(await seat(theirs), "Ann's admit still stands").toBe("read");
   await trues([NYM.mallory]);   // and only its end unseats her
   expect(await seat(theirs)).toBeUndefined();
+});
+
+const FORD = "lar:///ha.ka.ba/bags/ford", TAKEN = "lar:///ha.ka.ba/bags/taken";
+const hand = (who: keyof typeof SEED): StewardSigner => ({ signer: NYM[who], sign: ed25519SignerFromSeed(SEED[who]) });
+/** The same three, with every book standing on the register by the signatures a registration carries. */
+async function threeByTheRegister(byte: number) {
+  const three = await threeAtOneNexus(byte), { keeper, register, book } = three;
+  const parts = (bagUri: string) => ({ realmId: NEXUS, bagUri, docUrl: book, readTier: "contract" as const });
+  const writes = async (at: House, rec: RealmBagRegistration, by: string): Promise<void> => {
+    await (await doc(at.repo, register)).change((d) => { writeRealmBagRegistration(d, rec, by, true); }); await repoAt(at.repo, register).flush();
+  };
+  const registers = async (at: House, bagUri: string, ...hands: StewardSigner[]): Promise<void> => writes(at, await signRealmBagRegistration(parts(bagUri), hands), hands[0]!.signer);
+  const standing = async () => foldRealmBags((await doc(keeper.repo, register)).doc(), NEXUS);
+  const trues = async (admitted: readonly string[] = [NYM.mallory, NYM.ann]) => trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, (await standing()).values(), async () => admitted, async () => [NYM.keeper]);
+  return { ...three, parts, writes, registers, standing, trues };
+}
+
+test("a member who registers the keeper's book again under another name gains no pen on it", async () => {
+  const { keeper, mallory, book, homes: [hers], seat, registers, standing, trues } = await threeByTheRegister(0x71);
+  await registers(keeper, FORD, hand("keeper")); await trues();
+  expect(await seat(hers), "CONTROL: the keeper's own registration gives her none").toBe("read");
+  await registers(mallory, TAKEN, hand("mallory"));
+  await expect.poll(async () => (await standing()).size, { timeout: 15_000 }).toBe(2);
+  await trues();
+  expect.soft(await seat(hers)).toBe("read");
+  await say(mallory.repo, book, "Forged").catch(() => {});
+  await say(keeper.repo, book, "Later");
+  await expect.poll(() => words(mallory.repo, book), { timeout: 15_000 }).toContain("Later");
+  expect(await words(keeper.repo, book)).toEqual(["Later", "Salt"]);
+});
+
+test("a key a member drew signs for the keeper's own circle and keeps the book beside hers: still no pen", async () => {
+  const { keeper, mallory, register, homes: [hers], seat, registers, standing, trues } = await threeByTheRegister(0x91);
+  await registers(keeper, FORD, hand("keeper"));
+  await lands(mallory, register, NYM.stray, keeper.circle, SEED.stray);
+  await registers(mallory, TAKEN, hand("mallory"), hand("stray"));
+  await expect.poll(async () => (await standing()).size, { timeout: 15_000 }).toBe(2);
+  await expect.poll(() => heardAt(keeper, register, `${REALM_MEMBER_PREFIX}${NYM.stray}/${keeper.circle}`), { timeout: 15_000 }).toBe(true);
+  await trues();
+  expect(await seat(hers)).toBe("read");
+});
+
+test("a book the keeper registered nowhere opens to nobody new by a member's word, and whoever left loses their seat on it", async () => {
+  const { keeper, mallory, homes: [hers, theirs], seat, parts, writes, standing, trues } = await threeByTheRegister(0xb1);
+  const page = privateDocUrl("a page the keeper shares with nobody");
+  await keeper.keeper.begins(idOf(page)); await say(keeper.repo, page, "Mine");
+  await writes(mallory, await signRealmBagRegistration({ ...parts(TAKEN), docUrl: page }, [hand("mallory")]), NYM.mallory);
+  await writes(mallory, await signRealmBagRegistration(parts(FORD), [hand("mallory")]), NYM.mallory);
+  await expect.poll(async () => (await standing()).size, { timeout: 15_000 }).toBe(2);
+  await trues([NYM.ann]);   // Mallory's admit ended
+  const readers = await bookSeats(keeper.keeper, page);
+  expect([readers.get(hers.circle), readers.get(theirs.circle)]).toEqual([undefined, undefined]);
+  expect([await seat(hers), await seat(theirs)]).toEqual([undefined, "read"]);
+});
+
+test("a keeper hands the pen on: they sign beside the member who asked, and that member writes", async () => {
+  const { keeper, ann, book, homes: [hers, theirs], seat, parts, writes, registers, standing, trues } = await threeByTheRegister(0xd1);
+  await registers(keeper, FORD, hand("keeper")); await registers(keeper, "lar:///ha.ka.ba/bags/ford-too", hand("keeper"));
+  const asked = await proposeRealmBagRegistration(parts(FORD), [hand("ann")], [NYM.keeper]);
+  await (await doc(ann.repo, realmDocUrl(NEXUS))).change((d) => { writeRealmBagRegistration(d, asked, NYM.ann, false); });
+  await trues();
+  expect(await seat(theirs), "CONTROL: asking alone gives no pen").toBe("read");
+  await writes(keeper, await coSignRealmBagRegistration(asked, hand("keeper")), NYM.keeper);
+  expect((await standing()).get(FORD)!.keptBy).toEqual([NYM.keeper, NYM.ann].sort());
+  await trues();
+  expect([await seat(hers), await seat(theirs)]).toEqual(["read", "edit"]);
+  expect(await trues(), "one book under two names settles: a second run moves nothing").toBe(false);
+  await expect.poll(async () => { await say(ann.repo, book, "Barley").catch(() => {}); return words(keeper.repo, book); }, { timeout: 15_000 }).toEqual(["Barley", "Salt"]);
 });

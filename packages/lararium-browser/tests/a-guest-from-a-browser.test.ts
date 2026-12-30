@@ -134,7 +134,7 @@ async function hearth(byte: number) {
   await plane.refresh(charter);
   const bag = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault, registryDocs: () => [catalog.doc()] });
   await bag({});
-  const seats = async (): Promise<unknown> => trueMemberSeats(mara.repo, async () => keeper, nexus, (await plane.standing()).values(), async () => [nym, ...members]);
+  const seats = async (): Promise<unknown> => trueMemberSeats(mara.repo, async () => keeper, nexus, (await plane.standing()).values(), async () => [nym, ...members], async () => [nym]);
   /** Mara reads what a guest handed her, and answers with the admit. */
   const admits = async (guest: string, contract: string): Promise<string> => {
     const { sig, card } = readContractIn(contract), opening: AdmitOpening = { carriage: { gatePin: w.pin, canon: {} }, salt: "5a".repeat(32) };

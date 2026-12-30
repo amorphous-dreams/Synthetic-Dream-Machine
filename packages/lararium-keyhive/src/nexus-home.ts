@@ -221,12 +221,13 @@ export async function admitGuest(keeper: KeeperHome, register: string, guest: Ne
   return { circle: keeper.circle, locks, records };
 }
 
-/** One book on the register: its document, and the circles whose hands keep it. */
-export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<string> }
+/** One book on the register: its document, and the circles whose hands keep it; null where this keeper signed no registration of it. */
+export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<string> | null }
 /**
  * Seat each member's circle on every lock this keeper's circle holds: on the register to write, on a book to write where it names them
- * a keeper and to read elsewhere. End the seats of `gone`. A lock another circle holds stays that circle's to seat, so every hearth of
- * a Nexus runs this over the same register. It reads what stands and says only what differs, so any run may follow any other.
+ * a keeper and to read elsewhere. A book this keeper registered nowhere gives nobody a new seat. End the seats of `gone` on them all. A
+ * lock another circle holds stays that circle's to seat, so every hearth of a Nexus runs this over the same register. It reads what
+ * stands and says only what differs, so any run may follow any other.
  */
 export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
@@ -241,7 +242,7 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
   // The register comes first: a member seated there trusts the locks of the books.
   for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
     const locks = await held(url);
-    for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
+    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
     for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
   }
   if (moved) await keeper.backend.news();
