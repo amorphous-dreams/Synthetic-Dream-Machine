@@ -94,7 +94,7 @@ describe("where a name stands", () => {
     // Apart: each device writes over the board as it stood before the other's card.
     const before = { ...mara.doc.tiddlers };
     await laptop.publish("From-the-laptop"); const theirs = { ...mara.doc.tiddlers };
-    mara.doc.tiddlers = before; await phone.publish("From-the-phone");
+    (mara.doc as { tiddlers: LarDoc["tiddlers"] }).tiddlers = before; await phone.publish("From-the-phone");
     Object.assign(mara.doc.tiddlers, theirs);
     expect(await mara.chain(first.nym), "CONTROL: apart, the name reads as nothing").toBeNull();
     const joined = await laptop.publish("Joined");
