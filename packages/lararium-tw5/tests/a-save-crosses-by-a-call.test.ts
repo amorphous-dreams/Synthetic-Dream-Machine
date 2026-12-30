@@ -9,7 +9,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CANON, MEME, callRig, doorOver, everywhere, idOf, memeText, rig, speaks, type CallRig } from "./door-rig.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+import { canonBag as CANON_THERE, personalBag, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 const SOUP = "lar://camp/#Soup";
 
@@ -112,6 +112,65 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     camp.type("Soup", { text: "cooked anew" }); await camp.rest();
     expect(await say(leave)).toMatchObject({ already: "once:b1" });
     expect(camp.says("Soup")).toBe("cooked anew");
+  });
+
+  /** A copy of Soup above the shared one, and the heads its own layer stands at. */
+  const onTop = async () => { await camp.seat("personal", [{ title: "Soup", text: "on top\ntwo" }]); await camp.rest(); return top(); };
+  const top = () => ({ fields: {}, heads: camp.composite.storeForBag(personalBag)!.headsNow!()! });
+
+  test("two hands delete the one copy both show: the second takes nothing from the layer beneath, and says which page stays", async () => {
+    const began = await onTop();
+    expect(await say(leaveCall(SOUP, began, undefined, "t1"))).toMatchObject({ decision: "removed", shows: workingBag }); await camp.rest();
+    const second = await say(leaveCall(SOUP, began, undefined, "t2")); await camp.rest();
+    expect(second).toMatchObject({ decision: "absent", left: personalBag, shows: workingBag });
+    expect(second, "the page stands, so nothing says it misses").not.toHaveProperty("miss");
+    expect([camp.held("personal", "Soup"), camp.held("working", "Soup")]).toEqual([null, "one\ntwo\nthree"]);
+    expect(await say(leaveCall(SOUP, read(), undefined, "t3")), "a delete that read the page beneath takes it").toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(camp.held("working", "Soup")).toBeNull();
+  });
+
+  test("a page hides by the base its own read gave, and after somebody else's delete took the copy above it", async () => {
+    const hide = (title: string, base: string) => here.call("delete", { title, base, way: "kapae" }, { cap: everywhere });
+    const base = /heads:[0-9a-f,]+/.exec(JSON.stringify(await here.call("get", { title: "lar://camp/#Shared" }, { cap: everywhere })))![0];
+    expect(await hide("lar://camp/#Shared", base)).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect([camp.says("Shared"), camp.held("canon", "Shared")]).toEqual([null, "everybody's"]);
+    const began = await onTop();
+    await say(leaveCall(SOUP, began, undefined, "h1")); await camp.rest();
+    expect(await hide(SOUP, `heads:${began.heads.join(",")}`)).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(camp.says("Soup")).toBeNull();
+  });
+
+  test("a delete that read the page beneath takes that one, and leaves the copy above that its hand never read", async () => {
+    const own = await callRig({ wikis: { "shore-road": { engine: camp.engine, wiki: camp.wiki, composite: camp.composite, landed: camp.rest } as never } });
+    const began = read(); await onTop();
+    const { word, params } = leaveCall("lar://shore-road/#Soup", began, undefined, "u1");
+    expect(await own.call(word, params, { cap: everywhere })).toMatchObject({ decision: "removed", shows: personalBag }); await camp.rest();
+    expect([camp.held("personal", "Soup"), camp.held("working", "Soup"), camp.says("Soup")]).toEqual(["on top\ntwo", null, "on top\ntwo"]);
+  });
+
+  test("a delete of a copy above, sent again after its answer went astray, takes nothing from the layer beneath", async () => {
+    await onTop();
+    const leave = leaveCall(SOUP, undefined, undefined, "r1");
+    expect(await say(leave)).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(await say(leave)).toMatchObject({ already: "once:r1" }); await camp.rest();
+    expect(camp.held("working", "Soup")).toBe("one\ntwo\nthree");
+  });
+
+  test("a delete of a copy above names the edit its hand never read there, and stands on that hand's own save there", async () => {
+    const began = await onTop();
+    camp.type("Soup", { text: "on top, newer\ntwo" }); await camp.rest();
+    expect(camp.held("personal", "Soup"), "the edit rests where its page lives").toBe("on top, newer\ntwo");
+    const gone = await say(leaveCall(SOUP, began, undefined, "n1")); await camp.rest();
+    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
+    const kept = camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]").map((title) => camp.says(title));
+    expect([camp.held("personal", "Soup"), camp.says("Soup"), kept], "the page beneath shows, and the unread words wait beside it").toEqual([null, "one\ntwo\nthree", ["on top, newer\ntwo"]]);
+  });
+
+  test("a delete follows its hand's own save into the layer that took it", async () => {
+    const began = await onTop();
+    expect(await say(saveCall({ address: SOUP, once: "s1", fields: { text: "on top\ntwo, mine" }, began }))).toMatchObject({ decision: "put", bag: personalBag }); await camp.rest();
+    expect(await say(leaveCall(SOUP, { after: "s1" }, undefined, "s2"))).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect([camp.held("personal", "Soup"), camp.held("working", "Soup")]).toEqual([null, "one\ntwo\nthree"]);
   });
 
   test("a whole tiddler that says what stands moves nothing, whatever stamps it bears; a delete takes the far page", async () => {

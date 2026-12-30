@@ -21,13 +21,13 @@ function road(portId: string) {
     transport: {
       send(message: Record<string, any>) {
         sent.push(message);
-        if (message["type"] === "port:write") queueMicrotask(() => hear({ type: "port:written", records: message["records"].map((record: any) => record.tombstone ? { title: record.title, fields: {}, deleted: true } : { title: record.title, fields: record.fields }) }));
       },
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
     asks: (): Array<{ kind: string; subject: string; args: Record<string, string> }> => sent.filter((message) => message["type"] === "port:ask").map(({ kind, subject, args }) => ({ kind, subject, args })),
     calls,
-    writes: (): Wire[] => [...sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]), ...calls],
+    writes: (): Wire[] => [...calls],
+    sent,
     snapshot(records: Array<{ title: string; fields: Record<string, string>; canon?: "held" | "edited" }>) {
       hear({ type: "port:snapshot", snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     },
@@ -117,12 +117,12 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(story(herm.wiki)).toEqual([]);
   });
 
-  test("all three forms open the same tiddler, and an edit from any of them saves in the herm's store through the herm's port", async () => {
+  test("all three forms open the same tiddler, and an edit from any of them saves in the herm's store through the house's door", async () => {
     for (const form of [ROOM4, "herm:lar://herm/#Room%204", "herm:lar:///#Room%204"]) {
       const { tw, herm, roads, face, html, show, click, inside, story, own } = await page();
       tw.wiki.addTiddler(new tw.Tiddler({ title: "Home", text: `[[the hall|${form}]]` }));
       await show("Home");
-      const before = face.writes().length;
+      const before = face.sent.length;
       await click(form);
       // Whatever form the link spelled, the story holds the form the page draws.
       expect(story(), form).toEqual(["Home", ROOM4]);
@@ -147,7 +147,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       expect(html()).toContain("the hall, rewritten");
       expect(html()).not.toContain("tc-tiddler-edit-frame");
       // The face's wiki took no override and its port carried nothing of the herm's.
-      expect(face.writes().slice(before).map((record) => record.title)).toEqual([]);
+      expect(face.sent.slice(before)).toEqual([]);
       expect(own()).toEqual(["Home"]);
     }
   });
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     await turn();
     expect(story()).toEqual(["Home"]);
     expect(herm.wiki.tiddlerExists("Great Hall")).toBe(true);
-    // Delete takes the herm's record away through the herm's port, and the entry leaves the story.
+    // Delete takes the herm's record away by the house's door, and the entry leaves the story.
     await show("lar://herm/#Room%205", "Home");
     inside("lar://herm/#Room%205").dispatchEvent({ type: "tm-delete-tiddler", param: "Room 5", tiddlerTitle: "Room 5" });
     await turn();
@@ -208,7 +208,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
   });
 
   test("clone lands a copy in the face's wiki under the title the person gives", async () => {
-    const { tw, herm, roads, face, find, root, show, inside, story } = await page();
+    const { tw, herm, roads, find, root, show, inside, story } = await page();
     await show(ROOM4);
     const hermBefore = roads.get("herm")!.writes().length;
     // The core's clone button sends `tm-new-tiddler` with the tiddler's own title as its template.
@@ -223,7 +223,6 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     find(root, (widget: any) => widget.parseTreeNode?.type === "list").dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
     await turn();
     expect(tw.wiki.getTiddler("My Hall").fields).toMatchObject({ text: "the herm's hall: [[Room 5]]" });
-    expect(face.writes().some((record) => record.title === "My Hall" && !record.tombstone)).toBe(true);
     expect(roads.get("herm")!.writes().length).toBe(hermBefore);
     expect(herm.wiki.tiddlerExists("My Hall")).toBe(false);
   });
@@ -282,7 +281,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(one.html()).toContain("Let this edit go");
     expect(one.undo(`${MEME}#/first`)).not.toBeNull();
     expect(one.undo(`${MEME}#/second`)).toBeNull();
-    // The section's button lets that copy alone go, as a plain delete on the herm's port.
+    // The section's button lets that copy alone go, as a plain delete.
     await one.press(`${MEME}#/first`);
     expect(one.left()).toEqual([{ title: `${MEME}#/first`, mode: undefined }]);
     expect(one.herm.wiki.tiddlerExists(MEME)).toBe(true);
@@ -292,7 +291,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     await two.press("page");
     expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: undefined }, { title: `${MEME}#/first`, mode: undefined }]);
     expect(two.herm.wiki.tiddlerExists(`${MEME}#/second`)).toBe(true);
-    expect(two.face.writes().filter((record) => record.tombstone)).toEqual([]);
+    expect(two.face.sent.map((message) => message["type"])).toEqual(["port:open", "port:presence"]);
     // A section canon holds and the herm hid draws its own button: the press calls the delete door with `way=reveal`, on the herm's port.
     const three = await stand();
     await three.show(AT);
@@ -312,7 +311,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     herm.wiki.addTiddler(new tw.Tiddler({ title: `Draft of '${PAGE}'`, type: CARRIER, "draft.of": PAGE, "draft.title": PAGE, text: `<<~ kahea ahu slot=\`${SECTION}\`>>` }));
     await show(AT);
     expect(html()).toContain("Create #/costs");
-    const before = face.writes().length;
+    const before = face.sent.length;
     for (let presses = 0; presses < 2; presses++) {
       const button = find(root, (widget) => widget.parseTreeNode?.type === "button" && /lar-ahu-create/.test(widget.getAttribute?.("class") ?? ""));
       button.getBoundingClientRect = () => undefined;  // the fake document measures nothing
@@ -322,6 +321,6 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     }
     expect(herm.wiki.getTiddler(`Draft of '${SECTION}'`)!.fields).toMatchObject({ "draft.title": SECTION, type: CARRIER });
     expect(story()).toEqual([AT, `${AT}#/costs`]);
-    expect([own(), face.writes().slice(before)]).toEqual([["Home"], []]);
+    expect([own(), face.sent.slice(before)]).toEqual([["Home"], []]);
   });
 });

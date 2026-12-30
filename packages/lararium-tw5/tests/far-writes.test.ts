@@ -6,6 +6,7 @@ import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { wikiStateTitle } from "../src/beside-scope.js";
 import { CANON, callRig, everywhere } from "./door-rig.js";
+import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
@@ -115,6 +116,19 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     face.deleteTiddler(SOUP); copies.delete("lar://camp/#Bread"); face.deleteTiddler("lar://camp/#Bread"); await tick();
     expect(calls).toEqual([{ word: "delete", params: { title: SOUP, family: "true", base: "heads:h1", once: expect.any(String) } }]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP)]).toEqual(["one", [], expect.stringContaining("only reads there")]);
+  });
+
+  test("a far page deleted in its wiki's view, over a plugin's shadow of the same name, crosses as a delete, never as the shadow's words", async () => {
+    const { tw, face, calls, arrives } = await page(), NAME = "$:/config/Witness/Shadowed", AT = "lar://camp/#$%3A/config/Witness/Shadowed", { wiki: camp, close } = viewWiki(tw, "camp") as any;
+    face.addTiddler(new tw.Tiddler({ title: "$:/plugins/witness/base", type: "application/json", "plugin-type": "plugin", text: JSON.stringify({ tiddlers: { [NAME]: { title: NAME, text: "the plugin's word" } } }) }));
+    await tick();
+    await arrives(AT, { text: "camp's own word" }, ["h1"]);
+    expect(camp.getTiddlerText(NAME)).toBe("camp's own word");
+    camp.deleteTiddler(NAME); await tick();
+    // PRECONDITION: the shadow shows through the view, so `getTiddler` there still answers the title.
+    expect(camp.getTiddlerText(NAME)).toBe("the plugin's word");
+    expect(calls.map(({ word, params }) => [word, params["title"], params["text"]])).toEqual([["delete", AT, undefined]]);
+    close();
   });
 
   test("a listener that leaves inside a change lets the next one hear it, and sends nothing after", async () => {

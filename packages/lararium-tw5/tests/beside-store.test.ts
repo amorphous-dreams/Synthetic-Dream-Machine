@@ -6,6 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { viewWiki } from "../src/wiki-view.js";
+import { sendFarWrites } from "../src/far-writes.js";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -153,7 +154,7 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
     far.close();
   });
 
-  test("a name written under the wiki beside lands in the face's book, its draft too, and the port carries neither", async () => {
+  test("a name written under the wiki beside lands in the face's book, its draft too, and neither leaves for the far wiki", async () => {
     const { tw, face, camp } = await named();
     const far = listening(tw, camp);
     far.snapshot([]);
@@ -172,23 +173,27 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
     expect(face.tiddlerExists(DRAFT)).toBe(false);
     expect(face.getTiddlerText("$:/status/UserName")).toBe(ME);
     expect(camp.allTitles().filter((title: string) => title.includes("$:/lares/names/"))).toEqual([]);
-    expect(far.sent()).toContain("Camp page");
-    expect(far.sent().filter((title) => title.includes("$:/lares/names/") || title === "$:/status/UserName")).toEqual([]);
+    expect(far.left()).toContain("lar://camp/#Camp%20page");
+    expect(far.left().filter((address) => /names|UserName/.test(address))).toEqual([]);
     far.close();
   });
 });
 
 /** A record port's adaptor over the store beside, with the island's end in the test's hand. */
 function listening(tw: any, camp: any) {
-  const sent: any[] = [];
+  const left: string[] = [];
   const hearers = new Set<(msg: any) => void>();
   const adaptor = makeGlassPortAdaptor({ wiki: camp, Tiddler: tw.Tiddler, portId: "p", wikiUri: "camp", actor: "me", width: "full",
-    transport: { send(msg: unknown) { sent.push(msg); }, onMessage(listener: (msg: any) => void) { hearers.add(listener); return () => { hearers.delete(listener); }; } } });
+    transport: { send() {}, onMessage(listener: (msg: any) => void) { hearers.add(listener); return () => { hearers.delete(listener); }; } } });
+  const standing = () => ({ status: "open" as const, why: "" });
+  const writes = sendFarWrites(tw, { here: "daemon", standing, open: standing, arrived: () => null, mint: () => "once",
+    door: async (_word, params) => { left.push(params["title"]!); return { status: "answered", answer: { decision: "put", rested: true } }; } });
   const deliver = (msg: Record<string, unknown>) => { for (const hear of hearers) hear({ portId: "p", ...msg }); };
   return {
     snapshot: (records: unknown[]) => deliver({ type: "port:snapshot", i: 1, n: 1, records }),
     changes: (entries: unknown[]) => deliver({ type: "port:changes", entries }),
-    sent: (): string[] => sent.filter((msg) => msg.type === "port:write").flatMap((msg) => msg.records.map((record: { title: string }) => record.title)),
-    close: () => adaptor.close(),
+    /** The far addresses a save or a delete left for. */
+    left: (): string[] => left,
+    close: () => { writes.close(); adaptor.close(); },
   };
 }

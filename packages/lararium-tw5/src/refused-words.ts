@@ -1,6 +1,6 @@
 /**
- * refused-words — WHAT THE HOUSE TURNED DOWN SAYS SO ON THE PAGE. A save the island refuses stays on screen as the person typed it
- * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert says once which tiddler has not reached the house and why. The line at the foot of
+ * refused-words — WHAT THE HOUSE TURNED DOWN SAYS SO ON THE PAGE. A refused save stays on screen as the person typed it, and a
+ * stock TiddlyWiki alert says once which tiddler has not reached the house and why. The line at the foot of
  * the page holds the refusal from there, with the way to send it again or let it go. The alert goes once a later save of the title lands,
  * or once the title leaves.
  *
@@ -9,14 +9,14 @@
  *
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
-import type { PortLeaveMode } from "@lararium/mesh/record-port";
+import type { DeleteMode } from "@lararium/mesh/family";
 import { tw5List } from "./glass-port-adaptor.js";
 import { leaveTheWalk } from "./leave-the-walk.js";
 
 /** One word from the port on a write the island turned down. */
 export interface RefusedWrite { readonly title: string; readonly reason: string;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
-  readonly left?: PortLeaveMode;
+  readonly left?: DeleteMode;
   /** The deletes of the same write, held back with this save: their titles stand here still. */
   readonly behind?: readonly string[];
   /** The house took a later save of a title it had refused, or the shut road to a wiki stands open again. */
@@ -42,7 +42,6 @@ const WHY: Readonly<Record<string, string>> = {
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
   "canon-rests-in-git": "the house's shared pages take no edit in place; save it in the herm, where every face reads it",
-  "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
   "port-malformed": "no house could read it as it stands",
   "save-refused": "the words saved beside it did not reach the house",

@@ -278,7 +278,7 @@ step("V6b a rename with Relink ticked turns the link a second far page holds", a
 });
 
 step("V7 a notice draws on the corner's mark and over no part of the river", async () => {
-  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/temp/lares/alert/still-stands/walk", tags: "$:/tags/Alert", component: "lararium", "alert-kind": "still-stands", modified: new Date(), text: `The page stands. <$button class="walk-act"><$action-setfield $tiddler="$:/temp/walk/pressed" text="yes"/>Hide it</$button>` })); });
+  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/temp/lares/alert/far/walk", tags: "$:/tags/Alert", component: "lararium", "alert-kind": "far-stays", modified: new Date(), text: `The page stands. <$button class="walk-act"><$action-setfield $tiddler="$:/temp/walk/pressed" text="yes"/>Hide it</$button>` })); });
   const mark = one.locator(".lar-notices-mark:visible").first();
   await mark.waitFor();
   assert.equal(await one.locator(".tc-alerts .tc-alert").count(), 0, "the core's rail draws no notice");
@@ -291,7 +291,7 @@ step("V7 a notice draws on the corner's mark and over no part of the river", asy
   assert.deepEqual(await covers(one, ".lar-notices-board"), [], "the board covers no page, no sidebar title and no mark");
   await board.locator(".walk-act").click();
   await one.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/temp/walk/pressed") === "yes");
-  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.deleteTiddler("$:/temp/lares/alert/still-stands/walk"); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/status/RequireReloadDueToPluginChange", text: "yes" })); });
+  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.deleteTiddler("$:/temp/lares/alert/far/walk"); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/status/RequireReloadDueToPluginChange", text: "yes" })); });
   const bar = one.locator(".tc-plugin-reload-warning");
   await bar.waitFor();
   // The unsaved mark stays lit until the vessel says the words rest, so the clean reading waits on the page's rest.
@@ -487,8 +487,8 @@ step("N3 a delete the far wiki keeps stands under a far-stays notice on the boar
 });
 
 step("N4 a notice a wiki beside raises closes from the board, inside that wiki", async () => {
-  const RAISED = "$:/temp/lares/alert/still-stands/camp-walk";
-  await one.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("lararium").wiki.addTiddler(new $tw.Tiddler({ title: t, tags: "$:/tags/Alert", component: "lararium", "alert-kind": "still-stands", modified: new Date(), text: "A line the lararium wiki raised." })); }, RAISED);
+  const RAISED = "$:/temp/lares/alert/far/camp-walk";
+  await one.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("lararium").wiki.addTiddler(new $tw.Tiddler({ title: t, tags: "$:/tags/Alert", component: "lararium", "alert-kind": "far-stays", modified: new Date(), text: "A line the lararium wiki raised." })); }, RAISED);
   const board = await noticesBoard(one);
   const notice = board.locator('.lar-notice[data-lar-wiki="lararium"]', { hasText: "A line the lararium wiki raised." });
   await notice.waitFor();

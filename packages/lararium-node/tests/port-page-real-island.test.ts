@@ -1,4 +1,4 @@
-/** A page lease crosses a real worker, echoes one write, and keeps a second binding outside. */
+/** A page lease crosses a real worker, hears each change once, and keeps a second binding outside. */
 import { describe, expect, test } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,7 @@ const missing = !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — build 
 const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
 
 describe("page port on the real island kernel", () => {
-  test("write echoes once before written; a second binding cannot close its port", async () => {
+  test("a change of the working layer crosses once; a second binding cannot close its port", async () => {
     if (missing) throw new Error(missing);
     const genesisBytes = loadGenesisBytes();
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
@@ -48,13 +48,12 @@ describe("page port on the real island kernel", () => {
       profile: "face",
     });
     if (!verdict.ok) throw new Error(`${verdict.refusal}: ${verdict.detail}`);
-    let edits = false;
     const received: PortHolderMsg[] = [];
     const waiting: Array<() => void> = [];
     const pool = new VesselIslandPool({ caps: {},
       workerScriptUrl: ISLAND_JS, mainRepo: repo, docBooks: OPEN_BOOKS, storageRoot: cas.storageDir, cidDir: cas.cidDir,
       resolvePluginCids: async () => ({ ok: true as const, pluginCids: cas.pluginCids }),
-      portPolicy: (binding) => ({ faceId: "face:port-page", actor: binding, edits, bags: [], admin: false }),
+      portPolicy: (binding) => ({ faceId: "face:port-page", actor: binding, edits: true, bags: [], admin: false }),
       onPortMessage: (_binding, _key, msg) => { received.push(msg); waiting.shift()?.(); },
     });
     const until = async (predicate: () => boolean): Promise<void> => {
@@ -68,21 +67,12 @@ describe("page port on the real island kernel", () => {
       expect(pool.placePort(key, "A", open, session)).toEqual({ ok: true });
       await until(() => received.some((msg) => msg.type === "port:snapshot"));
       expect(pool.placePort(key, "B", { type: "port:close", portId: "p" }, session)).toEqual({ ok: false, reason: "port-owned" });
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "Denied", fields: { text: "no" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Denied")));
-      expect(received.find((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Denied"))).toMatchObject({ records: [{ title: "Denied", refused: "edits-not-granted" }] });
-      edits = true;
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "First", fields: { text: "one" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First")));
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First"))).toHaveLength(1);
-      expect(received.findIndex((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First")))
-        .toBeLessThan(received.findIndex((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First")));
-      expect(received.filter((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First"))).toHaveLength(1);
-      expect(pool.placePort(key, "A", { type: "port:write", portId: "p", records: [{ title: "Second", fields: { text: "two" } }] }, session)).toEqual({ ok: true });
-      await until(() => received.some((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "Second")));
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "Second"))).toHaveLength(1);
-      expect(received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === "First"))).toHaveLength(1);
-      expect(received.filter((msg) => msg.type === "port:written" && msg.records.some((record) => record.title === "First"))).toHaveLength(1);
+      const heard = (title: string) => received.filter((msg) => msg.type === "port:changes" && msg.entries.some((entry) => entry.title === title)).length;
+      for (const title of ["First", "Second"]) {
+        working.change((doc) => { doc.tiddlers[title] = storedLarRecord(title, { text: title }, "test"); });
+        await until(() => heard(title) > 0);
+      }
+      expect([heard("First"), heard("Second")]).toEqual([1, 1]);
     } finally {
       await pool.disposeAll(); await repo.shutdown(); cas.cleanup();
     }

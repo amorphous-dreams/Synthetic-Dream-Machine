@@ -2,11 +2,11 @@
  * vessel-host-face-fence — EACH TAB REACHES ITS OWN FACE'S WIKI, AND TURNS ITSELF ALONE
  * (lar:///ha.ka.ba/memory/rulings/a-tab-wears-the-vessel-lights).
  *
- *   FF1 RED a session of a face lit beside the booted one places on the daemon surface under its own face, and its write lands.
+ *   FF1 RED a session of a face lit beside the booted one places on the daemon surface under its own face, and its ask lands.
  *       CONTROL: the booted face's own tab places under its own.
  *   FF2 RED a sibling's `call` on any surface reaches the door under its own face, and the wiki it opens does too.
  *   FF3 RED `vessel wear` turns the asking tab alone (`wearNext`): the opener ran once, no other tab hears a word, and the other
- *       tab still writes. A face it already wears moves nothing; a face this browser lacks stands no line.
+ *       tab still asks. A face it already wears moves nothing; a face this browser lacks stands no line.
  *   FF4 RED each face's frames, answers and home word reach that face's own tab alone, and a late tab catches up on its own face's.
  *   FF5 RED one ask pressed by two tabs under two faces answers the tab whose face's surface raised it.
  *   FF6 a tab that names no face opens under the face a person last chose here, though the vessel booted another.
@@ -19,9 +19,9 @@ import { describe, expect, test } from "vitest";
 import { DAEMON_SURFACE_ID } from "@lararium/browser";
 import { boundFace, fakeVessel, hostOver, nameFaces, until } from "./vessel-host.rig.js";
 
-type Asked = { type: string; portId: string; askId?: string; kind?: string; records?: Array<{ title: string }> };
+type Asked = { type: string; portId: string; askId?: string; kind?: string; subject?: string };
 
-type Hooks = { onCoherence: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; glassWear: (face: string, pressed: string | null) => void };
+type Hooks = { onPagePress: (session: string, verb: string, args: Record<string, unknown>) => void; onCoherence: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; glassWear: (face: string, pressed: string | null) => void };
 
 /** Two faces, one worn and one lit beside it, over a vessel whose ports keep each placement by surface. */
 async function twoLit(label: string) {
@@ -29,7 +29,7 @@ async function twoLit(label: string) {
   const worn = await boundFace(idbName), sibling = await boundFace(idbName);
   await nameFaces(idbName, [worn, sibling]);
   const log: string[] = [];
-  const written: string[] = [];
+  const loaded: string[] = [];
   const reached: string[] = [];
   /** Each placement's binding and the face it ran under. */
   const under: string[] = [];
@@ -48,7 +48,7 @@ async function twoLit(label: string) {
       place: (surface: string, binding: string, msg: Asked, face?: string | null) => {
         under.push(`${binding} ${face}`);
         reached.push(`${surface} ${binding} ${msg.type}${msg.kind ? ` ${msg.kind}` : ""}`);
-        for (const record of msg.records ?? []) written.push(`${surface} ${record.title}`);
+        if (msg.kind === "load") loaded.push(`${surface} ${msg.subject}`);
         return { ok: true };
       },
       close: () => undefined, wake: async () => null,
@@ -59,12 +59,12 @@ async function twoLit(label: string) {
   await until("the worn face lit", () => log.includes(`lit ${worn}`));
   const b = sit({ face: sibling });
   await until("the sibling lit", () => log.includes(`lit ${sibling}`) && b.admitted());
-  return { a, b, sit, idbName, worn, sibling, log, written, reached, under, shown, hooks: () => hooks };
+  return { a, b, sit, idbName, worn, sibling, log, loaded, reached, under, shown, hooks: () => hooks };
 }
 
 type Tab = Awaited<ReturnType<typeof twoLit>>["a"];
 const place = (t: Tab, surface: string, binding: string, msg: Record<string, unknown>): void => t.send({ t: "port:place", surface, binding, msg: { portId: binding, ...msg } });
-const write = (title: string) => ({ type: "port:write", records: [{ title, fields: { title, text: "owed" } }] });
+const load = (title: string) => ({ type: "port:ask", askId: title, kind: "load", subject: title });
 const call = (askId: string) => ({ type: "port:ask", askId, kind: "call", subject: "wake", args: {} });
 const refusals = (t: Tab, binding: string): string[] => t.all("port:refused").filter((m) => m.binding === binding).map((m) => m.reason);
 const answers = (t: Tab, binding: string) => t.all("port-msg").filter((m) => m.binding === binding)
@@ -79,10 +79,10 @@ describe("each lit face's page reaches its own wiki", () => {
   test("FF1 RED a sibling's placements on the daemon surface run under its own face — CONTROL: the booted tab's run under its own", async () => {
     const s = await twoLit("daemon");
     place(s.b, DAEMON_SURFACE_ID, "sib", { type: "port:open" });
-    place(s.b, DAEMON_SURFACE_ID, "sib", write("from the sibling"));
-    await until("the sibling's write hears an end", () => refusals(s.b, "sib").length > 0 || s.written.length > 0);
-    place(s.a, DAEMON_SURFACE_ID, "own", write("from the worn"));
-    await until("the worn tab's write lands", () => s.written.length > 1);
+    place(s.b, DAEMON_SURFACE_ID, "sib", load("from the sibling"));
+    await until("the sibling's ask hears an end", () => refusals(s.b, "sib").length > 0 || s.loaded.length > 0);
+    place(s.a, DAEMON_SURFACE_ID, "own", load("from the worn"));
+    await until("the worn tab's ask lands", () => s.loaded.length > 1);
     expect(refusals(s.b, "sib")).toEqual([]);
     expect(s.under).toEqual([`sib ${s.sibling}`, `sib ${s.sibling}`, `own ${s.worn}`]);
   });
@@ -102,7 +102,7 @@ describe("each lit face's page reaches its own wiki", () => {
 });
 
 describe("a choice turns one tab", () => {
-  test("FF3 RED a wear turns the asking tab alone, the vessel stands as it stood, and the other tab still writes", async () => {
+  test("FF3 RED a wear turns the asking tab alone, the vessel stands as it stood, and the other tab still asks", async () => {
     const s = await twoLit("turn");
     await until("each tab's own admission finished speaking", () => [s.a, s.b].every((t) => t.all("status").some((m) => m.status.seedRest !== undefined)));
     const heardB = s.b.heard.length;
@@ -110,8 +110,8 @@ describe("a choice turns one tab", () => {
     expect((turned as { value?: unknown }).value, JSON.stringify(turned)).toEqual({ op: "wear", face: 1 });
     await settled();
     expect([turns(s.a), s.b.heard.slice(heardB), opens(s.log)]).toEqual([[s.sibling], [], [`open ${s.worn}`]]);
-    place(s.b, DAEMON_SURFACE_ID, "kept", write("still mine"));
-    await until("the other tab's write lands", () => s.under.includes(`kept ${s.sibling}`));
+    place(s.b, DAEMON_SURFACE_ID, "kept", load("still mine"));
+    await until("the other tab's ask lands", () => s.under.includes(`kept ${s.sibling}`));
     expect((await wear(s.b, 1) as { value?: unknown }).value).toEqual({ op: "wear", face: 1, already: true });
     expect(turns(s.b)).toEqual([]);
     expect(JSON.stringify(await wear(s.b, 7))).toContain("verb-not-held");
@@ -143,9 +143,7 @@ describe("each face's words reach its own tab", () => {
 
   test("FF5 RED one ask pressed under two faces answers the tab whose face raised it", async () => {
     const s = await twoLit("pressed");
-    const press = (t: Tab, binding: string): void => place(t, DAEMON_SURFACE_ID, binding, { type: "port:write", records: [{ title: "summon", fields: { title: "summon", verb: "persona-wear", "lares-dispatch": "1", "arg-face": "third" } }] });
-    press(s.a, "pa"); press(s.b, "pb");
-    await until("both presses reach", () => s.under.length === 2 || refusals(s.b, "pb").length > 0);
+    for (const t of [s.a, s.b]) s.hooks().onPagePress(t.all("greeting").at(-1)!.sessionId, "persona-wear", { face: "third" });
     s.hooks().glassWear("third", s.sibling);
     await until("the sibling's tab turns", () => turns(s.b).length > 0);
     expect([turns(s.a), turns(s.b)]).toEqual([[], ["third"]]);
