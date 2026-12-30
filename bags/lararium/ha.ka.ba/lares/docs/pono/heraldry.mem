@@ -8,7 +8,7 @@ cacheable  = true
 hydrate    = true
 namespace  = "&#x269C;"
 revised-on = "2026-09-13"
-role       = "heraldry — the design the 2026-09-12 ruling owes: ANY nameless thing on the DreamNet (a cabal · an infra vessel · a veiled persona) MAY publish a Handle, a public Face. Names the three nameless shapes and what each already holds in code; the MANTLE (a True Name worn in turn — what the KEL's graft threshold guarantees, and why a 1-of-1 cabal Handle reads as a person wearing a mantle's name); the HERM CARD (a self-certifying card owned by the Herm's own DEVICE-MINTED vessel key, carrying no persona root and no read cap) and the CARRIAGE contract that seats it in a realm's PUBLIC registrations; what heraldry must never become; and the plan red-by-red. The wall this meets in code stands quoted at handle-publish.ts:37-41 — 'a face belongs to its persona, never itself'. Every claim carries its file:line."
+role       = "heraldry — the design the 2026-09-12 ruling owes: ANY nameless thing on the DreamNet (a cabal · an infra vessel · a veiled persona) MAY publish a Handle, a public Face. Names the three nameless shapes and what each already holds in code; the MANTLE (a True Name worn in turn — what the KEL's graft threshold guarantees, and why a 1-of-1 cabal Handle reads as a person wearing a mantle's name); the HERM CARD (a self-certifying card owned by the Herm's own DEVICE-MINTED vessel key, carrying no persona root and no read cap) and the CARRIAGE contract that seats it in a realm's PUBLIC registrations; what heraldry must never become; and the plan red-by-red. The wall this meets in code stands quoted at handle-acts.ts, whose owner comes through readFaceOwner alone. Every claim carries its file:line."
 status-why = "STEPS 1-4 BUILT, AND STEP 4's OWN CLAIM REFUTED BY MEASURING IT. Steps 1-3 stand (`ba5475561` `a33cee0f3` `7271d4574`), and the 2026-09-13 announce ruling landed on top (`10c878d1d`: the crossroads-plane announce carries the doc url at the PUBLIC tier alone, `publicRealmBooksFromDoc` folds the board back, `announcedRealmBooks` is the carrier's shore lane). e2e (~) STILL READS test.fails: a crossroads board keys on the VESSEL's OWN verifying key, so the keeping hearth announces where only it reads (`[herm] announce lane: 0 PUBLIC book(s) on the board`), and ~b plants the body in the Herm's cid/ to prove the INDEX half, not the byte half, is what withholds. The order note below is wrong about steps 1-4 and says so in its own slot. Steps 5-6 unbuilt."
 tags       = ["docs/pono/handoff", "mesh/handle-card", "mesh/identity-classes", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/docs/pono/heraldry"
@@ -26,7 +26,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/heraldry"
 
 ''The three sites naming that floor read as LICENCES, and no weld stands owed on any of them.'' The operator's words ride here ''verbatim'' — above, and again at #/the-herm-card where the great-grandchild's sentence gets quoted, and once as an edge at #/edges. This carrier therefore holds the ruling whole; the `loulou` marks ''where the operator said it'', which reads as provenance and never as a dependency. Re-aiming a provenance mark at a carrier that never carried the saying rewrites the citation and leaves the quote standing over a hole — silently, because the sentence reads on unchanged. ''A hand folding `scale-stories-basket-one` MUST NOT re-point these three.'' Should that floor end, these quotes stand as the record.
 
-''What the ruling asks of the code.'' Three things publish a Face and one thing cannot. `publishHandleForFace` takes its owner from the selected face's sealed anchor through `readFaceOwner` and REFUSES when the door issued none (`packages/lararium-mesh/src/handle-publish.ts`, `face-reading.ts`, quote license): //"the owner did not come through the door (readFaceOwner) — a face belongs to its persona, never itself, and never to a document's say-so (fail-closed)"//. A Herm carries no persona-KEL prefix by law — `personaSlotCeiling("herm") === 0`, and the ceiling IGNORES its argument rather than clamping it (`packages/lararium-mesh/src/vessel-standing.ts:69-70`), because raising it "would put a human's key on a crossroads, the one thing the class exists to prevent" (`vessel-standing.ts:23-25`, quote license). So the one class the ruling most plainly names — infra — meets a refusal written as law.
+''What the ruling asks of the code.'' Three things publish a Face and one thing cannot. `handleActs` takes its owner from the selected face's sealed anchor through `readFaceOwner` and REFUSES when the door issues none (`packages/lararium-mesh/src/handle-acts.ts`, `face-reading.ts`, quote license): //"this face holds no sealed anchor; re-found or re-admit the face (fail-closed, a Handle never takes its owner from a document)"//. A Herm carries no persona-KEL prefix by law — `personaSlotCeiling("herm") === 0`, and the ceiling IGNORES its argument rather than clamping it (`packages/lararium-mesh/src/vessel-standing.ts:69-70`), because raising it "would put a human's key on a crossroads, the one thing the class exists to prevent" (`vessel-standing.ts:23-25`, quote license). So the one class the ruling most plainly names — infra — meets a refusal written as law.
 
 ''The reading that clears it, and it turns on WHOSE key.'' The refusal's own stated reason reads //"self-ownership resolves to no persona head and forecloses recovery"//, and both halves belong to a PERSONA's face. A Herm's owner stands as neither a persona nor the handle key itself: the Herm's ''PLACE DID'' owns it — "a somewhere, not a someone … and never an operator DID" (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/identity-classes`>> #/the-identity-class-ladder, quote license), the device-minted vessel key the keel already boots on. And its recovery never wanted a persona head: a Herm "re-establishes from its operator … The contract IS the whole authority relation; re-issuing it IS the recovery" (`identity-classes.mem` #/herm-establishment, quote license). ''The wall holds where it was built and does not reach here'': the refusal bars a face with NO owner, and a Place DID stands as an owner.
 
@@ -58,7 +58,7 @@ The ruling names three, and they differ by ''what holds the presenting key'', ne
 
 !!! ③ A veiled persona — the case already standing
 
-`lares handle publish "<glamour>"` mints and announces a card owned by the persona-KEL prefix (`packages/lares-cli/src/commands/handle.ts:23-34` → `packages/lararium-node/src/commands/handle.ts:47-82` → `handle-publish.ts:25-47`). The veil ruling keeps this the ONLY outward door — the atom never presents, the Circles stay private, the Face alone faces out (memory `project_veil_ruling_stage0.md`). Nothing here moves; it stands as the shape the other two borrow.
+`lares handle publish "<glamour>"` mints and announces a card owned by the persona-KEL prefix (`packages/lares-cli/src/commands/handle.ts:23-34` → `packages/lararium-node/src/commands/handle.ts` → `handle-acts.ts`). The veil ruling keeps this the ONLY outward door — the atom never presents, the Circles stay private, the Face alone faces out (memory `project_veil_ruling_stage0.md`). Nothing here moves; it stands as the shape the other two borrow.
 
 <<~/ahu>>
 
@@ -191,9 +191,9 @@ Ordered so each step's red stands alone and its CONTROL rides beside it. Spirit-
 
 !!! Step 5 · The publish door seats a non-persona owner ~ 3 spirit-hours
 
-* ''RED'' (`packages/lararium-mesh/tests/handle-publish-place.test.ts`, new): publishing with a Place-DID owner mints a card whose `fleetProof` reads null and whose chain verifies Tier-1 with no persona replica anywhere; publishing with NO owner at all still REFUSES with the line at `handle-publish.ts:37-41`.
+* ''RED'' (`packages/lararium-mesh/tests/handle-publish-place.test.ts`, new): publishing with a Place-DID owner mints a card whose `fleetProof` reads null and whose chain verifies Tier-1 with no persona replica anywhere; publishing with NO owner at all still REFUSES with the reason `readFaceOwner` gives.
 * ''CURE'': `publishHandleFromDaemonDoc` takes an explicit owner rather than deriving one — the persona-KEL prefix when a daemon doc carries it, the vessel's Place DID when the vessel stands faceless. The refusal narrows from //no persona prefix// to //no owner//, as its own comment already argues.
-* ''CONTROL'': `handle-publish.test.ts` stays green for the persona path byte-for-byte; a card minted for a Place carries `fleetProof: null` and a reader that demands a fleet-proof refuses it.
+* ''CONTROL'': `handle-owner-anchor.test.ts` stays green for the persona path byte-for-byte; a card minted for a Place carries `fleetProof: null` and a reader that demands a fleet-proof refuses it.
 
 !!! Step 6 · The mantle's true threshold ~ 4 spirit-hours
 
@@ -221,11 +221,11 @@ Ordered so each step's red stands alone and its CONTROL rides beside it. Spirit-
 
 !! Edges — what this design touches, and what it must not
 
-''What it moves'': `domains.ts` (one constant) · `carriage-registry.ts` (a parallel carrier family) · `nexus-contract.ts` (a `carry` action, the `admit` path untouched) · `realm-bag.ts` (`RealmCharterConsult` + one `mayFederate` clause) · `nexus-carriage.ts` (the consult answers it) · `handle-publish.ts` (the owner becomes explicit) · `tests/harness/instance.ts` (`openStagedFleet` seats the Herm).
+''What it moves'': `domains.ts` (one constant) · `carriage-registry.ts` (a parallel carrier family) · `nexus-contract.ts` (a `carry` action, the `admit` path untouched) · `realm-bag.ts` (`RealmCharterConsult` + one `mayFederate` clause) · `nexus-carriage.ts` (the consult answers it) · `handle-acts.ts` (the owner becomes explicit) · `tests/harness/instance.ts` (`openStagedFleet` seats the Herm).
 
 ''What it MUST NOT move'': `personaSlotCeiling` and `refuseSlot` (`vessel-standing.ts:69-91`) — the ceiling stays 0 and stays argument-ignoring; `verifyContractIn` (`carriage-registry.ts:139-147`) — a member's seal stays the member's own; the CONTRACT lane of `publicCasShore` (`bulb-read-face.ts:99`); the `@daemon` plane, which never crosses (memory `project_face_join_and_plane_law.md`).
 
-<<~ pranala slot=`#wall` from=`?` to=`packages/lararium-mesh/src/handle-publish.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#wall` from=`?` to=`packages/lararium-mesh/src/handle-acts.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#ceiling` from=`?` to=`packages/lararium-mesh/src/vessel-standing.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#carriage` from=`?` to=`packages/lararium-mesh/src/carriage-registry.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#realm-leg` from=`?` to=`packages/lararium-mesh/src/realm-bag.ts` family=`code` role=`has`>>
@@ -242,6 +242,6 @@ Ordered so each step's red stands alone and its CONTROL rides beside it. Spirit-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lqVBHbezYr11ANu-XQv6dTYrGQkleg-zpA0zZiFWcWs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2ZzOWoOVC0eB_njEiyVBt8ZWIvmE1MiHLpbIyDR8LwQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

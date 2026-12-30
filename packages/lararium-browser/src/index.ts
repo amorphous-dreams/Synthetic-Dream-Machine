@@ -27,8 +27,7 @@ export { readBrowserWornRecord, writeBrowserWornRecord, BROWSER_WORN_HOME_DB, ty
 export type { FaceCustodyStatus, FaceCustodyUnlock, FaceCustodyClear, FaceCustodyRefusalReading } from "./browser-face-custody.js";
 export { mintEmber, answerEmberAsk, emberAskBytes, EmberRefused } from "./browser-ember.js";
 export type { EmberExchange, EmberAsk } from "./browser-ember.js";
-export { publishHandleBrowser } from "./browser-handle-publish.js";
-export { burnFaceBrowser, attestFaceBrowser, resolveOwnerBurnHandBrowser } from "./browser-handle-verbs.js";
+export { browserHandleActs } from "./browser-handle-acts.js";
 export { composeBrowser } from "./browser-caps.js";
 export type { BrowserVesselOptions, BrowserVesselResult, FaceSurface, SessionFace } from "./open-browser-vessel.js";
 export { HearthCanonGate, admittedCanonDocs, hearthCanonDocIds, isOwnHearthCrossing, provenCrossingPlanes, seatHearthCanon } from "./hearth-canon.js";

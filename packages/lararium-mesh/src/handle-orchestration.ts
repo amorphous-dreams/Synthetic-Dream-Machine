@@ -204,9 +204,9 @@ function resolverOf(
   return presenter ? { ownerHeadResolver: headsThisCallerPresents(presenter, coSigners ?? []) } : {};
 }
 
-/** Count the rotations already in a chain — the context-ladder rung the NEXT rotation seats a key at. */
-function rotationCount(chain: readonly HandleKelEvent[]): number {
-  return chain.reduce((n, e) => (e.kind === "rotation" ? n + 1 : n), 0);
+/** The context the chain's seated key derives at: its inception rides `base`, and each rotation climbs one rung. */
+export function seatedRung(chain: readonly HandleKelEvent[], base: number): number {
+  return chain.reduce((rung, e) => (e.kind === "rotation" ? rung + 1 : rung), base);
 }
 
 /**
@@ -251,7 +251,7 @@ export async function rotateOwnHandle(opts: {
     expectedHeadCid: opts.expectedHeadCid,
     mintNext:        async (chain): Promise<HandleMintResult> => {
       const head        = chain[chain.length - 1]!;
-      const nextContext = base + rotationCount(chain) + 1;   // rotation N (this one) rides context base + N
+      const nextContext = seatedRung(chain, base) + 1;   // this rotation seats the next rung
       const fresh       = await deriveVeiledUserKey(opts.seed, opts.handleIndex, nextContext);
       const freshHandleKeyDid = didFromVerifyingKey(fresh.verifyingKey);
       freshSign = ed25519SignerFromSeed(hexToBytes(fresh.signingKey));
