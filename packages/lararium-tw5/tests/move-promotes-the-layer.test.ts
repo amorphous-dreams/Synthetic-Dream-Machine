@@ -22,6 +22,7 @@ import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { valuesEverHeld } from "@lararium/mesh/history-census";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
 import { readMeme } from "../src/place-meme.js";
@@ -103,6 +104,19 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     const fields = (await target.get(TWO))!.tiddler;
     expect(fields).toMatchObject({ text: "words", creator: "Camden Benares" });
     expect(fields).not.toHaveProperty("modifier");
+  });
+  test("a fresh book copied from one two hands wrote carries neither in its whole history, and then the one hand that writes on", async () => {
+    const source = "lar:///ha.ka.ba/bags/old-book", fresh = "lar:///ha.ka.ba/bags/fresh-book", hands = (of: { doc(): unknown }) => [...valuesEverHeld(of.doc() as never, ["creator", "modifier"])].sort();
+    const r = await rig([]), repo = openRepo({ backend: new MemoryBackend() }), oldDoc = await repo.create(emptyLarDoc()), newDoc = await repo.create(emptyLarDoc());
+    const old = new AutomergeDocStore(oldDoc, source), target = new AutomergeDocStore(newDoc, fresh);
+    r.composite.addLayer({ bagId: source, store: old, writable: true });
+    r.composite.addLayer({ bagId: fresh, store: target, writable: true });
+    for (const modifier of ["aaaaaaaaaaaa", "bbbbbbbbbbbb"]) await old.put({ tiddler: { title: TWO, text: `words by ${modifier}`, creator: "aaaaaaaaaaaa", modifier } }, hand);
+    expect(hands(oldDoc), "CONTROL: the old book still tells both").toEqual(["aaaaaaaaaaaa", "bbbbbbbbbbbb"]);
+    await r.run({ title: TWO, "from-bag": source, "to-bag": fresh }, "COPY");
+    expect(hands(newDoc)).toEqual([]);
+    await target.put({ tiddler: { ...(await target.get(TWO))!.tiddler, text: "written on", modifier: "bbbbbbbbbbbb" } }, hand);
+    expect(hands(newDoc)).toEqual(["bbbbbbbbbbbb"]);
   });
   test("daemon owned layers keep writer names between them", async () => {
     const source = "lar:///ha.ka.ba/wikis/daemon/working";
