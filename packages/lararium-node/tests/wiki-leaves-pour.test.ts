@@ -13,7 +13,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { wikiHomeOf } from "../src/wiki-home.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf } from "../src/wiki-leaves.js";
-import { leafPourOf, pourOwesSeats, pourVerdict, roadLines } from "../src/founding-pour.js";
+import { leafAnswers, leafPourOf, pourOwesSeats, pourVerdict, roadLines } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
 
@@ -256,4 +256,15 @@ describe("one name law: a wiki folder reads the wiki word", () => {
     dir("faces/ahi/wikis/my.wiki");
     expect(faceShelfOf("my.wiki", "wikis")).toBeNull();
   });
+});
+
+test("RED a later ask looks at the disk anew: a mended file leaves the list and a fresh damaged one enters it; CONTROL: the first ask takes the arm's reading, and a quiet look keeps its count", async () => {
+  const leaf = "faces/ahi/", quiet = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
+  const whole = { leaf, reading: { ...quiet, landed: 2 } }, still = { leaf, reading: quiet };
+  const shut = { leaf, reading: { ...quiet, left: [{ file: "/lar/faces/ahi/room", why: "it did not open" }] } };
+  const never = async (): Promise<never> => { throw new Error("nobody asked for a second look"); };
+  expect(await leafAnswers(shut, false, never)).toBe(shut);
+  expect(await leafAnswers(shut, true, async () => still)).toBe(still);
+  expect(await leafAnswers(whole, true, async () => shut)).toBe(shut);
+  expect(await leafAnswers(whole, true, async () => still)).toBe(whole);
 });

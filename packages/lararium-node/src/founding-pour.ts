@@ -170,6 +170,18 @@ export function leafOwes(l: LeafPour): boolean {
   return l.outside !== undefined || l.unheld !== undefined || (l.reading?.waits ?? []).length > 0;
 }
 
+/**
+ * WHAT A LEAF ANSWERS AN ASK. The arm's own reading answers the first ask, fresh as it stands. A later ask looks at the disk anew: a
+ * person mends the file it named and asks again, or lays one nobody has read. Where that look finds nothing new, the arm's reading
+ * answers on, with its count of what landed.
+ */
+export async function leafAnswers(first: LeafPour, askedBefore: boolean, again: () => Promise<LeafPour>): Promise<LeafPour> {
+  if (first.failed !== undefined || leafOwes(first)) return again();
+  if (!askedBefore) return first;
+  const fresh = await again(), whole = (l: LeafPour): boolean => pourVerdict({ leaves: [l] }).whole;
+  return whole(first) && whole(fresh) && !leafOwes(fresh) && (fresh.reading?.landed ?? 0) === 0 ? first : fresh;
+}
+
 /** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */
 export interface PourVerdict {
   readonly whole: boolean;

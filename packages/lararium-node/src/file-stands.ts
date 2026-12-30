@@ -21,6 +21,10 @@ export function lockedAt(path: string): string | null {
 /** Whether bytes read as text: they survive the utf8 round trip. An empty file reads as text. */
 export const readsAsText = (bytes: Buffer): boolean => Buffer.from(bytes.toString("utf8"), "utf8").equals(bytes);
 
+/** What a person hears of a sound file whose marked letters stand as two characters: nothing took damage, and saving it anew lets it in. */
+export const SPLIT_LETTERS = "its marked letters (é, ō) stand as two characters each, where the house keeps each as one (NFC), so no page speaks for it and the file stays as it was left; save its letters as NFC and it comes in";
+export const splitsLetters = (text: string): boolean => text !== text.normalize("NFC");
+
 /** Whether a file's name promises words a page would hold: a carrier, a pack, a `.meta`. A picture and an ending nobody registered promise none. */
 function namesText(path: string): boolean {
   const ext = extname(path), type = ext === ".meta" ? "text/plain" : mediaTypeFromExt(ext, true);

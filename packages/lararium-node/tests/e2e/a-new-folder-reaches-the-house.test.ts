@@ -4,6 +4,7 @@
  *   N1 RED: two files laid at once in a new folder both read as pages of one new wiki, and a file added later arrives as well
  *   N2 RED: a folder in a realm nobody had yet founds that realm's wiki
  *   N3 RED: a folder whose name no wiki can wear gets named to a person, and founds nothing
+ *   N9 RED: a pour asked again names a file damaged since, and lets it go once she mends it
  *   N4 a wiki founded by the act stands once, though the house lays its folder itself; the control for N1
  *   N5 a wiki she retires stays gone while its files leave the disk one by one
  *   N7 RED: a retired wiki's name takes new words in a fresh folder, and an edit there by hand gets heard
@@ -59,6 +60,16 @@ describe("a wiki folder laid in a standing house", () => {
     lay(join(shelf, "My Notes"), "One", "a note");
     expect((await two.vessel.poolSettled()).leaves.find((l) => l.slug === "My Notes")?.failed).toMatch(/names no wiki slug/);
     expect(((await ask("list-wikis", {}))["wikis"] as unknown[]).length).toBe(before);
+  });
+
+  test("N9 RED a pour asked again names a file damaged since, and lets it go once a person mends it", async () => {
+    const hurt = join(shelf, "daemon", "hurt.tid"), unread = async (): Promise<string[]> => (await two.vessel.poolSettled()).leaves.flatMap((l) => (l.reading?.left ?? []).map((f) => basename(f.file)));
+    mkdirSync(dirname(hurt), { recursive: true });
+    expect(await unread()).toEqual([]);
+    writeFileSync(hurt, Buffer.concat([Buffer.from("title: hurt\n\n"), Buffer.from([0xff, 0xfe, 0xe9])]));
+    expect(await unread()).toEqual(["hurt.tid"]);
+    writeFileSync(hurt, "title: hurt\n\nmended by hand\n");
+    expect(await unread()).toEqual([]);
   });
 
   test("N4 a wiki founded by the act stands once, though the house lays its folder", async () => {

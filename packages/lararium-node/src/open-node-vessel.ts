@@ -248,7 +248,7 @@ import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -5880,11 +5880,12 @@ async function prepareNodeBootOn(
       })();
       // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm, or a seat a share
       // landing granted since (the wear lands the household shares, then asks the settle again), reads as it stands at the ask,
-      // never as the arm found it. A leaf that poured keeps its arm's reading.
-      pourOutcome = async () => { newLeaves?.look(); await minting; return {
+      // never as the arm found it (`leafAnswers`).
+      let askedBefore = false;
+      pourOutcome = async () => { const again = askedBefore; askedBefore = true; newLeaves?.look(); await minting; return {
         leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
           const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp);
-          return first.failed === undefined && !leafOwes(first) ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
+          return leafAnswers(first, again, async () => leafPourOf(p.leaf, p.slug, await p.watch.pourAgain()));
         }))],
       }; };
       // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout

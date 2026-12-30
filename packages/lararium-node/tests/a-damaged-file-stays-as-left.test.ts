@@ -56,3 +56,16 @@ test("a file that takes damage after its page stood: the capture refuses with th
   expect(asked).toEqual([]);
   expect(readFileSync(path).equals(ONE_BYTE)).toBe(true);
 });
+
+test.each(["pond.tid", "pond.mem", "pond.txt"])("RED a sound %s whose marked letters stand as two characters: every road names the letters, never damage, and the file keeps its bytes", async (name) => {
+  const words = Buffer.from("title: pond\n\nhe\u0301ron\n"), path = put(name, words), asked: string[] = [];
+  const reach = (door: string) => (): never => { asked.push(door); throw new Error(door); };
+  const capture = diskCapture({ grants: () => true, land: reach("land"), landNative: reach("landNative"), pours: reach("pours"), held: () => undefined } as never);
+  const outcome = await capture({ bagId: BAG, uri: "pond", path, disk: carrierHash(readCarrierText(path).text, undefined), base: null } as never) as { kind: string; why: string };
+  expect(outcome.kind).toBe("refused");
+  expect(outcome.why).toContain("two characters");
+  expect(outcome.why).not.toContain("UTF-8");
+  expect(scanFiles(root, [path], BAG, tree(), titleOf).entries.map((e) => e.status)).toEqual(["non-nfc"]);
+  expect(asked).toEqual([]);
+  expect(readFileSync(path).equals(words)).toBe(true);
+});
