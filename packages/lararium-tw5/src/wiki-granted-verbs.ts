@@ -156,15 +156,15 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string)
     });
     table.answer(address, seat);
   }
-  // THE ISLAND'S OWN WIKI ANSWERS WHERE A CALL NAMES NONE: `default` names the daemon wiki, which stands in another engine.
   // The cards whose verb the house runs ask it for this call, and read its refusals as refusals.
   if (past !== null) seatHouseCards(table, (verb, args) => past(verb, args));
   const base = tiddlerCallSource(opts), own = slug;
-  const named = (params: Readonly<Record<string, unknown>>): boolean => typeof params["recipe"] === "string" && params["recipe"].trim() !== "";
+  // THE COMMANDS READ OFF THIS ISLAND'S OWN STACK, whatever wiki a call names: that wiki does the work and lends no words, so a call the
+  // herm's door hears for the daemon wiki finds its card here, and its act runs there (`runsElsewhere`).
   // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: its engine holds no island label, so its own stands here.
   const book: typeof base.islandBook = own !== undefined && isHermWiki(own) ? () => islandBookOfRecords([{ title: `${ISLAND_LABEL_PREFIX}${own}/${own}` }]) : base.islandBook;
   return makeCallReactor(table, own === undefined ? base
-    : { ...base, ...(book ? { islandBook: book } : {}), readerOf: (ctx, params) => base.readerOf(ctx, named(params) ? params : { ...params, recipe: own }) });
+    : { ...base, ...(book ? { islandBook: book } : {}), readerOf: (ctx) => base.readerOf(ctx, { recipe: own }) });
 }
 
 /** Whether a verb needs the daemon's grant here. */
