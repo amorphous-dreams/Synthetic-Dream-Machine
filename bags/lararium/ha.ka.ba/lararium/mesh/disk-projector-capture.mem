@@ -29,6 +29,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A file that will not open keeps its words.'' A failed read says a file left only where nothing stands at its path; any other failure leaves the file standing, unread. The scan names it with its reason and calls nothing removed, the writer draws nothing over it (`heldByLock`) and says so once, and the pool's commit takes everything beside it. A folder that will not open reads the same way: its files stay in history.
 
+''A file that refused its write never answers for the newer words.'' Those words rest in the store alone. So a save says "rested in the store, not on disk" with the reason, the census names the file, and the closing commit leaves its bag unnamed, so the next start looks at it again. The watch remembers each path that would not open; once it opens, the watch names it to the writer, though its bytes never moved, and a folder that opens names every file in it (`refusedCarriers`, `openedAgain`).
+
 ''A person's `.meta` keeps its own lines.'' The house draws the fields sorted, then lays them in the order the standing `.meta` gives them (`metaInItsOwnOrder`): an unchanged line stays byte for byte, a changed value takes its line's place, a new field comes last.
 
 <<~/ahu>>
@@ -41,6 +43,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l9Bbrgb9YDGiwrkYk_mRu4OjfGCw_jZLtjI6QZWcZGw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HiLIeWKQvqoX3rQS0GWKN5fAlhsMA9J222nddaiyPDM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

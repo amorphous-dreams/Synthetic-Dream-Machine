@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { mirrorFiles, scanFiles } from "../src/ingest-scan.js";
+import { mirrorFiles, scanFiles, workspaceIngestPorts } from "../src/ingest-scan.js";
+import { shoreCensus } from "../src/shore-verb.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { poolCommitSeam } from "../src/watch-core.js";
 import { LarDiskProjector } from "./view-projector.js";
@@ -92,4 +93,49 @@ test.each([["no agreement stands", false], ["an agreement stands", true]])("the 
   await (projector as unknown as { flush(bag: string, uri: string): Promise<void> }).flush(BAG, uri);
   expect(open(path)).toContain("a hand's words");
   expect(refusals.join("\n")).toContain("EACCES");
+});
+
+test("a file that locks after its page stood: the answer, the census and the close all say it keeps older words", async () => {
+  const uri = "lar:///a.b.c/kept", t = tree();
+  let words = "the first words";
+  const projector = new LarDiskProjector({
+    mirrors: [{ bagId: BAG, mirrorRoot: join(root, BAG) }], syncedTree: t,
+    carrierFileFn: async () => ({ ext: ".tid", body: `title: kept\n\n${words}` }),
+    renderDigest: () => "one", documentOf: () => "a-doc", viewHeads: () => ["ab".repeat(32)],
+  } as never);
+  const own = projector as unknown as { flush(bag: string, uri: string): Promise<void>; drawnBy: string };
+  own.drawnBy = "one";
+  await own.flush(BAG, uri);
+  const read = await projector.fileOf(uri);
+  expect(read).toEqual({ files: [expect.stringContaining("kept.tid")] });
+  expect(projector.settledMarks().map((m) => m.bagId)).toEqual([BAG]);
+  const path = lock((read as { files: string[] }).files[0]!);
+  words = "the newer words";
+  await own.flush(BAG, uri);
+  expect(await projector.fileOf(uri)).toEqual({ why: expect.stringMatching(/keeps its older words.*EACCES/) });
+  expect((await shoreCensus(projector)).carriers).toEqual([{ state: "refused", uri, bagId: BAG, why: expect.stringContaining("EACCES") }]);
+  expect(projector.settledMarks()).toEqual([]);
+  expect(open(path)).toContain("the first words");
+  await own.flush(BAG, uri);
+  expect(open(path)).toContain("the newer words");
+  expect(await projector.fileOf(uri)).toEqual({ files: [path] });
+  expect((await shoreCensus(projector)).carriers).toEqual([]);
+  expect(projector.settledMarks().map((m) => m.bagId)).toEqual([BAG]);
+});
+
+test.each([["a file", false], ["a folder", true]])("%s that opens again goes to the file writer by name, once, though its bytes never moved", async (_case, folder) => {
+  const body = put("notes/deep/pond.tid", "title: pond\n\nagreed"), asked: (readonly string[] | undefined)[] = [], t = tree();
+  t.set(syncedTreeKey(BAG, "pond"), body, carrierHash("title: pond\n\nagreed"));
+  const ports = workspaceIngestPorts({
+    workspace: join(root, "notes"), slug: "notes", bag: BAG, did: "0xworn", tree: () => t, log: () => {},
+    submit: async () => { throw new Error("nothing moved, so nothing lands"); }, sense: async (uris?: readonly string[]) => { asked.push(uris); },
+  } as never);
+  const shut = lock(folder ? join(root, "notes/deep") : body);
+  await ports.wave([shut]);
+  await ports.wave([shut]);
+  expect(asked).toEqual([]);
+  chmodSync(shut, 0o700);
+  await ports.wave([shut]);
+  await ports.wave([body]);
+  expect(asked).toEqual([[expect.stringContaining("pond")]]);
 });

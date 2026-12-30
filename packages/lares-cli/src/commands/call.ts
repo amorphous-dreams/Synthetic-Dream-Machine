@@ -789,7 +789,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         // "ON DISK" COMES FROM WHAT THE PROJECTOR DID: a file stands (`filed`), or the answer names the title that got none and why.
         const noFile = Array.isArray(receipt["noFile"]) ? receipt["noFile"] as Array<{ title?: string; why?: string }> : [];
         if (receipt["filed"] === true) console.log("  rested: on disk");
-        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
+        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store, not on disk: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
         else console.log("  rested in the store (no disk projector answered for a file)");
       }
       if (decision === "put" && receipt["rested"] === false) console.log(receipt["restCode"] === "waits" ? `  ! waits: ${String(receipt["restWhy"])}` : `  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);

@@ -255,7 +255,7 @@ test("a closing line names the canon its files lay over, and a house whose docum
 
 test("a close names the floor beneath every layer a wiki saves in, and beneath no other bag", () => {
   const canon = "c".repeat(64), bags = ["herm/working", "garden/working", "garden/personal"].map((one) => `lar:///ha.ka.ba/wikis/${one}`);
-  const core = { renderDigest: () => "drawn-one-way", drawnBy: "drawn-one-way", failedRoots: new Set(), mirrors: bags.map((bagId) => ({ bagId, mirrorRoot: "/nowhere" })),
+  const core = { renderDigest: () => "drawn-one-way", drawnBy: "drawn-one-way", failedRoots: new Set(), refusedAt: new Map(), mirrors: bags.map((bagId) => ({ bagId, mirrorRoot: "/nowhere" })),
     documentOf: (bag: string) => bag, viewHeads: () => ["ab".repeat(32)], canonFloor: () => canon } as unknown as ProjectorCore;
   expect(settledMarks(core, false).map((mark) => mark.canon)).toEqual([canon, canon, undefined]);
 });
