@@ -92,13 +92,35 @@ describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
     expect([r.fields("Mine")!["tags"], r.fields("Hub")!["forward-to"], r.stands("Hub Two")]).toEqual(["Hub", undefined, false]);
   });
 
-  test("a canon title over a working copy takes a hand alone", async () => {
+  test("a copy over a shared page goes to its new name, and the old name shows the shared page: no forwarder covers it, so no hand gets asked", async () => {
     const title = "lar:///t/note";
-    await r.seat(CANON, { title, text: "canon words" });
-    await r.seat(DAEMON, { title, text: "mine" });
-    await expect(r.rename({ title, to: TO }, { asker: "seat" })).rejects.toMatchObject({ reason: "hand-act-only" });
-    expect(r.stands(TO)).toBe(false);
-    expect(await r.rename({ title, to: TO }, { asker: "cli" })).toMatchObject({ decision: "renamed" });
+    await r.seat(CANON, { title, text: "canon words" }, { title: "Canon's own list", tags: title });
+    await r.seat(DAEMON, { title, text: "mine" }, { title: "My list", tags: title });
+    expect(await r.rename({ title, to: TO, dry: "summary" })).toMatchObject({ decision: "renamed", shows: CANON, preview: { shows: CANON } });
+    const out = await r.rename({ title, to: TO });
+    expect(out).toMatchObject({ decision: "renamed", shows: CANON, relinked: ["My list"], skipped: 1 });
+    expect(out).not.toHaveProperty("forwarder");
+    expect([r.text(TO), r.text(title), r.fields(title)!["forward-to"]]).toEqual(["mine", "canon words", undefined]);
+    expect([r.fields("My list")!["tags"], r.fields("Canon's own list")!["tags"]]).toEqual([TO, title]);
+  });
+
+  test("a new name another layer holds takes a hand alone, for the rename would cover that page", async () => {
+    await r.seat(PERSONAL, { title: TO, text: "theirs beneath" });
+    await r.seat(DAEMON, { title: "Note 03", text: "mine" });
+    const asked = await r.rename({ title: "Note 03", to: TO }, { asker: "seat" }).catch((fault: { reason: string }) => fault.reason);
+    expect(asked).toBe("hand-act-only");
+    expect(r.text(TO)).toBe("theirs beneath");
+  });
+
+  test("a meme's copy takes its sections to the new name, those the shared meme holds as copies, and the shared meme stands whole", async () => {
+    await r.family("a", "b");
+    await r.hold(CANON, MEME, A_SLOT, `${MEME}#/b`);
+    const { title: _root, ...rootFields } = r.fields(MEME)!, { title: _slot, ...slotFields } = r.fields(A_SLOT)!, was = r.text(A_SLOT);
+    await r.seat(DAEMON, { ...rootFields, title: MEME }, { ...slotFields, title: A_SLOT, text: "my own section" });
+    const out = await r.rename({ title: MEME, to: TO });
+    expect(out).toMatchObject({ decision: "renamed", shows: CANON });
+    expect([r.text(`${TO}#/a`), r.stands(`${TO}#/b`), r.stands(TO)]).toEqual(["my own section", true, true]);
+    expect([r.text(A_SLOT), r.stands(`${MEME}#/b`), r.fields(MEME)!["forward-to"]]).toEqual([was, true, undefined]);
   });
 
   test("counts what this face may not read and never names it", async () => {

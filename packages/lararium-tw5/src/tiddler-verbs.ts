@@ -3410,7 +3410,7 @@ const RENAME_SETTLE_ROUNDS = 16;
 interface RenamePlan {
   /** Every record that lands, under the title it lands at: the moved record or family, each relinked referrer, the forwarder. */
   readonly puts: ReadonlyArray<{ readonly title: string; readonly fields: Record<string, string> }>;
-  /** The titles that leave: each slot's old one. */
+  /** The titles that leave: each slot's own, and over a page beneath the root's own too. */
   readonly leaves: readonly string[];
   readonly members: readonly string[];
   /** The members the relinkers rewrote, and each referrer outside the family they rewrote. */
@@ -3476,9 +3476,14 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       if (bag !== anchor.bag) {
         return refusedAs("rename-source-layer", `"${title}" rests in ${bag}, not in the working layer ${anchor.bag}; a rename would copy its content into a layer with other readers. A hand that writes ${bag} renames it there. Nothing moved.`);
       }
-      // A `lar:` title another layer holds too (canon under the working copy) takes a hand alone: the rename would shadow canon.
+      // OVER A PAGE THAT STANDS BENEATH, a rename takes one copy (recipe-layer-model#/delete-reveals-or-shadows): this layer's copy goes to the new
+      // title with its sections, and `title` shows the page beneath. No forwarder covers that page, and every link to it still reads.
+      const beneath = await standsBeneath(opts, anchor.bag, title, ctx);
+      const lets = beneath === null ? null : consequence(familyViewAt(anchor, view, await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx.asker)), { kind: "delete", title, mode: "reveal" })
+        .acts.flatMap((entry) => entry.act === "retract" && entry.bag === anchor.bag ? [entry.title] : []);
+      // A `lar:` title another layer holds too takes a hand alone where the rename would cover that page: with the new page, or with the forwarder.
       for (const named of [title, to]) {
-        if (!named.startsWith("lar:///")) continue;
+        if (!named.startsWith("lar:///") || (named === title && beneath !== null)) continue;
         for (const other of readable) {
           if (other === anchor.bag) continue;
           const held = await opts.composite.storeForBag(other)?.get(named);
@@ -3525,6 +3530,8 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
         const members = read.acts.filter((entry) => entry.act === "retitle").map((entry) => entry.title);
         for (const member of members) {
           const record = wiki.getTiddler(member);
+          // A section the page beneath holds stays there, and the new page takes a copy.
+          if (record && lets !== null && restsIn(wiki as object, member) !== null && seen(member)) continue;
           if (!record || restsIn(wiki as object, member) !== anchor.bag) {
             return refused("rename-source-layer", `a member of "${title}"'s family rests outside the working layer ${anchor.bag} (or carries no layer's stamp), so the family would split across layers. A hand that writes that layer renames it there (${reaches}). Nothing moved.`, answers);
           }
@@ -3540,11 +3547,13 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
         // open in another layer: the person typing in it hears where the page went and follows by a press (`templates/draft/page-moved`).
         const waits = (name: string): boolean => wiki.getTiddler(name)?.fields["draft.of"] !== undefined && restsIn(wiki as object, name) !== anchor.bag;
         let skipped = 0;
-        for (const name of [...captured.keys()]) if (staysHome(name) || waits(name)) { captured.delete(name); skipped++; }
-        const links = hermOnly(anchor, args["hermLinks"]);
+        const ownFamily = new Set(members);
+        const reads = (name: string): boolean => lets !== null && !ownFamily.has(name) && restsIn(wiki as object, name) !== anchor.bag;
+        for (const name of [...captured.keys()]) if (staysHome(name) || waits(name) || reads(name)) { captured.delete(name); skipped++; }
+        const links = lets === null ? hermOnly(anchor, args["hermLinks"]) : [];
         const unreachable = [...captured.keys()].filter((name) => {
           const held = wiki.getTiddler(name);
-          return !held || restsIn(wiki as object, name) !== anchor.bag;
+          return !held || (restsIn(wiki as object, name) !== anchor.bag && !(lets !== null && ownFamily.has(name)));
         }).length + links.length;
         if (unreachable > 0) {
           return refused("rename-referrers-unreachable", `${unreachable} record${unreachable === 1 ? "" : "s"} naming "${title}" rest outside the working layer ${anchor.bag} (or carry no layer's stamp), which this face may not rewrite, so the rename would leave stale references. A hand that writes those layers renames it, or those records move to the working layer first (${reaches}).${links.length > 0 ? ` In the herm: ${saidAtHerm(links).join(" · ")}${links.length > MENTIONS_SAID ? " · …" : ""}.` : ""} Nothing moved.`, { unreachable });
@@ -3561,8 +3570,8 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
           const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
           return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
         }
-        if (typeof args["hermLinks"] === "string") return refused(HERM_UNANSWERED, `${hermUnansweredWords(title, args["hermLinks"])}. Nothing moved.`);
-        const family = new Set(members);
+        if (lets === null && typeof args["hermLinks"] === "string") return refused(HERM_UNANSWERED, `${hermUnansweredWords(title, args["hermLinks"])}. Nothing moved.`);
+        const family = ownFamily;
         const landing = (record: Record<string, unknown>): Record<string, string> => readRecord(new Tiddler(record)).fields;
         const standsAs = (name: string): Record<string, string> => readRecord(captured.get(name) ?? wiki.getTiddler(name)!).fields;
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
@@ -3574,9 +3583,9 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
             ...members.map((member) => ({ title: target(member), fields: landing({ ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
             ...relinks.map((name) => ({ title: name, fields: landing({ ...standsAs(name), modified: moment }) })),
             // WHO LEFT IT: a rename another face left keeps its sender's id on the forwarder, where that layer may name them.
-            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(leftAs === null ? {} : { modifier: leftAs }) }) },
+            ...lets !== null ? [] : [{ title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(leftAs === null ? {} : { modifier: leftAs }) }) }],
           ],
-          leaves: members.filter((member) => member !== title),
+          leaves: lets === null ? members.filter((member) => member !== title) : [...new Set([title, ...lets])],
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
         };
       };
@@ -3588,7 +3597,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       const standingAt = (name: string): Record<string, string> | null => { const held = wiki.getTiddler(name); return held ? readRecord(held).fields : null; };
       const moves = Object.fromEntries(members.map((member) => [member, target(member)]));
       const renamed = {
-        recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...planned.relinkedMembers.map(target), ...relinks],
+        recipe: anchor.recipe, title, to, decision: "renamed", ...(beneath === null ? { forwarder: title } : { shows: beneath.bag }), relinked: [...planned.relinkedMembers.map(target), ...relinks],
         hash: hashOf(fieldsAt.get(to)!), ...(planned.skipped > 0 ? { skipped: planned.skipped } : {}), ...mentionsWith([], hermOnly(anchor, args["hermNames"])),
         // THE ADDRESS PICKS THE WIKI: the new title lands here whatever the herm holds by it.
         ...(args["hermHolds"] === to ? { note: hermHoldsWords(to) } : {}),
@@ -3596,7 +3605,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       // A DRY RENAME (landing 7) stops here, every fence passed: it answers the plan, landing none of it.
       const dry = dryOf(args);
       if (dry !== null) {
-        const entries: Array<DryChange | null> = [changeOf(title, fields, fieldsAt.get(title)!),
+        const entries: Array<DryChange | null> = [...(beneath === null ? [changeOf(title, fields, fieldsAt.get(title)!)] : []),
           ...(planned.root ? members.map((member): DryChange => ({ title: member, act: "move", to: target(member), fields: {} })) : [changeOf(to, null, fieldsAt.get(to)!)]),
           ...relinks.map((name) => changeOf(name, standingAt(name), fieldsAt.get(name)!))];
         // THE PREVIEW NAMES WHAT THE MOVE WOULD LEAVE BEHIND: a record outside the family that the relinkers left untouched yet
@@ -3618,7 +3627,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
           moves: { count: members.length, titles: Object.fromEntries(heldMoves.map((member) => [member, target(member)])), ...(members.length > heldMoves.length ? { withheld: members.length - heldMoves.length } : {}) },
           relinks: named(relinks),
           stays: named(stale),
-          forwarder: title,
+          ...(beneath === null ? { forwarder: title } : { shows: beneath.bag }),
         };
         return dryAnswer({ ...renamed, preview, ...(planned.root ? { moves } : {}), ...answers },
           dry, { base: null }, dry === "diff" ? changesOf(entries) : null);
@@ -3627,7 +3636,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       const touched = [...puts.map((put) => put.title), ...leaves];
       const waiting = touched.filter((name) => wikiHoldsHand(opts.tw5, name));
       if (waiting.length > 0) { await wikiHandsLeave(opts.tw5, waiting); continue; }
-      await wikiLandsWhole(opts.tw5, { act, ...wornOrigin(ctx.worn), bag: anchor.bag, puts: puts.map((put) => ({ ...put.fields, title: put.title })), leaves, base: store?.headsNow?.() ?? undefined, message: mark });
+      await wikiLandsWhole(opts.tw5, { act, ...wornOrigin(ctx.worn), bag: anchor.bag, puts: puts.map((put) => ({ ...put.fields, title: put.title })), leaves, ...(lets === null ? {} : { retracts: leaves }), base: store?.headsNow?.() ?? undefined, message: mark });
       // THE NEXT READ SEES IT: the answer leaves once the shore landed the change in the wiki.
       await wikiLandsWaves(opts.tw5);
       return { ...renamed, ...(planned.root ? { moved: Object.fromEntries(members.map((member) => [target(member), hashOf(fieldsAt.get(target(member))!)])) } : {}), ...answers };

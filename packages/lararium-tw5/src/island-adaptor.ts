@@ -871,9 +871,10 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const incoming = live ? new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, ...(bag !== undefined ? { bag } : {}) })) : null;
     const standing = wiki.getTiddler(title) ?? null;
     if (this.landing?.isStopped()) return "landed";
-    // A REMOVAL WAITING BEHIND ITS TICK'S SAVES owns the view of its title: a queued wave of the title's earlier write never lands it back.
+    // A REMOVAL WAITING BEHIND ITS TICK'S SAVES owns the view of its title: a queued wave of the title's earlier write never lands it back. An act
+    // that lands whole sent its removals with its saves, so from there the page beneath may show.
     const handSettled = settled !== undefined && same(standing, settled.value);
-    if (!handSettled && standing === null && this.drain.parked(title)) return "landed";
+    if (!handSettled && standing === null && this.drain.parked(title) && this.sent.get(title) !== null) return "landed";
     if (!handSettled && this.unsentHand(title)) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
