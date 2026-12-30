@@ -189,6 +189,9 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await card.locator("textarea").click();
   await page.keyboard.type(WORDS, { delay: 20 });
   await shot(page, "n1-card");
+  // The typed words reach the herm's copy on this page a beat after the box takes them: the walk waits for the draft beneath the card, and a
+  // draft that never arrives leaves the walk waiting here by name (the card drew and its words rest nowhere).
+  await page.waitForFunction((words) => { const { herm } = window as unknown as Tw; const at = herm.filterTiddlers("[has[lar-note-card]]")[0]; return at !== undefined && herm.getTiddler(at)?.fields?.text === words; }, WORDS, { timeout: LIMIT });
   const draft = await page.evaluate(() => { const { herm } = window as unknown as Tw; return herm.getTiddler(herm.filterTiddlers("[has[lar-note-card]]")[0]).fields as Record<string, string>; });
   assert.equal(draft["note-of"], SECTION); assert.equal(draft["annotate-text"], picked); assert.equal(draft["text"], WORDS);
   assert.equal(await page.locator(".lar-note-refused").count(), 0, "typing in the box raises no popup");
