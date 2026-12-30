@@ -149,6 +149,16 @@ describe("a Markdown file in a face's folder", () => {
     return { file, at };
   };
 
+  test("the .meta keeps the lines nobody touched when the wiki edits the text", async () => {
+    const beside = "caption: The Shore\nauthor: Someone\ntype: text/x-markdown\nbook: one\n", { file, at } = await found("lines-of-the-meta", FRONT, beside, "by the shore");
+    const before = bytes(`${file}.meta`)!;
+    await call({ title: at, text: FRONT.replace("by the shore", "by the river") }, "put");
+    await expect.poll(() => bytes(file), within).toContain("by the river");
+    await settled();
+    const after = bytes(`${file}.meta`)!, stamps = /^(created|creator|modified|modifier): /;
+    expect(after.split("\n").filter((line) => line !== "" && !stamps.test(line))).toEqual(before.split("\n").filter((line) => line !== ""));
+  });
+
   for (const meta of [false, true]) test(`a tag added in the wiki leaves the file's text whole, ${meta ? "with" : "without"} a .meta`, async () => {
     const { file, at } = await found(`tagged-${meta}`, FRONT.replaceAll("\n", "\r\n"), meta ? "type: text/x-markdown\nbook: one\n" : null, "by the shore");
     await call({ title: at, fields: { tags: "tide" } }, "put");
