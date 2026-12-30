@@ -10,6 +10,9 @@
 // when it began, and what its worker holds. A person or a peer reads that and may end the one worker; vitest then names the
 // file, runs the rest and writes its reports.
 //
+// A RED SPEAKS AT ITS FALL. Vitest prints its errors once the whole run ends, so a later test that never ends would take every
+// earlier reason with it. Each test and each file's setup that fails says its first words here, as it falls.
+//
 // THE RESULT FILE. With `LAR_TEST_RESULTS=<file>`, each start and each end appends one JSON line as it happens, so a run
 // ended from outside leaves its results behind: a start with no end names the test that stood unfinished.
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -19,6 +22,7 @@ import { fileURLToPath } from "node:url";
 const GUARD = fileURLToPath(new URL("./vitest-stranded-guard.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../", import.meta.url));
 const LOOK_MS = 30_000;
+const FALL_CHARS = 1200;
 
 export class StillRunning {
   /** @param {{ results?: string, say?: (line: string) => void, lookMs?: number }} [opts] */
@@ -52,8 +56,11 @@ export class StillRunning {
 
   end(key, module, test, state, errors = []) {
     this.standing.delete(key);
+    this.falls(this.fileOf(module), test, state === "failed" ? errors : []);
     this.write({ at: "end", project: module.project.name, file: this.fileOf(module), test, state, ...(errors.length ? { errors: errors.map((e) => e.message) } : {}) });
   }
+
+  falls(file, what, errors) { for (const e of errors) this.say(`fell: ${file} > ${what}: ${String(e.message ?? e).slice(0, FALL_CHARS)}`); }
 
   fileOf(module) { return relative(REPO, module.moduleId); }
   write(line) { if (this.results) appendFileSync(this.results, `${JSON.stringify(line)}\n`); }
@@ -68,6 +75,8 @@ export class StillRunning {
   onTestModuleEnd(module) {
     for (const [key, s] of this.standing) if (s.file === this.fileOf(module)) this.standing.delete(key);
     this.write({ at: "file", project: module.project.name, file: this.fileOf(module), state: module.state(), errors: module.errors().map((e) => e.message) });
+    this.falls(this.fileOf(module), "its loading", module.errors());
+    for (const suite of module.children?.allSuites?.() ?? []) this.falls(this.fileOf(module), `${suite.fullName}, its setup`, suite.errors());
   }
   onTestRunEnd(_modules, unhandled, reason) { clearInterval(this.pace); this.write({ at: "run-end", reason, unhandled: unhandled.map((e) => e.message) }); }
 }
