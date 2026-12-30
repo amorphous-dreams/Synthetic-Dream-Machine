@@ -47,7 +47,7 @@ const stood = async (): Promise<void> => {
     const house = (window as unknown as Tw).lares;
     if (document.querySelector(".tc-story-river") !== null && house?.page !== undefined) return "stood";
     const text = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
-    return /did not stand/.test(text) ? text : false;
+    return /(did|could) not stand/.test(text) ? text : false;
   }, undefined, { timeout: LIMIT }).then((handle) => handle.jsonValue(), async (error: unknown) => `${String(error)}; ${said.slice(-25).join(" | ")}`);
   assert.equal(line, "stood");
 };
@@ -77,7 +77,6 @@ beforeAll(async () => {
   context = reportsWaits(await browser.newContext({ viewport: { width: 1300, height: 900 } }));
   await armTestCustody(context, "full-phone");
   cdp = await context.newCDPSession(await context.newPage());
-  await context.addInitScript(() => { try { for (const key of Object.keys(localStorage)) if (key.startsWith("lares:unsent:")) localStorage.removeItem(key); } catch { /* a document with no storage keeps none */ } });
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
@@ -133,6 +132,25 @@ test("P4 a tab opened afterwards reads the words from the database alone", async
   await page.close();
   await open();
   assert.deepEqual([await sealed(), await textOf(TITLE), await textOf("Written at low tide")], [[], WORDS, "rests as ever"]);
+});
+
+test("P8 what an older page left unsent stands as a draft, and its entry leaves", async () => {
+  await page.evaluate(() => {
+    const face = encodeURIComponent((window as unknown as { lares: { boot: { state(): { stood: { face: string } } } } }).lares.boot.state().stood.face);
+    localStorage.setItem(`lares:unsent:an-ended-tab:@${face}:daemon:Left Behind`, JSON.stringify({ title: "Left Behind", fields: { title: "Left Behind", text: "typed on the old page" } }));
+  });
+  await page.close();
+  await open();
+  await page.waitForFunction(() => Object.keys(localStorage).every((key) => !key.startsWith("lares:unsent:an-ended-tab")), undefined, { timeout: LIMIT });
+  const draft = (): Promise<string | null> => page.evaluate(() => {
+    const wiki = (window as unknown as { $tw: { wiki: { filterTiddlers(filter: string): string[]; getTiddlerText(title: string): string } } }).$tw.wiki;
+    return wiki.filterTiddlers("[all[tiddlers]field:draft.of[Left Behind]]").map((title) => wiki.getTiddlerText(title))[0] ?? null;
+  });
+  assert.equal(await draft(), "typed on the old page");
+  assert.match(await page.locator(".tc-alert", { hasText: "An earlier version of this page left" }).innerText(), /a change it never sent/);
+  await page.close();
+  await open();
+  assert.equal(await draft(), "typed on the old page", "the draft rests in the house");
 });
 
 test("P5 with localStorage full as well, the page says the words live only while the house stays open", async () => {

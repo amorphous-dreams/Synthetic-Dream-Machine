@@ -102,8 +102,6 @@ export interface WikisBesideOptions {
   door?: CrossingDoor;
   /** A word no other save bears. Absent, a random one. */
   mint?: () => string;
-  /** Read by nothing: the page's entry hands it (`unsent-writes.ts`), and it leaves with that hand. */
-  left?: { read(): readonly unknown[]; drop(wiki: string, title: string): void };
   /** One wiki beside the face moved (opened, landed, changed a record, re-ranked, closed): the bundle maker hears it here. */
   moved?(wiki: WikiBeside, why: "opened" | "landed" | "changed" | "ranked" | "closed"): void;
 }

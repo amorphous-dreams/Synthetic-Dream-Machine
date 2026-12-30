@@ -10,7 +10,7 @@ const KEY = "0123456789ab", BOOK = `$:/lares/names/${KEY}`;
 type Fields = Record<string, unknown>;
 type Face = { h: number; mine: boolean; lit?: boolean; worn?: boolean; name?: string };
 
-function rig(faces: Face[], unsent?: { seat(h: number): void; waiting(): { h: number | null; n: number }[] }) {
+function rig(faces: Face[], waits?: { h: number | null; n: number }[]) {
   const heard: Array<(changes: Record<string, unknown>) => void> = [];
   const store = new Map<string, Fields>([["$:/status/UserName", { title: "$:/status/UserName", text: KEY }]]), asked: string[][] = [];
   const state: { faces: Face[]; refuses?: Error } = { faces };
@@ -24,7 +24,7 @@ function rig(faces: Face[], unsent?: { seat(h: number): void; waiting(): { h: nu
       addEventListener: (_type: "change", listener: (changes: Record<string, unknown>) => void) => { heard.push(listener); },
     },
   };
-  const reading = makeFacesReading({ readFace: () => "https://porch.example", ...(unsent ? { unsent: () => unsent } : {}) });
+  const reading = makeFacesReading({ readFace: () => "https://porch.example", ...(waits ? { waiting: () => waits } : {}) });
   const lay = (fields: Fields): void => { store.set(String(fields["title"]), fields); for (const hear of heard) hear({ [String(fields["title"])]: { modified: true } }); };
   const stood = (): void => reading.hear({ kind: "stood", stood: { vessel: { verb } } } as unknown as VesselBootEvent);
   const status = (s: Fields): void => reading.hear({ kind: "status", status: s } as unknown as VesselBootEvent);
@@ -112,11 +112,9 @@ test("a switch refused for another open tab rests as one line on the face asked,
   await expect(r.reading.choose(1)).rejects.toThrow("face-not-held");
 });
 
-test("writes that wait for another face land their count on that face's line, and the worn face takes its ordinal", async () => {
-  const seated: number[] = [];
-  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }], { seat: (h) => { seated.push(h); }, waiting: () => [{ h: 1, n: 2 }, { h: null, n: 3 }] });
+test("writes that wait for another face land their count on that face's line", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }], [{ h: 1, n: 2 }, { h: null, n: 3 }]);
   await r.open();
-  expect(seated).toContain(0);
   expect(r.face(1)).toMatchObject({ owed: "2" });
   expect(r.face(0)?.["owed"]).toBeUndefined();
   expect(r.store.get(FACES_READING)).toMatchObject({ bare: "3" });

@@ -5,6 +5,6 @@ export { pageCallOf } from "./island-call.js";
 export type { GlassCallAnswer } from "./glass-port-adaptor.js";
 export { glassPortOpen } from "./glass-port-adaptor.js";
 export type { GlassTransport } from "./glass-port-adaptor.js";
-export { SWITCHER_STATE_TITLE, userIdField } from "./beside-scope.js";
+export { SWITCHER_STATE_TITLE, addressIn, userIdField } from "./beside-scope.js";
 export { standWikisBeside, placeOfAddress } from "./wikis-beside.js";
 export type { BesidePort, BesideRank, WikiBeside, WikisBeside, WikisBesideOptions } from "./wikis-beside.js";

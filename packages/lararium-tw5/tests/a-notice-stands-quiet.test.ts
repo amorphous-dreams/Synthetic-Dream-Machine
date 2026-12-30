@@ -96,7 +96,7 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
     let beside: string[] = [];
     const saver = { isDirty: () => false, updateDirtyStatus: () => {} };
     tw.saverHandler = saver; lares.wikis = { unkept: () => beside };
-    const seated = seatStockPage({ tw, here: "daemon", unkept: () => [], onRefused: () => () => {}, onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) });
+    const seated = seatStockPage({ tw, here: "daemon", unkept: () => [], onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) });
     try {
       expect(saver.isDirty()).toBe(false);
       beside = ["lar://camp/#Room%204"];
