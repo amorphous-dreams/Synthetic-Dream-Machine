@@ -41,7 +41,8 @@
  * path always agrees.
  */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { textAt } from "./file-stands.js";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -398,9 +399,9 @@ export function larCatalogUrlPath(storageDir: string = larDataDir()): string {
   return join(storageDir, "catalog-url");
 }
 
-/** The catalog url the pointer file names, or null where no catalog stands beside this store. */
+/** The catalog url the pointer file names, or null where no pointer stands beside this store. One that will not open throws: a boot that read it as absent would found an empty catalog and lay its address over this one. */
 export function readCatalogPointer(storageDir: string = larDataDir()): string | null {
-  try { return readFileSync(larCatalogUrlPath(storageDir), "utf8").trim() || null; } catch { return null; }
+  return textAt(larCatalogUrlPath(storageDir))?.trim() || null;
 }
 
 // NOTE: genesis/ stays CORPUS-relative (larRoot / the repo) and holds TRACKED SEED ALONE — the baked
