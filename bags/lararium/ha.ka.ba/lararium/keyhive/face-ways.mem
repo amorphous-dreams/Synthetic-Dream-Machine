@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the homes a face keeps at each Nexus it goes to, trued on any vessel"
 source-file   = "packages/lararium-keyhive/src/face-ways.ts"
-source-sha256 = "sha256:2ba1a70373ff77caa0df3b6f4b84f25532b91720cd65db44d911f44db7505837"
+source-sha256 = "sha256:eeee03f145f0a97c4060c588616ef7ad293049d91c0cc39ab2ce70ddaac34375"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-ways"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
@@ -19,7 +19,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''A home hears its admit before it calls.'' Its register opens here first, so every home a keeper seated says the same of it on its first call, and that gate cannot tell a person's second face from a newcomer.
 
-''The person accepts'' through `goAbroad`: the home stands first, the record speaks second, and the card comes back.
+''The person accepts'' through `goAbroad`: the home stands first, the face's key there signs for its circle, the record speaks next, and the signed card comes back.
 
 ''The list a panel shows'' comes from `waysSaid`, on a node and in a browser alike: how each way stands, the answer still owed to its keeper, the call that carries it, its books and the pen on each. The house's own canon stays off that list, since a member reads only its published floor. The list names this face's key at every Nexus, so it stays with the person who asks: a node answers it over a session of the worn face alone.
 
@@ -33,6 +33,6 @@ A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/n
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M31HPcmauFaQ-1ovclbie7P-HdwweeFtOUTPZj-x-Qg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EmVYXHQA4Vj6F9QmoOosEt3EKaUhAwYPgxgrX7Y6dHA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -33,7 +33,7 @@ import { bareId } from "./bare-id.js";
 import { bookMayMove, booksBeginAbroad, faceWays, goAbroad, heardAbroad, houseHands, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
 import { type HomeAbroad } from "./nexus-home.js";
-import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText } from "./nexus-papers.js";
+import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText, signsForCircle } from "./nexus-papers.js";
 import { runRealmBag, runRealmBags, stewardGuard, type RealmBagVerbResult, type StewardVault } from "./realm-steward.js";
 import { docAtRest } from "./repo-homes.js";
 import type { VesselHives } from "./vessel-hives.js";
@@ -174,7 +174,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
       try {
         const consent = await consentTo(charter, leaf);
         await custody.certify(nexus, leaf);   // the one act that asks the person
-        const card = await goAbroad(ways.at(nexus), { charter: text, consent: consent!, cardKey: ports.cardKey });
+        const card = await goAbroad(ways.at(nexus), { charter: text, consent: consent!, signs: signsForCircle(nexus, leaf), cardKey: ports.cardKey });
         await again();
         return { nexus, nym: consent!.nym, contract: contractInText(consent!.contractSig, card) };
       } finally { leaf.seed.fill(0); }

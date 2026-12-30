@@ -9,8 +9,8 @@
  * the circle seats each device that still sits in the face's first circle, and says the news beside it. Two devices that each
  * accepted while apart founded a circle each: once they meet, both sit in both, and the first by name speaks for the face.
  *
- * THE KEEPER admits: its home at that Nexus holds a lock on the register, seats the card's circle there, and writes which circle
- * stands behind which contracted key. The hearth that founded a Nexus alone keeps it from the founding face's own home; each of
+ * THE KEEPER admits: where the joiner's key signed for the card's circle, its home at that Nexus holds a lock on the register, seats
+ * that circle there, and writes the signed word that it stands behind that key. The hearth that founded a Nexus alone keeps it from the founding face's own home; each of
  * several founders keeps it from the home that same face holds at that Nexus.
  *
  * THE HEARTH THAT MADE A BOOK KEEPS ITS SEATS, whoever founded the Nexus. One act trues them, on every hearth alike and however
@@ -33,8 +33,8 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
 import { faceWays as waysOf, goAbroad, trueHomesAbroad, type FaceWays } from "@lararium/keyhive/face-ways";
-import { admitGuest, nexusAdmissionText, readNexusCard, type HomeAbroad, type KeeperHome } from "@lararium/keyhive/nexus-home";
-import { readConsentText, type CarriageConsent } from "@lararium/keyhive/nexus-papers";
+import { admitGuest, nexusAdmissionText, type HomeAbroad, type KeeperHome } from "@lararium/keyhive/nexus-home";
+import { UNSIGNED_CARD, cardOfKey, readConsentText, type CarriageConsent } from "@lararium/keyhive/nexus-papers";
 import { faceLitOn, homesOf, homesStand } from "@lararium/keyhive/repo-homes";
 import { readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
 import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, writeConsent } from "./carried-set.js";
@@ -88,12 +88,12 @@ export async function passSiblings(repo: Repo, group: string, device: string, wa
 }
 
 /** Stand the acting face's home at a Nexus, say in its record where it goes, and answer the home's card; null where that Nexus founded the face's own device. */
-export async function nexusCardOf(repo: Repo, sealHome: string, handleIndex: number, nexus: string, consent: CarriageConsent): Promise<string | null> {
+export async function nexusCardOf(repo: Repo, sealHome: string, handleIndex: number, nexus: string, consent: CarriageConsent, signs: (circle: string) => Promise<string>): Promise<string | null> {
   const anchors = await loadIdentityAnchors(handleIndex), charterHome = charterHomeFor(sealHome, nexus);
   if (!anchors || !charterHome || anchors.deviceEdge?.hearthTrueName === nexus) return null;
   const group = anchors.personaGroupId, worn = await standFaceOn(repo, group);
   if (!worn) return null;
-  return await goAbroad((await faceWays(repo, group, worn.key)).at(nexus), { charter: readFileSync(nexusCharterDocPath(charterHome), "utf8"), consent, cardKey: anchors.circle?.key });
+  return await goAbroad((await faceWays(repo, group, worn.key)).at(nexus), { charter: readFileSync(nexusCharterDocPath(charterHome), "utf8"), consent, signs, cardKey: anchors.circle?.key });
 }
 
 /** Say the admit this vessel just took in the record of the face it answers, so that face's other devices hear the keeper too. */
@@ -147,14 +147,14 @@ export async function quorumBoards(repo: Repo, sealHome: string, charterHome: st
 
 /** Seat a joiner's circle on the register and answer what the admit bundle carries home. */
 export async function seatJoiner(repo: Repo, sealHome: string, nexus: string, nym: string, cardText: string): Promise<string> {
-  const card = readNexusCard(cardText);
-  if (!card) throw new Error("nexus-card-malformed: the card behind the contract-in does not read; ask for the whole text accept-carriage printed");
+  const card = cardOfKey(cardText, nexus, nym);
+  if (!card) throw new Error(UNSIGNED_CARD);
   const register = realmDocUrl(nexus), shared = nexus === primaryNexusAid(sealHome) ? null : await sharedHome(repo, nexus);
   await shared?.keepsRegister(register);
   const keeper = shared ?? (nexus === primaryNexusAid(sealHome) ? await foundingHome(repo) : null);
   if (!keeper) throw new Error("hive-dark: the founding face stands dark, so nobody here can seat a member on the register");
   const doc = await materializeSharedLarDoc(shared?.repo ?? repo, register, "realm");
   const admission = await admitGuest(keeper, register, card);
-  await landRealmMember(doc, nexus, nym, card.circle);
+  await landRealmMember(doc, { nexus, nym, circle: card.circle }, card.sig);
   return nexusAdmissionText(admission);
 }

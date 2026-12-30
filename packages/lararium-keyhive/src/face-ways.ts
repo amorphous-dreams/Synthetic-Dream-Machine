@@ -15,7 +15,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-ways
  */
-import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -31,11 +31,11 @@ import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { landOn } from "@lararium/mesh/land-on";
 import { realmBagProposalKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { realmMembersFromDoc } from "@lararium/mesh/realm-members";
+import { heardNoMembers, realmMembersFromDoc, type HeardMembers } from "@lararium/mesh/realm-members";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "./face-abroad-seats.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { FaceKeeping } from "./face-keeping.js";
-import { NexusSeatWaits, bookSeats, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
+import { NexusSeatWaits, bookSeats, circlesSat, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
 import { contractInText, readAdmitBundleText, readConsentText, type CarriageConsent } from "./nexus-papers.js";
 import { docAtRest, homesOf } from "./repo-homes.js";
 import { recipeSlugsOf } from "@lararium/tw5";
@@ -94,12 +94,23 @@ export async function trueHomesAbroad(at: {
   return out;
 }
 
-/** The person accepts: the face's home at that Nexus stands, its record says where the face went, and the home's card comes back. `cardKey` names the public half of the card's circle key. */
-export async function goAbroad(ports: AbroadPorts, way: { readonly charter: string; readonly consent: CarriageConsent; readonly cardKey: string | undefined }): Promise<string | null> {
+/**
+ * The person accepts: the face's home at that Nexus stands, the face's key there signs for its circle, the record says where the face
+ * went, and the signed card comes back. `cardKey` names the public half of the card's circle key.
+ */
+export async function goAbroad(ports: AbroadPorts, way: { readonly charter: string; readonly consent: CarriageConsent; readonly signs: (circle: string) => Promise<string>; readonly cardKey: string | undefined }): Promise<string | null> {
   const home = await standSeatAbroad(ports, { cardKey: way.cardKey });
   if (!home) return null;
-  await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(way.consent) }); });
-  return nexusCardText(await home.card());
+  const consent: CarriageConsent = { ...way.consent, seat: { circle: home.circle, sig: await way.signs(home.circle) } };
+  await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(consent) }); });
+  return await signedCardOf(home, consent);
+}
+/**
+ * The card a person hands the keeper, for the circle their key signed for. Two devices that accepted apart keep one consent between
+ * them, so a device that sits in no such circle yet answers null, and the other one shows it.
+ */
+async function signedCardOf(home: HomeAbroad, { seat }: CarriageConsent): Promise<string | null> {
+  return seat && (await circlesSat(home.hive, [seat.circle])).length > 0 ? nexusCardText({ ...await home.card(), ...seat }) : null;
 }
 
 /** One Nexus the face went to, as a panel shows it. */
@@ -128,9 +139,10 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
   const out: GuestWay[] = [];
   for (const [nexus, way] of ways) {
     const home = at.home(nexus), consent = way.consent === null ? null : readConsentText(way.consent), nym = consent?.nym ?? null;
+    const card = way.admit === null && consent && home ? await signedCardOf(home, consent) : null;
     const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
     const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === null ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
-    out.push({ nexus, nym, answer: way.admit === null && consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null,
+    out.push({ nexus, nym, answer: card === null ? null : contractInText(consent!.contractSig, card),
       stands: way.admit === null ? "asked" : opensAbroad(home) === true ? "open" : "answered", link: at.link(nexus) ?? "none",
       books: shared.map(({ bagUri, docUrl, keptBy }) => ({ bag: bagUri, doc: docUrl, keptBy, pen: pen(keptBy, bagUri) })) });
   }
@@ -141,7 +153,12 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
 /** The books a realm opens to whoever joins it. The house's own live canon stays with the Kahu: a member reads its published floor. */
 export const booksForMembers = <T extends Pick<RealmBagRegistration, "bagUri">>(books: Iterable<T>): T[] => [...books].filter(({ bagUri }) => !isHouseCanonBag(bagUri));
 
-const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => realmMembersFromDoc((await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc());
+const heardOn = new WeakMap<DocHandle<LarDoc>, HeardMembers>();
+const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => {
+  const register = await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm"), heard = heardOn.get(register) ?? heardNoMembers();
+  heardOn.set(register, heard);
+  return realmMembersFromDoc(register.doc(), nexus, heard);
+};
 
 /**
  * True every member's seats on what this vessel's home holds at a Nexus: `admittedKeys` names whoever the members' board admits now.

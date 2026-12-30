@@ -87,8 +87,10 @@ export class NexusSeatWaits extends Error {
   constructor(nexus: string) { super(`nexus-seat-waits: this device's home at ${nexus} waits for a seat from another device of the face`); this.name = "NexusSeatWaits"; }
 }
 
-/** What a guest hands the keeper of a register. */
+/** What a home says of itself: its circle, this device's card, and the records behind them. */
 export interface NexusCard { readonly circle: string; readonly card: Uint8Array; readonly records: readonly Uint8Array[] }
+/** What a guest hands the keeper of a register: the card, and the guest's own key signing for its circle (`realm-members`). */
+export interface SignedCard extends NexusCard { readonly sig: string }
 /** What the keeper hands back. */
 export interface NexusAdmission { readonly circle: string; readonly locks: readonly string[]; readonly records: readonly Uint8Array[] }
 
@@ -98,10 +100,11 @@ const carried = (parts: object): string => base64UrlEncode(utf8Bytes(JSON.string
 const opened = (text: string): Record<string, unknown> | null => {
   try { const read: unknown = JSON.parse(new TextDecoder().decode(base64UrlDecode(text))); return typeof read === "object" && read !== null ? read as Record<string, unknown> : null; } catch { return null; }
 };
-export const nexusCardText = ({ circle, card, records }: NexusCard): string => carried({ circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode) });
-export function readNexusCard(text: string): NexusCard | null {
-  const { circle, card, records } = opened(text) ?? {};
-  return typeof circle === "string" && HEX.test(circle) && typeof card === "string" && isList(records) ? { circle, card: base64UrlDecode(card), records: records.map(base64UrlDecode) } : null;
+export const nexusCardText = ({ circle, card, records, sig }: SignedCard): string => carried({ circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode), sig });
+/** A card off its text, or null where it reads torn or carries no signature. Shape only: `cardOfKey` judges the signature. */
+export function readNexusCard(text: string): SignedCard | null {
+  const { circle, card, records, sig } = opened(text) ?? {};
+  return typeof circle === "string" && HEX.test(circle) && typeof card === "string" && isList(records) && typeof sig === "string" ? { circle, card: base64UrlDecode(card), records: records.map(base64UrlDecode), sig } : null;
 }
 export const nexusAdmissionText = ({ circle, locks, records }: NexusAdmission): string => carried({ circle, locks, records: records.map(base64UrlEncode) });
 export function readNexusAdmission(text: string): NexusAdmission | null {

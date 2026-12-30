@@ -455,6 +455,9 @@ export const WAKING_FLOOR_ANNOUNCE_DOMAIN = mint("waking-floor-announce");
 /** A realm-bag REGISTRATION — the record a bag's stewards sign onto the realm's shared doc (`keptBy`,
  *  `readTier`, the doc url). Its own domain: a registration must never verify as any other signed thing. */
 export const REALM_BAG_DOMAIN = mint("realm-bag");
+/** A member key's word on a realm's register: "this circle of devices stands behind me, at this Nexus". Its own name: a
+ *  consent to carriage never reads as a seat, nor a seat as a consent. */
+export const REALM_MEMBER_DOMAIN = mint("realm-member");
 /** A quorum HANDLE's seal as a realm steward: the Handle's head key signs a realm record's digest under the
  *  chain state it stands at. Its own name, so a steward seal never verifies as a card, an attestation or a
  *  chain event, and none of those verifies as a seal. */

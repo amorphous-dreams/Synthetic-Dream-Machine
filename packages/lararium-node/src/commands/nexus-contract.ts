@@ -137,7 +137,7 @@ import { heldNexusLeaves, mintNexusLeaf } from "../nexus-leaf.js";
 import { charterHomeFor, primaryNexusAid, writeConsent } from "../carried-set.js";
 import { heldSeatSigners } from "../held-quorum.js";
 import { nexusCardOf, quorumBoards, seatJoiner } from "../nexus-seats.js";
-import { consentTo, contractInText, readContractIn, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
+import { UNSIGNED_CARD, cardOfKey, consentTo, contractInText, readContractIn, signsForCircle, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import { judgeStillBeforeWrite } from "../partial-landing.js";
 import { realmNexusIn } from "../edge-board.js";
 import { edgeRollAnchorRealms } from "./edge-roll-anchor.js";
@@ -248,6 +248,11 @@ const subQuorum = (held: number, k: number): NexusContractError => new NexusCont
   `Where the other seats rest in another vault, the act crosses as a partial: \`lares nexus contract <nym> nexus=<aid> out=<file>\` here, then \`from=<file>\` there.`,
 );
 
+/** The circle on a card takes a seat only by the word of the key it comes with, so a card that key never signed refuses before anything signs or lands. */
+function cardSignedOrRefuse(card: string | null, aid: string, nym: string): void {
+  if (card !== null && cardOfKey(card, aid, nym) === null) throw new NexusContractError(`admit REFUSED (fail-closed): ${UNSIGNED_CARD}.`);
+}
+
 /**
  * Obtain the operator's "accepts carriage" contract-sig for an ADMIT. Two paths, fail-closed:
  *   · a `contract=<hex>` token supplied out-of-band → wrap it { signer: nym, sig } (the fold verifies it).
@@ -260,13 +265,14 @@ async function resolveContractIn(
 ): Promise<{ contractSig: QuorumSignature; how: "supplied" | "self" }> {
   if (opts.contractSig) {
     // Prove the operator's consent BEFORE any seat signs: no seat signs an admit its operator never consented to.
-    const { sig } = readContractIn(opts.contractSig);
+    const { sig, card } = readContractIn(opts.contractSig);
     if (!(await verifyCarriageConsent({ nym, sealEpochCid, contractSig: sig }))) {
       throw new NexusContractError(
         "admit REFUSED (fail-closed): the supplied contract-in does not verify as this operator's 'accepts carriage' " +
         "for the head epoch, so no seat signs.",
       );
     }
+    cardSignedOrRefuse(card, nexusAidOrRefuse(opts.sealHome), nym);
     return { contractSig: { signer: nym, sig }, how: "supplied" };
   }
   // multitude-of-one: is the admitted nym one of this vessel's leaves for this Nexus? Then self-sign with it.
@@ -615,6 +621,7 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
   const entry0 = read.act.entry;
   const home = charterHomeOrRefuse(opts.sealHome, read.aid);
   const roster = seatedRosterOrRefuse(home);
+  if (read.act.family === "admit") cardSignedOrRefuse(read.act.card ?? null, read.aid, entry0.nym);
   const repo = opts.repo;
   try {
     const { gateKey, boardUrl, handle } = await carriageBoardFor(repo, opts.sealHome, home);
@@ -1179,9 +1186,9 @@ export async function runNexusAcceptCarriage(opts: {
   }
   // THE CONSENT RESTS HERE TOO. The signature travels to the founding kahu, and a copy stays so this vessel can read
   // its own half of the relation without a partner's board.
-  const consent = await consentTo(charter, await mintNexusLeaf(opts.handleIndex, aid));
+  const leaf = await mintNexusLeaf(opts.handleIndex, aid), consent = await consentTo(charter, leaf);
   if (consent === null) throw new NexusContractError(unseated);
-  const card = opts.repo ? await nexusCardOf(opts.repo, opts.sealHome, opts.handleIndex, aid, consent) : null;
+  const card = opts.repo ? await nexusCardOf(opts.repo, opts.sealHome, opts.handleIndex, aid, consent, signsForCircle(aid, leaf)) : null;
   writeConsent(opts.sealHome, aid, consent);
 
   return { aid, nym: consent.nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(consent.contractSig, card) };
