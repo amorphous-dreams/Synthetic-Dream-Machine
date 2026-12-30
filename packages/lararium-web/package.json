@@ -19,7 +19,7 @@
     "@lararium/browser": "workspace:*",
     "@lararium/mesh": "workspace:*",
     "@lararium/tw5": "workspace:*",
-    "idiomorph": "0.8.0",
+    "idiomorph": "0.9.0",
     "qrcode": "1.5.4"
   },
   "devDependencies": {
