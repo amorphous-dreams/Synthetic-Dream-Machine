@@ -30,7 +30,7 @@ describe("carried realm contract gate", () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const registry = await repo.create(emptyLarDoc());
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
+      repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [...readCarriedCharters(sealHome).values()],
@@ -64,7 +64,7 @@ describe("carried realm contract gate", () => {
     const registry = await repo.create(emptyLarDoc());
     let contracted = true;
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
+      repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],
@@ -92,7 +92,7 @@ describe("carried realm contract gate", () => {
     const registry = await repo.create(emptyLarDoc());
     let consent = false, admit = false;
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
+      repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],

@@ -43,8 +43,8 @@
  */
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import type { Repo } from "@automerge/automerge-repo";
-import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
+import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import { deterministicDocUrl, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
 import {
@@ -97,18 +97,17 @@ async function actor(offset: number): Promise<Actor> {
 
 function standingPlanes<const L extends readonly string[]>(repo: Repo, labels: L, guardOf?: (label: string) => StewardVault) {
   const entries = labels.map(async (label) => {
-    const crossroads = await repo.create<LarDoc>(emptyLarDoc());
-    return { crossroads, plane: makeRealmPlane({
-    repo, registry: await repo.create<LarDoc>(emptyLarDoc()), announceHandle: crossroads,
+    return makeRealmPlane({
+    repo, registry: await repo.create<LarDoc>(emptyLarDoc()),
     membership: noMembers, base: denyAll,
     ...(guardOf ? { stewardGuard: stewardGuard(guardOf(label)) } : {}),
-  }) };
+  });
   });
   return Promise.all(entries.map(async (made) => {
-    const entry = await made;
-    await entry.plane.refresh(charter);
-    return entry;
-  })) as Promise<{ -readonly [K in keyof L]: Awaited<(typeof entries)[number]> }>;
+    const plane = await made;
+    await plane.refresh(charter);
+    return { plane, crossroads: await repo.find<LarDoc>(realmAnnounceDocUrl(plane.nexusAid()!)) };
+  })) as Promise<{ -readonly [K in keyof L]: { plane: Awaited<(typeof entries)[number]>; crossroads: DocHandle<LarDoc> } }>;
 }
 
 function registryDoc(): LarDoc {
@@ -224,7 +223,7 @@ describe("the realm steward door", () => {
 
   test("D7 null and unstood planes refuse; control: null-plane list is empty", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(80);
-    const unstood = makeRealmPlane({ repo, registry: await repo.create<LarDoc>(emptyLarDoc()), announceHandle: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
+    const unstood = makeRealmPlane({ repo, registry: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
     const opts = { args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault };
     await expect(runRealmBag({ plane: null, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });
     await expect(runRealmBag({ plane: unstood, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });

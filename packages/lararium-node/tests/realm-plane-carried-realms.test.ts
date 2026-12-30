@@ -16,10 +16,9 @@ describe("carried realm planes without a primary charter", () => {
   test("boot and refresh list every carried plane and leave the primary default empty", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const registry = await repo.create(emptyLarDoc());
-    const announceHandle = await repo.create(emptyLarDoc());
     let carried = [charter("carried-a"), charter("carried-b")];
     const holder = makeRealmPlane({
-      repo, registry, announceHandle,
+      repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => carried,
