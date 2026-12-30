@@ -75,7 +75,8 @@ describe("one word rests a whole house and one word wakes it", () => {
     for (const [title, text] of [["lar://orchard/#Early", "typed before the word"], ["lar://orchard/#Late", "typed as it closes"], ["lar://orchard/#Last", "typed in the dark"], ["lar://orchard/#Pear", "ben's pear"], ["Home", "ben's own page"]] as const) expect(await read(title), title).toContain(text);
     await watch.until("taking the ask up again");
     await ok(h.lares("put", "title=BellTwo", "text=rung"), "bell");
-    await watch.until("BellTwo");
+    // A watch says how many its filter names, never which: the second bell makes two.
+    await watch.until("total=`2`");
     process.kill(-watch.child.pid!, "SIGINT"); await watch.said;
     expect(listOutbox(outbox).map((e) => e.id)).toEqual(["a-held-letter"]);
     await ok(h.lares("wear", "0", "yes=true"), "wear 0");
