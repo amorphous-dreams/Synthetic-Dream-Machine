@@ -4,11 +4,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench, leftOrigin } from './forge-reap.mjs';
+import { seedStreams, decide, parseWorktrees, reap as reapWith, reapThenRest, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench, leftOrigin } from './forge-reap.mjs';
 import { sweepBenches, claimBench, claimHeld, shedBuildCache } from './forge-launch.mjs';
 import { memoryWiki, vulcanPass, benchFactTitle, proposalTitle, KILO_POINTER, BENCH_FACT, PROPOSAL } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
 // The forge wiki as a test stands it: a Map the hand writes through, no pointer naming vulcan, so the hand runs the pass itself.
+/** The reap over a seat whose trunk reads `develop` and keeps no line; a test of either names its own `trunks`. */
+const reap = (hands) => reapWith({ trunks: async () => ({ trunk: 'develop', lines: [] }), ...hands });
 const local = (seed = []) => (streams = []) => seedStreams(memoryWiki(seed), streams);
 
 test('the decision table ranks work, a living seat and an unlanded head above closure', () => {
@@ -104,9 +106,6 @@ test('an unreadable wake list keeps every bench, even one its own logs show clos
 });
 
 test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', async () => {
-  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.east'), ['origin/develop']);
-  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.west'), ['origin/develop']);
-  assert.deepEqual(landingTargets(undefined), ['origin/develop']);
   const asked = [];
   const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/bench/p/p.crosses.east') throw Error('no'); } return ''; };
   const lines = [];

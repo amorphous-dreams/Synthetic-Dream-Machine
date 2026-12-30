@@ -12,6 +12,9 @@ import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
 import { BENCH_CUT_REF } from "./talos-land.mjs";
+import { NODE_FORGE, readForgeTrunk } from "./forge-config.mjs";
+import { lineOf, readForgeLines } from "./forge-lines.mjs";
+import { HOUSE_REPO } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { surfaceValue } from "./host-house.mjs";
 import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
@@ -44,9 +47,18 @@ export function dirtyOutsideGenerated(porcelainZ) {
   }
   return false;
 }
-// An arm's bench branch (`bench/<pet>/<bearing>`) lands into trunk: the arms converge at the Spirit's crest, which lands whole.
-export function landingTargets(_branch) {
-  return ['origin/develop'];
+/**
+ * The trunk a bench's head lands on, as its remote ref: the line its history rides (forge-lines.mjs `lineOf`), else the seat's own
+ * trunk. A head that reached only another trunk has not landed.
+ */
+export async function landingTarget(git, repo, head, { trunk, lines }) {
+  const line = lines.length && head ? await lineOf((args) => git(args, repo), head, { trunk, lines }) : null;
+  return `origin/${line?.trunk ?? trunk}`;
+}
+/** Each mirror's trunk and lines off the forge wiki; the shipped entries answer for a checkout no seat names. */
+export async function trunksOf(repo) {
+  const at = repo.endsWith('.git') && !repo.endsWith('/.git') ? { forge: NODE_FORGE, repo: basename(repo).slice(0, -'.git'.length) } : { forge: NODE_FORGE, repo: HOUSE_REPO };
+  return { trunk: await readForgeTrunk(at), lines: await readForgeLines(at) };
 }
 /** Every patch the head carries reads `-` in `git cherry <trunk> <head>`, so develop holds each under another sha; an empty or unreadable answer lands nothing. */
 export function patchesLanded(git, repo, head, trunk) {
@@ -254,7 +266,7 @@ export async function landCrest(crest, cwd = process.cwd(), { record = (c) => cr
   }
   return said;
 }
-export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, asks = crestAsks, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), trunks = trunksOf, sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, asks = crestAsks, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
   // THE SWEEP WAITS WHILE THE FORGE WORKS, so a body may start and end between its reads and its remove: each bench's count of
   // body starts, taken before the first house read, tells at the remove whether one did.
   const startsAtOpen = new Map();
@@ -292,13 +304,17 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
     try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree) && !relative(resolve(root), resolve(tree.worktree)).startsWith('.'))); }
     catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
     listed.add(repo);
-    // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
-    let chain = null;
-    const onTrunkChain = (sha) => { try { chain ??= new Set(git(['rev-list', '--first-parent', 'origin/develop'], repo).split('\n').filter(Boolean)); } catch { return true; } return chain.has(sha); };
+    // NO REAP ON A TRUNK UNREAD: a seat whose trunk did not answer keeps every bench it holds.
+    let landing;
+    try { landing = await trunks(repo); }
+    catch (e) { out(`${repo} · kept · its trunk did not read (${e.message.replace(/\s+/g, ' ')})`); listed.delete(repo); continue; }
+    // Each trunk's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
+    const chains = new Map();
+    const onChainOf = (target) => (sha) => { try { if (!chains.has(target)) chains.set(target, new Set(git(['rev-list', '--first-parent', target], repo).split('\n').filter(Boolean))); } catch { return true; } return chains.get(target).has(sha); };
     for (const tree of trees) {
       count++;
       const fact = { title: benchFactTitle(tree.worktree), bench: tree.worktree, repo, head: tree.HEAD ?? '', branch: typeof tree.branch === 'string' ? tree.branch : '' };
-      let intoTrunk = false;
+      let intoTrunk = false, onTrunkChain = () => true;
       try {
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
         const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
@@ -312,16 +328,17 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         // shows whose it stays between two commands. It leaves once develop holds commits of its own, never at its first base and
         // never for a push alone.
         const handCut = cut === null && !body.closed;
+        const target = await landingTarget(git, repo, tree.HEAD, landing);
+        onTrunkChain = onChainOf(target);
         let landed = false;
         if (!dirty && !body.live && tree.HEAD && !(handCut && onTrunkChain(tree.HEAD))) {
           const name = fact.branch ? fact.branch.replace(/^refs\/heads\//, '') : null;
-          const trunk = landingTargets(tree.branch);
-          for (const target of [...trunk, ...(name && !handCut ? [`origin/${name}`] : [])]) {
-            try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
+          for (const onto of [target, ...(name && !handCut ? [`origin/${name}`] : [])]) {
+            try { git(['merge-base', '--is-ancestor', tree.HEAD, onto], repo); landed = true; intoTrunk = onto === target; break; } catch { /* unmerged or unreadable: keep */ }
           }
           // THE BENCH LEAVES WHEN ITS STRAND LANDS (kīnā forge-benches-never-reap): develop may carry the strand's patches under
           // other shas (a rebased landing), and a branch that left origin names a strand its keeper burned or landed.
-          if (!landed) landed = patchesLanded(git, repo, tree.HEAD, trunk) || (name !== null && leftOrigin(git, repo, name));
+          if (!landed) landed = patchesLanded(git, repo, tree.HEAD, [target]) || (name !== null && leftOrigin(git, repo, name));
         }
         Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(atCut ? { 'at-cut': 'yes' } : {}), ...(body.failed ? { exit: body.failed } : {}) });
         if (atCut) intoTrunk = false;

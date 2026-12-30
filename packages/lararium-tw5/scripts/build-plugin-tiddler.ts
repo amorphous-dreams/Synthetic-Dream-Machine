@@ -30,7 +30,7 @@
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { PROJECTION_FILTER, PROJECTION_FILTER_TEXT, projectionFilterTitle, type ProjectionClass } from "@lararium/mesh/projection-filter";
-import { CONFIG_DEFAULTS, FORGE_REPOS, FORGE_SETTINGS, configFileName, configShadowBody, forgeRepoShadow, forgeSettingShadow } from "@lararium/mesh/config-defaults";
+import { CONFIG_DEFAULTS, FORGE_LINES, FORGE_REPOS, FORGE_SETTINGS, configFileName, configShadowBody, forgeLineShadow, forgeRepoShadow, forgeSettingShadow } from "@lararium/mesh/config-defaults";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, cpSync, copyFileSync } from "fs";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
@@ -156,6 +156,7 @@ function writeConfigShadows(): void {
   for (const title of Object.keys(CONFIG_DEFAULTS)) entries.push([configFileName(title), configShadowBody(title)]);
   for (const title of Object.keys(FORGE_SETTINGS)) { const { file, body } = forgeSettingShadow(title); entries.push([file, body]); }
   for (const entry of FORGE_REPOS) { const { file, body } = forgeRepoShadow(entry); entries.push([file, body]); }
+  for (const entry of FORGE_LINES) { const { file, body } = forgeLineShadow(entry); entries.push([file, body]); }
   for (const [file, body] of entries) {
     const at = path.join(ROOT, LARARIUM_SKIN.tiddlersDir, file);
     let held = "";

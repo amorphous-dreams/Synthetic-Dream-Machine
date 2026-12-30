@@ -55,6 +55,8 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
     trunk: (at) => { seats.push(at); return trunk; },
+    // The real lines read the forge wiki too; a test seat keeps none.
+    landingLines: async () => [],
     // The real set-aside read asks the forge wiki; a test landing sets nothing aside unless it says so.
     aside: async () => null,
     // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
@@ -724,18 +726,18 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const readied = [];
     const git = async (args) => g(w.work, ...args.slice(2));
     const seats = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: (at) => { seats.push(at); return "develop"; }, ready: async (record) => { readied.push(record); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, lines: async () => [], trunk: (at) => { seats.push(at); return "develop"; }, ready: async (record) => { readied.push(record); } });
     assert.equal(r.readied, true, r.why);
     assert.deepEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(w.origin) }], "the bench's trunk reads off the entry for the repo it clones");
     assert.deepEqual([readied[0].forge, readied[0].repo, readied[0].seat], [NODE_FORGE, repoNameOf(w.origin), seatWordOf(seatNow)], "the record names the bench's seat, so its head queues with that seat's gates");
     assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
     const tree = g(w.work, "rev-parse", "HEAD^{tree}");
     assert.deepEqual(readied, [benchRecordOf({ head, tree, branch, touches: ["packages/alpha/src/a.ts"], tier: "small", seat: seatNow })]);
-    assert.deepEqual(readied[0], { seat: seatWordOf(seatNow), ...seatNow, branch, head, state: "ready", why: "", by: "", tree, staged: tree, build: "landing", tests: "", touches: "packages/alpha/src/a.ts", tier: "small" }, "the record carries every field, so a write in place overwrites a set-aside whole");
+    assert.deepEqual(readied[0], { seat: seatWordOf(seatNow), ...seatNow, line: "", branch, head, state: "ready", why: "", by: "", tree, staged: tree, build: "landing", tests: "", touches: "packages/alpha/src/a.ts", tier: "small" }, "the record carries every field, so a write in place overwrites a set-aside whole");
     g(w.work, "checkout", "develop"); g(w.work, "merge", "--ff-only", head); g(w.work, "push", "origin", "develop"); g(w.work, "checkout", branch);
-    const again = await benchReadies({ bench: w.work, branch }, { git, aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
+    const again = await benchReadies({ bench: w.work, branch }, { git, aside: async () => null, lines: async () => [], trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual([again.pushed, again.readied], [true, false]);
-    assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, aside: async () => null, trunk: () => "develop", ready: async () => {} })).why, /names no arm's bench/);
+    assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, aside: async () => null, lines: async () => [], trunk: () => "develop", ready: async () => {} })).why, /names no arm's bench/);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -753,14 +755,14 @@ test("a bench whose body made no commit past its cut pushes nothing and readies 
     g(w.work, "push", "origin", "HEAD:develop");
     g(w.work, "checkout", branch);
     const git = async (args) => g(w.work, ...args.slice(2));
-    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, lines: async () => [], trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual([r.pushed, r.readied], [false, false], r.why);
     assert.match(r.why, /no commit of its own past its cut/);
     assert.throws(() => g(w.origin, "rev-parse", "--verify", "-q", `refs/heads/${branch}`), "an unborn stream's branch never reaches the origin");
     // One commit of its own past the cut readies as ever.
     await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 14;\n");
     g(w.work, "commit", "-am", "its own");
-    const own = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    const own = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, lines: async () => [], trunk: () => "develop", ready: async () => {} });
     assert.deepEqual([own.pushed, own.readied], [true, true], own.why);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
@@ -801,7 +803,7 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     await writeFile(join(w.work, "README"), "ready\n"); g(w.work, "commit", "-am", "ready");
     const git = async (args) => g(w.work, ...args.slice(2));
     const readied = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => TRUNK, ready: async (record) => { readied.push(record); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, lines: async () => [], trunk: () => TRUNK, ready: async (record) => { readied.push(record); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
   } finally { await rm(w.root, { recursive: true, force: true }); }
@@ -932,14 +934,14 @@ test("RED a pushed bench head with no body readies once; a head the trunk holds 
     const facts = {}, readied = [];
     const git = async (args) => execFileSync("git", args, { encoding: "utf8" });
     const ports = (era = "alpha") => ({
-      git, mirror: w.mirror, trunk: () => "develop", era: () => era,
+      git, mirror: w.mirror, trunk: () => "develop", lines: async () => [], era: () => era,
       held: async (branch) => branch === "bench/lua/body.still.breathes", lift: async () => { throw new Error("no lift owed"); },
       records: async () => Object.values(facts),
       ready: async (record) => { readied.push([record.branch, record]); facts[benchTitleOf(record, record.branch)] = { title: benchTitleOf(record, record.branch), ...record }; },
     });
     const first = await pushedReadies(seatNow, ports());
     const tree = g(w.mirror, "rev-parse", `${host}^{tree}`);
-    assert.deepEqual(readied, [["bench/ahi/host.pushes.alone", { seat: seatWordOf(seatNow), ...seatNow, branch: "bench/ahi/host.pushes.alone", head: host, state: "ready", why: "", by: "", tree, staged: tree, build: "landing", tests: "", touches: "packages/alpha/src/a.ts tools/x.mjs", tier: "small" }]], "only the bodiless head the trunk lacks readies, its touches the paths it changes against the trunk");
+    assert.deepEqual(readied, [["bench/ahi/host.pushes.alone", { seat: seatWordOf(seatNow), ...seatNow, line: "", branch: "bench/ahi/host.pushes.alone", head: host, state: "ready", why: "", by: "", tree, staged: tree, build: "landing", tests: "", touches: "packages/alpha/src/a.ts tools/x.mjs", tier: "small" }]], "only the bodiless head the trunk lacks readies, its touches the paths it changes against the trunk");
     assert.deepEqual(first.find((r) => r.branch === "bench/lua/body.still.breathes"), { branch: "bench/lua/body.still.breathes", rev: breathing, readied: false, why: "a live body holds its bench; its end readies it" });
     assert.ok(!first.some((r) => r.branch === "bench/kai/trunk.took.it" && r.readied), "a head the trunk holds never readies");
     await pushedReadies(seatNow, ports());
@@ -984,7 +986,7 @@ test("RED the forge readies no head a kapae record names; a new head overwrites 
     const unseated = await w.arm("bench/mara/held.by.hand", { "README": "read me first\n" });
     w.fetch();
     const ports = {
-      git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", era: () => "alpha",
+      git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", lines: async () => [], era: () => "alpha",
       held: async () => false,
       records: async () => [...records.values()],
       // A hand wrote this hold with no `seat` field, so only its title finds it.
@@ -1304,7 +1306,7 @@ test("RED a shed landing's ready slot lifts only once the trunk hearing folded a
     w.fetch();
     const record = { title: "slot", branch: "bench/ahi/folds.first", head: sha, state: "ready", seat: seatWordOf(seatNow), ...seatNow };
     const lifted = [];
-    const ports = (folded) => ({ git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", era: () => "alpha", held: async () => false, records: async () => [record], ready: async () => { throw new Error("no ready owed"); }, lift: async (r) => { lifted.push(r.title); }, folded });
+    const ports = (folded) => ({ git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", lines: async () => [], era: () => "alpha", held: async () => false, records: async () => [record], ready: async () => { throw new Error("no ready owed"); }, lift: async (r) => { lifted.push(r.title); }, folded });
     await pushedReadies(seatNow, ports(async () => null));
     assert.deepEqual(lifted, [], "no hearing folded it yet: the slot stays for the fold");
     await pushedReadies(seatNow, ports(async () => sha));
@@ -1415,5 +1417,27 @@ test("resource refusals at git guards and merge wait without waking the head", a
       assert.equal(h.puts[0].fields.breath, "fault", command);
       assert.equal(h.puts[0].fields.red, undefined, command);
     }
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a crest lands a head on the line it rides, lays that line's own fact, and pushes nothing where the head rides another trunk", async () => {
+  const w = await world();
+  try {
+    const line = async (branch, file) => { g(w.work, "checkout", "-B", branch, "origin/found"); await writeFile(join(w.work, file), "x\n"); g(w.work, "add", "-A"); g(w.work, "commit", "-m", file); g(w.work, "push", "origin", branch); return g(w.work, "rev-parse", "HEAD"); };
+    await w.arm("found", { FOUND: "the line's own first commit\n" });
+    g(w.work, "fetch", "origin");
+    const head = await line("bench/p/founding.work.lands", "WORK"), seatTrunk = g(w.origin, "rev-parse", "develop");
+    w.fetch();
+    const at = { ...seatNow, line: "founding" };
+    const h = { ...hands(w), trunk: (seat) => (seat.line ? "found" : "develop"), landingLines: async () => [{ line: "founding", trunk: "found" }] };
+    const crest = ask(`bench/p/founding.work.lands@${head}`);
+    const wrong = await land(crest, h);
+    assert.equal(wrong.outcome, "refused"); assert.match(wrong.why, /rides the line founding, and this crest lands on develop; nothing pushed/);
+    assert.equal(g(w.origin, "rev-parse", "develop"), seatTrunk);
+    const v = await land({ ...crest, ask: { ...crest.ask, target: "found", line: "founding" } }, h);
+    assert.equal(v.outcome, "landed", v.why);
+    g(w.origin, "merge-base", "--is-ancestor", head, "found");
+    assert.equal(g(w.origin, "rev-parse", "develop"), seatTrunk, "the seat's own trunk never moves");
+    assert.deepEqual(h.puts.filter((p) => p.title.startsWith("$:/state/lares/vulcan/trunk/")).map((p) => [p.title, p.fields.branch]), [[trunkFactTitle(at), "found"]]);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

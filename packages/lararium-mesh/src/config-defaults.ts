@@ -133,6 +133,8 @@ export const FORGE_PREFIX = "$:/config/lares/forge/";
 export const FORGE_KIND = "forge";
 /** The `kind` each (forge, repo) entry carries. */
 export const FORGE_REPO_KIND = "forge-repo";
+/** The `kind` each line's entry carries. */
+export const FORGE_LINE_KIND = "forge-line";
 /** The node forge (place `forge-node`): its hands cut, gate and land the benches of each repo it hosts. */
 export const NODE_FORGE = "node";
 /** The repo the house builds and raises from: Talos's gates land its heads and Vulcan raises the house off its trunk. */
@@ -142,6 +144,19 @@ export const HOUSE_REPO = "amorphous-dreams-Synthetic-Dream-Machine";
 export interface ForgeRepo {
   readonly forge: string;
   readonly repo: string;
+  /** The line under the seat this work rides (`FORGE_LINES`); absent, it rides the seat's own trunk. */
+  readonly line?: string;
+}
+
+/**
+ * ONE SEAT, MANY LINES: a seat keeps one mirror and one lock, and each line under it names a second trunk its benches cut from and
+ * land on. A head tells its own line by its history (tools/forge-lines.mjs `lineOf`), so no bench carries a label that could go
+ * stale. A line's landing lays its own trunk fact, and Vulcan raises the house off the seat's own trunk alone.
+ */
+export interface ForgeLineEntry extends ForgeRepo {
+  readonly line: string;
+  readonly trunk: string;
+  readonly note: string;
 }
 
 /** One shipped (forge, repo) entry: its trunk and the origin its benches clone. */
@@ -171,13 +186,26 @@ export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
   },
 ];
 
-/** The seat a record's `forge` and `repo` fields name, or null where it names neither whole. Pure. */
+/** The lines the house ships; an operator adds one by writing its entry into the forge wiki, and a blank `trunk` rests it. */
+export const FORGE_LINES: readonly ForgeLineEntry[] = [
+  {
+    forge: NODE_FORGE, repo: HOUSE_REPO, line: "founding", trunk: "one-hive.one-mesh.stands",
+    note: "The founding line: work for the next founding of the house lands here and raises nothing. `develop` takes the whole line on founding day.",
+  },
+];
+/** Every line a seat keeps titles under this prefix. Pure. */
+export const forgeLinePrefix = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}/line/`;
+
+/** The seat a record's `forge` and `repo` fields name, with the `line` it names if any, or null where it names no whole seat. Pure. */
 export function seatOfFields(fields: Readonly<Record<string, unknown>> | null | undefined): ForgeRepo | null {
   const forge = String(fields?.["forge"] ?? "").trim(), repo = String(fields?.["repo"] ?? "").trim();
-  return forge && repo ? { forge, repo } : null;
+  const line = String(fields?.["line"] ?? "").trim();
+  return forge && repo ? { forge, repo, ...(line ? { line } : {}) } : null;
 }
-/** Whether two seats name one (forge, repo). Pure. */
-export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | undefined): boolean => !!a && !!b && a.forge === b.forge && a.repo === b.repo;
+/** Whether two seats name one (forge, repo) on one line. Pure. */
+export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | undefined): boolean => !!a && !!b && a.forge === b.forge && a.repo === b.repo && (a.line ?? "") === (b.line ?? "");
+/** The seat under a line: its (forge, repo) alone. Pure. */
+export const seatUnder = ({ forge, repo }: ForgeRepo): ForgeRepo => ({ forge, repo });
 
 /**
  * THE BENCH RESTS ON ITS BEARING (mantle.holds.intent, the operator 2026-12-18): a bench branch `bench/<pet>/<bearing>` keeps its
@@ -202,6 +230,8 @@ export const BENCH_READY = "ready";
 export const BENCH_KAPAE = "kapae";
 /** A seat as one word, `<forge>/<repo>`: a bench slot's `seat` field, and its title's tail. Pure. */
 export const seatWordOf = ({ forge, repo }: ForgeRepo): string => `${forge}/${repo}`;
+/** Where a head lands as one word: the seat, with its line where it rides one (`<forge>/<repo>/line/<line>`). Pure. */
+export const landingWordOf = (at: ForgeRepo): string => `${seatWordOf(at)}${at.line ? `/line/${at.line}` : ""}`;
 /** Whether a branch names an arm's bench, `bench/<pet>/<bearing>`. Pure. */
 export const isBenchBranch = (branch: unknown): branch is string => /^bench\/[a-z0-9][a-z0-9-]{0,79}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}$/.test(String(branch ?? ""));
 /** The stream child a bench branch names (`bench/<pet>/<bearing>` -> `<SPIRIT_ROOT><pet>/<bearing>`), or null. Pure. */
@@ -221,8 +251,8 @@ export function benchKeyOf(at: ForgeRepo | null | undefined, branch: unknown): s
   return bytesToHex(sha256(utf8ToBytes(`${seatWordOf(at)}\n${branch}`))).slice(0, 16);
 }
 
-/** Where a landing lays the trunk it moved, one fact per seat: Vulcan raises the house off the fact its house's seat keys. */
-export const trunkFactTitle = ({ forge, repo }: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${forge}/${repo}`;
+/** Where a landing lays the trunk it moved, one fact per seat and per line: Vulcan raises the house off the fact its house's seat keys, never a line's. */
+export const trunkFactTitle = (at: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${landingWordOf(at)}`;
 
 /**
  * THE BURST RIDES WHOLE (talos.crest.gathers-again): where the forge's readying walk over one seat's mirror stands, one record per
@@ -244,8 +274,8 @@ export const readyingTitleOf = ({ forge, repo }: ForgeRepo): string => `${READYI
 export const PUSHED_ROOT = "lar:///ha.ka.ba/shrine/sprite/talos/pushed/";
 export const pushedTitleOf = ({ forge, repo }: ForgeRepo): string => `${PUSHED_ROOT}${forge}/${repo}`;
 
-/** The entry a (forge, repo) pair titles under. */
-export const forgeRepoTitle = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}`;
+/** The entry that names a landing's trunk: the (forge, repo) pair's own, or its line's beneath it. */
+export const forgeRepoTitle = (at: ForgeRepo): string => `${FORGE_PREFIX}${at.forge}/repo/${at.repo}${at.line ? `/line/${at.line}` : ""}`;
 
 /**
  * A repo's name off its origin: the owner and the repo joined by `-` (`<owner>-<repo>`), so every spelling of one remote (ssh,
@@ -282,6 +312,14 @@ export function forgeRepoShadow(entry: ForgeRepoEntry): { file: string; body: st
   };
 }
 
+/** The `.tid` file and bytes a shipped line's shadow source carries. */
+export function forgeLineShadow(entry: ForgeLineEntry): { file: string; body: string } {
+  return {
+    file: configFileName(forgeRepoTitle(entry)),
+    body: `title: ${forgeRepoTitle(entry)}\ntype: text/vnd.tiddlywiki\ntrunk: ${entry.trunk}\nkind: ${FORGE_LINE_KIND}\nforge: ${entry.forge}\nrepo: ${entry.repo}\nline: ${entry.line}\n\n${entry.note}\n`,
+  };
+}
+
 /**
  * THE FORGE WIKI'S OWN SETTINGS, by title: each rides that wiki alone, so no house-config entry and no `$LAR_ROOT/config` file
  * carries it. The plugin ships each as a shadow; an override the operator writes there answers above it.
@@ -310,6 +348,8 @@ export function forgeSettingShadow(title: string): { file: string; body: string 
 export function shippedForgeRecord(title: string): Record<string, string> | null {
   const entry = FORGE_REPOS.find((e) => forgeRepoTitle(e) === title);
   if (entry) return { title, kind: FORGE_REPO_KIND, forge: entry.forge, repo: entry.repo, trunk: entry.trunk, origin: entry.origin, text: entry.note };
+  const line = FORGE_LINES.find((e) => forgeRepoTitle(e) === title);
+  if (line) return { title, kind: FORGE_LINE_KIND, forge: line.forge, repo: line.repo, line: line.line, trunk: line.trunk, text: line.note };
   const text = FORGE_SETTINGS[title];
   return text === undefined ? null : { title, text };
 }

@@ -93,6 +93,14 @@ export async function waitsThroughRestand(read, { where, who, met = false, sleep
 /** A title reader (`read(title)`, as `forgeRecord`) whose every read waits through a restand, named by its title. */
 export const readsThroughRestand = (read, { who, sleep, say }) => (title) => waitsThroughRestand(() => read(title), { where: title, who, sleep, say });
 
+/** The titles a filter answers in the forge wiki; a stood-down house refuses by its own words, as `forgeRecord` does. */
+export async function houseTitles(filter) {
+  const { stdout } = await exec('lares', ['get', `title=${wikiTitle('forge')}`, `filter=${filter}`, 'json=true'], { maxBuffer: 16 * 1024 * 1024 });
+  const data = JSON.parse(stdout)?.data;
+  if (data?.['house-down'] === true) throw new Error(`the forge wiki did not answer ${filter}: the house stands down (${data.await?.why ?? 'no await named'})`);
+  return data?.titles ?? [];
+}
+
 /** One forge record: the wiki's own, else the shadow this tree ships. `read(title)` answers the wiki's fields or null. */
 export async function forgeLayers(title, read = forgeRecord) {
   return (await read(title)) ?? shippedForgeRecord(title);

@@ -133,6 +133,7 @@ A forge fails honestly: each failure names a missing ''relation'', never a missi
 The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite (#/talos-sprite) guards onto the branch. Vulcan's hands SHALL live in code, never in a model's attention; its domain arm runs in the forge (`tools/forge-launch.mjs`, `tools/forge-reap.mjs`, `tools/summon-launch.mjs`), and its decisions run in the forge wiki as its house arm, kilo's vulcan pass (where the pointer names `vulcan`), proposing each reap as a msg whose subscribable reads `reap`, one stream per bench in the temp/state plane its shrine lists (`$:/state/lares/vulcan/bench-<key>`), which the reap hand answers:
 * ''Readies:'' provisions and builds benches before an arm wakes, from the freshly fetched trunk, each with its own copy of every shared cache.
 * ''Readies every pushed head for Talos:'' one road for every arm. A body's end pushes its bench and readies its head; each wake fetches every mirror and readies each pushed `bench/<pet>/<bearing>` head the trunk lacks and no live body holds, once per head: a `build=landing` run fact, the `#/bench` slot of the stream child its branch names, naming `touches` (the head's change against the trunk, read from the mirror) and `tier` off Talos's era (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/vulcan#/kulana`>>).
+* ''Holds many lines in one seat:'' a seat keeps one mirror and one lock, and each line under it names a second trunk (`$:/config/lares/forge/<forge>/repo/<repo>/line/<line>`, its `trunk` field; a blank one rests the line). A stream's `line` field cuts its bench from that trunk. From there the head's own history names its line (`tools/forge-lines.mjs`), so each landing, each reap and each fold asks the trunk that head rides, and a crest for any other trunk pushes nothing. A line's landing lays its own trunk fact, and the house raises off its seat's own trunk alone. A line starts with a commit of its own.
 * ''Answers its craft wakes on the shore:'' every wake Agathodaemon placed here gets its breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Mints the breath token at wake:'' the wake record's id rides into the body inside the launch value it already passes, and stamps every envelope the breath lays (#/stigmergy).
 * ''Reaps:'' finished benches and stale worktrees, by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age; and at a hum, the breath's own envelopes by its token, keeping the stream's root, its newest entry and every entry holding operator words or an unanswered finding.
@@ -251,6 +252,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ligwyvmymoBsdqCtrvVGwMPElhCDochwb8KxPGuUaO0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zrAG1NhvfAV1aRi8BKpPwF5Y6JebVaxPyPxQOxDgSWU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

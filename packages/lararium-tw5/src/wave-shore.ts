@@ -11,7 +11,7 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { forgeTrunk, trunkFactTitle, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { forgeTrunk, landingWordOf, trunkFactTitle, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
 import { HOUSE_FACT, TRUNK_FACTS, trunkOf } from "./raise/raise-proposal.ts";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
@@ -97,12 +97,12 @@ const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand 
  * (talos-pass.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
  * gates' own doors stand over it (talos-pass.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
  * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act. ONE GATE
- * PER SEAT: the gates land one (forge, repo), so they target the trunk the wiki's entry names for that seat, read at each use
+ * PER SEAT AND LINE: the gates land one (forge, repo) on one trunk, so they target the trunk the wiki's entry names for that seat, read at each use
  * (with no wiki, no entry stands and the read refuses, `TrunkUnnamed`), and a finished crest owes the house a raise only where
  * the house fact names this seat as the repo the house builds from.
  */
 export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
-  forge: at.forge, repo: at.repo, branch: wiki ? () => trunkOf(wiki, at) : () => forgeTrunk(undefined, at),
+  forge: at.forge, repo: at.repo, ...(at.line ? { line: at.line } : {}), branch: wiki ? () => trunkOf(wiki, at) : () => forgeTrunk(undefined, at),
   doors: { ...(wiki ? gateDoors(wiki) : { raise: unhanded, verdict: () => {} }), offer: crests ? (votum) => crests.offer(votum) : unhanded, ...(wiki ? { trunkHead: () => wiki.get(trunkFactTitle(at))?.["head"] } : {}) },
   yieldPort: yieldToHost,
   raises: () => wiki !== undefined && sameSeat(seatOfFields(wiki.get(HOUSE_FACT)), at),
@@ -120,7 +120,7 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   const seats = new Map<string, GitNalu>();
   const gates = (at: ForgeRepo): GitNalu => {
-    const key = `${at.forge}/${at.repo}`;
+    const key = landingWordOf(at);
     return seats.get(key) ?? seats.set(key, gatesFor(at)).get(key)!;
   };
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
