@@ -232,7 +232,6 @@
     "tests/graph-cap.test.ts": 2,
     "tests/guest-import.test.ts": 3,
     "tests/handle-owner-anchor.test.ts": 8,
-    "tests/handle-owner-burn.test.ts": 1,
     "tests/hearth-dial-choice.test.ts": 1,
     "tests/hearth-dial-pin-admit-read.test.ts": 1,
     "tests/hearth-dial-pin.test.ts": 1,

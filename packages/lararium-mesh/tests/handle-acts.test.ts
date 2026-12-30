@@ -1,0 +1,165 @@
+/**
+ * handle-acts — the four acts on a public name, walked as a person walks them: publish, turn the key, rename, sign, bury, on
+ * the device that published it and on another one of the same person.
+ */
+import { describe, test, expect } from "vitest";
+import * as ed from "@noble/ed25519";
+import type { LarDoc } from "../src/base-doc.js";
+import { hex } from "../src/crypto.js";
+import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
+import { mintFaceAnchor } from "../src/face-anchor.js";
+import { handleActs, ownerHandOf, type HandleGround } from "../src/handle-acts.js";
+import { readHandleAnnounces } from "../src/handle-announce.js";
+import { headsThisCallerPresents, resolveOwnHandleChain } from "../src/handle-orchestration.js";
+import { resolvedHeadHandleKey, verifyAttestation, type HandleClaim } from "../src/handle-kel.js";
+import type { OwnPublicHandleStore, PersonaPublicHandleRecord } from "../src/persona-glamour.js";
+import { mintPersonaInception } from "../src/persona-kel.js";
+
+const didOf = async (seed: Uint8Array): Promise<string> => `0x${hex(await ed.getPublicKeyAsync(seed))}`;
+const CLAIM: HandleClaim = { surface: "dns-control", domain: "example.net" };
+
+function namesStore(): OwnPublicHandleStore {
+  const m = new Map<number, PersonaPublicHandleRecord>();
+  return { load: async (i) => m.get(i) ?? null, save: async (r) => { m.set(r.handleIndex, r); }, list: async () => [...m.keys()] };
+}
+
+/** One person with a root, a sealed anchor and a WHO board; `device` gives each of their devices its own store. */
+async function person(root = new Uint8Array(32).fill(5)) {
+  const did = await didOf(root);
+  const inception = mintPersonaInception(did, "recovery-" + "07".repeat(30));
+  const anchor = mintFaceAnchor({ personaGroup: "g", personaKelPrefix: inception.prefix, personaRootDid: did, edge: { e: 1 }, leaseEpoch: 0 });
+  const doc = { tiddlers: {} } as LarDoc;
+  const board = { doc: () => doc, change: async (f: (d: LarDoc) => void) => { f(doc); } };
+  const handed: Uint8Array[] = [];
+  const device = (over: Partial<HandleGround> = {}) => {
+    const names = namesStore();
+    return handleActs({
+      handleIndex: 0, board: async () => board as never, names: async () => names,
+      rootSeed: async () => { const s = Uint8Array.from(root); handed.push(s); return s; },
+      anchor: async () => anchor, ownerChain: async (p) => (p === inception.prefix ? [inception] : null), ...over,
+    });
+  };
+  const heads = headsThisCallerPresents({ memberPrefix: inception.prefix, keyDid: did });
+  return { device, doc, heads, handed, chain: (nym: string) => resolveOwnHandleChain(doc, nym, heads) };
+}
+
+describe("a public name after its key turned", () => {
+  test("RED: it turns twice, signs a claim its new key proves, takes a new display name and keeps that key, then gets buried", async () => {
+    const mara = await person(); const laptop = mara.device();
+    const first = await laptop.publish("Guru-Josh");
+    const once = await laptop.rotate();
+    const twice = await laptop.rotate();
+    expect(twice.nym).toBe(first.nym);
+    expect(twice.chain.map((e) => e.kind)).toEqual(["inception", "rotation", "rotation"]);
+
+    const said = await laptop.attest(CLAIM);
+    expect(await verifyAttestation(twice.chain, said, mara.heads)).toEqual({ ok: true });
+    expect((await verifyAttestation(once.chain, said, mara.heads)).ok, "CONTROL: the chain before the last turn proves nothing of it").toBe(false);
+
+    const renamed = await laptop.publish("Josh-of-Ka-Lae");
+    expect(renamed.nym).toBe(first.nym);
+    expect(renamed.glamour).toBe("Josh-of-Ka-Lae");
+    const read = await resolvedHeadHandleKey((await mara.chain(first.nym))!, mara.heads);
+    expect(read).toEqual({ ok: true, key: twice.chain.at(-1)!.handleKeyDid });
+
+    const buried = await laptop.burn();
+    expect(buried.chain.at(-1)!.kind).toBe("burn");
+    expect(buried.glamour).toBe("Josh-of-Ka-Lae");
+  });
+
+  test("RED: another device of the same person, holding no record of the name, turns its key; the first device then goes on", async () => {
+    const mara = await person(); const laptop = mara.device(), phone = mara.device();
+    const first = await laptop.publish("Guru-Josh");
+    const turned = await phone.rotate();
+    expect(turned.nym).toBe(first.nym);
+    expect(turned.parents).toEqual([first.actCid]);
+    expect((await laptop.rotate()).chain).toHaveLength(3);
+    expect(await verifyAttestation((await mara.chain(first.nym))!, await phone.attest(CLAIM), mara.heads)).toEqual({ ok: true });
+  });
+
+  test("RED: a name buried after a turn stays buried for every act, and from above too", async () => {
+    const mara = await person(); const laptop = mara.device();
+    await laptop.publish("Guru-Josh"); await laptop.rotate();
+    await laptop.burn({ fromPersona: true });
+    const cards = readHandleAnnounces(mara.doc).length;
+    for (const act of [() => laptop.publish("Risen"), () => laptop.rotate(), () => laptop.burn(), () => laptop.attest(CLAIM)]) await expect(act()).rejects.toThrow(/buried/);
+    expect(readHandleAnnounces(mara.doc)).toHaveLength(cards);
+  });
+});
+
+describe("where a name stands", () => {
+  test("RED: two devices renamed it apart; the next publish links both cards and the name reads whole", async () => {
+    const mara = await person(); const laptop = mara.device(), phone = mara.device();
+    const first = await laptop.publish("One");
+    // Apart: each device writes over the board as it stood before the other's card.
+    const before = { ...mara.doc.tiddlers };
+    await laptop.publish("From-the-laptop"); const theirs = { ...mara.doc.tiddlers };
+    mara.doc.tiddlers = before; await phone.publish("From-the-phone");
+    Object.assign(mara.doc.tiddlers, theirs);
+    expect(await mara.chain(first.nym), "CONTROL: apart, the name reads as nothing").toBeNull();
+    const joined = await laptop.publish("Joined");
+    expect(joined.parents).toHaveLength(2);
+    expect(await mara.chain(first.nym)).toHaveLength(1);
+  });
+
+  test("an act on a name nobody published refuses, and a claim in prose signs nothing", async () => {
+    const laptop = (await person()).device();
+    await expect(laptop.burn()).rejects.toThrow(/no published face/);
+    await expect(laptop.attest({ surface: "vibes", domain: "x" } as never)).rejects.toThrow(/structured edge/);
+  });
+
+  test("with the persona board out of reach a name that never turned still closes by its own key; a turned one says why it cannot", async () => {
+    const mara = await person(); const names = namesStore();
+    const near = mara.device({ names: async () => names }), far = mara.device({ names: async () => names, ownerChain: async () => null });
+    await near.publish("Guru-Josh");
+    await expect(far.burn({ fromPersona: true })).rejects.toThrow(/absent from the local board/);
+    expect((await far.burn()).chain.at(-1)!.kind).toBe("burn");
+
+    const kai = await person(new Uint8Array(32).fill(6)); const book = namesStore();
+    const kaiNear = kai.device({ names: async () => book }), kaiFar = kai.device({ names: async () => book, ownerChain: async () => null });
+    await kaiNear.publish("Kai"); await kaiNear.rotate();
+    await expect(kaiFar.burn()).rejects.toThrow(/handle-rotation-unverified.*absent from the local board/);
+  });
+
+  test("the root seed leaves every act zeroed, one that fails while it opens among them", async () => {
+    const mara = await person(); const laptop = mara.device();
+    await laptop.publish("Guru-Josh"); await laptop.rotate(); await laptop.attest(CLAIM);
+    await expect(mara.device({ board: async () => { throw new Error("no board"); } }).rotate()).rejects.toThrow(/no board/);
+    expect(mara.handed).toHaveLength(4);
+    for (const s of mara.handed) expect(s.every((b) => b === 0)).toBe(true);
+  });
+
+  test("a root that derives another key signs nothing", async () => {
+    const mara = await person(); const names = namesStore();
+    await mara.device({ names: async () => names }).publish("Guru-Josh");
+    const wrong = mara.device({ names: async () => names, rootSeed: async () => new Uint8Array(32).fill(9) });
+    await expect(wrong.burn()).rejects.toThrow(/another key/);
+  });
+});
+
+describe("the owner's hand", () => {
+  const ROOT = new Uint8Array(32).fill(9), CURRENT = new Uint8Array(32).fill(7), PREFIX = "persona-" + "ab".repeat(32);
+  const proves = async (sign: (b: Uint8Array) => Promise<string>, seed: Uint8Array): Promise<boolean> => {
+    const msg = Uint8Array.from([1, 2, 3]);
+    return ed.verifyAsync(Uint8Array.from(Buffer.from(await sign(msg), "hex")), msg, await ed.getPublicKeyAsync(seed));
+  };
+
+  test("a persona whose key never turned: the root signs", async () => {
+    const r = await ownerHandOf({ personaKelPrefix: PREFIX, headOpKeyDid: await didOf(ROOT), rootSeed: ROOT });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.hand.ownerAuthMemberPrefix).toBe(PREFIX);
+    expect(await proves(r.hand.sign, ROOT)).toBe(true);
+  });
+
+  test("a persona whose key turned: custody of the current key signs, and without it the hand refuses", async () => {
+    const at = { personaKelPrefix: PREFIX, headOpKeyDid: await didOf(CURRENT), rootSeed: ROOT };
+    const r = await ownerHandOf({ ...at, opKeyCustody: async () => ed25519SignerFromSeed(CURRENT) });
+    if (!r.ok) throw new Error(r.reason);
+    expect(await proves(r.hand.sign, CURRENT)).toBe(true);
+    for (const none of [{}, { opKeyCustody: async () => null }]) expect(await ownerHandOf({ ...at, ...none })).toMatchObject({ ok: false, reason: expect.stringMatching(/rotated.*custody/) });
+  });
+
+  test("a head nobody can reach refuses", async () => {
+    expect(await ownerHandOf({ personaKelPrefix: PREFIX, headOpKeyDid: null, rootSeed: ROOT })).toMatchObject({ ok: false, reason: expect.stringMatching(/unreachable/) });
+  });
+});

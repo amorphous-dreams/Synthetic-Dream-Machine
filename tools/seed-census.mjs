@@ -77,7 +77,7 @@ export const PUBLIC_PLACE_KEY = [
   { file: 'packages/lararium-node/src/commands/nexus-offering-inspect.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'Offering inspection names the carrying place.' },
   { file: 'packages/lararium-node/src/fleet-lineage.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'The lineage board names the carrying place.' },
   { file: 'packages/lararium-node/src/nexus-key-reissue.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'The island placement reads the public place key.' },
-  { file: 'packages/lararium-node/src/commands/handle.ts', match: 'loadVesselVerifyingKey()', count: 2, sort: 'place', reason: 'Handle commands name the local place board.' },
+  { file: 'packages/lararium-node/src/commands/handle.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'Handle commands name the local place board.' },
   { file: 'packages/lares-cli/src/env.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'CLI environment prints the public place address.' },
 ];
 

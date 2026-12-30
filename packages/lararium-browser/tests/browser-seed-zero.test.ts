@@ -7,8 +7,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { verifyAttestation, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { loadBrowserPersonaRootSeed } from "../src/browser-vessel-identity.js";
 import { sealBrowserKeystore } from "../src/browser-custody.js";
-import { publishHandleBrowser } from "../src/browser-handle-publish.js";
-import { burnFaceBrowser, attestFaceBrowser } from "../src/browser-handle-verbs.js";
+import { browserHandleActs } from "../src/browser-handle-acts.js";
 import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { sealOwnerFace } from "./handle-owner-fixture.js";
@@ -31,7 +30,8 @@ async function face() {
   const owner = await sealOwnerFace(name, 0);
   const board = fakeBoard();
   const seed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
-  return { name, owner, board, seed };
+  const acts = browserHandleActs({ board: board as never, kelBoard: owner.kelBoard as never, handleIndex: 0, idbName: name, ward: FIXTURE_WARD });
+  return { seed, acts };
 }
 
 describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
@@ -41,7 +41,7 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
     let planted: Uint8Array;
     try {
       planted = new Uint8Array(32); planted.set(f.seed);
-      await publishHandleBrowser({ board: f.board as never, kelBoard: f.owner.kelBoard as never, handleIndex: 0, glamour: "Guru-Josh", idbName: f.name, ward: FIXTURE_WARD });
+      await f.acts.publish("Guru-Josh");
       expect(watch.standing(f.seed), "only the planted copy stands").toBe(1);
       planted.fill(0);
       expect(watch.standing(f.seed), "a publish left the root seed un-zeroed").toBe(0);
@@ -50,14 +50,14 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
 
   test("RED: a self-burn, an owner-burn and an attest each leave no buffer holding the seed; CONTROL: the attestation verifies", async () => {
     const f = await face();
-    const card = await publishHandleBrowser({ board: f.board as never, kelBoard: f.owner.kelBoard as never, handleIndex: 0, glamour: "Guru-Josh", idbName: f.name, ward: FIXTURE_WARD });
+    const card = await f.acts.publish("Guru-Josh");
     const watch = watchByteBuffers();
     try {
       const claim = { surface: "dns-control", domain: "example.net" } as const;
-      const statement = await attestFaceBrowser({ board: f.board as never, handleIndex: 0, claim, idbName: f.name, ward: FIXTURE_WARD });
+      const statement = await f.acts.attest(claim);
       expect(watch.standing(f.seed), "an attest left the root seed un-zeroed").toBe(0);
       expect((await verifyAttestation(card.chain as HandleKelEvent[], statement)).ok).toBe(true);
-      await burnFaceBrowser({ board: f.board as never, handleIndex: 0, idbName: f.name, ward: FIXTURE_WARD, fromPersona: true, kelBoard: f.owner.kelBoard as never });
+      await f.acts.burn({ fromPersona: true });
       expect(watch.standing(f.seed), "an owner-burn left the root seed un-zeroed").toBe(0);
     } finally { watch.stop(); }
   });
