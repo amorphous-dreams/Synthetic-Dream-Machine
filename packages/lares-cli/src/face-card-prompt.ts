@@ -9,7 +9,7 @@
  */
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { ColdKeyCardError, coldKeyCode, coldKeySeedFromCode, mintColdKey, openCardSheets } from "@lararium/mesh/cold-key-card";
-import { cardServesHere, faceFromCard, findFaceOnCard, type FaceCardAsk, type FaceFromCard } from "@lararium/mesh/face-card";
+import { cardServesHere, faceForFounding, findFaceOnCard, type FaceCardAsk, type FaceFromCard, type FaceStandingHere } from "@lararium/mesh/face-card";
 import { faceCardSeated, listAnchoredPersonas, listFaceOrdinals, loadIdentityAnchors, seatFaceCard } from "@lararium/node";
 import { promptSecret } from "./prompt-secret.js";
 import { requireTty } from "./custody-prompt.js";
@@ -54,11 +54,10 @@ export async function readFaceCard(verb: string): Promise<Uint8Array> {
   }
 }
 
-/** The log prefix of each face this house can read, and how many rest locked: a locked face keeps its prefix shut with it. */
-async function standingFaces(): Promise<{ readonly prefixes: readonly string[]; readonly locked: number }> {
-  const read = await listAnchoredPersonas(), prefixes: string[] = [];
-  for (const index of read) { const prefix = (await loadIdentityAnchors(index))?.personaKelPrefix; if (prefix) prefixes.push(prefix); }
-  return { prefixes, locked: listFaceOrdinals().filter((index) => !read.includes(index)).length };
+/** Each face this house can read, and how many rest locked: a locked face keeps its anchors shut with it. */
+async function standingFaces(): Promise<{ readonly faces: readonly FaceStandingHere[]; readonly locked: number }> {
+  const read = await listAnchoredPersonas(), faces = (await Promise.all(read.map((index) => loadIdentityAnchors(index)))).filter((face) => face !== null);
+  return { faces, locked: listFaceOrdinals().filter((index) => !read.includes(index)).length };
 }
 
 /**
@@ -67,11 +66,11 @@ async function standingFaces(): Promise<{ readonly prefixes: readonly string[]; 
  * person hears so before the card serves. The caller zero-fills the seed.
  */
 async function readOwnFaceCard(verb: string): Promise<Uint8Array> {
-  const { prefixes, locked } = await standingFaces();
-  if (prefixes.length === 0 && locked > 0) process.stderr.write("  Every face of this house rests locked, so nobody can check this card against them. Type the card your other faces grew from.\n");
+  const { faces, locked } = await standingFaces();
+  if (faces.length === 0 && locked > 0) process.stderr.write("  Every face of this house rests locked, so nobody can check this card against them. Type the card your other faces grew from.\n");
   for (let tries = 1; ; tries++) {
     const seed = await readFaceCard(verb);
-    if (await cardServesHere(seed, prefixes)) return seed;
+    if (await cardServesHere(seed, faces)) return seed;
     seed.fill(0);
     if (tries >= ATTEMPT_BUDGET) throw new FaceCardUnread("card-another-face: this card grew none of the faces standing here; nothing was written");
     process.stderr.write(`  This card grew none of the faces standing here. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back", ATTEMPT_BUDGET)}\n`);
@@ -125,9 +124,9 @@ async function showNewCard(args: ParsedArgs, printed: Array<Record<string, strin
 
 /** The ceremony one command seats: persona zero's fresh founding mints a card unless the person brings one (`card=true`). */
 export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Record<string, string>> = []): FaceCardAsk {
-  return async ({ index, stands }) => {
+  return async ({ index, stands, root }) => {
     held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readOwnFaceCard(verb);
-    return faceFromCard(held, index);
+    return faceForFounding(held, { index, ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
   };
 }
 

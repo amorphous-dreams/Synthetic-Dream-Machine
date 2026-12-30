@@ -7,17 +7,17 @@
 import type { Repo, AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import { foundTheFace, foundThePlace } from "@lararium/keyhive";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import type { FaceCardAsk } from "@lararium/mesh/face-card";
+import { restFoundedFace } from "@lararium/mesh/founded-face-rest";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { keepBrowserFaceAnchor } from "./browser-face-anchor.js";
-import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret } from "./browser-face-atom.js";
+import { browserVesselFaceTagDoor, keepBrowserFaceAddressSecret, keepBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, listFace, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import {
-  browserPersonaRootHeld, keepBrowserFaceMount, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, makeBrowserPersonaPetnameStore, wearBrowserPersona, wearFaceOfVessel,
+  browserPersonaRootHeld, keepBrowserFaceMount, landBrowserPersonaRoot, loadBrowserPersonaRootSeed, makeBrowserPersonaPetnameStore, readBrowserPersonaRootKey, wearBrowserPersona, wearFaceOfVessel,
 } from "./browser-vessel-identity.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { foundFaceNamed } from "./face-pet-name.js";
@@ -79,7 +79,9 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
     make: async () => {
       // THE CARD COMES BEFORE THE FACE'S TREE AND ROOT. A root an earlier run left at this handle answers to its own card alone.
       const index = first ? 0 : (await readFaceIndexEntries(idbName)).length;
-      const card = await seat.faceCard({ index, stands: await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, heldUnnamedFace(idbName) ?? undefined).catch(() => false) });
+      const torn = heldUnnamedFace(idbName) ?? undefined, stands = await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, torn).catch(() => false);
+      const root = stands ? await readBrowserPersonaRootKey(idbName, FOUNDING_PERSONA_INDEX, torn) : null;
+      const card = await seat.faceCard({ index, stands, ...(root === null ? {} : { root }) });
       let bornUnder: CustodyAnswer = null;
       const ask = seat.askCustody;
       const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
@@ -130,21 +132,19 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
       named = made.personaGroupId;
       if (first) wearFaceOfVessel(idbName, made.personaGroupId);
       const f = made;
-      // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
+      // THE FACE'S RECORDS REST in the one order every vessel keeps (`founded-face-rest`), its address secret off the card.
       try {
-        await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
-        // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
-        await keepBrowserVeilLift(idbName, f.personaGroupId, seat.vesselVerifyingKey, f.atomSeed);
+        await restFoundedFace(f, card.name, {
+          keepAtom: async (group, seed) => {
+            await keepBrowserFaceAtomSeed(idbName, group, seed);
+            // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
+            await keepBrowserVeilLift(idbName, group, seat.vesselVerifyingKey, seed);
+          },
+          keepAddressSecret: (group, secret) => keepBrowserFaceAddressSecret(idbName, group, secret),
+          keepAnchor: (anchor) => keepBrowserFaceAnchor(idbName, anchor),
+          keepMount: (mount) => keepBrowserFaceMount(idbName, mount),
+        });
       } finally { f.atomSeed.fill(0); }
-      // THE FACE'S ADDRESS SECRET MINTS BESIDE ITS ATOM, so the face's catalog document derives its address from the first boot.
-      await mintBrowserFaceAddressSecret(idbName, f.personaGroupId);
-      // THE SEALED ANCHOR: founding writes it (sync never does).
-      await keepBrowserFaceAnchor(idbName, mintFaceAnchor({
-        personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
-        personaRootDid: f.founderEdge.personaRootDid, edge: f.founderEdge, leaseEpoch: 0,
-      }));
-      // THE FACE'S MOUNT ENTRY: every boot after lights this face from it (`readFaceMount`), as a node's founding persists its anchors.
-      await keepBrowserFaceMount(idbName, { personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex, signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge });
       // A face founded beside another carries none of that face's fields into its own overlay: only its own pins ride it.
       const overlay: BrowserBootstrap & { personaGroupId: string } = {
         ...(first ? floor : {}),

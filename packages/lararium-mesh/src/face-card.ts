@@ -20,12 +20,14 @@
  *
  * Pure: no I/O, no clock, no log. The caller zero-fills the seed it handed in and every seed it took.
  */
+import * as ed25519 from "@noble/ed25519";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { hexToBytes, utf8Bytes } from "./crypto.js";
+import { hex, hexToBytes, utf8Bytes } from "./crypto.js";
+import { verifyingKeyFromDid } from "./lar-did.js";
 import { FACE_CARD_INFO } from "./domains.js";
-import { derivePersonaKeypair } from "./persona-hd.js";
-import { mintPersonaInception, type PersonaKelEvent } from "./persona-kel.js";
+import { deriveHardenedChild, derivePersonaKeypair, masterKeyFromSeed, type HdNode } from "./persona-hd.js";
+import { mintPersonaInception, personaPrefixOf, type PersonaKelEvent } from "./persona-kel.js";
 import { sealKeySetHash } from "./wax-stamp.js";
 
 /** A key grown from the card: its 32-byte seed and its public key (bare lowercase hex). */
@@ -48,9 +50,10 @@ export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recover
 
 /**
  * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.
- * `stands` says an earlier run already landed this face's root, so only the card that grew it answers.
+ * `index` numbers the face on this device, never its place on the card (`faceForFounding`). `stands` says an earlier run already landed
+ * this face's root, so only the card that grew it answers, and `root` names that root's public key.
  */
-export type FaceCardAsk = (face: { readonly index: number; readonly stands: boolean }) => Promise<FaceFoundingKeys>;
+export type FaceCardAsk = (face: { readonly index: number; readonly stands: boolean; readonly root?: string }) => Promise<FaceFoundingKeys>;
 
 /** No ceremony stands to show or read the face's card, so the founding mints nothing. */
 export class FaceCardMissing extends Error {
@@ -91,38 +94,68 @@ export async function faceFromCard(cardSeed: Uint8Array, face: number, generatio
 
 /** The inception a founding mints from these keys: the root operates, and the recovery key stands committed by digest. */
 export function faceInception(keys: Pick<FaceFoundingKeys, "root" | "recovery">): PersonaKelEvent {
-  return mintPersonaInception(`0x${keys.root.verifyingKey}`, sealKeySetHash([keys.recovery.verifyingKey], 1));
+  return mintPersonaInception(...inceptionOf(keys.root.verifyingKey, keys.recovery.verifyingKey));
 }
-
-/** How many of a card's faces a search grows before it answers that the card holds no such face. */
-const FACES_SEARCHED = 32;
+/** What an inception, and so its prefix, commits: the root as a DID, and the recovery key by digest. */
+const inceptionOf = (root: string, recovery: string): [opKeyDid: string, recoverySetHash: string] => [`0x${root}`, sealKeySetHash([recovery], 1)];
 
 /**
- * Find the face a person names on the card, by its first root's public key, its log's prefix, or both, and prove it by the
- * inception it grows. Null where none of the card's first faces answers. Every seed grown for another face zero-fills here.
+ * EACH LATER FACE DRAWS ITS PLACE ON THE CARD BY CHANCE. A device counts only the faces it holds, so two devices that counted would
+ * both call their next face "one" and grow one face under two names. The first face takes place 0, where a card alone finds it. A
+ * search walks every place, so the card stays enough, and no record has to keep the number.
  */
-export async function findFaceOnCard(cardSeed: Uint8Array, named: { readonly verifyingKey?: string; readonly prefix?: string }): Promise<FaceFromCard | null> {
-  if (named.verifyingKey === undefined && named.prefix === undefined) return null;
-  for (let index = 0; index < FACES_SEARCHED; index++) {
-    const face = await faceFromCard(cardSeed, index);
-    if ((named.verifyingKey === undefined || named.verifyingKey === face.root.verifyingKey)
-      && (named.prefix === undefined || named.prefix === faceInception(face).prefix)) return face;
-    for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+export const FACE_PLACES = 4096;
+
+/** The first place on the card whose face carries one of these root keys and one of these log prefixes. Only the public keys that ask needs grow. */
+async function placeOnCard(cardSeed: Uint8Array, roots: readonly string[] | undefined, prefixes: readonly string[] | undefined): Promise<number | null> {
+  const child = (node: HdNode, at: number): HdNode => deriveHardenedChild(node.key, node.chainCode, at), tree = child(masterKeyFromSeed(cardSeed), branch());
+  for (let place = 0; place < FACE_PLACES; place++) {
+    const face = child(tree, place), key = async (use: number): Promise<string> => hex(await ed25519.getPublicKeyAsync(child(child(face, use), 0).key));
+    const root = await key(USE.root);
+    if (roots !== undefined && !roots.includes(root)) continue;
+    if (prefixes === undefined || prefixes.includes(personaPrefixOf(...inceptionOf(root, await key(USE.recovery))))) return place;
   }
   return null;
 }
 
 /**
- * Whether a typed card grew one of the faces standing here, each named by its log's prefix. ONE CARD BRINGS EVERY FACE BACK, so a later
- * face takes no other card: the paper of a try that never finished reads as true a card as the kept one, and a face grown from it would
- * leave with that paper. Where no face stands, nothing speaks against a card.
+ * Find the face a person names on the card, by its first root's public key, its log's prefix, or both. Null where no place on the
+ * card grew it.
  */
-export async function cardServesHere(cardSeed: Uint8Array, prefixes: readonly string[]): Promise<boolean> {
-  for (const prefix of prefixes) {
-    const face = await findFaceOnCard(cardSeed, { prefix });
-    if (face === null) continue;
+export async function findFaceOnCard(cardSeed: Uint8Array, named: { readonly verifyingKey?: string; readonly prefix?: string }): Promise<FaceFromCard | null> {
+  if (named.verifyingKey === undefined && named.prefix === undefined) return null;
+  const place = await placeOnCard(cardSeed, named.verifyingKey === undefined ? undefined : [named.verifyingKey], named.prefix === undefined ? undefined : [named.prefix]);
+  return place === null ? null : faceFromCard(cardSeed, place);
+}
+
+/** A face standing on a device, by the two public names its anchors pin: the root it signs as, and its log's prefix. */
+export interface FaceStandingHere { readonly signerDid?: string; readonly personaKelPrefix?: string }
+/**
+ * Whether a typed card grew one of the faces standing here. ONE CARD BRINGS EVERY FACE BACK, so a later face takes no other card: the
+ * paper of a try that never finished reads as true a card as the kept one, and a face grown from it would leave with that paper. Where
+ * no face stands, nothing speaks against a card. The roots get walked first, at a fraction of the prefixes' cost; a face whose key
+ * turned answers by its prefix alone.
+ */
+export async function cardServesHere(cardSeed: Uint8Array, standing: readonly FaceStandingHere[]): Promise<boolean> {
+  if (standing.length === 0) return true;
+  const roots = standing.flatMap((face) => face.signerDid === undefined ? [] : [verifyingKeyFromDid(face.signerDid as never)]), prefixes = standing.flatMap((face) => face.personaKelPrefix ?? []);
+  return (roots.length > 0 && await placeOnCard(cardSeed, roots, undefined) !== null) || (prefixes.length > 0 && await placeOnCard(cardSeed, undefined, prefixes) !== null);
+}
+
+/**
+ * The face a founding grows off the card. A founding that stopped after its root landed grows that same face again, by the root it
+ * left (`root`). The first face takes place 0; each later one draws a free place, past every face `standing` here.
+ */
+export async function faceForFounding(cardSeed: Uint8Array, { index, root }: { readonly index: number; readonly root?: string }, standing: readonly FaceStandingHere[]): Promise<FaceFromCard> {
+  const left = root === undefined ? null : await findFaceOnCard(cardSeed, { verifyingKey: root });
+  if (left !== null) return left;
+  if (index === 0) return faceFromCard(cardSeed, 0);
+  for (;;) {
+    const place = new DataView(crypto.getRandomValues(new Uint8Array(2)).buffer).getUint16(0) % FACE_PLACES;
+    if (place === 0) continue;
+    const face = await faceFromCard(cardSeed, place);
+    const { prefix } = faceInception(face);
+    if (!standing.some((here) => here.personaKelPrefix === prefix)) return face;
     for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
-    return true;
   }
-  return prefixes.length === 0;
 }
