@@ -733,6 +733,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           ...(kahuReach ? { kahuReach } : {}),
           // THE LIT SET: a face-named INGEST lands in THAT face's own document, the owner read off the vessel state.
           faceTarget: litFaceTargetOf(ctx),
+          // A copy between shared books leaves this house's own pet names behind (`transferRecord`).
+          ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
           // A wave's render warnings ride the wiki-alert rail into the operator's pinned VM.
           alert: makeIngestAlertRail(ctx.composite, ctx.post),
         });

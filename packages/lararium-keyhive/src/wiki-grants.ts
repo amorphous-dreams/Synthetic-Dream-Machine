@@ -128,7 +128,11 @@ interface NamedFace { readonly handleIndex: number; readonly relation: string | 
 /** The pet names a house answers a caller with: the caller's own realm, and the faces beside it. */
 export type FaceRealms = (faces: { readonly caller: NamedFace | null; readonly others: readonly NamedFace[] }) => FaceVisits & { readonly own: Readonly<Record<string, string>> };
 /** The names one asker folds an address over. */
-export interface FaceNames { readonly faceRealms: (at: Asker) => Readonly<Record<string, string>>; readonly visits: (at: Asker) => FaceVisits }
+export interface FaceNames {
+  /** Whether a word names a face of this house, lit or shut, off the label shelf as it reads now. No record and no answer carries the list. With no face worn nobody can tell, so any word may. */
+  readonly ownFace: (word: string) => boolean;
+  readonly faceRealms: (at: Asker) => Readonly<Record<string, string>>; readonly visits: (at: Asker) => FaceVisits;
+}
 
 /** The faces lit now, read at each call, since a face may light, shut or rename while the house stands. Null where the house reads no names. */
 export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { readonly callingFace: FaceBindings["callingFace"]; readonly faceRealms?: FaceRealms | undefined }): FaceNames | null {
@@ -143,7 +147,11 @@ export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { reado
     const me = caller === null ? null : lit.find((f) => f.handleIndex === caller) ?? null;
     return faceRealms({ caller: me, others: me === null ? [] : lit.filter((f) => f !== me) });
   };
-  return { faceRealms: (at) => read(at).own, visits: (at) => { const { own: _own, ...visits } = read(at); return visits; } };
+  const ownFace = (word: string): boolean => {
+    const { own, self, lit, dark } = read({});
+    return self === null || [...Object.keys(own), ...Object.keys(lit), ...dark].includes(word.trim());
+  };
+  return { ownFace, faceRealms: (at) => read(at).own, visits: (at) => { const { own: _own, ...visits } = read(at); return visits; } };
 }
 
 export interface WikiGrantsPorts extends LitHouse {
