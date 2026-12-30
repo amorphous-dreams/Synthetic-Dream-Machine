@@ -33,6 +33,7 @@ import { pageCallOf, seatStockPage, standWikisBeside, type WikisBeside } from "@
 import { standPageIsland } from "@lararium/browser/page-island";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { noRoom } from "@lararium/mesh/document-backend";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
 import { dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
@@ -95,6 +96,8 @@ const faceWordsOf = (refusal: unknown): string | null =>
   refusal === "face-not-worn" ? "This tab's face no longer stands worn in this browser."
     : refusal === "no-custody-slot" ? "This browser holds no sealed copy of this tab's face."
       : null;
+/** What a person reads where the house did not stand: a full device by its cure, any other cause in its own words. */
+const whyWords = (why: string): string => noRoom(why) ? "This device has no room left, so the house could not stand here. Free some space, then press Try again." : why;
 const FORGET_PRESS_WORDS = "Forget this tab's face and load again";
 const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
 /** True while the splash's first button carries the forget press. */
@@ -301,7 +304,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     readings.fault(wiki ?? "this page's wiki", why);
     const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
     if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
-    else { say(`the wiki did not stand: ${why}`, "err"); offer("again", false); }
+    else { say(noRoom(why) ? whyWords(why) : `the wiki did not stand: ${why}`, "err"); offer("again", false); }
   }
 };
 
@@ -317,9 +320,10 @@ boot.on((event) => {
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     const faceWords = faceWordsOf(event.refusal);
-    say(faceWords ?? event.why, "err");
+    if (event.why !== whyWords(event.why)) console.error(`[page] ${event.why}`);
+    say(faceWords ?? whyWords(event.why), "err");
     offerAgain(faceWords !== null);
-    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${event.why}`;
+    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${whyWords(event.why)}`;
     const press = faceWords !== null ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
     page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);
   }

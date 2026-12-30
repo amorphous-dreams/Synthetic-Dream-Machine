@@ -157,23 +157,9 @@ export function idbGet<T>(db: IDBDatabase, store: string, key: string): Promise<
   });
 }
 
-export function idbPut(db: IDBDatabase, store: string, key: string, value: unknown): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx  = db.transaction(store, "readwrite");
-    const req = tx.objectStore(store).put(value, key);
-    req.onsuccess = () => resolve();
-    req.onerror   = () => reject(req.error);
-  });
-}
-
-export function idbDelete(db: IDBDatabase, store: string, key: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx  = db.transaction(store, "readwrite");
-    const req = tx.objectStore(store).delete(key);
-    req.onsuccess = () => resolve();
-    req.onerror   = () => reject(req.error);
-  });
-}
+/** Ends once the record COMMITTED: a full storage takes the request and drops the transaction behind it, and that rejects here. */
+export const idbPut = (db: IDBDatabase, store: string, key: string, value: unknown): Promise<void> => idbCommit(db, { puts: [[store, key, value]] });
+export const idbDelete = (db: IDBDatabase, store: string, key: string): Promise<void> => idbCommit(db, { deletes: [[store, key]] });
 
 type IdbRecordName = readonly [store: string, key: string];
 /** Put and delete records across several stores in ONE transaction: every one of them lands, or none does. */
@@ -183,7 +169,7 @@ export function idbCommit(db: IDBDatabase, writes: { readonly puts?: ReadonlyArr
   return new Promise((resolve, reject) => {
     const tx = db.transaction([...new Set([...puts, ...deletes].map(([store]) => store))], "readwrite");
     tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("the storage dropped the write"));
     for (const [store, key, value] of puts) tx.objectStore(store).put(value, key);
     for (const [store, key] of deletes) tx.objectStore(store).delete(key);
   });
