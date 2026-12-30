@@ -74,7 +74,7 @@ def copy_snapshot(source: Path, generation: Path, selected: list[dict[str, str]]
     return hashes
 
 
-def mine(generation: Path, executable: str) -> tuple[int, int]:
+def mine(generation: Path, executable: str, expected_files: int) -> tuple[int, int]:
     """Call upstream directly, keeping its potentially sensitive output off logs."""
     config = generation / 'config'
     config.mkdir(mode=0o700)
@@ -89,20 +89,24 @@ def mine(generation: Path, executable: str) -> tuple[int, int]:
                '--palace', str(generation / 'palace'), 'mine', str(generation / 'intake'),
                '--mode', 'convos', '--include-subagents', '--direct', '--backend', 'chroma']
     count = None
+    files = None
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env) as process:
         assert process.stdout is not None
         for line in process.stdout:
             match = re.fullmatch(rb'\s*Drawers filed:\s*(\d+)\s*', line)
             if match:
                 count = int(match.group(1))
+            files_match = re.fullmatch(rb'\s*Files:\s*(\d+)\s*', line)
+            if files_match:
+                files = int(files_match.group(1))
         status = process.wait()
     try:
         peak = int(metrics.read_text(encoding='ascii').strip())
     except (OSError, ValueError):
         peak = 0
     metrics.unlink(missing_ok=True)
-    if status or count is None or peak <= 0:
-        raise RuntimeError('MemPalace mine failed or did not report drawers and peak RSS')
+    if status or count is None or peak <= 0 or files != expected_files:
+        raise RuntimeError('MemPalace failed or did not scan every selected file')
     return count, peak
 
 
@@ -148,7 +152,7 @@ def pour(source: Path, scratch: Path, end_date: date, executable: str = 'mempala
             drawers, peak = 0, 0
             active = current.resolve()
         else:
-            drawers, peak = mine(generation, executable)
+            drawers, peak = mine(generation, executable, len(hashes))
             write_json(generation / 'state.json', {'hashes': hashes, 'source': str(source)})
             link = scratch / ('.current-' + uuid.uuid4().hex)
             link.symlink_to(generation.relative_to(scratch), target_is_directory=True)

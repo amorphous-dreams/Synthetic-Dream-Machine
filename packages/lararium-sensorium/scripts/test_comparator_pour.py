@@ -34,7 +34,9 @@ assert sys.argv[sys.argv.index('--backend') + 1] == 'chroma'
 palace = pathlib.Path(sys.argv[2])
 palace.mkdir()
 intake = pathlib.Path(sys.argv[4])
-(palace / 'files.json').write_text(json.dumps(sorted(str(p.relative_to(intake)) for p in intake.rglob('*.jsonl'))))
+files = sorted(str(p.relative_to(intake)) for p in intake.rglob('*.jsonl'))
+(palace / 'files.json').write_text(json.dumps(files))
+print('  Files:   ' + str(len(files)))
 print('  Drawers filed: 2')
 ''')
         self.executable.chmod(0o700)
@@ -73,6 +75,13 @@ print('  Drawers filed: 2')
         with self.assertRaises(ValueError):
             prepare_root(occupied, self.sessions)
         self.assertEqual((occupied / 'keep').read_text(), 'untouched')
+
+    def test_missing_miner_file_count_refuses_publication(self):
+        self.session('one.jsonl', '2026-12-30T01:00:00Z')
+        self.executable.write_text('#!/bin/sh\nprintf \"  Files: 0\\n  Drawers filed: 0\\n\"\n')
+        with self.assertRaises(RuntimeError):
+            pour(self.sessions, self.scratch, date(2026, 12, 30), str(self.executable))
+        self.assertFalse((self.scratch / 'current').exists())
 
     def test_failed_mine_keeps_current_generation(self):
         self.session('one.jsonl', '2026-12-30T01:00:00Z')
