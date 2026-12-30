@@ -20,7 +20,7 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { sha256BytesSync, utf8Bytes } from "./crypto.js";
+import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
 
@@ -78,3 +78,6 @@ export const derivedDocUrl = (documentId: Uint8Array, seed: string): AutomergeUr
  */
 export const privateDocUrl = (seed: string, secret?: Uint8Array): AutomergeUrl =>
   derivedDocUrl(secret ? hmac(sha256, secret, utf8Bytes(seed)) : sha256BytesSync(utf8Bytes(seed)), seed);
+
+/** A name that only a holder of `secret` grows or recognizes: a MAC over `of`, in hex. */
+export const blindName = (secret: Uint8Array, of: string): string => hex(hmac(sha256, secret, utf8Bytes(of)));

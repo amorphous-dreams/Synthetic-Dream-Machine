@@ -128,6 +128,8 @@ export const USER_ID_INFO = mint("user-id");
 export const HIVE_REST_INFO = mint("hive-rest");
 /** The one-way step from a device's seed and one Nexus to the seed of the home that device keeps there. */
 export const NEXUS_HOME_INFO = mint("nexus-home");
+/** The place's own record of which face its door answers for at each Nexus: the document's address, a Nexus's line and a face's mark in it. */
+export const NEXUS_DOOR_INFO = mint("nexus-door");
 /** The HKDF `info` of a circle's cold seed sealed to the card of the face that founded it at another person's Nexus. Apart from every other box. */
 export const CIRCLE_ABROAD_INFO = mint("circle-abroad");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
