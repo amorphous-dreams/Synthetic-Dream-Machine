@@ -129,9 +129,9 @@ async function newPaperPin(): Promise<PinSpec> {
     const typed: string[] = [];
     for (let i = 0; i < draft.sheets.length; i++) typed.push((await promptSecret(`  read sheet ${i + 1} back (hidden): `)).trim());
     try { return { kind: "paper", confirmed: confirmPaperPin(draft, typed) }; }
-    catch (err) { say(`  ${(err as Error).message}`); if (attempt + 1 < ATTEMPT_BUDGET) say(`  ${attemptWarning(ATTEMPT_BUDGET - attempt - 1, "read-back")}`); }
+    catch (err) { say(`  ${(err as Error).message}`); if (attempt + 1 < ATTEMPT_BUDGET) say(`  ${attemptWarning(ATTEMPT_BUDGET - attempt - 1, "read-back", ATTEMPT_BUDGET, "card line")}`); }
   }
-  throw new Error(`the paper pin did not read back: ${attemptWarning(0, "read-back")}`);
+  throw new Error(`the paper pin did not read back: ${attemptWarning(0, "read-back", ATTEMPT_BUDGET, "card line")}`);
 }
 
 /** One new pin of the chosen route: a passphrase (double entry) or a drafted, read-back paper pin. */
