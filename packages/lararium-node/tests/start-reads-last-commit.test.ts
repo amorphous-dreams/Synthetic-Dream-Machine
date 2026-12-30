@@ -187,14 +187,17 @@ describe("a start reads its folder's last closing commit", () => {
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     const first = git("rev-parse", "HEAD");
-    writeFileSync(h.fileOf(page(2)), `title: ${page(2)}\n\na hand's words`);
-    expect(await h.sit()).toEqual([page(2)]);
+    await h.put(page(2), "second words");
     await h.put(page(5), "second words");
     await h.sit();
     // The hand puts both old files back and commits them: the marked commit still holds what the last sitting left.
     git("checkout", "-q", first, "--", ".");
     git("commit", "-q", "-m", "a hand steps back");
     expect(await h.sit()).toEqual([page(2), page(5)]);
+    // This rig stands no capture door, so both files refuse their write: no later close calls the folder settled, and each start looks again.
+    writeFileSync(h.fileOf(page(1)), `title: ${page(1)}\n\na hand's words`);
+    expect(await h.sit()).toEqual([page(1), page(2), page(5)]);
+    expect(await h.sit()).toEqual([page(1), page(2), page(5)]);
   });
 
   test("a write made as the start stands reaches disk, and so does one made later; their neighbours get no look", async () => {
