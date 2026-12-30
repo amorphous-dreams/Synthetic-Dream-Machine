@@ -82,15 +82,13 @@ test("a read resolves on its own reply, a refusal rejects with the vessel's name
   expect((refused as VesselRefused).refusal).toBe("join-pending");
 });
 
-test("the page's acts cross as typed messages: a surface switch, a placement (answered at once) and a close", () => {
+test("the page's acts cross as typed messages: a placement (answered at once) and a close", () => {
   const { worker, sent } = fakeWorker();
   const port = standVesselPort(worker, {});
-  port.setActiveSurface("daemon");
   expect(port.ports.place("lararium", "b", { type: "port:open" })).toEqual({ ok: true });
   port.ports.close("b");
   port.pageLife("hidden");
   expect(sent.map((s) => s.msg)).toEqual([
-    { t: "set-surface", surface: "daemon" },
     { t: "port:place", surface: "lararium", binding: "b", msg: { type: "port:open" } },
     { t: "port:close", binding: "b" },
     { t: "page:life", life: "hidden" },
