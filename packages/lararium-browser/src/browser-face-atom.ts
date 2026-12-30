@@ -20,7 +20,8 @@ import {
   type FaceAtomRecords,
 } from "@lararium/mesh/face-atom-custody";
 import { faceAtomRecord } from "./face-atom-record.js";
-import { constantTimeBytesEqual } from "@lararium/mesh/crypto";
+import { constantTimeBytesEqual, hexToBytes } from "@lararium/mesh/crypto";
+import type { FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { vesselFaceTagFields, type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 import { wardKeyPopImage } from "@lararium/mesh/ward-answer";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
@@ -80,18 +81,19 @@ export const faceAddressSecretRecord = (personaGroup: string): string => {
 };
 
 /**
- * THE FACE'S ADDRESS SECRET MINTS AT ITS FOUNDING, beside its atom, under the same slot tree: 32 random bytes where none
- * stands; a record already standing keeps its bytes. No read mints one, and a joined browser lands the bytes its answer
- * carried (`browser-fleet-join`).
+ * THE FACE'S ADDRESS SECRET RESTS AT ITS FOUNDING, beside its atom, under the same slot tree: the private name its card grows, so
+ * each device that grows this face from the card computes one set of addresses. A record already standing keeps its bytes, and a
+ * joined browser lands the bytes its answer carried (`browser-fleet-join`).
  */
-export async function mintBrowserFaceAddressSecret(idbName: string, personaGroup: string): Promise<void> {
+export async function keepBrowserFaceAddressSecret(idbName: string, personaGroup: string, privateName: FaceFoundingKeys["name"]): Promise<void> {
   const record = faceAddressSecretRecord(personaGroup);
   await withCustodyRecords(idbName, async (records) => {
     const held = await records.read(record);
     if (held instanceof Uint8Array && held.length === 32) return;
     if (held !== undefined) throw new Error("[browser-face-atom] the face's address secret record reads malformed");
-    const fresh = crypto.getRandomValues(new Uint8Array(32));
-    try { await records.write(record, Uint8Array.from(fresh)); } finally { fresh.fill(0); }
+    const secret = hexToBytes(privateName.slice(2));
+    if (secret.length !== 32) throw new Error("[browser-face-atom] the face's private name holds no 32 bytes");
+    try { await records.write(record, Uint8Array.from(secret)); } finally { secret.fill(0); }
   });
 }
 

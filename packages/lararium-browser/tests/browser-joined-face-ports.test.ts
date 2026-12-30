@@ -30,7 +30,7 @@ import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/d
 import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
-import { browserFaceAtom, mintBrowserFaceAddressSecret } from "../src/browser-face-atom.js";
+import { browserFaceAtom, keepBrowserFaceAddressSecret } from "../src/browser-face-atom.js";
 import { keepBrowserFaceAnchor } from "../src/browser-face-anchor.js";
 import { readFaceIndexEntries, faceGroupDigest } from "../src/browser-face-custody.js";
 import { browserJoinedFacePorts, faceIslandOf, type BrowserFaceOverlayPins } from "../src/browser-joined-face-ports.js";
@@ -47,7 +47,7 @@ const HEARTH = "cd".repeat(32);
 /** Seat one face: its atom, address secret and anchor records, and its inception on `island`'s board. Answers its overlay. */
 async function seatFace(idbName: string, repo: Repo, group: string, island: string, n: number, extra: Partial<BrowserFaceOverlayPins> = {}): Promise<BrowserFaceOverlayPins> {
   const atom = await browserFaceAtom(idbName, group);
-  await mintBrowserFaceAddressSecret(idbName, group);
+  await keepBrowserFaceAddressSecret(idbName, group, `0x${"5a".repeat(32)}`);
   const did = `0x${Array.from(await ed.getPublicKeyAsync(new Uint8Array(32).fill(40 + n)), (x) => x.toString(16).padStart(2, "0")).join("")}`;
   const inception = mintPersonaInception(did, `recovery-${n.toString(16).padStart(2, "0").repeat(30)}`);
   await keepBrowserFaceAnchor(idbName, mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix, personaRootDid: did, edge: { n }, leaseEpoch: 0 }));

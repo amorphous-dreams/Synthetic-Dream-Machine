@@ -8,11 +8,11 @@ import type { Repo, AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import { foundTheFace, foundThePlace } from "@lararium/keyhive";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
-import type { FaceCardAsk } from "@lararium/mesh/face-card";
+import type { FaceCardAsk, FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { keepBrowserFaceAnchor } from "./browser-face-anchor.js";
-import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret } from "./browser-face-atom.js";
+import { browserVesselFaceTagDoor, keepBrowserFaceAddressSecret, keepBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
@@ -61,7 +61,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
   // face index gives its next face before the founder's tree, its root or its ceremony stand, so the label below and every line
   // that speaks the face read `<pet-name>@daemon`. A founding that carries no name refuses `face-needs-a-pet-name` here, and a
   // name that does not rest founds nothing.
-  let unnamed: string | null = null;
+  let unnamed: string | null = null, privateName: FaceFoundingKeys["name"] | null = null;
   const f = await foundFaceNamed({
     names: await makeBrowserPersonaPetnameStore(idbName), typed: name, act: first ? "found this browser's first face" : "found another face in this browser",
     slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
@@ -72,6 +72,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
       const card = await seat.faceCard({ index, stands: await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, heldUnnamedFace(idbName) ?? undefined).catch(() => false) });
       let bornUnder: CustodyAnswer = null;
       const ask = seat.askCustody;
+      privateName = card.name;
       const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
       unnamed = founder;
       // THE HOUSE GOES ON WEARING ITS FACE while another gets made beside it: only a first face goes on as it is made.
@@ -132,8 +133,9 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
     // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
     await keepBrowserVeilLift(idbName, f.personaGroupId, seat.vesselVerifyingKey, f.atomSeed);
   } finally { f.atomSeed.fill(0); }
-  // THE FACE'S ADDRESS SECRET MINTS BESIDE ITS ATOM, so the face's catalog document derives its address from the first boot.
-  await mintBrowserFaceAddressSecret(idbName, f.personaGroupId);
+  // THE FACE'S ADDRESS SECRET RESTS BESIDE ITS ATOM: the card's own private name, as on a node (`runFoundTheFace`), so the face's
+  // documents take the same addresses on every device the card founds it on.
+  await keepBrowserFaceAddressSecret(idbName, f.personaGroupId, privateName!);
   // THE SEALED ANCHOR: founding writes it (sync never does).
   await keepBrowserFaceAnchor(idbName, mintFaceAnchor({
     personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
