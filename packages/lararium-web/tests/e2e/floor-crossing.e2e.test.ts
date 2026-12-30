@@ -241,6 +241,8 @@ describe("a browser on a house's own page joins its face and accepts the canon i
     expect(board, "showing the notice accepts nothing").toMatchObject({ nexus, fastForward: true, pinned: { release: null } });
     expect(await standing()).toEqual({ release: accepted, "release-stop": "" });
 
+    // The corner's mark opens the notices board, which holds the offer.
+    await page.locator(".lar-notices-mark:visible").first().click();
     await page.locator("button", { hasText: "Accept this release" }).click();
     // barrier: the notice says how the vessel ended the accept
     const words = await until("the notice says how the accept ended", () => text(notice!), (now) => now !== null && !now.includes("Accept this release"));
