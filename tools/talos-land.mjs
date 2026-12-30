@@ -821,13 +821,17 @@ const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge
 
 /**
  * Where a head lands: its seat with the line its history rides (forge-lines.mjs `lineOf`), and that landing's trunk. `fetch` reads
- * the seat's trunk and each line's from origin first, one at a time, so a line whose trunk left origin claims nothing.
+ * the seat's trunk and each line's from origin first, one at a time, so a line origin holds no trunk for claims nothing,
+ * and a read origin fails throws before any head picks a trunk.
  */
 export async function landingAt(at, rev, { git, dir, trunk: trunkHand = readForgeTrunk, lines: linesHand = readForgeLines, fetch = false }) {
   const seatTrunk = await trunkHand(at), lines = await linesHand(at);
   if (fetch) {
     await git(["-C", dir, "fetch", "-q", "origin", `+refs/heads/${seatTrunk}:refs/remotes/origin/${seatTrunk}`]);
-    for (const l of lines) await git(["-C", dir, "fetch", "-q", "origin", `+refs/heads/${l.trunk}:refs/remotes/origin/${l.trunk}`]).catch(() => {});
+    for (const l of lines) {
+      if (!String(await git(["-C", dir, "ls-remote", "origin", `refs/heads/${l.trunk}`])).trim()) continue;
+      await git(["-C", dir, "fetch", "-q", "origin", `+refs/heads/${l.trunk}:refs/remotes/origin/${l.trunk}`]);
+    }
   }
   const rides = lines.length ? await lineOf((args) => git(["-C", dir, ...args]), rev, { trunk: seatTrunk, lines }) : null;
   return { seat: rides ? { ...at, line: rides.line } : at, trunk: rides?.trunk ?? seatTrunk };
