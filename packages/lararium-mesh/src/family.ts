@@ -146,7 +146,7 @@ export function rootAddressOf(title: string): string {
 }
 
 /** A DRAFT STANDS APART FROM ITS BASE'S FAMILY (`draft.of`): whatever calls it copied, it joins none and leaves as one plain record. */
-const isDraft = (fields: FamilyFields | undefined): boolean => fields?.["draft.of"] !== undefined;
+export const isDraft = (fields: FamilyFields | undefined): boolean => fields?.["draft.of"] !== undefined;
 
 /** THE ROOT LAW over fields alone: the carrier type, no fragment in the title, and no draft. */
 export function isFamilyRoot(title: string, fields: FamilyFields | undefined): boolean {
