@@ -6,9 +6,9 @@
  * without waiting. A free lock means this document continues that tab. A held one means a twin lives, so this document mints
  * a name of its own, stores it and holds that one. The platform drops a lock with its document, and no clock reads here.
  *
- * The page's hello sends the name as `tabSession` (`vessel-port.ts`), and `unsent-writes.ts` keys its kept writes by it. A
+ * The page's hello sends the name as `tabSession` (`vessel-port.ts`), and an older page keyed its unsent writes by it (`older-words.ts`). A
  * browser that withholds either store or locks can tell no reload from a twin: `held` reads false, the hello sends a fresh name
- * each load, and the unsent writes keep the stored one.
+ * each load.
  */
 const TAB_KEY = "lares:unsent-tab";
 export const tabLockName = (tab: string): string => `lares:unsent-tab:${tab}`;

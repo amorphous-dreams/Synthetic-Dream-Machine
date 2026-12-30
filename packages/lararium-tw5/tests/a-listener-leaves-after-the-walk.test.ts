@@ -81,7 +81,7 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
     let painted = 0;
     const held = tw.saverHandler;
     tw.saverHandler = { isDirty: () => false, updateDirtyStatus: () => { painted++; } };
-    const { made: page, joined } = added(tw.wiki, () => seatStockPage({ tw, here: "daemon", unkept: () => [], onRefused: () => () => {}, onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) }));
+    const { made: page, joined } = added(tw.wiki, () => seatStockPage({ tw, here: "daemon", unkept: () => [], onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) }));
     stops.push(() => { tw.saverHandler = held; });
     await turn();
     // The keeper's listener joins first and the page's own last; the draft words between them belong to another hand.
