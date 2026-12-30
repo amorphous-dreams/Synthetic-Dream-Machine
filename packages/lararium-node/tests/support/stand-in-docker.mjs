@@ -115,7 +115,7 @@ else if (verb === "inspect") {
   console.log(f ? reading(f) : JSON.stringify([{ Id: c.id, State: { Status: "running" }, Config: { Labels: {}, Env: [] }, NetworkSettings: { Ports: {} } }]));
 }
 else if (verb === "logs") { options(args, ["--tail"]); process.stdout.write(readFileSync(byId(args[0]).log)); }
-else if (verb === "ps") { for (const c of all().filter(running)) console.log(`${c.id} ${c.service}`); }
+else if (verb === "ps") { const o = options(args, ["--filter"]); for (const c of all().filter(running)) console.log(o.flags.includes("-q") ? c.id : `${c.id} ${c.service}`); }
 else if (verb === "exec") { const names = options(args, ["-e"]).of["-e"] ?? []; inside(byId(args.shift()).service, names, args); }
 else if (verb === "run") { options(args, ["-e"]); args.shift(); ran(args.map((a) => a.replace("/app/genesis", genesis)), { ...base, LAR_ROOT: join(at, "empty") }); }
 else refuse("no such call");

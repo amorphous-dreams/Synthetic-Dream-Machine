@@ -54,3 +54,12 @@ test("what the house draws for itself never reads as loss, and a page's call to 
   for (const path of Object.keys(more)) delete FED[path];
   assert.equal(status, 0, said); assert.match(said, /'drawn by the house': 1/); assert.match(said, /the house's own list, moved on.: 1/);
 });
+test("a page a mark took away stays away, and a bag's own page reads through its wiki", () => {
+  const more = { "faces/ann/wikis/daemon/Old.kapae": '{"title":"Old","kapae":"raised"}', "realms/camp/bags/camp/Map.tid": "title: Map\n\nhills" }, map = { title: "Map", text: "hills" };
+  Object.assign(FED, more);
+  const [kept, back, bare] = [[...STORE, map], [...STORE, map, { title: "Old", text: "x" }], STORE].map((store) => read({ ...POURED, ...more }, store));
+  for (const path of Object.keys(more)) delete FED[path];
+  assert.equal(kept.status, 0, kept.said); assert.match(kept.said, /'a mark': 1/);
+  assert.equal(back.status, 1); assert.match(back.said, /CAME BACK OVER ITS MARK Old/);
+  assert.equal(bare.status, 1); assert.match(bare.said, /READS BACK AS NOTHING Map/);
+});
