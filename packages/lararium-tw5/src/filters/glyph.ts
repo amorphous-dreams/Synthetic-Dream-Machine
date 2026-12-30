@@ -13,6 +13,7 @@ module-type: filteroperator
  *   [lar.glyph[fire sword]]        the glyphs every word reaches, in the first word's order
  *   [lar.glyph[⏿]]                 the glyph that stands for that character
  *   [lar.glyph[]]                  every glyph, by title
+ *   [<digest>lar.glyph.cells[]]    the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *   [<glyph>lar.glyph.svg<size>]   the inline drawing of a glyph whose body rests as an SVG picture, in the current text colour;
  *                                  nothing where the body has yet to arrive
  *
@@ -118,4 +119,24 @@ function svg(source: Source, operator: Operator, { wiki }: Options): string[] {
   return out;
 }
 
-export { glyph as "lar.glyph", svg as "lar.glyph.svg" };
+/** The field a grown glyph draws on, and the columns that repeat mirrored. */
+const FIELD = 5, HALF = 3;
+/** The cells one digest grows: a hash of its whole spelling picks from the left three columns, and the right two mirror them. */
+function cells(source: Source): string[] {
+  const out: string[] = [];
+  source((_tiddler, digest) => {
+    let hash = 0x811c9dc5;
+    for (const mark of digest) hash = Math.imul(hash ^ mark.codePointAt(0)!, 0x01000193) >>> 0;
+    // The low bits of the product carry the least mixing; folding the high half over them lets every mark reach every cell.
+    hash ^= hash >>> 15;
+    for (let cell = 0; cell < FIELD * HALF; cell++) {
+      if (((hash >>> cell) & 1) === 0) continue;
+      const x = cell % HALF, y = Math.floor(cell / HALF);
+      out.push(`${x} ${y}`);
+      if (x < FIELD - HALF) out.push(`${FIELD - 1 - x} ${y}`);
+    }
+  });
+  return out;
+}
+
+export { glyph as "lar.glyph", svg as "lar.glyph.svg", cells as "lar.glyph.cells" };

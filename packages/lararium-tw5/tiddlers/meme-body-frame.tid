@@ -1,0 +1,14 @@
+title: lar:///ha.ka.ba/lararium/templates/meme/body-frame
+type: text/vnd.tiddlywiki
+
+<!-- THE ONE STEP THAT DRAWS A BODY, a page's and a section's alike. Where some tiddler carries `$:/tags/lares/BodyFrame`, the
+     body draws through the first of them (`currentTiddler` stays the page or the section); a house seats its margin of notes
+     there (templates/note/margin). Where none stands, the body draws plainly, as a wiki with no house and a static draw both read it. -->
+\whitespace trim
+<$let _frame={{{ [all[shadows+tiddlers]tag[$:/tags/lares/BodyFrame]!has[draft.of]first[]] }}}>
+<%if [<_frame>!is[blank]] %>
+<$transclude $tiddler=<<_frame>> $mode="block"/>
+<%else%>
+<$transclude $tiddler=<<currentTiddler>> $mode="block"/>
+<%endif%>
+</$let>
