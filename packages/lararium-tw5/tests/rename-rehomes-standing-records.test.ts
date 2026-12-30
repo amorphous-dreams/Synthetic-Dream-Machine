@@ -15,7 +15,16 @@ import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { registerActionReactors } from "../src/action-handler.js";
-import { tw5 } from "./test-tw5.js";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { Repo } from "./wiki-shore-rig.js";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
+const automerge = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge") as { getAllChanges(doc: unknown): unknown[] };
+import { makeTw5Deserializer } from "../src/action-handler.js";
+import { bootTestWiki } from "./test-wiki.js";
+const relink = JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8"));
+const tw5 = makeTw5Deserializer(await bootTestWiki({ extraPlugins: [relink] }));
 import { VerbTable } from "../src/verb-dispatcher.js";
 
 const URI = "lar:///t.rename.rehomes/arrived";
@@ -44,11 +53,11 @@ function bagOf(): CompositeStore {
 describe("a rename re-homes records that stand", () => {
   const D = framed("the first prose");
   const FROM = "lar:///t.rename.rehomes/gone";
-  const wave = async (composite: CompositeStore): Promise<Record<string, unknown>> => {
+  const wave = async (composite: CompositeStore, dry = false): Promise<Record<string, unknown>> => {
     const table = new VerbTable();
     registerActionReactors(table, { tw5, composite });
     const args = {
-      "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-rename",
+      "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-rename", ...(dry ? { "dry-run": true } : {}),
       carriers: [{ uri: URI, text: D, diskHash: carrierHash(D), syncedHash: null, ext: ".mem" }],
       // The vanished source shares the arriving carrier's bytes: the gate pairs the two as a rename.
       deletions: [{ uri: FROM, syncedHash: carrierHash(D) }],
@@ -70,6 +79,74 @@ describe("a rename re-homes records that stand", () => {
     expect(await composite.get(URI)).not.toBeNull();
   });
 
+  test("a disk rename carries links and tags to the new family", async () => {
+    const composite = bagOf();
+    const seed = { kind: "lares-verb", requestId: "seed" } as const;
+    await composite.put({ tiddler: { title: FROM, type: "text/memetic-wikitext+tiddlywiki", text: "root\n\n<<~ kahea ahu slot=`#/a`>>" }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: `${FROM}#/a`, type: "text/memetic-wikitext+tiddlywiki", text: "slot" }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: "Referrer", text: `[[${FROM}]] [[${FROM}#/a]]`, tags: [FROM] }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: "Bare", text: `Read ${FROM}.` }, meta: {} }, seed, { bag: BAG });
+    await wave(composite);
+    expect((await composite.get("Bare"))?.tiddler.text).toBe(`Read ${URI}.`);
+    const ref = (await composite.get("Referrer"))!.tiddler;
+    expect(ref.text).toBe(`[[${URI}]] [[${URI}#/a]]`);
+    expect(ref.tags).toEqual([URI]);
+  });
+
+  test("words already said keep their text while their tag follows", async () => {
+    const composite = bagOf();
+    const seed = { kind: "lares-verb", requestId: "seed" } as const;
+    const said = "lar:///ha.ka.ba/memory/hooili/test";
+    await composite.put({ tiddler: { title: FROM, text: "root" }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: said, text: `[[${FROM}]]`, tags: [FROM] }, meta: {} }, seed, { bag: BAG });
+    await wave(composite);
+    expect((await composite.get(said))?.tiddler).toMatchObject({ text: `[[${FROM}]]`, tags: [URI] });
+  });
+
+  test("a referrer in another layer stays there and counts in the answer", async () => {
+    const composite = bagOf();
+    const other = "lar:///ha.ka.ba/bags/other";
+    composite.addLayer({ bagId: other, store: new MemoryTiddlerStore(other), writable: true });
+    const seed = { kind: "lares-verb", requestId: "seed" } as const;
+    await composite.put({ tiddler: { title: FROM, text: "root" }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: "Other layer", text: `[[${FROM}]]` }, meta: {} }, seed, { bag: other });
+    const result = await wave(composite);
+    expect((result.carriers as Record<string, unknown>[]).find((entry) => entry.decision === "rename")).toMatchObject({ unreachable: 1 });
+    expect((await composite.get("Other layer"))?.tiddler.text).toBe(`[[${FROM}]]`);
+    expect((await composite.get(FROM))?.tiddler["forward-to"]).toBe(URI);
+  });
+
+  test("a real document receives the rename in one change", async () => {
+    const repo = new Repo({ network: [] });
+    try {
+      const handle = repo.create(emptyLarDoc());
+      const store = new AutomergeDocStore(handle, BAG);
+      const composite = new CompositeStore();
+      composite.addLayer({ bagId: BAG, store, writable: true });
+      const seed = { kind: "lares-verb", requestId: "seed" } as const;
+      await store.put({ tiddler: { title: FROM, text: "root" }, meta: { changeId: "original" } }, seed);
+      await store.put({ tiddler: { title: "Referrer", text: `[[${FROM}]]` }, meta: {} }, seed);
+      const before = automerge.getAllChanges(handle.doc()).length;
+      await wave(composite);
+      // The action also records its effect as a separate audit change.
+      expect(automerge.getAllChanges(handle.doc()).length - before).toBe(2);
+      expect((await store.get(URI))?.meta?.changeId).toBe("original");
+      expect((await store.get(FROM))?.tiddler["forward-to"]).toBe(URI);
+      expect((await store.get("Referrer"))?.tiddler.text).toBe(`[[${URI}]]`);
+    } finally { await repo.shutdown(); }
+  });
+
+  test("a dry rename reports its family without writing it", async () => {
+    const composite = bagOf();
+    const seed = { kind: "lares-verb", requestId: "seed" } as const;
+    await composite.put({ tiddler: { title: FROM, text: "root" }, meta: {} }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: "Referrer", text: `[[${FROM}]]` }, meta: {} }, seed, { bag: BAG });
+    const result = await wave(composite, true);
+    expect(result.wouldLand).toEqual(expect.arrayContaining([FROM, URI, "Referrer"]));
+    expect(await composite.get(URI)).toBeNull();
+    expect((await composite.get("Referrer"))?.tiddler.text).toBe(`[[${FROM}]]`);
+  });
+
   test("CONTROL: a source that holds live records re-homes them, and the summary names the rename", async () => {
     const composite = bagOf();
     await composite.put({ tiddler: { title: FROM, type: "text/memetic-wikitext+tiddlywiki", text: "a standing root" }, meta: { changeId: "chg-old" } }, { kind: "lares-verb", requestId: "seed" }, { bag: BAG });
@@ -79,8 +156,6 @@ describe("a rename re-homes records that stand", () => {
     expect(entries.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(1);
     expect((result["deletions"] as { renames: unknown[] }).renames).toEqual([{ fromUri: FROM, toUri: URI }]);
     expect((await composite.get(URI))?.tiddler["text"]).toBe("a standing root");
-    // A re-link relocates: its source retracts to ABSENT, never a kāpae, so a lower copy may fall through
-    // and the projection leaves no shadow under the old address.
-    expect(await composite.get(FROM)).toBeNull();
+    expect((await composite.get(FROM))?.tiddler["forward-to"]).toBe(URI);
   });
 });
