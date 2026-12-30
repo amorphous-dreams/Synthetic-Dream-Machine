@@ -345,3 +345,12 @@ test("BL4 RED: one held-out cell runs the held browser list in Chromium inside t
   const config = readFileSync(join(ROOT, "packages/lararium-browser/vitest.config.ts"), "utf8");
   assert.match(config, /BROWSER_HELD/, "the package config reads the held list, the one runner of both lists");
 });
+
+test("BL5 RED: one held-out cell runs every walk that stands a node vessel and a page together", () => {
+  assert.equal(DRIVERS.filter((d) => d.driver === "node-and-page-walks").length, 1);
+  const held = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+  assert.match(held, /^ {12}node-and-page-walks\)\n[\s\S]*?pw-container\.sh .*--config vitest\.crossing\.config\.ts --maxWorkers=1$/m);
+  const listed = readFileSync(join(ROOT, "packages/lararium-web/vitest.crossing.config.ts"), "utf8").match(/tests\/e2e\/[\w.-]+\.test\.ts/g);
+  assert.ok(new Set(listed).size >= 5, "CONTROL: the config lists its walks");
+  for (const file of listed) assert.ok(existsSync(join(ROOT, "packages/lararium-web", file)), `${file} stands`);
+});

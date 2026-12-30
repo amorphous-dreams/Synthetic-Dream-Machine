@@ -26,7 +26,7 @@
  */
 
 import { carrierHash } from "./crypto.js";
-import { fieldString, moduleParse } from "./field-form.js";
+import { fieldLineOf, fieldString, moduleParse } from "./field-form.js";
 
 /** A record's tiddler fields, any shape a store holds. */
 export type CarrierFields = { readonly [field: string]: unknown };
@@ -74,12 +74,6 @@ export function carrierFormOf(fields: CarrierFields): { readonly body: string; r
     return { body: text ? `${block}\n\n${String(text)}` : block };
   }
   return { body: text === undefined || text === null ? "" : String(text), meta: block };
-}
-
-/** One line of a `.meta`: the field it names and the value it gives, as TiddlyWiki reads them. Null for a line that names none. */
-function fieldLineOf(line: string): readonly [string, string] | null {
-  const at = line.indexOf(":");
-  return at < 1 || line.startsWith("#") ? null : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
 }
 
 /**

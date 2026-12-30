@@ -47,7 +47,7 @@
  * a place with no seed charter refuses by name.
  */
 
-import { PromptStopped } from "../prompt-secret.js";
+import { PROMPT_STOPPED_EXIT, PromptStopped } from "../prompt-secret.js";
 import { readFileSync } from "node:fs";
 import { OccupiedStoreRefusal, assertStoreUnoccupied, type CustodyIo } from "@lararium/mesh/sealed-writer";
 import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
@@ -303,7 +303,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     };
     await ownedStore(storageDir, await foundingPlace(founding), (repo) => runInit({ repo, ...founding }));
   } catch (err) {
-    if (err instanceof PromptStopped) console.error("Run the same command again and it goes on from here.");
+    if (err instanceof PromptStopped) { console.error("Stopped. Run the same command again and it goes on from here."); return PROMPT_STOPPED_EXIT; }
     const refusal = foundingRefusal(err);
     if (refusal === null) throw err;
     console.error(`[lares found] refused: ${refusal.name}: ${(err as Error).message}`);
@@ -354,7 +354,9 @@ async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly Sl
   const credentials = routeCredentials(slots);
   const say = (line: string): void => { if (args.flags["json"] !== true) console.log(line); };
   if (credentials.length === 0) {
-    say("  the keeper:   this run read no route (the custody stood already), so the keeper stays as it stood; `lares pulama light` lights it on a terminal");
+    say("");
+    say("  Next, type:   lares pulama light");
+    say(`                It opens your keys with your passphrase, if they still rest. Then: ${FOUNDING_ROAD[0]}`);
     return 0;
   }
   const answer = await askPulamaHand(hand, { op: "light", credentials, admit: true });
@@ -364,10 +366,11 @@ async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly Sl
   if (args.flags["json"] === true) {
     process.stdout.write(`${JSON.stringify({ ok: lit, data: { keeper: { reading: answer["reading"], faces: faces.length, admit } } })}\n`);
   } else if (lit) {
-    say(`  the keeper:   lit by this same route; ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} of ${faces.length} face(s) open there; the image ${admit === "admitted" || admit === "already-admitted" ? "stands admitted" : `stands unadmitted (${String(admit)})`}`);
-    say("  next:         `lares up` stands the vessel over the lit keeper; no route gets asked again");
+    say(`  Your keys:    open now, for ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} of ${faces.length} face(s)`);
+    if (admit !== "admitted" && admit !== "already-admitted") say(`  Not yet:      the key keeper turned this program's image away (${String(admit)}); \`lares pulama status\` shows it`);
+    for (const line of upNext(true)) say(line);
   } else {
-    console.error(`[lares found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares pulama light\` lights it on a terminal`);
+    console.error(`[lares found] your house stands, and its keys stayed shut (${String(answer["reading"])}). Next, type: lares pulama light`);
   }
   return lit ? 0 : 1;
 }
@@ -436,25 +439,42 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       ...(restored ? { restored } : {}),
     },
     human: () => {
-      console.log(`[lares found hearth=true] the hearth stands: ${founded.nexusAid}`);
-      console.log(`  seed charter  one seat, threshold one, PRIVATE${founded.charterSeated ? "" : " (it stood from an earlier run)"}`);
-      if (founded.seatKey) console.log(`  seat          ${seatFingerprint(founded.seatKey)}  (its key rests sealed here; its next key rests on the card alone)`);
-      if (restored) {
-        console.log("  persona zero  the restored face; its edge binds this hearth, and its fresh chair holds the seat");
-        for (const line of restoreLines(restored)) console.log(`  ${line}`);
-        return;
-      }
-      console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
-      if (faceCards.length > 0) console.log("  face card     printed and read back once: every face of yours grows from it, and nothing here keeps it");
-      for (const f of beside) console.log(`  face=${f.handleIndex}        "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
-      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, then every lit face pours once and names itself, and the vessel rests on face 0");
-      console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` by itself; live edits rest above it");
-      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour as it mounts; every face of the one human seats in each by default, and `config/share.tid` carries only the entries that narrow it");
-      console.log(`  its faces:    \`up\` runs \`lares wear pour=true\`: each lit face wears settled once (faces/<pet>/ and its realms' wiki leaves pour through INGEST) and writes its label off the pet-name this act sealed, where the keeper's read-only config kept the founding's own label writes off the shelf; a face torn there names itself, and \`lares wear N pour=true\` pours it again`);
-      console.log("  its read:     `lares vessel census` names what stands lit, worn and owed; a face made later founds by `persona new N name=<pet>`");
+      const lines = foundedWords({
+        name, nexus: founded.nexusAid, faces: beside.map((f) => f.petname), cardPrinted: faceCards.length > 0, keeper: pulamaHandPath() !== null,
+        restored: restored ? restoreLines(restored) : null, seat: founded.seatKey ? seatFingerprint(founded.seatKey) : null,
+      });
+      for (const line of lines) console.log(line);
     },
   });
   return 0;
+}
+
+/** The one line a founded house waits for, and what it will ask. */
+const upNext = (keeper: boolean): readonly string[] => [
+  "",
+  `  Next, type:   ${FOUNDING_ROAD[0]}`,
+  keeper ? "                It starts your house, and asks for nothing more." : "                It starts your house, and asks for the passphrase you just chose.",
+  `  Then look:    ${FOUNDING_ROAD[1]}`,
+  "                It names every face that stands awake, and the one you wear.",
+];
+
+/**
+ * THE LAST WORDS OF A FOUNDING, for the person who just did it: what they made, what to keep safe, and the one line to type next. Under a
+ * key keeper that line comes once the keeper lights (`lightTheKeeper`), so nobody types it early. What the house does by itself at
+ * its first start rests in the runbook, and `json=true` carries every id.
+ */
+export function foundedWords(at: {
+  readonly name: string; readonly nexus: string; readonly seat: string | null; readonly faces: readonly string[]; readonly cardPrinted: boolean;
+  readonly keeper: boolean; readonly restored: readonly string[] | null;
+}): readonly string[] {
+  return [
+    at.restored === null ? `Your house stands, ${at.name}.` : "Your house stands again, with the face you brought back.",
+    ...(at.restored ?? []).map((line) => `  ${line}`),
+    ...(at.faces.length > 0 ? [`  Also here:    ${at.faces.join(", ")}`] : []),
+    ...(at.cardPrinted ? ["  Keep safe:    the papers you wrote. This device keeps no copy, and they bring you back if it breaks or gets lost."] : []),
+    `  Its id:       ${at.nexus}${at.seat === null ? "" : ` (your seat ${at.seat})`}`,
+    ...(at.keeper ? [] : upNext(false)),
+  ];
 }
 
 /**

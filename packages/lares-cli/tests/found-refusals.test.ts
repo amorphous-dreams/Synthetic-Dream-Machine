@@ -57,10 +57,10 @@ describe("found — the store's shape is read before any route is asked", () => 
     expect(snapshot(root)).toBe(before);
   });
 
-  it("a stopped prompt leaves the resume advice and propagates the stop", async () => {
+  it("a stopped prompt says how to go on and leaves the shell its stop code", async () => {
     setFoundingRoute(async () => { throw new PromptStopped(); });
-    await expect(cmdFound(parseArgs(["found"]))).rejects.toBeInstanceOf(PromptStopped);
-    expect(err).toEqual(["Run the same command again and it goes on from here."]);
+    expect(await cmdFound(parseArgs(["found"]))).toBe(130);
+    expect(err).toEqual(["Stopped. Run the same command again and it goes on from here."]);
   });
 
   it("CONTROL: a clean root asks for the route exactly once", async () => {
