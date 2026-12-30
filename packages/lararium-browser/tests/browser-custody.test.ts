@@ -82,8 +82,8 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, foundedGroupOf } from "./browser-custody-fixture.js";
 import { wornFaceTreeOf } from "../src/browser-ward-tree.js";
 import { wardRootTreeOf } from "../src/ward-core.js";
-import { FaceCustodyRefused, lockFaceCustody, nameFace, standUnnamedFace, unlockFaceCustody } from "../src/browser-face-custody.js";
-import { openBrowserVessel } from "../src/open-browser-vessel.js";
+import { FaceCustodyRefused, listFace, lockFaceCustody, nameFace, standUnnamedFace, unlockFaceCustody } from "../src/browser-face-custody.js";
+import { readBrowserVesselFaces, openBrowserVessel } from "../src/open-browser-vessel.js";
 import {
   readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity,
   loadBrowserPersonaRootSeed, listBrowserPersonaRoots, openVesselIdb, idbGet, idbPut, idbKeys, makeBrowserIdbPersonaVault, forgetWornFaceOfTab,
@@ -668,17 +668,17 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(hex(await placeSeed(idbName))).toBe(hex(seed));
     expect(await readKeystoreRecord(idbName, `face-atom/${group}`)).toEqual(atom);
 
-    // The same boot, unlocked, opens its bytes; a founding that halted before its bootstrap, run again over a FRESH founder face,
-    // founds a second face under a ward of its own: the halted face's ward stands byte-equal beside it, and neither record names the
-    // other. CONTROL for BC12b: the halted face stands named in the index (a live tree), so the founding's sweep leaves its ward whole.
+    // The same boot, unlocked, opens its bytes. A founding that halted once its face stood keeps that face: the boot record names it. A
+    // face founded beside it takes a ward of its own: the halted face's ward stands byte-equal, and neither record names the other. CONTROL for BC12b: the halted face stands named in the index (a live tree), so the founding's sweep leaves its ward whole.
     const haltedWard = await wardCensus(idbName);
     const haltedTrees = [...new Set(Object.keys(haltedWard).map(wardRootTreeOf).filter((t) => t !== null))];
     expect(haltedTrees, "the halted founding's ward files under its face's tree").toHaveLength(1);
+    expect(await readBrowserVesselFaces(idbName), "the halted founding left its face standing").toEqual([group]);
     await pageLetsGo(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
     const phases: string[] = [];
     const reboot = await settleOf(openBrowserVessel(vesselOptions({
-      idbName, foundFace: true, faceCard: testCardAsk, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { phases.push(p); if (p === "catalog-ready") throw new BootHalted(); },
+      idbName, foundFace: { beside: [group] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog, onPhase: (p: string) => { phases.push(p); if (p === "catalog-ready") throw new BootHalted(); },
     })));
     expect(reboot, String(reboot)).toBeInstanceOf(BootHalted);
     const after = await wardCensus(idbName);
@@ -993,6 +993,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     wearFaceOfVessel(v.idbName, first);
     await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, first);
     await nameFace(v.idbName, first, "group-first");
+    await listFace(v.idbName, "group-first");
     wearFaceOfVessel(v.idbName, "group-first");
     const kept = await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD);
     const { face: making } = await standUnnamedFace(v.idbName, PASS);

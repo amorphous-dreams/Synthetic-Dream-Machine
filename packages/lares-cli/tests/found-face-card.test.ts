@@ -70,6 +70,23 @@ describe("one card grows every face a founding names", () => {
     expect(await enrol(), wire.join("")).toBe(0);
     expect(JSON.parse(wire.join("").trim().split("\n").at(-1)!)).toMatchObject({ data: { handleIndex: 1, prefix, recoveryContacts: 3, seq: 1 } });
   });
+  test("a later face takes only the card the standing faces grew from: another true card founds nothing, the house's own founds the face", async () => {
+    expect(await cmdFound(found({ hearth: true }))).toBe(0);
+    const card = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ sheet1?: string; sheet2?: string }> } }).data.cards.find((c) => c.sheet1)!;
+    const seed = openCardSheets([card.sheet1!, card.sheet2!]);
+    const add = (): Promise<number> => cmdPersona({ command: "persona", positional: ["new", "1"], options: { name: "veil-two" }, flags: { json: true } });
+    const typed: string[] = [];
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
+    setFaceCardPrompt(async () => { typed.push("stray"); return coldKeyCode(new Uint8Array(32).fill(9)); });
+    outputs.length = 0; wire.length = 0;
+    expect(await add()).not.toBe(0);
+    expect([...outputs, ...wire].join("\n")).toContain("card-another-face");
+    expect(typed, "the person gets five tries").toHaveLength(5);
+    expect(await listPersonaRosterLines(), "the stray card grew no face").toHaveLength(1);
+    setFaceCardPrompt(async () => { typed.push("own"); return typed.length === 6 ? coldKeyCode(new Uint8Array(32).fill(9)) : coldKeyCode(seed); });
+    expect(await add(), wire.join("")).toBe(0);
+    expect((await listPersonaRosterLines()).map((l) => l.verifyingKey)[1]).toBe((await faceFromCard(seed, 1)).root.verifyingKey);
+  });
   test("founding prints three face sheets without the whole face card", async () => {
     expect(await cmdFound({ ...found({ hearth: true }), flags: { hearth: true } })).toBe(0);
     const printed = wire.join("");

@@ -50,7 +50,7 @@ export type CardDoor = { ask(spec: CeremonyAskSpec): Promise<Credential | Keeper
 /** Ask for one typed card, `ATTEMPT_BUDGET` (five) attempts at most, until `accepts` takes its seed. Declines and misses refuse by name. */
 export async function askCard(door: CardDoor, o: {
   readonly act: string; readonly serves: string; readonly lines: readonly string[]; readonly name: string;
-  readonly declined: string; readonly unread: string; readonly accepts: (seed: Uint8Array) => boolean;
+  readonly declined: string; readonly unread: string; readonly accepts: (seed: Uint8Array) => boolean | Promise<boolean>; readonly another?: string;
 }): Promise<Uint8Array> {
   let note = "";
   for (let tries = 0; tries < TRIES; tries++) {
@@ -61,9 +61,9 @@ export async function askCard(door: CardDoor, o: {
     const fault = faultOf(answer.passphrase);
     if (fault !== null) { note = fault; continue; }
     const back = coldKeySeedFromCode(answer.passphrase);
-    if (o.accepts(back)) return back;
+    if (await o.accepts(back)) return back;
     back.fill(0);
-    note = "as another card";
+    note = o.another ?? "as another card";
   }
   throw new PlaceCardRefused("card-unread", `${o.name}: ${note}; ${TRIES} attempts never matched, so nothing landed. ${o.unread} ${attemptWarning(0, "read-back", TRIES)}`);
 }

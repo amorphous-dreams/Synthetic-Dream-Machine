@@ -13,7 +13,7 @@ import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { keepBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret } from "./browser-face-atom.js";
-import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
+import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, listFace, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import {
@@ -48,7 +48,16 @@ export interface FaceMakingSeat {
   readonly wardBindRouteFor: (act: string) => Promise<WardRoute>;
 }
 
-export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly first: boolean; readonly name: string | undefined; readonly floor: BrowserBootstrap }): Promise<BrowserBootstrap & { personaGroupId: string }> {
+/** What one making gets asked for. */
+export interface FaceMakingAsk {
+  readonly first: boolean;
+  readonly name: string | undefined;
+  readonly floor: BrowserBootstrap;
+  /** Rests the made face in the boot record, its documents first. */
+  readonly lay: (overlay: BrowserBootstrap & { personaGroupId: string }) => Promise<void>;
+}
+
+export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk): Promise<BrowserBootstrap & { personaGroupId: string }> {
   const { idbName, repo } = seat, { first, name, floor } = asked;
   // A ROOT MINTS ONLY OVER A SLOT: a keystore with no slot asks this tab's person to bind one first, and a boot
   // with no custody door refuses `no-custody-slot` at the mint, by name (#/rulings: a browser leaf holds a
@@ -62,7 +71,8 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
   // that speaks the face read `<pet-name>@daemon`. A founding that carries no name refuses `face-needs-a-pet-name` here, and a
   // name that does not rest founds nothing.
   let unnamed: string | null = null;
-  const f = await foundFaceNamed({
+  let laid: (BrowserBootstrap & { personaGroupId: string }) | null = null, named: string | null = null;
+  await foundFaceNamed({
     names: await makeBrowserPersonaPetnameStore(idbName), typed: name, act: first ? "found this browser's first face" : "found another face in this browser",
     slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
     ordinalOf: (face) => browserFaceOrdinal(idbName, face.personaGroupId),
@@ -115,41 +125,50 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
           vesselTag: browserVesselFaceTagDoor(idbName, { route: async () => wardRoute }, founder),
         }) };
       } finally { signerSeed.fill(0); card.circle.seed.fill(0); }
-      // THE CEREMONY NAMED THE GROUP: the founder's tree takes its anchor and its index entry, and every later record names the group.
+      // THE CEREMONY NAMED THE GROUP: the founder's tree takes its anchor, and every later record names the group.
       await nameFace(idbName, founder, made.personaGroupId);
+      named = made.personaGroupId;
       if (first) wearFaceOfVessel(idbName, made.personaGroupId);
+      const f = made;
+      // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
+      try {
+        await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
+        // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
+        await keepBrowserVeilLift(idbName, f.personaGroupId, seat.vesselVerifyingKey, f.atomSeed);
+      } finally { f.atomSeed.fill(0); }
+      // THE FACE'S ADDRESS SECRET MINTS BESIDE ITS ATOM, so the face's catalog document derives its address from the first boot.
+      await mintBrowserFaceAddressSecret(idbName, f.personaGroupId);
+      // THE SEALED ANCHOR: founding writes it (sync never does).
+      await keepBrowserFaceAnchor(idbName, mintFaceAnchor({
+        personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
+        personaRootDid: f.founderEdge.personaRootDid, edge: f.founderEdge, leaseEpoch: 0,
+      }));
+      // THE FACE'S MOUNT ENTRY: every boot after lights this face from it (`readFaceMount`), as a node's founding persists its anchors.
+      await keepBrowserFaceMount(idbName, { personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex, signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge });
+      // A face founded beside another carries none of that face's fields into its own overlay: only its own pins ride it.
+      const overlay: BrowserBootstrap & { personaGroupId: string } = {
+        ...(first ? floor : {}),
+        identitiesUrl: f.identitiesUrl, circlesUrl: f.circlesUrl, sessionsUrl: f.sessionsUrl, intentsUrl: f.intentsUrl, daemonUrl: f.daemonUrl, personaUrl: f.personaUrl, personaBagId: f.personaBagId,
+        personaPlanes: [{ personaGroupId: f.personaGroupId, url: f.personaUrl }],
+        personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex,
+        signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge,
+        contactCard: f.contactCardB64,
+        ...(f.circle ? { circle: f.circle } : {}),
+        hearthDaemonUrl: null,   // a vessel that founded its own face IS the hearth
+      };
+      // THE INDEX LINE COMES LAST, once the boot record names the face: a making that stops anywhere before it leaves no name in the list. The
+      // next making sweeps its ward, and the next boot lets go of an overlay no standing tree answers.
+      await asked.lay(overlay);
+      await listFace(idbName, made.personaGroupId);
+      laid = overlay;
       return made;
     },
   }).catch((err: unknown) => {
     // A MAKING THAT FAILED INSIDE A STANDING VESSEL LETS ITS UNNAMED KEY GO, as the floor does for a first face: a held key answers the
     // next making before anybody asks, so a passphrase typed then would bind the ward while the tree still opened by the one before.
-    if (!first && unnamed !== null) lockFaceCustody(idbName, unnamed);
+    // A face the ceremony named lets its key go either way: no list leads to it, and a held key keeps its ward from the next sweep.
+    for (const key of [first ? null : unnamed, named]) if (key !== null) lockFaceCustody(idbName, key);
     throw err;
   });
-  // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
-  try {
-    await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
-    // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face the same way a join does; the atom signs it.
-    await keepBrowserVeilLift(idbName, f.personaGroupId, seat.vesselVerifyingKey, f.atomSeed);
-  } finally { f.atomSeed.fill(0); }
-  // THE FACE'S ADDRESS SECRET MINTS BESIDE ITS ATOM, so the face's catalog document derives its address from the first boot.
-  await mintBrowserFaceAddressSecret(idbName, f.personaGroupId);
-  // THE SEALED ANCHOR: founding writes it (sync never does).
-  await keepBrowserFaceAnchor(idbName, mintFaceAnchor({
-    personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
-    personaRootDid: f.founderEdge.personaRootDid, edge: f.founderEdge, leaseEpoch: 0,
-  }));
-  // THE FACE'S MOUNT ENTRY: every boot after lights this face from it (`readFaceMount`), as a node's founding persists its anchors.
-  await keepBrowserFaceMount(idbName, { personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex, signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge });
-  // A face founded beside another carries none of that face's fields into its own overlay: only its own pins ride it.
-  return {
-    ...(first ? floor : {}),
-    identitiesUrl: f.identitiesUrl, circlesUrl: f.circlesUrl, sessionsUrl: f.sessionsUrl, intentsUrl: f.intentsUrl, daemonUrl: f.daemonUrl, personaUrl: f.personaUrl, personaBagId: f.personaBagId,
-    personaPlanes: [{ personaGroupId: f.personaGroupId, url: f.personaUrl }],
-    personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex,
-    signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge,
-    contactCard: f.contactCardB64,
-    ...(f.circle ? { circle: f.circle } : {}),
-    hearthDaemonUrl: null,   // a vessel that founded its own face IS the hearth
-  };
+  return laid!;
 }

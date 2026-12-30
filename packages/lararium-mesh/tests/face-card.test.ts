@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coldKeyCode, coldKeySeedFromCode, mintColdKey } from "../src/cold-key-card.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
-import { faceFromCard, type FaceCardKey } from "../src/face-card.js";
+import { cardServesHere, faceFromCard, faceInception, type FaceCardKey } from "../src/face-card.js";
 import { mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes, recoverySetCommitment, verifyPersonaKelFull, type PersonaKelEvent } from "../src/persona-kel.js";
 import { sealKeySetHash } from "../src/wax-stamp.js";
 
@@ -52,5 +52,11 @@ describe("face-card — one card brings every face back", () => {
         "0x74b6a156db84e5072fc5c4d6965283243d622b5c845c8ebf5e7f2145aaf95924",
       ]
     `);
+  });
+
+  it("a later face takes the card that grew one standing here, at any number, and no other; with none standing, any card serves", async () => {
+    const [kept, lost] = [(await mintColdKey()).seed, (await mintColdKey()).seed];
+    const third = faceInception(await faceFromCard(kept, 2)).prefix, stranger = faceInception(await faceFromCard((await mintColdKey()).seed, 0)).prefix;
+    expect([await cardServesHere(kept, [stranger, third]), await cardServesHere(lost, [stranger, third]), await cardServesHere(lost, [])]).toEqual([true, false, true]);
   });
 });

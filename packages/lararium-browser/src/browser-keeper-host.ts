@@ -44,7 +44,7 @@ import {
   openedCustodySlot, overwriteBrowserCustody, sealBrowserKeystore, unbindBrowserCustodySlot, unlockBrowserCustody, type ConfirmDoor,
 } from "./browser-custody.js";
 import {
-  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, heldFaceTabs, lockFaceCustody, nameFace, noteFaceOpenedBy, onFaceIndex, onFaceSeat,
+  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, heldFaceTabs, listFace, lockFaceCustody, nameFace, noteFaceOpenedBy, onFaceIndex, onFaceSeat,
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
@@ -120,6 +120,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.bind-first": (idb, [face, route]) => bindFirstFaceSlot(idb, face as string, route as Parameters<typeof bindFirstFaceSlot>[2]),
   "face.stand-unnamed": (idb, [route]) => standUnnamedFace(idb, route as Parameters<typeof standUnnamedFace>[1]),
   "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
+  "face.list": (idb, [face]) => listFace(idb, face as string),
   "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
   "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
   "face.opened-by": (idb, [face, tab]) => noteFaceOpenedBy(idb, face as string, tab as string),
