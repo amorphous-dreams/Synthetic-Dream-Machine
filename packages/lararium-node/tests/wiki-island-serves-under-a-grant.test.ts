@@ -292,6 +292,11 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const seated = { ...kept, grants: { ...unsigned, userId: "0123456789ab" } };
     expect(await pool.replaceSpec(KEY, seated)).toBe("joined");
     expect(await signs()).toEqual(["0123456789ab"]);
+    for (let i = 10; i < 40; i += 1) {   // each new signer stands in the wiki by the time the pool says so
+      expect(await pool.replaceSpec(KEY, { ...kept, grants: unsigned })).toBe("remounted"); await pool.ensureWiki(KEY);
+      expect(await pool.replaceSpec(KEY, { ...seated, grants: { ...seated.grants, userId: `0123456789${i}` } })).toBe("joined");
+      expect(await signs(), `signer ${i}`).toEqual([`0123456789${i}`]);
+    }
     await pool.unmountWiki(KEY); await pool.mountWiki(KEY, seated);
     expect(await signs(), "a fresh engine").toEqual(["0123456789ab"]);
     for (const layer of [working]) expect(Object.keys(layer.doc()?.tiddlers ?? {}), "no layer keeps the name").not.toContain("$:/status/UserName");
