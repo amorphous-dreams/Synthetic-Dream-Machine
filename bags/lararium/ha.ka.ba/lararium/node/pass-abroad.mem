@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how a device that holds no root of its face gets a pass of its own to another person's Nexus"
 source-file   = "packages/lararium-node/src/pass-abroad.ts"
-source-sha256 = "sha256:e6a61433acd6dcdcea182db3a0420bc594b4cae0997c51865fdec1699e091ceb"
+source-sha256 = "sha256:7237111189b4388a611fd14a9409edac3147f4df54ea8fd172a6f837edcf4d45"
 title         = "lar:///ha.ka.ba/lararium/node/pass-abroad"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/node/pass-abroad"
@@ -31,6 +31,6 @@ Proof: `packages/lararium-node/tests/pass-abroad.test.ts`; between vessels `test
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yJjcKnmf2ZOVkdHOvy7CezJjp2SVqn1AIuI73Vi71A8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jZx9gGrvW1afVgpqP_5REKk1sXy7ZF0GfFbaZYVOUlw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

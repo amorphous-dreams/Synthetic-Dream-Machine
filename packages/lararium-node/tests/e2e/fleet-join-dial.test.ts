@@ -67,7 +67,7 @@ import { wireKey } from "@lararium/mesh/proven-wire";
 import { addressOfDocument, openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import { openHiveFiles } from "../../src/hive-files.js";
 import { readHearthDialPin } from "../../src/hearth-dial-pin.js";
-import { chooseHearthDial, fileHearthPins, hearthGatePins, hearthNameOf } from "../../src/hearth-gate-pins.js";
+import { chooseHearthDial, fileHearthPins, hearthGatePins, hearthNameOf } from "@lararium/keyhive/hearth-gate-pins";
 import type { CarriedNexusReading } from "../../src/nexus-carriage.js";
 import { maybeStartNexusClientDial } from "../../src/nexus-client-dial.js";
 import { readNexusDoc } from "../../src/nexus-doc.js";

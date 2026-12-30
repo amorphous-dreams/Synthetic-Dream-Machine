@@ -23,92 +23,24 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-face-presentation
  */
 import * as ed25519 from "@noble/ed25519";
-import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
-import { checkVesselChain, foldWithdrawals } from "@lararium/mesh/face-authority-door";
-import { faceKeyGrantRevision, readFaceKeyGrant } from "@lararium/mesh/fleet-join";
-import { heldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { hex } from "@lararium/mesh/crypto";
-import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
-import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { nexusAidOfPin, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import { openJoinedFaceSession } from "@lararium/mesh/session-face";
-import { parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
-import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
-import { sessionBinding, SessionTable, type SessionBinding } from "@lararium/mesh/session-contract";
+import { presentJoinedFace, type AdmittedWay, type FacePapers, type PresentationRefusal } from "@lararium/mesh/joined-face-presentation";
+import { type SessionBinding, type SessionTable } from "@lararium/mesh/session-contract";
 import { type FacePresentation } from "@lararium/mesh/gate-dial";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
-import { browserVesselFaceKeyCustody, dialRecord, faceKeyRecord, type KeptFleetJoinDial } from "./browser-fleet-join.js";
+import { browserVesselFaceKeyCustody, dialRecord, faceKeyRecord, faceRecord, type KeptFleetJoinDial } from "./browser-fleet-join.js";
 import { FaceCustodyRefused } from "./browser-face-custody.js";
 import { FLEET_JOIN_STORE, idbGet, openVesselIdb } from "./browser-vessel-identity.js";
 import { BrowserCustodyRefused, readKeystoreRecord } from "./browser-custody.js";
 
 /** Why no face presentation stands, by name. */
-export interface BrowserFacePresentationRefusal { readonly refusal: string; readonly detail?: string }
+export type BrowserFacePresentationRefusal = PresentationRefusal;
 
-interface KeptFaceRecord { readonly personaGroup: string; readonly rootKey: string; readonly certificates: readonly unknown[]; readonly grants: readonly unknown[] }
-
-const scopeOf = (value: unknown): FaceScope | null => {
-  try {
-    const at = (value as { scope?: { faceKey?: unknown; nexus?: unknown } }).scope;
-    return typeof at?.faceKey === "string" && typeof at.nexus === "string" ? { faceKey: at.faceKey, nexus: at.nexus } as FaceScope : null;
-  } catch { return null; }
-};
-
-/**
- * The face presentation this browser makes at `pin`'s Nexus, for the face `personaGroup` names: its own certificate
- * from the join, a session on the handed table, the admit as its arm, and the face's withdrawal memory.
- */
-export async function composeBrowserFacePresentation(args: {
-  readonly idbName:      string;
-  readonly pin:          GateBundlePin;
-  readonly personaGroup: string | null | undefined;
-  /** The dial's own session table; one per dial where none is handed. */
-  readonly table?:       SessionTable;
-  readonly binding?:     SessionBinding;
-  readonly profile?:     unknown;
-}): Promise<{ readonly presentation: FacePresentation } | BrowserFacePresentationRefusal> {
-  const aid = nexusAidOfPin(args.pin);
-  if (aid === null) return { refusal: "pin-nexus-unreadable" };
-  if (!args.personaGroup) return { refusal: "face-group-absent", detail: "this vessel stands at the floor: no face is joined to it" };
-  const group = args.personaGroup;
-  const db = await openVesselIdb(args.idbName);
-  let record: KeptFaceRecord | undefined;
-  let dial: KeptFleetJoinDial | undefined;
-  try {
-    record = await idbGet<KeptFaceRecord>(db, FLEET_JOIN_STORE, `record:${group}`);
-    dial = await idbGet<KeptFleetJoinDial>(db, FLEET_JOIN_STORE, dialRecord(group));
-  } finally { db.close(); }
-  if (record === undefined) return { refusal: "join-absent", detail: "no fleet join of this face landed in this browser" };
-  if (dial === undefined) return { refusal: "dial-absent", detail: "the join landed before its dial was kept; land a fresh fleet-join answer" };
-
-  // THE ROOT the admit reads at: the charter the root-signed answer carried, kept here, never one the gate names.
-  const charter = typeof dial.charter === "string" ? parseNexusDoc(dial.charter) : null;
-  const charterAid = nexusAidOf(charter);
-  if (charter === null || charterAid === null) return { refusal: "charter-unread" };
-  if (charterAid !== aid) return { refusal: "charter-other-nexus", detail: "the kept charter names another Nexus than the pin" };
-  const root = heldNexusRoot({ nexus: aid, charter, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
-  if ("absent" in root) return { refusal: "charter-absent", detail: root.absent };
-  const arm = { kind: "admit", admit: dial.admit.admit, lineage: dial.admit.lineage } as const;
-  const admit = await presentedAdmitReader(() => root).read({ admit: arm.admit, lineage: arm.lineage });
-  if ("refusal" in admit) return { refusal: "admit-unread", detail: admit.refusal };
-
-  // THE SCOPE: the certificate the join issued at this Nexus over the key the admit names. A browser holds no
-  // hand-over line of its own, so the admitted key answers itself.
-  const nym = String(dial.admit.admit.nym).toLowerCase();
-  const scopes = new Map<string, { scope: FaceScope; certificate: unknown }>();
-  for (const certificate of record.certificates) {
-    const scope = scopeOf(certificate);
-    if (scope !== null && scope.nexus === aid && admittedKeyOf({ nexus: aid, key: scope.faceKey, carried: [] }) === nym) scopes.set(scope.faceKey, { scope, certificate });
-  }
-  if (scopes.size !== 1) return { refusal: "scope-absent", ...(scopes.size > 1 ? { detail: "two certificates at this Nexus answer the admit" } : {}) };
-  const [{ scope, certificate }] = [...scopes.values()] as [{ scope: FaceScope; certificate: unknown }];
-  const grant = record.grants.map((g) => readFaceKeyGrant(g, record!.rootKey))
-    .find((g) => g !== null && g.scope.faceKey === scope.faceKey && g.scope.nexus === scope.nexus) ?? null;
-  if (grant === null) return { refusal: "grant-absent" };
-
-  // THIS BROWSER'S OWN KEY for the scope, named from its custody record and never from the certificate.
+/** This browser's own key at a scope, by its public half; a refusal names a locked custody or an absent key. */
+export async function browserKeyAt(idbName: string, group: string, scope: FaceScope): Promise<string | PresentationRefusal> {
   let secret: unknown;
-  try { secret = await readKeystoreRecord(args.idbName, faceKeyRecord(group, scope)); }
+  try { secret = await readKeystoreRecord(idbName, faceKeyRecord(group, scope)); }
   catch (error) {
     if (error instanceof BrowserCustodyRefused && error.reading === "sealed-locked") return { refusal: "custody-locked" };
     if (error instanceof FaceCustodyRefused && error.reading === "face-locked") return { refusal: "custody-locked" };
@@ -116,21 +48,35 @@ export async function composeBrowserFacePresentation(args: {
   }
   if (!(secret instanceof Uint8Array) || secret.length !== 32) return { refusal: "vessel-face-key-absent" };
   const held = Uint8Array.from(secret);
-  let vesselFaceKey: string;
-  try { vesselFaceKey = hex(await ed25519.getPublicKeyAsync(held)); } finally { held.fill(0); }
+  try { return hex(await ed25519.getPublicKeyAsync(held)); } finally { held.fill(0); }
+}
 
-  const fold = foldWithdrawals(scope);
-  if (!("memory" in fold)) return { refusal: "history-unfolded", detail: fold.refusal };
-  const opened = await openJoinedFaceSession({
-    table: args.table ?? new SessionTable(`browser-dial-${crypto.randomUUID()}`),
-    binding: args.binding ?? sessionBinding("socket"),
-    profile: args.profile ?? "face",
-    admitted: scope, certificate, memory: fold.memory, vesselFaceKey, admit,
-    grant: { personaGroup: grant.personaGroup, faceKey: grant.scope.faceKey, nexus: grant.scope.nexus, revision: faceKeyGrantRevision(grant) },
-    apart: [record.rootKey], custody: browserVesselFaceKeyCustody(args.idbName, group),
-  });
-  if (!("signer" in opened)) return { refusal: opened.refusal };
-  const chain = checkVesselChain({ admitted: scope, certificate, memory: fold.memory });
-  if (chain.verdict !== "verified") return { refusal: "chain-refused", detail: chain.verdict };
-  return { presentation: { certificate: chain.chain.certificate, signer: opened.signer, arm, history: fold.memory } };
+/**
+ * The face presentation this browser makes at `pin`'s Nexus, for the face `personaGroup` names: its own certificate, a session on the
+ * handed table, the admit as its arm, and the face's withdrawal memory. `way` names another Nexus's charter and admit, as the face's
+ * own record holds them; without it the dial the fleet join left answers.
+ */
+export async function composeBrowserFacePresentation(args: {
+  readonly idbName:      string;
+  readonly pin:          GateBundlePin;
+  readonly personaGroup: string | null | undefined;
+  readonly way?:         AdmittedWay;
+  /** The dial's own session table; one per dial where none is handed. */
+  readonly table?:       SessionTable;
+  readonly binding?:     SessionBinding;
+  readonly profile?:     unknown;
+}): Promise<{ readonly presentation: FacePresentation } | BrowserFacePresentationRefusal> {
+  const nexus = nexusAidOfPin(args.pin), group = args.personaGroup;
+  if (nexus === null) return { refusal: "pin-nexus-unreadable" };
+  if (!group) return { refusal: "face-group-absent", detail: "this vessel stands at the floor: no face is joined to it" };
+  const db = await openVesselIdb(args.idbName);
+  let papers: FacePapers | undefined, way: AdmittedWay | undefined = args.way;
+  try {
+    papers = await idbGet<FacePapers>(db, FLEET_JOIN_STORE, faceRecord(group));
+    way ??= await idbGet<KeptFleetJoinDial>(db, FLEET_JOIN_STORE, dialRecord(group));
+  } finally { db.close(); }
+  if (papers === undefined) return { refusal: "join-absent", detail: "no fleet join of this face landed in this browser" };
+  if (way === undefined) return { refusal: "dial-absent", detail: "the join landed before its dial was kept; land a fresh fleet-join answer" };
+  return await presentJoinedFace({ nexus, papers, way, keyAt: (scope) => browserKeyAt(args.idbName, group, scope), custody: browserVesselFaceKeyCustody(args.idbName, group),
+    ...(args.table ? { table: args.table } : {}), ...(args.binding ? { binding: args.binding } : {}), ...(args.profile === undefined ? {} : { profile: args.profile }) });
 }

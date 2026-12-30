@@ -8,7 +8,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/wiki-grants
  */
 import {
-  groundOfRecipe, makeCapVerify, wikiGrantOf, type WikiGrantAsk, type WikiGround,
+  groundOfRecipe, makeCapVerify, makeCatalogAccessor, wikiGrantOf, type WikiGrantAsk, type WikiGround,
 } from "@lararium/tw5";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -16,6 +16,7 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { editsCanon, isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { realmBookHeld } from "@lararium/mesh/realm-bag";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -88,7 +89,11 @@ export function houseVerifier(ports: HouseVerifierPorts): CapabilityVerifier {
         owns: (bag) => brought.has(bag) || ports.owns(key, bag),
         // A SIBLING ANSWERS FOR THE LAYER IT STANDS IN: its writes run on its own lane, so none reaches the worn face's.
         ...(face ? { working: async (slug: string) => standsIn(slug) ? bindings.layerOfFace(ctx, face)(slug) : null } : {}),
-        ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || bindings.laid(slug) } : {}),
+        // The realms this vessel folds stand under the worn face's name there, so their lists speak for no face beside it.
+        ...(key === wornKey ? {
+          laid: (slug: string) => !standsIn(slug) || bindings.laid(slug),
+          realm: async (bag: string) => ctx.catalogUrl ? realmBookHeld((await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc(), bag) : null,
+        } : {}),
       };
     } }), { lit }),
     ports.kahuReach,

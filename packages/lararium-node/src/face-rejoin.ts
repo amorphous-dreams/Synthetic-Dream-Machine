@@ -27,7 +27,7 @@ import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { runInit } from "./commands/init.js";
 import { bindFaceCustody, faceStandingCustody } from "./custody-seat.js";
 import { standFaceAtom } from "./face-atom-store.js";
-import { keepClosedCircle } from "./face-devices-record.js";
+import { keepClosedCircle } from "@lararium/mesh/face-devices-record";
 import { landFaceAddressSecret } from "./fleet-join-custody.js";
 import { keepNodeVeilLift } from "./node-veil-lift.js";
 import { faceWays } from "./nexus-seats.js";

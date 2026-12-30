@@ -84,7 +84,7 @@ async function stand() {
   const front = serveUdsFront({ claim });
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} }, sessionVerbs: new Set(["cabal-face"]),
-    socketVerbs: new Set(["cabal-face", "realm-bag", "realm-bags", "realm-clock"]), sessionActs: sessionActs as never,
+    socketVerbs: new Set(["cabal-face", "realm-bag", "realm-bags", "realm-clock", "nexus-ways"]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
       // The old route: the island runs the entry and its outcome body rests in the daemon document beside its requester.
       placed.push(o);
@@ -137,7 +137,7 @@ test("RED: a face entry on session:call refuses answers-on-the-socket and places
 test("RED (Sol's batch-head read, HIGH): realm-bag, realm-bags and realm-clock on session:call refuse answers-on-the-socket and place nothing; CONTROL: realm-bag on session:act runs as the session's face", async () => {
   const v = await stand();
   const env = await v.open("hint-b");
-  for (const verb of ["realm-bag", "realm-bags", "realm-clock"]) {
+  for (const verb of ["realm-bag", "realm-bags", "realm-clock", "nexus-ways"]) {
     expect(await v.peer.ask({ op: "session:call", ...env, requestId: `call-${verb}`, verb, args: { realm: REALM } }), verb)
       .toMatchObject({ kind: "session:refused", refusal: "answers-on-the-socket" });
   }

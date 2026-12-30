@@ -18,7 +18,7 @@
  * A second OPERATOR joins a Nexus by carriage contract (`lares nexus accept-carriage` + `lares nexus contract`) — a different axis (ceremony.ts stubs).
  */
 
-import { closedCirclesOf } from "../face-devices-record.js";
+import { closedCirclesOf } from "@lararium/mesh/face-devices-record";
 import type { WardCredential } from "../ward-credential.js";
 import { existsSync } from "fs";
 import type { AutomergeUrl, DocHandle, Repo } from "@lararium/mesh/automerge";

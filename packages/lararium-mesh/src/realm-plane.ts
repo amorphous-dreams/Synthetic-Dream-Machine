@@ -27,19 +27,20 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief#/what-the-realm-holds
  */
 
-import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge-repo";
-import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { type NexusDoc, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
-import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
-import { type CapTier } from "@lararium/mesh/cap-tier";
+import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
+import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { landRecords, storedLarRecord } from "./stored-record.js";
+import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { type NexusDoc, nexusAidOf } from "./nexus-seal-seed.js";
+import { type FederationGate, type NexusMembership } from "./federation-gate.js";
+import { type CapTier } from "./cap-tier.js";
 import {
   REALM_ID_TIDDLER,
   CABAL_REALM_RE,
   realmDocPointer,
   realmStewardPointer,
   realmStandingPointer,
+  realmPacePointer,
   landRealmStanding,
   realmDocUrl,
   RealmBagGate,
@@ -58,9 +59,9 @@ import {
   type RealmCharterConsult,
   type StewardSigner,
   type RealmBagFoldOptions,
-} from "@lararium/mesh/realm-bag";
-import { hex } from "@lararium/mesh/crypto";
-import { ownEntry } from "@lararium/mesh/stored-value";
+} from "./realm-bag.js";
+import { hex } from "./crypto.js";
+import { ownEntry } from "./stored-value.js";
 
 /** Why a seal on this vessel refused. */
 /** One realm the vessel's ledger notes, and the Nexus it stands under there (null where no act named one);
@@ -311,9 +312,11 @@ export function makeRealmPlane(opts: {
       // THE VERDICT RESTS ON THE VESSEL'S OWN CATALOG: the daemon island reads the standing registrations this
       // plane folded, and folds nothing itself.
       const folded = realmGate.registrations();
-      const image = JSON.stringify([...folded.values()].sort((a, b) => (a.bagUri < b.bagUri ? -1 : a.bagUri > b.bagUri ? 1 : 0)));
+      // Another Nexus's feed never reaches this vessel, so its own pace says nothing of a lease there.
+      const pace = kind === "carried" ? null : opts.pace?.() ?? null;
+      const image = JSON.stringify([pace, ...[...folded.values()].sort((a, b) => (a.bagUri < b.bagUri ? -1 : a.bagUri > b.bagUri ? 1 : 0))]);
       if (image !== lastStanding) {
-        await landRealmStanding(registry, realmId, folded);
+        await landRealmStanding(registry, realmId, folded, pace);
         lastStanding = image;
       }
       opts.onRefold?.();
@@ -379,7 +382,7 @@ export function makeRealmPlane(opts: {
         return foldRealmBags(realmHandle.doc(), realmId, opts.sealReading);
       },
       async register({ bagUri, docUrl, readTier, charters, expiry, signers, propose }) {
-        if (signers.length === 0) throw new Error("realm-bag: a bag is kept by a named steward — no signer supplied");
+        if (signers.length === 0) throw new Error("realm-bag: a named steward keeps each bag — no signer supplied");
         for (const s of signers) await opts.stewardGuard?.(s, nexusAid());
         const parts = {
           realmId, bagUri, docUrl, readTier: readTier ?? "contract" as CapTier,
@@ -493,7 +496,7 @@ export function makeRealmPlane(opts: {
   const dropAll = (): void => { for (const s of stood.values()) s.drop(); stood.clear(); };
   /** A realm this vessel left takes its pointers with it: the island reads no verdict of a plane that stands no more. */
   const unpin = async (realmId: string): Promise<void> => {
-    const keys = [realmDocPointer(realmId), realmStewardPointer(realmId), realmStandingPointer(realmId)];
+    const keys = [realmDocPointer(realmId), realmStewardPointer(realmId), realmStandingPointer(realmId), realmPacePointer(realmId)];
     if (!keys.some((k) => ownEntry(registry.doc()?.tiddlers, k) !== undefined)) return;
     await landRecords(registry, {}, keys);
   };

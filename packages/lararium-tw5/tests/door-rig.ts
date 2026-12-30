@@ -12,7 +12,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
+import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmPacePointer, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { bagOfLayers, seatLayerAnswers } from "../src/bag-of.js";
@@ -238,7 +238,7 @@ export async function historyRig(more: { lane?: boolean; engine?: TW5Engine; bag
 
 /** The realm this vessel stands in. */
 export const OWN_REALM = "charter-own";
-export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly pin?: string | null }
+export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly expiry?: number; readonly pace?: number; readonly pin?: string | null }
 
 /**
  * A whole house beside the worn wiki, over real documents: a catalog that registers bags, stacks wikis and pins realms' books, and
@@ -260,10 +260,11 @@ export async function houseRig(more: { stacks?: Record<string, readonly string[]
     say(REALM_ID_TIDDLER, OWN_REALM);
     stackOf(d, "catalog", more.stacks);
     for (const [bag, held] of registered) say(bag, held.url);
-    for (const { realm, bag, doc: docUrl, steward, keptBy, pin } of pins) {
+    for (const { realm, bag, doc: docUrl, steward, keptBy, expiry, pace, pin } of pins) {
       if (pin !== null) say(realmDocPointer(realm), pin ?? realmDocUrl(realm));
       if (steward) say(realmStewardPointer(realm), steward);
-      writeRealmStanding(d, realm, new Map([[bag, { kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl, keptBy: [keptBy ?? steward ?? "nobody"], readTier: "contract", signatures: [] }]]));
+      writeRealmStanding(d, realm, new Map([[bag, { kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl, keptBy: [keptBy ?? steward ?? "nobody"], readTier: "contract", signatures: [], ...(expiry === undefined ? {} : { expiry }) }]]));
+      if (pace !== undefined) say(realmPacePointer(realm), String(pace));
     }
   });
   const slotDoc = async (slug: string, kind: string, { mint }: { mint: boolean }): Promise<string | null> => {
