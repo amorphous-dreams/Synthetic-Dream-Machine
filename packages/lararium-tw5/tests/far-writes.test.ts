@@ -92,10 +92,10 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([said(calls)[1], says(SOUP)]).toEqual([["put", "two", "heads:h1"], undefined]);
   });
 
-  test("a wiki still opening: the words wait in this page and leave once it stands; shut, they rest in a draft until it opens", async () => {
+  test("a wiki still opening: the words wait in a draft that outlives the tab, with nothing said, and leave once it stands; shut, an alert says so", async () => {
     const { calls, write, turns, drafts, says, writes } = await page("opening");
     await write(SOUP); await write(SOUP, { text: "more words" });
-    expect([calls, drafts(), writes.waiting()]).toEqual([[], [], [SOUP]]);
+    expect([calls, drafts(), writes.waiting(), says(SOUP)]).toEqual([[], [draftOf("more words")], [SOUP], undefined]);
     await turns("camp", "shut", "its vessel sleeps");
     expect([says(SOUP), drafts()]).toEqual([expect.stringContaining("its vessel sleeps"), [draftOf("more words")]]);
     await turns("camp", "open");
