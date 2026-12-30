@@ -31,6 +31,7 @@
  * Canon: lar:///ha.ka.ba/lararium/api/personal-slot · lar:///ha.ka.ba/lares/api/pono/recipe-layer-model
  */
 
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { FloorUnavailable, floorRegistryOf, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
@@ -208,7 +209,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   const faced = async (): Promise<boolean> => !!args.faceLayer && await seated();
   /**
    * A SEATED FACE'S PERSONAL LAYER stands at the address its private name computes, one document on every device
-   * of the face. It materializes in the face's home and rests before the slot answers; a read that mints nothing answers null
+   * of the face. It materializes in the face's home and rests, or waits there sealed, before the slot answers; a read that mints nothing answers null
    * for a layer this device never began.
    */
   const faceLayerDoc = async (slug: string, kind: "personal", mint: boolean): Promise<SlotDoc | null> => {
@@ -218,7 +219,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     if (args.workingLayerDoc && !stood.has(url)) {
       await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
       const handle = await args.workingLayerDoc(url, slug);
-      await args.repo.flush([handle.documentId]);
+      await restsOrWaits(args.repo.flush([handle.documentId]));
       stood.add(url);
     }
     return { url, reach: "face" };
@@ -226,7 +227,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
 
   /**
    * THE ONE PATH: a face stands in one working layer of a wiki (`workingLayer`), and a vessel with no face stands the floor's. The
-   * document materializes at its address and rests before the slot answers. A read that mints nothing answers null for a layer
+   * document materializes at its address and rests, or waits there sealed where the storage stands full, before the slot answers. A read that mints nothing answers null for a layer
    * this device never began.
    */
   const workingDoc = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
@@ -247,7 +248,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       // through the guest's hive, and once the guest's seat ended nothing would seal them.
       if (owner === null) await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
       const handle = await args.workingLayerDoc(url, slug);
-      await args.repo.flush([handle.documentId]);
+      await restsOrWaits(args.repo.flush([handle.documentId]));
       stood.add(url);
     }
     return { url, reach: "face" };

@@ -86,3 +86,8 @@ export function reportsWaits<C extends BrowserContext>(context: C): C {
   context.on("page", watch);
   return context;
 }
+
+/** Every motion on the page that ends has ended. A motion that repeats for ever (the house's corner mark breathes) keeps nobody waiting. */
+export const motionsRest = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getComputedTiming().iterations === Infinity), undefined, { timeout: LIMIT });
+};

@@ -3,9 +3,10 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { openHiveFiles, type HiveFiles } from "../src/hive-files.js";
+import { openHiveFiles } from "../src/hive-files.js";
+import type { HiveRests as HiveFiles } from "@lararium/keyhive/vessel-hives";
 import { durableSyncIo } from "../src/fs-atomic.js";
-import { endHold, hiveWaits, holdHive, landHiveWaits } from "../src/hive-waits.js";
+import { endHold, hiveWaits, holdHive, landHiveWaits } from "@lararium/keyhive/hive-waits";
 import { flockOn } from "../src/kernel-lock.js";
 import { Hive } from "@lararium/keyhive/hive";
 import { HiveBackend } from "@lararium/keyhive/hive-backend";

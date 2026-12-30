@@ -26,9 +26,9 @@
  * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
- * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): a daemon surface button writes its summon
- * over the pressing tab's own port, and the vessel holds that connection until its callback for the ask (rekey, wear, hand
- * act) takes it. That tab alone hears the answer. An ask no port carried, one whose tab left, or one two tabs hold at once
+ * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): the wiki a daemon surface button presses in
+ * names its session with the ask, and the vessel holds that connection until its callback for the ask (rekey, wear, hand
+ * act) takes it. That tab alone hears the answer. An ask no session named, one whose tab left, or one two tabs hold at once
  * reaches no tab: the vessel never guesses.
  *
  * EVERY ASK NAMES ITS FACE: each custody and ward ask carries the face its session wears to the ceremony
@@ -56,8 +56,6 @@ import {
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
-import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
-import { readPortVesselMsg, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
@@ -143,18 +141,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const bindings = new Map<string, string>();
   /** The last placement each binding still waits on (`port:place`). */
   const placing = new Map<string, Promise<void>>();
-  /** THE PRESSES THAT WAIT: each summon a tab's port carried to the daemon surface, until the callback for that ask takes it.
+  /** THE PRESSES THAT WAIT: each ask that named a tab's session, until the callback for that ask takes it.
    *  A closed tab's press stays, so its own ask takes it and reaches nobody. */
   let presses: Array<{ readonly key: string; readonly conn: Conn; readonly face: SessionFace }> = [];
   /** One ask's name: its verb and args, as the summon writes them and the vessel's callback hands them back. */
   const askKey = (verb: string, args: Record<string, unknown> = {}): string =>
     JSON.stringify([verb, Object.entries(args).map(([k, v]) => [k, String(v)]).sort()]);
-  /** The asks one port message presses: each written record that carries a verb and the dispatch marker. */
-  const asksPressed = (msg: PortVesselToIslandMsg | null): string[] => (msg?.type !== "port:write" ? [] : msg.records.flatMap(({ fields, tombstone }) => {
-    if (tombstone || !fields[LARES_DISPATCH_FIELD] || !fields["verb"]) return [];
-    const args = Object.entries(fields).filter(([name]) => name.startsWith(LARES_VERB_ARG_PREFIX)).map(([name, value]) => [name.slice(LARES_VERB_ARG_PREFIX.length), value] as const);
-    return [askKey(fields["verb"], Object.fromEntries(args))];
-  }));
   /** Remember whose tab pressed. A tab's later press of the same ask takes the place of its earlier one. */
   const pressedBy = (conn: Conn, face: SessionFace, key: string): void => { presses = [...presses.filter((p) => p.conn !== conn || p.key !== key), { key, conn, face }]; };
   /** THE TAB THAT ASKED, taken once: the one connection holding a press of this ask whose session wears `pressed`, the face whose
@@ -860,7 +852,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                 admitted();
                 // EACH FACE'S PAGE REACHES ITS OWN LAYERS of every wiki, and a `call` from any surface runs under the asking session's own
                 // face (`FaceSurface.place`), so a write lands under the name of the face whose tab made it.
-                const asked = readPortVesselMsg(msg.msg);
                 if ((msg.msg as { type?: unknown } | null)?.type === "port:open") {
                   const cold = await v.wake(msg.surface, msg.binding);
                   if (cold !== null) { refuse(cold); return; }
@@ -870,14 +861,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                 if (owner && owner !== sessionId) { refuse("binding-not-owned"); return; }
                 const recorded = !owner;
                 if (recorded) bindings.set(msg.binding, sessionId!);
-                // THE PRESS STANDS BEFORE ITS PLACEMENT, so the callback its write raises always finds it; a refused placement takes it back.
-                const pressed = msg.surface === DAEMON_SURFACE_ID ? asksPressed(asked).map((key) => ({ key, conn, face: conn.session?.face ?? null })) : [];
-                presses.push(...pressed);
-                const unpress = (): void => { presses = presses.filter((p) => !pressed.includes(p)); };
                 try {
                   const placed = v.place(msg.surface, msg.binding, msg.msg);
-                  if (!placed.ok) { if (recorded) bindings.delete(msg.binding); unpress(); refuse(placed.reason); }
-                } catch (err) { if (recorded) bindings.delete(msg.binding); unpress(); throw err; }
+                  if (!placed.ok) { if (recorded) bindings.delete(msg.binding); refuse(placed.reason); }
+                } catch (err) { if (recorded) bindings.delete(msg.binding); throw err; }
               }).catch((err: unknown) => refuse(err instanceof VesselSessionRefused ? err.refusal : String(err)))
                 .finally(() => { if (placing.get(msg.binding) === turn) placing.delete(msg.binding); });
               placing.set(msg.binding, turn);

@@ -13,7 +13,7 @@ const carrier = (bearing: string, word: string, tags: string) => [
 async function page(answers: (word: string) => object) {
   const { $tw } = await bootTestWiki({ tiddlers: carrier("test.ghost.answers", "ghost", "") }) as unknown as { $tw: { lares: { call(word: string, params?: object): Promise<unknown> } } };
   const heard: unknown[] = [];
-  const seated = seatStockPage({ tw: $tw, here: "daemon", unkept: () => [], onRefused: () => () => {}, onRested: () => () => {},
+  const seated = seatStockPage({ tw: $tw, here: "daemon", unkept: () => [], onRested: () => () => {},
     call: async (word, params) => { heard.push([word, params]); return answers(word) as never; } });
   return { call: $tw.lares.call, heard, seated };
 }

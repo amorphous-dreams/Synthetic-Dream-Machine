@@ -5,6 +5,7 @@
 import { MemoryBackend } from "@automerge/automerge-repo";
 import { expect, test } from "vitest";
 import { openRepo } from "../src/automerge-repo.js";
+import { WordsWait } from "../src/document-backend.js";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { standHermLayers } from "../src/herm-layers.js";
@@ -39,4 +40,11 @@ test("a name lands only after its document rests, so a store that refuses leaves
   await expect(standHermLayers(refusing, place, PLACE)).rejects.toThrow("the disk refused");
   expect(Object.keys(place.doc()!.tiddlers)).toEqual([]);
   expect((await standHermLayers(repo, place, PLACE)).recorded).toBe(false);
+});
+
+test("a store that keeps the words sealed for want of room stops no layer: both stand, and the place names them", async () => {
+  const repo = openRepo({ backend: new MemoryBackend() }), place = await repo.create<LarDoc>(emptyLarDoc());
+  const full = { create: repo.create.bind(repo), flush: async () => { throw new AggregateError([new WordsWait("ENOSPC")]); } } as unknown as typeof repo;
+  const stood = await standHermLayers(full, place, PLACE);
+  expect(await standHermLayers(repo, place, PLACE)).toEqual({ ...stood, recorded: true });
 });

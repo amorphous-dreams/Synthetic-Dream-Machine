@@ -42,8 +42,6 @@ test("no walk here caps a wait by a number of its own", () => {
   const folder = new URL("./e2e/", import.meta.url), capped: string[] = [];
   for (const file of readdirSync(folder).filter((name) => name.endsWith(".ts") && !HELD.test(name) && name !== "walk-waits.ts")) {
     readFileSync(new URL(file, folder), "utf8").split("\n").forEach((line, at) => {
-      // A settle probe that swallows its own expiry decides nothing: the walk goes on either way.
-      if (/getAnimations\(\).*timeout: 5000 \}\)\.catch/.test(line)) return;
       if (/\btimeout: (?!LIMIT\b)[\w.]|PAGE_WAIT"\] \?\?|setDefaultTimeout\((?!LIMIT)/.test(line)) capped.push(`${file}:${at + 1}`);
     });
   }

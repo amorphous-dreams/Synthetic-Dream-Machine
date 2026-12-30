@@ -7,13 +7,15 @@
  * ONE HOLDER AT A TIME. A hive reads its archive once and swaps it whole, so two holders over one database would each overwrite the
  * keys the other just earned. Opening takes the browser's own lock on the database's name and keeps it for the holder's life. A
  * second one waits its turn, however long; the browser hands the turn on when the first closes, ends or crashes.
+ *
+ * A FULL STORAGE KEEPS THE SEALED WORD IN THIS WORKER (`hive-waits`), from the first refusal on, and in the page's `localStorage` beside it
+ * (`sealed-overflow`). A page may sit frozen in the background when a lock comes, so no lock asks a page for its words: each one it
+ * sent waits here already, sealed. The worker ends with the tab that built it; what `localStorage` refused as well ends there too.
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import type { HiveRest } from "@lararium/keyhive/hive";
-import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
-import type { PieceRest } from "@lararium/mesh/piece-trade";
-
-export interface HiveIdb { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): void }
+import type { Fold } from "@lararium/keyhive/hive-backend";
+import { forgetHive, holdHive, holdingRests } from "@lararium/keyhive/hive-waits";
+import type { HiveRests } from "@lararium/keyhive/vessel-hives";
 
 /** Wait for this name's turn, and hold it until the answered function gets called or this realm ends. */
 const turn = (name: string): Promise<() => void> => new Promise((mine, no) => {
@@ -29,7 +31,13 @@ export const browserHiveName = (idbName: string, key: string): string =>
 /** Every key of one store: `[store, name]`, for any name. */
 const of = (store: string): IDBKeyRange => IDBKeyRange.bound([store], [store, []]);
 
-export async function openHiveIdb(name: string): Promise<HiveIdb> {
+/** What the browser said, its name first: `QuotaExceededError` reads as no room, and only the message crosses a port. */
+const refusal = (error: DOMException | null): Error => error ? new Error(error.message === "" ? error.name : `${error.name}: ${error.message}`, { cause: error }) : new Error("hive-idb-aborted: the browser ended the write");
+
+/** One home's database, with `holdingRests` over it. */
+export const openHiveIdb = (name: string): Promise<HiveRests> => { holdHive(name, "this browser"); return holdingRests(name, () => openDatabase(name)); };
+
+async function openDatabase(name: string): Promise<HiveRests> {
   const leave = await turn(name);
   const db = await new Promise<IDBDatabase>((ok, no) => {
     const asked = indexedDB.open(name, 1);
@@ -38,7 +46,7 @@ export async function openHiveIdb(name: string): Promise<HiveIdb> {
     asked.onerror = () => { leave(); no(asked.error!); };
   });
   // A clearing of the store, or a later build's new shape, asks every holder to let go first.
-  db.onversionchange = () => { db.close(); leave(); };
+  db.onversionchange = (asked) => { db.close(); leave(); if (asked.newVersion === null) forgetHive(name); };
   const ask = <T>(shelf: Shelf, make: (at: IDBObjectStore) => IDBRequest<T>): Promise<T> => new Promise((ok, no) => {
     const asked = make(db.transaction(shelf, "readonly").objectStore(shelf));
     asked.onsuccess = () => { ok(asked.result); };
@@ -47,7 +55,7 @@ export async function openHiveIdb(name: string): Promise<HiveIdb> {
   const move = (shelf: Shelf, make: (at: IDBObjectStore) => void): Promise<void> => new Promise((ok, no) => {
     const act = db.transaction(shelf, "readwrite", { durability: "strict" });
     act.oncomplete = () => { ok(); };
-    act.onerror = act.onabort = () => { no(act.error ?? new Error("hive-idb-aborted: the browser ended the write")); };
+    act.onerror = act.onabort = () => { no(refusal(act.error)); };
     make(act.objectStore(shelf));
   });
   return {

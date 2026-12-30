@@ -1,4 +1,4 @@
-import { readBrowserCustody, sealBrowserKeystore } from "../src/browser-custody.js";
+import { readBrowserCustody, sealBrowserKeystore, unlockBrowserCustody } from "../src/browser-custody.js";
 import { heldUnnamedFace, standUnnamedFace } from "../src/browser-face-custody.js";
 import { wearFaceOfVessel } from "../src/browser-vessel-identity.js";
 
@@ -16,6 +16,12 @@ export async function bindSyntheticBrowserCustodySlot(idbName: string, ...groups
   // Each named PersonaGroup gets its own tree, as a join or a founding binds it before its first record.
   for (const group of groups) await bindSyntheticFace(idbName, group);
   return face;
+}
+
+/** Unlock the place and `group`'s face again after a lock, as a person at the ceremony does. */
+export async function unlockSyntheticCustody(idbName: string, group: string): Promise<void> {
+  await unlockBrowserCustody(idbName, [ROUTE]);
+  await bindSyntheticFace(idbName, group);
 }
 
 /** Bind `group`'s own face tree under the fixture route where none stands (a join or an admit binds it before its first record). */
