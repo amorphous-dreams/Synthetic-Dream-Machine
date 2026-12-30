@@ -230,7 +230,21 @@ describe("a put at an older version", () => {
     const crossed = await h.put({ title, text: "mine", base });
     expect(crossed).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], words: expect.stringMatching(/(your text reads live, and mara's rests whole as the draft "Draft of 'lar:\/\/\/t\/page' by mara\b.*whoever reads that layer may open it.*lares get .* at=heads:|mara's text reads live, and yours rests whole as the draft "Draft of 'lar:\/\/\/t\/page'.*whoever reads that layer may open it)/) } });
     expect((await h.get({ title, at: crossed["covered"].at }))["tiddler"].fields.text).toBe("theirs");
-    expect(await h.put({ title, text: "settled" })).not.toHaveProperty("covered");
+  });
+
+  test("that names no copy it started from lands, and says how many lines it covered, whose, and the read that shows them", async () => {
+    const h = await historyRig({ engine: (await rig()).engine });
+    const page = await h.put({ title, text: "one\ntwo", create: true });
+    const fresh = await h.put({ title, text: "one\ntwo\na new line\nand another", fields: { modifier: "mara" }, base: page["base"] });
+    // The later save comes from a copy read before the new lines, and names none.
+    const late = await h.put({ title, text: "one\ntwo\nmine" });
+    expect(late).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], at: fresh["base"], words: expect.stringMatching(/^covers 2 lines that stood here, .*lares get .* at=heads:/) } });
+    expect((await h.get({ title, at: late["covered"].at }))["tiddler"].fields.text).toContain("a new line");
+    // A line added covers nothing, a field patch reads no text, and a base that names the page's own moment stays silent.
+    for (const silent of [{ text: "one\ntwo\nmine\nmore" }, { fields: { color: "red" } }]) expect(await h.put({ title, ...silent })).not.toHaveProperty("covered");
+    expect(await h.put({ title, text: "all new", base: (await h.get({ title }))["tiddler"].base })).not.toHaveProperty("covered");
+    // A hash names no moment, so it reads as no base.
+    expect(await h.put({ title, text: "newer", base: `sha256-${"0".repeat(64)}` })).toMatchObject({ note: expect.any(String), covered: { words: expect.stringMatching(/^covers 1 line /) } });
   });
 
   test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the same hand wrote them", async () => {
