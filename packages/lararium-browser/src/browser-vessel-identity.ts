@@ -454,8 +454,8 @@ async function wornRosterLine(idbName: string, face?: string): Promise<PersonaRo
  * The vault port's held ordinals: `[0]` where the worn face holds a root, and `[]` where it holds none. A thread that wears no face
  * yet answers `[0]` where any root rests in this browser (a possession read before the boot names its face).
  */
-async function readPersonaRoster(idbName: string): Promise<number[]> {
-  if (faceOfVessel(idbName) !== null) return (await wornRosterLine(idbName)) ? [0] : [];
+async function readPersonaRoster(idbName: string, face?: string): Promise<number[]> {
+  if ((face ?? faceOfVessel(idbName)) !== null) return (await wornRosterLine(idbName, face)) ? [0] : [];
   return (await readBrowserPersonaRoster((record) => readKeystoreRecord(idbName, record))).length > 0 ? [0] : [];
 }
 
@@ -529,8 +529,8 @@ export async function makeBrowserIdbPersonaVault(idbName = "lares:vessel", ward?
   const anchors = await primeIdbAnchorStore(idbName);
   return {
     rootSlot(handleIndex) { return idbPersonaRootSlot(idbName, handleIndex, ward, face); },
-    listRoots: () => readPersonaRoster(idbName),
-    async hasRoot(handleIndex) { return (await readPersonaRoster(idbName)).includes(handleIndex); },
+    listRoots: () => readPersonaRoster(idbName, face),
+    async hasRoot(handleIndex) { return (await readPersonaRoster(idbName, face)).includes(handleIndex); },
     selector: tabActivePersonaStore(idbName),
     anchors,
   };
@@ -560,7 +560,7 @@ export async function readBrowserPersonaRootKey(idbName = "lares:vessel", handle
   const custody = await readBrowserCustody(idbName);
   if (custody.reading !== "sealed") throw new BrowserCustodyRefused("no-custody-slot", idbName, `persona-root-h${handleIndex}`);
   await refuseUnwornFace(idbName, handleIndex, face);
-  return (await wornRosterLine(idbName))?.verifyingKey ?? null;
+  return (await wornRosterLine(idbName, face))?.verifyingKey ?? null;
 }
 
 /**
