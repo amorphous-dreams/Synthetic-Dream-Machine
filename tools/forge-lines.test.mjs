@@ -52,6 +52,18 @@ test('a line with no commit of its own, or no trunk on origin, claims no head', 
   } finally { w.free(); }
 });
 
+test('a line nobody could read stops the head, and never sends it to the trunk', async () => {
+  const w = world();
+  const failing = (word) => async (args) => { if (args.includes(word)) throw new Error('origin did not answer'); return w.git(...args.filter((a, i) => a !== '-C' && args[i - 1] !== '-C')); };
+  const hands = { dir: w.dir, trunk: async () => 'develop', lines: async () => [founding], fetch: true };
+  try {
+    await assert.rejects(lineOf(failing('rev-list'), w.deep, ask), /did not answer/);
+    w.git('update-ref', '-d', 'refs/remotes/origin/found');
+    const deaf = async (args) => { if (args.includes('fetch') && String(args.at(-1)).includes('develop')) return ''; return failing('ls-remote')(args); };
+    await assert.rejects(landingAt(seat, w.deep, { git: deaf, ...hands }), /did not answer/);
+  } finally { w.free(); }
+});
+
 test('of two lines a head holds, the one it holds more of takes it', async () => {
   const w = world();
   try {

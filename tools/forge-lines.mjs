@@ -31,17 +31,17 @@ export function lineNamed(lines, name) {
  * head holds, the one it holds most of where several do; null where it holds none, so it rides the seat's trunk. A bench merged into
  * a line enters that chain as a second parent, so its own head still reads as the seat trunk's. Once the seat's trunk takes a line
  * whole, no commit of the line stands past it, and each head reads as the trunk's again. A LINE STARTS WITH A COMMIT OF ITS OWN: one
- * that still names a commit of the seat's trunk claims no head. `git(args)` -> stdout over the repo; an unread line claims nothing.
+ * that still names a commit of the seat's trunk claims no head, and neither does a line with no trunk here. A read that FAILS throws,
+ * since a guess of "the seat's trunk" would land a whole line there. `git(args)` -> stdout over the repo.
  */
 export async function lineOf(git, rev, { trunk, lines }) {
   let best = null;
   for (const line of lines) {
-    let chain, own;
-    try {
-      chain = new Set(words(await git(['rev-list', '--first-parent', `refs/remotes/origin/${line.trunk}`, `^refs/remotes/origin/${trunk}`])));
-      if (chain.size === 0) continue;
-      own = words(await git(['rev-list', rev, `^refs/remotes/origin/${trunk}`]));
-    } catch { continue; }
+    const ref = `refs/remotes/origin/${line.trunk}`;
+    if (words(await git(['for-each-ref', '--format=%(objectname)', ref])).length === 0) continue;
+    const chain = new Set(words(await git(['rev-list', '--first-parent', ref, `^refs/remotes/origin/${trunk}`])));
+    if (chain.size === 0) continue;
+    const own = words(await git(['rev-list', rev, `^refs/remotes/origin/${trunk}`]));
     const count = own.filter((sha) => chain.has(sha)).length;
     if (count > (best?.count ?? 0)) best = { line, count };
   }
