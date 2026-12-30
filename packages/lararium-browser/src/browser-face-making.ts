@@ -13,7 +13,7 @@ import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { keepBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret } from "./browser-face-atom.js";
-import { heldUnnamedFace, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
+import { browserFaceOrdinal, heldUnnamedFace, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import {
@@ -21,7 +21,7 @@ import {
 } from "./browser-vessel-identity.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { foundFaceNamed } from "./face-pet-name.js";
-import { browserFaceOrdinal, type BrowserBootstrap, type BrowserVesselOptions } from "./open-browser-vessel.js";
+import type { BrowserBootstrap, BrowserVesselOptions } from "./open-browser-vessel.js";
 import type { WardRoute } from "./ward-core.js";
 
 /** The founding handle: a root rests under its own face's tree, so every face's root answers to this one. */

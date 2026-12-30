@@ -28,9 +28,10 @@ function standHouse(idbName: string, founds?: readonly string[]) {
   worker.postMessage({ t: "vessel" }, [port2]);
   const house = crypto.randomUUID();
   const log: string[] = [], lit = new Set<string>(), base = fakeVessel(log);
-  const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null; foundFace?: unknown }) => ({
-    ...(o.foundFace && founds ? (await nameFaces(idbName, founds), {}) : {}),
+  const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null }) => ({
     ...(await base(o)),
+    // The made face reads last in the roster `founds` names.
+    makeFace: async () => { await nameFaces(idbName, founds!); return founds!.at(-1)!; },
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
     faceProviders: { lit: async (f: string) => { lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
   }), {

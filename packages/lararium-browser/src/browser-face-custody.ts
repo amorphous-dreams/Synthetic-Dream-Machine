@@ -277,6 +277,14 @@ const idsOf = (entries: readonly IndexEntry[]): ReadonlyArray<FaceIndexEntryPubl
   entries.map((e) => (e.removed ? null : { custodyId: e.custodyId, group: e.group }));
 const indexListeners = new Map<string, Set<(entries: ReadonlyArray<FaceIndexEntryPublic | null>) => void>>();
 
+/** A face's ordinal on THIS browser's face index (its join order here), by its group digest; null where none stands. The lit set,
+ *  the worn face's manifest and its label all read this one ordinal, never the mount entry's hearth-side handle. */
+export async function browserFaceOrdinal(idbName: string, group: string): Promise<number | null> {
+  const digest = await faceGroupDigest(group);
+  const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
+  return at < 0 ? null : at;
+}
+
 /** The face index by ordinal: each live entry's custody id and group digest, a tombstone as null. Routing only; nothing opens. */
 export async function readFaceIndexEntries(idbName: string): Promise<ReadonlyArray<FaceIndexEntryPublic | null>> { return idsOf(await readIndex(idbName)); }
 

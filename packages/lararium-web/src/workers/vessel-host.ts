@@ -569,6 +569,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         },
         drop: async (face, why) => litVessel?.faceProviders.drop(face, why),
       },
+      // The vessel holds every unlocked face lit (`a-tab-wears-the-vessel-lights`): its own daemon and the herm read under the face it booted.
+      standsOn: (face) => litVessel?.face === face,
       // The lock retires the lit vessel and its fold itself: its last session's close leaves no session to hear the floor.
       onLocked: () => retire(),
       onFloor: (s, floor) => statusTo(conns.get(s.sessionId), { floor }),
