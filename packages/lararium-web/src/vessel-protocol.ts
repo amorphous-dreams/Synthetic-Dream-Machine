@@ -114,8 +114,6 @@ export interface VesselStatus {
     readonly activeWikiId: string;
     /** The wiki the vessel stands in for on its floor wiki, waiting on a face: its own line (`wiki-awaits-face`), or absent. */
     readonly wikiAwaits?: string;
-    /** The key the worn face's notes stand under, the same on every device that wears it; null where no face stands worn. */
-    readonly trailKey: string | null;
     readonly wikiDocUrl: string | null;
     readonly floorDocUrl: string | null;
   };

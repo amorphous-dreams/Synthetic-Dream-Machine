@@ -1339,14 +1339,16 @@ run_meme() {
   if grep -q '"readTier":"contract"' <<<"$REG" && [ -n "$DOC_A" ]; then ok
   else bad "the registration refused"; printf '%s\n' "$REG" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
-  # A CONTROL ON A'S OWN SIDE: the bag read carries the author's line, and its hash is the put's. A
-  # crossing that failed past this step failed in the carriage; one that failed here never left A.
-  step "A's own bag read carries the line byte-whole, hash = the put's"
+  # A CONTROL ON A'S OWN SIDE: the bag read carries the author's line, and its hash names what canon holds. The hash covers every
+  # byte, and the promotion left the lines that named the working layer's hands behind, so the put's own hash names other bytes.
+  # A crossing that failed past this step failed in the carriage; one that failed here never left A.
+  step "A's own bag read carries the line byte-whole, and names its hash"
   local GA
   GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>")
-  if json_text "$GA" | grep -E "$BAG_RE" >/dev/null && [ "$(json_hash "$GA")" = "$HASH_A" ] \
+  HASH_A=$(json_hash "$GA")
+  if json_text "$GA" | grep -E "$BAG_RE" >/dev/null && [ -n "$HASH_A" ] \
      && ! json_text "$GA" | grep '\$origin-bag' >/dev/null; then ok
-  else bad "A's bag read disagrees with A's put"; printf '%s\n' "$GA" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
+  else bad "A's bag read lost the author's line, or names no hash"; printf '%s\n' "$GA" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
   # A'S BOOK STANDS BEFORE B DIALS. A mints, fills, promotes and registers her book while B holds the admit but no dial,
   # so B's dial meets a realm already carrying the registration and its document: this reading witnesses the initial

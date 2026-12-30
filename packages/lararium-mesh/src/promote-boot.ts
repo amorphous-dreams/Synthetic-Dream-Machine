@@ -88,9 +88,13 @@ export function promoteBoot(opts: {
       const edges = board ? kapaeStanding(local, board) : new Set(local.shadowed);
       const allLoaded = new Set([...loaded.values()].flatMap(set => [...set]));
       const restarted: string[] = [];
-      /** The set-asides that name code resting in the wiki itself, which its engine runs now. The herm's own code runs by approval alone. */
-      const runsHere = async (wiki: string): Promise<string[]> => {
-        const fresh = isWardBoundWiki(wiki) ? [] : ownEdges(wiki, edges).filter((edge) => !held.get(wiki)?.has(edge));
+      /**
+       * The edges of code resting in the wiki itself whose running this arrival changes: a set-aside its engine runs past now, and one its
+       * boot held still that a hand let run again. A torn board frees nothing. The herm's own code runs by approval alone.
+       */
+      const turnsHere = async (wiki: string): Promise<string[]> => {
+        const still = held.get(wiki);
+        const fresh = isWardBoundWiki(wiki) ? [] : [...ownEdges(wiki, edges).filter((edge) => !still?.has(edge)), ...board ? [...still ?? []].filter((edge) => !edges.has(edge)) : []];
         if (fresh.length === 0) return [];
         const items = await opts.itemsOf(wiki).catch((error: unknown) => { opts.onItemsFault?.(wiki, error); return []; });
         const running = new Set(items.filter(promoteRuns).map((item) => promoteEdgeKey(wiki, promoteDigest(item))));
@@ -99,8 +103,8 @@ export function promoteBoot(opts: {
       for (const [wiki, approved] of [...loaded]) {
         const pending = pendingRestart.get(wiki);
         // A pending restart suppresses only the edges it already carries: the restart passes the edges NO pending restart carries.
-        const hit = [...new Set([...[...approved].filter(edge => edges.has(edge)), ...await runsHere(wiki)])].filter(edge => !pending?.has(edge));
-        const settled = (): void => { const kept = held.get(wiki) ?? new Set<string>(); for (const edge of hit) { approved.delete(edge); kept.add(edge); } held.set(wiki, kept); };
+        const hit = [...new Set([...[...approved].filter(edge => edges.has(edge)), ...await turnsHere(wiki)])].filter(edge => !pending?.has(edge));
+        const settled = (): void => { const kept = held.get(wiki) ?? new Set<string>(); for (const edge of hit) { approved.delete(edge); if (edges.has(edge)) kept.add(edge); else kept.delete(edge); } held.set(wiki, kept); };
         if (hit.length === 0) continue;
         let outcome: void | { pending: Promise<void> };
         try { outcome = await opts.restart(wiki, hit); } catch (error) { opts.onRestartFailed?.(wiki, error); continue; }

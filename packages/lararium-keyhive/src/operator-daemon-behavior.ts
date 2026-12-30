@@ -33,7 +33,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   wikiWearsFace, startKairosBridge,
-  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
+  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, signerFor, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { offerBoardOver, standHouseReads } from "./house-reads.js";
@@ -229,6 +229,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `litLives`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
   /**
+   * EVERY FACE THE VESSEL HANDED THIS ISLAND, by bare atom key, from the word that hands it until its drop: lit, still lighting, or refused.
+   * Its pet name answers for it all that while (`faceNamesOf`), so an ask that names it waits on its light, and only a face no key
+   * opens here reads as locked.
+   */
+  const handed = new Map((daemonAuth.joinedFaces ?? []).map((face) => [bareKey(face.atom.key), face] as const));
+  /**
    * THE FACES STILL LIGHTING: each face the composition carried lights after the island's ea, on its own queue, and stands here
    * until that light ends (lit or refused). An ask that names such a face waits on its entry; it never reads the face as shut.
    */
@@ -241,12 +247,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
   /** The light a composed face still runs, named by its handle index; undefined once it ended or where the composition names none. */
   const wakingByHandle = (handleIndex: number): Promise<void> | undefined => {
-    const face = (daemonAuth.joinedFaces ?? []).find((f) => f.handleIndex === handleIndex);
+    const face = [...handed.values()].find((f) => f.handleIndex === handleIndex);
     return face ? lighting.get(bareKey(face.atom.key)) : undefined;
   };
   /** The same light, named by a hat's key-id (`hatOfWikiId`). */
   const wakingByKeyId = (keyId: string): Promise<void> | undefined => {
-    const face = (daemonAuth.joinedFaces ?? []).find((f) => hearthName(bareKey(f.atom.key)) === keyId);
+    const face = [...handed.values()].find((f) => hearthName(bareKey(f.atom.key)) === keyId);
     return face ? lighting.get(bareKey(face.atom.key)) : undefined;
   };
   /** Wait while `presenter`'s face still lights. */
@@ -362,9 +368,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     evict: (ctx, ids) => { for (const id of ids) void ctx.repo.removeFromCache(id as never).catch(() => {}); },
     onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[daemon] ${line}`),
   });
-  /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
   /** Whether the face this island mounts asks, by the presenter its door settled. */
   const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
+  /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
     return typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex ? null : wikisOfFace(ctx, handleIndex).catch(() => null);
@@ -809,7 +815,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
       const callerOf = (vctx: { readonly presenter?: string }): number | null => callingFace(vctx)?.handleIndex ?? null;
-      const faceRealmsNow = faceNamesOf({ auth: daemonAuth, siblings: () => litSiblings, faceRealms, callingFace });
+      const faceRealmsNow = faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace });
       const grants = wikiGrants({
         ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), settled: litOrRefused, verifier: () => intentVerifier,
         recipeOf: async (slug) => await memeOpts.recipeOf?.(slug) ?? null, names: faceRealmsNow, realmLabels, kahuReach,
@@ -883,7 +889,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (slug === null) return here(args, vctx);
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
-        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
       };
       const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
@@ -909,7 +915,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
-          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
+          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
         },
         view: (face) => crossPorts.view(face),
       };
@@ -1101,7 +1107,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         siblings: () => litSiblings,
         // A sibling's verb past the fence holds that face's provider until it settles, so its drop waits for it.
         span: (key, run) => { const face = litLives.get(key); return face ? holding(face.life, run()) : run(); },
-        light: (key) => lighting.get(key), lightOf: wakingByHandle, intents: (key) => vota.doors.open(key),
+        light: (key) => lighting.get(key), lightOf: wakingByHandle,
+        refused: (at) => { const key = [...handed].find(([, f]) => f.handleIndex === at)?.[0]; return key === undefined ? undefined : lightRefused.get(key); },
+        intents: (key) => vota.doors.open(key),
       }));
       // THE VERBS STAND: the lot opens, and every standing door, the worn face's and each sibling's, heeds what waited.
       vota.doors.serve();
@@ -1110,10 +1118,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     onHostMessage: (msg, ctx) => {
       const face = bareKey(msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey);
       const opened = msg.type === "daemon:face-lit" ? vota.opens(msg.entry.personaGroupId) : undefined;
+      // It stands in `lighting` for its light alone: its door pays words left for it, and those wait on that light too.
+      let lightEnds = (): void => {};
+      if (msg.type === "daemon:face-lit") {
+        handed.set(face, msg.entry);
+        lightRefused.delete(face);
+        const lit = new Promise<void>((resolve) => { lightEnds = resolve; }).then(() => { if (lighting.get(face) === lit) lighting.delete(face); });
+        lighting.set(face, lit);
+      }
       const change = (faceChanges.get(face) ?? Promise.resolve()).then(async () => {
         if (msg.type === "daemon:face-lit") {
           try { await lightJoinedFace(msg.entry, ctx); }
-          catch (error) { throw new Error(`face ${msg.entry.atom.key} refused: ${String(error)}`); }
+          catch (error) { lightRefused.set(face, String(error)); throw new Error(`face ${msg.entry.atom.key} refused: ${String(error)}`); }
+          finally { lightEnds(); }
           try { await vota.standSibling(msg.entry, ctx); }
           catch (error) { console.log(`[daemon] face ${face.slice(0, 12)}… stands no intent door: ${String(error)}`); }
           vota.doors.turn(face);
@@ -1121,6 +1138,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await registerLateFaceBags(msg.atomKey, msg.bags);
         } else {
           const key = bareKey(msg.atomKey);
+          handed.delete(key);
           if (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) throw new Error(`mounted face ${key} cannot be dropped`);
           // THE LIT LIFE BOUNDS ITS DOOR: the votum in flight lands under the face's hive, then the door detaches, before the hive goes.
           // The vessel's close reached CLOSED without waiting on this drop (face-lifecycle), so an outcome landing here may miss its

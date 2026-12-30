@@ -86,7 +86,11 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     expect(fetched.json?.["ok"], `${fetched.stdout}\n${fetched.stderr}`).toBe(true);
     const data = (fetched.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>;
     expect(data["uri"]).toBe(uri);
-    expect(data["text"]).toBe(priorWiki);
+    // THE NEW HOUSE SIGNS WHAT IT LANDS: its face holds another id here, and the seal over the text follows. Every other byte stands.
+    const unsigned = (carried: string): string => carried.replace(/^((?:creator|modifier) *= ").*"$/gm, '$1"').replace(/bcc=`[^`]*`/, "bcc=``");
+    const signedBy = String(data["text"]).match(/^(?:creator|modifier) *= "(.*)"$/gm)!.map((line) => line.split('"')[1]);
+    expect(unsigned(String(data["text"]))).toBe(unsigned(priorWiki));
+    expect([new Set(signedBy).size, priorWiki.includes(signedBy[0]!)], "one hand of the new house signs both").toEqual([1, false]);
     const text = String(data["text"]);
     expect([field(text, "kind"), field(text, "steward"), field(text, "uri-path"), field(text, "title")]).toEqual(["memory", "catfood", path, uri]);
     const newProjection = join(daemonWikiDir(freshRoot), `${path}.mem`);
@@ -97,7 +101,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
         return eventData["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && eventData["path"] === daemonWikiDir(freshRoot);
       },
     }, { budgetMs: 60_000 }); // LIVENESS: projection is event-gated; timeout reports a stalled projector.
-    expect(readFileSync(newProjection, "utf8")).toBe(priorWiki);
+    expect(readFileSync(newProjection, "utf8")).toBe(data["text"]);
   });
 
   test("CONTROL: a changed stage path writes under a different title", async () => {

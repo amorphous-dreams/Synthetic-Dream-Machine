@@ -61,6 +61,7 @@ import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandOfGrant } from "./wiki-grant.js";
 import { dryDepthOf } from "./modules/mu.js";
@@ -124,6 +125,16 @@ export const speakerIn = async (ctx: Pick<VerbContext, "signsAs">, recipe: unkno
  * somebody's trail, so a person speaks there from home: a place's words stay on this vessel, where every face belongs to one human.
  */
 export const speaksFrom = (slug: string): string => isPlaceWiki(slug) ? DAEMON_WIKI_SLUG : slug;
+
+/**
+ * WHOM A VERB'S ASKER SIGNS AS, ASKED ONLY WHERE THE VERB SIGNS OR NAMES THEM: a write signs, and a card's page or act may name the speaker. A
+ * plain read does neither, so it asks nobody: it waits on no seat, and no failed answer ends it. A page still draws, nameless, where the ask fails.
+ */
+export function signerFor(verb: string, args: Readonly<Record<string, unknown>>, signsAs: VerbContext["signsAs"]): NonNullable<VerbContext["signsAs"]> {
+  const inner = callInnerVerbOf(verb, args), reads = CROSS_FACE_READ_VERBS.has(inner);
+  if (signsAs === undefined || (reads && !(inner === "wiki-render" && args["variables"] !== undefined))) return async () => null;
+  return reads ? (slug) => signsAs(slug).catch(() => null) : signsAs;
+}
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */

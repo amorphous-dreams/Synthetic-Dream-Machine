@@ -291,6 +291,46 @@ export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record
   return [...out.values()];
 }
 
+/**
+ * THE PAGES WHERE WORDS ARRIVED BESIDE THE SHOWN ONES since `heads`. Automerge marks a patch as a conflict where a second value lands, or a
+ * new one wins; a third hand's value that wins nothing moves no patch at all, and neither does an edit inside a copy that shows nowhere.
+ * So the changes themselves answer: a value one of them wrote stands beside another now, or lies in a copy the page does not show.
+ * An arrival that stands on all this document held, one change on the next, crossed nothing and gets no reading.
+ */
+export function besideSince(doc: LarDoc, heads: readonly string[]): ReadonlySet<string> {
+  const out = new Set<string>(), tiddlers = getObjectId(doc.tiddlers), backend = getBackend(doc);
+  if (!tiddlers || heads.length === 0) return out;
+  const crowded = (obj: string, at: string | number): boolean => backend.getAll(obj, at).length > 1;
+  const pathOf = (obj: string, at?: string[]): readonly (string | number)[] | undefined => { try { return backend.objInfo(obj, at).path as (string | number)[] | undefined; } catch { return undefined; } };
+  /** The page an object lies in, and whether the page shows it; null outside every page. A copy beside the shown one answers a path only at the change that wrote it. */
+  const placeOf = (obj: string, hash: string): { readonly title: string; readonly shown: boolean } | null => {
+    const now = pathOf(obj), path = now ?? pathOf(obj, [hash]);
+    if (path?.[0] !== "tiddlers" || path.length < 2) return null;
+    if (now === undefined) return ownEntry(doc.tiddlers, String(path[1])) === undefined ? null : { title: String(path[1]), shown: false };
+    let at: unknown = tiddlers;
+    for (const key of path.slice(1)) at = backend.getWithType(at as string, key)?.[1];
+    return { title: String(path[1]), shown: at === obj };
+  };
+  const places = new Map<string, ReturnType<typeof placeOf>>(), asked = new Set<string>();
+  const held = new Set(heads), stood = heads.map((hash, at): Meta => ({ hash, deps: heads.slice(0, at) as string[] }));
+  // One that stands on some of those heads alone crossed what the others hold.
+  const arrived = getChangesMetaSince(doc, heads as string[]).map(({ hash, deps }): Meta => { const on = deps.filter((dep) => held.has(dep)).length; return { hash, deps: on > 0 && on < held.size ? [] : deps }; });
+  const crossed = forks([...stood, ...arrived]).flat().filter(({ hash }) => !held.has(hash));
+  for (const { hash } of crossed) for (const { obj, key, insert } of (inspectChange(doc, hash) as Decoded | null)?.ops as readonly { obj: string; key?: string; insert?: boolean }[] ?? []) {
+    const added = key === undefined && insert === true, word = `${obj} ${key ?? added}`;
+    if (obj === "_root" || asked.has(word)) continue;
+    asked.add(word);
+    if (obj === tiddlers) { if (key !== undefined && crowded(obj, key)) out.add(key); continue; }
+    let place = places.get(obj);
+    if (place === undefined) places.set(obj, place = placeOf(obj, hash));
+    if (place === null || out.has(place.title)) continue;
+    // A member new to its list stands beside nothing. A changed one names no index, so each place gets asked; a page's lines rest in short lists.
+    const spots = key !== undefined ? [key] : added ? [] : Array.from({ length: backend.length(obj) }, (_, at) => at);
+    if (!place.shown || spots.some((at) => crowded(obj, at))) out.add(place.title);
+  }
+  return out;
+}
+
 /** Every value `key` ever held in the changes since `heads`, and the heads that reading stands at. */
 export function valuesEver(doc: LarDoc, key: string, heads: readonly string[]): { readonly values: readonly string[]; readonly heads: readonly string[] } {
   const values = getChangesSince(doc, heads as string[]).flatMap((bytes) => decodeChange(bytes).ops.flatMap((op) => op.key === key && typeof op.value === "string" ? [op.value] : []));

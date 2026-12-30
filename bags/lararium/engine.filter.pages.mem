@@ -93,7 +93,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ visit-no-wikis · visit-names-no-wiki · visit-misplaced · visit-one-wiki · filter-malformed · filter-cursor-stale · filter-context-alone · recipe-unspoken · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
+!! refuses ~ visit-no-wikis · visit-names-no-wiki · visit-misplaced · visit-one-wiki · filter-malformed · filter-cursor-stale · filter-context-alone · recipe-unspoken · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open · face-light-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`visit-no-wikis` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the words before :visit list no wiki; the refusal names the realms, wikis and faces in reach`>>
@@ -108,6 +108,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`wiki-not-anchored` params=`cure/[[engine.filter.pages title/lar://<wiki>/ filter/<filter>]] ~ a filter runs in a wiki's engine; a bag names no wiki`>>
 <<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face named stands shut; a visit reads a lit face alone`>>
+<<has entity=`refusal` name=`face-light-refused` params=`~ the face named did not light on this house; the answer says why`>>
 ```
 
 <<~/ahu>>
@@ -169,6 +170,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lY4xOOugjqxglTZmv2MQigdfWQl_crFQeag2zjKGCVI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YMM2d9votTlSCt-pmxViE2UwcG-U6zgE_-0AHoucrPg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

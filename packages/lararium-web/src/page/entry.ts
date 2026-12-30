@@ -250,7 +250,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       const { context, rejoin } = await Promise.race([standing, refused]);
       // ANOTHER VESSEL TAKES THE SAME WIKI: this page keeps its engine and each word not yet rested, and joins that vessel as one more peer.
       carryOver = async (next) => {
-        if (next.activeWikiId !== at || next.trailKey !== stood.trailKey) throw new Error("the house stands on another face now");
+        if (next.activeWikiId !== at || next.face !== stood.face) throw new Error("the house stands on another face now");
         const { port1: mine, port2: theirs } = new MessageChannel();
         const turnedAway = next.vessel.standWiki(at, theirs).then(() => new Promise<never>(() => {}));
         await Promise.race([rejoin(mine), turnedAway]);
@@ -263,8 +263,6 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;
     house["page"] = made;
-    // Whose trail this page writes on: the margin's "is this note mine" (`lar.note.mine`) asks the engine, and no tiddler holds the key.
-    ((made.tw as unknown as { lares: Record<string, unknown> }).lares)["trailKey"] = () => vessel?.trailKey ?? null;
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
     faces.seat(made.tw as never);
