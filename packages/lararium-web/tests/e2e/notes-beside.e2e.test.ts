@@ -405,6 +405,11 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
   await own.locator(".lar-note-this").click();
   await own.locator("textarea").fill("A question on my own page?");
   await own.locator(".lar-note-save").click();
+  // The press ends in the badge or in the door's refusal, so the wait reads both and the red names the refusal.
+  const told = await page.waitForFunction((of) => { const { $tw } = window as unknown as Tw; if (document.querySelector(`.dynannotate-chunk[id="lar-note:${of}"]`)?.parentElement?.querySelector(".lar-note-badge")) return "badge";
+    const no = $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()).find((f: Record<string, string>) => f["band"] === "void" && String(f["params"]).includes(of));
+    return no ? `${no["word"]} refused ${no["refused"]}: ${no["text"]}` : false; }, OWN, { timeout: LIMIT }).then((handle) => handle.jsonValue());
+  assert.equal(told, "badge", "N9: the note on the person's own page draws its badge");
   await own.locator(".lar-note-badge").waitFor({ state: "visible", timeout: LIMIT }).catch(async (late: unknown) => { await shot(page, "own-page-no-badge"); throw new Error(`no badge: ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/]] [has[note-of]]").map((t: string) => $tw.wiki.getTiddler(t).getFieldStrings()); }))} ${await own.innerText()}`, { cause: late }); });
   await own.locator(".lar-note-badge").click();
   await own.locator(".lar-note-answer").click();

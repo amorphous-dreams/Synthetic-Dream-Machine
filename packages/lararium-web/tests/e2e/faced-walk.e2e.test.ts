@@ -72,6 +72,7 @@ const press = (within: Locator, control: string) => within.locator(`button[class
 const typeAtEnd = async (within: Locator, wiki: string, words: string): Promise<void> => {
   await within.frameLocator("iframe.tc-edit-texteditor").locator("textarea").click();
   await page.keyboard.press("Control+End"); await page.keyboard.type(words);
+  console.log(`[walk] DRAFTS ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as any; const held = (w: any) => w?.filterTiddlers("[has[draft.of]]").map((t: string) => { const f = w.getTiddler(t).getFieldStrings(); return { title: t, of: f["draft.of"], text: String(f.text ?? "").slice(-60) }; }); return { page: held($tw.wiki), herm: held($tw.lares.wikis?.get("herm")?.wiki), lararium: held($tw.lares.wikis?.get("lararium")?.wiki) }; }))}`);
   await page.waitForFunction(([word, w]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
     return store.filterTiddlers("[has[draft.of]]").some((t: string) => store.getTiddlerText(t, "").includes(w)); }, [wiki, words.trim()] as const, { timeout: LIMIT });
 };
@@ -175,6 +176,11 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
   await named("the note card's box", card.locator("textarea").click()); await page.keyboard.type("The faced walk's note.");
   await named("a draft whose text holds the typed note", page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, { timeout: LIMIT }));
   await named("the card's Save button", card.locator(".lar-note-save").click());
+  // The press ends in the badge or in the door's refusal, so the wait reads both and the red names the refusal.
+  const told = await page.waitForFunction((of) => { const { $tw } = window as unknown as Tw; if (document.querySelector(".lar-note-badge") !== null) return "badge";
+    const no = $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => $tw.wiki.getTiddler(t)!.getFieldStrings() as Record<string, string>).find((f: Record<string, string>) => f["band"] === "void" && String(f["params"]).includes(of));
+    return no ? `${no["word"]} refused ${no["refused"]}: ${no["text"]}` : false; }, OWN_PAGE, { timeout: LIMIT }).then((handle) => handle.jsonValue());
+  assert.equal(told, "badge", "F5: the note draws its badge");
   await named("the landed note's badge", page.locator(".lar-note-badge").first().waitFor()); await quiet(); await shot("f5-note");
   const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);

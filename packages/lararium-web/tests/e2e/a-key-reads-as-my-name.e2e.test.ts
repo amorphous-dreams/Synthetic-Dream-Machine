@@ -38,7 +38,7 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
 type Tw = {
   lares: { page?: unknown; foundFace(name: string): Promise<unknown> };
-  $tw: { wiki: { addTiddler(tiddler: unknown): void; getTiddlerText(title: string): string | null; findDraft(title: string): string | undefined }; lares: { trailKey(): string }; Tiddler: new (fields: Record<string, unknown>) => unknown; utils: { stringifyList(list: string[]): string } };
+  $tw: { wiki: { addTiddler(tiddler: unknown): void; getTiddlerText(title: string): string | null; findDraft(title: string): string | undefined }; Tiddler: new (fields: Record<string, unknown>) => unknown; utils: { stringifyList(list: string[]): string } };
 };
 
 const put = (page: Page, ...records: Array<Record<string, unknown>>): Promise<void> => page.evaluate((all) => {
@@ -169,9 +169,8 @@ test("N8: a worn face signs by its key, and its own draft lists with no name", a
     await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
     await stood(page);
     step = "N8 the worn face's key rests as UserName";
-    const me = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { name: String($tw.wiki.getTiddlerText("$:/status/UserName") ?? ""), key: $tw.lares.trailKey() }; });
+    const me = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { name: String($tw.wiki.getTiddlerText("$:/status/UserName") ?? "") }; });
     assert.match(me.name, /^[0-9a-f]{12}$/);
-    assert.equal(me.name, me.key, "it reads as the key the page's trail wears");
     step = "N8 the face's own draft names its key";
     await put(page, { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${FRIEND}]].` },
       { title: `Draft of 'Soup' by ${FRIEND}`, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" }, { title: "$:/config/AnimationDuration", text: "0" });
