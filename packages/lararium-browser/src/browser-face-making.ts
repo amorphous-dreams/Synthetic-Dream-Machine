@@ -13,7 +13,7 @@ import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { keepBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret } from "./browser-face-atom.js";
-import { browserFaceOrdinal, heldUnnamedFace, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
+import { browserFaceOrdinal, heldUnnamedFace, lockFaceCustody, nameFace, readFaceIndexEntries } from "./browser-face-custody.js";
 import { standBrowserSecretHome } from "./browser-secret-home.js";
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import {
@@ -61,6 +61,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
   // face index gives its next face before the founder's tree, its root or its ceremony stand, so the label below and every line
   // that speaks the face read `<pet-name>@daemon`. A founding that carries no name refuses `face-needs-a-pet-name` here, and a
   // name that does not rest founds nothing.
+  let unnamed: string | null = null;
   const f = await foundFaceNamed({
     names: await makeBrowserPersonaPetnameStore(idbName), typed: name, act: first ? "found this browser's first face" : "found another face in this browser",
     slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
@@ -72,6 +73,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
       let bornUnder: CustodyAnswer = null;
       const ask = seat.askCustody;
       const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
+      unnamed = founder;
       // THE HOUSE GOES ON WEARING ITS FACE while another gets made beside it: only a first face goes on as it is made.
       if (first) wearFaceOfVessel(idbName, founder);
       // A FOUNDING TORN BEFORE ITS CEREMONY NAMED ITS FACE left a ward no face answers again: it sweeps before the root mints.
@@ -118,6 +120,11 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: { readonly fi
       if (first) wearFaceOfVessel(idbName, made.personaGroupId);
       return made;
     },
+  }).catch((err: unknown) => {
+    // A MAKING THAT FAILED INSIDE A STANDING VESSEL LETS ITS UNNAMED KEY GO, as the floor does for a first face: a held key answers the
+    // next making before anybody asks, so a passphrase typed then would bind the ward while the tree still opened by the one before.
+    if (!first && unnamed !== null) lockFaceCustody(idbName, unnamed);
+    throw err;
   });
   // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
   try {
