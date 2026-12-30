@@ -33,7 +33,7 @@ import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { unseenDraftTitle, conflictWords, pageMeant, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { unseenDraftTitle, untouchedCopy, conflictWords, pageMeant, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
@@ -351,8 +351,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const doc = this.handle.doc();
     if (this._draftListeners.size + this._beneathListeners.size === 0 || !doc) return;
     const { unseen, apart } = lostInHistory(doc, _wordsOf);
-    // A copy that already keeps lost words keeps no copy of its own; words a person typed into a draft another device closed come back.
-    const copy = (tiddler: unknown): boolean => (tiddler as Record<string, unknown> | undefined)?.["lar-conflict-words"] !== undefined;
+    // A copy that still says the words it keeps needs no copy of its own; words a person typed into a draft, a kept copy too, come back.
+    const copy = (tiddler: unknown): boolean => tiddler !== undefined && untouchedCopy(tiddler as Record<string, unknown>);
     this._raiseUnseen(unseen.filter(({ record }) => !copy(plainRecord(record as unknown as StoredLarRecord).tiddler)));
     this._surfaceDrafts(apart.filter((title) => { const held = ownEntry(doc.tiddlers, title); return !held || !copy(plainRecord(held).tiddler); }));
   }
