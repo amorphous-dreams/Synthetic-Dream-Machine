@@ -167,7 +167,7 @@ const launched: NamedProject[] = [
         },
       },
       {
-        // The reload walk: a preview serves the built page, and a real Chromium writes and ends the page in one turn.
+        // The reload walk: a preview serves the built page, and a real Chromium types, leaves, and reads what a person meets.
         plugins: [stillRunning()],
         test: {
           name: "rest-before-reload-e2e",
