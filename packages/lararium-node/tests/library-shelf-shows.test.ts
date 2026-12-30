@@ -73,7 +73,7 @@ describe("the library wiki's shelf bodies read out of the realm's git", () => {
     acquireAllIntoLibrary(folderBodies(bag, readFolderManifest(manifest)).bodies, { kind: "books/sdm", keep: true });
 
     const page = readFileSync(libraryIndexPath("books/sdm"), "utf8");
-    const library = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle("books/sdm"), type: "text/vnd.tiddlywiki", text: page }] });
+    const library = await bootTestWiki({ extraPlugins: [JSON.parse(readFileSync(resolve(import.meta.dirname, "../../lararium-tw5/plugins/tiddlywiki-markdown.json"), "utf8")) as Record<string, unknown>], tiddlers: [{ title: libraryIndexTitle("books/sdm"), type: "text/vnd.tiddlywiki", text: page }] });
     const game = await bootTestWiki({ tiddlers: deserializeCarrier(readFileSync(join(bag, "one", "quickstart.mem"), "utf8"), {}).records as Record<string, string>[] });
     const teardown = layLibraryShelf(library.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => library.setShadowTiddlers(plugin, records), houseDoor());
     try {
@@ -88,7 +88,9 @@ describe("the library wiki's shelf bodies read out of the realm's git", () => {
       // Nothing entered the bytes: git still answers the file as written, under its own cid.
       expect(Buffer.from(libraryBlobReader(join(root, "realms"))(sha256HexBytesSync(Buffer.from(words)))!).toString("utf8")).toBe(words);
       const seen = renderWikitext(library, `<$tiddler tiddler="${title}">\n\n<$transclude $tiddler="$:/core/ui/ViewTemplate/body" $mode="block"/>\n\n</$tiddler>`);
-      expect(seen).toContain("# Chapter - &lt;&lt;no-macro&gt;&gt; &amp; &lt;b&gt;bold&lt;/b&gt; The last line arrives.");
+      expect(seen).toMatch(/<h1[^>]*>Chapter<\/h1>/);
+      expect(seen).toContain("<b>bold</b>");
+      expect(seen).toContain("The last line arrives.");
       expect(renderWikitext(library, page)).toContain(`href="#${encodeURIComponent(title)}"`);
     } finally { teardown(); library.dispose(); game.dispose(); }
   });

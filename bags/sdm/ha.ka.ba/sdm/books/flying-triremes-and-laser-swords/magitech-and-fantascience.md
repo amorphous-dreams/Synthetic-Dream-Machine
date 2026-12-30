@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Magitech and Fantascience'
-published: true
----
 # Magitech and Fantascience
 
 Use this chapter for **objects and systems**: relics, devices, consumables, archives, weapons, wards, and impossible tools. Do not use it for powers in general. When the question turns to how a person activates, prices, stores, or overcharges a power, go to Chapter 06. When the question turns to a strange object’s identity, testing, cost, failure, desirability, or modification, stay here.

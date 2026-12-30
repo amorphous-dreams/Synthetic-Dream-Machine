@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Wild Magic Exposure'
-published: true
----
 # Wild Magic Exposure
 
 ## Violet ozone, upside‑down rain, vox feedback

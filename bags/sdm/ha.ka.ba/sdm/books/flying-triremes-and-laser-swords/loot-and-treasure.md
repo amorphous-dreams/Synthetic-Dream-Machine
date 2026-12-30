@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Loot and Treasure'
-published: true
----
 # Loot and Treasure
 
 Treasure moves along roads, ruins, caravans, and rumor.  

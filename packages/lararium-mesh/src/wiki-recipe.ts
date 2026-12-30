@@ -515,7 +515,8 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  */
 /**
  * The plugins the vendored core itself ships that every wiki takes: Jeremy Ruston's three kin plugins (dynaview reveals on
- * scroll, dynannotate rests notes beside text, text-slicer cuts a text into tiddlers) and the sax parser the slicer stands on.
+ * scroll, dynannotate rests notes beside text, text-slicer cuts a text into tiddlers), the sax parser the slicer stands on, and the
+ * markdown reader, so a Markdown page draws laid out in every wiki.
  * The bake packs each from `TiddlyWiki5/plugins/tiddlywiki/` (`build-tw5-themes.ts`), never from the library shelf.
  */
 export const CORE_FLOOR_PLUGINS: readonly string[] = [
@@ -523,6 +524,7 @@ export const CORE_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/tiddlywiki/dynannotate",
   "$:/plugins/tiddlywiki/text-slicer",
   "$:/plugins/tiddlywiki/sax",
+  "$:/plugins/tiddlywiki/markdown",
 ];
 
 /**

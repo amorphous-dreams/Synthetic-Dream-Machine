@@ -212,9 +212,15 @@ const PLACE_MEME_MODULE = "lar:///ha.ka.ba/lararium/tw5/modules/place-meme";
  */
 export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5Deserializer {
   return {
-    deserialize: (typeOrExt, text, fields) =>
-      ((engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields) ?? []) as Array<Record<string, unknown>>)
-        .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
+    // A MARKDOWN FILE'S WORDS STAY ITS OWN. The markdown plugin's reader lifts a front-matter block out of the text and lets it overrule the
+    // `.meta`, title included. Here the bytes stand whole as the text and the `.meta` names the page; a person's import keeps the plugin's
+    // reading.
+    deserialize: (typeOrExt, text, fields) => {
+      const type = engine.$tw.utils.getFileExtensionInfo(typeOrExt)?.type ?? typeOrExt;
+      const words = type === "text/x-markdown" || type === "text/markdown";
+      const read = words ? engine.$tw.wiki.deserializeTiddlers(type, text, fields, { deserializer: "text/plain" }) : engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields);
+      return ((read ?? []) as Array<Record<string, unknown>>).map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record));
+    },
     configText: (title) => engine.$tw.wiki.getTiddlerText(title) || undefined,
     // A pointer's own file holds headers and an empty body, which says nothing was typed.
     ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(fields as Record<string, string>) : fields,

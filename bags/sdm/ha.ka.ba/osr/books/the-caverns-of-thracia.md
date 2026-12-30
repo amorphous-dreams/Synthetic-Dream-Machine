@@ -1,24 +1,3 @@
----
-# Layout & Page Setup
-layout: gruv_book_page_adapter
-title: "The Caverns of Thracia"
-subtitle: ""
-description: "A classic dungeon adventure by Jennell Jaquays set in the mysterious Caverns of Thracia."
-published: true
-
-# Book Metadata
-author: "Jennell Jaquays"
-date: 1979-01-01
-image: /images/p001.png
-series: "Judges Guild"
-volume: 102
-genres: [fiction, rpg, ttrpg, fantasy, adventure, osr, dungeon]
-version: "1.0.0"
-
-# Custom Content
-publisher: "Judges Guild"
-product_id: "JG-102"
----
 <!-- Begin: JG102_The_Caverns_of_Thracia_01_Intro_Tables_1-20 -->
 
 <a id="page_0001"></a>

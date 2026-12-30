@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'SDM Gear Index'
-published: true
----
 # SDM Gear Table of Contents
 
 <a id="sdm-gear-table-of-contents"></a>

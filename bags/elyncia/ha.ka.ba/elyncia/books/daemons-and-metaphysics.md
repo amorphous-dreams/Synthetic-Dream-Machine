@@ -1,9 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Daemons and the Metaphysics of Play'
-published: true
----
-
 # Daemons and the Metaphysics of Play
 
 The Vastlands and its sister game, *Flying Triremes and Laser Swords*, are built as layered games. At one scale, characters tramp across the lands of the Circle Sea or sail the currents of the Astral Sea, rolling voyage events, exploring discoveries, bargaining for safe passage, and pressing into dangerous places in search of salvage, secrets, treasure, or survival. At another, unseen hands—daemons, gods, old protocols, and stranger things—nudge dice, bend outcomes, and embroider mortal journeys into larger patterns of fate.

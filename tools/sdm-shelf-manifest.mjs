@@ -39,8 +39,8 @@ const manifest = chapters.sort().map((path) => {
   names.add(name);
   const fields = parseFields(readFileSync(`${path}.meta`, "utf8"));
   for (const key of ["title", "book", "order", "type"]) if (!fields[key]) throw new Error(`${path}.meta: missing ${key}`);
-  return { name, "original-title": fields.title, book: fields.book, order: fields.order,
-    ...(fields.author ? { author: fields.author } : {}), ...(fields.licence ? { licence: fields.licence } : {}) };
+  const { title, type: _type, ...told } = fields;
+  return { name, "original-title": title, ...told };
 });
 if (out === undefined) process.stdout.write(`${JSON.stringify(manifest, null, 2)}\n`);
 else await writePointers(out.slice("pointers=".length));

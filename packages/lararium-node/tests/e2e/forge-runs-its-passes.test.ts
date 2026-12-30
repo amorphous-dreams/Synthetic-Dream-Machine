@@ -441,13 +441,13 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     for (const recipe of ["herm", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
     expect(await ask("wiki-act", { wiki: "workshop", verb: "stand-again", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "stand-again"/);
   });
-  test("F9: a founded node house stands the core's kin in every wiki: its home, the house wiki and a fresh mint each list dynaview, dynannotate, text-slicer and sax, a shadow of each resolving", async () => {
+  test("F9: a founded node house stands the core's kin in every wiki: its home, the house wiki and a fresh mint each list dynaview, dynannotate, text-slicer, sax and markdown, a shadow of each resolving", async () => {
     const { at, vessel, ask } = await freshHouse("herm");
     expect((await askVerb(at, vessel, "init-wiki", { slug: "blank" }))["status"]).toBe("done");
     const titles = async (recipe: string, filter: string): Promise<string[]> => (await ask("wiki-filter", { recipe, filter }) as { titles: string[] }).titles;
     for (const recipe of ["herm", "lararium", "blank"]) {
       expect(await titles(recipe, "[all[tiddlers+shadows]prefix[$:/plugins/tiddlywiki/]has[plugin-type]]"), recipe).toEqual(expect.arrayContaining([...CORE_FLOOR_PLUGINS]));
-      expect(await titles(recipe, "[[$:/plugins/tiddlywiki/dynaview/readme]] [[$:/plugins/tiddlywiki/dynannotate/readme]] [[$:/plugins/tiddlywiki/text-slicer/readme]] [[$:/plugins/tiddlywiki/sax/readme]] +[is[shadow]]"), recipe).toHaveLength(4);
+      expect(await titles(recipe, "[[$:/plugins/tiddlywiki/dynaview/readme]] [[$:/plugins/tiddlywiki/dynannotate/readme]] [[$:/plugins/tiddlywiki/text-slicer/readme]] [[$:/plugins/tiddlywiki/sax/readme]] [[$:/plugins/tiddlywiki/markdown/readme]] +[is[shadow]]"), recipe).toHaveLength(5);
     }
   });
 });
