@@ -345,7 +345,7 @@ export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordS
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
 export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet, resolveSurfaceRecipe } from "./surface-recipe.js";
 export type { WikiRecipeDerivation, FloorMountReading, SurfaceRecipe, SurfaceRecipeInput, SurfaceRecipeVerdict } from "./surface-recipe.js";
-export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
+export { docsBeneath, makeIslandRepo, serveIsland, type IslandDocs, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
 export { nameSlotDoc, nameSlotDocFiled, hearSlotNotices, type SlotNoticeMark, type SlotMsg_Named, type SlotMsg_Filed } from "./slot-notice.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type VesselDocBooks, type WikiIslandMount } from "./wiki-island-reach.js";
 export type { CapabilityRecord, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";

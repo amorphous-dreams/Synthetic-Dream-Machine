@@ -32,6 +32,12 @@ export function backendOf(repo: Repo): DocumentBackend {
   return backend;
 }
 
+const ROUTES = new WeakMap<Repo, (url: string) => Repo | null>();
+/** Say where a vessel's documents open when its worn face keeps them in a home of its own (`repo-homes`). */
+export const routeDocuments = (repo: Repo, route: (url: string) => Repo | null): void => { ROUTES.set(repo, route); };
+/** The Repo that opens a document for whoever asks through this one: a home's own, or this same Repo. The answer moves as the face changes, so nobody keeps it. */
+export const repoAt = (repo: Repo, url: string): Repo => ROUTES.get(repo)?.(url) ?? repo;
+
 /** The document id every url and tiddler writes, for an address a backend speaks (lowercase hex). */
 export function documentIdAt(address: string): DocumentId {
   return binaryToDocumentId(Uint8Array.from(address.match(/../g) ?? [], (pair) => parseInt(pair, 16)) as BinaryDocumentId);

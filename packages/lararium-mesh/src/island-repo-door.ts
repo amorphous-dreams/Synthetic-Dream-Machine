@@ -5,4 +5,4 @@
  * subpath instead of the barrel reaches this door, which carries exactly the barrel's names from that module and
  * nothing else. `tools/mesh-barrel-witness.test.mjs` holds every exported subpath to the barrel's reach.
  */
-export { makeIslandRepo, serveIsland, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";
+export { docsBeneath, makeIslandRepo, serveIsland, type IslandDocs, replicaHeads, publishEngineBytes, engineBytesNow } from "./island-repo.js";

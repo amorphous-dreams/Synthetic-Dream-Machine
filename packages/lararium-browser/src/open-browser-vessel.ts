@@ -824,9 +824,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE DEVICES SET ASIDE from a fleet followed here (`followFleet`): every face's home asks.
   const asideDevices = new AsideDevices();
   const keeping = browserFaceKeeping(idbName);
-  const { repo, hives, found: lightFounded, linkOf } = await standRepoHomes({
+  const { repo, hives, found: lightFounded, linkOf, docsOfWiki } = await standRepoHomes({
     place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
-    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group), boards: () => boardsOfLink(), aside: (device) => asideDevices.holds(device),
+    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group), boards: () => boardsOfLink(), worn: () => hats.worn()?.atom?.key ?? null, aside: (device) => asideDevices.holds(device),
     acts: keeping.acts, fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
@@ -2335,7 +2335,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         globalThis.addEventListener?.("online", online);
         // The stand-down runs backward, and this step stands after the lift's flush: the calls end while their homes still stand.
         held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await calling.stop(); } });
-        held.stood.push({ what: "those calls' lock", down: onBrowserCustodyLock(idbName, () => { void calling.stop(); }) });
+        stillAtLock.add(() => calling.stop());
       }
       registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
@@ -2586,6 +2586,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // never twice) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
+        docsOf: async (wikiId) => { await guest?.stood; return docsOfWiki(wikiId); },
         docBooks,
         hearth: () => { const key = wornKey(); return key === null ? null : hearthName(key); },
         portPolicy,

@@ -41,6 +41,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief
  */
 
+import { VerbRefusal } from "./verb-refusal.js";
 import type { DocumentId, PeerId, AutomergeUrl } from "@automerge/automerge-repo";
 import { REALM_BAG_DOMAIN, REALM_BAG_ANNOUNCE_DOMAIN } from "./domains.js";
 import { interpretAsDocumentId } from "@automerge/automerge-repo";
@@ -354,6 +355,24 @@ export async function realmBagSealedBy(rec: RealmBagRegistration, opts?: RealmBa
     if (seal && (await verifyStewardSeal(seal, steward, bytes, opts)).ok) sealed.push(steward);
   }
   return sealed;
+}
+
+/**
+ * Why this vessel's hand writes nothing in a book its realm shares, said from what that hand reads already: the names the book keeps, and,
+ * where it asked for the pen, which of them have yet to say yes. `register` holds the realm's document, or null where this reader lacks it.
+ */
+export async function realmPenRefusal(catalog: LarDoc | undefined | null, register: LarDoc | undefined | null, book: RealmBagRegistration): Promise<VerbRefusal> {
+  const mine = tiddlerText(ownEntry(catalog?.tiddlers, realmStewardPointer(book.realmId))) ?? null, names = (hands: readonly string[]): string => hands.join(" and ");
+  if (mine !== null && book.keptBy.includes(mine)) return new VerbRefusal("realm-pen-lapsed", `realm-pen-lapsed: this face kept "${book.bagUri}" and its lease ran out; register the book again to write in it`);
+  let waits: readonly string[] | null = null;
+  for (const asked of mine === null ? [] : realmBagRegistrationsFromDoc(register)) {
+    if (asked.realmId !== book.realmId || asked.bagUri !== book.bagUri || !asked.keptBy.includes(mine!)) continue;
+    const sealed = await realmBagSealedBy(asked), owed = asked.keptBy.filter((name) => !sealed.includes(name));
+    if (sealed.includes(mine!) && (waits === null || owed.length < waits.length)) waits = owed;
+  }
+  return waits === null ? new VerbRefusal("realm-pen-unasked", `realm-pen-unasked: this face reads "${book.bagUri}", and the pen rests with ${names(book.keptBy)}; ask for it (realm-bag, join) to write there too`)
+    : waits.length === 0 ? new VerbRefusal("realm-pen-arriving", `realm-pen-arriving: every hand said yes to this face's pen for "${book.bagUri}"; it writes once the book's record arrives whole`)
+    : new VerbRefusal("realm-pen-waits", `realm-pen-waits: this face asked for the pen of "${book.bagUri}", which waits for a yes (realm-bag, cosign) from ${names(waits)}`);
 }
 
 // ── THE DOC FACE ─────────────────────────────────────────────────────────────────────────────────

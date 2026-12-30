@@ -16,7 +16,7 @@ export interface SlotAnswer {
 }
 
 /** The owner's record supplies private-source classification and the existing scoped-view permission. */
-export function slotSourceAnswers(repo: Repo, source: {
+export function slotSourceAnswers(repo: Pick<Repo, "findWithProgress">, source: {
   privateSource(url: string): boolean;
   permits(url: string): boolean;
   post(answer: SlotAnswer): void;

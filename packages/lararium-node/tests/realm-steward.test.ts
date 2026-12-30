@@ -14,6 +14,7 @@
  *    reaches `keptBy`, `signedBy` or the public announce / while B's ask waits, A's registration keeps
  *    standing, B holds no write cap, and a vessel no proposal names refuses.
  * D5 a vessel whose act names no face among several writes nothing / the same vessel lands once the act names one.
+ * D5b whoever would lose reach to a shared book gets named before the act writes anything / with nobody to lose, it lands.
  * D6 A NAME ENTERS BY ITS OWN HAND FIRST: a keeping hand that names a key which sealed nothing here refuses
  *    `steward-name-unproven` and writes nothing; a name that reads no class, and this vessel's own root, refuse;
  *    `index` picks no key / a name that already sealed another book of this realm gets proposed.
@@ -197,6 +198,16 @@ describe("the realm steward door", () => {
     expect(Object.keys((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers)).toHaveLength(Object.keys(before).length);
     a.holds = "named";
     await expect(runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault })).resolves.toMatchObject({ counts: true });
+    plane.dispose();
+  });
+
+  test("D5b whoever would lose their reach gets heard before anything seals; control: with nobody to lose, the same act lands", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(65), asked: unknown[] = [];
+    const run = (loses: boolean) => runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault, mayMove: async (book) => { asked.push(book); if (loses) throw new Error("a phone would lose it"); } });
+    const written = async (): Promise<number> => Object.keys((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers).length, before = await written();
+    await expect(run(true)).rejects.toThrow("a phone would lose it");
+    expect([asked, await written()]).toEqual([[{ realm: plane.realmId(), bagUri: BAG, docUrl: DOC }], before]);
+    await expect(run(false)).resolves.toMatchObject({ counts: true });
     plane.dispose();
   });
 

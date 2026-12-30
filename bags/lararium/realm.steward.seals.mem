@@ -62,10 +62,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · vessel-composing · vessel-silent · vessel-locked · error
+!! refuses ~ usage · book-shared-elsewhere · book-read-at-home · book-misses-a-device · vessel-composing · vessel-silent · vessel-locked · error
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.steward.seals bag/<bag-uri> join/true]] ~ no bag named, or a malformed flag`>>
+<<has entity=`refusal` name=`book-shared-elsewhere` params=`~ the book already stands shared at another Nexus, and it keeps one copy; share another book here`>>
+<<has entity=`refusal` name=`book-read-at-home` params=`~ somebody else reads the book by a seat at home and would hear none of its later words; take that seat back first`>>
+<<has entity=`refusal` name=`book-misses-a-device` params=`~ a device of yours keeps no home at that Nexus; start it there, or end its seat by the act the message names`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
 <<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
@@ -109,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xsIFfFkC3LbCHRF9r_9vJuei2yHiJ_ClJl47X8a_SXY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZlPaE5a25OPjl4gp15Olrwbnfk6MahYXY6dfXhPURvM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
