@@ -60,3 +60,17 @@ test("a folder set aside leaves its name free: what comes to stand there arrives
   renameSync(at("away"), at("faces/ahi/wikis/stood"));
   expect(await comes(4)).toEqual(["left faces/ahi/wikis/stood", "face:ahi/stood", "left faces/ahi/wikis/stood", "face:ahi/stood"]);
 });
+
+test("a folder replaced in one breath reads as another folder: the old one left, the new one arrives", async () => {
+  rmSync(at("faces/ahi/wikis/stood"), { recursive: true });
+  put("faces/ahi/wikis/stood/backup.tid");
+  expect(await comes(2)).toEqual(["left faces/ahi/wikis/stood", "face:ahi/stood"]);
+});
+
+test("a whole shelf replaced in one breath gets heard again, with every folder on it", async () => {
+  renameSync(at("faces/ahi/wikis"), at("old"));
+  put("faces/ahi/wikis/stood/backup.tid");
+  expect(await comes(2)).toEqual(["left faces/ahi/wikis/stood", "face:ahi/stood"]);
+  put("faces/ahi/wikis/later/one.tid");
+  expect((await comes(3))[2]).toBe("face:ahi/later");
+});
