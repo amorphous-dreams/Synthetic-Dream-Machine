@@ -294,6 +294,8 @@ step("V7 a notice draws on the corner's mark and over no part of the river", asy
   await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.deleteTiddler("$:/temp/lares/alert/still-stands/walk"); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/status/RequireReloadDueToPluginChange", text: "yes" })); });
   const bar = one.locator(".tc-plugin-reload-warning");
   await bar.waitFor();
+  // The unsaved mark stays lit until the vessel says the words rest, so the clean reading waits on the page's rest.
+  await pageRested(one);
   const barAt = await bar.boundingBox();
   assert.ok(barAt && barAt.x > 700 && barAt.width < 700, `the reload bar stands in the corner (${JSON.stringify(barAt)})`);
   await shot(one, "look-reload-bar");
