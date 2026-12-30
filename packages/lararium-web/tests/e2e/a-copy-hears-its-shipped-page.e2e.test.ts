@@ -14,7 +14,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const SHOTS = process.env["LAR_FORK_SHOTS"], SAID = process.env["LAR_FORK_CONSOLE"];
@@ -49,7 +49,7 @@ const show = (page: Page, title: string): Promise<void> => page.evaluate((t) => 
 const frameOf = (page: Page, title: string) => page.locator(`.tc-tiddler-frame[data-tiddler-title="${title}"]`);
 const shot = async (page: Page, name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 const step = (name: string, walk: () => Promise<void>): void => {

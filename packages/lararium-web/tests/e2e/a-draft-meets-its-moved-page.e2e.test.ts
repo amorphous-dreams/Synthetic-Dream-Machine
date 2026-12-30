@@ -19,7 +19,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 /** Where the walk leaves its pictures, and where it leaves the tabs' console lines; absent, it leaves none. */
@@ -77,7 +77,7 @@ const notice = (page: Page, draft: string) => frameOf(page, draft).locator(".lar
 const choose = (page: Page, draft: string, words: string) => notice(page, draft).getByRole("button", { name: words, exact: true }).click({ timeout: LIMIT });
 const shot = async (page: Page, name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 /** A step of the walk: where it fails, both tabs leave a picture and every console line rests beside them. */

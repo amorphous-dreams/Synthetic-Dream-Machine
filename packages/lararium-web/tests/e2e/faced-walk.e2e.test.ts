@@ -25,7 +25,7 @@ import { chromium, type BrowserContext, type Locator, type Page } from "playwrig
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 const SHOTS = process.env["LAR_FACED_SHOTS"];
 type Tw = { $tw: any; lares: any };
@@ -77,7 +77,7 @@ const typeAtEnd = async (within: Locator, wiki: string, words: string): Promise<
 };
 const shot = async (name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/walk-${name}.png` });
 };
 /** Control Panel, Info, Face: type a pet name and press the button; the page loads again once. */
@@ -161,7 +161,7 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "These plain words of mine wait for a note beside them, on a page the face owns." }, $tw.wiki.getCreationFields())); }, OWN_PAGE);
   await story(OWN_PAGE);
   const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await chunk.waitFor();
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
+  await motionsRest(page);
   const at = await chunk.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walker.nextNode();
     while (node && !(node.textContent ?? "").includes("plain words")) node = walker.nextNode();
