@@ -17,7 +17,7 @@ import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
-import { realmDocUrl } from "@lararium/mesh/realm-bag";
+import { foldRealmBags, realmDocUrl, signRealmBagRegistration, writeRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { AUDIENCE, presenter, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
 import { gateSyncServer } from "../src/gate-sync-server.js";
@@ -150,4 +150,25 @@ test("a member who rewrites the register takes no other member's seat", async ()
   expect(await seat(theirs), "Ann's admit still stands").toBe("read");
   await trues([NYM.mallory]);   // and only its end unseats her
   expect(await seat(theirs)).toBeUndefined();
+});
+
+test("a member who registers the keeper's book again under another name gains no pen on it", async () => {
+  const { keeper, mallory, register, book, homes: [hers], seat } = await threeAtOneNexus(0x71);
+  /** A registration sealed by one key's own hand, naming that key alone. */
+  const registers = async (at: House, bagUri: string, nym: string, seed: Uint8Array): Promise<void> => {
+    const rec = await signRealmBagRegistration({ realmId: NEXUS, bagUri, docUrl: book, readTier: "contract" }, [{ signer: nym, sign: ed25519SignerFromSeed(seed) }]);
+    await (await doc(at.repo, register)).change((d) => { writeRealmBagRegistration(d, rec, nym, true); }); await repoAt(at.repo, register).flush();
+  };
+  const standing = async () => foldRealmBags((await doc(keeper.repo, register)).doc(), NEXUS);
+  const trues = async () => trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, (await standing()).values(), async () => [NYM.mallory, NYM.ann]);
+  await registers(keeper, "lar:///ha.ka.ba/bags/ford", NYM.keeper, SEED.keeper); await trues();
+  expect(await seat(hers), "CONTROL: the keeper's own registration gives her none").toBe("read");
+  await registers(mallory, "lar:///ha.ka.ba/bags/taken", NYM.mallory, SEED.mallory);
+  await expect.poll(async () => (await standing()).size, { timeout: 15_000 }).toBe(2);
+  await trues();
+  expect.soft(await seat(hers)).toBe("read");
+  await say(mallory.repo, book, "Forged").catch(() => {});
+  await say(keeper.repo, book, "Later");
+  await expect.poll(() => words(mallory.repo, book), { timeout: 15_000 }).toContain("Later");
+  expect(await words(keeper.repo, book)).toEqual(["Later", "Salt"]);
 });
