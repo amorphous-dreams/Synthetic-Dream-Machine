@@ -1,19 +1,16 @@
 /** The record port binds one island's store, asks, and clockless presence. It keeps no log: a page a thread away hears each change as it lands. */
-import { holdsOwnCopies, sayPages } from "./own-copy.js";
-import { wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
-  mkPortSnapshot, mkPortWritten, isPortFields, PORT_ARRIVING_PREFIX,
-  type PortHeads, type PortMsg_Open, type PortMsg_Ask, type PortMsg_Write, type PortResetReason, type PortWireRecord,
+  mkPortSnapshot, isPortFields, PORT_ARRIVING_PREFIX,
+  type PortHeads, type PortMsg_Open, type PortMsg_Ask, type PortResetReason, type PortWireRecord,
 } from "@lararium/mesh/record-port";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
-import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
@@ -45,20 +42,11 @@ export interface RecordPortOptions {
   verbs?: (ctx: IslandContext) => VerbTable;
   kahuReach?: (portId: string) => KahuReachSource | undefined;
   casTierOf?: (cid: string, portId: string) => CapTier | undefined;
-  /** The composer lends a server-held write grant for this port and actor. */
-  mayEdit?: (portId: string, actor: string) => boolean;
   lapseRounds?: number;
   /** Live ports one island serves; an open past it hears `too-many-ports` and holds nothing (default 64). */
   maxPorts?: number;
   /** Asks one port may hold started and unanswered; the next refuses `ask-queue-full` (default 32). */
   maxAsks?: number;
-  /** The composer lends the bags a port may name in a write: a writer's seat on that bag for the bound actor. Absent, every explicit bag refuses `bag-not-granted`. */
-  bagGrant?: (portId: string, actor: string, bag: string) => boolean;
-  /**
-   * The composer's word on the layer a page's write reaches, asked before anything lands: a throw refuses the write by name, and the
-   * answer names whose write it is (`ChangeOrigin.face`) and the last look it meets as it enters. Absent, a write names no face.
-   */
-  mayLand?: (bag: string) => Pick<ChangeOrigin, "face" | "fence">;
   bootNonce?: string;
 }
 
@@ -67,24 +55,18 @@ interface PortEntry { readonly title: string; readonly fields: Record<string, st
 
 interface OpenPort {
   readonly open: PortMsg_Open;
-  readonly boundActor: string;
   readonly presenceActor: string;
   readonly shape: PortShape;
   closed: boolean;
   /** What moved since the open began, each title's latest: it follows the snapshot. Undefined once the snapshot left. */
   opening: Map<string, PortEntry> | undefined;
   rendered: { cursor: string; stale: boolean; affordances: Map<string, { node: RecordingNode; kind: string }>; stop: () => void } | undefined;
-  /** The face id the open proved; every later ask and write must still read the same id. */
+  /** The face id the open proved; every later ask must still read the same id. */
   readonly faceId: string | undefined;
   /** Asks started and not yet answered; admission bounds the count. */
   asksInFlight: number;
   /** Per bag, the pages this port could not carry whole: they stay out, and the bag's arriving tiddler names them. */
   readonly lacking: Map<string, { readonly titles: Set<string>; version?: string }>;
-  /**
-   * WHERE THIS PAGE'S OWN LAST WRITE OF A TITLE LEFT IT, and the reading (`said`) that write named. A page types on before it hears an
-   * answer, so its next write of the same reading builds on its own last one, never beside it.
-   */
-  readonly wrote: Map<string, { readonly said: string; readonly bag: string; readonly heads: readonly string[] }>;
   /** The pictures this page asked for whose bytes this vessel lacked, by title: the vessel's word that bytes came tells the page again. */
   readonly owed: Map<string, string>;
 }
@@ -184,12 +166,6 @@ function carry(port: OpenPort, entries: readonly (PortEntry & { readonly version
   return out;
 }
 
-/** The word a fault speaks for itself, where it carries one. */
-const reasonOf = (error: unknown): string => {
-  const reason = (error as { reason?: unknown } | null)?.reason;
-  return typeof reason === "string" && reason !== "" ? reason : "write-failed";
-};
-
 export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const maxAsks = opts.maxAsks ?? 32;
   if (!Number.isSafeInteger(maxAsks) || maxAsks < 1) throw new RangeError("maxAsks");
@@ -213,11 +189,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   };
 
   const queued: PortEntry[] = [];
-  let acts = 0;
-  let writes: Promise<void> = Promise.resolve();
   let presenceSource: string | undefined;
-  /** Where each act this port runs now left its layer, by the act's name: the store says so as it lands. */
-  const landings = new Map<string, readonly string[] | undefined>();
   /** The layer a save of `title` lands in, from the one its copy rests in: that one, or for a copy beneath the working layer the one its first own copy takes. */
   const landingBag = ({ composite, saveBagOf }: IslandContext, title: string, rests: string | undefined): string | null => {
     const working = composite.defaultWritableBagId();
@@ -226,21 +198,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const headsOf = (ctx: IslandContext, bag: string | null): PortHeads | undefined => {
     const heads = bag === null ? null : ctx.composite.storeForBag(bag)?.headsNow?.();
     return heads?.length ? { bag: bag!, heads: [...heads] } : undefined;
-  };
-  const heldBy = (ctx: IslandContext, bag: string, heads: readonly string[] | undefined) => heads && ctx.composite.storeForBag(bag)?.holdsHeads?.(heads) === true ? heads : undefined;
-  /** Where the copy a page showed of `title` stood in `bag`: the page's own last write of the reading it names (`said`), else that reading. */
-  const readingOf = (ctx: IslandContext, port: OpenPort, title: string, bag: string, said: readonly PortHeads[] | undefined): readonly string[] | undefined => {
-    const own = port.wrote.get(title);
-    return heldBy(ctx, bag, own?.bag === bag && own.said === JSON.stringify(said) ? own.heads : said?.find((one) => one.bag === bag)?.heads);
-  };
-  /**
-   * WHERE A PAGE'S WRITE BEGAN, so Automerge merges it with whatever the page never heard: the page's own last
-   * write of the reading it names, then that reading. None reads as no base, as does a history that layer lacks. A page set
-   * aside takes none: this hand wrote it anew, which lifts the kāpae (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page).
-   */
-  const baseOf = (ctx: IslandContext, port: OpenPort, { title, at }: PortMsg_Write["records"][number], bag: string): readonly string[] | undefined => {
-    if (ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
-    return readingOf(ctx, port, title, bag, at);
   };
   const verbs = new Map<string, VerbTable>();
   const verbTable = (ctx: IslandContext, portId: string): VerbTable => {
@@ -373,143 +330,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     }
     if (faceHolds(ctx, port) && msg.presence) for (const value of presence.snapshotFor(msg.portId))
       ctx.post(mkPortPresence({ portId: msg.portId, ...value }));
-  };
-  /**
-   * Whether a reveal finds a copy to retract. TiddlyWiki's own delete takes a real tiddler alone: over a shadow it changes nothing and
-   * tells of nothing. So here: where the layer this leave addresses holds no copy, or this wiki writes no such layer, or a kāpae another
-   * hand raised already hides the title, the leave answers applied and moves nothing. It lowers no kāpae; that stands as its own act
-   * (`kapae`#/law). `from` addresses a layer, so a delete that goes twice takes one copy.
-   *
-   * AN UNREAD LAYER BENEATH HOLDS UP NO REVEAL (`unknownBeneath`). That guard serves a delete that named no mode, where the house must
-   * choose between hiding and revealing; a record here always names one, and `reveal` means whatever stands beneath surfaces, a copy
-   * the island reads later too.
-   */
-  const retractable = async ({ title }: PortMsg_Write["records"][number], bag: string | null, ctx: IslandContext): Promise<boolean> => {
-    if ((await ctx.composite.resolveLayered(title))?.record.meta?.deleted) return false;
-    const working = ctx.composite.defaultWritableBagId();
-    const writes = bag !== null && ctx.composite.hasWritableBag(bag)
-      && (ctx.deleteBagOf?.(title) === bag || (working !== null && ctx.composite.layerIndexOf(bag) >= ctx.composite.layerIndexOf(working)));
-    if (writes && (await ctx.composite.resolveAll(title)).some((copy) => copy.bagId === bag)) return true;
-    // A save the wiki took and its store has yet to land counts as a copy.
-    return ctx.tw5.$tw !== undefined && wikiHoldsHand(ctx.tw5, title);
-  };
-  /**
-   * A PAGE THIS FACE MAY NOT TAKE AWAY STAYS, and the person hears so (`own-copy.ts`): the leave named the copy that shows, in `bag`. Where a save
-   * of this face would rest in its own private layer, others share the page; where it would rest in the wiki's, the page came with the wiki, from
-   * a layer beneath. A `$:/` title holds a view's own state and gets no word.
-   */
-  const stillStands = async (title: string, bag: string | null, ctx: IslandContext): Promise<"still-stands" | "shipped-stands" | null> => {
-    const saves = title.startsWith("$:/") ? null : ctx.saveBagOf?.(title) ?? null;
-    if (saves === null || bag === null || ctx.composite.layerIndexOf(bag) >= ctx.composite.layerIndexOf(saves)) return null;
-    const shows = await ctx.composite.resolveLayered(title);
-    return shows?.bagId !== bag || shows.record.meta?.deleted === true ? null : holdsOwnCopies(saves) ? "still-stands" : "shipped-stands";
-  };
-  /**
-   * ONE WRITE, WHAT ONE TICK OF A PAGE CHANGED: each title lands in its own layer or gets refused by name, and the answer brings every
-   * title back whole as the wiki holds it then. Any refused save holds back the write's leaves, so a rename loses no words.
-   */
-  const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
-    if (!faceHolds(ctx, port)) return;
-    const refused = new Map<string, string>();
-    const { records } = msg;
-    const refuse = (records: PortMsg_Write["records"], reason: string): void => { for (const { title } of records) if (!refused.has(title)) refused.set(title, reason); };
-    const stands = (): PortMsg_Write["records"] => {
-      if (records.some(({ title, tombstone }) => !tombstone && refused.has(title))) refuse(records.filter(({ tombstone }) => tombstone), "save-refused");
-      return records.filter(({ title }) => !refused.has(title));
-    };
-    // THE WRITE'S ANSWER WAITS FOR ITS REST, as a save act's result does: the hold begins in the turn of the dispatch and the
-    // vessel's own word releases it, so a page that holds its leave until `port:written` never leaves ahead of storage.
-    const hold = ctx.receipt?.begin();
-    const titles = [...new Set(msg.records.map(record => record.title))];
-    let landing = false;
-    try {
-      let granted = false;
-      try { granted = port.open.edits === true && opts.mayEdit?.(msg.portId, port.boundActor) === true; }
-      catch { /* A failed lookup grants nothing. */ }
-      if (!granted) refuse(records, "edits-not-granted");
-      for (const record of stands()) {
-        if (localFilter(record.title)) refuse([record], "local-title");
-      }
-      // An explicit bag edits past the wiki: the composer must lend the bag, and a house canon bag also meets
-      // the Kahu predicate the verbs meet.
-      for (const bag of new Set(stands().flatMap(record => record.bag ? [record.bag] : []))) {
-        const named = records.filter(record => record.bag === bag);
-        let lent = false;
-        try { lent = opts.bagGrant?.(msg.portId, port.boundActor, bag) === true; } catch { /* A failed lookup grants nothing. */ }
-        if (!lent) { refuse(named, "bag-not-granted"); continue; }
-        try { await requireKahuReach(bag, opts.kahuReach?.(msg.portId), "port write"); }
-        catch (err) { refuse(named, isVerbRefusal(err) ? err.reason : "kahu-reach"); continue; }
-        if (!ctx.composite.hasBag(bag)) refuse(named, "bag-unavailable");
-      }
-      // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
-      // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
-      const working = ctx.composite.defaultWritableBagId();
-      const layers = new Map<string | null, PortMsg_Write["records"]>(), origins = new Map<string | null, Pick<ChangeOrigin, "face" | "fence">>(), staying = new Map<string, { kind: "still-stands" | "shipped-stands"; titles: string[] }>();
-      for (const record of stands()) {
-        try {
-          const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
-            : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
-          if (record.mode === "reveal" && !(await retractable(record, bag, ctx))) {
-            const kind = await stillStands(record.title, bag, ctx);
-            if (kind !== null) staying.set(bag!, { kind, titles: [...staying.get(bag!)?.titles ?? [], record.title] });
-            continue;
-          }
-          if (bag === null && ctx.saveBagOf) { refuse([record], "unrouted-save"); continue; }
-          if (opts.mayLand && bag !== null && !origins.has(bag)) origins.set(bag, opts.mayLand(bag));
-          layers.set(bag, [...layers.get(bag) ?? [], record]);
-        } catch (error) { refuse([record], reasonOf(error)); }
-      }
-      const parts = (records: PortMsg_Write["records"]) => ({ puts: records.filter(record => !record.tombstone).map(record => ({ ...record.fields, title: record.title } as Record<string, string> & { title: string })),
-        leaves: records.filter(record => record.tombstone).map(record => record.title), retracts: records.filter(record => record.mode === "reveal").map(record => record.title) });
-      const option = (bag: string | null) => bag === null || bag === working ? undefined : { bag };
-      for (const [bag, { kind, titles }] of staying) await sayPages(ctx.tw5, ctx.composite, kind, bag, titles);
-      for (const [bag, records] of layers) {
-        const { puts, leaves } = parts(records);
-        try { await ctx.composite.precheckFamily(puts.map(tiddler => ({ tiddler })), leaves, option(bag)); } catch (error) { refuse(records, reasonOf(error)); }
-      }
-      for (const [bag, all] of layers) {
-        if (!faceHolds(ctx, port)) return;
-        const standingNow = new Set(stands().map(record => record.title)), records = all.filter(record => standingNow.has(record.title));
-        if (!records.length) continue;
-        const { puts, leaves, retracts } = parts(records);
-        try {
-          landing = true;
-          // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
-          // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
-          // Titles that began at one reading land in one change. A leave joins the saves only where one change holds them all, and follows them otherwise: a rename whose save fails keeps its words.
-          const layer = bag ?? working!;
-          const begun = new Map<string, { base: readonly string[] | undefined; records: PortMsg_Write["records"] }>();
-          for (const record of [...records].sort((a, b) => Number(a.tombstone === true) - Number(b.tombstone === true))) {
-            const base = baseOf(ctx, port, record, layer), at = base?.join() ?? "", key = !record.tombstone || (begun.size === 1 && begun.has(at)) ? at : `leave ${at}`;
-            begun.set(key, { base, records: [...begun.get(key)?.records ?? [], record] });
-          }
-          for (const { base, records: some } of begun.values()) {
-            const act = `port:${++acts}:${crypto.randomUUID()}`, has = new Set(some.map(({ title }) => title));
-            landings.set(act, undefined);
-            try {
-              await wikiLandsWhole(ctx.tw5, { ...origins.get(bag), act, bag: layer, puts: puts.filter(({ title }) => has.has(title)), leaves: leaves.filter((title) => has.has(title)), retracts: retracts.filter((title) => has.has(title)), ...(base ? { base } : {}), ...(records.length === 1 ? { own: true as const } : {}) });
-              const heads = landings.get(act) ?? base;
-              for (const { title, at } of some) if (at && heads) port.wrote.set(title, { said: JSON.stringify(at), bag: layer, heads }); else port.wrote.delete(title);
-            } finally { landings.delete(act); }
-          }
-        } catch (error) { refuse(records, reasonOf(error)); }
-      }
-      // The vessel kept none of it: every title answers refused by name.
-      const rested = hold?.done(landing ? [...ctx.handles.keys()] : null, { titles });
-      const said = await rested;
-      if (landing && rested && said !== true) refuse(records, said === "waits" ? "save-waits" : "receipt-refused");
-    } catch (error) {
-      console.error("[record-port] a page's write failed", error);
-      refuse(records, reasonOf(error));
-    } finally { void hold?.done(null, { titles }); }
-    await flush(ctx);
-    const answer = [];
-    for (const title of titles) {
-      // A title the port cannot carry whole answers as gone from this page; its bag's arriving tiddler names it with the changes.
-      const reason = refused.get(title), now = carried(await standing(ctx, title), { width: "full" }) ?? { title, fields: {}, deleted: true as const };
-      answer.push(reason === undefined ? now : { ...now, refused: reason });
-    }
-    if (faceHolds(ctx, port)) for (const records of portBatches(answer, PORT_MESSAGE_BYTES)) ctx.post(mkPortWritten({ portId: msg.portId, records }));
   };
   /** The plugin whose pages an ask last read, by its own words: a shelf of pictures names one plugin over and over. */
   let packed: { readonly text: string; readonly pages: Readonly<Record<string, Record<string, unknown>>> } | undefined;
@@ -731,8 +551,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         // page never misses state.
         if (change.redelivery) return;
         let { bag, record } = change;
-        const act = change.origin.kind === "tw-local" ? change.origin.act : undefined;
-        if (act !== undefined && landings.has(act)) landings.set(act, change.writtenAt);
         // A PORT CARRIES WHAT THE WIKI READS, never one layer's own news: a retract over a lower copy shows that copy, and a write
         // beneath a higher record or a raised kāpae moves nothing a page may see.
         const at = bag === undefined ? -1 : ctx.composite.layerIndexOf(bag), top = at < 0 ? undefined : ctx.composite.standsNow(change.title);
@@ -780,16 +598,16 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const shape: PortShape = { width: msg.width,
           ...(msg.localFilter ? { localFilter: msg.localFilter } : {}),
           ...(msg.fields ? { fields: msg.fields } : {}) };
-        const port: OpenPort = { open: msg, boundActor: lentActor ?? msg.portId, presenceActor: lentActor ?? msg.actor, shape, closed: false, opening: new Map(),
-          rendered: undefined, faceId: openFace, asksInFlight: 0, lacking: new Map(), wrote: new Map(), owed: new Map() };
+        const port: OpenPort = { open: msg, presenceActor: lentActor ?? msg.actor, shape, closed: false, opening: new Map(),
+          rendered: undefined, faceId: openFace, asksInFlight: 0, lacking: new Map(), owed: new Map() };
         ports.set(msg.portId, port);
         void open(msg, ctx, port);
         return true;
       }
       const port = ports.get(msg.portId);
       if (!port) {
-        // A write or an ask on a port this island never opened, or let go, gets no answer of its own: its holder hears to open again.
-        if (msg.type === "port:write" || msg.type === "port:ask") reset(ctx, msg.portId, "island-restarted");
+        // An ask on a port this island never opened, or let go, gets no answer of its own: its holder hears to open again.
+        if (msg.type === "port:ask") reset(ctx, msg.portId, "island-restarted");
         return true;
       }
       if (msg.type !== "port:close" && faceChanged(port)) {
@@ -806,8 +624,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           if (msg.gone) presence.close(msg.portId);
           else presence.update(msg.portId, { actorKey: msg.actorKey, beat: msg.beat!, state: msg.state });
         } finally { presenceSource = undefined; }
-      } else if (msg.type === "port:write") {
-        writes = writes.then(() => write(msg, ctx, port));
       } else if (msg.type === "port:ask") {
         if (port.asksInFlight >= maxAsks) {
           ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: "ask-queue-full" }));

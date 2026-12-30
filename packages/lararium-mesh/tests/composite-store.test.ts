@@ -89,6 +89,18 @@ describe("CompositeStore — layer management", () => {
     expect(await atomic.get("One")).not.toBeNull();
     expect(await atomic.get("Two")).not.toBeNull();
   });
+  test("precheck refuses a layer that never vows to tell its family in the write itself; CONTROL: one that vows it passes", async () => {
+    const late = new Proxy(new AtomicMemoryStore(), { get(target, key) {
+      if (key === "notifiesSynchronously") return undefined;
+      const value = Reflect.get(target, key, target) as unknown;
+      return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+    } });
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: "late", store: late, writable: true });
+    composite.addLayer({ bagId: "prompt", store: new AtomicMemoryStore(), writable: true });
+    await expect(composite.precheckFamily([record("One", "a")], [], { bag: "late" })).rejects.toMatchObject({ reason: "late-notifying-layer" });
+    await expect(composite.precheckFamily([record("One", "a")], [], { bag: "prompt" })).resolves.toBeUndefined();
+  });
   test("composite-family-fire-synchronous: subscribers run before writeFamily resolves; CONTROL: written records persist", async () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: TEST_WIKI_URI, store: new AtomicMemoryStore(), writable: true });

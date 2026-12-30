@@ -7,7 +7,6 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { pump, realPort, verdict, WORKING } from "./record-port-real-rig.js";
 import { ENGINE_WAITING_ALERT_TITLE } from "../src/engine-watch.js";
 import { PLUGIN_WAITING_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, pluginLeftAlertTitle } from "../src/plugin-watch.js";
-import type { RecordPortOptions } from "../src/record-port-handler.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -15,7 +14,7 @@ type Rig = Awaited<ReturnType<typeof realPort>>;
 const opened: Rig[] = [];
 afterEach(async () => { for (const rig of opened.splice(0)) await rig.close(); });
 
-async function glass(width: "full" = "full", seed?: { title: string; text: string }, options: RecordPortOptions = {}) {
+async function glass(width: "full" = "full", seed?: { title: string; text: string }, options: Parameters<typeof realPort>[0] = {}) {
   const island = await bootTestWiki();
   const wiki = await bootTestWiki();
   const rig = await realPort(options, island);

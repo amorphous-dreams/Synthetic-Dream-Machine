@@ -11,14 +11,6 @@ export function hasPortLease(inner: RecordPortOptions = {}): IslandCap {
       return grant ? Object.freeze({ id: grant.faceId, portId }) : undefined;
     },
     actorOf: portId => grants.get(portId)?.actor,
-    mayEdit: (portId, actor) => {
-      const grant = grants.get(portId);
-      return grant?.edits === true && grant.actor === actor;
-    },
-    bagGrant: (portId, actor, bag) => {
-      const grant = grants.get(portId);
-      return grant?.actor === actor && grant.bags.includes(bag);
-    },
     verbCap: (_face, portId) => async (access, bag) => {
       const grant = grants.get(portId);
       return { ok: Boolean(grant?.bags.includes(bag) && (access === "read" || grant.admin)), reason: "bag-not-granted" };

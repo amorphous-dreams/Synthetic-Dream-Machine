@@ -1,12 +1,12 @@
 /**
  * NOBODY TYPES OVER WORDS THEY CANNOT SEE. A person opens a long text its page names by hash: the box holds the whole text before it takes a
- * letter, and until the words come a line stands in the box's place. Stock TiddlyWiki pages with TiddlyWiki's own pencil and check mark, each
- * on a real port over one island whose layers rest in real Automerge documents.
+ * letter, and until the words come a line stands in the box's place. A stock TiddlyWiki with TiddlyWiki's own pencil and check mark, saving
+ * through its own shore into real Automerge documents.
  */
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, test } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { stopShores } from "./wiki-shore-rig.js";
+import { stopShores, workingBag } from "./wiki-shore-rig.js";
 import { house } from "./write-road-rig.js";
 
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -14,7 +14,7 @@ const cidOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).
 const TITLE = "Book", LINES = ["The first line.", "The middle line.", "The last line."], BOOK = LINES.join("\n");
 const named = (bytes: Uint8Array, type = "text/vnd.tiddlywiki"): { title: string } & Record<string, string> => ({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) });
 const page = named(bytesOf(BOOK));
-type Page = Awaited<ReturnType<Awaited<ReturnType<typeof house>>["page"]>>;
+type Page = Awaited<ReturnType<typeof house>>["p"];
 /** The editor's body as TiddlyWiki's own edit template picks and draws it for a draft. */
 const editor = (p: Page, draft: string): string => p.wiki.renderText("text/html", "text/vnd.tiddlywiki", "<$tiddler tiddler=<<draft>>><$transclude $tiddler='$:/core/ui/EditTemplate/body' $mode='block'/></$tiddler>", { variables: { draft } });
 const box = (p: Page, draft: string): string | undefined => /<textarea[^>]*>([^<]*)/.exec(editor(p, draft))?.[1];
@@ -23,10 +23,10 @@ const other = { kind: "crdt-remote", edgeIsland: "brother" } as const;
 afterEach(stopShores);
 
 describe.skipIf(!!wikiSkip)(`a draft of a text named by its hash${skipNote}`, () => {
-  /** One vessel whose shelf holds what `holds` names, and one page on it. */
+  /** One vessel whose shelf holds what `holds` names, and the page over it. */
   async function stand(fields: { title: string } & Record<string, string>, ...holds: Uint8Array[]) {
     const shelf = new Map(holds.map((bytes) => [cidOf(bytes), bytes])), h = await house({ working: [fields] }, undefined, { shelf });
-    return { h, shelf, p: await h.page("p") };
+    return { h, shelf, p: h.p };
   }
 
   test("one line typed into a long text saves as the whole text with that line, and no word leaves", async () => {
@@ -51,11 +51,10 @@ describe.skipIf(!!wikiSkip)(`a draft of a text named by its hash${skipNote}`, ()
 
   test("a draft left open and unfilled takes its words on the next visit", async () => {
     const { h, shelf, p } = await stand(page), draft = p.open(TITLE);
-    await h.idle(); p.close();
-    shelf.set(cidOf(bytesOf(BOOK)), bytesOf(BOOK));
-    const again = await h.page("q");
     await h.idle();
-    expect([again.field(draft, "text"), again.field(draft, "textCid"), box(again, draft)]).toEqual([BOOK, "", BOOK]);
+    shelf.set(cidOf(bytesOf(BOOK)), bytesOf(BOOK));
+    await h.restart();
+    expect([p.field(draft, "text"), p.field(draft, "textCid"), box(p, draft)]).toEqual([BOOK, "", BOOK]);
     await h.close();
   });
 
@@ -99,11 +98,14 @@ describe.skipIf(!!wikiSkip)(`a draft of a text named by its hash${skipNote}`, ()
       await h.close();
     });
 
-  test("two pages that open one draft fill it once, and no clash rises", async () => {
-    const { h, p } = await stand(page, bytesOf(BOOK)), q = await h.page("q"), draft = p.open(TITLE);
-    await h.idle();
-    expect([p.text(draft), q.text(draft), Object.keys(q.drafts(TITLE))]).toEqual([BOOK, BOOK, [draft]]);
-    await h.close();
+  test("two devices that hold one draft fill it once each, and no clash rises as they meet", async () => {
+    const shelf = new Map([[cidOf(bytesOf(BOOK)), bytesOf(BOOK)]]), one = await house({ working: [page] }, undefined, { shelf }), draft = one.p.open(TITLE);
+    await one.idle();
+    const two = await house({}, { docs: one.docsNow(), name: "shore-road-two" }, { shelf });
+    await two.idle();
+    for (let round = 0; round < 2; round++) { one.s.handles[workingBag]!.merge(two.s.handles[workingBag]!); two.s.handles[workingBag]!.merge(one.s.handles[workingBag]!); await one.idle(); await two.idle(); }
+    for (const { p } of [one, two]) expect([p.text(draft), Object.keys(p.drafts(TITLE))]).toEqual([BOOK, [draft]]);
+    await one.close(); await two.close();
   });
 
   test.each([["a sound", "audio/mpeg", new Uint8Array([0x49, 0x44, 0x33, 0xff]), "<audio"], ["a text whose bytes its letters cannot give back", "text/plain", new Uint8Array([0x61, 0xff, 0x62]), "a�b"]])(

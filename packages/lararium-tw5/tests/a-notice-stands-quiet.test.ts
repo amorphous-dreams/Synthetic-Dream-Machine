@@ -52,14 +52,14 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
   });
 
   test("a notice draws one mark with its count and no board; a press lists it, and its own button still fires", async () => {
-    notice("still-stands", "a"); notice("shipped-stands", "b");
+    notice("covered-words", "a"); notice("own-copy", "b");
     const drawn = surface();
     await turn();
     expect([drawn.html().includes("lar-notices-mark"), drawn.html().includes("lar-notices-board"), drawn.html().includes("words of")]).toEqual([true, false, false]);
     expect(drawn.html()).toContain(`aria-label="2 notices stand"`);
     await drawn.press("lar-notices-mark");
-    expect(drawn.html()).toContain("words of still-stands");
-    expect(drawn.html()).toContain(`data-lar-alert-kind="shipped-stands"`);
+    expect(drawn.html()).toContain("words of covered-words");
+    expect(drawn.html()).toContain(`data-lar-alert-kind="own-copy"`);
     await drawn.press("probe-act");
     expect(e.wiki.getTiddlerText("$:/temp/probe")).toMatch(/^pressed /);
     notice("covered-words", "c");
