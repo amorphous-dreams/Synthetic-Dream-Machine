@@ -2335,7 +2335,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         globalThis.addEventListener?.("online", online);
         // The stand-down runs backward, and this step stands after the lift's flush: the calls end while their homes still stand.
         held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await calling.stop(); } });
-        held.stood.push({ what: "those calls' lock", down: onBrowserCustodyLock(idbName, () => { void calling.stop(); }) });
+        stillAtLock.add(() => calling.stop());
       }
       registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the homes a face keeps at each Nexus it goes to, trued on any vessel"
 source-file   = "packages/lararium-keyhive/src/face-ways.ts"
-source-sha256 = "sha256:47c216a2c74c3580bf4808c4329426440fa3a60d0331a9d160a824c379431c7a"
+source-sha256 = "sha256:7a8abf66ae713342949468c88afd671e69493a7bc5ba0e8c5a119c5a7bbac2ec"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-ways"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
@@ -27,10 +27,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''The keeper's half'' lives here too. `trueMemberSeats` seats every member the board admits on the register and the books, and lifts whoever left. `booksBeginAbroad` names each shared book to the home that shows it before its first word opens.
 
+''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the old copy stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one.
+
 A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>); a browser reaches them through <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K-cQaf9Owbey0-yM4lDtBHMn1AEhEK6I6xFTCJ-O_bc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tyQ8bH62UGJrg0mt3VCy_oZJqOg7Oo7bdUh9TbgESq0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
