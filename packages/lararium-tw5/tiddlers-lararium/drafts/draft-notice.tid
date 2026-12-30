@@ -1,5 +1,5 @@
 title: lar:///ha.ka.ba/lararium/templates/draft/notice
-tags: $:/tags/EditTemplate
+tags: $:/tags/EditTemplate $:/tags/lares/SectionEditFoot
 list-after: $:/core/ui/EditTemplate/controls
 type: text/vnd.tiddlywiki
 

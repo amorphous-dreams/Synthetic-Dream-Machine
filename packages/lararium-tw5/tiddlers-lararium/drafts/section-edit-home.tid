@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/ahu/edit-home
+tags: $:/tags/lares/SectionEditHead
+type: text/vnd.tiddlywiki
+
+<!-- A SECTION'S EDITOR SAYS WHERE IT STANDS. The editor in place (templates/ahu/edit) draws this before its box: the widget
+     notes which card and band the draft stands in (widgets/lar-draft-home), so the draft's notice along the river leads back
+     to the very section. `currentTiddler` reads as the draft and `_home` as its card, both from the editor. -->
+\whitespace trim
+<$lar-draft-home draft=<<currentTiddler>> card=<<_home>> band={{!!draft.of}} stop={{{ [<_home>lar.lens[]] }}} whole="yes"/>
