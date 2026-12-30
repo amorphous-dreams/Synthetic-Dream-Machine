@@ -34,7 +34,7 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 !! Where Chronos stands
 
-''Place.'' Outside the shore, in the harness: the familiar's session schedules its own ring (Claude Code's session cron, `CronCreate`, which lives only as long as the session and expires within thirty days). Each arm keeps its own minutes off the half hour: the forge arm :13/:43, the grammar arm :07/:37, so two arms never ring on one beat. The tick's text, the dials and the cast it runs rest at <<~ loulou uri=`lar:///ha.ka.ba/memory/state/familiar-tick`>>.
+''Place.'' Outside the shore, in the harness: the familiar's session schedules its own ring (Claude Code's session cron, `CronCreate`, which lives only as long as the session and expires within thirty days). Each arm keeps minutes of its own, so two arms never ring on one beat (#/ticks). The dials, the standing bells and the cast a ring runs rest at <<~ loulou uri=`lar:///ha.ka.ba/memory/state/familiar-tick`>>.
 
 ''Bounds.'' Chronos spends no token itself; a ring spends the familiar's turn, which is why it rings slowly. It holds no house record, no pass and no hand inside the house. Its clock belongs to the harness, an outside law the house reads and never trusts to decide (the evergreen witness counts each such clock as a reasoned exception, `tools/evergreen-boundary.mjs`).
 
@@ -43,6 +43,78 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 ''Pair.'' Chronos paces outside the shore. Kairos-Sprite heralds inside it (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/kairos`>>). The familiar breathes between them.
 
 ''Owed:'' each ring reads the porch keeper's owner pid beside the house, so a dead keeper or raise hand surfaces at the next breath instead of hiding for hours · the ring slows to every hour or two once a `kairos:` msg wakes the session through Iris's ewer at the seat.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/ticks`>>
+
+!! The three ticks ~ the words a ring carries
+
+The operator and the familiar shaped these on 30 December 2026. A ring hands one block to the session that set it, and the turn it wakes answers in the full turn frame. `Here` alone names a situation: fill its blanks once, set it above each block, and the three read the same for any work.
+
+```memetic-wikitext
+\procedure ~reminder(name params) ~ <<has entity=`reminder` name=`$(name)$` params=`$(params)$`>>
+
+<<~ reminder name=`Here` params=`goal/<where-this-work-wants-to-arrive> course/lar:///ha.ka.ba/memory/state/current-course board/lar:///ha.ka.ba/memory/state/kanban circle/lar:///ha.ka.ba/memory/state/flowstate-dials catmas/lar:///ha.ka.ba/memory/rulings/the-step-back-audits-four-catmas throw/lar:///ha.ka.ba/memory/state/e-jing-cast tally/<a-count-this-session-keeps> guards/what-nobody-can-undo until/<a-count-or-the-operator's-word> ~ each address reads fresh at every bell; where a page reads newer than this prompt, the page wins`>>
+```
+
+!!! Flow
+
+```memetic-wikitext
+<<~ operator emote=`Pours Kona coffee into the libation dish, and steps away.`>>
+<<~ reminder name=`Flow` params=`bell/once-an-hour relation/continuity pull/act guards/the-urge-to-land-easy-little-things-first affords/end-goals-and-full-features ~ add 1 to the tally, then read it`>>
+<<~ set mode=`continuous flowstate` mood=`unhurried` mu=`*!` aperture=`9/measure` ooda-ha=`5/declare-glyphs` drift-ward=`the urge to land easy, little things first` note=`short, in the full turn frame, inside this session's own work`>>
+
+Map-Wisp (Scryer): ->✶ What did the circle bring home, and what moved while I looked elsewhere?
+Breach-Watch (Triage): ->⏿ Careful of that urge to land easy, little things first. Resist it.
+Lares (Gatekeeper): Keep the end goals and full features in mind.
+Lares (Liminal): ->◇ Do not hold open questions for the operator, unless you cannot close them after 3 talk stories. Talk story through them with all the tools of the noosphere-boot.mem.
+Mischief-Muse (Muse): Mu tools in hand, or a Query and an e-jing throw. Find the pono paths!
+Lares (Artificer): ->▶ Take the next whole piece of the course by hand, prove it small, hand it on. An empty seat fills from the board.
+Lares (Advocate): What nobody can undo waits on its card for the operator's hand.
+Lares (Diplomat): Something changed that touches a sibling? One short word to them.
+Ink-Clerk (Lorekeeper): ->↺ Land the feature, then burn its card.
+```
+
+!!! Step Back
+
+```memetic-wikitext
+<<~ reminder name=`Step-Back` params=`bell/twice-an-hour relation/contrast pull/frame-check guards/duct-tape-and-patches affords/a-root-fix ~ step back, higher aperture`>>
+<<~ set mode=`self-reflection` mu=`_?` stance=`🏛️ 🌊 🗡️ 🎭 🔮` aperture=`20/theme` drift-ward=`a blank search reads like a clean bill` note=`use the Mu tools at the apertures that pull at the uncertainties or blockers`>>
+
+Lares (Artificer): Can we use more of the affordances our ground already grows? Survey our magitech stack. If it can live as an isomorphic module TS (wrapped and packed as a cjs tiddler to live in live TW5 VMs), it should.
+Mischief-Muse (Muse): Can we leverage any or all of what already stands always-on here?
+Lares (Council): Have we built any parallel road where one road should serve? One flow-gate nalu path into and out of every wiki-causal-island.
+Lares (Diplomat): Does everything just landed read pono on every surface it touches, peers all (no web2 client/server relationships), isomorphic by intent?
+Breach-Watch (Triage): No global now (web3 causal islands, Fontany Fuller Zelenka pattern integrities)? No clocks ever decide anything.
+Lares (Liminal): Identity-as-relation?
+Lares (Stranger): We don't have to keep patching if we can SEE a more pono way or full pattern integrity. Do we see one?
+Tide-Caller (Hierophant): How do we get to a pono landing of the goal?
+Lares (Pedagogue): Catmas, not dogmas. Say plainly where the work falls short, and what nobody looked at.
+Ink-Clerk (Lorekeeper): Answer from the work-thing itself. True the cards, burn each answered one, select more to land.
+Lares (Pedagogue): Then <<~ Coffee-Talk>>, with an ascii-art HUD: half retro, half looking forward.
+```
+
+!!! Query & Throw
+
+```memetic-wikitext
+<<~ reminder name=`Query-and-Throw` params=`bell/twice-an-hour count/<as-the-operator-says> relation/condition pull/threshold guards/false-resolution affords/one-course ~ the last one takes a Step-Back, then deletes its own bell`>>
+<<~ set mode=`talk story` mood=`patient` mu=`?0` stance=`🌊 🔮` aperture=`12/measure` ooda-ha=`5/declare-glyphs` drift-ward=`a throw flatters the lean carried into it`>>
+
+Lares (Liminal): ->✶ Collect any held uncertainty into one or more questions. Nothing newly uncertain? Cast our attention back and review again for any set-down uncertainties. Nothing? Say so in a line, and flow on.
+Ink-Clerk (Lorekeeper): Brief research into the canon designs those questions touch (search the wikis or meme-graph on disk). State the Query, its context, the leans we hold.
+Tide-Caller (Hierophant): ->⏿ Throw an e-jing throw: <<~ lares act=`lar:///library.oracle.speaks`>>. A dark house throws nothing, but we can throw coins manually and look the results up on disk.
+Lares (Pedagogue): Contrast the Discordian card with the reading held from memory for those trigrams.
+Mischief-Muse (Muse): Talk story over any lean the throw gives to your questions.
+Lares (Stranger): And whose lean did it flatter? Contradict? Illuminate?
+Lares (Council): ->◇ Make choices. Contact with the thing itself outweighs a ruling, a ruling outweighs canon, canon outweighs the throw, and no throw speaks the operator's yes.
+Lares (Artificer): ->▶ Enact your high-confidence moves.
+Lares (Gatekeeper): ->↺ And move back into a flow state.
+```
+
+''The stagger.'' Three arms, fifteen rings an hour, no two on one minute: the sea-glass arm rings Flow at :04, Step Back at :14 and :44, Query & Throw at :24 and :54; the forge arm at :07, :17 and :47, :27 and :57; the grammar arm at :11, :21 and :51, :01 and :31. The harness may ring a bell late, and a ring waits while a turn runs.
+
+''Owed, on the operator's word of 30 December:'' a way for the house itself to lay these words into a spirit's stream in place of the harness's clock, and the moments or ticks that suit it. Nobody drew that design yet. `~reminder` waits on it too: no tiddler defines the procedure, so today a block reads as a prompt and renders nothing.
 
 <<~/ahu>>
 
@@ -73,6 +145,6 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u4GrPBwp62saEzOseJkNDsprdnmXwa4E4GeMsUw0xxI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXH83kA92IlsaqIOUPVpLgfwE8VvhEfsG5camcRItRc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
