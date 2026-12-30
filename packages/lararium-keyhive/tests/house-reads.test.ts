@@ -12,7 +12,8 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { VerbTable, type VerbContext } from "@lararium/tw5";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { offerBoardOver, standHouseReads } from "../src/house-reads.js";
+import { offerBoardOver, standHouseReads, standJournalRead } from "../src/house-reads.js";
+import { journalRead, memoryJournal } from "@lararium/mesh/vessel-journal";
 
 const CANON = "lar:///ha.ka.ba/bags/lararium", T = "lar:///ha.ka.ba/lares/docs/pono/offered";
 const asks = (presenter: string, ok = true): VerbContext => ({ presenter, cap: vi.fn(async () => ({ ok })) }) as unknown as VerbContext;
@@ -55,4 +56,16 @@ test("each face reads its own intents, and a painter hears each whole answer and
   await expect(view({ face: "0" }, asks("birch"))).rejects.toMatchObject({ reason: "face-not-worn" });
   await expect(view({}, asks("amber"))).rejects.toMatchObject({ reason: "intent-door-shut" });
   await expect(view({}, asks("nobody"))).rejects.toMatchObject({ reason: "waking-floor" });
+});
+
+test("a vessel's journal reads empty before its first entry, hears one land, and refuses a word it cannot read", async () => {
+  const table = new VerbTable(), journal = memoryJournal("boot-a", "a-vessel"), who = asks("0xaa");
+  standJournalRead(table, journalRead(journal));
+  const events = table.get("events")!;
+  expect(await events({}, who)).toEqual({ entries: [] });
+  const next = events({ wait: "true" }, who), entry = journal.append("bag-projected", { bagId: CANON } as never);
+  expect(await next).toEqual({ entries: [entry] });
+  expect(await events({ since: "boot-a:a-vessel:1" }, who)).toEqual({ entries: [] });
+  await expect(events({ kind: "weather" }, who)).rejects.toMatchObject({ reason: "unknown-kind" });
+  await expect(events({ since: "yesterday" }, who)).rejects.toMatchObject({ reason: "invalid-since" });
 });

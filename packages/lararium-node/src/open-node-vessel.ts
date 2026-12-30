@@ -271,6 +271,7 @@ import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { heldNexusLeaves } from "./nexus-leaf.js";
+import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
 import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
@@ -437,7 +438,7 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodyHandStoreWiki }                       from "./hand-store-wiki.js";
-import { contractedInto, readCarriedCharters }       from "./carried-set.js";
+import { contractedInto, readCarriedCharters, readKeyLine }       from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
@@ -2205,7 +2206,8 @@ async function prepareNodeBootOn(
   // admit bundles agree on (`AdmitBundle.syncUrl`), then a walk record's relay; the pin is the one held for THAT hearth. Each
   // pin files under the hearth that issued it, and a kept bundle is re-read at seeding (its opening answers its admit's
   // commitment, its pin reads at its own Nexus and is signed by its own gate key).
-  const hearthDial     = chooseHearthDial({
+  // THE CHOICE GETS MADE AT EACH STAND, over the bundles kept then: a face worn after a Nexus answered calls it, with no restart.
+  const chooseDial = (): HearthDialChoice => chooseHearthDial({
     explicitUrl: opts.joinSyncUrl ?? null,
     hearthPin:   hearthPin ? { syncUrl: hearthPin.syncUrl, ...(hearthPin.gatePin ? { gatePin: hearthPin.gatePin } : {}) } : null,
     kept:        readKeptAdmitBundles(sealHome),
@@ -2213,9 +2215,10 @@ async function prepareNodeBootOn(
     // THE FLOOR PINS a signed fleet-join answer carried, kept per Nexus: they file under the dialed hearth (house ruling "The admit's gate pin": a carried signed pin set).
     keptFloor:   (nexusHex) => readKeptHearthFloorPins(sealHome, Buffer.from(nexusHex, "hex").toString("utf8")),
   });
-  for (const note of hearthDial.notes) console.log(`[nexus-join] ${note}`);
-  for (const warning of hearthDial.warnings) console.warn(`[nexus-join] ${warning}`);
-  const joinSyncUrl    = hearthDial.syncUrl;
+  const sayDial = ({ notes, warnings }: HearthDialChoice): void => {
+    for (const note of notes) console.log(`[nexus-join] ${note}`);
+    for (const warning of warnings) console.warn(`[nexus-join] ${warning}`);
+  };
   const joinGatePubKey = opts.joinGatePubKey ?? hearthPin?.gatePubKey ?? walkingAt?.gatePubKey   ?? null;
   // The document the dial asks for: an explicit option, else the one the admit named beside its pin (`--doc-url`).
   const joinDocUrl     = opts.joinDocUrl     ?? hearthPin?.docUrl ?? null;
@@ -3461,7 +3464,6 @@ async function prepareNodeBootOn(
       realmPlane = makeRealmPlane({
         repo,
         registry:         assembly.catalogHandle,
-        announceHandle:   await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey), "board:realm-announce"),
         membership:       nexusMembership,
         base:             new DeterministicFederationGate(nexusPubkey),
         onRefold:         () => { void trueSeats(); },
@@ -3493,6 +3495,14 @@ async function prepareNodeBootOn(
         // realm yet; the custody's open re-reads the plane (below), never a timer.
         // A DEVICE THAT HOLDS NO ROOT signed no contract itself: its home at that Nexus, answered by the keeper, says its face did.
         contracted:       async (aid) => opensAbroad(abroad.get(aid)) ?? await contractedInto(sealHome, aid).catch((e: unknown) => { if (e instanceof CustodyLocked) return false; throw e; }),
+        wornNames:        async (aid) => {
+          const worn = hats.worn(), face = worn?.atom ? worn.ordinal : null;
+          if (face === null) return undefined;
+          try {
+            const line = readKeyLine(sealHome, aid), keys = (await heldNexusLeaves(aid)).flatMap((leaf) => { leaf.seed.fill(0); return leaf.handleIndex === face ? [leaf.verifyingKey.toLowerCase()] : []; });
+            return [...new Set(keys.flatMap((key) => [key, admittedKeyOf({ nexus: aid, key, carried: line }) ?? key]))];
+          } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
+        },
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,
@@ -3564,7 +3574,7 @@ async function prepareNodeBootOn(
         // THE ANCHOR FOLLOWS THE DIAL'S OWN PRESENTATION (session-contract#/the-hands): the session door proves faces at
         // this pin only once the vessel's own face composed there; a refusal leaves no pin, and the vessel's sessions
         // anchor at its own place.
-        dialAnchor.composed(dialPin, dialPresentationNow);
+        dialAnchor.composed(dialPin, dialPresentationNow, personaGroupId);
         standDialSession(dialPresentationNow);
         if (!live()) { disposePresentation(); return; }
         // THE WORN FACE'S OWN HOME DIALS, under its own hive key, and seeks its circle at the far end. The place dials only as a place.
@@ -3609,8 +3619,6 @@ async function prepareNodeBootOn(
           dialSiblings = () => { for (const { key, link, siblings } of abroad.values()) if (dial.dials.dial(key) === null) dial.stand({ home: key, ...link, presentation: dialPresentationNow, seeks: siblings }); };
           dialSiblings();
         }
-        // A re-presentation has nothing to move while no presentation stands; the hook stays so the boards' callers keep it.
-        representIfMoved = () => Promise.resolve();
       } catch (e) {
         // A re-dial that failed keeps no pin it held going in: the vessel stands at its place anchor.
         dialAnchor.clear(); dialSeat.stand(null);
@@ -3622,7 +3630,9 @@ async function prepareNodeBootOn(
       try { await homesAbroad(); await passSiblings(repo, wornGroup()!, wornAtomKey(), bootWard); }
       catch (e) { console.warn(`[nexus-join] a device of this face still waits for its pass: ${e instanceof Error ? e.message : String(e)}`); }
     }
-    if (joinSyncUrl) {
+    const hearthDial = chooseDial();
+    sayDial(hearthDial);
+    if (hearthDial.syncUrl) {
       try { await standFaceDial(hearthDial); } finally { bootWard = undefined; }
     }
     else if (placeClass === "herm") {
@@ -3669,16 +3679,10 @@ async function prepareNodeBootOn(
     // composition holds no key to present with, so its attempt names `CustodyLocked` and stands nothing.
     if (placeClass !== "herm") {
       representIfMoved = lateDialOnce({ standing: () => wornDials, tornDown: () => !dialLives(), stand: (live, ward, nexusAid) => standLateTake({
-        choose: () => chooseHearthDial({
-          explicitUrl: opts.joinSyncUrl ?? null,
-          hearthPin:   hearthPin ? { syncUrl: hearthPin.syncUrl, ...(hearthPin.gatePin ? { gatePin: hearthPin.gatePin } : {}) } : null,
-          kept:        readKeptAdmitBundles(sealHome),
-          walkRelay:   walkingAt?.record.relay ?? null,
-          keptFloor:   (nexusHex) => readKeptHearthFloorPins(sealHome, Buffer.from(nexusHex, "hex").toString("utf8")),
-        }),
+        choose: chooseDial,
         live,
         dial: async (late, w) => {
-          for (const note of late.notes) console.log(`[nexus-join] ${note}`);
+          sayDial(late);
           await standFaceDial(late, live, w);
         },
         // THE TAKEN NEXUS, WHERE NO DIAL CARRIES IT (its kept bundle names no sync url: this vessel's own Nexus), takes the founder's
@@ -4244,7 +4248,7 @@ async function prepareNodeBootOn(
         // stand on the hearth alone; the unlocked composition dials and receives it. A founder's plane stays hearth-private.
         // An admitted device whose replica does not yet hold the plane (it syncs from the fleet) resolves it as a mesh-shared
         // document, which waits for the sync, rather than reading the hearth-private "no reachable copy" under load.
-        ...((sovereign === null && joinSyncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
+        ...((sovereign === null && chooseDial().syncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
         coreHash: serving.coreHash(assembly.coreHash),
         ...(pluginCids.length ? { pluginCids } : {}),
         ...(aside?.length ? { aside } : {}),

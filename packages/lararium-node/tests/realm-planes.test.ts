@@ -41,7 +41,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
 import { type Repo, interpretAsDocumentId, type DocHandle } from "@automerge/automerge-repo";
-import { deterministicDocUrl, realmEdgeBoardDocUrl, realmVouchBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { deterministicDocUrl, realmAnnounceDocUrl, realmEdgeBoardDocUrl, realmVouchBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
 import {
@@ -104,23 +104,23 @@ async function makeHolder(repo: Repo, options: {
   standsInRealm?: (peer: string, realm: string) => boolean;
   membership?: NexusMembership; base?: FederationGate;
   carried?: () => readonly NexusDoc[]; pace?: () => number | null;
-  leafAidOf?: (peerId: string) => string | null; dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null }; charter?: RealmCharterConsult;
+  wornNames?: (nexusAid: string) => Promise<readonly string[] | undefined>; leafAidOf?: (peerId: string) => string | null; dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null }; charter?: RealmCharterConsult;
 } = {}) {
   const registry = await repo.create<LarDoc>(emptyLarDoc());
-  const announceHandle = await repo.create<LarDoc>(emptyLarDoc());
-  const holder = makeRealmPlane({ repo, registry, announceHandle, membership: options.membership ?? noMembers,
+  const holder = makeRealmPlane({ repo, registry, membership: options.membership ?? noMembers,
     base: options.base ?? denyAll,
     // A bare name reads as a realm the ledger notes under no Nexus yet.
     ...(options.realms ? { realms: async () => (await options.realms!()).map((r) => typeof r === "string" ? { realm: r, nexus: null } : r) } : {}),
     ...(options.noteRealm ? { noteRealm: options.noteRealm } : {}),
     ...(options.standsInRealm ? { standsInRealm: options.standsInRealm } : {}),
     ...(options.carried ? { carried: options.carried } : {}), ...(options.pace ? { pace: options.pace } : {}),
+    ...(options.wornNames ? { wornNames: options.wornNames } : {}),
     ...(options.leafAidOf ? { leafAidOf: options.leafAidOf } : {}),
     ...(options.dialedHearth ? { dialedHearth: options.dialedHearth } : {}),
     ...(options.charter ? { charter: options.charter } : {}),
   });
   catalogs.set(holder, registry);
-  return { holder, registry, announceHandle };
+  return { holder, registry };
 }
 async function bag(holder: Awaited<ReturnType<typeof makeHolder>>["holder"], args: Record<string, unknown>, who: Actor, docs: ReadonlyArray<[string, string]>) {
   return runRealmBag({ plane: holder as RealmDoorPlanes, args, vault: who.vault, registryDocs: () => [registryDoc(docs)] });
@@ -344,6 +344,28 @@ describe("a plane's lanes scope to its own Nexus", () => {
     const doc = await catalogDoc(repo, holder);
     expect(tiddlerText(doc.tiddlers[realmStewardPointer(holder.realmId()!)])).toBe(c.face);
     expect(tiddlerText(doc.tiddlers[realmStewardPointer(A)])).toBe(a.face); holder.dispose();
+  });
+
+  test("a face worn again keeps its pen after the vessel's other face asked for one, and a vessel with no face open leaves the name standing", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), one = await actor(24), two = await actor(25), theirs = aidOf("two-faces"), own = charter("two-faces-own"); let worn: Actor | null = one;
+    const { holder } = await makeHolder(repo, { carried: () => [charter("two-faces")], wornNames: async () => worn ? [worn.face] : undefined }), writes = async () => realmBookHeld(await catalogDoc(repo, holder), BAG_A);
+    const wears = async (who: Actor | null): Promise<void> => { worn = who; await holder.refresh(own); };
+    await wears(one); await bag(holder, { bag: BAG_A, realm: theirs }, one, [[BAG_A, DOC_A]]);
+    await wears(two); expect(await writes(), "the face beside it holds no pen yet").toEqual({ writes: false });
+    await bag(holder, { bag: BAG_A, realm: theirs, join: true }, two, []); expect(await writes()).toEqual({ writes: false });
+    await wears(one); expect(await writes()).toEqual({ writes: true });
+    await wears(null); expect(await writes()).toEqual({ writes: true });
+    await bag(holder, { bag: BAG_A, realm: theirs, cosign: true }, one, []);
+    await wears(two); expect(await writes(), "both keep it now").toEqual({ writes: true }); holder.dispose();
+  });
+
+  test("a book kept at another Nexus gets announced on that Nexus's board, and the vessel's own board names neither it nor its keeper", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), who = await actor(26), theirs = aidOf("abroad"), { holder } = await makeHolder(repo, { carried: () => [charter("abroad")] });
+    await holder.refresh(charter("at-home")); await bag(holder, { bag: BAG_A }, who, [[BAG_A, DOC_A]]); await bag(holder, { bag: BAG_B, realm: theirs }, who, [[BAG_B, DOC_B]]);
+    const board = async (nexus: string): Promise<string> => JSON.stringify((await repo.find<LarDoc>(realmAnnounceDocUrl(nexus))).doc()!.tiddlers);
+    expect([(await board(theirs)).includes(encodeURIComponent(BAG_B)), (await board(theirs)).includes(encodeURIComponent(BAG_A))]).toEqual([true, false]);
+    expect([(await board(aidOf("at-home"))).includes(encodeURIComponent(BAG_A)), (await board(aidOf("at-home"))).includes(encodeURIComponent(BAG_B))], "CONTROL: its own book stands on its own board").toEqual([true, false]);
+    holder.dispose();
   });
 
   // R9

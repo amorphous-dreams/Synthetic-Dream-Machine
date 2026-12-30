@@ -16,7 +16,6 @@
 import type { DocHandle, Repo } from "@lararium/mesh/automerge-repo";
 import type { HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { materializeSharedLarDoc, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
@@ -100,11 +99,12 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   const calls = new Map<string, { readonly dials: HomeDials; readonly home: string; readonly off: () => void }>(), silent = new Map<string, string>();
 
   const plane = makeRealmPlane({
-    repo, registry: catalog, announceHandle: await materializeSharedLarDoc(repo, realmAnnounceDocUrl(ports.vesselKey), "board:realm-announce"),
+    repo, registry: catalog,
     membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(ports.vesselKey),   // nobody dials in here
     stewardGuard: stewardGuard(vault),
     carried: () => [...ways.all().values()].flatMap((way) => charterOf(way) ?? []),
     contracted: async (nexus) => opensAbroad(homes.get(nexus)) === true,
+    wornNames: async (nexus) => { if (!ways.all().has(nexus)) return []; const leaf = await custody.leaf(nexus); leaf.seed.fill(0); return [leaf.verifyingKey.toLowerCase()]; },
     onRefold: () => { void shelve(); }, onLog: (line) => log(`[realm] ${line}`),
   });
 

@@ -33,7 +33,8 @@ import { VotumWaits } from "@lararium/keyhive/face-intent-door";
 import { faceVotums, type FaceVotums } from "@lararium/keyhive/face-votums";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
-import { HOUSE_READS, standHouseReads } from "@lararium/keyhive/house-reads";
+import { HOUSE_READS, standHouseReads, standJournalRead } from "@lararium/keyhive/house-reads";
+import { journalRead, memoryJournal } from "@lararium/mesh/vessel-journal";
 import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
 import { censusOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
 import { gateOf } from "@lararium/keyhive/verb-gate";
@@ -266,6 +267,8 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
       onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[votum] ${line}`),
     });
     const doors = vota;
+    // A browser writes no bag to a disk, so its journal stands empty and says so; a word it cannot read refuses as a node's does.
+    standJournalRead(at.registry, journalRead(memoryJournal(`boot-${crypto.randomUUID()}`, "browser-vessel")));
     standHouseReads(at.registry, {
       repo, callingFace: bindings.callingFace, shows: doors.shows,
       // This vessel reads no charter, so a call names the Nexus whose table it reads.
