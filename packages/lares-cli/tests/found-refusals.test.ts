@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { vesselCustodyHomes } from "@lararium/node";
 import { parseArgs } from "../src/parse-args.js";
 import { cmdFound, setFoundingRoute } from "../src/commands/found.js";
+import { PromptStopped } from "../src/prompt-secret.js";
 import { gatherFoundingRoute, CredentialTtyRefusal } from "../src/custody-prompt.js";
 
 let house: Scratch;
@@ -54,6 +55,12 @@ describe("found — the store's shape is read before any route is asked", () => 
     expect(err[0]).toMatch(/^\[lares found\] refused: OccupiedStoreRefusal: /);
     expect(err.join("\n")).not.toMatch(/\n\s+at /);
     expect(snapshot(root)).toBe(before);
+  });
+
+  it("a stopped prompt leaves the resume advice and propagates the stop", async () => {
+    setFoundingRoute(async () => { throw new PromptStopped(); });
+    await expect(cmdFound(parseArgs(["found"]))).rejects.toBeInstanceOf(PromptStopped);
+    expect(err).toEqual(["Run the same command again and it goes on from here."]);
   });
 
   it("CONTROL: a clean root asks for the route exactly once", async () => {

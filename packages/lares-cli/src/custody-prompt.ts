@@ -111,7 +111,7 @@ export async function gatherCredentials(verb: string, owner: RouteOwner, opts: {
     const credential = await readCredential(route!, named);
     if (out.length > 0 && credential.kind === "passphrase" && credential.passphrase === "") say("  blank extra passphrase skipped.");
     else out.push(credential);
-    const more = (await promptLine("another pin? only a slot sealed with several pins needs one [y/N]: ")).trim().toLowerCase();
+    const more = (await promptLine("Did you seal this with a second passphrase too? [y/N]: ")).trim().toLowerCase();
     if (!more.startsWith("y")) return out;
   }
 }
@@ -129,9 +129,9 @@ async function newPaperPin(): Promise<PinSpec> {
     const typed: string[] = [];
     for (let i = 0; i < draft.sheets.length; i++) typed.push((await promptSecret(`  read sheet ${i + 1} back (hidden): `)).trim());
     try { return { kind: "paper", confirmed: confirmPaperPin(draft, typed) }; }
-    catch (err) { say(`  ${(err as Error).message}`); if (attempt + 1 < ATTEMPT_BUDGET) say(`  ${attemptWarning(ATTEMPT_BUDGET - attempt - 1, "read-back")}`); }
+    catch (err) { say(`  ${(err as Error).message}`); if (attempt + 1 < ATTEMPT_BUDGET) say(`  ${attemptWarning(ATTEMPT_BUDGET - attempt - 1, "read-back", ATTEMPT_BUDGET, "card line")}`); }
   }
-  throw new Error(`the paper pin did not read back: ${attemptWarning(0, "read-back")}`);
+  throw new Error(`the paper pin did not read back: ${attemptWarning(0, "read-back", ATTEMPT_BUDGET, "card line")}`);
 }
 
 /** One new pin of the chosen route: a passphrase (double entry) or a drafted, read-back paper pin. */
