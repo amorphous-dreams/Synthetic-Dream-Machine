@@ -9,7 +9,7 @@
  */
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { COVERED_WORDS_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
 
 const PRIVATE = /\/wikis\/[^/]+\/personal$/;
 
@@ -52,21 +52,9 @@ const OWN_COPY = `\\function copies() [list[!!list]] :filter[lar.bag[]match<laye
   `<ul style="max-height:20em;overflow:auto;"><$list filter="[function[copies]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [[Your copy leaves, with what you wrote in it, and the shared page shows: ]addsuffix<currentTiddler>] }}}><$action-deletetiddler $tiddler=<<currentTiddler>>/></$action-confirm>Use the shared page</$button></li></$list></ul>` +
   `<$list filter="[function[copies]count[]compare:number:gt[1]then[many]]" variable="any"><$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [function[copies]count[]addsuffix[ copies of yours leave, with what you wrote in them, and the shared pages show: ]] [function[copies]limit[12]join[, ]] [function[copies]count[]compare:number:gt[12]then[ …]] +[join[]] }}}><$action-deletetiddler $filter="[function[copies]]"/></$action-confirm>Use the shared page for all <$text text={{{ [function[copies]count[]] }}}/></$button></$list></$let>`;
 
-/** The words over pages a person deleted or renamed and may not take from the others. Hiding raises a mark in the person's own layer, so a page leaves the list as it leaves their view. */
-const STILL_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
-  `You deleted or renamed these pages, and they still stand. Others share them, and you may not take them away for everybody. You can hide them from your own view.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-call $word="delete" title=<<currentTiddler>> way="kapae" family="true"/>Hide it from my view</$button></li></$list></ul></$let>`;
-
-/** The words over pages the wiki ships, deleted by a person who may write it. Hiding one there hides it from every reader, so the line offers no press for it. */
-const SHIPPED_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
-  `Each page here comes with this wiki, so it still stands after you deleted or renamed it. To change what everybody reads, edit it: your words then cover the shipped ones.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
-
 const SAYS = {
   "covered-words": { prefix: COVERED_WORDS_ALERT_PREFIX, text: COVERED },
   "own-copy": { prefix: OWN_COPY_ALERT_PREFIX, text: OWN_COPY },
-  "still-stands": { prefix: STILL_STANDS_ALERT_PREFIX, text: STILL_STANDS },
-  "shipped-stands": { prefix: STILL_STANDS_ALERT_PREFIX, text: SHIPPED_STANDS },
 } as const;
 
 /** Name `pages` on the alert rail, one alert a layer. It rests in the wiki's temp layer, so an open page hears it too (`islandSays`). The write it speaks of stands whether it does or not. */

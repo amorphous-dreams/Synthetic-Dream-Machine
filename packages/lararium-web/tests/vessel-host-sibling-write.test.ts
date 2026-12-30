@@ -1,16 +1,16 @@
 /**
- * vessel-host-sibling-write — A TAB WRITES ONLY ITS FACE, ON NAMED WIKIS TOO (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
+ * vessel-host-sibling-write — A TAB SPEAKS AS ITS FACE ALONE, ON NAMED WIKIS TOO (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
  *
- *   SW1 RED a lit sibling's write on a named wiki reaches that face's own surface, and no other face's. CONTROL: the worn face's own
- *       write there reaches the worn face's surface.
+ *   SW1 RED a lit sibling's message to a named wiki reaches that face's own surface, and no other face's. CONTROL: the worn face's own
+ *       message there reaches the worn face's surface.
  *
  * The vessel the host lights stands in for the real one: its ports keep what each surface's wiki took.
  */
 import { describe, expect, test } from "vitest";
 import { boundFace, fakeVessel, hostOver, until } from "./vessel-host.rig.js";
 
-describe("each tab writes a named wiki as its own face", () => {
-  test("SW1 RED a sibling's write reaches its own face's surface — CONTROL: the worn tab's write reaches the worn face's", async () => {
+describe("each tab reaches a named wiki as its own face", () => {
+  test("SW1 RED a sibling's message reaches its own face's surface — CONTROL: the worn tab's message reaches the worn face's", async () => {
     const idbName = `host-sibling-write-${crypto.randomUUID()}`;
     const worn = await boundFace(idbName), sibling = await boundFace(idbName);
     const log: string[] = [];
@@ -32,12 +32,12 @@ describe("each tab writes a named wiki as its own face", () => {
 
     place(b, "sib", { type: "port:open" });
     place(b, "sib", { type: "port:ask", askId: "l1", kind: "load", subject: "Page" });
-    place(b, "sib", { type: "port:write", records: [{ title: "Page", fields: { title: "Page", text: "owed" } }, { title: "Gone", fields: { title: "Gone" }, tombstone: true, mode: "kapae" }] });
-    await until("the sibling's write hears an end", () => b.all("port-msg").length > 0 || reached.some((r) => r.endsWith("port:write")));
-    expect(reached).toEqual(["sibling notes sib port:open", "sibling notes sib port:ask", "sibling notes sib port:write"]);
+    place(b, "sib", { type: "port:presence", actorKey: "sib", beat: 1 });
+    await until("the sibling's last word hears an end", () => b.all("port-msg").length > 0 || reached.some((r) => r.endsWith("port:presence")));
+    expect(reached).toEqual(["sibling notes sib port:open", "sibling notes sib port:ask", "sibling notes sib port:presence"]);
     expect([b.all("port-msg"), b.all("port:refused")]).toEqual([[], []]);
 
-    place(a, "own", { type: "port:write", records: [{ title: "Mine", fields: { title: "Mine" } }] });
-    await until("CONTROL: the worn tab's write lands", () => reached.includes("worn notes own port:write"));
+    place(a, "own", { type: "port:ask", askId: "l2", kind: "load", subject: "Mine" });
+    await until("CONTROL: the worn tab's ask lands", () => reached.includes("worn notes own port:ask"));
   });
 });
