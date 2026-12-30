@@ -4,7 +4,6 @@
  */
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readPortIslandMsg } from "@lararium/mesh/record-port";
 import { skinnyHandleTiddler } from "@lararium/mesh/content-handle";
 import { BODY_PREFIX } from "../src/bodies-by-cid.js";
@@ -12,6 +11,8 @@ import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { realPort, WORKING } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { stopShores } from "./wiki-shore-rig.js";
+import { house } from "./write-road-rig.js";
 
 const PNG = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
 const cidOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -30,7 +31,6 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
 
   /** An island holding `fields`, its content store, and a page on its port. */
   async function stand(fields: Record<string, string>) {
-    const written: string[] = [];
     const shelf = new Map<string, Uint8Array>(), island = await bootTestWiki(), page = await bootTestWiki();
     const r = await realPort({}, island, { resolveByCid: async (cid: string) => shelf.get(cid) ?? null });
     ends.push(() => r.close());
@@ -39,11 +39,10 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
     const post = r.ctx.post;
     Object.assign(r.ctx, { post: (msg: { type: string }) => { post(msg as never); if (msg.type.startsWith("port:")) { expect(readPortIslandMsg(msg)).not.toBeNull(); queueMicrotask(() => hear?.(msg as never)); } } });
     const adaptor = makeGlassPortAdaptor({ wiki: page.$tw.wiki as never, Tiddler: page.$tw.Tiddler as never, portId: "p", wikiUri: "wiki", actor: "p", width: "full",
-      transport: { send: (msg) => { if (msg["type"] === "port:write") for (const { title } of msg["records"] as { title: string }[]) written.push(title); void r.send(msg as { type: string }); }, onMessage: (listener) => { hear = listener as never; return () => { hear = null; }; } } });
+      transport: { send: (msg) => { void r.send(msg as { type: string }); }, onMessage: (listener) => { hear = listener as never; return () => { hear = null; }; } } });
     ends.push(() => adaptor.close());
     await vi.waitFor(() => expect(page.$tw.wiki.getTiddler(TITLE)).toBeDefined());
-    const stored = async (): Promise<Record<string, unknown>> => (await r.composite.get(TITLE) as LarTiddlerRecord).tiddler as Record<string, unknown>;
-    return { r, shelf, page, stored, adaptor, written };
+    return { r, shelf, page };
   }
 
   test.each(ROADS)("%s: the first look names the picture and says it waits, and the picture draws once its bytes come", async (_road, text) => {
@@ -85,53 +84,6 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
     expect(r.messages.filter((msg) => msg.type === "port:answer")).toHaveLength(3);
   });
 
-  test.each([["none", {}], ["the author's own", { _canonical_uri: `ni:///sha-256;${createHash("sha256").update(PNG).digest("base64url")}` }]] as const)(
-    "a tag, a draft and a copy made on the page leave with the address the record had (%s), and the picture keeps drawing", async (_name, authored) => {
-      const { r, shelf, page, stored } = await stand(picture(PNG, authored));
-      shelf.set(cidOf(PNG), PNG);
-      html(page, `{{${TITLE}}}`);
-      await vi.waitFor(() => expect(srcOf(html(page, `{{${TITLE}}}`))).toContain("data:"));
-      const { wiki, Tiddler } = page.$tw, standing = wiki.getTiddler(TITLE)!;
-      wiki.addTiddler(new Tiddler(standing.fields, { tags: ["lamp"] }));
-      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: "Copy" }));
-      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: `Draft of '${TITLE}'`, "draft.of": TITLE, "draft.title": TITLE }));
-      await vi.waitFor(async () => expect((await stored())["tags"]).toBeDefined());
-      await vi.waitFor(async () => { expect(await r.composite.get("Copy")).not.toBeNull(); expect(await r.composite.get(`Draft of '${TITLE}'`)).not.toBeNull(); });
-      for (const title of [TITLE, "Copy", `Draft of '${TITLE}'`]) {
-        const { tiddler } = (await r.composite.get(title))!;
-        expect([title, tiddler["_canonical_uri"], tiddler["textCid"], tiddler.text ?? ""]).toEqual([title, (authored as Record<string, string>)["_canonical_uri"], cidOf(PNG), ""]);
-      }
-      expect((await r.composite.entries()).filter((entry) => entry.title.startsWith(BODY_PREFIX))).toEqual([]);
-      expect(srcOf(html(page, `{{${TITLE}}}`))).toContain("data:");
-      expect(srcOf(html(page, "{{Copy}}"))).toContain("data:");
-    });
-
-  test.each([["a long text", "text/vnd.tiddlywiki", new TextEncoder().encode("the ''whole'' book"), "this text waits for its bytes", "the <strong>whole</strong> book"], ["a sound", "audio/mpeg", PNG, "this sound waits for its bytes", dataOf(PNG).replace("image/png", "audio/mpeg")]])(
-    "%s waits by name, then reads on the page; a tag leaves the record a pointer, and an opened draft holds the words themselves, or the pointer where no words read", async (_name, type, bytes, waits, drawn) => {
-      const { r, shelf, page, stored } = await stand({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) });
-      shelf.set(cidOf(bytes), bytes);
-      expect(html(page, `{{${TITLE}}}`)).toContain(waits);
-      await vi.waitFor(() => expect(html(page, `{{${TITLE}}}`)).toContain(drawn));
-      const { wiki, Tiddler } = page.$tw, standing = wiki.getTiddler(TITLE)!, DRAFT = `Draft of '${TITLE}'`;
-      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: DRAFT, "draft.of": TITLE, "draft.title": TITLE }));
-      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { tags: ["read"] }));
-      await vi.waitFor(async () => { expect((await stored())["tags"]).toBeDefined(); expect(await r.composite.get(DRAFT)).not.toBeNull(); });
-      const read = async (title: string): Promise<unknown[]> => { const { tiddler } = (await r.composite.get(title))!; return [tiddler["textCid"], tiddler.text]; };
-      expect(await read(TITLE)).toEqual([cidOf(bytes), undefined]);
-      await vi.waitFor(async () => expect(await read(DRAFT)).toEqual(type === "audio/mpeg" ? [cidOf(bytes), undefined] : [undefined, new TextDecoder().decode(bytes)]));
-      expect(html(page, `{{${DRAFT}}}`)).toContain(drawn);
-    });
-
-  test("what this tab draws from stays in this tab: the body's own tiddler enters no write, where a tag beside it enters one", async () => {
-    const { shelf, page, stored, written } = await stand(picture(PNG));
-    shelf.set(cidOf(PNG), PNG);
-    html(page, `{{${TITLE}}}`);
-    await vi.waitFor(() => expect(page.$tw.wiki.getTiddler(BODY_PREFIX + cidOf(PNG))?.fields["_canonical_uri"]).toBe(dataOf(PNG)));
-    page.$tw.wiki.addTiddler(new page.$tw.Tiddler(page.$tw.wiki.getTiddler(TITLE)!.fields, { tags: ["lamp"] }));
-    await vi.waitFor(async () => expect((await stored())["tags"]).toBeDefined());
-    expect(written).toEqual([TITLE]);
-  });
-
   test("another hand's change to the page keeps the picture drawn: no blink, and no second fetch", async () => {
     const { r, shelf, page } = await stand(picture(PNG));
     shelf.set(cidOf(PNG), PNG);
@@ -151,4 +103,43 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
     await r.send({ type: "port:ask", portId: "p", askId: "sly", kind: "cas", subject: cidOf(other), titles: [TITLE] } as never);
     await vi.waitFor(() => expect(r.messages).toContainEqual(expect.objectContaining({ askId: "sly", status: "refused", reason: "cas-tier-unknown" })));
   });
+});
+
+/** One wiki that draws by hash and saves through its own shore: what its hands leave in the working layer. */
+describe.skipIf(wikiSkip)(`a hand on a page that names its bytes${skipNote}`, () => {
+  afterEach(stopShores);
+  const DRAFT = `Draft of '${TITLE}'`;
+  async function stand(fields: Record<string, string>, bytes: Uint8Array) {
+    const h = await house({ working: [fields as { title: string }] }, undefined, { shelf: new Map([[cidOf(bytes), bytes]]) });
+    const draw = (title: string): string => html(h.s.engine, `{{${title}}}`), rests = (title: string) => h.s.working.readNow(title).record?.tiddler as Record<string, unknown>;
+    draw(TITLE); await h.idle();
+    const { wiki, Tiddler } = h.p, standing = wiki.getTiddler(TITLE).fields;
+    const lay = (title: string, more: Record<string, unknown>): void => { wiki.addTiddler(new Tiddler({ text: "" }, standing, { title }, more)); };
+    return { h, draw, rests, lay };
+  }
+
+  test.each([["none", {}], ["the author's own", { _canonical_uri: `ni:///sha-256;${createHash("sha256").update(PNG).digest("base64url")}` }]] as const)(
+    "a tag, a draft and a copy rest with the address the record had (%s), and the picture keeps drawing", async (_name, authored) => {
+      const { h, draw, rests, lay } = await stand(picture(PNG, authored), PNG);
+      lay(TITLE, { tags: ["lamp"] }); lay("Copy", {}); lay(DRAFT, { "draft.of": TITLE, "draft.title": TITLE }); await h.idle();
+      expect(rests(TITLE)["tags"]).toBeDefined();
+      for (const title of [TITLE, "Copy", DRAFT]) {
+        const held = rests(title);
+        expect([title, held["_canonical_uri"], held["textCid"], held["text"] ?? ""]).toEqual([title, (authored as Record<string, string>)["_canonical_uri"], cidOf(PNG), ""]);
+      }
+      expect((await h.s.composite.entries()).filter((entry) => entry.title.startsWith(BODY_PREFIX))).toEqual([]);
+      expect([srcOf(draw(TITLE)), srcOf(draw("Copy"))]).toEqual([dataOf(PNG), dataOf(PNG)]);
+      await h.close();
+    });
+
+  test.each([["a long text", "text/vnd.tiddlywiki", new TextEncoder().encode("the ''whole'' book"), "the <strong>whole</strong> book"], ["a sound", "audio/mpeg", PNG, dataOf(PNG).replace("image/png", "audio/mpeg")]])(
+    "%s: a tag leaves the record a pointer, and an opened draft holds the words themselves, or the pointer where no words read", async (_name, type, bytes, drawn) => {
+      const { h, draw, rests, lay } = await stand({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) }, bytes);
+      lay(DRAFT, { "draft.of": TITLE, "draft.title": TITLE }); lay(TITLE, { tags: ["read"] }); await h.idle();
+      const read = (title: string): unknown[] => [rests(title)["textCid"], rests(title)["text"]];
+      expect([rests(TITLE)["tags"] !== undefined, read(TITLE)]).toEqual([true, [cidOf(bytes), undefined]]);
+      expect(read(DRAFT)).toEqual(type === "audio/mpeg" ? [cidOf(bytes), undefined] : [undefined, new TextDecoder().decode(bytes)]);
+      expect(draw(DRAFT)).toContain(drawn);
+      await h.close();
+    });
 });

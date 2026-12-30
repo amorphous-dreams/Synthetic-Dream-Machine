@@ -5,7 +5,7 @@ import { AtomicMemoryStore } from "./atomic-memory-store.js";
 import { hasRecordPort, type RecordPortOptions } from "../src/record-port-handler.js";
 import type { IslandContext } from "../src/island-context.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@lararium/mesh/record-port";
+import { type PortMsg_Open, type PortMsg_Ask } from "@lararium/mesh/record-port";
 import type { IslandCap } from "../src/island-caps.js";
 import { IslandAdaptor, type WholeAct } from "../src/island-adaptor.js";
 import { seatShore } from "../src/island-recipe.js";
@@ -17,7 +17,7 @@ import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 
 /**
  * EVERY WRITE LEAVES BY A SHORE. An engine that stands a whole wiki gets the house's own; a stub engine gets the plainest one, which
- * writes the act to its layer as one change, so the port's own law (grants, answers) reads with no wiki beneath it.
+ * writes the act to its layer as one change, so the port's own law (openings, answers) reads with no wiki beneath it.
  */
 function shoreOver(engine: TW5Engine, composite: CompositeStore): () => Promise<void> {
   if (typeof (engine.$tw?.wiki as { addTiddler?: unknown } | undefined)?.addTiddler !== "function") {
@@ -60,8 +60,9 @@ async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContex
   return { composite, store, messages, ctx, send, arrived, close };
 }
 
-export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
-  const r = await stand(hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), engine, extra, pump);
+/** `mayEdit` steers nothing here: the page-side suites still name the grant they expect. */
+export async function realPort(options: RecordPortOptions & { mayEdit?: () => boolean } = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
+  const r = await stand(hasRecordPort(options), engine, extra, pump);
   return { ...r, defaultStore: r.store };
 }
 
@@ -86,14 +87,11 @@ export const openMsg = (portId = "p", overrides: Partial<PortMsg_Open> = {}): Po
   type: "port:open", portId, wikiUri: "wiki", actor: portId, width: "full",
   edits: true, presence: true, maxBatchBytes: 8192, ...overrides,
 });
-export const writeMsg = (title: string, fields: Record<string, string> = { text: "body" }): PortMsg_Write => ({
-  type: "port:write", portId: "p", records: [{ title, fields }],
-});
 export const askMsg = (kind: PortMsg_Ask["kind"], overrides: Partial<PortMsg_Ask> & { args?: Record<string, string> } = {}): PortMsg_Ask & { args?: Record<string, string> } => ({
   type: "port:ask", portId: "p", askId: kind, kind, ...overrides,
 });
 
-export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), beforeEa?: (composite: CompositeStore) => void, extra: Partial<IslandContext> = {}) {
+export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort(options), beforeEa?: (composite: CompositeStore) => void, extra: Partial<IslandContext> = {}) {
   const wikiListeners = new Set<() => void>();
   let invoked = 0;
   const tw5 = { $tw: { Tiddler: class {

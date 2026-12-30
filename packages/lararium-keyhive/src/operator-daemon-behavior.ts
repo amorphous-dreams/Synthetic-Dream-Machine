@@ -31,7 +31,7 @@ import {
   makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
   islandShore, wordsOwed, WORDS_OWED_VERB, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
+  makeCapVerify, groundOfRecipe, pageBagsOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   wikiWearsFace, startKairosBridge,
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
@@ -820,7 +820,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const presenter = `0x${daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey}`;
         const grant = await grants.grantOn(groundOfRecipe(ctx.recipe), { presenter, cap: makeCapVerify(intentVerifier ?? undefined, presenter, true), local: true, invocation: { action: "port-open" } });
         const under = grant.face?.under ?? null, repo = ctx.repo;
-        return { bags: pageBagsOf(grant), writes: pageWritesOf(grant), face: grant.face?.group ?? null, stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
+        return { bags: pageBagsOf(grant), stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
       };
       verbsStand();
       /**

@@ -9,7 +9,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CANON, MEME, callRig, doorOver, everywhere, idOf, memeText, rig, speaks, type CallRig } from "./door-rig.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+import { canonBag as CANON_THERE, personalBag, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 const SOUP = "lar://camp/#Soup";
 
@@ -103,6 +103,19 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     camp.type("Soup", { text: "cooked anew" }); await camp.rest();
     expect(await say(leave)).toMatchObject({ already: "once:b1" });
     expect(camp.says("Soup")).toBe("cooked anew");
+  });
+
+  /*
+   * AN OPEN FAULT, HELD BY NAME. The delete card says which reading it stands on, never which layer that reading showed. Once the copy both
+   * hands saw has left, the second delete takes the shared page beneath it, which neither meant. `test.fails` turns red the day the card
+   * learns the layer: drop the mark.
+   */
+  test.fails("RED: two hands delete the one copy both show, and the second takes no page from the layer beneath", async () => {
+    await camp.seat("personal", [{ title: "Soup", text: "on top" }]); await camp.rest();
+    const began = { fields: {}, heads: camp.composite.storeForBag(personalBag)!.headsNow!()! };
+    await say(leaveCall(SOUP, began, undefined, "t1")); await camp.rest();
+    await say(leaveCall(SOUP, began, undefined, "t2")).catch(() => {}); await camp.rest();
+    expect([camp.held("personal", "Soup"), camp.held("working", "Soup")]).toEqual([null, "one\ntwo\nthree"]);
   });
 
   test("a whole tiddler that says what stands moves nothing, whatever stamps it bears; a delete takes the far page", async () => {
