@@ -10,7 +10,6 @@
  * Platform-blind: no node: imports, no DOM.
  */
 import type { FaceLabel } from "./face-label.js";
-import { sha256HexSync } from "./crypto.js";
 import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
 
 type PetNameReader = (handleIndex: number) => string | null;
@@ -32,13 +31,6 @@ export function faceWho(handleIndex: number, petname?: string | null): string {
   if (pet === null) try { pet = petNameAt(handleIndex); } catch { /* a shelf that reads nothing gives no name */ }
   return pet === null ? `h${handleIndex}` : `${pet}@${DAEMON_WIKI_SLUG}`;
 }
-
-/**
- * THE KEY-ID A PERSON'S TRAIL STANDS UNDER (`lar:///ha.ka.ba/shrine/daemon/<key-id>`), off the face's lineage name (its persona KEL's
- * prefix): public, one per face on every device that wears it, and standing through a turn of its keys. Hex, since a prefix parts
- * two names by letter case alone, which some disks cannot. A PersonaGroup's id never stands here: it names the face's private planes.
- */
-export const trailKeyOf = (lineage: string): string => sha256HexSync(lineage).slice(0, 12);
 
 /** The word a line speaks for a face a record names by its handle (`h3`, or a typed `3`); any other word stands as it came. */
 export function handleWho(handle: string): string {

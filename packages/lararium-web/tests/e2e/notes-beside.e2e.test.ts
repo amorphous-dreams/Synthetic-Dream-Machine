@@ -134,7 +134,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
     await card.locator(".lar-note-save").click();
     await card.waitFor({ state: "detached", timeout: LIMIT }).catch(async (late: unknown) => {
       await shot(page, "save-stays");
-      const door = await page.evaluate(() => { const { herm, $tw } = window as unknown as Tw; return { key: $tw.lares.trailKey(), answers: herm.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => herm.getTiddler(t).getFieldStrings()), notes: herm.filterTiddlers("[has[note-of]]"), unkept: $tw.lares.wikis.unkept() }; });
+      const door = await page.evaluate(() => { const { herm, $tw } = window as unknown as Tw; return { key: herm.getTiddlerText("$:/status/UserName"), answers: herm.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => herm.getTiddler(t).getFieldStrings()), notes: herm.filterTiddlers("[has[note-of]]"), unkept: $tw.lares.wikis.unkept() }; });
       throw new Error(`the card stays: ${await rail.innerText()} ${JSON.stringify(door)}`, { cause: late });
     });
   };

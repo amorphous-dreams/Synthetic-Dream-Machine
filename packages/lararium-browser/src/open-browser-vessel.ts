@@ -29,7 +29,6 @@ import { recipeSlugsOf, type GrantedVerbRoad } from "@lararium/tw5";
 
 import { pagePortGrant } from "./page-port-grant.js";
 import { faceIslands, type SessionFace } from "./face-surfaces.js";
-import { trailKeyOf } from "@lararium/mesh/face-who";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, portAnswerOf, portCallOf, type PageCallAnswer } from "./page-call.js";
@@ -541,9 +540,6 @@ export type { SessionFace } from "./face-surfaces.js";
  * runs: a face that closes answers nothing from then on.
  */
 export interface FaceSurface {
-  /** The key-id this face's notes stand under (`lar:///ha.ka.ba/shrine/daemon/<key-id>`), one on every device that wears it; null
-   *  where no face stands worn. */
-  trailKey(): string | null;
   place(surface: string, binding: string, msg: unknown): PortPlacement;
   /** Stand a wiki this vessel already knows, for a port about to open on it: a cooled, reloading or moving wiki answers once it
    *  stands. The binding answers the port's own policy first, so no refused page warms a wiki. Answers null once the wiki
@@ -2713,7 +2709,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     call: (surface, subject, args, session) => islands.islandOf(face, surface) === null
       ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args, session),
     proven: (verb, args) => calls.run(islands.hatOf(face)?.atom?.key ?? null, verb, args, { hand: "tab" }),
-    trailKey: () => { const hat = islands.hatOf(face); const prefix = face === wornFace() ? hat?.proof?.kel.prefix : hat?.mount.personaKelPrefix; return prefix ? trailKeyOf(prefix) : null; },
     place: (surface, binding, msg) => {
       const island = islands.islandOf(face, surface);
       if (island === null) return { ok: false, reason: "surface-unknown" };

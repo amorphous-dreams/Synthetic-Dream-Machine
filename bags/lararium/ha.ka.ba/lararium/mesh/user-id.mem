@@ -23,16 +23,18 @@ uri-path      = "ha.ka.ba/lararium/mesh/user-id"
 
 ''Who signs nobody:'' a place's wiki (the herm, the crossroads), a face with no seat in the wiki, and a device the private name has not reached. No device mints a second name to fill the wait. A seat or a name that arrives reaches a standing engine in place.
 
+''One page may show several wikis, and signs each by its own id.'' The vessel paints the ids beside its list of wikis (`user-id-<slug>`), and a wiki beside reads its own there. Where none stands it signs nobody: the id from home never fills the gap, the save goes on, and the vessel signs it. A page of another wiki written in the face's own river crosses unsigned for the same reason. A note in the herm rests on its writer's trail from home.
+
 ''An id claims, and proves nothing.'' A page's `modifier` holds whatever its writer's engine laid there. Who wrote a word stands proven in the signed change that carried it.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/proof`>>
 
-Two devices, two realms and the seat: `packages/lararium-keyhive/tests/a-face-signs-where-it-sits.test.ts` and `guest-wiki.test.ts` (W8). A rename: `packages/lararium-mesh/tests/user-id.test.ts`. A standing engine that takes its id: `packages/lararium-node/tests/wiki-island-serves-under-a-grant.test.ts` (G15). A page's own engine: `packages/lararium-browser/tests/page-wiki-in-a-vessel.test.ts` (V10).
+Two devices, two realms and the seat: `packages/lararium-keyhive/tests/a-face-signs-where-it-sits.test.ts` and `guest-wiki.test.ts` (W8). A rename: `packages/lararium-mesh/tests/user-id.test.ts`. A standing engine that takes its id: `packages/lararium-node/tests/wiki-island-serves-under-a-grant.test.ts` (G15). A page's own engine: `packages/lararium-browser/tests/page-wiki-in-a-vessel.test.ts` (V10). Two wikis beside one face: `packages/lararium-tw5/tests/wikis-beside.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xl-W4u8lwPKfdl36GlrLYBC9OSir1Brh_6e-hFd-vvI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yaJnS-sxXPEeKEP2aT2CqxSs1qF8_zsi2BJ_PpjgbMk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

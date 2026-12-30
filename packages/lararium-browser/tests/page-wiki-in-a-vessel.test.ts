@@ -117,6 +117,7 @@ beforeAll(async () => {
       seen["b before its own"] = reads(atB, TITLE);
       save(atB, TITLE, "words of B");
       seen["a after b"] = reads(atA, TITLE);
+      seen["painted"] = (atA.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? null;
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");
       for (const [name, face] of [["worn", a], ["beside", b]] as const) {
@@ -219,4 +220,8 @@ test("V10 each page signs as its face in that wiki", () => {
   expect(a).not.toBe(b);
   expect([seen["a signs again"], seen["herm signs"]]).toEqual([a, ""]);
 });
+test("V11 the switcher tells a page the id its face signs by in the wiki it shows", () => {
+  expect((seen["painted"] as Record<string, unknown> | null)?.["user-id-daemon"]).toBe((seen["signs"] as string[])[0]);
+});
+
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });
