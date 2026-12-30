@@ -343,7 +343,7 @@ export function makeNodeCasResolver(opts: {
     if (!gathering) {
       gathering = true;
       void gatherCasPack(travelling.pages, travelling.origin, (members) => { writeCasEntriesFs(members.map(([at, bytes]) => ({ cid: at, bytes })), cidDir); })
-        .then((lacks) => { if (lacks?.size !== travelling.pages.size) answered = { lacks }; }, (e: unknown) => { console.warn(`[carriage] the peer's pack of canon pages came to no rest: ${e instanceof Error ? e.message : String(e)}`); })
+        .then((gathered) => { const lacks = gathered?.lacks ?? null; if (lacks?.size !== travelling.pages.size) answered = { lacks }; }, (e: unknown) => { console.warn(`[carriage] the peer's pack of canon pages came to no rest: ${e instanceof Error ? e.message : String(e)}`); })
         .finally(() => { gathering = false; });
     }
     return null;

@@ -161,7 +161,7 @@ describe("one ask brings the pages the store lacks", () => {
   test("two islands and a return visit ask once between them, and every page reads by its CID", async () => {
     const pages = made(300), h = packing(pages), all = [...pages.keys()];
     await Promise.all([h.gather(all), h.gather(all)]);
-    expect((await h.gather(all)).size).toBe(0);
+    expect(await h.gather(all)).toEqual({ lacks: new Set(), whole: true });
     expect(h.asks).toHaveLength(1);
     for (const cid of all) expect(sha256HexBytesSync((await readCasBlobFromOpfs(cid))!)).toBe(cid);
   });
@@ -170,7 +170,7 @@ describe("one ask brings the pages the store lacks", () => {
     const pages = made(40), all = [...pages.keys()];
     const h = packing(pages, (pack, nth) => nth > 1 ? new Response(pack.slice()) : new Response(new ReadableStream({
       start(body) { body.enqueue(pack.slice(0, pack.length - 100)); }, pull(body) { body.error(new TypeError("the house restarts")); } })));
-    expect((await h.gather(all)).size).toBe(0);
+    expect(await h.gather(all)).toEqual({ lacks: new Set(), whole: true });
     expect(h.asks).toHaveLength(2);
     expect(h.asks[1]!.length).toBeLessThan(10);
     for (const cid of all) expect(await rests(cid), cid).toBe(true);
@@ -179,13 +179,13 @@ describe("one ask brings the pages the store lacks", () => {
   test("a spoiled member lands nowhere, a page the house lacks gets named, and the rest land", async () => {
     const pages = made(5), all = [...pages.keys()], [lacks] = pageOf(9, "nobody");
     const h = packing(pages, (pack) => new Response(pack.map((byte, at) => at === pack.length - 1 ? byte ^ 1 : byte)));
-    expect(await h.gather([lacks, ...all])).toEqual(new Set([lacks, all.at(-1)!]));
+    expect(await h.gather([lacks, ...all])).toEqual({ lacks: new Set([lacks, all.at(-1)!]), whole: true });
     expect(await Promise.all(all.map(rests))).toEqual([true, true, true, true, false]);
   });
 
   test("a house gone dark brings nothing and names all; a house that answers no pack leaves each page to its own ask", async () => {
     const [cid] = pageOf(1, "dark");
-    expect(await gatherCasToOpfs([cid], "https://house.invalid", (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch)).toEqual(new Set([cid]));
-    expect(await gatherCasToOpfs([cid], "https://house.invalid", (async () => new Response("route unavailable", { status: 404 })) as typeof fetch)).toEqual(new Set());
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch)).toEqual({ lacks: new Set([cid]), whole: false });
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (async () => new Response("route unavailable", { status: 404 })) as typeof fetch)).toEqual({ lacks: new Set(), whole: false });
   });
 });
