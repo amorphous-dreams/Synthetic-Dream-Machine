@@ -11,7 +11,7 @@ type: text/vnd.tiddlywiki
      ACT KEYS: get= put= delete= rename= filter= act= — one per call (two refuse). The value of get, put, delete and
      rename names the title (unless title= names it); filter= rides the get door as its filter (beside get= it shapes that get; beside act= it rides the named word as a plain arg); act= names the verb
      word, skin spelling or address itself (`act=lar:///lares.lararium.status`, `act=rite kukulu`). The call renders a
-     button; pressing it runs the one door through <$action-call> (the CLI's `lares get title=…` and the seat's call
+     button; pressing it runs the one door through the house press (the CLI's `lares get title=…` and the seat's call
      run the same door), and the answer lands at a state title this place and this call pin, shown under the button by
      lares-call-card (owed while the press flies, the text when answered, the refusal and its cure when void, and where the act
      runs with the line to copy when the door only bound it). Shaping keys ride beside: title
@@ -23,48 +23,16 @@ type: text/vnd.tiddlywiki
      A CALL HOLDS A CALL (course/sigil-calls-nest): act= may carry the door's call itself, its params in their own keyspace,
      so a door arg sharing a key with this sigil (act, filter, any name) has a home:
        <<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>
-     The button sends the sigil's own source text (`src`, which the sigil rule hands every head) to <$action-call>, so the
+     The button sends the sigil's own source text (`src`, which the sigil rule hands every head) to the house press, so the
      door reads every key the call carries, nested or flat (sub, cid, rite, asking, until, branch among them), never only the
      keys this procedure declares. The ~lar procedure renders the nested door call in place, so the button shows its act.
 
      A call with no act key and no emote (`<<~ lares>>`, or one carrying only mu= or aperture=) renders the house's
-     status door. A firing (aim, steer, yield) rides `set`, never this sigil; the pattern reads no firing key. -->
-
-\procedure lares-act-where(runs)
-\whitespace trim
-<p class="lar-act-where">
-<$list filter="[<runs>match[host]]" variable="_">This act runs at a terminal. This page cannot run it.</$list>
-<$list filter="[<runs>match[seat]]" variable="_">This act runs in an AI session's seat, through the house's lares MCP tools. This page cannot run it.</$list>
-</p>
-\end
-
-\procedure lares-act-copy(line)
-\whitespace trim
-<pre class="lar-act-line"><code><$text text=<<line>>/></code></pre>
-<p><$button class="lar-act-copy"><$action-sendmessage $message="tm-copy-to-clipboard" $param=<<line>>/>Copy</$button></p>
-\end
-
-\procedure lares-call-card(result sigil:"" request:"" door:"")
-\whitespace trim
-<$list filter="[<result>is[tiddler]]" variable="_">
-<$let runs={{{ [<result>get[answer]jsonget[handler]] }}}>
-<$list filter="[<runs>!is[blank]]" variable="_">
-<div class="lar-call-card lar-call-band-elsewhere">
-<$transclude $variable="lares-act-where" runs=<<runs>>/>
-<$transclude $variable="lares-act-copy" line={{{ [<result>get[answer]jsonget[address]lar.act-line:answer<result>,<door>] }}}/>
-</div>
-</$list>
-<$list filter="[<runs>is[blank]]" variable="_">
-<div class={{{ [<result>get[band]addprefix[lar-call-card lar-call-band-]] }}}>
-<span class="lar-call-band"><$text text={{{ [<result>get[band]] }}}/></span>&#32;<$text text={{{ [<result>get[refused]] }}}/>
-<pre><$text text={{{ [<result>get[text]] }}}/></pre>
-<$list filter="[<sigil>!is[blank]then<result>get[band]match[answered]then<result>get[answer]jsonget[needs],[base]]" variable="base"><p class="lar-call-land"><$button class="lar-lares-call lar-lares-land" tooltip="land what the preview showed, at the base it read"><$action-call $word=<<sigil>> $door=<<door>> base=<<base>> $result=<<result>> $request={{{ [<request>addsuffix[/land]] }}}/>▶&#32;land at this base</$button>&#32;<code><$text text=<<base>>/></code></p></$list>
-<$list filter="[<result>get[cure]]" variable="cure"><p class="lar-call-cure"><$button class="lar-lares-call lar-lares-cure" tooltip=<<cure>>><$action-call $word=<<cure>> $door=<<door>> $result=<<result>> $request={{{ [<request>addsuffix[/cure]] }}}/>▶&#32;cure</$button>&#32;<code><$text text=<<cure>>/></code></p></$list>
-</div>
-</$list>
-</$let>
-</$list>
-\end
+     status door. A firing (aim, steer, yield) rides `set`, never this sigil; the pattern reads no firing key. 
+     WHO PRESSES. A call needs a door, and a house holds the doors. This tiddler reads the call's keys and draws the stage direction;
+     the button, its answer card and the status press draw through the first tiddler tagged `$:/tags/lares/CallPress`
+     (the house's templates/sigil/lares-press), which reads `word`, `key`, `n`, `inner`, `result` and the call's own keys from here.
+     Where no such tiddler stands, a call draws as its own literal line and presses nothing. -->
 
 \procedure ~lares(emote:"" act:"" get:"" put:"" delete:"" rename:"" filter:"" title:"" text:"" to:"" mu:"" aperture:"" recipe:"" face:"" slot:"" base:"" after:"" src:"")
 \whitespace trim
@@ -75,21 +43,15 @@ type: text/vnd.tiddlywiki
 <$let keys={{{ [<get>!is[blank]then[get]] [<put>!is[blank]then[put]] [<delete>!is[blank]then[delete]] [<rename>!is[blank]then[rename]] [<get>is[blank]then<act>is[blank]then<inner>is[blank]then<filter>!is[blank]then[filter]] [<act>!is[blank]then[act]] [<act>is[blank]then<inner>!is[blank]then[act]] +[join[ ]] }}} n={{{ [enlist<keys>count[]] }}} key={{{ [enlist<keys>first[]] }}}>
 <$list filter="[<emote>!is[blank]]" variable="_"><span class="lar-lares"><$text text=<<emote>>/></span></$list>
 <$list filter="[<n>compare:number:gt[1]]" variable="_"><span class="lar-lares lar-lares-refused">two act keys refuse: <$text text=<<keys>>/></span></$list>
-<$list filter="[<n>match[1]]" variable="_">
-<$let word={{{ [<key>match[act]then<act>] :else[<key>match[filter]then[get]] :else[<key>] }}} named={{{ [<key>match[get]then<get>] :else[<key>match[put]then<put>] :else[<key>match[delete]then<delete>] :else[<key>match[rename]then<rename>] }}} t={{{ [<title>!is[blank]] :else[<named>] }}}>
-<$button class="lar-lares-call" tooltip={{{ [<inner>!is[blank]] :else[[lares ]addsuffix<word>addsuffix[ ]addsuffix<t>addsuffix<filter>trim[]] }}}>
-<$action-call $word={{{ [<src>!is[blank]] :else[<word>] }}} $result=<<result>> title=<<t>> filter=<<filter>> text=<<text>> to=<<to>> mu=<<mu>> aperture=<<aperture>> recipe=<<recipe>> face=<<face>> slot=<<slot>> base=<<base>> after=<<after>>/>
-<$list filter="[<inner>!is[blank]]" variable="_" emptyMessage="""<$text text={{{ [<word>addsuffix[ ]addsuffix<t>addsuffix<filter>trim[]] }}}/>"""><$transclude $variable="inner" $mode="inline"/></$list>
-</$button>
+<$let _press={{{ [all[shadows+tiddlers]tag[$:/tags/lares/CallPress]!has[draft.of]first[]] }}}>
+<%if [<_press>!is[blank]] %>
+<$transclude $tiddler=<<_press>> $mode="inline"/>
+<%elseif [<n>match[1]] %>
+<code class="lar-lares lar-lares-line"><$text text={{{ [<src>!is[blank]] :else[[lares ]addsuffix<key>] }}}/></code>
+<%elseif [<n>match[0]] :filter[<emote>is[blank]] %>
+<code class="lar-lares lar-lares-line"><$text text={{{ [<src>!is[blank]] :else[[lares]] }}}/></code>
+<%endif%>
 </$let>
-</$list>
-<$list filter="[<n>match[0]] :filter[<emote>is[blank]]" variable="_">
-<$button class="lar-lares-call lar-lares-status">
-<$action-call $word="lar:///lares.lararium.status" $result=<<result>> mu=<<mu>> aperture=<<aperture>>/>
-lares
-</$button>
-</$list>
-<$list filter="[<emote>is[blank]]" variable="_"><$transclude $variable="lares-call-card" result=<<result>> sigil=<<src>> request=<<result>>/></$list>
 </$let>
 </$let>
 </$let>

@@ -121,7 +121,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "filters/lar-has",
   "filters/lar-lens",
   // whose draft: read off a draft's title and the core's own user name, so a wiki with no house answers too
-  "filters/lar-draft-owner",
+  "filters/lar-draft", "filters/lar-draft-owner",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
@@ -135,7 +135,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   // margin notes: where a note stands, the words it points at, and the badges level with them. A note saves through a house door, so the whole family rides with the house.
   "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
-  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-invitation", "modules/open-lent-wiki", "filters/lar-beside", "filters/lar-draft", "modules/draft-accept", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
+  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-invitation", "modules/open-lent-wiki", "filters/lar-beside", "modules/draft-accept", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude", "widgets/rename-forwards", "widgets/lar-draft-home", "widgets/image-by-cid", "modules/link-rests",
   // The house handlers load with the Relink offering.
