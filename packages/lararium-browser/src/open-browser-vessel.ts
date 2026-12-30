@@ -2131,10 +2131,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       }
       // A joined face holds no root here and lifts at its place only on a kept seat grant: a face that lifts nowhere names why.
       if (unlocked === null && placeReading !== null && !placeReading.rootHeld) console.log(`[lift] the joined face lifts at no place (seat grant ${placeReading.seatKept ? "verified" : seatReading?.reason ? `refused: ${seatReading.reason}` : "absent"}, proved ${placeReading.proved}, place ${placeReading.placeStands ? "stands" : "absent"}): it signs nothing`);
-      // THE VEIL FLOOR STANDS NO LIFT: no face signs here.
-      if (unlocked !== null && hat !== null) {
-        const { session, close: closeSession } = unlocked;
-        liftStands = true;
+      // THE VEIL FLOOR LOCKS NOTHING: no face seals here. A worn face that lifts nowhere signs nothing, and its hive seals its words all the
+      // same, so the lock closes that hive with a lift or without one.
+      if (hat !== null) {
+        const lifted = unlocked;
+        liftStands = lifted !== null;
         // THE LOCK TRIES EVERY PENDING SAVE FIRST, then the face's hive darkens and the lift drops its signer, whatever the storage said.
         let locked = false;
         const lockThenDrop = async (): Promise<void> => {
@@ -2146,8 +2147,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
           if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
           residency.dropLit(BROWSER_WIKI_HOLDER);
-          (session.signer as { drop?: () => void }).drop?.();
-          closeSession();
+          (lifted?.session.signer as { drop?: () => void } | undefined)?.drop?.();
+          lifted?.close();
         };
         flushLift = lockThenDrop;
         held.stood.push({ what: "the worn face's lift", down: lockThenDrop });
