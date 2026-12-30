@@ -707,6 +707,24 @@ export async function standLateTake<C extends { readonly syncUrl: string | null 
 }
 
 /**
+ * THE WORN FACE'S CALL TO ITS HEARTH, its first stand and each later ask. The choice gets made at each stand, over the bundles kept
+ * then: a face worn after a Nexus answered calls it, with no restart. A stand that called nobody leaves the next ask free to call.
+ */
+export function hearthCalls(deps: Omit<Parameters<typeof lateDialOnce>[0], "stand"> & Pick<Parameters<typeof standLateTake>[0], "kept" | "certify"> & {
+  readonly choose: () => HearthDialChoice;
+  readonly say:    (choice: HearthDialChoice) => void;
+  readonly dial:   (choice: HearthDialChoice, live?: () => boolean, ward?: WardCredential) => Promise<void>;
+}): { first(): Promise<HearthDialChoice>; readonly again: ReturnType<typeof lateDialOnce> } {
+  const { choose, say, kept, certify } = deps;
+  return {
+    first: async () => { const chosen = choose(); say(chosen); if (chosen.syncUrl) await deps.dial(chosen); return chosen; },
+    again: lateDialOnce({ standing: deps.standing, tornDown: deps.tornDown, stand: (live, ward, nexusAid) => standLateTake({
+      choose, live, kept, certify, dial: async (late, route) => { say(late); await deps.dial(late, live, route); },
+    }, ward, nexusAid) }),
+  };
+}
+
+/**
  * Stand the floor: bind the store's rendezvous name before any Repo opens (`claimStore`) and hold it. Every
  * caller that reaches the name from here on waits on this vessel; a direct act mid-flight is waited out, and
  * another vessel on this store refuses by name.
@@ -2206,7 +2224,6 @@ async function prepareNodeBootOn(
   // admit bundles agree on (`AdmitBundle.syncUrl`), then a walk record's relay; the pin is the one held for THAT hearth. Each
   // pin files under the hearth that issued it, and a kept bundle is re-read at seeding (its opening answers its admit's
   // commitment, its pin reads at its own Nexus and is signed by its own gate key).
-  // THE CHOICE GETS MADE AT EACH STAND, over the bundles kept then: a face worn after a Nexus answered calls it, with no restart.
   const chooseDial = (): HearthDialChoice => chooseHearthDial({
     explicitUrl: opts.joinSyncUrl ?? null,
     hearthPin:   hearthPin ? { syncUrl: hearthPin.syncUrl, ...(hearthPin.gatePin ? { gatePin: hearthPin.gatePin } : {}) } : null,
@@ -3630,25 +3647,33 @@ async function prepareNodeBootOn(
       try { await homesAbroad(); await passSiblings(repo, wornGroup()!, wornAtomKey(), bootWard); }
       catch (e) { console.warn(`[nexus-join] a device of this face still waits for its pass: ${e instanceof Error ? e.message : String(e)}`); }
     }
-    const hearthDial = chooseDial();
-    sayDial(hearthDial);
-    if (hearthDial.syncUrl) {
-      try { await standFaceDial(hearthDial); } finally { bootWard = undefined; }
-    }
-    else if (placeClass === "herm") {
+    const calls = hearthCalls({
+      choose: chooseDial, say: sayDial, dial: standFaceDial, standing: () => wornDials, tornDown: () => !dialLives(),
+      // THE TAKEN NEXUS, WHERE NO DIAL CARRIES IT (its kept bundle names no sync url: this vessel's own Nexus), takes the founder's
+      // certificate under the take's route, so the carriage pull's presentation there reads it standing with no route of its own.
+      kept: () => readKeptAdmitBundles(sealHome),
+      certify: async (nexus, w) => {
+        const out = await certifyFounderAt({ sealHome, nexus, personaGroup: personaGroupId, ward: w });
+        console.log(`[nexus-join] founder certificate at ${nexus.slice(0, 18)}…: ${"state" in out ? out.state : `${out.refusal}${out.detail ? ` (${out.detail})` : ""}`}`);
+        // A certificate issued gives the carriage a presentation its last pull lacked; the take's refold already woke the
+        // floor followers before this await settled, so the issue wakes them again (held-out nexus: no pull after it).
+        if ("state" in out && out.state === "issued") floorGatesMoved();
+      },
+    });
+    // The unlock act's route leaves this composition once the first call settled, whether or not it called anybody.
+    const { syncUrl: called } = await calls.first().finally(() => { bootWard = undefined; });
+    if (!called && placeClass === "herm") {
       // A herm dials no hearth. Its standing at a Nexus is the counted `carry` that travels by hand
       // (lar:///ha.ka.ba/lararium/node/carry-bundle), and its floor gate answers at that Nexus alone
       // (lar:///ha.ka.ba/lararium/node/herm-carriage).
       console.log("[herm] a herm dials no hearth — its standing travels by hand (carry-bundle)");
-    } else if (readKeptAdmitBundles(sealHome).length > 0) {
+    } else if (!called && readKeptAdmitBundles(sealHome).length > 0) {
       console.log("[nexus-join] dial-idle: sync-url-absent — a kept admit bundle names no address the hearth listens at (re-take a bundle issued with --sync-url)");
     }
-    // No boot dial stood, or it settled: the unlock act's route leaves this composition either way.
-    bootWard = undefined;
     // EACH OTHER NEXUS THIS FACE JOINED GETS A CALL OF ITS OWN, from the home the face keeps there. A device that holds a pass there needs
     // no sibling awake. One turn at a time; a Nexus whose dial stands gets none.
     let farTurn: Promise<unknown> = Promise.resolve();
-    const standFar = async (nexus: string, home: HomeAbroad): Promise<void> => {
+    const standFar = async (nexus: string): Promise<void> => {
       const kept = readKeptAdmitsAt(sealHome, nexus), explicitUrl = kept.find((bundle) => bundle.syncUrl)?.syncUrl;
       if (!explicitUrl || !dialLives()) return;
       const { syncUrl, pin, filings } = chooseHearthDial({ explicitUrl, kept });
@@ -3660,7 +3685,10 @@ async function prepareNodeBootOn(
         return;
       }
       const drop = ownDialPresentation(composed.presentation, table);
-      if (!dialLives()) { drop(); return; }
+      // THE HOME HEARS ITS ADMIT BEFORE IT CALLS. The papers above may rest on disk while the seat they bring still lands here, and a call
+      // that went out between the two would show that gate an order no newcomer shows.
+      const home = (await homesAbroad()).get(nexus);
+      if (!home || !dialLives()) { drop(); return; }
       fileHearthPins(gatePins, filings);
       const dial = maybeStartNexusClientDial({ syncUrl, pins: gatePins, hearth: hearthNameOf(syncUrl), nexus: pin.nexus, hives,
         homes: [{ home: home.key, ...home.link, presentation: composed.presentation, seeks: home.seeks }],
@@ -3670,7 +3698,7 @@ async function prepareNodeBootOn(
       farStates.set(nexus, () => dial.dials.dial(home.key)?.state.state ?? null);
     };
     dialFar = () => { farTurn = farTurn.then(async () => {
-      for (const [nexus, home] of abroad) if (!farDials.has(nexus)) await standFar(nexus, home);
+      for (const nexus of [...abroad.keys()]) if (!farDials.has(nexus)) await standFar(nexus);
     }).catch((e: unknown) => { console.warn(`[nexus-join] a call to another Nexus did not stand: ${e instanceof Error ? e.message : String(e)}`); }); };
     dialFar();
     // THE LATE DIAL. `admit-take` on a RUNNING vessel keeps a bundle that names a hearth, its sync url and the sovereign pin to dial,
@@ -3678,24 +3706,7 @@ async function prepareNodeBootOn(
     // that already stands keeps what it presents (a moved board re-dials through the adapter). A herm dials no hearth, and a floor
     // composition holds no key to present with, so its attempt names `CustodyLocked` and stands nothing.
     if (placeClass !== "herm") {
-      representIfMoved = lateDialOnce({ standing: () => wornDials, tornDown: () => !dialLives(), stand: (live, ward, nexusAid) => standLateTake({
-        choose: chooseDial,
-        live,
-        dial: async (late, w) => {
-          sayDial(late);
-          await standFaceDial(late, live, w);
-        },
-        // THE TAKEN NEXUS, WHERE NO DIAL CARRIES IT (its kept bundle names no sync url: this vessel's own Nexus), takes the founder's
-        // certificate under the take's route, so the carriage pull's presentation there reads it standing with no route of its own.
-        kept: () => readKeptAdmitBundles(sealHome),
-        certify: async (nexus, w) => {
-          const out = await certifyFounderAt({ sealHome, nexus, personaGroup: personaGroupId, ward: w });
-          console.log(`[nexus-join] founder certificate at ${nexus.slice(0, 18)}…: ${"state" in out ? out.state : `${out.refusal}${out.detail ? ` (${out.detail})` : ""}`}`);
-          // A certificate issued gives the carriage a presentation its last pull lacked; the take's refold already woke the
-          // floor followers before this await settled, so the issue wakes them again (held-out nexus: no pull after it).
-          if ("state" in out && out.state === "issued") floorGatesMoved();
-        },
-      }, ward, nexusAid) });
+      representIfMoved = calls.again;
     }
     // ── THE BOOTSTRAP SEEDS; THE CATALOG PLANE REGISTERS ────────────────────────────────────────
     // A face is lit by `lares persona new 0` — a CLI act, on a vessel that is not running — so the plane it

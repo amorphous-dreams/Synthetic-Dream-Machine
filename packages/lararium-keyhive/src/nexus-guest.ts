@@ -29,7 +29,7 @@ import { type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import type { HeldKeys } from "@lararium/mesh/signer-class";
 import type { FaceKeeping } from "./face-keeping.js";
-import { booksBeginAbroad, faceWays, goAbroad, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
+import { booksBeginAbroad, faceWays, goAbroad, heardAbroad, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
 import { type HomeAbroad } from "./nexus-home.js";
 import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText } from "./nexus-papers.js";
@@ -112,7 +112,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
 
   const call = async (nexus: string, home: HomeAbroad): Promise<void> => {
     const { charter, admit } = ways.all().get(nexus)!, bundle = admit === null ? null : readAdmitBundleText(admit);
-    if (bundle === null || calls.has(nexus)) return;
+    if (bundle === null || calls.has(nexus) || !heardAbroad(home, bundle)) return;
     const { syncUrl, pin, filings, notes } = chooseHearthDial({ explicitUrl: bundle.syncUrl ?? null, kept: [bundle] });
     if (syncUrl === null || pin === null) { silent.set(nexus, notes[0] ?? "the keeper's answer names no address to call"); return; }
     if (ports.called?.(pin.nexus)) { silent.set(nexus, "this vessel's own call carries it"); return; }

@@ -48,6 +48,9 @@ const admitted = new WeakMap<HomeAbroad, string>(), open = new WeakSet<HomeAbroa
 /** Whether that Nexus's realm opens here: null where no keeper answered this home, false while a sibling's key still travels. */
 export const opensAbroad = (home: HomeAbroad | undefined): boolean | null => home !== undefined && admitted.has(home) ? open.has(home) : null;
 
+/** Whether this home heard the seat an admit brings. An admit that rests in the record a moment ahead of that waits for the next turn to carry a call. */
+export const heardAbroad = (home: HomeAbroad, admit: { readonly seat?: string | undefined }): boolean => admit.seat === undefined || admitted.get(home) === admit.seat;
+
 const waits = (error: unknown): null => { if (error instanceof NexusSeatWaits) return null; throw error; };
 /**
  * True the face's homes at other people's Nexuses, as its record names them: each stands, seats the siblings that wait, and hears the
@@ -73,6 +76,8 @@ export async function trueHomesAbroad(at: {
       await seatSiblingsAbroad(ports, home);
       const { admit } = ports.record.read(), seat = admit === null ? undefined : readAdmitBundleText(admit)?.seat, read = seat === undefined || admitted.get(home) === seat ? null : readNexusAdmission(seat);
       if (read) { if (!admitted.has(home)) void home.opens.then(() => { open.add(home); at.opened(); }); await home.admitted(realmDocUrl(nexus), read); admitted.set(home, seat!); }
+      // THE REGISTER OPENS HERE AHEAD OF ANY CALL, so each home a keeper seated says the same of it the first time it calls.
+      if (open.has(home)) await materializeSharedLarDoc(home.repo, realmDocUrl(nexus), "realm");
       out.set(nexus, home);
     } catch (error) { at.fault(nexus, error); }
   }

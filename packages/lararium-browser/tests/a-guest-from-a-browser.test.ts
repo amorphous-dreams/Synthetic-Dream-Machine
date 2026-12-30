@@ -25,12 +25,13 @@ import { parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
 import { realmDocUrl, realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
-import { trueMemberSeats } from "@lararium/keyhive/face-ways";
+import { sayWayAbroad } from "@lararium/mesh/face-abroad";
+import { faceWays, heardAbroad, trueHomesAbroad, trueMemberSeats } from "@lararium/keyhive/face-ways";
 import { faceKeeping } from "@lararium/keyhive/face-keeping";
 import { Hive } from "@lararium/keyhive/hive";
 import { admitGuest, foundNexusCircle, nexusAdmissionText, readNexusAdmission, readNexusCard, type KeeperHome } from "@lararium/keyhive/nexus-home";
 import { standNexusGuest, type GuestCustody } from "@lararium/keyhive/nexus-guest";
-import { readContractIn } from "@lararium/keyhive/nexus-papers";
+import { readAdmitBundleText, readContractIn } from "@lararium/keyhive/nexus-papers";
 import { runRealmBag } from "@lararium/keyhive/realm-steward";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import type { HiveRests } from "@lararium/keyhive/vessel-hives";
@@ -298,6 +299,20 @@ test("two faces of one person call at Mara's gate from one browser: the second a
   expect(a.size).toBeGreaterThan(20);
   expect([...a].filter((name) => b.has(name) && !anyones.has(name)), "a value that joins one person's faces").toEqual([]);
   expect([first.home, second.home].every(Boolean) && first.home !== second.home).toBe(true);
+});
+
+test("a home a keeper seated opens the register before anybody can call from it, and a call waits for the home to hear its admit", async () => {
+  const mara = await hearth(0x15), kai = await vessel(0x45), custody = custodyOf(kai, seedOf(0x4d)), { guest } = await guestOf(kai, custody, () => wire().dial);
+  const asked = await guest.accept(mara.invitation), admit = await mara.admits(asked.nym, asked.contract);
+  await guest.stop();
+  const ways = await faceWays(kai.repo, kai.keeping, kai.circle, kai.key), stands = () => trueHomesAbroad({ ways, own: null, fault: (_nexus, error) => { throw error; }, opened: () => {} });
+  const before = (await stands()).get(mara.nexus)!, bundle = readAdmitBundleText(admit)!;
+  expect(heardAbroad(before, bundle), "the seat rests nowhere yet").toBe(false);
+  await ways.at(mara.nexus).record.say((draft) => { sayWayAbroad(draft, mara.nexus, { admit }); });
+  expect(heardAbroad(before, bundle), "the admit rests in the record, and the home has yet to hear it").toBe(false);
+  const home = (await stands()).get(mara.nexus)!;
+  expect(heardAbroad(home, bundle)).toBe(true);
+  expect(Object.keys(home.repo.handles), "nobody called, and the register stands open").toContain(idOf(mara.register));
 });
 
 test("the guest stops while a far gate stays silent: a lock never waits on another person's house", async () => {

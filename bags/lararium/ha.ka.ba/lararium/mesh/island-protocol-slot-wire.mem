@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-slot-wire"
 role          = "code-meme: names correlated slot asks and source-complete availability answers"
 source-file   = "packages/lararium-mesh/src/island-protocol/slot-wire.ts"
-source-sha256 = "sha256:3da0d3cdc0e36014b096268e367e94e899a5ce74f3dbc50672587cc0f5f8ef9a"
+source-sha256 = "sha256:e719d90ef0c1d1c2d52d1b4b135c0f1ca218f47623da380405565ce0206112dc"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-slot-wire"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-slot-wire"
@@ -37,6 +37,6 @@ identity through silence; no grace window, hard cap or elapsed span supplies abs
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdl413gbnqwn5fFAojUrDDKj4Ze3YE2VVbi_IJrvB2c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GX2g3TXFS4sah9W4LVJhkfeK_FypdLA6RWFTv4D-Stc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
