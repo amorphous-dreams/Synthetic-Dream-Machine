@@ -177,7 +177,7 @@ import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { missOf } from "./miss.js";
 import type { Miss } from "@lararium/mesh/wiki-title";
 
-export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
+export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "realmRefusal" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
   /** The daemon island's engine: its live `$tw.wiki` answers every verb here. Read lazily, at verb time. */
   readonly tw5: Pick<TW5Engine, "$tw">;

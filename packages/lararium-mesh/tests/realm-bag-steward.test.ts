@@ -27,7 +27,7 @@ import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { hex } from "../src/crypto.js";
 import {
-  signRealmBagRegistration, proposeRealmBagRegistration, coSignRealmBagRegistration, realmBagRegistrationCounts,
+  signRealmBagRegistration, proposeRealmBagRegistration, realmPenRefusal, realmStewardPointer, coSignRealmBagRegistration, realmBagRegistrationCounts,
   realmBagRegistrationsFromDoc, writeRealmBagRegistration, realmBagKey, realmBagProposalKey, realmBagBytes, foldRealmBags,
   mayWriteRealmBag, stewardSealedHere, realmBagSealedBy, RealmBagGate, realmDocUrl,
   REALM_BAG_RECORD_MAX, type RealmBagRegistration, type StewardSigner,
@@ -230,5 +230,22 @@ describe("realm-bag — a counted record carries its stewards' seals and no othe
     await knowing.refold(doc, REALM);
     expect(knowing.registrations().has(BAG)).toBe(false);
     expect(await knowing.mayFederate(bagDoc, peer)).toBe(false);
+  });
+});
+
+describe("a face that writes nothing in a shared book hears whom its pen waits for", () => {
+  test("unasked, waiting on each hand that has yet to say yes, arriving, and lapsed", async () => {
+    const [a, b, me] = [await pubOf(A), await pubOf(B), await pubOf(ROOT)], book = await signRealmBagRegistration(parts, [await face(A), await face(B)]);
+    const catalog = { tiddlers: { [realmStewardPointer(REALM)]: { tiddler: { title: realmStewardPointer(REALM), text: me } } } } as unknown as LarDoc, register = emptyDoc();
+    const says = async (held = book): Promise<{ reason: string; names: string[] }> => { const { reason, message } = await realmPenRefusal(catalog, register, held); return { reason, names: [a, b, me].filter((name) => message.includes(name)) }; };
+    expect(await says()).toEqual({ reason: "realm-pen-unasked", names: [a, b] });
+    const asked = await proposeRealmBagRegistration(parts, [await face(ROOT)], [a, b]);
+    writeRealmBagRegistration(register, asked, me, false);
+    expect(await says()).toEqual({ reason: "realm-pen-waits", names: [a, b] });
+    writeRealmBagRegistration(register, await coSignRealmBagRegistration(asked, await face(A)), a, false);
+    expect(await says(), "whoever said yes leaves the list").toEqual({ reason: "realm-pen-waits", names: [b] });
+    writeRealmBagRegistration(register, await coSignRealmBagRegistration(await coSignRealmBagRegistration(asked, await face(A)), await face(B)), b, false);
+    expect((await says()).reason).toBe("realm-pen-arriving");
+    expect((await says({ ...book, keptBy: [...book.keptBy, me] })).reason).toBe("realm-pen-lapsed");
   });
 });
