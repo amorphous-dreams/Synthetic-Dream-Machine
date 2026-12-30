@@ -180,14 +180,15 @@ export interface ResetReport { readonly databases: readonly string[]; readonly f
  * WHAT A RESET LOSES HERE, as a person reads it before anything asks to confirm. It counts what the origin's own storage shows
  * with no key and no vessel: sealed saves a full database refused (`lares:sealed:`) and changes an older page left unsent
  * (`lares:unsent:`). Where neither counts, or the storage will not read, one line says what may rest here uncounted. The face
- * line always stands: the page cannot know which faces live elsewhere.
+ * line always stands: the page cannot know which faces live elsewhere. So does the line for other tabs: each loads again once the
+ * place burned, and asks nobody about a draft it holds.
  */
 export function resetLoses(storage: Pick<Storage, "length" | "key"> | null): readonly string[] {
   let keys: string[] = [];
   try { if (storage) keys = Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? ""); } catch { /* withheld: the uncounted line speaks */ }
   const counted = ([[/^lares:sealed:[^/]+\/pieces\//, "save", "still waiting for room"], [/^lares:unsent:/, "change", "an earlier page never sent"]] as const)
     .map(([shape, one, rest]) => { const n = keys.filter((key) => shape.test(key)).length; return n > 0 ? `${String(n)} ${one}${n === 1 ? "" : "s"} ${rest}` : ""; }).filter(Boolean);
-  return [...(counted.length > 0 ? counted : ["This browser may hold words that never reached another device."]), "Any face that lives only here, with no recovery sheet"];
+  return [...(counted.length > 0 ? counted : ["This browser may hold words that never reached another device."]), "Anything half-typed in another open tab of this site", "Any face that lives only here, with no recovery sheet"];
 }
 
 /** The loss as one block, for the page's notice and for the ceremony's form: the lead line, the list, and that nothing brings it back. */

@@ -270,14 +270,14 @@ test("CP6 RED the page records the reset ask it raises, records it again at each
   expect(opened).toEqual([]);
 });
 
-test("CP6b RED the notice lists what a reset loses: counted lines only above zero, the uncounted line in their place, the face line always", () => {
+test("CP6b RED the notice lists what a reset loses: counted lines only above zero, the uncounted line in their place, the lines for other tabs and for faces always", () => {
   const listed = (holds: Parameters<typeof paintResetAsk>[4]): string[] => { const { doc } = bootPage(); paintResetAsk(doc, undefined, () => {}, recordOf().record, holds); return [...doc.querySelectorAll(".ceremony-ask li")].map((item) => item.textContent!); };
   const over = (keys: string[]) => ({ length: keys.length, key: (i: number) => keys[i] ?? null });
-  const piece = "lares:sealed:lares-hive-ab/pieces/s1/p", uncounted = "This browser may hold words that never reached another device.", face = "Any face that lives only here, with no recovery sheet";
-  expect(listed(over([`${piece}1`, `${piece}2`, "lares:sealed:lares-hive-ab/archive", "lares:unsent:tab:herm:Note", "lares:boot-began"]))).toEqual(["2 saves still waiting for room", "1 change an earlier page never sent", face]);
-  expect(listed(over([`${piece}1`]))).toEqual(["1 save still waiting for room", face]);
-  expect(listed(over(["lares:unsent:a", "lares:unsent:b"]))).toEqual(["2 changes an earlier page never sent", face]);
-  for (const holds of [over([]), null, { get length(): number { throw new Error("SecurityError"); }, key: () => null }]) expect(listed(holds)).toEqual([uncounted, face]);
+  const piece = "lares:sealed:lares-hive-ab/pieces/s1/p", uncounted = "This browser may hold words that never reached another device.", tabs = "Anything half-typed in another open tab of this site", face = "Any face that lives only here, with no recovery sheet";
+  expect(listed(over([`${piece}1`, `${piece}2`, "lares:sealed:lares-hive-ab/archive", "lares:unsent:tab:herm:Note", "lares:boot-began"]))).toEqual(["2 saves still waiting for room", "1 change an earlier page never sent", tabs, face]);
+  expect(listed(over([`${piece}1`]))).toEqual(["1 save still waiting for room", tabs, face]);
+  expect(listed(over(["lares:unsent:a", "lares:unsent:b"]))).toEqual(["2 changes an earlier page never sent", tabs, face]);
+  for (const holds of [over([]), null, { get length(): number { throw new Error("SecurityError"); }, key: () => null }]) expect(listed(holds)).toEqual([uncounted, tabs, face]);
   const { doc } = bootPage(); paintResetAsk(doc, undefined, () => {}, recordOf().record, null);
   expect([...doc.querySelectorAll(".ceremony-ask button")].map((b) => b.textContent)).toEqual(["Not now", "Continue to reset"]);
 });
