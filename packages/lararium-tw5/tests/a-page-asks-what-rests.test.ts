@@ -1,7 +1,7 @@
 /** A session island (a page, a terminal's wiki) asks whether its words rest, as every island does: its own document holding a word promises nothing. */
 import { createHash } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
-import { mkManifest, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
+import { mkManifest, mkTeardown, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { WordsWait } from "@lararium/mesh/document-backend";
 import { runSovereignKernel } from "../src/sovereign-kernel.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
@@ -40,21 +40,27 @@ vi.mock("../src/outbound-bridge.js", async (original) => {
 const body = (text: string) => { const bytes = new TextEncoder().encode(text); return { bytes, cid: createHash("sha256").update(bytes).digest("hex") }; };
 const core = body("core"), plugin = body('{"title":"plugin"}');
 
+/** Stand a session island over the rig's adaptor; answers the hand that speaks to it. `hear` gets each message it posts. */
+async function standing(url: string, hear: (message: { readonly type: string }) => void = () => {}): Promise<(message: unknown) => void> {
+  let deliver!: (message: unknown) => void;
+  const stands = Promise.withResolvers<void>();
+  runSovereignKernel({
+    listen: (hear) => { deliver = hear; }, resolveByCid: async (cid) => cid === core.cid ? core.bytes : plugin.bytes, readsContent: true,
+    post: (message) => { hear(message); if (message.type === "ea") stands.resolve(); if (message.type === "fault") stands.reject(new Error(message.error)); },
+  }, { onEa: async () => {}, onSignal: () => false, onHooAnu: async () => {} });
+  const manifest = mkManifest("lar:///ha.ka.ba/wikis/shore-road", { addEventListener: () => {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "shore-road" }, { islandUrl: "automerge:oracle" } as never, core.cid, { pluginCids: [plugin.cid] });
+  deliver({ ...manifest, view: true, resolved: { [workingBag]: url } });
+  await stands.promise;
+  return deliver;
+}
+
 describe.skipIf(wikiSkip)(`a session island asks what rests${skipNote}`, () => {
   test("a word whose vessel answers \"waits\" stays among the unsaved, and leaves once the answer reads rested", async () => {
     const quiet = vi.spyOn(console, "warn").mockImplementation(() => undefined), r = await shoreRig(), asked: string[] = [];
     let full = true;
     at.adaptor = r.adaptor; at.handle = r.handles[workingBag];
     at.flush = async (ids: string[]) => { asked.push(...ids); if (full) throw new AggregateError([new WordsWait("QuotaExceededError")]); };
-    let deliver!: (message: unknown) => void;
-    const stands = Promise.withResolvers<void>();
-    runSovereignKernel({
-      listen: (hear) => { deliver = hear; }, resolveByCid: async (cid) => cid === core.cid ? core.bytes : plugin.bytes, readsContent: true,
-      post: (message) => { if (message.type === "ea") stands.resolve(); if (message.type === "fault") stands.reject(new Error(message.error)); },
-    }, { onEa: async () => {}, onSignal: () => false, onHooAnu: async () => {} });
-    const manifest = mkManifest("lar:///ha.ka.ba/wikis/shore-road", { addEventListener: () => {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "shore-road" }, { islandUrl: "automerge:oracle" } as never, core.cid, { pluginCids: [plugin.cid] });
-    deliver({ ...manifest, view: true, resolved: { [workingBag]: at.handle.url } });
-    await stands.promise;
+    await standing(at.handle.url);
     await r.adaptor.armSeedCheckpoint();
 
     r.wiki.addTiddler(new r.Tiddler({ title: "High tide", text: "nowhere to rest" }));
@@ -89,5 +95,25 @@ describe.skipIf(wikiSkip)(`a session island asks what rests${skipNote}`, () => {
     expect(new Set(asked)).toEqual(new Set([at.handle.documentId]));
     await r.stop();
     quiet.mockRestore();
+  });
+
+  test("a page whose vessel refuses its last words leaves all the same, naming them, and asks the vessel for no heads that never reach it", async () => {
+    const quiet = [vi.spyOn(console, "warn").mockImplementation(() => undefined), vi.spyOn(console, "error").mockImplementation(() => undefined)], r = await shoreRig();
+    at.adaptor = r.adaptor; at.handle = r.handles[workingBag];
+    at.flush = async () => { throw new Error("the store stands closed"); };
+    const asked: unknown[] = [], ended = Promise.withResolvers<string>();
+    let deliver: (message: unknown) => void = () => {};
+    deliver = await standing(at.handle.url, (message) => {
+      if (message.type === "view:settle") { const { requestId, heads } = message as unknown as { requestId: string; heads: object }; asked.push(...Object.keys(heads)); if (Object.keys(heads).length === 0) deliver({ type: "view:settled", requestId, settled: true }); }
+      if (message.type === "teardown:ack") ended.resolve("ack");
+      if (message.type === "fault") ended.resolve((message as unknown as { error: string }).error);
+    });
+    await r.adaptor.armSeedCheckpoint();
+    r.wiki.addTiddler(new r.Tiddler({ title: "After the lock", text: "no key seals it" }));
+    await afterDispatch();
+    deliver(mkTeardown());
+    expect(await Promise.race([ended.promise, turns(200).then(() => "still waiting")])).toContain('"After the lock"');
+    expect(asked).toEqual([]);
+    for (const spy of quiet) spy.mockRestore();
   });
 });

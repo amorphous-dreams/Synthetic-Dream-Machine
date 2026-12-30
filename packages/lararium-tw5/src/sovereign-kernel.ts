@@ -750,6 +750,7 @@ export function runSovereignKernel(
     // verb's direct edit rides no owed title. What the vessel's store refused reads unsaved by name, so the teardown never acks over it.
     const receipt = _receipt;
     let unsaved: readonly string[] = [];
+    const dark = new Set<string>();   // each layer whose words the vessel refused: its heads never reach the vessel
     try {
       if (_adaptor) unsaved = (await _adaptor.stop()) ?? [];
       await receipt?.idle();
@@ -757,6 +758,7 @@ export function runSovereignKernel(
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
         if (onlyWaits(error)) return;   // the vessel keeps them, sealed, past this wiki
         console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
+        dark.add(slot);
         // A verb's direct edit rides no owed title, so the Repo names the words it still holds alone.
         const handle = _handles.get(slot), titles = _repo && handle ? owedTitles(_repo, handle.documentId) : [];
         refused.push(...(titles.length > 0 ? titles : [`the last heads of ${slot}`]));
@@ -776,11 +778,11 @@ export function runSovereignKernel(
 
     // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
     // receipts above. A SESSION ISLAND also names the heads of every document it laid and waits for the vessel's
-    // owner's word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
-    // bounds the wait.
+    // owner's word before it acks. A view that closed first answers at once. A LAYER THE VESSEL REFUSED STANDS OUT OF THE ASK: its heads never
+    // arrive there (its face locked, say), so waiting for them would hold this leaving for good; its words read unsaved by name below.
     if (_view) {
       const heads: Record<string, string[]> = {};
-      for (const handle of _handles.values()) heads[handle.url] = replicaHeads(handle);
+      for (const [slot, handle] of _handles) if (!dark.has(slot)) heads[handle.url] = replicaHeads(handle);
       try { await _view.settle(heads); }
       catch (err) { console.warn(`[sovereign-kernel] teardown settle failed: ${String(err)}`); }
     }
