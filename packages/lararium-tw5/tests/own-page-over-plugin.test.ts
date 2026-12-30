@@ -88,4 +88,12 @@ describe.skipIf(wikiSkip)(`a page of ours over a plugin's${skipNote}`, () => {
     expect(await holds()).toBe(false);
     expect([wiki.tiddlerExists(NAME), wiki.isShadowTiddler(NAME)]).toEqual([false, true]);
   });
+
+  test("a door deletes a page whose words differ from the plugin's: the plugin's shows, and no copy of it lands in the store as ours", async () => {
+    const { wiki, adaptor, land, holds } = await stand(null);
+    await land({ ...wiki.getTiddler(NAME)!.getFieldStrings(), caption: "ours" });
+    await adaptor.landWhole({ act: "test", bag: WORKING, puts: [], leaves: [NAME], retracts: [NAME] } as Parameters<typeof adaptor.landWhole>[0]);
+    expect(await holds()).toBe(false);
+    expect([wiki.tiddlerExists(NAME), wiki.isShadowTiddler(NAME)]).toEqual([false, true]);
+  });
 });
