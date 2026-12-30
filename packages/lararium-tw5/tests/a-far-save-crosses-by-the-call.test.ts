@@ -362,7 +362,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => p.wikis.unkept()).toEqual([]);
     await p.camp.rest();
     await p.changed(draft);
-    expect(view.getTiddler(draft).fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    expect(view.getTiddler(draft)!.fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
     expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
   });
 
