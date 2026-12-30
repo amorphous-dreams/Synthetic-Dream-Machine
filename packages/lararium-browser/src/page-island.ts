@@ -176,6 +176,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
       ready: () => vessel.postMessage(mkReady()),
       // The page shares the vessel's origin, so it reads each body from the origin's own content store.
       readsContent: true,
+      engineOutlives: true,
     });
   });
 }

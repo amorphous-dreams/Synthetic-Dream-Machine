@@ -117,13 +117,11 @@ export class IslandKernel {
     this._post(mkEa(wikiUri));
   }
 
-  /**
-   * Tear down the TW5Engine and all live handles.
-   */
-  teardown(): void {
+  /** Tear down all live handles, and the TW5Engine with them unless it outlives this shore (`keepEngine`: a page still draws from it). */
+  teardown(keepEngine = false): void {
     for (const h of this._liveHandles) h.cancel();
     this._liveHandles.clear();
-    this._tw5?.dispose();
+    if (!keepEngine) this._tw5?.dispose();
     this._tw5 = null;
   }
 

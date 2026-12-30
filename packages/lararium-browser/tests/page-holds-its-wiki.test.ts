@@ -9,6 +9,7 @@
  *   P3 what another hand writes in that document shows on the page; two edits to two lines keep both
  *   P4 a write to the wiki's canon bag or the floor lands nowhere: the vessel's view refuses it
  *   P5 the session closes in good order: the page's last save, made in the same breath, stands in the vessel
+ *   P6 a save made once the vessel closed this wiki waits, named as waiting: nothing reads it as kept
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
@@ -104,4 +105,17 @@ test("P5 the session closes, and the save made in the same breath stands in the 
   const closed = await pool.closeSession("tab-1");
   expect(closed).toEqual([{ wikiId: key, acked: true, settled: true }]);
   expect(rests(working, "Last words")).toBe("said as the tab closed");
+});
+
+test("P6 the vessel closed this wiki: a later save counts as one no storage took, and the page says so", async () => {
+  save("Said to a closed house", "who hears this?");
+  expect(await island.context.titlesRested?.(["Said to a closed house"])).toMatchObject({ rested: false });
+  expect(island.context.owedTitles?.()).toContain("Said to a closed house");
+  const { $tw } = island.context.tw5 as any;
+  await until("the page's own word of what waits names it", () => ($tw.wiki.getTiddlerList("$:/temp/lares/unrested") as string[]).includes("Said to a closed house"));
+  // Moving about the page owes nothing, and a second hand on the same page or a delete still counts.
+  $tw.wiki.addTiddler({ title: "$:/StoryList", list: ["Said to a closed house"] });
+  $tw.wiki.deleteTiddler("Said to a closed house");
+  await island.context.titlesRested?.(["Said to a closed house"]);
+  expect(island.context.owedTitles?.()).toEqual(["Said to a closed house"]);
 });
