@@ -85,7 +85,7 @@ between; the bake prunes every CAS member its seed stops naming. The old `genesi
 * ''The release bake'' (`pnpm --filter @lararium/node build:genesis-release`, the cut a `main` release makes before its image and
 release manifest, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest`>>) re-cuts the floor from the
 checkout's tracked carriers as well (`cutGenesisFloor`), and lands in one labelled `GENESIS RE-BAKE` commit on the release. It ships
-every index whole and the doors' pages alone (`--doors-alone`); each other page travels by its CID out of the checkout's history, or
+every index whole and the doors' pages alone (`--doors-alone`), each with the memes its card calls by `kahea`; each other page travels by its CID out of the checkout's history, or
 from a peer, in one pack (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/floor-road-map#/a-body-by-cid`>>).
 
 ''The manifest keeps its code fields.'' The floor manifest names `engine` and `plugins` beside its record indexes (the format road rank
@@ -182,6 +182,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ayr7FHD3yRZAx7gD6MNhetP-fhWABuSIEUasmXT-iWM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nFde9n2LIHiga4OlkWHc75pmWMEnUlC0ltxJ_36r_W4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

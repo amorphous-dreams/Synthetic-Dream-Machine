@@ -179,18 +179,17 @@ export function checkoutCanonStands(repoRoot: string, read: Pick<CheckoutCanon, 
   });
 }
 
-/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. `doorsAlone` leaves every page outside a door out of the seed. */
+/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. `doorsAlone` ships each door with what its card calls into itself, and leaves every other body to canon. */
 export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string; doorsAlone?: boolean }): FloorCut {
-  const { bags } = readCheckoutCanon(opts.repoRoot);
-  const cut = cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
-  return opts.doorsAlone ? floorWithDoorsAlone(cut) : cut;
+  const { cut, calls } = treeDoors(opts);
+  return opts.doorsAlone ? floorWithDoorsAlone(cut, calls) : cut;
 }
 
 /** The tree's own doors: its whole cut, and the memes those doors' cards call into themselves by `kahea`, to any depth. A `loulou` names a page and pulls nothing. */
 export interface TreeDoors { readonly cut: FloorCut; readonly calls: ReadonlySet<string> }
 export function treeDoors(opts: { repoRoot: string; engine: string; plugins: string }): TreeDoors {
-  const texts = new Map<string, string[]>(), rootOf = (title: string): string => title.split("#", 1)[0]!, ask: string[] = [];
-  for (const items of Object.values(readCheckoutCanon(opts.repoRoot).bags)) for (const [title, { tiddler }] of Object.entries(items)) {
+  const { bags } = readCheckoutCanon(opts.repoRoot), texts = new Map<string, string[]>(), rootOf = (title: string): string => title.split("#", 1)[0]!, ask: string[] = [];
+  for (const items of Object.values(bags)) for (const [title, { tiddler }] of Object.entries(items)) {
     const root = rootOf(title);
     texts.set(root, [...texts.get(root) ?? [], String(tiddler["text"] ?? "")]);
     if (title === root && [tiddler["tags"]].flat().includes(FLOOR_DOOR_TAG)) ask.push(root);
@@ -199,7 +198,7 @@ export function treeDoors(opts: { repoRoot: string; engine: string; plugins: str
   for (let root = ask.pop(); root !== undefined; root = ask.pop()) {
     for (const called of (texts.get(root) ?? []).flatMap(kaheaTitles).map(rootOf)) if (texts.has(called) && !calls.has(called)) { calls.add(called); ask.push(called); }
   }
-  return { cut: cutGenesisFloor(opts), calls };
+  return { cut: cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins }), calls };
 }
 
 /** What a carry refuses: a genesis dir that stands no floor to carry, or a floor entry whose bytes fail their name. */

@@ -283,13 +283,17 @@ describe("genesis floor carry", () => {
     const take = (says: string) => meme("ha.ka.ba/shared/take", `! Take ${says}\n\n<<~ kahea uri=\`lar:///ha.ka.ba/shared/deeper\`>>`);
     const deeper = (says: string) => meme("ha.ka.ba/shared/deeper", `! Deeper ${says}`), linked = (says: string) => meme("ha.ka.ba/linked/page", `! Linked ${says}`);
     const files = fixture([door("one"), take("one"), deeper("one"), linked("one")]);
-    const dir = standGenesis(cutGenesisFloor({ ...opts(root), doorsAlone: true }));
+    const released = cutGenesisFloor({ ...opts(root), doorsAlone: true }), dir = standGenesis(released);
+    const names = ["a.door.opens", "ha.ka.ba/shared/take", "ha.ka.ba/shared/deeper", "ha.ka.ba/linked/page"];
+    const ships = (cut: ReturnType<typeof cutGenesisFloor>) => names.map((name) => cut.bags["lararium"]!.envelopes.some(({ cid }) => cid === indexOf(cut)[`lar:///${name}`]!.cid));
     [door, take, deeper, linked].forEach((of, i) => { writeFileSync(join(root, files[i]!), of("two")); });
     forgetCarrierFiles(root);
     const indexOf = (cut: ReturnType<typeof cutGenesisFloor>) => (readFloorIndex(cut.bags["lararium"]!.index.bytes, cut.bags["lararium"]!.index.cid) as { index: FloorIndex }).index;
-    const tree = indexOf(cutGenesisFloor(opts(root))), index = indexOf(carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64), doors: treeDoors(opts(root)) }));
+    const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64), doors: treeDoors(opts(root)) });
+    const tree = indexOf(cutGenesisFloor(opts(root))), index = indexOf(carried);
+    expect([ships(released), ships(carried)], "each called body rests beside its door").toEqual([[true, true, true, false], [true, true, true, false]]);
     const fresh = (name: string) => index[`lar:///${name}`]!.cid === tree[`lar:///${name}`]!.cid;
-    expect(["a.door.opens", "ha.ka.ba/shared/take", "ha.ka.ba/shared/deeper", "ha.ka.ba/linked/page"].map(fresh)).toEqual([true, true, true, false]);
+    expect(names.map(fresh)).toEqual([true, true, true, false]);
   });
 
   test("a page that canon moved past comes back into the short seed, and leaves again once canon cuts it; where nobody holds it, the bake refuses", () => {

@@ -315,18 +315,21 @@ const rootOf = (title: string): string => title.split("#", 1)[0]!;
 const doorRootsOf = (index: FloorIndex): ReadonlySet<string> =>
   new Set(Object.entries(index).filter(([title, { fields }]) => title === rootOf(title) && [fields["tags"]].flat().includes(FLOOR_DOOR_TAG)).map(([title]) => title));
 
-/** The envelopes of every meme that opens a door, its slots with it. A vessel lacking one of these stands and cannot speak that verb. */
-export function floorDoorCids(index: FloorIndex): ReadonlySet<string> {
-  const doors = doorRootsOf(index);
+/**
+ * The envelopes of every meme that opens a door, its slots with it, and of each meme in `calls`, which a door's card calls into itself. A
+ * vessel lacking one of these stands and cannot speak that verb whole.
+ */
+export function floorDoorCids(index: FloorIndex, calls: ReadonlySet<string> = new Set()): ReadonlySet<string> {
+  const doors = new Set([...calls, ...doorRootsOf(index)]);
   return new Set(Object.entries(index).filter(([title]) => doors.has(rootOf(title))).map(([, { cid }]) => cid));
 }
 
 /** The same floor with its doors' envelopes alone: every index and the manifest stand byte for byte, so each page left out still reads by name and CID. */
-export function floorWithDoorsAlone(cut: FloorCut): FloorCut {
+export function floorWithDoorsAlone(cut: FloorCut, calls: ReadonlySet<string> = new Set()): FloorCut {
   return { ...cut, bags: Object.fromEntries(Object.entries(cut.bags).map(([slug, bag]) => {
     const read = readFloorIndex(bag.index.bytes, bag.index.cid);
     if ("refusal" in read) throw new FloorManifestRefusal("floor-bag-malformed", `${slug}: ${read.reason}`);
-    const doors = floorDoorCids(read.index);
+    const doors = floorDoorCids(read.index, calls);
     return [slug, { ...bag, envelopes: bag.envelopes.filter(({ cid }) => doors.has(cid)) }];
   })) };
 }
@@ -335,7 +338,7 @@ export function floorWithDoorsAlone(cut: FloorCut): FloorCut {
  * A carried floor whose DOORS stand as `fresh` cuts them. A door's card holds the procedure its verb runs, so it reads as code: it moves with
  * the engine that answers it, while every other page stands as the last release cut it. Each meme that opens a door in either cut takes its
  * whole family from `fresh`, whichever bag holds it there; one that opens none any more keeps its entry and leaves its body to canon.
- * `calls` names the memes a door's card calls into itself (a take many doors share): they move with it, and their bodies stay with canon.
+ * `calls` names the memes a door's card calls into itself (a take many doors share): they move with it and ship beside it.
  */
 export function floorWithDoorsFrom(carried: FloorCut, fresh: FloorCut, calls: ReadonlySet<string> = new Set()): FloorCut {
   const indexOf = (slug: string, bag: FloorBagCut): FloorIndex => {
@@ -353,7 +356,7 @@ export function floorWithDoorsFrom(carried: FloorCut, fresh: FloorCut, calls: Re
     if (!old && moved.length === 0) continue;
     const lore = Object.entries(old?.index ?? {}).filter(([title]) => !doors.has(rootOf(title)));
     const records = Object.fromEntries([...lore, ...moved]);
-    const carries = new Set(lore.map(([, { cid }]) => cid)), opens = tree ? floorDoorCids(tree.index) : new Set<string>();
+    const carries = new Set(lore.map(([, { cid }]) => cid)), opens = tree ? floorDoorCids(tree.index, calls) : new Set<string>();
     const rests = new Map([...old?.bag.envelopes.filter(({ cid }) => carries.has(cid)) ?? [], ...tree?.bag.envelopes.filter(({ cid }) => opens.has(cid)) ?? []].map((blob) => [blob.cid, blob]));
     const cids = Object.keys(records).sort().map((title) => records[title]!.cid);
     bags[slug] = { index: indexBlobOf(records), envelopes: cids.flatMap((cid) => rests.get(cid) ?? []), entries: cids.length };
