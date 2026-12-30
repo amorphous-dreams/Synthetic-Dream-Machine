@@ -202,4 +202,32 @@ describe("a hand saves a file in a face's folder", () => {
     await call({ title }, "delete");
     await until(() => String(existsSync(file)), "false");
   });
+
+  test("H9: a title changed inside a standing file: the file waits as the hand left it, the page stands, and an alert says why", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!), file = join(folder, "birds.tid"), alerts = async (): Promise<string> => JSON.stringify(await call({ filter: "[tag[$:/tags/Alert]]", fields: "title,text" }));
+    writeFileSync(file, "title: Shore birds\ntype: text/vnd.tiddlywiki\n\nulili\n");
+    await until(() => said("Shore birds"), "ulili");
+    await vessel.poolSettled();
+    const saved = readFileSync(file, "utf8").replace("title: Shore birds", "title: Sea birds");
+    writeFileSync(file, saved);
+    await until(alerts, "Sea birds");
+    expect(readFileSync(file, "utf8")).toBe(saved);
+    expect(await said("Shore birds")).toContain("ulili");
+  });
+
+  test("H10: one page in a .json file keeps every word and one file; a file that parses as no JSON stands whole", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!), title = "Moon table";
+    const files = (): string[] => (readdirSync(folder) as string[]).filter((f) => /moon|Moon|torn/.test(f)).sort();
+    writeFileSync(join(folder, "moon.json"), JSON.stringify([{ title, text: "full on friday", mood: "calm" }]));
+    writeFileSync(join(folder, "torn.json"), "{ not json at all");
+    await until(() => said(title), "full on friday");
+    await vessel.poolSettled();
+    await call({ title, text: "new on monday" }, "put");
+    await until(async () => files().map((f) => readFileSync(join(folder, f), "utf8")).join(), "new on monday");
+    await vessel.poolSettled();
+    expect(files()).toEqual(["moon.tid", "torn.json"]);
+    expect(readFileSync(join(folder, "torn.json"), "utf8")).toBe("{ not json at all");
+    expect(await said(title)).toContain("calm");
+    expect(await drafts(title)).toEqual([]);
+  });
 });

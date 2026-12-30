@@ -10,7 +10,7 @@ import type { CarrierFile } from "@lararium/tw5";
 import { confineMirrorWrite, carrierBaseRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import type { ProjectorCore } from "./core.js";
-import { basedHomes } from "./bases.js";
+import { basedHomes, fileKey } from "./bases.js";
 import { sitedKey } from "./entries.js";
 import { carrierDiskFiles, projectedFileTitle } from "./disk-files.js";
 
@@ -100,8 +100,12 @@ export function foundAt(core: ProjectorCore, bagId: string, uri: string, file: s
   for (const mirror of core.mirrors) {
     if (mirror.bagId !== bagId) continue;
     const rel = relative(resolve(mirror.mirrorRoot), resolve(file));
-    if (!confineMirrorWrite(mirror.mirrorRoot, rel, mirror.allowBagsRootFiles).ok) continue;
-    if (!core.sited.has(sitedKey(bagId, uri))) core.sited.set(sitedKey(bagId, uri), rel.slice(0, rel.length - extname(rel).length));
+    const gate = confineMirrorWrite(mirror.mirrorRoot, rel, mirror.allowBagsRootFiles);
+    if (!gate.ok) continue;
+    if (!core.sited.has(sitedKey(bagId, uri))) {
+      core.sited.set(sitedKey(bagId, uri), rel.slice(0, rel.length - extname(rel).length));
+      core.found.add(fileKey(bagId, uri, gate.path));
+    }
     return true;
   }
   return false;

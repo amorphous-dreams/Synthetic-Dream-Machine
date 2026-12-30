@@ -103,6 +103,16 @@ describe("a page's file stays where a person put it", () => {
     expect(files(root)).toEqual(["ruled/groceries.tid"]);
   });
 
+  test("a found file in another form stays, and nothing writes beside it, until the house proves it holds those words", async () => {
+    const { projector, root } = rig(() => page("newer words"));
+    const file = join(root, "ha.ka.ba/notes/shopping.json"), words = JSON.stringify([{ title: PAGE, text: "only here" }]);
+    mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, words);
+    (projector as unknown as { foundAt(b: string, u: string, f: string): boolean }).foundAt("lararium", PAGE, file);
+    await projector.flush("lararium", PAGE);
+    expect(readFileSync(file, "utf8")).toBe(words);
+    expect(files(root)).toEqual([]);
+  });
+
   test("CONTROL: with no file found, the page takes its title's own place", async () => {
     const { projector, root } = rig(() => page("poi"));
     await projector.flush("lararium", PAGE);

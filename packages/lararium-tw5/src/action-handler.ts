@@ -1661,7 +1661,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // carries it across. A lone page answers by the title its file states, and a scan that heard another title says both.
       const lone = String(freshRecords[0]?.["title"] ?? uri);
       if (freshRecords.length > 1 || lone !== uri) {
-        const reason = freshRecords.length > 1 ? `${uri}: ${severalPages(freshRecords.length)}` : `${uri}: its file states the title ${lone}; rename the page in the wiki, or give the other page a file of its own`;
+        const reason = freshRecords.length > 1 ? `${uri}: ${severalPages(freshRecords.length)}` : lone.startsWith("JSON error: ") ? `${uri}: its file parses as no JSON (${lone.slice(12)})` : `${uri}: its file states the title ${lone}; rename the page in the wiki, or give the other page a file of its own`;
         return { uri, decision: "refuse", grade: "error", reason, warnings: [reason] };
       }
 

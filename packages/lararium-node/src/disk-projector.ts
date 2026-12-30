@@ -157,6 +157,8 @@ export class LarDiskProjector {
    * the address siting rule. A rule that moves a carrier unlinks its previous files (`cleanupTiddlerFiles`).
    */
   protected readonly sited = new Map<string, string>();
+  /** Each file a wave found a page in, by bag, page and path (`siting.foundAt`). */
+  protected readonly found = new Set<string>();
 
   protected readonly mirrors: ProjectorCore["mirrors"];
   protected readonly bagStore: ProjectorCore["bagStore"];

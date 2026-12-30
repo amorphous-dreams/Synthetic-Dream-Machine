@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-siting"
 role          = "code-meme: sites a carrier's file in one mirror"
 source-file   = "packages/lararium-node/src/disk-projector/siting.ts"
-source-sha256 = "sha256:653bd76ec462545eba1fc73005216ddf981d5e737ab47e12a3cbcbb3f60e9fa7"
+source-sha256 = "sha256:65341c4c069a170d85660dfb6a28e5132d738ea0a8c5191baf66f158673f9c93"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-siting"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-siting"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-siting"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UIVBuBpuUZFkm5eJdzfAwJCd8nf8HJrDvi7aYdrFgKg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OMLG1jcRQ_10zKNW-BzU7Dek4urTo7t1fMoLNahYqxw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
