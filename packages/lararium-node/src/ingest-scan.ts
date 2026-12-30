@@ -18,7 +18,7 @@
 
 import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
-import { damagedAt, isGone, lockedAt, readsAsText, standsAt } from "./file-stands.js";
+import { damagedAt, isGone, lockedAt, readsAsText, SPLIT_LETTERS, splitsLetters, standsAt } from "./file-stands.js";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
 import { newChangeId } from "@lararium/mesh/residency-actions";
@@ -346,7 +346,7 @@ export function scanFiles(
     // The NFC shore assertion (spec: memetic-wikitext-framing #carrier-bytes) — foreign
     // TEXT bytes first walk in HERE; non-NFC refuses loudly, never enters. A binary
     // carrier rides base64 (pure ASCII), so the NFC law does not touch it.
-    if (!binary && text !== text.normalize("NFC")) {
+    if (!binary && splitsLetters(text)) {
       entries.push({ file, uri, text, diskHash: "", syncedHash: null, status: "non-nfc", ext });
       continue;
     }
@@ -1624,7 +1624,7 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
   const candidates = candidatesOf(scan.entries);
   const kapae = scan.shadows ?? [];
   const refused = [
-    ...scan.entries.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: "non-NFC bytes" })),
+    ...scan.entries.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: SPLIT_LETTERS })),
     ...(scan.refusedShadows ?? []).map((r) => ({ uri: r.file, why: r.refusal })),
   ];
   const read: MirrorLaid = { planned: candidates.map((c) => c.uri), kapae, landed: [], kapaeRaised: [], conflicts: [], refused, unanswered: [], skipped: scan.skipped };
@@ -1753,7 +1753,7 @@ export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], 
 const quietPourOf = (scan: Pick<ScanResult, "skipped" | "entries">): PourReading => {
   const left = [
     ...scan.skipped.filter((s) => s.left).map(({ file, why }) => ({ file, why })),
-    ...scan.entries.filter((r) => r.status === "non-nfc").map(({ file }) => ({ file, why: "holds text outside NFC" })),
+    ...scan.entries.filter((r) => r.status === "non-nfc").map(({ file }) => ({ file, why: SPLIT_LETTERS })),
     ...candidatesOf(scan.entries).filter((r) => !ridesInline(r)).map(({ file }) => ({ file, why: "too large or raw for a wave: `lares shore` lands it" })),
   ];
   return left.length > 0 ? { ...QUIET_POUR, left } : QUIET_POUR;
@@ -1823,7 +1823,7 @@ async function folderWave(
   const quiet = quietPourOf(scan);
   const sense: string[] = scan.entries.filter((r) => r.status !== "deleted" && opened.has(r.file)).map((r) => r.uri);
   let vanishedNow = false;
-  for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file} holds text outside NFC; nothing lands`);
+  for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file}: ${SPLIT_LETTERS}`);
   for (const r of scan.entries) if (r.status !== "deleted" && gone.delete(r.uri)) sense.push(r.uri);
   for (const d of deletionsOf(scan.entries)) if (!gone.has(d.uri)) { gone.set(d.uri, { syncedHash: d.syncedHash, file: d.file }); vanishedNow = true; }
   const all = candidatesOf(scan.entries);

@@ -30,7 +30,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { structureText } from "@lararium/mesh/field-form";
 import type { CarrierPour } from "@lararium/tw5";
-import { damagedAt, readsAsText } from "./file-stands.js";
+import { damagedAt, readsAsText, SPLIT_LETTERS, splitsLetters } from "./file-stands.js";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
 import type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
 
@@ -112,6 +112,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   // A page stands, and its file took damage since: the page keeps its words, and the file its bytes.
   const hurt = damagedAt(path) ?? damagedAt(`${path}.meta`);
   if (hurt !== null) return refused(hurt);
+  if (!carrier.binary && splitsLetters(`${carrier.body}${carrier.meta ?? ""}`)) return refused(SPLIT_LETTERS);
   const ext = extname(path);
   // A BODY TOO LARGE FOR A RECORD rests outside the CRDT (the skinny-handle wall): the file stays whole and nothing writes over it.
   if (isOversizedBody(Buffer.byteLength(carrier.body, carrier.binary ? "base64" : "utf8"))) return refused(`${uri} holds a body too large for a record; the file stays as the hand left it`);

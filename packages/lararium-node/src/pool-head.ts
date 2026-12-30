@@ -28,7 +28,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
-import { readsAsText } from "./file-stands.js";
+import { readsAsText, splitsLetters } from "./file-stands.js";
 import { readGitHead } from "./git-tree-reader.js";
 import { contentHash } from "./synced-tree.js";
 import type { GitRun } from "./watch-core.js";
@@ -98,7 +98,7 @@ function placeUnder(root: string, file: string): { readonly top: string; readonl
  */
 function houseText(bytes: Buffer): string | null {
   const text = bytes.toString("utf8");
-  return readsAsText(bytes) && text === text.normalize("NFC") ? text : null;
+  return readsAsText(bytes) && !splitsLetters(text) ? text : null;
 }
 
 /** The blobs `names` call in one `cat-file --batch`, in order (undefined: no such blob; null: bytes the house never writes), or null where git could not run. */
