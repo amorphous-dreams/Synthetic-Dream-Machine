@@ -12,7 +12,7 @@ import { type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tid
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { startRecipeWatch } from "../src/recipe-watch.js";
 import { layIslandComposition } from "../src/island-recipe.js";
-import { REBOOT_ALERT_TITLE } from "../src/wiki-behavior.js";
+import { REBOOT_ALERT_TITLE, systemAlertTitle } from "../src/wiki-behavior.js";
 import type { IslandContext } from "../src/island-context.js";
 
 const SLUG     = "test-wiki";
@@ -199,7 +199,7 @@ describe("recipe-watch", () => {
     h.catalog.set(OWN, rec(OWN, { text: "automerge:lib-1" }));
     h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${HANDED} ${WIKI_BAG}` }));
     const stop = await startRecipeWatch(h.ctx);
-    const shown = async () => (await h.composite.listVisible()).filter((title) => title.startsWith("$:/temp/lares/alert/bag-absent/"));
+    const shown = async () => (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
     await vi.waitFor(async () => expect(await shown()).toHaveLength(1));
     const alert = (await h.tempStore.get((await shown())[0]!))!;
     expect(String(alert.tiddler.text)).toContain('a bag named "cooking"');
@@ -217,7 +217,7 @@ describe("recipe-watch", () => {
     for (const libraryBags of [[HANDED], [LIB_BAG]]) {
       const h = harness({ stack: [WIKI_BAG], libMounted: true });
       expect(await startRecipeWatch({ ...h.ctx, resolvedMount: true, recipe: { wikiSlug: SLUG, libraryBags } } as never)).toBeUndefined();
-      const shown = (await h.composite.listVisible()).filter((title) => title.startsWith("$:/temp/lares/alert/bag-absent/"));
+      const shown = (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
       expect(shown).toHaveLength(libraryBags[0] === HANDED ? 1 : 0);
       if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain('the person who made "cooking" shares it');
     }

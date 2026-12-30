@@ -14,9 +14,8 @@
  * Everything genuinely vessel-specific rides a HOOK or a CONFIG value, never a copy-pasted block:
  *   - the live-wiki cap + hold budget (node runs the full grant, browser the minimal one) → config,
  *   - the onEvict LOG (node narrates the cool; browser stays silent) → hooks.onWikiCooled/onBagCooled,
- *   - the undeliverable-alert TAIL (node PARKS in the durable mailbox; browser WARNS + drops
- *     best-effort) → hooks.onUndeliverableAlert,
- *   - the system-alert arg augmentation (node stamps `kind`; browser stamps nothing) → hooks.alertArgs.
+ *   - WHERE A PERSON READS A WIKI's notices (a node in its live island; a browser on each page that shows it) → hooks.deliverAlert,
+ *   - the undeliverable-alert TAIL: the vessel's durable mailbox → hooks.onUndeliverableAlert.
  *
  * A THIRD vessel type adds zero duplication: it supplies its own VesselIslandHost (pool) + this
  * config + these hooks, and the shared body wires the rest. Isomorphism-by-composition.
@@ -73,10 +72,6 @@ export interface VesselAlertVerbOpts {
   requestedBy: string;
 }
 
-/** Why a wiki-alert could not land on a live island — passed to the vessel's undeliverable hook.
- *  node ignores the reason (it parks regardless); browser maps it to a distinct warn line. */
-export type AlertDropReason = "raced-cold" | "unmounted-no-mailbox" | "not-activatable";
-
 /** The per-vessel divergences the shared body delegates — never a copy-pasted block. */
 export interface VesselResidencyHooks {
   /** A wiki grain cooled (after the island unmounted). node narrates it; browser stays silent. */
@@ -86,11 +81,10 @@ export interface VesselResidencyHooks {
   onWikiFounded?: (id: string) => void;
   /** A non-wiki bag grain cooled. node narrates the repo#358 reserve; browser stays silent. */
   onBagCooled?: (bagId: string) => void;
-  /** Extra system-alert args this vessel folds into the delivery (node stamps `kind`; browser none). */
-  alertArgs?: (kind: string | undefined) => Record<string, unknown>;
-  /** An alert that could NOT reach a live island. node PARKS it durably (the mailbox, reason-blind);
-   *  browser WARNS + drops (best-effort — a browser holds no durable mailbox). */
-  onUndeliverableAlert: (wikiId: string, verbOpts: VesselAlertVerbOpts, reason: AlertDropReason) => void;
+  /** Lay an alert where a person reads that wiki, rejecting where nobody does. Unsaid, its own live island takes it. */
+  deliverAlert?: (wikiId: string, verbOpts: VesselAlertVerbOpts) => Promise<unknown>;
+  /** An alert that reached nobody: the vessel PARKS it in its durable mailbox. */
+  onUndeliverableAlert: (wikiId: string, verbOpts: VesselAlertVerbOpts) => void;
 }
 
 /** The vessel's grant point on the residency spectrum + the shared collector dials. */
@@ -400,27 +394,22 @@ export function makeVesselResidency(
     hear("onEvictRequest", async (bagId) => { await residency.cool(bagId, "reclaimed"); });
     hear("onResidencyOp", async (_op, bagId) => { residency.registerCold(bagId); });
 
-    // ── E. Wiki-alert delivery. The worker names an affected wiki; place a system-alert verb into
-    //    that wiki's live island. The SHARED part is the resolver-as-activator single-flight
-    //    orchestration: a REFERENCE to a cold wiki ACTIVATES it (ensureActive re-mounts a known
-    //    grain, or resolves a never-opened grain's spec through resolveWikiSpec, single-flight),
-    //    THEN delivers. The per-vessel part is the UNDELIVERABLE tail — node parks the verb durably
-    //    (a dropped verb stays observable, never nowhere — the Akka /deadLetters lesson); browser
-    //    holds no durable mailbox, so an un-activatable grain is a best-effort drop, warned LOUD.
-    //    Every failure path routes to the vessel's undeliverable hook, reason-named. ──
-    hear("onWikiAlert", (wikiSlug, message, cause, kind, instance) => {
-      const wikiId = wikiSlug;
+    // ── E. Wiki-alert delivery. The worker names an affected wiki, and the notice lands where that wiki runs. A NOTICE WAKES NO WIKI:
+    //    with nobody there it goes to the undeliverable hook, which parks it for whoever opens that wiki next. ──
+    const placeLive = async (wikiId: string, verbOpts: VesselAlertVerbOpts): Promise<unknown> => {
+      if (!pool.has(wikiId)) throw new Error(`${wikiId} sleeps`);
+      return pool.placeWikiVerb(wikiId, verbOpts);
+    };
+    hear("onWikiAlert", (wikiId, message, cause, kind, instance) => {
       const verbOpts: VesselAlertVerbOpts = {
         verb: "system-alert",
         // A keyed alert (a bag's pending removals) carries its key, and its clear, to the wiki that shows it.
-        args: { message, cause: cause ?? "", ...(hooks.alertArgs?.(kind) ?? {}), ...(instance?.key ? { key: instance.key } : {}), ...(instance?.clear === true ? { clear: true } : {}) },
+        args: { message, cause: cause ?? "", kind: kind ?? "", ...(instance?.key ? { key: instance.key } : {}), ...(instance?.clear === true ? { clear: true } : {}) },
         requestedBy: "daemon",
       };
-      void wikiActivation.ensureActive(wikiId)
-        .then((live) => (live.ok
-          ? pool.placeWikiVerb(wikiId, verbOpts).then(() => {}).catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "raced-cold"))
-          : hooks.onUndeliverableAlert(wikiId, verbOpts, "unmounted-no-mailbox")))
-        .catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "not-activatable"));
+      // OPENING A SLEEPING WIKI IS THE REBOOT a reboot notice asks for, so that one waits for nobody.
+      const opensIt = !kind || kind === "reboot-pending";
+      void (hooks.deliverAlert ?? placeLive)(wikiId, verbOpts).catch(() => { if (!opensIt) hooks.onUndeliverableAlert(wikiId, verbOpts); });
     });
 
     // ── F. A VERB UNDER A GRANT RUNS IN ITS WIKI'S OWN ISLAND. A sleeping wiki wakes for it. While a
