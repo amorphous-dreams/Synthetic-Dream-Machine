@@ -74,7 +74,7 @@ interface Hand { readonly page: Record<string, unknown>; readonly words: Fields 
 /** A far page's new name, still to land: the address it leaves, the ends its family's names add to that (blank for the page), and each member as the hand left it, under its first name. */
 interface Rename { readonly from: string; readonly ends: readonly string[]; readonly pages: ReadonlyMap<string, Hand>; readonly hand: Hand | null }
 /** One far page's save. `flight`: the call sent and not yet answered. `began`: the save that landed last and has not come back yet, null for a delete. `seen`: the arrived copy the last edit stood over. `after`: the saves that go before this one, not landed yet. `rename`: the names the page leaves, not landed yet. */
-interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies: boolean; flight?: { readonly call: CrossingCall; readonly hand: Hand | null }; began?: Began | null; seen?: Arrived | null; after?: Set<string>; rename?: Rename; draft?: { readonly title: string; says: string };
+interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies: boolean; flight?: { readonly call: CrossingCall; readonly hand: Hand | null }; began?: Began | null; seen?: Arrived | null; after?: Set<string>; uncalled?: true; rename?: Rename; draft?: { readonly title: string; says: string };
   /** The words that landed last, and the copy the far wiki had sent by then: until its next one comes, the page over there says these. */
   stood?: { readonly hand: Hand | null; readonly at: Arrived | null } }
 
@@ -165,16 +165,16 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     return true;
   };
   /** Links turn, in a waiting copy too, and that copy still reads as untouched. */
-  /** How many saves of each page landed from here: a count, so a section turned away knows whether its page landed since it left. */
+  /** How many saves landed from here in each page's family: a count, so a section turned away knows whether a caller landed since it left. */
   const landings = new Map<string, number>();
   /**
    * A NEW SECTION SAVED BEFORE THE PAGE THAT CALLS IT waits for that page. The far wiki takes a section only once its page's text calls it, and a
-   * person presses the inner box first. True where it waits; false where its page landed since it left, so it goes again at once.
+   * person presses the inner box first. The caller may stand as a section too, so any save of that family wakes it. True where it waits;
+   * false where one landed since it left, so it goes again at once.
    */
   const waitsForItsPage = (address: string, road: Road, before: number): boolean => {
-    const page = rootAddressOf(address);
-    if ((landings.get(page) ?? 0) !== before) return false;
-    road.after = new Set([page]);
+    if ((landings.get(rootAddressOf(address)) ?? 0) !== before) return false;
+    road.uncalled = true;
     keeps(address, road);
     say(address, `<$text text="${quoted(address)}"/> waits for its page. Save the page that calls it, and it goes along. Your words rest in a draft until then.`, "far-stays");
     return true;
@@ -245,8 +245,6 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     back(address, road.word);
     for (const [left, waits] of [...roads]) {
       if (!waits.after?.has(address)) continue;
-      // A new section goes on waiting for its page: the page's next save may land.
-      if (waits.hand !== null && !waits.rename && left !== address && rootAddressOf(left) === address) continue;
       roads.delete(left); drop(farAlertTitle(left));
       if (waits.rename) { unnames(left, waits as Road & { rename: Rename }); back(address, road.word); } else back(left, waits.word);
     }
@@ -265,8 +263,9 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     links.delete(address);
     turning(() => { for (const turn of turns) turn(); });
     for (const [left, leave] of [...roads]) {
-      if (!leave.after?.delete(address) || leave.after.size > 0) continue;
-      delete leave.after;
+      if (leave.uncalled && left !== address && rootAddressOf(left) === rootAddressOf(address)) delete leave.uncalled;
+      else if (!leave.after?.delete(address) || leave.after.size > 0) continue;
+      else delete leave.after;
       if (options.standing(leave.word)?.status === "open") void send(left, leave);
     }
   };
@@ -281,7 +280,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
   /** Iris-Sprite's domain: send this page's saves, one after the other, until none waits or one does not land. */
   const send = async (address: string, road: Road): Promise<void> => {
-    if (road.flies || road.after || closed) return;
+    if (road.flies || road.after || road.uncalled || closed) return;
     road.flies = true;
     let last: Hand | null | undefined;
     try {
@@ -305,7 +304,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
           continue;
         }
         if (!landed(answer)) { ends(address, road, turned(road.word, answer)); const line = hand === null ? stays(address, road.word, answer) : null; if (line !== null) say(address, line, "far-stays"); return; }
-        landings.set(address, (landings.get(address) ?? 0) + 1);
+        if (hand !== null) landings.set(rootAddressOf(address), (landings.get(rootAddressOf(address)) ?? 0) + 1);
         if (road.rename) { const done = road.rename; delete road.rename; road.moved = true; road.stood = { hand: done.hand, at: options.arrived(address) }; drop(farAlertTitle(done.from)); follows(address, done); }
         if (hand === null) names(address, road, answer);
         last = hand;
@@ -325,6 +324,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     if (road === undefined) roads.set(address, road = { word, hand: null, moved: false, flies: false });
     Object.assign(road, { hand: handAt(address, word), moved: true, seen: options.arrived(address) });
     if (first !== undefined) road.after = new Set([first]); else if (!road.rename) delete road.after;
+    delete road.uncalled;
     leaves(address, road);
   };
   /** Send what waits at `address`, opening its wiki where that sleeps. */
