@@ -42,7 +42,7 @@ const hand = { kind: "tw-local", instanceId: "test" } as const;
 const TWO = "lar:///ha.ka.ba/other/two";
 const FAMILIES = ["lar:///ha.ka.ba/bags/probe", "lar:///ha.ka.ba/bags/probe#/$postamble", "lar:///ha.ka.ba/probe/docs/one", "lar:///ha.ka.ba/other/two"];
 
-async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag) {
+async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag, more: { readonly namesOwnFace?: (word: string) => boolean } = {}) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
@@ -53,7 +53,7 @@ async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag)
   }
   for (const t of titles) await stores.get(sourceBag)!.put(live(t), hand);
   const run = async (args: Record<string, unknown>, verb: "MOVE" | "COPY" | "ADD" = "MOVE") => {
-    const reactor = makeActionReactorFor(verb, { tw5, composite });
+    const reactor = makeActionReactorFor(verb, { tw5, composite, ...more });
     const invocation = { requestId: "move-request", title: "move", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
     return reactor({ "from-bag": sourceBag, "to-bag": canonBag, "change-id": "promote", ...args }, ctx);
@@ -94,16 +94,23 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     expect(plain(after.text)).toEqual(plain(before.text));
   });
 
-  test.each(["MOVE", "COPY"] as const)("a page of one shared bag names no person's id in another on %s, and keeps the credit an author wrote", async (verb) => {
+  // `fennel` stands for a pet name of the person's own, "Camden Benares" for an author's credit.
+  const own = (word: string): boolean => word === "fennel";
+  test.each([
+    ["COPY", "the vessel that knows its faces", own, "Camden Benares", "fennel", { creator: "Camden Benares" }],
+    ["MOVE", "the vessel that knows its faces", own, "Camden Benares", "fennel", { creator: "Camden Benares" }],
+    ["COPY", "a worker that knows none", undefined, "Camden Benares", "81b0e2c8ae58", {}],
+    ["MOVE", "a worker that knows none", undefined, "Camden Benares", "81b0e2c8ae58", { creator: "Camden Benares" }],
+  ] as const)("%s from one shared bag to another, in %s: no id crosses, and a credit goes only where it stays readable or reads as one", async (verb, _where, namesOwnFace, creator, modifier, kept) => {
     const source = "lar:///ha.ka.ba/bags/old-book", targetBag = "lar:///ha.ka.ba/bags/fresh-book";
-    const r = await rig([TWO], source);
+    const r = await rig([TWO], source, namesOwnFace ? { namesOwnFace } : {});
     const target = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), targetBag);
     r.composite.addLayer({ bagId: targetBag, store: target, writable: true });
-    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "Camden Benares", modifier: "81b0e2c8ae58" } }, hand);
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator, modifier } }, hand);
     await r.run({ title: TWO, "to-bag": targetBag }, verb);
-    const fields = (await target.get(TWO))!.tiddler;
-    expect(fields).toMatchObject({ text: "words", creator: "Camden Benares" });
-    expect(fields).not.toHaveProperty("modifier");
+    const { creator: crossed, modifier: signed, text } = (await target.get(TWO))!.tiddler as Record<string, unknown>;
+    expect([text, { ...(crossed === undefined ? {} : { creator: crossed }), ...(signed === undefined ? {} : { modifier: signed }) }]).toEqual(["words", kept]);
+    expect((await r.stores.get(source)!.get(TWO))?.tiddler["creator"], "a copy leaves the credit where it stood").toBe(verb === "COPY" ? creator : undefined);
   });
   test("a fresh book copied from one two hands wrote carries neither in its whole history, and then the one hand that writes on", async () => {
     const source = "lar:///ha.ka.ba/bags/old-book", fresh = "lar:///ha.ka.ba/bags/fresh-book", hands = (of: { doc(): unknown }) => [...valuesEverHeld(of.doc() as never, ["creator", "modifier"])].sort();

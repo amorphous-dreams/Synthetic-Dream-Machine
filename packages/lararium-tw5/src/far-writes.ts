@@ -28,6 +28,7 @@
 import { landed, leaveCall, renameCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
 import { clashDraftTitle, unseenDraftTitle } from "@lararium/mesh/draft-title";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
+import { oneMerge } from "@lararium/mesh/one-merge";
 import { addressIn, isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
 import { hearChanges } from "./leave-the-walk.js";
 import type { DraftAnswers } from "./draft-fork.js";
@@ -195,15 +196,13 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     if (!now) return;
     refused.set(address, { ...now, at });
     if (was === undefined || was.title === now.title || was.at !== at || !untouched(was) || !untouched(now)) return;
-    const page = face.getTiddler(was.title)!.fields, next = face.getTiddler(now.title)!.fields, words: Record<string, unknown> = { ...next, title: was.title };
-    const [before, after, shown] = [strings(page), strings(next), at === null ? {} : strings(held(address, road.word, at.fields))];
-    for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      const [said, says, shows] = [before[name] ?? "", after[name] ?? "", shown[name] ?? ""];
-      if (name === "title" || STAMP_FIELDS.has(name) || said === says || said === shows) continue;
-      if (says === shows) { if (page[name] === undefined) delete words[name]; else words[name] = page[name]; }
-      else if (!wentOn(said, says, shows)) return;
-    }
-    put(words);
+    const [before, after] = [strings(face.getTiddler(was.title)!.fields), strings(face.getTiddler(now.title)!.fields)];
+    const shown: Fields = { ...(at === null ? {} : strings(held(address, road.word, at.fields))), title: was.title, "draft.of": address, "draft.title": address };
+    // The words the hand went on from stand inside the new ones already, so the first draft claims them no second time.
+    const ours = Object.fromEntries(Object.entries(before).filter(([name, words]) => !wentOn(words, after[name] ?? "", shown[name] ?? "")));
+    const { merged, conflicts } = oneMerge(was.title, shown, { ...shown, ...ours }, after);
+    if (conflicts.length > 0) return;
+    put({ ...merged, title: was.title });
     undraft(road);
     refused.set(address, { title: was.title, says: JSON.stringify(strings(face.getTiddler(was.title)!.fields)), at });
   };

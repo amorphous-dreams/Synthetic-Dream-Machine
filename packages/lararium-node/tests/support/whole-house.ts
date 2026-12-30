@@ -94,14 +94,14 @@ export async function standWholeHouse(returns = 12): Promise<WholeHouse> {
   const run = (command: string, args: readonly string[], stdin?: string): Line => {
     const child = spawn(command, [...args], { cwd: home, env, detached: true, stdio: [stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
     let out = "", err = "";
-    const ears = new Set<() => void>();
-    child.stdout!.on("data", (d: Buffer) => { out += d; for (const ear of ears) ear(); });
-    child.stderr!.on("data", (d: Buffer) => { err += d; for (const ear of ears) ear(); });
+    const hearings = new Set<() => void>();
+    child.stdout!.on("data", (d: Buffer) => { out += d; for (const hears of hearings) hears(); });
+    child.stderr!.on("data", (d: Buffer) => { err += d; for (const hears of hearings) hears(); });
     if (stdin !== undefined) child.stdin!.end(stdin);
     const said = new Promise<Said>((done) => child.on("exit", (code) => done({ code, out, err })));
     return { child, said, until: (word) => new Promise((done, fail) => {
-      const ear = (): void => { if (`${out}\n${err}`.includes(word)) { ears.delete(ear); done(); } };
-      ears.add(ear); ear();
+      const hears = (): void => { if (`${out}\n${err}`.includes(word)) { hearings.delete(hears); done(); } };
+      hearings.add(hears); hears();
       void said.then(({ code }) => fail(new Error(`it ended (${code}) and never said "${word}":\n${out}\n${err}`)));
     }) };
   };
