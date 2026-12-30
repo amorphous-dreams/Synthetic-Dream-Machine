@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/notice/covered-words
+notice-kind: covered-words
+tags: $:/tags/lares/NoticeDress
+type: text/vnd.tiddlywiki
+role: The words of the notice over new words that landed under a copy above. The notice lays the facts (bag, list); this tiddler draws them, with the notice as the current tiddler
+
+<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[1]]" variable="any">New words landed in <$text text=<<layer>>/> under pages this wiki shows from a copy above. Each keeps showing the copy; delete the copy to see the new words.</$list><ul><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>
