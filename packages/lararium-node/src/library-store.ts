@@ -112,12 +112,6 @@ function readIndexFiles(page: string, catalogue: string, kind: string): ShelfInd
   throw new LibraryRefusal("library-catalogue-absent", `the ${kind} index has no catalogue at ${catalogue}; the realm's git holds the one it committed`);
 }
 
-/** What a body path read: the body, and the index line it answers to. */
-export interface LibraryBodyRead {
-  readonly path: string;
-  readonly meta: LibraryEntryMeta;
-}
-
 /**
  * THE DISK SETTLES THE ONE REFERENCE TWO SHELVES COULD SPELL: `library:<one>/<lowercase-name>` reads as the shelf
  * `<one>/<lowercase-name>`, unless no such shelf stands and the one-folder shelf `<one>` indexes a body by that name.
