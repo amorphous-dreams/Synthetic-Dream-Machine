@@ -587,6 +587,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // The lock retires the lit vessel and its fold itself: its last session's close leaves no session to hear the floor.
       onLocked: () => retire(),
       onFloor: (s, floor) => statusTo(conns.get(s.sessionId), { floor }),
+      onStoodAgain: (s) => statusTo(conns.get(s.sessionId), { stoodAgain: true }),
       ...(env.onAdmissionWaits ? { onAdmissionWaits: env.onAdmissionWaits } : {}),
       onDrop: (s, why) => {
         const conn = conns.get(s.sessionId);

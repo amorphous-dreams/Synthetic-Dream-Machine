@@ -205,6 +205,8 @@ export interface VesselHouseOptions<V extends LitVessel> {
   readonly standsOn?: (face: string) => boolean;
   /** Hear each session's floor reading as it moves. */
   readonly onFloor?: (session: VesselSession, floor: VesselFloorState) => void;
+  /** Hear, for each other admitted session, that the vessel stands again and its face lit: whatever it held in the vessel that left, it asks for anew. */
+  readonly onStoodAgain?: (session: VesselSession) => void;
   /** Hear the lock land, once per lock, whether or not any session stands to hear its floor: the vessel stands down. */
   readonly onLocked?: (report: VesselLockReport) => void;
   /** Hear an admission begin its wait on the lock in flight; it goes on once that lock ends. */
@@ -457,6 +459,7 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     for (const f of new Set([...sessions.values()].filter((x) => x.admission === "admitted" && typeof x.face === "string").map((x) => x.face as string))) {
       await lightFace(f, admittedOf(f)[0]!).catch((e: unknown) => console.warn(`[vessel-sessions] face ${f.slice(0, 12)}'s provider did not light again on the vessel that stood again:`, e));
     }
+    for (const s of sessions.values()) if (s.admission === "admitted" && s.sessionId !== as.sessionId) opts.onStoodAgain?.(s);
     return v;
   };
 

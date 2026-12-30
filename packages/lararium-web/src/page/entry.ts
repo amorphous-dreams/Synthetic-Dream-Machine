@@ -227,6 +227,8 @@ const ports = makeWikiPorts({
 
 /** Carry this page's standing wiki to the vessel that stands now; null until the wiki stands. */
 let carryOver: ((stood: StoodVessel) => Promise<void>) | null = null;
+/** True from the vessel's word that this page's wiki ended until the page joined a vessel again. */
+let wikiEnded = false;
 
 /** Seat the house on the page's engine, on the vessel that stands now. */
 const stand = async (stood: StoodVessel): Promise<void> => {
@@ -242,7 +244,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       house["here"] = at;
       const { port1, port2 } = new MessageChannel();
       const standing = standPageIsland({ port: port1,
-        ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
+        ended: () => { wikiEnded = true; page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
       // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
       const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));
       const { context, rejoin } = await Promise.race([standing, refused]);
@@ -252,6 +254,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
         const { port1: mine, port2: theirs } = new MessageChannel();
         const turnedAway = next.vessel.standWiki(at, theirs).then(() => new Promise<never>(() => {}));
         await Promise.race([rejoin(mine), turnedAway]);
+        wikiEnded = false;
+        page?.settle("wiki");
       };
       rested = async (titles) => ((await context.titlesRested?.(titles)) as { rested?: boolean } | undefined)?.rested === true;
       return seatStockPage({ tw: context.tw5.$tw, here: at, call: pageCallOf(context, (subject, args) => vessel!.vessel.callWiki(at, subject, args)),
@@ -303,6 +307,20 @@ const stand = async (stood: StoodVessel): Promise<void> => {
   }
 };
 
+/** Join this page's own wiki on the vessel that stands now, or say why it stays apart. */
+const joinAgain = (stood: StoodVessel): void => {
+  void carryOver?.(stood).catch((error: unknown) => {
+    page?.alert("vessel", `This page did not join the vessel that stands now: ${error instanceof Error ? error.message : String(error)}\n\n${waitingWords()}\n\n${RELOAD}`);
+  });
+};
+// ANOTHER TAB'S ACT STOOD THE HOUSE AGAIN (a face joined there): this page keeps its engine and its words, waits, and joins once its face lights.
+// Each wiki beside it opens its road again on the same word.
+boot.on((event) => {
+  if (event.kind !== "status" || !vessel) return;
+  if (event.status.floor === "lighting" && wikiEnded) page?.alert("wiki", "The house stands up again for another tab. What you change waits in this page and reaches the house in a moment.");
+  if (event.status.stoodAgain) { ports.rebound("vessel-stood-again"); if (wikiEnded) joinAgain(vessel); }
+});
+
 boot.on((event) => {
   if (event.kind === "phase") say(event.phase, event.phase.startsWith(ISLAND_FAULT_PHASE) ? "err" : "info");
   // NO CLOCK DECIDES WHEN THE PERSON MAY START WITHOUT THE HOUSE: the offer stands from the moment the probe goes out until
@@ -344,9 +362,7 @@ boot.on((event) => {
     else if (changed) {
       ports.rebound(event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again");
       if (!page || carryOver === null) void stand(event.stood);
-      else void carryOver(event.stood).catch((error: unknown) => {
-        page?.alert("vessel", `This page did not join the vessel that stands now: ${error instanceof Error ? error.message : String(error)}\n\n${waitingWords()}\n\n${RELOAD}`);
-      });
+      else joinAgain(event.stood);
     }
   }
   // The vessel's reply door feeds the ports of the wikis beside, each by its binding.

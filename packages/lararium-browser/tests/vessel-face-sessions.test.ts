@@ -329,8 +329,9 @@ describe("a one-shot ask over a vessel another tab lit", () => {
     let closed = 0;
     const light = (first: { readonly face?: string | null }): Promise<LitVessel> => { worn.push(first.face ?? null); return Promise.resolve({ face: first.face ?? null, close: async () => { closed++; } }); };
     let asked = true;
-    const p = providers();
-    const house = await stand(idbName, { light: light as never, providers: p.doors, relightsFor: (f) => asked && f === b });
+    const p = providers(), again: string[] = [];
+    const house = await stand(idbName, { light: light as never, providers: p.doors, relightsFor: (f) => asked && f === b,
+      onStoodAgain: (session) => { again.push(session.sessionId); expect(p.log, "its own face lights before it hears").toContain(`lit ${session.face}`); } });
     const a1 = house.open({ tabId: "a1", face: a });
     await house.admit(a1.sessionId, { ask: tab(PASS_A).ask });
     expect(worn).toEqual([a]);
@@ -344,10 +345,13 @@ describe("a one-shot ask over a vessel another tab lit", () => {
     expect(house.session(a1.sessionId).admission, "A keeps its admission").toBe("admitted");
     expect(p.log, "A's provider lit again on the new vessel, then B's").toEqual([`lit ${a}`, `lit ${a}`, `lit ${b}`]);
 
+    expect(again, "A alone hears that the vessel stands again: B asked for it").toEqual([a1.sessionId]);
+
     // CONTROL: the ask landed once; a later session of B admits over the vessel as it stands.
     const b2 = house.open({ tabId: "b2", face: b });
     await house.admit(b2.sessionId, { ask: tab(PASS_B).ask });
     expect(worn).toEqual([a, b]);
     expect(closed).toBe(1);
+    expect(again).toHaveLength(1);
   });
 });
