@@ -133,11 +133,11 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     await (await box("their invitation")).fill(invitation);
     // Two named steps, so a wait that stands tells whether the box lost the paper or the pane could not read it.
     writeFileSync(join(OUT, "invitation.txt"), invitation);
-    await until("the pasted paper reaches the page", () => page.evaluate(() => String((window as unknown as Tw).$tw.wiki.getTiddlerText("$:/temp/lares/join/nexus-invitation", "")).length), (length) => length > 0);
+    await until("the pasted paper reaches the page", () => page.evaluate(() => String((window as unknown as Tw).$tw.wiki.getTiddlerText("lar:///lararium.local.vm/join/nexus-invitation", "")).length), (length) => length > 0);
     const read = await until("the pane reads the paper", () => river().innerText(), (text) => /Compare this fingerprint|holds no charter/.test(text));
     // What the page's own engine makes of the paper, kept beside the console lines whatever the pane drew.
     lines.push(`[reading] ${JSON.stringify(await page.evaluate((sent) => {
-      const { $tw } = window as unknown as Tw, field = "$:/temp/lares/join/nexus-invitation", held = String($tw.wiki.getTiddlerText(field, ""));
+      const { $tw } = window as unknown as Tw, field = "lar:///lararium.local.vm/join/nexus-invitation", held = String($tw.wiki.getTiddlerText(field, ""));
       const run = (part: string): unknown => { try { return $tw.wiki.filterTiddlers(`[[${field}]get[text]lar-invitation[${part}]]`); } catch (e) { return String(e); } };
       return { sent: sent.length, held: held.length, same: held === sent, crlf: held.includes("\r"), operator: typeof $tw.wiki.getFilterOperators()["lar-invitation"],
         module: Boolean($tw.modules.titles["lar:///ha.ka.ba/lararium/tw5/filters/lar-invitation"]), nexus: run("nexus"), fingerprint: run("fingerprint"),

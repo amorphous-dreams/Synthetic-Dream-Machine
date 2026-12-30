@@ -7,6 +7,10 @@ type: text/vnd.tiddlywiki
 \procedure join.typed(slot, hint)
 <$edit-text tiddler=`$:/temp/lares/join/$(slot)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
 \end
+\procedure join.paper(slot, hint)
+<!-- A pasted paper holds section marks, and a saved title's sections cut away from it: its box types into memory no store takes. -->
+<$edit-text tiddler=`lar:///lararium.local.vm/join/$(slot)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
+\end
 \procedure join.shown(slot)
 <$let shown=`$:/temp/lares/join/$(slot)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$transclude $variable="join.copy" words={{{ [<shown>get[text]] }}}/></$list></$let>
 \end
@@ -118,9 +122,9 @@ The welcome already rests here. <$button message="tm-lares-join" param="finish">
 
 The other person keeps a house. They run `lares nexus seal export` at their terminal and send you the invitation it prints.
 
-<<join.typed slot=`nexus-invitation` hint=`their invitation`>>
+<<join.paper slot=`nexus-invitation` hint=`their invitation`>>
 
-<$let pasted="$:/temp/lares/join/nexus-invitation">
+<$let pasted="lar:///lararium.local.vm/join/nexus-invitation">
 <$list filter="[<pasted>get[text]!is[blank]]" variable="paper">
 <$list filter="[<paper>lar-invitation[nexus]]" variable="aid" emptyMessage="This text holds no charter a Nexus signed: ask for the invitation again, whole.">
 
@@ -134,7 +138,7 @@ This invitation reads whole. It founds the Nexus <code><$text text=<<aid>>/></co
 
 Compare this fingerprint with the person who sent it.
 
-<$button class="lar-nexus-accept"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-accept" verb="nexus-accept" lares-dispatch="1" arg-charter={{$:/temp/lares/join/nexus-invitation}}/>Accept</$button>
+<$button class="lar-nexus-accept"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-accept" verb="nexus-accept" lares-dispatch="1" arg-charter={{lar:///lararium.local.vm/join/nexus-invitation}}/>Accept</$button>
 
 </$list>
 </$list>
@@ -149,9 +153,9 @@ Your answer to them. You go by <code><$text text=<<nym>>/></code> there. The oth
 
 <$let command=`lares nexus contract $(nym)$ sig=$(answer)$ sync-url=<where your house answers> json=true`><<join.copy words=<<command>>>></$let>
 
-<<join.typed slot=`nexus-return` hint=`what comes back`>>
+<<join.paper slot=`nexus-return` hint=`what comes back`>>
 
-<$button class="lar-nexus-take"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-admit-take" verb="nexus-admit-take" lares-dispatch="1" arg-bundle={{{ [[$:/temp/lares/join/nexus-return]get[text]lar-invitation[bundle]] }}}/>Take their answer</$button>
+<$button class="lar-nexus-take"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-admit-take" verb="nexus-admit-take" lares-dispatch="1" arg-bundle={{{ [[lar:///lararium.local.vm/join/nexus-return]get[text]lar-invitation[bundle]] }}}/>Take their answer</$button>
 
 </$list>
 </$list>

@@ -7,11 +7,12 @@ import { NEXUS_DOC_FENCES } from "@lararium/mesh/nexus-doc-text";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { larInvitation } from "../src/filters/lar-invitation.js";
+import { neverPersists } from "../src/island-adaptor.js";
 import { paintNexusWays } from "../src/nexus-panel.js";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-join", FIELD = (slot: string): string => `$:/temp/lares/join/${slot}`;
+const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-join", FIELD = (slot: string): string => `lar:///lararium.local.vm/join/${slot}`;
 const VERB = "lar:///lararium.local.vm/verb/", BAG = "lar:///ha.ka.ba/bags/ford";
 const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const fence = (name: string, value: unknown): string => "```json " + name + "\n" + JSON.stringify(value) + "\n```";
@@ -29,6 +30,15 @@ describe.skipIf(!!wikiSkip)(`the guest's pane${skipNote}`, () => {
       fence(NEXUS_DOC_FENCES.kahu, { threshold: doc.threshold, kahu: doc.kahu })].join("\n\n");
   });
 
+  // A pasted paper holds section marks, and a saved title's sections cut away from it: each slot the pane pastes into stays in memory.
+  test("each paste slot is a title no store ever takes, so a pasted paper reads whole", () => {
+    const drawn = pane(), all = (widget: any): any[] => [widget, ...(widget.children ?? []).flatMap(all)];
+    const typed = all(drawn.root).filter((widget) => widget.parseTreeNode?.type === "edit-text").map((widget) => String(widget.editTitle));
+    const paper = typed.filter((title) => title.endsWith("/nexus-invitation"));
+    expect(paper.length, "the pane draws the paste slot").toBeGreaterThan(0);
+    for (const title of paper) expect(neverPersists(title), title).toBe(true);
+  });
+
   const pane = () => {
     const tw = e.$tw as any;
     const root = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="${PANE}" $mode="block"/>`), { document: tw.fakeDocument });
@@ -43,7 +53,7 @@ describe.skipIf(!!wikiSkip)(`the guest's pane${skipNote}`, () => {
     const words = (): string => own(host).replace(/\s+/g, " ");
     const button = (label: string): any => all(root).find((widget) => widget.parseTreeNode?.type === "button" && String(widget.domNodes?.[0]?.textContent ?? "").includes(label));
     return {
-      sent, redraw, words, has: (label: string): boolean => Boolean(button(label)),
+      root, sent, redraw, words, has: (label: string): boolean => Boolean(button(label)),
       press: async (label: string): Promise<void> => {
         const found = button(label);
         expect(found, `a button that reads ${label}`).toBeTruthy();
