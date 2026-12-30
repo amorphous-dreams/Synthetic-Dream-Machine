@@ -549,7 +549,19 @@ const take = async (at: string): Promise<void> => {
 /** Each tab has read every record the far wiki sent before this mark. */
 const marked = async (words: string): Promise<void> => { await campWrite(two, { title: "Marker", text: words }); await campWaits(one, "Marker", words); };
 
+/** V8 closes the second tab and lets the lararium wiki go, so each press below stands both up first. */
+const bothStand = async (): Promise<void> => {
+  await one.evaluate(() => { (window as unknown as Tw).$tw.lares.wikis.pin("lararium"); });
+  await campOpen(one); await pageRested(one);
+  if (two.isClosed()) {
+    two = await context.newPage(); hear(two, "two");
+    await two.goto(baseUrl); await stood(two); await herm(two);
+  }
+  await campOpen(two); await pageRested(two);
+};
+
 step("P1 a delete of an own copy over a shared page shows the shared page", async () => {
+  await bothStand();
   const [title] = await shipped(one);
   assert.ok(title, "the lararium wiki holds a page that came with it");
   const shared = await campText(one, title!), at = farOf(title!);
@@ -566,6 +578,7 @@ step("P1 a delete of an own copy over a shared page shows the shared page", asyn
 });
 
 step("P2 a page renamed by the check mark shows the shared page under its old name", async () => {
+  await bothStand();
   const [, title] = await shipped(one);
   assert.ok(title, "the lararium wiki holds a second page that came with it");
   const shared = await campText(one, title!), at = farOf(title!), renamed = "A renamed copy";
@@ -587,6 +600,7 @@ step("P2 a page renamed by the check mark shows the shared page under its old na
 });
 
 step("P3 a delete pressed while the last save still travels takes the page, and it stays gone", async () => {
+  await bothStand();
   await campWrite(one, { title: "Kite", text: "a kite" });
   await campWaits(two, "Kite", "a kite");
   const at = farOf("Kite");
@@ -608,6 +622,7 @@ step("P3 a delete pressed while the last save still travels takes the page, and 
 });
 
 step("P4 words another hand wrote that the delete never read come back as a draft beside the page", async () => {
+  await bothStand();
   await campWrite(one, { title: "Nest", text: "first words" });
   await campWaits(two, "Nest", "first words");
   const at = farOf("Nest");
