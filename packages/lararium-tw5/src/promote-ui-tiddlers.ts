@@ -23,7 +23,7 @@ const PANEL = `\u005cwhitespace trim
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[running]]" variable="ri">
 <$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[digest]] }}} shadowed={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[shadowed]] }}}>
 <div><$text text=<<title>>/> <$text text={{{ [<digest>substring[0],[12]] }}}/>
-<$list filter="[<shadowed>match[true]]" variable="_">set aside: it stays still from the next load <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>let it run again</$button></$list>
+<$list filter="[<shadowed>match[true]]" variable="_">set aside: it stays still <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>let it run again</$button></$list>
 <$list filter="[<shadowed>!match[true]]" variable="_">runs here <$button data-act="raise" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-raise" verb="kapae-raise" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>set aside</$button></$list></div>
 </$let></$list>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="ri">
