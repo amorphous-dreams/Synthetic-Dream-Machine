@@ -81,7 +81,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
       const index = first ? 0 : (await readFaceIndexEntries(idbName)).length;
       const torn = heldUnnamedFace(idbName) ?? undefined, stands = await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, torn).catch(() => false);
       const root = stands ? await readBrowserPersonaRootKey(idbName, FOUNDING_PERSONA_INDEX, torn) : null;
-      const card = await seat.faceCard({ index, stands, ...(root === null ? {} : { root }) });
+      const card = await seat.faceCard({ index, stands, ...(name === undefined ? {} : { name }), ...(root === null ? {} : { root }) });
       let bornUnder: CustodyAnswer = null;
       const ask = seat.askCustody;
       const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });

@@ -31,12 +31,12 @@ async function putHomePreference(composite: CompositeStore, slug: string): Promi
 
 
 describe("seal refusals reach the face-wiki alert", () => {
-  test("without a home wiki the answer names none", async () => {
+  test("where a person chose no home wiki, their own daemon wiki hears it", async () => {
     const composite = await daemonStore();
     const posted: DaemonMsg_WikiAlert[] = [];
     const out = await react(composite, (m) => posted.push(m));
-    expect(out.alerted).toBe("none");
-    expect(posted).toEqual([]);
+    expect(out.alerted).toBe("daemon");
+    expect(posted.map((m) => m.wikiSlug)).toEqual(["daemon"]);
   });
   test("the home wiki receives the seal refusal on the ward rail", async () => {
     const composite = await daemonStore();

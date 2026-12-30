@@ -50,10 +50,11 @@ export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recover
 
 /**
  * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.
- * `index` numbers the face on this device, never its place on the card (`faceForFounding`). `stands` says an earlier run already landed
- * this face's root, so only the card that grew it answers, and `root` names that root's public key.
+ * `index` numbers the face on this device, never its place on the card (`faceForFounding`), and `name` carries the pet name its person
+ * gives it. `stands` says an earlier run already landed this face's root, so only the card that grew it answers, and `root` names that
+ * root's public key.
  */
-export type FaceCardAsk = (face: { readonly index: number; readonly stands: boolean; readonly root?: string }) => Promise<FaceFoundingKeys>;
+export type FaceCardAsk = (face: { readonly index: number; readonly stands: boolean; readonly name?: string; readonly root?: string }) => Promise<FaceFoundingKeys>;
 
 /** No ceremony stands to show or read the face's card, so the founding mints nothing. */
 export class FaceCardMissing extends Error {
@@ -100,9 +101,10 @@ export function faceInception(keys: Pick<FaceFoundingKeys, "root" | "recovery">)
 const inceptionOf = (root: string, recovery: string): [opKeyDid: string, recoverySetHash: string] => [`0x${root}`, sealKeySetHash([recovery], 1)];
 
 /**
- * EACH LATER FACE DRAWS ITS PLACE ON THE CARD BY CHANCE. A device counts only the faces it holds, so two devices that counted would
- * both call their next face "one" and grow one face under two names. The first face takes place 0, where a card alone finds it. A
- * search walks every place, so the card stays enough, and no record has to keep the number.
+ * THE NAME A PERSON FIRST GIVES A FACE CHOOSES ITS PLACE ON THE CARD. So a person with nothing but the paper brings each face back by
+ * naming it again, and two devices grow two faces wherever their person gave two names. One name given on two devices means one face,
+ * founded apart, and a join between them says so (`face-founded-here`). The first face takes place 0 under any name, where the card
+ * alone finds it. The name picks a branch and opens nothing: the keys grow from the card's seed.
  */
 export const FACE_PLACES = 4096;
 
@@ -142,18 +144,29 @@ export async function cardServesHere(cardSeed: Uint8Array, standing: readonly Fa
   return (roots.length > 0 && await placeOnCard(cardSeed, roots, undefined) !== null) || (prefixes.length > 0 && await placeOnCard(cardSeed, undefined, prefixes) !== null);
 }
 
+/** A later face carries no name to find its place by. */
+export class FaceNameMissing extends Error {
+  override readonly name = "FaceNameMissing";
+  constructor() { super("face-needs-its-name: a later face takes its place on the card from the name its person gives it, and none came; nothing landed"); }
+}
+
+/** The place a name takes, from 1 up. Each further `turn` names the next place to try where another face already stands. */
+export function placeOfName(name: string, turn = 0): number {
+  const mac = hmac(sha256, utf8Bytes(FACE_CARD_INFO), utf8Bytes(`place/${turn}/${name.trim().normalize("NFC")}`));
+  return 1 + new DataView(mac.buffer, mac.byteOffset, 4).getUint32(0, false) % (FACE_PLACES - 1);
+}
+
 /**
  * The face a founding grows off the card. A founding that stopped after its root landed grows that same face again, by the root it
- * left (`root`). The first face takes place 0; each later one draws a free place, past every face `standing` here.
+ * left (`root`). The first face takes place 0; each later one takes its name's place, past any face `standing` here.
  */
-export async function faceForFounding(cardSeed: Uint8Array, { index, root }: { readonly index: number; readonly root?: string }, standing: readonly FaceStandingHere[]): Promise<FaceFromCard> {
+export async function faceForFounding(cardSeed: Uint8Array, { index, name, root }: { readonly index: number; readonly name?: string; readonly root?: string }, standing: readonly FaceStandingHere[]): Promise<FaceFromCard> {
   const left = root === undefined ? null : await findFaceOnCard(cardSeed, { verifyingKey: root });
   if (left !== null) return left;
   if (index === 0) return faceFromCard(cardSeed, 0);
-  for (;;) {
-    const place = new DataView(crypto.getRandomValues(new Uint8Array(2)).buffer).getUint16(0) % FACE_PLACES;
-    if (place === 0) continue;
-    const face = await faceFromCard(cardSeed, place);
+  if (name === undefined || name.trim() === "") throw new FaceNameMissing();
+  for (let turn = 0; ; turn++) {
+    const face = await faceFromCard(cardSeed, placeOfName(name, turn));
     const { prefix } = faceInception(face);
     if (!standing.some((here) => here.personaKelPrefix === prefix)) return face;
     for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);

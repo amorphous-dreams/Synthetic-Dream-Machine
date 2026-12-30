@@ -17,7 +17,7 @@ test("the first face shows a card and reads it back; the next face grows from th
     return { kind: "passphrase", passphrase: paper };
   } }, async () => []);
   const first = await ask({ index: 0, stands: false });
-  const next = await ask({ index: 1, stands: false });
+  const next = await ask({ index: 1, stands: false, name: "work" });
   const seed = coldKeySeedFromCode(paper);
   expect(first.root.verifyingKey).toBe((await faceFromCard(seed, 0)).root.verifyingKey);
   expect(await findFaceOnCard(seed, { verifyingKey: next.root.verifyingKey })).toMatchObject({ name: next.name });
@@ -39,7 +39,7 @@ test("RED a later face turns away the paper of a try that never finished, says s
   const [lost, kept] = papers.map((paper) => coldKeySeedFromCode(paper)) as [Uint8Array, Uint8Array];
   prefix = faceInception(await faceFromCard(kept, 2)).prefix;
   typed.push(papers[0]!, papers[1]!);
-  const next = await ask({ index: 3, stands: false });
+  const next = await ask({ index: 3, stands: false, name: "work" });
   expect(await findFaceOnCard(kept, { verifyingKey: next.root.verifyingKey })).not.toBeNull();
   expect(await findFaceOnCard(lost, { verifyingKey: next.root.verifyingKey })).toBeNull();
   expect(words.at(-1)).toContain("a card that grew none of your faces here");
