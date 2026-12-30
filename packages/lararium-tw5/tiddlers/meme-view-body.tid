@@ -16,7 +16,7 @@ type: text/vnd.tiddlywiki
 <$transclude $variable="lar-mark" word="STX" sigil={{{ [<currentTiddler>lar.sigil[stx]] }}} unfolds=<<currentTiddler>>/>
 </div>
 <$transclude $variable="lar-mark-info" of=<<currentTiddler>>/>
-<div class="lar-meme-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div>
+<div class="lar-meme-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/meme/body-frame" $mode="block"/></div>
 <div class="lar-marks lar-meme-close lar-band lar-band-foot">
 <$transclude $variable="lar-mark" word="ETX" sigil={{{ [<currentTiddler>lar.sigil[etx]] }}}/>
 <$transclude $variable="lar-mark" word="EOT" sigil={{{ [<currentTiddler>lar.sigil[eot]] }}}/>

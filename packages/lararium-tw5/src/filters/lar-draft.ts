@@ -12,17 +12,15 @@ module-type: filteroperator
  *   [<draft>lar.draft.side:theirs[text]]  -> that field as `base`, `mine`, `theirs` or `merged` says it
  *   [<draft>lar.draft.seen[]]             -> the reading a preview draws, for `lar-draft-accept` to hand back
  *
- *   [<draft>lar.draft.by[]]               -> the key of the face that drafts, off the title alone; `lar.who` draws the name
- *   [all[tiddlers]lar.draft.mine[]]       -> the drafts this wiki's own face wrote, or that name nobody
+ * Who drafts, and which drafts a reader may call their own, ask nothing of the layers: filters/lar-draft-owner (the grammar's) answers both.
  *
  * A title that drafts nothing, and a wiki no layers feed, answer nothing. Every answer reads the layers as they stand and writes nothing.
  */
-import { drafterOf } from "@lararium/mesh/draft-title";
 import type { DraftAnswer, DraftAnswers, DraftSide } from "../draft-fork.js";
 
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
 interface Operator { readonly operand: string; readonly suffix?: string }
-interface Options { readonly wiki?: { readonly draftAnswers?: DraftAnswers; getTiddlerText?(title: string): string | undefined } }
+interface Options { readonly wiki?: { readonly draftAnswers?: DraftAnswers } }
 
 const asks = (say: (answer: DraftAnswer, operator: Operator) => readonly string[]) => (source: Source, operator: Operator, options: Options): string[] => {
   const out: string[] = [];
@@ -37,18 +35,4 @@ const clashes = asks(({ clashes }) => clashes);
 const side = asks((answer, { suffix, operand }) => SIDES.has(suffix ?? "") ? [answer.side(suffix as DraftSide, operand)] : []);
 const seen = asks(({ seen }) => seen === "" ? [] : [seen]);
 
-const by = (source: Source): string[] => {
-  const out: string[] = [];
-  source((_tiddler, title) => { const key = drafterOf(title); if (key !== null) out.push(key); });
-  return out;
-};
-const mine = (source: Source, _operator: Operator, options: Options): string[] => {
-  const me = options.wiki?.getTiddlerText?.("$:/status/UserName"), out: string[] = [];
-  source((tiddler, title) => {
-    const drafts = (tiddler as { fields?: Record<string, unknown> } | undefined)?.fields?.["draft.of"] !== undefined, key = drafterOf(title);
-    if (drafts && (key === null || key === me)) out.push(title);
-  });
-  return out;
-};
-
-export { by as "lar.draft.by", mine as "lar.draft.mine", state as "lar.draft.state", changed as "lar.draft.changed", clashes as "lar.draft.clashes", side as "lar.draft.side", seen as "lar.draft.seen" };
+export { state as "lar.draft.state", changed as "lar.draft.changed", clashes as "lar.draft.clashes", side as "lar.draft.side", seen as "lar.draft.seen" };

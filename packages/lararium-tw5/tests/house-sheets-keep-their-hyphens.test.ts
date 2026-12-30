@@ -8,7 +8,8 @@ import { beforeAll, describe, expect, test } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-const dirs = ["../tiddlers/", "../tiddlers-lararium/", "../tiddlers-lararium/glass/"];
+const house = new URL("../tiddlers-lararium/", import.meta.url);
+const dirs = ["../tiddlers/", "../tiddlers-lararium/", ...readdirSync(house, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "src").map((entry) => `../tiddlers-lararium/${entry.name}/`)];
 const sheets = dirs.flatMap((dir) => readdirSync(new URL(dir, import.meta.url)).filter((name) => name.endsWith(".tid")).map((name) => [name, readFileSync(new URL(dir + name, import.meta.url), "utf8")] as const))
   .filter(([, whole]) => /^tags:.*\$:\/tags\/Stylesheet/m.test(whole.slice(0, whole.indexOf("\n\n"))));
 

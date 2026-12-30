@@ -1,0 +1,23 @@
+title: lar:///ha.ka.ba/lararium/templates/sigil/lares-press
+tags: $:/tags/lares/CallPress
+type: text/vnd.tiddlywiki
+
+<!-- THE PRESS OF A `lares` CALL, the house's half of the sigil (tiddlers/sigil-lares reads the keys and draws this in its own
+     scope, so `n`, `key`, `inner`, `result`, `src` and every call key arrive as variables). One act key draws its button; no key and
+     no emote draws the status press; the answer rests under the button through `lares-call-card` (tiddlers/sigil-lares-card). -->
+\whitespace trim
+<$list filter="[<n>match[1]]" variable="_">
+<$let word={{{ [<key>match[act]then<act>] :else[<key>match[filter]then[get]] :else[<key>] }}} named={{{ [<key>match[get]then<get>] :else[<key>match[put]then<put>] :else[<key>match[delete]then<delete>] :else[<key>match[rename]then<rename>] }}} t={{{ [<title>!is[blank]] :else[<named>] }}}>
+<$button class="lar-lares-call" tooltip={{{ [<inner>!is[blank]] :else[[lares ]addsuffix<word>addsuffix[ ]addsuffix<t>addsuffix<filter>trim[]] }}}>
+<$action-call $word={{{ [<src>!is[blank]] :else[<word>] }}} $result=<<result>> title=<<t>> filter=<<filter>> text=<<text>> to=<<to>> mu=<<mu>> aperture=<<aperture>> recipe=<<recipe>> face=<<face>> slot=<<slot>> base=<<base>> after=<<after>>/>
+<$list filter="[<inner>!is[blank]]" variable="_" emptyMessage="""<$text text={{{ [<word>addsuffix[ ]addsuffix<t>addsuffix<filter>trim[]] }}}/>"""><$transclude $variable="inner" $mode="inline"/></$list>
+</$button>
+</$let>
+</$list>
+<$list filter="[<n>match[0]] :filter[<emote>is[blank]]" variable="_">
+<$button class="lar-lares-call lar-lares-status">
+<$action-call $word="lar:///lares.lararium.status" $result=<<result>> mu=<<mu>> aperture=<<aperture>>/>
+lares
+</$button>
+</$list>
+<$list filter="[<emote>is[blank]]" variable="_"><$transclude $variable="lares-call-card" result=<<result>> sigil=<<src>> request=<<result>>/></$list>
