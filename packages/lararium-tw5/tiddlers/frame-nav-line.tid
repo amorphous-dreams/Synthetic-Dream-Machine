@@ -93,7 +93,7 @@ type: text/vnd.tiddlywiki
 <div class={{{ [<fold>get[text]match[open]then[lar-trail lar-trail-open]] ~[[lar-trail]] }}} title=<<page>>>
 <span class="lar-trail-when"><$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Subtitle]!has[draft.of]]" variable="subtitleTiddler"><$transclude tiddler=<<subtitleTiddler>> mode="inline"/></$list></span>
 <%if [<rests-glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<rests-glyph>>/></span><%endif%>
-<%if [[$:/config/lares/FaceMarkSeat]get[text]match[trail]] %><span class="lar-trail-face"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="inline"/></span><%endif%>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/lares/TrailMark]!has[draft.of]]" variable="mark"><$transclude $tiddler=<<mark>> $mode="inline"/></$list>
 <$list filter="[enlist<steps>]" variable="at" counter="n">
 <span class="lar-trail-crumb">
 <%if [<n-first>!match[yes]] %><span class="lar-trail-joint" aria-hidden="true">›</span><%endif%>

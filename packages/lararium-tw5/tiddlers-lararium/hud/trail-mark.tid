@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/hud/trail-mark
+tags: $:/tags/lares/TrailMark
+type: text/vnd.tiddlywiki
+role: the worn face's mark, seated in the trail where the house's config asks for it there
+
+<!-- THE TRAIL OFFERS A PLACE; THE HOUSE FILLS IT. The frame's nav line (templates/frame/nav-line, the grammar's) lists whatever carries
+     `$:/tags/lares/TrailMark`. A wiki with no house holds no such tiddler and draws nothing there. -->
+\whitespace trim
+<%if [[$:/config/lares/FaceMarkSeat]get[text]match[trail]] %><span class="lar-trail-face"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="inline"/></span><%endif%>

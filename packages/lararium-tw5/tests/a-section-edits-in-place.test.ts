@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`a draft's foot line${skipNote}`, () => {
   });
 
   test("the foot names no layer in its own text: the house's answer supplies the word", () => {
-    const text = readFileSync(new URL("../tiddlers/frame-draft-foot.tid", import.meta.url), "utf8");
+    const text = readFileSync(new URL("../tiddlers-lararium/drafts/frame-draft-foot.tid", import.meta.url), "utf8");
     expect(text.slice(text.indexOf("-->"))).not.toMatch(/kahua|working|private|personal/);
     expect(text).toContain("lar.bag[]");
   });

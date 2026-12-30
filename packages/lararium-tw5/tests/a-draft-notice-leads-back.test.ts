@@ -231,7 +231,7 @@ describe.skipIf(wikiSkip)(`a draft notice leads back${skipNote}`, () => {
   });
 
   describe("a narrow page", () => {
-    const whole = readFileSync(new URL("../tiddlers/frame-drafts-style.tid", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const whole = readFileSync(new URL("../tiddlers-lararium/drafts/frame-drafts-style.tid", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const narrow = whole.match(/@media \(max-width: 600px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/)?.[1] ?? "";
 
     test("the notices take one line that scrolls sideways, and `and N more` stands outside the scroll", () => {
