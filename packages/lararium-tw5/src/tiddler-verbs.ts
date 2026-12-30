@@ -3743,7 +3743,13 @@ function coveredAnswer(title: string, over: Pick<EditedSince, "by" | "draft"> | 
  * read, and `at`, the heads that still hold them. No draft rises, since a hand that rewrites its own page saves this way too.
  */
 function unreadAnswer(title: string, by: string, was: string, now: string, at: string | null, calls: (title: string) => string): { covered: CoveredWords } | null {
-  const stays = new Set(now.split("\n")), gone = was.split("\n").filter((line) => line.trim() !== "" && !stays.has(line)).length;
+  // Each line that stays answers for one line that stood, so a line said twice and kept once counts as one that left.
+  const stays = now.split("\n"), gone = was.split("\n").filter((line) => {
+    if (line.trim() === "") return false;
+    const at = stays.indexOf(line);
+    if (at !== -1) stays.splice(at, 1);
+    return at === -1;
+  }).length;
   if (gone === 0) return null;
   const words = `covers ${gone} line${gone === 1 ? "" : "s"} that stood here, and this save named no copy it started from${at === null ? "" : `; the page as it stood: lares get ${calls(title)} at=${at}`}`;
   return { covered: { named: [{ title, by }], ...(at === null ? {} : { at }), words, stepped: true } };
