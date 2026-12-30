@@ -767,6 +767,9 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
     human: () => {
       if (!ok) { console.error(`lares put: ${message}`); return; }
       if (typeof receipt["has"] === "string") console.log(receipt["has"]);
+      // WORDS A SAVE COVERED LEAD THE ANSWER, so a reader who keeps one line of it keeps that one.
+      const crossed = wordsOf(receipt["covered"]);
+      if (crossed !== null) console.log(`! ${crossed}`);
       console.log(`${decision}: ${title}`);
       if (decision === "put") console.log(`  ${receipt["created"] === true ? "created" : "changed"} ${changed.join(", ")}`);
       const replaced = receipt["replaced"] as { span?: number; with?: number } | undefined;
@@ -792,8 +795,6 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (decision === "put" && receipt["rested"] === false) console.log(receipt["restCode"] === "waits" ? `  ! waits: ${String(receipt["restWhy"])}` : `  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
-      const crossed = wordsOf(receipt["covered"]);
-      if (crossed !== null) console.log(`  ! ${crossed}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
       // THE BASE NAMES THIS MOMENT: a later put of the page, or of any section of it, starts from here.
       const base = receipt["base"] ?? receipt["hash"];
