@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-settled"
 role          = "code-meme: names what a sitting settled, and what the next start may skip"
 source-file   = "packages/lararium-node/src/disk-projector/settled.ts"
-source-sha256 = "sha256:8b8bbdbdd93830ad463791e81c2d184f0b38463a0b2e350dd6982f799cfc9846"
+source-sha256 = "sha256:41747257c8dc10d7b080139ea030a96b512fb257eba7e73b1790fa80f1455ea2"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-settled"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-settled"
@@ -29,6 +29,6 @@ A close writes every change, then commits. The commit carries one `Lares-Settled
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jTc73EYmmWYoSkZL2c6ktmwpygsTzqLKS7yEoARwDR0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ze8nhgDdD-Iw0mMuA3IbWlhPs6yeyKJ7yrUOBO3jNMA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
