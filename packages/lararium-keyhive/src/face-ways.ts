@@ -23,12 +23,13 @@ import { NOWHERE_ABROAD, facesAbroad, sayWayAbroad, type FaceAbroad } from "@lar
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { landOn } from "@lararium/mesh/land-on";
-import { realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
+import { realmBagProposalKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { realmMembersFromDoc } from "@lararium/mesh/realm-members";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "./face-abroad-seats.js";
 import type { FaceKeeping } from "./face-keeping.js";
 import { NexusSeatWaits, bookSeats, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
-import { readAdmitBundleText, type CarriageConsent } from "./nexus-papers.js";
+import { contractInText, readAdmitBundleText, readConsentText, type CarriageConsent } from "./nexus-papers.js";
 import { homesOf } from "./repo-homes.js";
 
 export interface FaceWays { all(): ReadonlyMap<string, FaceAbroad>; at(nexus: string): AbroadPorts }
@@ -84,6 +85,41 @@ export async function goAbroad(ports: AbroadPorts, way: { readonly charter: stri
   if (!home) return null;
   await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(way.consent) }); });
   return nexusCardText(await home.card());
+}
+
+/** One Nexus the face went to, as a panel shows it. */
+export interface GuestWay {
+  readonly nexus: string;
+  /** `asked` waits for the keeper's answer, `answered` for the register's key, and `open` reads it. */
+  readonly stands: "asked" | "answered" | "open";
+  /** What the person hands the keeper, until the keeper's answer rests here; null after that. */
+  readonly answer: string | null;
+  /** The name this face goes by there: its key at that Nexus alone. */
+  readonly nym: string | null;
+  /** The link to the keeper's gate, or why none stands. */
+  readonly link: string;
+  readonly books: readonly { readonly bag: string; readonly doc: string; readonly keptBy: readonly string[]; readonly pen: "yes" | "asked" | "no" }[];
+}
+
+/**
+ * Each Nexus a face went to, as a panel shows it, on any vessel alike. The answer names the face's key at every one of them, so it stays
+ * with the person who asks. `home` and `standing` hand over what the vessel folded, and `link` how its call stands, or why none does.
+ */
+export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>, at: {
+  readonly home: (nexus: string) => HomeAbroad | undefined;
+  readonly standing: (nexus: string) => Promise<ReadonlyMap<string, RealmBagRegistration> | undefined>;
+  readonly link: (nexus: string) => string | null;
+}): Promise<readonly GuestWay[]> {
+  const out: GuestWay[] = [];
+  for (const [nexus, way] of ways) {
+    const home = at.home(nexus), consent = way.consent === null ? null : readConsentText(way.consent), nym = consent?.nym ?? null;
+    const shared = [...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()], register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
+    const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === null ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
+    out.push({ nexus, nym, answer: way.admit === null && consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null,
+      stands: way.admit === null ? "asked" : opensAbroad(home) === true ? "open" : "answered", link: at.link(nexus) ?? "none",
+      books: shared.map(({ bagUri, docUrl, keptBy }) => ({ bag: bagUri, doc: docUrl, keptBy, pen: pen(keptBy, bagUri) })) });
+  }
+  return out;
 }
 
 // ── the books ───────────────────────────────────────────────────────────────
