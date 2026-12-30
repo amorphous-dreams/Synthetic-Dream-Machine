@@ -24,6 +24,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { readMeme } from "../src/place-meme.js";
 import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
@@ -65,8 +66,8 @@ async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag)
 }
 
 describe("a title-less MOVE promotes the whole working layer", () => {
-  test.each(["MOVE", "COPY", "ADD"] as const)("daemon working leaves its writer names behind on %s to shared working", async (verb) => {
-    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+  test.each([["MOVE", "daemon"], ["COPY", "daemon"], ["ADD", "daemon"], ["COPY", "camp"]] as const)("%s out of the %s wiki into another leaves the names of its hands behind", async (verb, wiki) => {
+    const source = `lar:///ha.ka.ba/wikis/${wiki}/working`;
     const shared = "lar:///ha.ka.ba/wikis/probe/working";
     const r = await rig([TWO], source);
     const target = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), shared);
@@ -76,6 +77,20 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     const fields = (await target.get(TWO))!.tiddler;
     expect(fields).not.toHaveProperty("creator");
     expect(fields).not.toHaveProperty("modifier");
+  });
+
+  test("a promoted meme says the same words under a new canonicalHash: the lines that named its hands stay behind, and the seal follows", async () => {
+    const r = await rig([TWO]);
+    await r.stores.get(workingBag)!.put({ tiddler: { title: TWO, type: "text/memetic-wikitext+tiddlywiki", text: "words", creator: "mara", modifier: "steward" } }, hand);
+    const read = async (bag: string) => { const store = r.stores.get(bag)!; return (await readMeme(TWO, { titles: async () => (await store.get(TWO)) ? [TWO] : [], read: async (title: string) => (await store.get(title))?.tiddler ?? null } as never))!; };
+    const before = await read(workingBag);
+    await r.run({ title: TWO });
+    const after = await read(canonBag);
+    expect(after.canonicalHash).not.toBe(before.canonicalHash);
+    const plain = (text: string): string[] => text.split("\n").filter((line) => !/^(creator|modifier)\s*=| bcc=/.test(line)).map((line) => line.replace(/\s+=/, " ="));
+    expect(before.text).toContain("mara");
+    expect(after.text).not.toMatch(/mara|steward/);
+    expect(plain(after.text)).toEqual(plain(before.text));
   });
 
   test("daemon owned layers keep writer names between them", async () => {

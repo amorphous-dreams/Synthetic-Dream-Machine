@@ -28,7 +28,6 @@
  */
 
 import { namesTurned, type KeysOf } from "./typed-names.js";
-import { trailKeyOf } from "@lararium/mesh/face-who";
 import {
   type Verb,
   type VerbTargetResult,
@@ -62,7 +61,8 @@ import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
+import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandOfGrant } from "./wiki-grant.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
@@ -86,11 +86,10 @@ export interface VerbContext {
    */
   readonly worn?: SessionWorn | GrantWorn;
   /**
-   * The lineage of the face that speaks: its persona KEL's prefix, the name it holds on every device, where the presenter names
-   * this device's own atom. The daemon island reads it off the presenter it settled, so an ask with no session speaks as the
-   * mounted face; absent where no face speaks.
+   * Whom the face that speaks signs as in a wiki (`userIdOf`), by the wiki's slug; null where it signs nobody there. The vessel answers off the
+   * presenter it settled, so no payload and no tiddler names another. Absent where no face speaks.
    */
-  readonly lineage?: string;
+  readonly signsAs?: (slug: string) => Promise<string | null>;
   /**
    * The asker's hand (`seat`, `cli`, `tab`), as the vessel's own door read it and the island booked it with the act. Absent
    * for an ask no door read (content). A house canon write door refuses a `seat` asker by name
@@ -114,12 +113,28 @@ export interface SessionWorn { readonly ordinal: number; readonly presenter: str
 export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
 
 /**
- * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-key`): the speaking face's trail key (`trailKeyOf`), one on every device
- * that wears the face, or nothing where no face speaks. The dispatcher lays it over the call's params, so no caller names another's.
- * A device's own keys never stand in for it: an atom's parts one person's devices, and a place's joins its faces.
+ * WHO SPEAKS, AS A CARD MAY READ IT (`speaker-id`): whom the speaking face signs as in the wiki the call names, one on every device that wears
+ * the face and another in each wiki, or nothing where nobody signs. The render and the act lay it over the call's params, in the wiki
+ * they run in, so no caller names another's. A signing key never stands in for it: it reads the same in every wiki, and so joins what one person wrote across them.
  */
-export const speakerOf = (ctx: Pick<VerbContext, "lineage">): { readonly "speaker-key": string } =>
-  ({ "speaker-key": ctx.lineage ? trailKeyOf(ctx.lineage) : "" });
+export const speakerIn = async (ctx: Pick<VerbContext, "signsAs">, recipe: unknown): Promise<{ readonly "speaker-id": string }> =>
+  ({ "speaker-id": await ctx.signsAs?.(speaksFrom(typeof recipe === "string" && recipe !== "" && recipe !== "default" ? recipe : DAEMON_WIKI_SLUG)) ?? "" });
+
+/**
+ * The wiki whose id a person speaks by in the wiki `slug`. A place's wiki (the herm) signs no page, yet a note or a letter there rests on
+ * somebody's trail, so a person speaks there from home: a place's words stay on this vessel, where every face belongs to one human.
+ */
+export const speaksFrom = (slug: string): string => isPlaceWiki(slug) ? DAEMON_WIKI_SLUG : slug;
+
+/**
+ * WHOM A VERB'S ASKER SIGNS AS, ASKED ONLY WHERE THE VERB SIGNS OR NAMES THEM: a write signs, and a card's page or act may name the speaker. A
+ * plain read does neither, so it asks nobody: it waits on no seat, and no failed answer ends it. A page still draws, nameless, where the ask fails.
+ */
+export function signerFor(verb: string, args: Readonly<Record<string, unknown>>, signsAs: VerbContext["signsAs"]): NonNullable<VerbContext["signsAs"]> {
+  const inner = callInnerVerbOf(verb, args), reads = CROSS_FACE_READ_VERBS.has(inner);
+  if (signsAs === undefined || (reads && !(inner === "wiki-render" && args["variables"] !== undefined))) return async () => null;
+  return reads ? (slug) => signsAs(slug).catch(() => null) : signsAs;
+}
 
 /** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
@@ -384,7 +399,7 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
   // A visit's answer draws at home: the wiki its address named belongs to the visited face.
-  const draw = (text: string) => reactor({ recipe: wikiOf(params["target"] === undefined ? recipe : undefined), text, variables: { ...variables, ...more, ...speakerOf(ctx) }, ...(maxBytes === undefined ? {} : { maxBytes }) }, ctx);
+  const draw = (text: string) => reactor({ recipe: wikiOf(params["target"] === undefined ? recipe : undefined), text, variables: { ...variables, ...more }, ...(maxBytes === undefined ? {} : { maxBytes }) }, ctx);
   if (plan.checks !== undefined) {
     const [code = "", ...why] = String((await draw(plan.checks.text))["text"] ?? "").trim().split("\n");
     if (code !== "") throw new CallRefusal(code.trim(), why.join(" ").trim() || code.trim(), cureCall("get", { title: `${plan.address}#/refuses` }));
@@ -733,8 +748,8 @@ export interface VerbDispatcherOptions {
   readonly choreOf?: (invocation: Verb) => ChoreReceiptMark | undefined;
   /** The face a session wore, as the island booked it with this exact act; absent for every ask that rode no session. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
-  /** The lineage of the face this ask speaks as (`VerbContext.lineage`); undefined where none speaks. */
-  readonly lineageOf?: (invocation: Verb) => string | undefined;
+  /** Whom the face this ask speaks as signs as in a wiki (`VerbContext.signsAs`); null where it signs nobody there. */
+  readonly signsAs?: (invocation: Verb, slug: string) => Promise<string | null>;
   /** The ask has concluded (answered, refused, skipped as a redelivery, or crashed): the caller retires what it booked for it. */
   readonly onConcluded?: (requestId: string) => void;
   /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it.

@@ -372,8 +372,8 @@ async function pageOverFakeBoot() {
   const presses = new Map<string, () => boolean>();
   vi.doMock("@lararium/browser/page-island", () => ({ // The engine stands after the vessel answered, as a real one waits for its manifest.
     standPageIsland: () => new Promise((stands) => setImmediate(() => stands({ context: { tw5: { $tw: {} } } }))) }));
-  vi.doMock("@lararium/tw5/page", () => ({ pageCallOf: () => () => {}, standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
-    tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
+  vi.doMock("@lararium/tw5/page", () => ({ SWITCHER_STATE_TITLE: "$:/temp/lares/switcher", userIdField: (slug: string) => `user-id-${slug}`, pageCallOf: () => () => {}, standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
+    tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {}, getTiddler: () => undefined, addEventListener: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
     alert: (subject: string, text: string) => { alerts.set(subject, text); }, settle: () => {}, unkept: () => [],
   }) }));
   const element = (textContent: string) => {
@@ -394,7 +394,7 @@ async function pageOverFakeBoot() {
   const emit = (event: unknown): void => { for (const l of listeners) l(event); };
   return { emit, line, tryAgain, again, reload, alerts, presses, house, face: () => kept ? tab.face() : null };
 }
-const stood = (standWiki: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", trailKey: null, vessel: { standWiki } } });
+const stood = (standWiki: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", face: null, vessel: { standWiki } } });
 
 nodeOnly("RED: an ended boot coded `face-not-worn` says so in plain words and offers one press, which alone turns the tab", async () => {
   const p = await pageOverFakeBoot();

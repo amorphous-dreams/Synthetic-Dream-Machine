@@ -78,6 +78,14 @@ The welcome already rests here. <$button message="tm-lares-join" param="finish">
 
 </$list>
 
+!! Check this house before you join
+
+A house prints two lines when it starts: its card and its key. Ask for the key by another road than the card, and paste each here. This page then reads what the house's Nexus released, with no face joined.
+
+<<join.typed slot=`house` hint=`the card, the key, or both, a line each`>>
+
+<$button message="tm-lares-join" param="house">Keep these</$button>
+
 !! Invite this face onto another browser
 
 <$button message="tm-lares-join" param="invite">Make an invitation</$button>

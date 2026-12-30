@@ -1,4 +1,4 @@
-/** The house tells TiddlyWiki who writes, in TiddlyWiki's own tiddler, by key: the core stamps each author and names each draft, and no document takes the tiddler itself. */
+/** The house tells TiddlyWiki who writes, in TiddlyWiki's own tiddler, by the id its face signs as there: the core stamps each author and names each draft, and no document takes the tiddler itself. */
 import { expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -13,11 +13,11 @@ import { wikiSkip } from "./test-wiki.js";
 
 const SLUG = "writer", WORKING = wikiSlotUri(SLUG, "working"), PERSONAL = wikiSlotUri(SLUG, "personal"), ANA = "bf7c7adfb525";
 
-test.skipIf(wikiSkip)("a save names its writer by key, a draft carries it, and the username stays in memory", async () => {
+test.skipIf(wikiSkip)("a save names its writer by id, a draft carries it, and the username stays in memory", async () => {
   const repo = openRepo({ backend: new MemoryBackend() });
   const working = await repo.create<LarDoc>(emptyLarDoc()), personal = await repo.create<LarDoc>(emptyLarDoc());
   const { tw5, adaptor } = await standIslandOverSeed({
-    composite: new CompositeStore(), recipe: { wikiSlug: SLUG, bags: [] } as never, faceKey: ANA,
+    composite: new CompositeStore(), recipe: { wikiSlug: SLUG, bags: [] } as never, userId: ANA,
     ready: [{ slot: WORKING, handle: working }, { slot: PERSONAL, handle: personal }] as never,
   });
   const stop = bridgeWikiToAdaptor(tw5, adaptor);

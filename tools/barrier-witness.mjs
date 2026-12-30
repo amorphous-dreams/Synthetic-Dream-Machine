@@ -11,7 +11,7 @@
 //           ("holds", "stands", "unchanged", "never", "no act", "raises no")
 //   zero    `toBe(0)` / `toEqual(0)` / `toHaveLength(0)` on a subject that is not an exit code or status
 //
-// A BARRIER sits after the test's last act (click, fill, press, send, spawn, kill, ...) and before the assertion:
+// A BARRIER sits after the last act before the assertion (click, fill, press, send, spawn, kill, ...) and before the assertion:
 //   marker    `// barrier: <the far-side event it waits for>`   (a bare marker, or one naming nothing, reads red)
 //   sentinel  an awaited call that names a sentinel, as callee or argument (a sentinel act's answer)
 //   poll      an awaited `expect.poll` / `waitForFunction` that reads the SAME thing the assertion reads (shares a
@@ -104,7 +104,6 @@ export function scanText(rel, text) {
     const body = [];
     for (let i = t + 1; i < end; i++) body.push(i);
     const barriers = []; // { line, ok, shares }
-    let lastAct = t;
     for (const i of body) {
       const raw = lines[i];
       const marker = MARKER.exec(raw);
@@ -114,7 +113,6 @@ export function scanText(rel, text) {
         continue;
       }
       const code = raw.replace(/\/\/.*$/, "");
-      if (ACT.test(code)) lastAct = i;
       if (SENTINEL_CALL.test(code)) barriers.push({ line: i, kind: "sentinel" });
       else if (/\bawait\b[^;]*\b(?:expect\.poll|waitForFunction)\(|\bawait\s+expect\.poll\(/.test(code) || /\b(?:expect\.poll|waitForFunction)\(/.test(code) && /\bawait\b/.test(code)) {
         barriers.push({ line: i, kind: "poll", read: names(statementAt(lines, i)), answer: ANSWER_WORD.test(statementAt(lines, i)) });
@@ -123,9 +121,10 @@ export function scanText(rel, text) {
     for (const j of body) {
       const code = lines[j].replace(/\/\/.*$/, "");
       const kind = absenceKind(code, name);
-      if (!kind || lastActBefore(body, lines, j) < 0) continue; // no act before it: nothing crossed a boundary yet
+      const act = lastActBefore(body, lines, j);
+      if (!kind || act < 0) continue; // no act before it: nothing crossed a boundary yet
       const subjectNames = names(subjectOf(code).subject);
-      const barred = barriers.some(b => b.line > lastAct && b.line < j && (b.kind !== "poll" || b.answer || [...subjectNames].some(n => b.read.has(n))));
+      const barred = barriers.some(b => b.line > act && b.line < j && (b.kind !== "poll" || b.answer || [...subjectNames].some(n => b.read.has(n))));
       if (!barred) findings.push({ rel, line: j + 1, test: name, rule: kind, text: lines[j].trim() });
     }
   }

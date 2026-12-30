@@ -10,6 +10,7 @@ import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceCard, seatFaceRoute,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
+import { unlockedFaceOrdinals } from "../../dist/src/custody-seat.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
@@ -34,6 +35,8 @@ export interface TwoFaces {
   /** One verb placed by its own name, as the terminal places it. */
   place(verb: string, args: Record<string, unknown>): Promise<string>;
   wear(face: number): Promise<void>;
+  /** The seat follows the worn face, as an act only the seat carries brings it. */
+  seat(): Promise<void>;
   /** The face's custody key drops, or every key opens again, as the lock door and the unlock door do it. */
   dropKey(face?: number): Promise<void>;
   openKeys(): Promise<void>;
@@ -63,24 +66,32 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
     sock.on("error", reject);
   });
-  const wear = async (face: number): Promise<void> => {
+  // One turn at a time, as the vessel's own process runs them (`main`), and a seat that stands with the worn face moves nothing.
+  let turning: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(turn: () => Promise<T>): Promise<T> => { const run = turning.then(turn); turning = run.catch(() => undefined); return run; };
+  const seat = (): Promise<void> => inTurn(async () => {
+    if (vessel.wornOrdinal() === vessel.mountOrdinal()) return;
+    const out = await vessel.seatWorn();
+    if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`);
+  });
+  const wear = (face: number): Promise<void> => inTurn(async () => {
     setMountedFace(face);
     expect(await vessel.wearMounted()).toEqual({ turned: true });
-  };
+  });
   /** Open the house and serve its door. */
   const stand = async (): Promise<void> => {
     vessel = await openNodeVessel({
       hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-      seatAsked: () => { void vessel.seatWorn(); },
+      seatAsked: () => { void seat().catch((e: unknown) => console.warn(`[wear] the seat stays: ${String(e)}`)); },
     });
     front = serveUdsFront({ claim: vessel.storeClaim });
     front.attach(makeUdsSeat({
       standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
       floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
-      mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
+      mountOrdinal: () => vessel.mountOrdinal(), litOrdinals: () => unlockedFaceOrdinals(), composedOrdinals: () => vessel.composedOrdinals(),
       wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
       wornCarries: (slug) => vessel.wornCarries(slug),
-      seatWorn: async () => { const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+      seatWorn: seat,
     }));
   };
 
@@ -108,7 +119,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     await custody.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
   };
   return {
-    get vessel() { return vessel; }, root: ROOT, call, place, wear, openKeys,
+    get vessel() { return vessel; }, root: ROOT, call, place, wear, seat, openKeys,
     dropKey: async (face) => { if (face === undefined) await custody.lock(); else await custody.lockFace((await custody.faceStanding({ ordinal: face }))!.custodyId); },
     standAgain: stand,
     close: async () => { try { await front?.close(); await vessel?.teardown(); } finally { release(); rmSync(ROOT, { recursive: true, force: true }); } },

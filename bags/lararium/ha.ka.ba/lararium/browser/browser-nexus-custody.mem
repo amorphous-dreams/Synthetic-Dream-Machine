@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/browser/browser-nexus-custody`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the keys a browser's face wears at other people's Nexuses"
+source-file   = "packages/lararium-browser/src/browser-nexus-custody.ts"
+source-sha256 = "sha256:07ec94c5e7afa77d1de78235771e3519d57c41884d9021e2bb10af5cc2635790"
+title         = "lar:///ha.ka.ba/lararium/browser/browser-nexus-custody"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/browser/browser-nexus-custody"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+This custody serves <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>> from the browser's own sealed store. Each Nexus gets a leaf and a vessel key of its own, minted at the first ask.
+
+''One passphrase for one acceptance.'' The root signs through the ward's ceremony, once, over the whole act. A face whose root rests on another device refuses here by name.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gWtMs0FsYRIl6OCHLbqnvihpyqlt_XWj_tGjG_UPFSQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

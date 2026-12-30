@@ -437,6 +437,9 @@ describe("the island pool keys by the whole session key", () => {
     const first = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
     const second = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });
     expect(first).not.toBe(second);
+    const signed = await pool.mountSurface({ sessionId: "session-3", generation: 0, surfaceId: "surface-a", recipe, userId: "0123456789ab" });
+    expect(islands.map((island) => (island.manifest as unknown as { grants: { userId?: string } }).grants.userId ?? null), "the page's body hears whom its face signs as").toEqual([null, null, "0123456789ab"]);
+    await pool.unmountWiki(signed); islands.pop();
     expect(islands.length).toBe(2);                                                      // two writers, two islands
     // The exact mount again, eight at once and once more after: still the one island.
     const again = await Promise.all(Array.from({ length: 8 }, () => pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe })));

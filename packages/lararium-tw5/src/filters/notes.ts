@@ -22,8 +22,9 @@ module-type: filteroperator
  * answers left.
  *
  *   [<note>lar.note.mine[]]              the note or answer, where the worn face wrote it: a note stands on that face's trail, and
- *                                        an answer left from it (`msg-from`), wherever it landed. The vessel names the trail's
- *                                        key (`$tw.lares.trailKey`); where it names none, nothing reads as mine
+ *                                        an answer left from it (`msg-from`), wherever it landed. The wiki's own
+ *                                        `$:/status/UserName` names the trail, and in the herm the one from home; where it
+ *                                        stands blank, nothing reads as mine
  *   [<note>lar.note.thread[]]           each record that answers the note, or an answer to it, as "<depth> <title>": an answer
  *                                         follows what it answers; two answers to one record stand by stream, then by title, and no clock counts
  *   [<note>lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
@@ -54,11 +55,13 @@ interface Operator { readonly operand: string; readonly suffix?: string }
 interface Drawn { readonly textContent: string; readonly className?: string; readonly children: readonly Drawn[]; readonly isRaw?: boolean; readonly nodeType: number }
 type Wiki = TW5Wiki & {
   getGlobalCache<T>(name: string, init: () => T): T;
+  /** Seated by a view (`wiki-view.ts`). */
+  speaksAs?(): string;
   each(callback: (tiddler: TW5Tiddler, title: string) => void): void;
   makeTranscludeWidget(title: string, options: Record<string, unknown>): { render(parent: Drawn, next: null): void };
 };
 interface Options { readonly wiki: Wiki }
-declare const $tw: { fakeDocument: { createElement(tag: string): Drawn }; lares?: { trailKey?(): string | null } };
+declare const $tw: { fakeDocument: { createElement(tag: string): Drawn } };
 
 const field = (wiki: Wiki, title: string, name: string): string => String(wiki.getTiddler(title)?.fields[name] ?? "");
 
@@ -301,11 +304,11 @@ function cells(source: Source): string[] {
   return out;
 }
 
-/** Who wrote a note or an answer, asked in this one place. The key stays out of every tiddler. */
+/** Who wrote a note or an answer, asked in this one place. The face's own wiki says whom its reader signs as (`$:/status/UserName`), and a wiki beside whose trail they write on there. */
 function mine(source: Source, _operator: Operator, options: Options): string[] {
-  const key = $tw.lares?.trailKey?.() ?? null, held: string[] = [];
-  if (key === null) return held;
-  const trail = `lar:///ha.ka.ba/shrine/daemon/${key}`;
+  const who = options.wiki.speaksAs?.() ?? options.wiki.getTiddlerText?.("$:/status/UserName") ?? "", held: string[] = [];
+  if (who === "") return held;
+  const trail = `lar:///ha.ka.ba/shrine/daemon/${who}`;
   source((_tiddler, title) => { if (title.startsWith(`${trail}/ah/`) || field(options.wiki, title, "msg-from") === trail) held.push(title); });
   return held;
 }

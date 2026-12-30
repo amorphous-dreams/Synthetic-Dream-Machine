@@ -348,38 +348,29 @@ describe("a wear moves the pointer among lit faces", () => {
     await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank oiled");
   });
 
-  test("P11 RED: code one face approved boots in its own wiki beside the seat, and in no other face's wiki of the same word", async () => {
-    const lands = async (answer: Promise<string>): Promise<void> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); };
-    const module = { title: "lar://workshop/ha.ka.ba/rites/a-rite", text: "exports.name=\"a-rite\";exports.startup=function(){};", fields: { type: "application/javascript", "module-type": "startup" } };
+  test("P11 RED: code one face sets aside stops in its own wiki, and runs on in the other face's wiki of the same word", async () => {
+    // The code answers for itself: a filter operator that says it runs, asked through each face's own door.
+    const module = { title: "lar://workshop/ha.ka.ba/rites/a-rite", text: "exports.arite=function(){return [\"the rite runs\"];};", fields: { type: "application/javascript", "module-type": "filteroperator" } };
+    const answers = (): Promise<string> => call({ title: "lar://workshop/", filter: "[arite[]]" });
     for (const face of [1, 0]) {
       await seats(face);
-      await lands(place("init-wiki", { slug: "workshop" }));
-      await lands(call(module, "put"));
+      for (const ask of [() => place("init-wiki", { slug: "workshop" }), () => call(module, "put")]) { const said = await ask(); expect(said, said.slice(0, 600)).toContain('"status":"done"'); }
+      await vessel.restartWiki("workshop");
+      await expect.poll(answers, { timeout: 60_000, interval: 500 }).toContain("the rite runs");
     }
-    // Below the hand's gate: the approval a person gives lands in the first face's own store and on its own board.
-    const promote = (face: number, action: "list" | "prepare" | "commit" | "drop", args: Record<string, unknown> = {}): Promise<Record<string, unknown>> =>
-      runPromoteVerb({ repo: vessel.repo, catalogUrl: readCatalogPointer(STORAGE)!, face, action, args: { recipe: "workshop", ...args }, casDir: larDataDir(), restartWiki: (wiki, at) => vessel.restartWiki(wiki, at) });
-    const waiting = async (face: number): Promise<Array<{ title: string; digest: string }>> => {
-      const said = await promote(face, "list") as { waiting?: Array<{ title: string; digest: string }>; entries?: Array<{ title: string; digest: string }> };
-      return [...said.waiting ?? [], ...said.entries ?? []];
-    };
-    const digest = (await waiting(0)).find((one) => one.title.endsWith("a-rite"))!.digest;
-    await promote(0, "prepare", { digest, why: "the walk wants it" });
-    await promote(0, "commit", { digest });
-    const boots: string[] = [], keep = (line: unknown): void => { if (typeof line === "string" && line.includes("workshop: boots with")) boots.push(line); };
-    const heard = [vi.spyOn(console, "warn"), vi.spyOn(console, "info")];
-    // The seat goes to the other face, whose own wiki of that word wakes beside the first face's.
-    await seats(1);
-    expect(await reads(module.title)).toContain("a-rite");
+    // Below the hand's gate: what a person sets aside lands in the first face's own store and on its own board.
+    const board = (action: "list" | "raise" | "lower", digest?: string): Promise<Record<string, unknown>> =>
+      runPromoteVerb({ repo: vessel.repo, catalogUrl: readCatalogPointer(STORAGE)!, face: 0, action, args: { recipe: "workshop", ...(digest ? { digest } : {}) }, casDir: larDataDir(), restartWiki: (wiki, at) => vessel.restartWiki(wiki, at) });
+    const { running } = await board("list") as { running: Array<{ title: string; digest: string }> };
+    const digest = running.find((one) => one.title.endsWith("a-rite"))!.digest;
+    await board("raise", digest);
+    await expect.poll(answers, { timeout: 60_000, interval: 500 }).not.toContain("the rite runs");
+    await wear(1);
+    expect(await answers(), "the other face set nothing aside").toContain("the rite runs");
     await wear(0);
-    expect(await reads(module.title)).toContain("a-rite");
-    expect(vessel.mountOrdinal()).toBe(1);
-    // A drop named for the face beside the seat reloads that face's island, and the seated face's wiki stands on.
-    await promote(0, "drop", { digest });
-    for (const one of heard) { for (const [line] of one.mock.calls) keep(line); one.mockRestore(); }
-    console.log(`[measured] ${boots.join(" | ")}`);
-    expect(boots.filter((line) => line.includes("@workshop")).map((line) => line.replace(/^.*with /, "").trim()), "the face beside the seat boots its own approval, and reloads once it leaves").toEqual([`1 promoted: ${digest.slice(0, 12)}`, "0 promoted:"]);
-    expect(boots.filter((line) => !line.includes("@workshop")).map((line) => line.replace(/^.*with /, "").trim()), "the seated face approved nothing, and no act of the other reloads its wiki").toEqual(["0 promoted:"]);
+    expect(await answers(), "a wear brings nothing back").not.toContain("the rite runs");
+    await board("lower", digest);
+    await expect.poll(answers, { timeout: 60_000, interval: 500 }).toContain("the rite runs");
   });
 
   test("P5 asks placed while the pointer moves each land in one face alone", async () => {

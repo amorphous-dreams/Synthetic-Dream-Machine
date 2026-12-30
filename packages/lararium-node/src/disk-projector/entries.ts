@@ -12,6 +12,9 @@ import { rootAddressOf } from "@lararium/mesh/family";
 export const UNTRACKED_CARRIER_ALERT_PREFIX = "$:/temp/lares/alert/untracked-carrier/";
 export const untrackedCarrierAlertTitle = (path: string): string => `${UNTRACKED_CARRIER_ALERT_PREFIX}${path}`;
 
+/** The alert a file the house refused raises in the wiki it belongs to: one per path, while the file stands refused. */
+export const refusedFileAlertTitle = (path: string): string => `$:/temp/lares/alert/refused-file/${path}`;
+
 /** The mode every projected file takes at creation: the operator alone reads the house's plaintext renders. */
 export const PROJECTION_FILE_MODE = 0o600;
 

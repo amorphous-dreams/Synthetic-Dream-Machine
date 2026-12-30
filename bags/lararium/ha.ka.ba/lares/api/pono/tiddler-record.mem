@@ -51,7 +51,7 @@ Carrier text (memetic-wikitext format) appears only at the projection boundary:
 * ''Import path (disk → Automerge):'' the projection codec parses carrier text into individual `LarTiddlerRecord` entries, then writes each record independently.
 * ''Export path (Automerge → disk):'' the projection codec serializes a set of related records back into carrier text for operator authoring or archival.
 
-The sync adaptor MUST NOT reconstruct carrier text in the write path. The sync adaptor writes `LarTiddlerRecord` entries only.
+The island adaptor MUST NOT reconstruct carrier text in the write path. The island adaptor writes `LarTiddlerRecord` entries only.
 
 !!! Wild Mage operator doctrine
 
@@ -94,6 +94,6 @@ ahu-slot-children     = "independent records — not embedded in parent record"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Cg-3t5YeBppBBWU2myzOn3H68p8njtqCjU1ZIovA_PU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;twAIcna780z0F1zsCz4PtfmsaHcjot5qX_i9EGTPUiQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

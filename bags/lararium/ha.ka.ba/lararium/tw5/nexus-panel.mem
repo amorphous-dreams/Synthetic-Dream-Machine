@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/nexus-panel`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the state tiddlers a page draws a face's Nexuses from"
+source-file   = "packages/lararium-tw5/src/nexus-panel.ts"
+source-sha256 = "sha256:1d84e01f10c4109a6d08e5ad0d967922bbd1792b2ccd214ccb7af6fca62d4de4"
+title         = "lar:///ha.ka.ba/lararium/tw5/nexus-panel"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/tw5/nexus-panel"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The list'' `$:/temp/lares/nexuses` names one tiddler for each Nexus. Fields: `nexus`, `nym`, `stands` (asked, answered, open), `answer` (the text to hand its keeper) and `link`. Its own `list` names one tiddler for each shared book: `bag`, `doc`, `kept-by`, `pen` (yes, asked, no).
+
+''The presses'' a panel fires: `nexus-accept` with `charter`; `nexus-admit-take` with `bundle`; `realm-bag` with `bag` and `join`. A press that refuses says why in an alert.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q-_oU0hVxfj_uJbYk2yQdMBkzAmA07ztbJqCtW2GyS4`>>
+
+<<^ code=`&#x0004;` to=`?`>>

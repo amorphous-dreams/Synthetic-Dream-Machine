@@ -13,6 +13,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { isHouseCanonBag, refuseSeatPublish } from "@lararium/mesh/kahu-canon-reach";
 import { type CapabilityAccess, type CapabilityVerifyResult, type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
+import { realmBagAsk } from "@lararium/mesh/realm-bag";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
@@ -31,8 +32,8 @@ export interface RunLocalVerbOptions {
   readonly surfaceOf?: (invocation: Verb) => boolean;
   /** The face a session wore for this ask, as the vessel's main thread booked it; absent where none. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
-  /** The lineage of the face this ask speaks as (`VerbContext.lineage`); undefined where none speaks. */
-  readonly lineageOf?: (invocation: Verb) => string | undefined;
+  /** Whom the face this ask speaks as signs as in a wiki (`VerbContext.signsAs`); null where it signs nobody there. */
+  readonly signsAs?: (invocation: Verb, slug: string) => Promise<string | null>;
   /** The asker's hand the island booked for this ask (`VerbContext.asker`); absent where none. */
   readonly askerOf?: (invocation: Verb) => Hand | undefined;
 }
@@ -59,7 +60,7 @@ export function deriveRoutedCap(invocation: Verb): { access: CapabilityAccess; b
   const pick = (k: string): string | null => (typeof a[k] === "string" ? (a[k] as string) : null);
   // A hand asking to keep a realm-carried book seals its ask under its own daemon mount; the book is the realm's, and
   // the stewards' consent on the realm doc decides. The ask therefore answers to the asking vessel's own ground.
-  if (invocation.action === "realm-bag" && a["join"] === true) return { access: "edit", bagUrl: DAEMON_BAG_ID };
+  if (invocation.action === "realm-bag" && realmBagAsk(a).join) return { access: "edit", bagUrl: DAEMON_BAG_ID };
   const bagUrl = pick("bagUrl") ?? pick("toBag") ?? pick("dest") ?? pick("bag") ?? pick("targetBag") ?? DAEMON_BAG_ID;
   // A CREATE over house canon writes nothing (the realm holds its one document; another face reads the floor), so it answers
   // to the asking vessel's own ground, never to the canon bag's cap: the seed reads clean on every face.
@@ -199,9 +200,9 @@ export function verbContextOf(invocation: Verb, opts: Omit<RunLocalVerbOptions, 
   const local = opts.localOf?.(invocation) ?? false;
   const worn = opts.wornOf?.(invocation);
   const asker = opts.askerOf?.(invocation);
-  const lineage = opts.lineageOf?.(invocation);
+  const { signsAs } = opts;
   return { daemon: opts.daemon, invocation, cap: makeCapVerify(opts.verifier, presenter, local), presenter, local, surface: opts.surfaceOf?.(invocation) === true,
-    ...(worn ? { worn } : {}), ...(lineage ? { lineage } : {}), ...(asker ? { asker } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
+    ...(worn ? { worn } : {}), ...(signsAs ? { signsAs: (slug: string) => signsAs(invocation, slug) } : {}), ...(asker ? { asker } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
 }
 
 export async function runLocalVerb(invocation: Verb, opts: RunLocalVerbOptions): Promise<Record<string, unknown>> {

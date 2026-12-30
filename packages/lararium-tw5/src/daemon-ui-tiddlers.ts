@@ -28,6 +28,7 @@
 // module's constants get pulled into (the reaction-router leaf-import rule).
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { SWITCHER_STATE_TITLE, userIdField } from "./beside-scope.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 
@@ -49,7 +50,7 @@ export const LARES_SURFACE_TAG   = "$:/tags/Lares/Surface";
 /** LOCAL state: which surface tiddler the wrapper shows (the volatile temp slot, never synced). */
 export const LARES_SURFACE_STATE = "$:/temp/lares/surface";
 /** LOCAL state: the live switcher list + pin/surface/recipe (volatile temp slot, never synced). */
-export const SWITCHER_STATE_TITLE = "$:/temp/lares/switcher";
+export { SWITCHER_STATE_TITLE };
 /** LOCAL state: the name typed for a wiki not made yet (volatile temp slot, never synced). */
 const NEW_WIKI_STATE = "$:/temp/lares/state/new-wiki";
 const WRAPPER_TITLE   = "$:/lares/ui/surface-switch";
@@ -203,8 +204,10 @@ export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
     const str = (k: string): string => (typeof args[k] === "string" ? (args[k] as string) : "");
     // A wiki another face handed over runs under a computed slug; `name-<slug>` holds the word a person reads for it.
     const names = Object.entries((args["names"] ?? {}) as Record<string, unknown>).flatMap(([slug, word]) => (typeof word === "string" && word !== "" ? [[`name-${slug}`, word]] : []));
+    // Whom this face signs as in each wiki (`userIdOf`), as `user-id-<slug>`; a wiki it signs nowhere in carries no field.
+    const userIds = Object.entries((args["userIds"] ?? {}) as Record<string, unknown>).flatMap(([slug, id]) => (typeof id === "string" && id !== "" ? [[userIdField(slug), id]] : []));
     tw5.setTiddler({
-      ...Object.fromEntries(names) as Record<string, string>,
+      ...Object.fromEntries([...names, ...userIds]) as Record<string, string>,
       title:      SWITCHER_STATE_TITLE,
       list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
       awake:         str("active"),      // the ones whose island stands now

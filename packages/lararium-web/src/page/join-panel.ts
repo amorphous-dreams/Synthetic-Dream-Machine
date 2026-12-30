@@ -9,10 +9,11 @@
  *                       `answer`  the welcome goes in; the vessel turns this tab, which loads again wearing the joined face
  *                       `finish`  a landed welcome whose unlock the person declined: this tab turns to that face again
  *                       `leave`   the join that waits leaves this browser
+ *                       `house`   the house's card and key go in; this page loads again and reads what that house's Nexus released
  *   the one who invites `invite`  an invitation for the face this tab wears
  *                       `reply`   their reply goes in; the welcome to send them comes out
  *
- *   `$:/temp/lares/join/{name,offer,answer,their-reply}`  what the person typed
+ *   `$:/temp/lares/join/{name,offer,answer,their-reply,house}`  what the person typed
  *   `$:/temp/lares/join/{request,invitation,welcome}`     what the person sends on
  *   `$:/temp/lares/join/state`                            `step`: `start`, `answer`, `boot` or `in`; `who` once in
  *   `$:/temp/lares/join/said`                             the last press's `outcome` and words
@@ -22,6 +23,7 @@
  */
 import type { WaitingFleetJoin } from "@lararium/browser";
 import { defaultReadFace } from "../live-status.js";
+import { keepFloorCarriage } from "./floor-carriage.js";
 import { selectTabFace } from "../vessel-port.js";
 import { faceWhoOf, petNameOf } from "./found-face.js";
 
@@ -32,7 +34,7 @@ const JOINED_KEY = "lares:joined-as";
 export type JoinAsk =
   | { readonly act: "standing" }
   | { readonly act: "offer"; readonly text: string; readonly name: string }
-  | { readonly act: "answer" | "reply"; readonly text: string }
+  | { readonly act: "answer" | "reply" | "house"; readonly text: string }
   | { readonly act: "finish" | "leave" | "invite" };
 /** `text` carries what the person sends on. `standing` answers what waits here, and the pet name of a face this tab just joined. */
 export interface JoinSaid { readonly text?: string; readonly waits?: "answer" | "boot" | null; readonly joined?: string | null }
@@ -73,6 +75,7 @@ export function seatJoin(tw: JoinEngine, send: JoinSend): { readonly standing: P
     },
     finish: async () => { await send({ act: "finish" }); return "The page loads again and asks for the passphrase you chose."; },
     leave: async () => { await send({ act: "leave" }); drop("request", "answer", "offer"); put("state", { step: "start" }); return "The join left this browser."; },
+    house: async () => (await send({ act: "house", text: needs("house", "Paste the house's card or its key first.") })).text ?? "",
     invite: async () => { put("invitation", { text: (await send({ act: "invite" })).text ?? "" }); drop("welcome", "their-reply"); return "The invitation stands below. Send it to the one who joins."; },
     reply: async () => { put("welcome", { text: (await send({ act: "reply", text: needs("their-reply", "Paste their reply first.") })).text ?? "" }); return "The welcome stands below. Send it, and they are in."; },
   };
@@ -102,6 +105,10 @@ export interface JoinRoadEnv {
   /** Turn this tab to a face and load it again. */
   readonly wear: (face: string) => void;
   readonly readFace: () => string;
+  /** Keep a house's card or key for this page's own origin, and say which of the two rest here. */
+  readonly keepHouse: (text: string) => { readonly card: boolean; readonly anchor: boolean };
+  /** Load this page again. */
+  readonly again: () => void;
   /** This tab's sessionStorage, or null where the browser withholds it. */
   readonly storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 }
@@ -109,6 +116,8 @@ export interface JoinRoadEnv {
 const thisTab: JoinRoadEnv = {
   wear: (face) => { selectTabFace(face); location.reload(); },
   readFace: () => defaultReadFace(location),
+  keepHouse: (text) => keepFloorCarriage(() => localStorage, location.origin, text),
+  again: () => { location.reload(); },
   storage: () => { try { return sessionStorage; } catch { return null; } },
 };
 
@@ -138,6 +147,11 @@ export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thi
       }
       case "finish": { const { face } = waiting(); env.storage()?.setItem(JOINED_KEY, face); env.wear(face); return {}; }
       case "leave": await port().joinAbandon(waiting().face); return {};
+      case "house": {
+        const kept = env.keepHouse(ask.text);
+        if (kept.card && kept.anchor) { env.again(); return { text: "Both rest here. The page loads again and reads what this house's Nexus released." }; }
+        return { text: kept.card ? "The card rests here. It counts once the house's key stands beside it; ask for the key by another road." : "The key rests here. Paste the house's card too." };
+      }
       case "invite": return { text: await port().fleetRoot.offer(mine()) };
       case "reply": return { text: await port().fleetRoot.answer(mine(), ask.text) };
     }

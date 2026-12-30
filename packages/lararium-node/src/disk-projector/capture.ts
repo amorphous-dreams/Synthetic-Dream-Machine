@@ -18,7 +18,7 @@ import { decideProjection } from "../projection-gate.js";
 import { syncedTreeKey } from "../synced-tree.js";
 import type { SyncedBase } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
-import { sitedKey } from "./entries.js";
+import { refusedFileAlertTitle, sitedKey } from "./entries.js";
 import type { MovedFile, CaptureOutcome } from "./entries.js";
 import { otherDocument, pastRecords, ownBaseAt, ownBases, headBaseAt, pin, observe, fileKey, wordsHeld } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
@@ -76,6 +76,23 @@ function movedHome(core: ProjectorCore, given: MovedFile): boolean {
 }
 
 /**
+ * A REFUSED FILE SAYS SO IN ITS OWN WIKI, whether or not the face names a home wiki for the ward rail to reach. A null
+ * `reason` ends the refusal: the alert leaves, and the same bytes saved again speak afresh.
+ */
+function sayRefused(core: ProjectorCore, given: { readonly bagId: string; readonly uri: string; readonly path: string }, reason: string | null): void {
+  const wiki = core._tw5?.$tw.wiki as unknown as { addTiddler?: (f: Record<string, unknown>) => void; deleteTiddler?: (t: string) => void } | undefined;
+  const title = refusedFileAlertTitle(given.path);
+  if (reason === null) { if (core.refusedAt.delete(fileKey(given.bagId, given.uri, given.path))) wiki?.deleteTiddler?.(title); return; }
+  wiki?.addTiddler?.({ title, text: reason, tags: "$:/tags/Alert", "alert-kind": "refused-file", path: given.path, uri: given.uri, bag: given.bagId });
+}
+
+/** A REFUSAL ENDS WITH THE BYTES IT NAMED: put back, taken away or saved anew, the file's refusal leaves and so does its alert. */
+export function refusalEnds(core: ProjectorCore, given: { readonly bagId: string; readonly uri: string; readonly path: string }, disk: string | null): void {
+  const named = core.refusedAt.get(fileKey(given.bagId, given.uri, given.path));
+  if (named !== undefined && named !== disk) sayRefused(core, given, null);
+}
+
+/**
  * HAND ONE MOVED FILE TO THE CAPTURE DOOR, and answer whether the house now holds its words. Captured (landed in the
  * records, or standing as parallel drafts), the carrier marks for one more reading, which writes the records' render over these
  * very bytes, or unlinks a home the carrier left.
@@ -103,10 +120,11 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
     core.refusedAt.set(key, moved.disk);
     const reason = `the file at ${path} moved since the projector last wrote it, and its words did not enter the records (${outcome.why}); nothing writes over it`;
     console.error(`[capture] ${bagId} <- ${uri}: ${reason}`);
+    sayRefused(core, given, reason);
     core.onRefusal?.({ bagId, uri, reason });
     return false;
   }
-  core.refusedAt.delete(key);
+  sayRefused(core, given, null);
   core.wordsHeldAt.set(key, moved.disk);
   if (core.gate !== null && !core.stopping) core.gate.mark(uri);
   return true;
@@ -165,6 +183,7 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     weighed = weigh();
   }
   const { diskHash, behind, decision } = weighed;
+  refusalEnds(core, { bagId, uri: tiddlerUri, path: candidate }, diskHash);
   // The note that these bytes came in leaves with them: the same bytes put back later speak for a new hand.
   if (diskHash === null) core.wordsHeldAt.delete(fileKey(bagId, tiddlerUri, candidate));
   // Missing or unread bytes supply no new evidence. A sidecar-only observation names a whole carrier only

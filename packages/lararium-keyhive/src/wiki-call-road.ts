@@ -18,10 +18,10 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/wiki-call-road
  */
 import {
-  asksAVisit, asksForCards, crossGranted, gateRoutedVerb, LEAVE_FOR_FACE, makeCapVerify, needsGrant, refuseSeatCanonRouted, routedAddressesWiki,
+  asksAVisit, asksForCards, crossGranted, gateRoutedVerb, LEAVE_FOR_FACE, makeCapVerify, needsGrant, refuseSeatCanonRouted, routedAddressesWiki, signerFor, speaksFrom,
   type GrantedVerbRoad, type LeaveAnswer, type LeaveInput, type SessionWorn, type VerbContext, type VerbTable,
 } from "@lararium/tw5";
-import type { WikiGrantCards } from "@lararium/mesh/island-protocol";
+import type { WikiGrantAsked, WikiGrantCards } from "@lararium/mesh/island-protocol";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
@@ -40,8 +40,8 @@ export interface CallAsker {
   readonly worn?: SessionWorn;
   /** The hand that door read. */
   readonly asker?: Hand;
-  /** The persona KEL's prefix of the face that speaks. */
-  readonly lineage?: string;
+  /** Whom that face signs as in a wiki, by the wiki's slug (`VerbContext.signsAs`). */
+  readonly signsAs?: (slug: string) => Promise<string | null>;
   /** The page that asked, where one did: a wiki it stands itself answers there, with its newest words. */
   readonly page?: string;
 }
@@ -97,12 +97,12 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       requestedBy: who.presenter, requestedAt: new Date().toISOString(), ...(who.worn?.group === undefined ? {} : { face: who.worn.group }),
     } as Verb,
     presenter: who.presenter, local: true, signal,
-    ...(who.worn ? { worn: who.worn } : {}), ...(who.asker ? { asker: who.asker } : {}), ...(who.lineage ? { lineage: who.lineage } : {}),
+    ...(who.worn ? { worn: who.worn } : {}), ...(who.asker ? { asker: who.asker } : {}), ...(who.signsAs ? { signsAs: who.signsAs } : {}),
     cap: makeCapVerify(ports.verifier() ?? undefined, who.presenter, true),
   });
 
   /** Cross to a wiki's island under that asker's grant; `ride` hears the grant's reach before the verb leaves. */
-  const cross = (who: CallAsker, at: AskedWiki, verb: string, context: VerbContext, asked: Record<string, unknown>, ride?: (under: string | null) => void): Promise<Record<string, unknown>> =>
+  const cross = (who: CallAsker, at: AskedWiki, verb: string, context: VerbContext, asked: Omit<WikiGrantAsked, "act">, ride?: (under: string | null) => void): Promise<Record<string, unknown>> =>
     crossGranted({
       grantOf: (slug, ask, hat) => ports.grants.grantOf(slug, ask, hat),
       run: (invocation, signal, { asker, grant }) => {
@@ -112,9 +112,9 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       wake: (island) => ports.wake(island, who),
     }, { verb, args: { ...context.invocation.args }, ...at, asked }, context);
 
-  const rides = (who: CallAsker): Record<string, unknown> => {
-    const visits = ports.names?.visits(who);
-    return { ...(who.lineage ? { lineage: who.lineage } : {}), ...(visits ? { visits: { self: visits.self, lit: visits.lit, dark: visits.dark } } : {}) };
+  const rides = async (who: CallAsker, at: AskedWiki, verb: string, args: Readonly<Record<string, unknown>>): Promise<Omit<WikiGrantAsked, "act">> => {
+    const visits = ports.names?.visits(who), signsAs = await signerFor(verb, args, who.signsAs)(speaksFrom(at.slug));
+    return { ...(signsAs === null ? {} : { signsAs }), ...(visits ? { visits: { self: visits.self, lit: visits.lit, dark: visits.dark } } : {}) };
   };
 
   /** Run `cross` as a named call, so the island it reaches may ask back while it runs. */
@@ -160,7 +160,7 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       const name = typeof args["recipe"] === "string" ? args["recipe"].trim() : "";
       const wiki = verb === "course-leave" || name === "" || name === "default" ? DAEMON_WIKI_SLUG : name;
       const there = wiki === at?.slug ? at : await ports.wikiAt(who, wiki);
-      const asked = { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) };
+      const asked = { ...await rides(who, there, verb, args), ...(linksAt === undefined ? {} : { linksAt }) };
       if (!asksAVisit(args) && !asksForCards(args)) return cross(who, there, verb, context, asked);
       const cards = await ports.census(who), { ending, leave } = endingWith(signal);
       try { return await named(who, there, requestId, ending, (call, ride) => cross(who, there, verb, { ...context, signal: ending.signal }, { ...asked, cards, call }, ride)); }
@@ -193,7 +193,8 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
         const context = contextOf(who, "call", args, requestId, ending.signal);
         await ports.gate.settled("call", context);
         ports.gate.admitRouted("call", context);
-        return await named(who, at, requestId, ending, (call, ride) => cross(who, at, "call", context, { ...rides(who), call }, ride));
+        const asked = await rides(who, at, "call", args);
+        return await named(who, at, requestId, ending, (call, ride) => cross(who, at, "call", context, { ...asked, call }, ride));
       } finally { leave(); }
     },
     run: async (who, verb, args, signal = new AbortController().signal) => verb === "call"

@@ -1,0 +1,40 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/user-id`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the word a face signs its pages by in one wiki, alike on every device of the face and apart from its keys"
+source-file   = "packages/lararium-mesh/src/user-id.ts"
+source-sha256 = "sha256:89d5533895cf940a83c720e1412fe8edc71df1425414b819c498bae16330e388"
+title         = "lar:///ha.ka.ba/lararium/mesh/user-id"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/user-id"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''A face signs its pages in each wiki by twelve hex of its own.'' TiddlyWiki stamps `creator` and `modifier`, and names a draft, from `$:/status/UserName`. Each engine takes that word from its vessel as `userId`, on node, in a worker and on a page alike, and no layer keeps it. The word a reader calls the writer rests in the reader's own book (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username`>>).
+
+''The id grows from the face's private name and the wiki's slug.'' Every device of the face receives that name sealed at its join, and a paper card grows it again, so two devices that never met sign alike. One wiki's id says nothing of another's, and none leads back to a key.
+
+''The slug, never the document.'' A guest writes in the maker's document until the share ends and in its own afterwards, and its pages go on reading as its own. A handed wiki's slug grows from its maker and its first word, so two makers' wikis of one word sign apart in whatever order they arrived. A person renames a wiki on its label, and the slug stays. A wiki founded again under an old word signs by that word's id: same face, same word.
+
+''Who signs nobody:'' a place's wiki (the herm, the crossroads), a face with no seat in the wiki, and a device the private name has not reached. No device mints a second name to fill the wait. A seat or a name that arrives reaches a standing engine in place.
+
+''One page may show several wikis, and signs each by its own id.'' The vessel paints the ids beside its list of wikis (`user-id-<slug>`), and a wiki beside reads its own there. Where none stands it signs nobody: the id from home never fills the gap, the save goes on, and the vessel signs it. A page of another wiki written in the face's own river crosses unsigned for the same reason. A note in the herm rests on its writer's trail from home.
+
+''An id claims, and proves nothing.'' A page's `modifier` holds whatever its writer's engine laid there. Who wrote a word stands proven in the signed change that carried it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/proof`>>
+
+Two devices, two realms and the seat: `packages/lararium-keyhive/tests/a-face-signs-where-it-sits.test.ts` and `guest-wiki.test.ts` (W8). A rename: `packages/lararium-mesh/tests/user-id.test.ts`. A standing engine that takes its id: `packages/lararium-node/tests/wiki-island-serves-under-a-grant.test.ts` (G15). A page's own engine: `packages/lararium-browser/tests/page-wiki-in-a-vessel.test.ts` (V10). Two wikis beside one face: `packages/lararium-tw5/tests/wikis-beside.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yaJnS-sxXPEeKEP2aT2CqxSs1qF8_zsi2BJ_PpjgbMk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -36,6 +36,13 @@ describe("the reach of a call that names no face", () => {
     expect([wornReachOf("init-wiki", { slug: "forge" }, carries), wornReachOf("init-wiki", { slug: "kahu" }, carries), wornReachOf("retire-wiki", { slug: "forge" }, carries), wornReachOf("retire-wiki", { slug: "kahu" }, carries)]).toEqual(["own", "seat", "own", "seat"]);
     for (const verb of ["list-wikis", "share-list", "share-set", "share-apply"]) expect(wornReachOf(verb, {}, carries), verb).toBe("own");
   });
+  test("RED: a read of another face's page keeps the seat still however its address spells the face; a write there takes the seat", () => {
+    const carries = (slug: string): boolean => slug === "notes";
+    for (const title of ["ben:lar:///ha.ka.ba/x", "lar://ben@/ha.ka.ba/x", "ben:lar://notes/ha.ka.ba/x", "lar://ben@notes/ha.ka.ba/x"]) {
+      expect([title, ...["get", "put", "delete"].map((verb) => wornReachOf("call", { verb, params: { title } }, carries))]).toEqual([title, "own", "seat", "seat"]);
+    }
+    expect(call("get", { title: "ben:lar://workbench/ha.ka.ba/x" }), "a wiki the seat's island alone runs").toBe("seat");
+  });
   test("a guest leaves a wiki on its own lane, by the bare act and by every spelling of its card", () => {
     expect([wornReachOf("leave-wiki", { slug: "garden" }), FACE_LANE_CHORES.has(callInnerVerbOf("leave-wiki", {}))]).toEqual(["own", true]);
     for (const word of ["wiki leave", "lares wiki leave", "lar:///engine.wiki.leaves", "engine.wiki.leaves"]) {

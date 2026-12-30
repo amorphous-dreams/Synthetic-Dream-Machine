@@ -15,7 +15,7 @@ import type { ProjectorCore } from "./core.js";
 import { sitedKey, safeReadEquals, contentOf } from "./entries.js";
 import { carrierDiskFiles } from "./disk-files.js";
 import { otherDocument, pin, basedHomes, mountsBag } from "./bases.js";
-import { projectingLeg } from "./capture.js";
+import { projectingLeg, refusalEnds } from "./capture.js";
 import { lowerShadowAt } from "./dropped.js";
 import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
@@ -105,6 +105,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       // Another document's file already says what these records render: its own base stays, and nothing writes.
       if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash, metaHash);
       _leavePending(core, bagId, tiddlerUri);
+      refusalEnds(core, { bagId, uri: tiddlerUri, path: candidate }, obsHash);
       if (!signal?.aborted && left.length > 0) await settleHomes(core, bagId, tiddlerUri, ...leaving);
       if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
       return;

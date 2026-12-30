@@ -37,8 +37,9 @@ export const HEADS_WORD = "heads:";
 export const baseWord = (heads: readonly string[]): string => `${HEADS_WORD}${heads.join(",")}`;
 const beganWord = (began: Began): string => "after" in began ? `once:${began.after}` : baseWord(began.heads);
 
-/** Iris-Sprite's domain: the call that carries a hand's save across, the tiddler whole. A page the hand never read lands only where none stands. */
-export const saveCall = ({ address, once, fields: { title: _address, text, ...fields }, began }: FarSave): CrossingCall =>
+/** Iris-Sprite's domain: the call that carries a hand's save across, the tiddler whole. A page the hand never read lands only where none stands.
+ *  It names no hand: a person signs by another id in each wiki, and this wiki's own id beside a far page would join the two. The far door signs. */
+export const saveCall = ({ address, once, fields: { title: _address, modifier: _here, creator: _made, text, ...fields }, began }: FarSave): CrossingCall =>
   ({ word: "put", params: { title: address, ...(text === undefined ? {} : { text }), fields: JSON.stringify(fields), ...(began ? { whole: "true", base: beganWord(began) } : { create: "true" }), ...(once === undefined ? {} : { once }) } });
 
 /** The fields a call lays, its text among them. */

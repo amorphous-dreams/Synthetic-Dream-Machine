@@ -156,7 +156,7 @@ export type { IslandCap, CapTeardown } from "./island-caps.js";
 export { hasCapture, TELEMETRY_FRAME } from "./capture/has-capture.js";
 export type { CaptureCapOptions } from "./capture/has-capture.js";
 export { VERB_SURFACE, projectOntoSurface, type SurfaceDeclared } from "./verb-surface.js";
-export { VerbDispatcher, VerbTable, makeCallReactor, runPlan, type CallSource } from "./verb-dispatcher.js";
+export { VerbDispatcher, VerbTable, makeCallReactor, runPlan, signerFor, speaksFrom, type CallSource } from "./verb-dispatcher.js";
 // The one call (comms-ux-enacts landing 4): a verb and named params, resolved, bound and dispatched by one rule.
 export { planCall, resolveCall, bindCall, stampAnswer, callReaderOf, callOfSigil, callTreeFromSigil, callTreeToSigil, callTreeFromJson, callTreeToJson, callTreeFromArgv, callTreeToArgv, type CallNode, type CallJsonValue, evaluatorOf, cureCall, CallRefusal, type CallPlan, type CallReader, type CallReceipt, type CallSeat, type MacroCallParse, type CallEvaluator, type EvaluatorWiki } from "./modules/call.js";
 // The two dials (the keyword head): mu names the lens (the seed's tool-carries), aperture the range (N/rank).

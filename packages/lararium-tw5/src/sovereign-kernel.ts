@@ -75,7 +75,7 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { layIslandComposition, standLayersOf, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
+import { layIslandComposition, standLayersOf, mountIslandShore, seedDrained, signAs, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { floorWithManual } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
@@ -85,7 +85,6 @@ import { liveFace, type WornFace } from "./live-face.js";
 import { PAGE_AWAITED } from "./floor-arriving.js";
 import { seatBodies, type BodyDoor } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
-import { trailKeyOf } from "@lararium/mesh/face-who";
 import { leaveHand, readStanding, takeHand } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
 import { makeReceiptCapability, type ReceiptCapability } from "./receipt.js";
@@ -140,8 +139,6 @@ export interface IslandHostShore {
    * view gates its documents and names alone. Absent, a session island asks its view for every body.
    */
   readonly readsContent?: boolean;
-  /** The key of the face this host wears, where its manifest carries no face (a session's island): a draft's title carries it. */
-  readonly faceKey?: string;
   /**
    * Ask for the one hand over this wiki, where several engines of one browser stand over its documents. The host calls `take` when the
    * hand comes here, and the answer gives it back. Omitted: this engine stands alone and holds it always.
@@ -594,7 +591,7 @@ export function runSovereignKernel(
       floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       ...(msg.hearth ? { hearth: msg.hearth } : {}),
-      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : host.faceKey ? { faceKey: host.faceKey } : {}),
+      ...(msg.grants.userId ? { userId: msg.grants.userId } : {}),
     });
     const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */
@@ -604,6 +601,7 @@ export function runSovereignKernel(
       if (arrived) await standLayers(arrived);
       for (const kind of ["personal", "working"] as const)
         if (widened[`${kind}Url`] && !laid.composite.hasBag(wikiSlotUri(slug, kind))) throw new Error(`the ${kind} layer never arrived`);
+      if (widened.userId) await signAs(laid, widened.userId);
       // The catalog comes last, so whatever stands again over it reads every layer in place.
       if (widened.faceCatalogUrl && _ctx) {
         _ctx.faceCatalogUrl = widened.faceCatalogUrl;
@@ -613,7 +611,7 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, standLayers, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorStands ? { floorNow: floorStands } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), wornFace, wornFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, standLayers, signAs: (userId) => signAs(laid, userId), ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorStands ? { floorNow: floorStands } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), wornFace, wornFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {
@@ -653,12 +651,13 @@ export function runSovereignKernel(
               tick("recipe");
               const { adaptor } = mountIslandShore(tw5, laid, seed);
               _adaptor = adaptor;
-              // A save act's result waits until what it wrote rests at the vessel; a session island settles through its view at teardown.
+              // A save act's result waits until what it wrote rests at the vessel. A SESSION ISLAND ASKS THE SAME: its documents ride the
+              // same port to the same store, and with no receipt a page would read its word as saved once its own document held it.
               const repo = _repo!;
-              _receipt = view ? null : makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as Parameters<typeof repo.flush>[0]) });
+              _receipt = makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as Parameters<typeof repo.flush>[0]) });
               if (_slotLife.signal.aborted) _receipt?.close();
               adaptor.caps = { receipt: _receipt };
-              adaptor.receiptRequired = view === null;
+              adaptor.receiptRequired = true;
               // The bridge compares wiki notifications with the landed ledger and sends hands through the gate.
               _bridgeUnsub = bridgeWikiToAdaptor(tw5, adaptor);
               // Await the shore's seed checkpoint before arming behavior: onEa observes the seed fully drained,
@@ -776,9 +775,8 @@ export function runSovereignKernel(
     handler.teardown();
 
     // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
-    // receipts above. A SESSION ISLAND rides no receipt: what it wrote lives on only once the
-    // vessel's owner holds it: the island names the heads of every document it laid and waits for the owner's
-    // word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
+    // receipts above. A SESSION ISLAND also names the heads of every document it laid and waits for the vessel's
+    // owner's word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
     // bounds the wait.
     if (_view) {
       const heads: Record<string, string[]> = {};

@@ -24,7 +24,7 @@ The act lands the tiddler once, only in a wiki where the stream itself rests: a 
 
 ''An ah'' moves nothing else. Its answer draws the five newest sibling breaths under the shrine and the msgs no entry answered. Breaths flow to every stream of a pet (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct), so a stream that rests away from home sends a second ask beside its breath, `hear=home`, and hears its siblings there.
 
-''A person's ah'' stands at `lar:///ha.ka.ba/shrine/daemon/<key-id>/ah/<h8>`: one trail per face, the same on every device that wears it; the address carries no bearing and no pet name. It needs no om, draws no weave, and lands in the wiki its address names. The door makes the key from the face's lineage name, never from a device's own key, and no caller sends one.
+''A person's ah'' stands at `lar:///ha.ka.ba/shrine/daemon/<user-id>/ah/<h8>`: one trail per face, the same on every device that wears it; the address carries no bearing and no pet name. It needs no om, draws no weave, and lands in the wiki its address names. The door makes the key from the face's lineage name, never from a device's own key, and no caller sends one.
 
 ''A margin note'' rides an ah, or a msg where it answers someone. `note-of` names the text and follows its renames; `annotate-text`, `annotate-prefix` and `annotate-suffix` say which words, whole. The same words beside another passage make another ah.
 
@@ -90,8 +90,8 @@ Testimony: the door checks; this slot grants nothing.
 !! act ~ one tiddler, landed once where its stream rests; a hum rests the stream in the same run
 
 ```text/vnd.tiddlywiki template
-<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} entry={{{ [<minted>lares.breath.title<stream>,<kind>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
-<$list filter="[<own>!is[blank]then<speaker-key>is[blank]]" variable="nobody"><$action-sendmessage $message="tm-lares-refuse" $param="speaker-unknown" why="a person's trail opens on the key of a face that speaks, and none speaks here; nothing landed"/></$list>
+<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-id>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} entry={{{ [<minted>lares.breath.title<stream>,<kind>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
+<$list filter="[<own>!is[blank]then<speaker-id>is[blank]]" variable="nobody"><$action-sendmessage $message="tm-lares-refuse" $param="speaker-unknown" why="a person's trail opens on the id a face signs by in this wiki, and nobody signs here; nothing landed"/></$list>
 <$list filter="[<title>has[breath]] ~[<title>has[text]] ~[<own>!is[blank]then<stream>!is[blank]] :filter[<said>!is[blank]] :filter[<waits>match[0]] :filter[<hear>!match[home]]" variable="rests">
 <$list filter="[<entry>!is[tiddler]]" variable="fresh"><$let text=<<said>> breath=<<kind>> created=<<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">> bearing={{{ [<own>is[blank]then<title>split[/]last[]] }}} carries="text breath created bearing note-of annotate-text annotate-prefix annotate-suffix"><$action-setmultiplefields $tiddler=<<entry>> $timestamp="no" $fields="[enlist<carries>] :filter[getvariable[]!match[]]" $values="[enlist<carries>] :filter[getvariable[]!match[]] :map[getvariable[]]"/></$let></$list>
 <$list filter="[<kind>match[hum]]" variable="hums">
@@ -114,7 +114,7 @@ Testimony: the door checks; this slot grants nothing.
 ````text/vnd.tiddlywiki template
 \whitespace trim
 \procedure opens(of) <$let line={{{ [<of>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text=<<line>>/></$let>
-<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-key>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} landed-at={{{ [<minted>lares.breath.title<stream>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
+<$let own={{{ [<title>match[lar:///ha.ka.ba/shrine/daemon]] }}} stream={{{ [<own>!is[blank]then<speaker-id>!is[blank]addprefix[/]addprefix<title>] :else[<own>is[blank]then<title>] }}} kind={{{ [<own>is[blank]then<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} nl={{{ [charcode[10]] }}} minted={{{ [<note-of>is[blank]then<said>] :else[[said note-of annotate-prefix annotate-text annotate-suffix]enlist-input[]getvariable[]join<nl>] }}} landed-at={{{ [<minted>lares.breath.title<stream>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.inbox<title>,[findings]count[]] }}}>
 <$list filter="[<kind>match[hum]]" variable="hums"><$list filter="[lares.inbox<title>,[findings]]" variable="msg">
 <$text text=<<msg>>/><$text text=` (${ [<msg>get[msg-from]!is[blank]] :else[<msg>get[from]!is[blank]] :else[<msg>get[stream]] }$: `/><$text text={{{ [<msg>get[note]search-replace:g:regexp[\s+],[ ]trim[]] }}}/><$text text=`)$(nl)$`/>
 </$list></$list>
@@ -165,6 +165,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fw-7wq3I65U66UXc4rHXwaz772zvfZS2eSIsp158BkE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;povUWlH-Vp6piMxcl52U5VXevEc4mHpM6KQ2SnJexEg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

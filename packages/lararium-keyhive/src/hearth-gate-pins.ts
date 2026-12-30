@@ -11,12 +11,12 @@
  * TEMPORARY BRIDGE, NAMED: `hearthNameOf` calls a hearth by its sync URL's origin, because neither the answer nor the
  * bundle carries a true name for the hearth to file it under. The first signed carrier of one replaces the bridge.
  *
- * Meme: lar:///ha.ka.ba/lararium/node/hearth-gate-pins
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/hearth-gate-pins
  */
 import { admitCarriageCommit } from "@lararium/mesh/carriage-registry";
 import { admitGatePinDigest, hearthPinIndex, readAdmitGatePinAt, type HearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { readGateBundlePin, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import type { AdmitBundle } from "./admit-bundle.js";
+import type { AdmitBundle } from "./nexus-papers.js";
 
 /** The vessel's pair index: one per boot, empty until the admit repin seeds it. */
 export function hearthGatePins(): HearthPinIndex {
@@ -83,7 +83,7 @@ export function chooseHearthDial(opts: {
     if (admitCarriageCommit(opening) !== b.admit.carriageCommit) { notes.push(`kept bundle ${b.aid} opening does not answer its admit's commitment: no pin filed`); continue; }
     const read = readAdmitGatePinAt(opening.carriage.gatePin, b.aid);
     if (!("pin" in read)) { notes.push(`kept bundle ${b.aid} pin refused at its own Nexus (${read.refusal}): no pin filed`); continue; }
-    if (read.pin.signingKey !== b.gatePubKey.toLowerCase()) { notes.push(`kept bundle ${b.aid} pin is signed by another gate than its own: no pin filed`); continue; }
+    if (read.pin.signingKey !== b.gatePubKey.toLowerCase()) { notes.push(`kept bundle ${b.aid} pin carries another gate's signature than its own: no pin filed`); continue; }
     if (!b.syncUrl) { notes.push(`kept bundle ${b.aid} names no sync url: its pin files under no hearth`); continue; }
     kept.push({ hearth: hearthNameOf(b.syncUrl), pin: read.pin, url: b.syncUrl });
   }
@@ -106,7 +106,7 @@ export function chooseHearthDial(opts: {
     else if (here.length > 1) notes.push(`${here.length} different kept pins stand for ${at}: the dial chooses none`);
   }
   const elsewhere = [...new Set(filings.filter((f) => f.hearth !== at).map((f) => f.hearth))];
-  if (elsewhere.length > 0) notes.push(`the dial goes to ${at}; pin(s) held for ${elsewhere.join(", ")} are filed there and not dialed here`);
+  if (elsewhere.length > 0) notes.push(`the dial goes to ${at}; pin(s) held for ${elsewhere.join(", ")} rest there, and nothing dials them here`);
   if (pin !== null && opts.keptFloor) {
     let floor: readonly GateBundlePin[] = [];
     try { floor = opts.keptFloor(pin.nexus); } catch { notes.push(`the kept floor pins for ${at} did not read: none filed`); }

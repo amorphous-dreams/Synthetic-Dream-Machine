@@ -176,6 +176,56 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(roads.get("camp")!.writes().length).toBe(1);
   });
 
+  test("RED: a reader signs each wiki beside by the id it holds there, in a save and in a draft; no id from home crosses", async () => {
+    const { tw, wikis, roads, find } = await page(), HOME = "aaaaaaaaaaaa", ids: Record<string, string> = { camp: "bbbbbbbbbbbb", yard: "cccccccccccc" };
+    const word = (more: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", ...Object.fromEntries(Object.entries(more).map(([slug, id]) => [`user-id-${slug}`, id])) })); };
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/status/UserName", text: HOME }));
+    word({ daemon: HOME, ...ids });
+    /** Found a page as the person's own buttons do, and leave a second one open in its draft. */
+    const hand = async (wiki: any, name: string): Promise<string> => {
+      const root = wiki.makeWidget(wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList"><$button message="tm-new-tiddler">x</$button></$navigator>`), { document: tw.fakeDocument });
+      root.render(tw.fakeDocument.createElement("div"), null);
+      const button = find(root, (widget) => widget.parseTreeNode?.type === "button");
+      const press = async (event: Record<string, unknown>): Promise<void> => { button.dispatchEvent({ widget: button, ...event }); await turn(); };
+      const draft = (): string => wiki.filterTiddlers("[all[tiddlers]has[draft.of]field:draft.title<name>]", { getVariable: () => name })[0]!;
+      await press({ type: "tm-new-tiddler", paramObject: { title: name, text: "words" } });
+      await press({ type: "tm-save-tiddler", param: draft(), tiddlerTitle: draft() });
+      await press({ type: "tm-edit-tiddler", param: name, tiddlerTitle: name });
+      return draft();
+    };
+    for (const at of ["camp", "yard", "herm"]) { wikis.pin(at); await turn(); roads.get(at)!.snapshot([]); await turn(); }
+    const drafts: Record<string, string> = {};
+    for (const at of ["camp", "yard", "herm"]) drafts[at] = await hand(wikis.get(at)!.wiki, "Shelf");
+    /** The hands a new page names, as this page shows it and as it crossed. */
+    const signs = (at: string) => [wikis.get(at)!.wiki.getTiddler("Shelf")!.fields, ...roads.get(at)!.writes().filter(({ title }) => title === "Shelf").map(({ fields }) => fields)].map((fields) => [fields["creator"], fields["modifier"]]);
+    for (const at of ["camp", "yard"]) {
+      expect(signs(at), at).toEqual([[ids[at], ids[at]], [undefined, undefined]]);
+      expect(drafts[at], at).toBe(`Draft of 'Shelf' by ${ids[at]}`);
+    }
+    // A place's pages name no writer, while the reader's own notes there stand on their trail from home.
+    expect([signs("herm"), drafts["herm"]]).toEqual([[[undefined, undefined], [undefined, undefined]], "Draft of 'Shelf'"]);
+    const mine = (at: string, id: string): string[] => wikis.get(at)!.wiki.filterTiddlers(`[[lar:///ha.ka.ba/shrine/daemon/${id}/ah/00000001]lar.note.mine[]]`);
+    expect([mine("herm", HOME), mine("camp", HOME), mine("camp", ids["camp"]!), mine("yard", ids["camp"]!)].map((held) => held.length)).toEqual([1, 0, 1, 0]);
+    /** Each record a wiki beside holds, by title and field, whichever layer keeps it. */
+    const holds = (at: string): string => { const { wiki } = wikis.get(at)!; return JSON.stringify(wiki.filterTiddlers("[all[tiddlers]]").map((title: string) => wiki.getTiddler(title)?.fields)); };
+    for (const at of ["camp", "yard", "herm"]) expect(holds(at), at).not.toContain(HOME);
+    // A page of camp's saved in the face's own river names nobody, and the vessel signs it over there.
+    await hand(tw.wiki, "lar://camp/#Bench");
+    expect(roads.get("camp")!.writes().filter(({ title }) => title === "Bench").map(({ fields }) => [fields["creator"], fields["modifier"]])).toEqual([[undefined, undefined]]);
+    for (const at of ["camp", "yard", "herm"]) expect(JSON.stringify([roads.get(at)!.writes(), roads.get(at)!.sent]), at).not.toContain(HOME);
+    // Where the vessel names nobody the wiki signs nobody, and the views hear it move.
+    const heard: string[] = [];
+    wikis.get("yard")!.wiki.addEventListener("change", (changes: Record<string, unknown>) => heard.push(...Object.keys(changes)));
+    word({ daemon: HOME, camp: ids["camp"]! });
+    await turn();
+    expect([heard, wikis.get("yard")!.wiki.getTiddlerText("$:/status/UserName", ""), wikis.get("camp")!.wiki.getTiddlerText("$:/status/UserName")]).toEqual([["$:/status/UserName"], "", ids["camp"]]);
+    expect(await hand(wikis.get("yard")!.wiki, "Log")).toBe("Draft of 'Log'");
+    expect(holds("yard")).not.toContain(HOME);
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "lar://yard/#Late", text: "from home", creator: HOME, modifier: HOME }));
+    await turn();
+    expect(roads.get("yard")!.writes().filter(({ title }) => title === "Late")).toEqual([{ title: "Late", fields: { text: "from home" } }]);
+  });
+
   test("the line's own words: a tiddler too large to cross", async () => {
     const { tw, paint } = await page();
     const stand = (fields: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: SAVING_PREFIX + fields["saving-title"], ...fields })); };
@@ -622,6 +672,17 @@ describe.skipIf(wikiSkip)(`the face's own port beside another wiki's pages${skip
 
 describe.skipIf(wikiSkip)(`a wiki beside rests in the page's one store only while it stands${skipNote}`, () => {
   const far = (tw: any): string[] => tw.wiki.filterTiddlers("[prefix[lar://camp/]]");
+
+  test("a segment read out of the face's own plugin by `$subtiddler` draws inside a wiki beside, so a far draft keeps its title box", async () => {
+    const { tw, paint, openCamp } = await page();
+    const camp = await openCamp();
+    const SEGMENT = "$:/core/ui/EditTemplate/title";
+    expect(tw.wiki.getSubTiddler("$:/core", SEGMENT), "CONTROL: the face reads the segment out of the core plugin").toBeTruthy();
+    expect((camp.wiki as any).getSubTiddler("$:/core", SEGMENT)?.fields.text).toBe(tw.wiki.getSubTiddler("$:/core", SEGMENT).fields.text);
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "Draft of 'Room 4'", "draft.of": "Room 4", "draft.title": "Room 4", text: "" }));
+    const drawn = paint(`<$lar-wiki address="lar://camp/"><$tiddler tiddler="Draft of 'Room 4'"><$transclude $tiddler="$:/core" $subtiddler="${SEGMENT}" $mode="block"/></$tiddler></$lar-wiki>`);
+    expect(drawn.html()).toContain("tc-titlebar");
+  });
 
   test("an unpin closes the port first, then clears every record at that address; pin, unpin, pin answers nothing stale", async () => {
     const { tw, wikis, roads, openCamp } = await page();

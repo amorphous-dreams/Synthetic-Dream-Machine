@@ -213,6 +213,16 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     entry.stops.push(() => leaveTheWalk(entry.wiki, onChange));
   };
 
+  /**
+   * A `$subtiddler` READ INSIDE THE WIKI REACHES THE FACE'S OWN PLUGINS, which the face alone unpacks: a segment the house draws out of the
+   * core plugin (a draft's title box) draws there too. A plugin of the wiki's own rests there as data and answers from that data.
+   */
+  type Plugins = { getPluginInfo(title: string): unknown; getSubTiddler(title: string, subTitle: string): unknown };
+  const seatFacePlugins = (wiki: PageStore): void => {
+    const view = wiki as unknown as Plugins, own = view.getSubTiddler.bind(wiki), plugins = face as unknown as Plugins;
+    view.getSubTiddler = (title, subTitle) => plugins.getPluginInfo(title) ? plugins.getSubTiddler(title, subTitle) : own(title, subTitle);
+  };
+
   const open = (word: string, rank: BesideRank = "loaded"): WikiBeside | null => {
     if (closed || !WIKI_WORD.test(word) || word === options.here) return null;
     const standing = beside.get(word);
@@ -223,6 +233,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       return standing;
     }
     const store = viewWiki<PageStore>(tw, word);
+    seatFacePlugins(store.wiki);
     const entry: Entry = { word, wiki: store.wiki, rank, status: "opening", why: "", laid: "", wantsReload: "", store, adaptor: null, stops: [] };
     beside.set(word, entry);
     show(entry); showList();

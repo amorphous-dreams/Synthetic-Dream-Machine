@@ -41,7 +41,7 @@ import { contentEquals, mergeRecord, restingMeta, type MutableLarTiddlerRecord }
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { joinsOwed } from "./automerge-doc-store/made-apart.js";
 import { isContainer } from "./field-form.js";
-import { lostInHistory, lostLate, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
+import { besideSince, lostInHistory, lostLate, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
 import { landOn } from "./land-on.js";
 import { restOwed } from "./repo-mending.js";
@@ -192,7 +192,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this._onHeads = () => {
       const doc = this._historied(), before = this._heardHeads;
       this._heardHeads = doc ? getHeads(doc) : [];
+      this._raised = new Set();
       if (doc && this._applying === undefined && this._draftListeners.size + this._beneathListeners.size > 0) this._raiseUnseen(lostLate(doc, before, _wordsOf));
+      if (doc && this._applying === undefined && this._draftListeners.size > 0) this._surfaceDrafts(this._raised = besideSince(doc, before));
     };
     const standing = this._historied();
     if (standing) this._heardHeads = getHeads(standing);
@@ -206,6 +208,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return doc && isAutomerge(doc) ? doc : null;
   }
   private readonly _onHeads: () => void;
+  /** The pages whose waiting versions the arriving heads just raised: the patches that follow raise the others. */
+  private _raised: ReadonlySet<string> = new Set();
   /** The heads this store last heard the document at. */
   private _heardHeads: readonly string[] = [];
 
@@ -287,7 +291,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const p of patches) {
       if (p.action !== "conflict" && p.conflict !== true) continue;
       const title = p.path[0];
-      if (typeof title === "string") titles.add(title);
+      if (typeof title === "string" && !this._raised.has(title)) titles.add(title);
     }
     this._surfaceDrafts(titles);
   }

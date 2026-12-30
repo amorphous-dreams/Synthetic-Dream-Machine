@@ -61,7 +61,7 @@ import { type CofoundOffer } from "@lararium/mesh/cofound";
 import { charterHomeFor } from "../src/carried-set.js";
 import { NexusContractError, runNexusContractOpen, runNexusContractPartial } from "../src/commands/nexus-contract.js";
 import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
-import { contractInText } from "../src/nexus-seats.js";
+import { contractInText } from "@lararium/keyhive/nexus-papers";
 import { takeAdmitBundle } from "../src/admit-bundle.js";
 import { hearthSovereignPin } from "../src/hearth-sovereign-pin.js";
 import { readNexusDoc } from "../src/nexus-doc.js";

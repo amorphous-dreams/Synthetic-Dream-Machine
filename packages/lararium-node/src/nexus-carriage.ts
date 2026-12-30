@@ -74,7 +74,8 @@ import type { HeldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { carriedReadings, charterHomeFor, readKeyLine } from "./carried-set.js";
 import { nodeNexusIsland } from "./nexus-standing.js";
 import { heldNexusLeaves, type NexusLeaf } from "./nexus-leaf.js";
-import { admitBundleHolds, dialedNexusAid, readKeptAdmitsAt } from "./admit-bundle.js";
+import { dialedNexusAid, readKeptAdmitsAt } from "./admit-bundle.js";
+import { admitBundleHolds } from "@lararium/keyhive/nexus-papers";
 
 /** A verifying-key nym reads clean only at the exact ed25519 length — a stray value never seats a member. */
 const NYM_RE = /^[0-9a-f]{64}$/;

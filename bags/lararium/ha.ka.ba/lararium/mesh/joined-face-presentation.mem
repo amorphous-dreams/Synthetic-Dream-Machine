@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/joined-face-presentation`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: what a face shows a gate, composed from the papers a vessel holds"
+source-file   = "packages/lararium-mesh/src/joined-face-presentation.ts"
+source-sha256 = "sha256:f4facbf5284f93d33e52c9ffc85960bb29e4f61bb4906de5f95c850b7c2d62c1"
+title         = "lar:///ha.ka.ba/lararium/mesh/joined-face-presentation"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/joined-face-presentation"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The papers'' name a root, its certificates and its grants. `presentJoinedFace` finds the one certificate for a Nexus, checks that this vessel still holds the key it names, and signs. A missing paper refuses by name.
+
+''A way'' adds the admit a keeper signed, with its charter, where the face visits another person's Nexus.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;moxH-ydpyKhcaeuf6l5G1AHeUhbYAPrizd-llYEP1y0`>>
+
+<<^ code=`&#x0004;` to=`?`>>

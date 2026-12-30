@@ -29,7 +29,6 @@ import { recipeSlugsOf, type GrantedVerbRoad } from "@lararium/tw5";
 
 import { pagePortGrant } from "./page-port-grant.js";
 import { faceIslands, type SessionFace } from "./face-surfaces.js";
-import { trailKeyOf } from "@lararium/mesh/face-who";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, portAnswerOf, portCallOf, type PageCallAnswer } from "./page-call.js";
@@ -55,6 +54,8 @@ import { handActOf } from "@lararium/mesh/hand-refusal";
 import { personaMultitudeView, renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
+import { standNexusGuest, type NexusGuest } from "@lararium/keyhive/nexus-guest";
+import { browserNexusCustody } from "./browser-nexus-custody.js";
 import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
@@ -539,9 +540,6 @@ export type { SessionFace } from "./face-surfaces.js";
  * runs: a face that closes answers nothing from then on.
  */
 export interface FaceSurface {
-  /** The key-id this face's notes stand under (`lar:///ha.ka.ba/shrine/daemon/<key-id>`), one on every device that wears it; null
-   *  where no face stands worn. */
-  trailKey(): string | null;
   place(surface: string, binding: string, msg: unknown): PortPlacement;
   /** Stand a wiki this vessel already knows, for a port about to open on it: a cooled, reloading or moving wiki answers once it
    *  stands. The binding answers the port's own policy first, so no refused page warms a wiki. Answers null once the wiki
@@ -1634,11 +1632,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
-    pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session);
+    pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session); pushNexusState(session);
     if (face !== null) void promotePanels.get(face)?.refresh(true).catch(console.warn);
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
     if (!bindings || !vmManager || !wikiActivation) return;
+    const seats = bindings, holds = wikiActivation;
     const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
     // The recipe surface edits the vessel's HOME wiki (always present) — read its bag-stack through the ONE
     // recipe reader (the vessel's own composition in the catalog shadows a system wiki's default in the
@@ -1656,21 +1655,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const inRecipe = new Set(recipe);
     const availableBags = [BAG_IDS.lararium, BAG_IDS.crossroads]
       .filter((b) => !inRecipe.has(b));
-    for (const face of only === undefined ? facesOnPages() : [only]) {
+    for (const face of only === undefined ? facesOnPages() : [only]) void (async () => {
+      const key = islands.hatOf(face)?.atom?.key;
+      // The ids come first and the rest reads after, so a slower push never paints an older switcher over a newer one.
+      const userIds = key ? await seats.userIds(key, [...new Set([...wikisNamed(catalogOf(face)), ...active])]) : {};
       const catalog = catalogOf(face), named = wikisNamed(catalog), handed = handedWikisOf(catalog);
       paintPanel(face, "switcher-state", {
         wikis:         [...new Set([...named, ...active])].join(" "),
         names:         wordsInVessel(named, handed),
+        userIds,
         handed,
         active:        active.join(" "),
-        held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
+        held:          [...holds.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       islands.shownBy(face),
         refused,
         recipeSlug,
         recipe:        recipe.join(" "),
         availableBags: availableBags.slice(0, 8).join(" "),
       }, session);
-    }
+    })().catch((err: unknown) => console.warn(`[lararium-browser] the switcher of one page stood unpainted: ${(err as Error).message}`));
   };
   // Push the live PERSONA multitude INTO the daemon persona surface (main → local, reactive):
   // main HOLDS the IDB persona vault, so it reads the multitude-view here + writes it through the
@@ -1689,6 +1692,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       paintPanel(face, "persona-state", { ...personaPanelStateArgs(view, islands.hatOf(face)?.ordinal ?? active), others: held.filter((one) => one !== face).join(" "),
         custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS, refused }, session);
     }
+  };
+  // THE WORN FACE'S WAYS TO OTHER PEOPLE'S NEXUSES (`nexus-guest`), drawn for its own pages alone.
+  let guest: NexusGuest | null = null;
+  const pushNexusState = (session?: string): void => {
+    void guest?.ways().then((ways) => { paintPanel(wornFace(), "nexus-state", { ways }, session); }).catch((err: unknown) => { console.warn(`[nexus-join] the ways to other Nexuses stay undrawn: ${err instanceof Error ? err.message : String(err)}`); });
   };
   // The default circle the daemon follow panel paints — the primary system circle seedCirclesDoc plants.
   const CIRCLE_PANEL_DEFAULT = "following";
@@ -2157,6 +2165,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       held.stood.push({ what: "the wikis' bindings", down: () => seats.stop() });
       seats.stand();
+      // THE WORN FACE KEEPS A HOME AT EACH NEXUS IT WENT TO, and calls each gate from there.
+      if (hat?.atom) {
+        const { group, atom } = hat;
+        const standing = guest = await standNexusGuest({
+          repo, hives, keeping, group, device: atom.key, catalog: catalogHandle, vesselKey: vesselVerifyingKey, cardKey: social.circle?.key, pins: gatePins, audience: DAEMON_BAG_ID,
+          custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act)) }),
+          called: (nexus) => Boolean(gateHeld) && nexus === sovereignNexus, moved: () => { pushNexusState(); }, log: (line) => { console.log(line); },
+        });
+        void standing.refresh();
+      }
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
       if (hat !== null) {
@@ -2286,6 +2304,20 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] });
       // THE WIKI, SHARE AND CIRCLE VERBS run here, over the documents this worker holds; the call road's gate admits each ask first.
       bindings!.verbs(registry);
+      // ANOTHER PERSON'S NEXUS: the face worn here accepts, takes the keeper's answer, reads its shared books and asks for a pen.
+      const away = (): NexusGuest => { if (!guest) throw new VerbRefusal("face-not-worn", "face-not-worn: nobody wears a face here, so nobody can join a Nexus"); return guest; };
+      if (guest) {
+        const calling = guest, online = (): void => { calling.wake({ relink: true }); };
+        globalThis.addEventListener?.("online", online);
+        // The stand-down runs backward, and this step stands after the lift's flush: the calls end while their homes still stand.
+        held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await calling.stop(); } });
+        held.stood.push({ what: "those calls' lock", down: onBrowserCustodyLock(idbName, () => { void calling.stop(); }) });
+      }
+      registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
+      registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
+      registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));
+      registry.register("realm-bag", (args) => away().book(args));
+      registry.register("realm-bags", (args) => away().books(args));
       let labels: Awaited<ReturnType<typeof readBrowserFaceLabels>> = [];
       const rereadLabels = (): void => { void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}); };
       rereadLabels();
@@ -2652,7 +2684,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       if (opts.pageLife) {
         const stopPageDrains = opts.pageLife((life) => {
-          if (life === "visible") homeDials.wake(); else vmManager.requestWikiDrains();
+          if (life === "visible") { homeDials.wake(); guest?.wake(); } else vmManager.requestWikiDrains();
         });
         held.stood.push({ what: "page drain signals", down: stopPageDrains });
       }
@@ -2677,7 +2709,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     call: (surface, subject, args, session) => islands.islandOf(face, surface) === null
       ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args, session),
     proven: (verb, args) => calls.run(islands.hatOf(face)?.atom?.key ?? null, verb, args, { hand: "tab" }),
-    trailKey: () => { const hat = islands.hatOf(face); const prefix = face === wornFace() ? hat?.proof?.kel.prefix : hat?.mount.personaKelPrefix; return prefix ? trailKeyOf(prefix) : null; },
     place: (surface, binding, msg) => {
       const island = islands.islandOf(face, surface);
       if (island === null) return { ok: false, reason: "surface-unknown" };

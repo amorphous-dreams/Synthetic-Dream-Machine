@@ -3,6 +3,8 @@
  * the wiki, and the door's verbs bound to both. An engine boots once per suite file; each `rig()` hands it back as it booted, over
  * fresh stores. A case that needs a second wiki beside the first asks for it by name (`as`).
  */
+import { sha256HexSync } from "@lararium/mesh/crypto";
+import { userIdOf } from "@lararium/mesh/user-id";
 import { readFileSync } from "node:fs";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -10,7 +12,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
+import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmPacePointer, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { bagOfLayers, seatLayerAnswers } from "../src/bag-of.js";
@@ -40,6 +42,10 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 export type Answer = Record<string, any>;
 export type Cap = VerbContext["cap"];
 export type By = Cap | Partial<VerbContext>;
+/** Whom the face called `name` signs as in a wiki, by the house's own rule over a private name grown from that word. */
+export const idOf = (name: string, slug = "daemon"): string => userIdOf(sha256HexSync(name), slug)!;
+/** A call that speaks as the face called `name`. */
+export const speaks = (name: string): Pick<VerbContext, "signsAs"> => ({ signsAs: async (slug) => userIdOf(sha256HexSync(name), slug) });
 
 export const DAEMON = bagUri("daemon");
 export const CANON = bagUri("lararium");
@@ -232,7 +238,7 @@ export async function historyRig(more: { lane?: boolean; engine?: TW5Engine; bag
 
 /** The realm this vessel stands in. */
 export const OWN_REALM = "charter-own";
-export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly pin?: string | null }
+export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly expiry?: number; readonly pace?: number; readonly pin?: string | null }
 
 /**
  * A whole house beside the worn wiki, over real documents: a catalog that registers bags, stacks wikis and pins realms' books, and
@@ -254,10 +260,11 @@ export async function houseRig(more: { stacks?: Record<string, readonly string[]
     say(REALM_ID_TIDDLER, OWN_REALM);
     stackOf(d, "catalog", more.stacks);
     for (const [bag, held] of registered) say(bag, held.url);
-    for (const { realm, bag, doc: docUrl, steward, keptBy, pin } of pins) {
+    for (const { realm, bag, doc: docUrl, steward, keptBy, expiry, pace, pin } of pins) {
       if (pin !== null) say(realmDocPointer(realm), pin ?? realmDocUrl(realm));
       if (steward) say(realmStewardPointer(realm), steward);
-      writeRealmStanding(d, realm, new Map([[bag, { kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl, keptBy: [keptBy ?? steward ?? "nobody"], readTier: "contract", signatures: [] }]]));
+      writeRealmStanding(d, realm, new Map([[bag, { kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl, keptBy: [keptBy ?? steward ?? "nobody"], readTier: "contract", signatures: [], ...(expiry === undefined ? {} : { expiry }) }]]));
+      if (pace !== undefined) say(realmPacePointer(realm), String(pace));
     }
   });
   const slotDoc = async (slug: string, kind: string, { mint }: { mint: boolean }): Promise<string | null> => {

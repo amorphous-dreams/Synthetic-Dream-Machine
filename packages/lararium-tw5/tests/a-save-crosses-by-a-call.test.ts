@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { landed, leaveCall, renameCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { CANON, MEME, callRig, doorOver, everywhere, memeText, rig, type CallRig } from "./door-rig.js";
+import { CANON, MEME, callRig, doorOver, everywhere, idOf, memeText, rig, speaks, type CallRig } from "./door-rig.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
@@ -37,10 +37,37 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect([here.stands(SOUP), here.stands("Soup")]).toEqual([false, false]);
   });
 
+  test("two hands that add a line after one line from one reading: the page keeps the later, and the other's words rest as a draft there", async () => {
+    const began = read(), added = (line: string) => saveCall({ address: SOUP, fields: { ...began.fields, text: `one\n${line}\ntwo\nthree` }, began });
+    expect(await say(added("mine"))).toMatchObject({ decision: "put" });
+    const second = await say(added("yours")); await camp.rest();
+    expect(second["covered"], "the answer names what it covered").toBeDefined();
+    const kept = camp.wiki.allTitles().filter((title) => title.startsWith("Draft")).map((title) => camp.says(title));
+    expect([camp.says("Soup"), ...kept]).toEqual(["one\nyours\ntwo\nthree", "one\nmine\ntwo\nthree"]);
+  });
+
   test("a page typed before anybody read the far wiki lands where none stands, and moves nothing where one does", async () => {
     expect(await say(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye" } }))).toMatchObject({ decision: "put" });
     expect(await say(saveCall({ address: SOUP, fields: { text: "typed blind" } }))).toMatchObject({ decision: "exists" });
     expect([camp.says("Bread"), camp.says("Soup")]).toEqual(["rye", "one\ntwo\nthree"]);
+  });
+
+  test("a page that holds this wiki's id sends it to no other: the far wiki signs a new page, its sections and an edit by the id it knows", async () => {
+    const home = idOf("writer"), there = idOf("writer", /wikis\/([^/]+)\//.exec(workingBag)![1]), stamps = { modifier: home, creator: home };
+    const signed = (call: CrossingCall) => here.call(call.word, call.params, { cap: everywhere, ...speaks("writer") });
+    const hands = (title: string) => { const { creator, modifier } = fields(title); return { creator, modifier }; };
+    await signed(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye", ...stamps } })); await camp.rest();
+    expect(hands("Bread")).toEqual({ creator: there, modifier: there });
+    const root = MEME.replace("lar:///", "lar://camp/");
+    await signed(saveCall({ address: root, fields: { text: memeText(["a"]), type: "text/memetic-wikitext+tiddlywiki", ...stamps } })); await camp.rest();
+    expect([hands(MEME), hands(`${MEME}#/a`)]).toEqual([{ creator: there, modifier: there }, { creator: undefined, modifier: undefined }]);
+    const file = memeText(["a"], undefined, `${MEME}-from-a-file`).replace("uri-path", `modifier = "${home}"\ncreator = "${home}"\nuri-path`);
+    expect(file, "the file names this wiki's id").toContain(home);
+    await signed(saveCall({ address: `${root}-from-a-file`, fields: { text: file } })); await camp.rest();
+    expect(hands(`${MEME}-from-a-file`)).toEqual({ creator: there, modifier: there });
+    await signed(saveCall({ address: SOUP, fields: { ...read().fields, text: "mine", ...stamps }, began: read() })); await camp.rest();
+    expect(hands("Soup")).toEqual({ creator: undefined, modifier: there });
+    for (const title of camp.wiki.allTitles()) expect(JSON.stringify(camp.fields(title) ?? {})).not.toContain(home);
   });
 
   test("a save sent again under its own word lands once, whatever another hand did to those lines since", async () => {

@@ -17,6 +17,11 @@ export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${w
 /** The wikis the vessel offers this page, by word (a list tiddler in the face's store, page-local): what the switcher can open. */
 export const WIKIS_OFFERED_TITLE = "$:/temp/lares/wikis-offered";
 
+/** The vessel's word on this page's wikis, painted into the face's store and never sent (`makeSwitcherStateReactor`). */
+export const SWITCHER_STATE_TITLE = "$:/temp/lares/switcher";
+/** The field of that word that holds whom the face signs as in the wiki `slug` (`userIdOf`); no field where it signs nobody. */
+export const userIdField = (slug: string): string => `user-id-${slug}`;
+
 /** A title that names another wiki's page: `lar://camp/…`, where the three-slash `lar:///…` names a page of this one. */
 export const isFarPage = (title: string): boolean => /^lar:\/\/[^/]/.test(title);
 

@@ -15,6 +15,8 @@ import {
   type SealEpoch,
   type SealRollSigner,
 } from "@lararium/mesh/wax-stamp";
+import { NEXUS_DOC_DOMAIN } from "@lararium/mesh/domains";
+import { NEXUS_DOC_FENCES } from "@lararium/mesh/nexus-doc-text";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { seatNextDigest } from "@lararium/mesh/cold-key-card";
 
@@ -55,6 +57,13 @@ export async function oneSeatCharter(family: number, rolls: number): Promise<One
     chain.push(result.epoch);
   }
   return { chain, aid: genesis.epochCid, head: chain[chain.length - 1]!, handOf: (g) => handOf(family, g), family };
+}
+
+/** The invitation a one-seat Nexus hands out: its charter's text, whole. */
+export async function invitationOf({ chain, head, handOf }: OneSeat, chairLabel: string): Promise<string> {
+  const fence = (name: string, block: unknown): string => `\`\`\`json ${name}\n${JSON.stringify(block)}\n\`\`\`\n`;
+  return fence(NEXUS_DOC_FENCES.seal, { kind: NEXUS_DOC_DOMAIN, sealEpochCid: head.epochCid, sealLineage: chain })
+    + fence(NEXUS_DOC_FENCES.kahu, { threshold: 1, kahu: [{ chairLabel, verifyingKey: (await handOf(chain.length - 1)).signer }] }) + fence(NEXUS_DOC_FENCES.practice, {});
 }
 
 /** A successor of `old` that no lawful roll writes: another family's seat signs it though `old` never committed that key. */

@@ -151,7 +151,7 @@ import { optionalStringArg, stringArg } from "./handler-args.js";
 import { collectEvents } from "./meme-ast/scanner.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { CALL_MESSAGE, wornOrigin, callHostNow, speakerOf, watchWithdrawn } from "./verb-dispatcher.js";
+import { CALL_MESSAGE, wornOrigin, callHostNow, speakerIn, speaksFrom, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
@@ -215,6 +215,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly realmLabels?: () => ReadonlyArray<import("@lararium/mesh/island").RealmWord>;
   /** The wikis the asking face's own catalog names, where that face stands lit beside the one this engine wears; null for the worn face. */
   readonly wikisOf?: (ctx: VerbContext) => Promise<FaceWikis | null>;
+  /** Whether the face that asks wears this engine's own book of names, read off its proven presenter. Absent: one face alone asks here. */
+  readonly wearsBook?: (ctx: VerbContext) => boolean;
   /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): the island that holds the faces vows it to that face's own hand and answers by the drain. */
   readonly leave?: (input: import("./verb-dispatcher.js").LeaveInput) => Promise<import("./verb-dispatcher.js").LeaveAnswer>;
   /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
@@ -519,14 +521,14 @@ async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string,
 export const asksAVisit = (args: Readonly<Record<string, unknown>>): boolean => typeof args["filter"] === "string" && args["filter"].includes(":visit");
 
 /** What a verb carries from the door into a wiki's own island: the facts the door alone reads for this ask. */
-export async function askedAtDoor(opts: TiddlerVerbOptions & Pick<MemeVerbOptions, "recipesStacking">, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Omit<WikiGrantAsked, "act">> {
-  const { linksAt } = ctx as LinksAt;
+export async function askedAtDoor(opts: TiddlerVerbOptions & Pick<MemeVerbOptions, "recipesStacking">, args: Readonly<Record<string, unknown>>, ctx: VerbContext, slug: string): Promise<Omit<WikiGrantAsked, "act">> {
+  const { linksAt } = ctx as LinksAt, signsAs = await ctx.signsAs?.(speaksFrom(slug)) ?? null;
   const directory = asksForCards(args) ? await directoryOf(opts, ctx) : null;
   const { bag } = readContainer(args, "");
   const stacking = bag === null ? undefined : await opts.recipesStacking?.(bagUriOf(bag));
   return {
     ...(linksAt === undefined ? {} : { linksAt }),
-    ...(ctx.lineage === undefined ? {} : { lineage: ctx.lineage }),
+    ...(signsAs === null ? {} : { signsAs }),
     ...(stacking === undefined ? {} : { stacking }),
     ...(directory === null ? {} : { cards: { asker: directory.asker, wikis: directory.wikis.map(({ open: _open, ...card }) => card) } }),
   };
@@ -1924,7 +1926,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       // A CARRIER'S PAGE HANDS ITS CALL'S PARAMS as variables: words alone, never wikitext the span did not write.
       const given = typeof args["variables"] === "object" && args["variables"] !== null && !Array.isArray(args["variables"]) ? Object.fromEntries(Object.entries(args["variables"]).filter(([, v]) => typeof v === "string")) as Record<string, string> : {};
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } });
+      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...(args["variables"] === undefined ? {} : await speakerIn(ctx, opts.wiki?.slug)), ...links } });
     }
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
@@ -2112,29 +2114,28 @@ interface PutSeat {
 }
 
 /**
- * THE KEY OF THE FACE THAT LEFT THIS, where the layer it lands in may name it. A leave runs under the receiving face, so its sender supplies
- * their own trail key, and a private daemon wiki alone keeps it. Any other wiki may stand shared: a page the receiving face's hand wrote under
- * the sender's key would join the two faces for whoever reads it (lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces), so what
+ * WHO LEFT THIS, where the layer it lands in may name them. A leave runs under the receiving face, so its sender supplies the id
+ * they sign by in their own daemon wiki, and a private daemon wiki alone keeps it. Any other wiki may stand shared: a page the receiving face's
+ * hand wrote under the sender's id would join the two faces for whoever reads it (lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces), so what
  * lands there names nobody. A put, and the forwarder a rename leaves, both ask here.
  */
-function leaverKeyAt(opts: TiddlerVerbOptions, bag: string, recipe: unknown, args: Readonly<Record<string, unknown>>): string | null {
-  const slot = wikiSlotOf(bag), leftKey = args["leftKey"];
+function leaverAt(opts: TiddlerVerbOptions, bag: string, recipe: unknown, args: Readonly<Record<string, unknown>>): string | null {
+  const slot = wikiSlotOf(bag), leftAs = args["leftAs"];
   const ownDaemon = slot === null ? !opts.wiki && recipe === "default" : slot.slug === DAEMON_WIKI_SLUG;
-  return ownDaemon && typeof leftKey === "string" && TRAIL_KEY.test(leftKey) ? leftKey : null;
+  return ownDaemon && typeof leftAs === "string" && USER_ID.test(leftAs) ? leftAs : null;
 }
-const TRAIL_KEY = /^[0-9a-f]{12}$/;
+const USER_ID = /^[0-9a-f]{12}$/;
 
 /**
- * EVERY SAVE IN A WIKI NAMES ITS WRITER'S KEY, as TiddlyWiki's own save does from `$:/status/UserName`: the terminal and the page sign alike
- * (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). A place wiki (the herm) serves every face of this vessel, so
- * its layers name none, and a bag outside a wiki's own layers names none either: canon travels with no writer.
+ * EVERY SAVE IN A WIKI NAMES ITS WRITER, as TiddlyWiki's own save does from `$:/status/UserName`: the terminal and the page sign by one id
+ * (`userIdOf`), another in each wiki (lar:///ha.ka.ba/course/a-users-name-is-no-key). A place wiki (the herm) serves every face of this vessel,
+ * so its layers name none, and a bag outside a wiki's own layers names none either: canon travels with no writer.
  */
-function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
+async function writerAt(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): Promise<string | null> {
   const slot = wikiSlotOf(seat.landing.bag), signs = slot === null ? !opts.wiki && seat.answered["recipe"] === "default" : !isPlaceWiki(slot.slug);
-  const key = speakerOf(ctx)["speaker-key"];
   if (!signs) return null;
-  if (typeof args["leftKey"] === "string" && TRAIL_KEY.test(args["leftKey"])) return leaverKeyAt(opts, seat.landing.bag, seat.answered["recipe"], args);
-  return !args["leftBy"] && key !== "" ? key : null;
+  if (typeof args["leftAs"] === "string" && USER_ID.test(args["leftAs"])) return leaverAt(opts, seat.landing.bag, seat.answered["recipe"], args);
+  return args["leftBy"] ? null : await ctx.signsAs?.(slot?.slug ?? DAEMON_WIKI_SLUG) ?? null;
 }
 
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
@@ -2653,12 +2654,14 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const changed = movedHere();
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
-    const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null, writerKey = writerKeyForPlace(opts, seat, ctx, args);
-    const writer = { key: writerKey, spoken: leaver };
-    // A whole carrier names its own fields. A stamp follows an actual edit, never a no-op.
+    const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null, signs = await writerAt(opts, seat, ctx, args);
+    const writer = { key: signs, spoken: leaver };
+    // A whole carrier names its own fields, and its landing signs it (`hand`). A stamp follows an actual edit, never a no-op.
     const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
     if ((whole || patch["modifier"] === undefined) && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
-      if (writerKey === null) delete next["modifier"]; else next["modifier"] = writerKey;
+      if (signs === null) delete next["modifier"]; else next["modifier"] = signs;
+      // A new page names who made it, as TiddlyWiki's own save does.
+      if (!standing && signs !== null && next["creator"] === undefined) next["creator"] = signs;
     }
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
@@ -2697,7 +2700,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         // The record this round read still stands as it read; a record that moved sends the round back.
         const now = await seat.read(title);
         if ((now ? hashOf(now) : null) !== liveHash) continue;
-        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(seat.moment !== undefined ? { moment: seat.moment } : {}), ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
+        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(seat.moment !== undefined ? { moment: seat.moment } : {}), ...(speaksWhole ? { hand: signs } : {}), ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
@@ -3116,7 +3119,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   const actions = `${pragmas}\n\n${templateOf(held) ?? held}`;
   const raw = args["params"];
   const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-  const variables = { ...Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])), ...speakerOf(ctx) };
+  const variables = { ...Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])), ...await speakerIn(ctx, anchor.recipe) };
   const dry = dryOf(args);
   const face = wornOrigin(ctx.worn).face;
   const crossing = `${act}#${ctx.invocation.requestId}`;
@@ -3565,13 +3568,13 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
         // THE PAGE THAT MOVED AND EACH PAGE WHOSE LINKS FOLLOWED TAKE THE DATE, as TW5's own `renameTiddler` stamps them; a section carried along keeps its own.
         const moment = stringifyDate(new Date());
-        const leftKey = leaverKeyAt(opts, anchor.bag, anchor.recipe, args);
+        const leftAs = leaverAt(opts, anchor.bag, anchor.recipe, args);
         return {
           puts: [
             ...members.map((member) => ({ title: target(member), fields: landing({ ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
             ...relinks.map((name) => ({ title: name, fields: landing({ ...standsAs(name), modified: moment }) })),
-            // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, where that layer may name them.
-            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(leftKey === null ? {} : { modifier: leftKey }) }) },
+            // WHO LEFT IT: a rename another face left keeps its sender's id on the forwarder, where that layer may name them.
+            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(leftAs === null ? {} : { modifier: leftAs }) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
@@ -4176,8 +4179,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     islandBook: (ctx) => addressBookFor(opts, ctx),
     keysOf: (ctx) => (name) => {
       const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
-      const worn = wiki?.getTiddlerText("$:/status/UserName") ?? "";
-      if (!wiki || (worn !== "" && worn !== speakerOf(ctx)["speaker-key"])) return [];
+      if (!wiki || opts.wearsBook?.(ctx) === false) return [];
       return wiki.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]").filter((title) => wiki.getTiddlerText(title) === name).map((title) => title.slice("$:/lares/names/".length)).filter((key) => /^[0-9a-f]{12}$/.test(key)).sort();
     },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
