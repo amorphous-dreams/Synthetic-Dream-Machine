@@ -68,7 +68,7 @@ import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "heads"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "found", "base", "heads"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -649,6 +649,12 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "heads") {
     // THE HEADS THIS ISLAND'S REPLICA HOLDS, by document: a vessel's flush reads them from each island before any drains.
     return { ok: true, op, documents: Object.fromEntries(projector.documentHeads()) };
+  }
+  if (op === "found") {
+    const paths = basePathsNamed(args["bases"]);
+    if (bag === null || paths === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "found names the bag a wave lands in (`bag`) and each page with the file it stands in (`bases`: `{ uri, file }`)" };
+    if (!projector.projects(bag)) return { ok: false, op, bag, refusal: "bag-unprojected", why: `this island's projector holds no mirror of ${bag}` };
+    return { ok: true, op, bag, found: paths.filter((path) => projector.foundAt(bag, path.uri, path.file)).length };
   }
   if (op === "base") {
     // THE ISLAND PINS ONLY WHAT IT READS ITSELF (`pinAgreement`): the wave names carriers and files, and every hash, the

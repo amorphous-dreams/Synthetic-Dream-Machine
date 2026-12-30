@@ -120,15 +120,3 @@ test("CONTROL: a tombstone topping the composition (a deliberate deletion) keeps
   expect(existsSync(carrier())).toBe(false);
   await stop();
 });
-
-test("CONTROL: a pack member the bag's own provenance names stays inside its pack, never its own file", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-pack-"));
-  const work = new MemoryTiddlerStore(WORK);
-  await work.put({ tiddler: { title: TITLE, text: "member words" } }, origin);
-  await work.put({ tiddler: { title: "$:/config/OriginalTiddlerPaths", text: JSON.stringify({ [TITLE]: "pack.json" }) } }, origin);
-  const projector = projectorOver(null, work);
-  const stop = projector.start(engine(null) as never);
-  await projector.idle();
-  expect(existsSync(carrier())).toBe(false);
-  await stop();
-});

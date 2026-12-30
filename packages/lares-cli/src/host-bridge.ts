@@ -239,12 +239,11 @@ const PATH_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   flow:    ["sensorium-root"],
 };
 /**
- * THE CALL PARAMS THAT NAME PATHS, per call head: `lares lar:///carriage.bundle.repacks source=<bundle> out=<file>` and
- * `lares lar:///carriage.bag.loads source-uri=<dir>` hand the terminal's door host files, so each such `name=value` token
+ * THE CALL PARAMS THAT NAME PATHS, per call head: `lares lar:///carriage.bag.loads source-uri=<dir>`
+ * hands the terminal's door host files, so each such `name=value` token
  * translates as a path option does. A bag, a title or an address never moves.
  */
 const PATH_PARAMS: Readonly<Record<string, readonly string[]>> = {
-  "lar:///carriage.bundle.repacks": ["source", "out"],
   "lar:///carriage.bag.loads": ["source-uri"],
 };
 

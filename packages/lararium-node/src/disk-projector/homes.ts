@@ -9,7 +9,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
-import { otherDocument, pastRecords, wordsHeld } from "./bases.js";
+import { fileKey, otherDocument, pastRecords, wordsHeld } from "./bases.js";
 import { captureMoved } from "./capture.js";
 
 /**
@@ -99,7 +99,8 @@ export async function weighHomes(core: ProjectorCore, bagId: string, uri: string
     // its bytes as this bag's word (a floor twin a hand committed into a realm leaf, kīnā capture-unlinks-floor-twins). The
     // records' silence proves nothing about it, so it stays: no capture reads it, and no base pins that would let a later
     // reading unlink it. The ingest wave alone brings such a file inside.
-    if (core.syncedTree.baseAt(syncedTreeKey(bagId, uri), home) === null) continue;
+    // A file this page came in by, drawn since in another form (`moon.json` as `moon.tid`), gets weighed: it leaves once the house holds its words.
+    if (core.syncedTree.baseAt(syncedTreeKey(bagId, uri), home) === null && !core.found.has(fileKey(bagId, uri, home))) continue;
     const verdict = judgeHome(core, bagId, uri, home, recordsHash);
     if (verdict === "agreed") { agreed.push(home); continue; }
     if (verdict === "absent" || verdict === "another") continue;   // nothing stands, or another document's file: it stays

@@ -32,7 +32,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
-import { bagsFileToUri, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
+import { bagsFileToUri, carrierBaseRelPath, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
@@ -91,6 +91,9 @@ export interface ScanEntry {
    *  the wave as a rename-deletion, and the CLI moves the observation post-confirm. */
   readonly renameFrom?: string;
 }
+
+/** The two maps TiddlyWiki names for its own loader. In a folder they speak for the house that wrote them, never for the reader. */
+const TRAVELLED_MAP = /[\\/]\$__config_OriginalTiddler(Hashes|Paths)\.[^\\/]+$/;
 
 /** A file a scan read no carrier from, and why: every file a scan lists lands as an entry, a shadow, or one of these. */
 export interface ScanSkip {
@@ -304,6 +307,7 @@ export function scanFiles(
     // A CARRIER THE PROJECTOR HOLDS MID-WRITE reads nothing: its body stands, its `.meta` stands staged beside it, and a read
     // between the two would site it by its filename and land a stray record. The projector pins its base once both land.
     if (sidecarStaged(file, listed(dirname(file)))) { skipped.push({ file, why: "the projector holds it mid-write: its .meta stands staged beside it" }); continue; }
+    if (TRAVELLED_MAP.test(file)) { skipped.push({ file, why: "a map of files that nothing here reads; it may leave by a person's hand" }); continue; }
     const sited = fileToUri(root, file);
     if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path", ...(sited === null || sited.left ? { left: true } : {}) }); continue; }
     const uri = sited;
@@ -493,6 +497,8 @@ export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[
  */
 export interface BaseDoor {
   land(bag: string, asks: readonly BaseAsk[]): Promise<BaseAnswer>;
+  /** The files a wave found its pages in, told to the island that projects the bag before the wave lands them. */
+  found?(bag: string, asks: ReadonlyArray<Pick<BaseAsk, "uri" | "file">>): Promise<void>;
 }
 
 /** The door over a tree the caller itself owns: a tree held in memory, a house with no island over the tree, a test's rig. */
@@ -522,6 +528,16 @@ export type BaseRoad = (args: Record<string, unknown>) => Promise<unknown>;
 export function islandBaseDoor(roads: (bag: string) => readonly BaseRoad[], tree: SyncedTree): BaseDoor {
   const count = (o: Record<string, unknown>, name: string): number => (typeof o[name] === "number" && Number.isSafeInteger(o[name]) && (o[name] as number) >= 0 ? (o[name] as number) : 0);
   return {
+    found: async (bag, asks) => {
+      const asked = roads(bag);
+      for (let at = 0; at < asks.length; at += BASE_PAGE) {
+        const bases = asks.slice(at, at + BASE_PAGE).map(({ uri, file }) => ({ uri, file }));
+        // A road that faults or projects no such bag passes the ask on. Where none answers the page lands all the same.
+        for (const road of asked) {
+          try { if (((await road({ op: "found", bag, bases })) as { ok?: unknown } | null)?.ok === true) break; } catch { /* the next road */ }
+        }
+      }
+    },
     land: async (bag, asks) => {
       const asked = roads(bag);
       let total = NO_BASES;
@@ -590,8 +606,7 @@ export function baseAsksOf(
     // THE FILE GETS HASHED AS IT STANDS NOW: where the disk moved since the scan, or reads no more, its next reader owns that
     // observation, and this wave names no base for it.
     if (diskNow(cand.file)?.disk !== cand.diskHash) continue;
-    // A pack holds many tiddlers and the house draws none of it back: its own bytes stand as the agreed state.
-    const records = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? c["canonicalHash"] : typeof c["pack"] === "string" ? cand.diskHash : undefined;
+    const records = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? c["canonicalHash"] : undefined;
     const heads = headsNamed(c["heads"]) ?? waveHeads;
     asks.push({ uri: cand.uri, file: cand.file, disk: cand.diskHash, ...(records !== undefined ? { records } : {}), ...(heads !== undefined ? { heads } : {}) });
   }
@@ -1106,6 +1121,9 @@ async function settleWave(
   submit: IngestSubmit,
   base: BaseDoor,
 ): Promise<IngestSettlement> {
+  // Only a page standing away from its title's own place needs saying: the house sites every other by its address.
+  const found = opts.candidates.filter((c) => c.syncedHash === null && c.ext !== ".mem" && !c.file.endsWith(`/${carrierBaseRelPath(c.uri)}${c.ext}`)).map(({ uri, file }) => ({ uri, file }));
+  if (found.length > 0) await base.found?.(opts.toBag, found);
   const first = await submit(opts);
   const asked = opts.candidates.map((c) => c.uri);
   const askedDeletions = (opts.deletions ?? []).map((d) => d.uri);

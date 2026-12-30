@@ -639,7 +639,6 @@ export * from "./sensorium-lifecycle.js";
 
 export * from "./store-integrity.js";
 
-export * from "./pack-provenance.js";
 
 // One boot-time doc resolver for both vessels — races local readiness, then MERGES a late remote
 // into the fallback rather than dropping it.

@@ -468,16 +468,16 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
   });
 
-  test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the repack or the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
+  test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);
     try {
-      for (const [address, params] of [["lar:///carriage.bundle.repacks", { source: "x.json", from: "lar:///b" }], ["lar:///carriage.draft.pulls", { uri: "lar:///t" }]] as const) {
+      for (const [address, params] of [["lar:///carriage.draft.pulls", { uri: "lar:///t" }]] as const) {
         h.calls.length = 0;
         h.replyFor = () => ({ has: "<<~ has name=`" + address + "`>>", handler: "host", address, params, mu: { asked: "pentacle", carry: "_0" } });
         const exit = await dispatch([address, ...Object.entries(params).map(([k, v]) => `${k}=${v}`), "mu=pentacle", "json=true"]);
         expect(exit, address).not.toBe(0);
-        expect(h.calls, address).toHaveLength(1);   // the vessel's call alone: no REPACK, no where, no draft ever rides
+        expect(h.calls, address).toHaveLength(1);   // the vessel's call alone: no where, no draft ever rides
         expect(out.mock.calls.flat().join(" "), address).toContain("mu-cell-empty");
         out.mockClear();
       }

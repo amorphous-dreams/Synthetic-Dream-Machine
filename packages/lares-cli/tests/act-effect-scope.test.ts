@@ -11,9 +11,6 @@
  * keeps the SAME effectKey (the retry the effect index must dedup), while a FRESH `--change-id`
  * mints a genuinely distinct one (a new change the index must let run).
  *
- * REPACK carries NO effectKey at all (it reads; H7) — proven directly against the real rendezvous
- * line in `act-repack.test.ts` already; this file re-confirms it at the `runVerb` options boundary.
- *
  * M10 closed: the outcome-unknown hint never again tells a caller "re-running is always safe" with
  * no condition — it names the EXACT gesture (`--change-id <id>`) a re-run needs to stay a retry
  * rather than mint a new change.
@@ -32,8 +29,6 @@
  * a lost connection (`OutcomeUnknown` → a read-back) read a full cure.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const h = vi.hoisted(() => ({
@@ -70,23 +65,10 @@ vi.mock("../src/env.js", async (orig) => ({
 import { cmdAct } from "../src/commands/act.js";
 import { splitCall, type ParsedArgs } from "../src/parse-args.js";
 
-const dirs: string[] = [];
 afterEach(() => {
   h.calls.length = 0; h.reply = null; h.throwLWE = false; h.receipt = null;
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   vi.restoreAllMocks();
 });
-
-/** A bundle file under a `bags/<holding>/<w.w.w>/…` mirror tree, so REPACK's address derivation names it. */
-function bundleUnderBags(): string {
-  const root = mkdtempSync(join(tmpdir(), "lares-effect-scope-")); dirs.push(root);
-  const dir = join(root, "bags", "sdm", "ha.ka.ba", "packs");
-  mkdirSync(dir, { recursive: true });
-  const bundle = join(dir, "bundle.json");
-  writeFileSync(bundle, "[]", "utf8");
-  h.root = root;
-  return bundle;
-}
 
 /**
  * The runner's own parsed shape (`positional: [VERB]`, options and flags), as the call door hands it once it binds the act's
@@ -133,33 +115,6 @@ describe("H7/M10 — CLEAR/DROP/CREATE fold --change-id into the effectKey nonce
     expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog"))).toBe(0);
     const [a, b] = h.calls;
     expect(a!.opts["effectKey"]).not.toBe(b!.opts["effectKey"]);
-  });
-});
-
-describe("H7 — REPACK carries NO effectKey at all", () => {
-  test("repeated REPACK reads mint distinct request ids without effect keys", async () => {
-    const bundle = bundleUnderBags();
-    h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { text: "[]", count: 0 } } } };
-    expect(await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"))).toBe(0);
-    expect(await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"))).toBe(0);
-    expect(h.calls).toHaveLength(2);
-    expect(h.calls[0]!.opts["requestId"]).toBeTruthy();
-    expect(h.calls[1]!.opts["requestId"]).toBeTruthy();
-    expect(h.calls[0]!.opts["requestId"]).not.toBe(h.calls[1]!.opts["requestId"]);
-    for (const call of h.calls) {
-      expect(call.verb).toBe("REPACK");
-      expect(Object.prototype.hasOwnProperty.call(call.opts, "effectKey")).toBe(false);
-    }
-  });
-
-  test("★ the options passed to runVerb for REPACK hold a requestId and no effectKey property ★", async () => {
-    const bundle = bundleUnderBags();
-    h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { text: "[]", count: 0 } } } };
-    await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"));
-    expect(h.calls).toHaveLength(1);
-    const opts = h.calls[0]!.opts;
-    expect(opts["requestId"]).toBeDefined();
-    expect(Object.prototype.hasOwnProperty.call(opts, "effectKey")).toBe(false);
   });
 });
 

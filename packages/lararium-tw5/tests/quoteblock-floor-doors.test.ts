@@ -113,7 +113,6 @@ function memeticRegistry(): Tw5Deserializer {
     deserialize: (_ext, text, fields) => memeticWikitextDeserializer(text, fields) as Array<Record<string, unknown>>,
     parseFields: () => ({}),
     renderCarrier: (_uri, fields) => ({ body: String(fields["text"] ?? "") }),
-    serializeBundle: () => { throw new Error("unused"); },
     memeticOps: () => engineTw5.memeticOps(),
     relinks: (moves, heard) => engineTw5.relinks(moves, heard),
     enters: () => false,
@@ -243,23 +242,6 @@ describe("★ every bag door fences, and its receipt names the fence ★", () =>
     expect(receipt["decision"]).toBe("ingest");
     expect(String((await composite.get(URI))!.tiddler.text)).toContain(quoteblockFence(ORPHAN));
     expect((receipt["warnings"] as string[]).join(" ")).toContain("ahu-orphan-close");
-  });
-
-  test("a pack member the registry fenced names the fence on its own member receipt", async () => {
-    const composite = makeComposite();
-    const fencedMember = memeticWikitextDeserializer(carrier(ORPHAN, `${URI}-a`), { title: `${URI}-a` })[0]!;
-    const plainMember = { title: `${URI}-b`, type: "text/plain", text: "b" };
-    const registry: Tw5Deserializer = { ...memeticRegistry(), deserialize: () => [fencedMember, plainMember] };
-    const text = "pack bytes";
-    const result = await run(composite, "INGEST", {
-      "source-uri": "file:///staged/pack.json", "to-bag": BAG, "change-id": "c-pack",
-      carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: null, ext: ".json" }],
-    }, registry);
-    const members = (result["carriers"] as Array<Record<string, unknown>>)[0]!["members"] as Array<Record<string, unknown>>;
-    const a = members.find((m) => m["title"] === `${URI}-a`)!;
-    const b = members.find((m) => m["title"] === `${URI}-b`)!;
-    expect((a["warnings"] as string[]).join(" ")).toContain("ahu-orphan-close");
-    expect(b).toEqual({ title: `${URI}-b`, decision: "ingest" });
   });
 
   test("CONTROL: a clean carrier's LOAD and INGEST receipts carry no `warnings` key", async () => {

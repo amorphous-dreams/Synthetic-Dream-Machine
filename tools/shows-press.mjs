@@ -85,8 +85,8 @@ export const CUSTODY_KEYS = new Set(["face-root", "route", "seat", "seats", "per
 export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "canon-reach", "no-bag", "no-content", "face-unmounted", "watch"];
 /** Carriers whose tiddlers WRITE a record; one reaching canon (`recipe/lararium`, a `from/` bag) lands where a scratch house takes no write. */
 const WRITE_CARRIER = /\.(puts|adds|renames|removes)$/;
-/** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers, a bundle file). */
-const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle\.repacks)$/;
+/** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers). */
+const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads)$/;
 const CANON_BAG = "lar:///ha.ka.ba/bags/lararium";
 /** Bag slugs a tiddler names that no scratch genesis seats (the witness never seeds canon, and invents no bag). */
 export const ABSENT_BAGS = new Set(["notes"]);

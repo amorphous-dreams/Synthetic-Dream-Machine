@@ -207,7 +207,7 @@ for that command's process, and the same variable set in a daemon's environment 
 tracing installs a global dispatcher, so it stands off unless this name asks for it
 (`packages/lararium-keyhive/src/keyhive-provider.ts` `KEYHIVE_TRACE_ENV`).
 
-''NOT the content verbs.'' `bag`, `wiki`, `ingest`, `act`, `edge`, `draft`, `normalize`, `repack` name the
+''NOT the content verbs.'' `bag`, `wiki`, `ingest`, `act`, `edge`, `draft`, `normalize` name the
 corpus island rather than the vessel island. Whether they earn a door of their own stands as a separate
 reading, outside this door's law.
 
@@ -273,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bEtgJEJPPB05EzA9zpkuAVapm1NTqvWPCgtj8LL_MJM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dq9cyUuRQ__94ultUQ7VLZ50FhG3Sa4w5MGO8ayAmIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

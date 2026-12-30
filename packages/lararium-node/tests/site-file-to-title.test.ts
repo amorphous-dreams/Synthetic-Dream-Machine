@@ -3,11 +3,11 @@
  * by, and a file no rule reads names why. The precedence inverts the projector's (`disk-projector.ts` flush):
  *
  *   (0) a synced base standing at this exact path names its carrier (`SyncedTree.uriAt`)
- *   (1) the loci rule (`mirrorDirFileToUri`)
- *   (2) the file's in-band title (a `.tid` header, a `.meta` sidecar, a `.json` record, a `.mem` toml `title`)
+ *   (1) the title a page states inside its file (a `.tid` header, a `.meta` sidecar, a `.json` record)
+ *   (2) the loci rule (`mirrorDirFileToUri`), then a loose meme's toml `title`
  *   (3) TiddlyWiki's filename decode, last: it loses `/` and `:` alike (both flatten to `_`)
  *
- * Refusals by name: a `lar:` title off its own loci path, a title the projection filter keeps off disk, the bag's own
+ * Refusals by name: a meme's `lar:` title off its own loci path, a title the projection filter keeps off disk, the bag's own
  * declaration, a file outside any holding folder, a file with no filetype extension.
  *
  * And the one list the house ignores inside every mirror (`houseIgnored`): `.git`, `.vscode`, `.shore` at the top, any
@@ -36,6 +36,13 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
   test("(1) a loci carrier keeps the loci rule", () => {
     const r = siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/pond.tid", tid("lar:///ha.ka.ba/notes/pond")));
     expect(r).toEqual({ title: "lar:///ha.ka.ba/notes/pond", by: "loci" });
+  });
+
+  test("a page answers by the title inside its file, wherever the file rests; a file of several pages states none", () => {
+    expect(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/shopping.tid", tid("Groceries for Luau")))).toEqual({ title: "Groceries for Luau", by: "in-band" });
+    expect(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/owed.tid", tid("lar:///ha.ka.ba/old/owed")))).toEqual({ title: "lar:///ha.ka.ba/old/owed", by: "in-band" });
+    expect(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/two.json", JSON.stringify([{ title: "A" }, { title: "B" }])))).toEqual({ title: "lar:///ha.ka.ba/notes/two", by: "loci" });
+    expect(siteFileToTitle({ planeDir: plane }, put("ha.ka.ba/notes/data.json", JSON.stringify({ title: "a data file", list: [1] })))).toEqual({ title: "lar:///ha.ka.ba/notes/data", by: "loci" });
   });
 
   test("a loose section reads its stated title, including a collision suffix", () => {
@@ -74,8 +81,8 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
     expect(r).toEqual({ title: "Collide/one", by: "base" });
   });
 
-  test("a lar: title off its own loci path refuses by name", () => {
-    const r = siteFileToTitle({ planeDir: plane }, put("Stray.tid", tid("lar:///ha.ka.ba/notes/pond")));
+  test("a meme whose lar: title belongs at another path refuses by name", () => {
+    const r = siteFileToTitle({ planeDir: plane }, put("Stray.mem", "```toml meta\ntitle = \"lar:///ha.ka.ba/notes/pond\"\n```\n"));
     expect("why" in r).toBe(true);
     expect(whyOf(r)).toContain("lar:///ha.ka.ba/notes/pond");
   });

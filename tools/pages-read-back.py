@@ -46,6 +46,12 @@ def page(path):
         title = re.search(r'^title\s*=\s*"(.*)"$', text, re.M)
         return (title[1], re.sub(r"```toml meta\n.*?\n```\n", "", text, flags=re.S), {}, True) if title else None
     if path.endswith(".tid"): head, _, body = text.partition("\n\n"); said = fields(head)
+    elif path.endswith(".json") and not os.path.exists(path + ".meta"):
+        try: held = json.loads(text)
+        except ValueError: return None
+        said = held[0] if isinstance(held, list) and len(held) == 1 else held
+        if not isinstance(said, dict) or not all(isinstance(v, str) for v in said.values()): return None
+        body = said.get("text", ""); said = {k: v for k, v in said.items() if k != "text"}
     elif os.path.exists(path + ".meta"): said, body = fields(open(path + ".meta", encoding="utf-8").read()), text
     else: return None
     return (said["title"], body, said, False) if said.get("title") else None

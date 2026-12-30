@@ -80,7 +80,7 @@ export const houseDark = (err: unknown): boolean =>
  * `undefined` — a caller folds that into "no hint" exactly as `VerbFailure.hint` already does.
  */
 export function refusalHint(code: string, changeId: string | undefined): string | undefined {
-  // A verb that carries no effect key (a read such as REPACK) passes no change id: its cure names
+  // A verb that carries no effect key (a read) passes no change id: its cure names
   // a plain re-run, since there is nothing it could land twice.
   switch (code) {
     case "request-abandoned":
