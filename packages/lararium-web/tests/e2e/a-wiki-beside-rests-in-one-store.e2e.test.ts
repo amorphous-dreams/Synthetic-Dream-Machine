@@ -560,6 +560,12 @@ const bothStand = async (): Promise<void> => {
   await campOpen(two); await pageRested(two);
 };
 
+/** What both tabs hold of these pages, said before the step asserts, so a red press still tells what each tab showed. */
+const seen = async (press: string, ...titles: string[]): Promise<void> => {
+  const read = async (tab: Page) => Object.fromEntries(await Promise.all(titles.map(async (title) => [title, (await campText(tab, title))?.slice(0, 80) ?? null])));
+  console.log(`[view-walk] ${press} shows ${JSON.stringify({ tabOne: await read(one), tabTwo: await read(two) })}`);
+};
+
 step("P1 a delete of an own copy over a shared page shows the shared page", async () => {
   await bothStand();
   const [title] = await shipped(one);
@@ -573,6 +579,7 @@ step("P1 a delete of an own copy over a shared page shows the shared page", asyn
   await pageRested(one);
   await marked("after the copy left");
   await shot(one, "p1-shared-shows");
+  await seen("P1", title!);
   console.log(`[view-walk] P1 ${title}: tab one reads the shared words again ${(await campText(one, title!)) === shared}; answers ${await answers(one)}`);
   for (const tab of [one, two]) await campWaits(tab, title!, shared);
 });
@@ -593,6 +600,7 @@ step("P2 a page renamed by the check mark shows the shared page under its old na
   await page.locator('button[class*="Buttons%2Fsave"]').first().click();
   await campWaits(one, renamed, "words that leave with the new name");
   await pageRested(one);
+  await seen("P2", title!, renamed);
   // A refused rename leaves the old name's page as it stood, so the step reads the answer before it waits on the page.
   assert.doesNotMatch(await answers(one), /"word":"rename","answer":\{"status":"refused"/, "the far wiki takes the rename");
   await marked("after the rename");
@@ -619,6 +627,7 @@ step("P3 a delete pressed while the last save still travels takes the page, and 
   await pageRested(one);
   await marked("after the travelling save and the delete");
   await shot(one, "p3-gone");
+  await seen("P3", "Kite");
   console.log(`[view-walk] P3 tab one ${JSON.stringify(await campText(one, "Kite"))}, tab two ${JSON.stringify(await campText(two, "Kite"))}; answers ${await answers(one)}`);
   for (const tab of [one, two]) await campWaits(tab, "Kite", null);
 });
@@ -639,6 +648,7 @@ step("P4 words another hand wrote that the delete never read come back as a draf
   await marked("after the unread words");
   const drafts = (tab: Page) => tab.evaluate(() => { const camp = (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki;
     return camp.allTitles().filter((t: string) => camp.getTiddler(t).fields["draft.of"] === "Nest").map((t: string) => String(camp.getTiddlerText(t))); });
+  await seen("P4", "Nest");
   await one.waitForFunction(() => { const camp = (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki;
     return camp.allTitles().some((t: string) => camp.getTiddler(t).fields["draft.of"] === "Nest" && String(camp.getTiddlerText(t)).includes("never read")); });
   await shot(one, "p4-draft-beside");
