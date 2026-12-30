@@ -37,7 +37,7 @@ import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath,
 } from "@lararium/node";
-import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
+import { LIBRARY_REF_PREFIX, catalogueCidOf, cataloguePath, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -367,7 +367,7 @@ function pageFromCatalogue(kind: string): string | null {
 }
 
 async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
-  if (!(args.positional[1] ?? "").trim()) return libraryTend(args);
+  if (!(args.positional[1] ?? "").trim()) return await libraryTend(args, ask);
   const kind = kindArg(args, "index");
   const manifest = args.options["manifest"];
   const previous = pageFromCatalogue(kind);
@@ -398,20 +398,28 @@ async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
 /**
  * `lares library index` with no kind: THE TEND WALK, the same one each vessel stand runs. It scans every shelf the realm holds
  * (each shelf folder and each index carrier, read off the disk; no kind rides in code), pins each line a commit
- * carries, commits each body its line names and no commit held, and names whatever no act may decide alone.
+ * carries, commits each body its line names and no commit held, and carries each catalogue page through the library door.
  */
-function libraryTend(args: ParsedArgs): number {
+async function libraryTend(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   if (args.options["out"]) throw new LibraryUsageError("`library index out=<p>` wants a shelf kind; the tend writes each index in the realm");
   if (args.options["manifest"]) throw new LibraryUsageError("`library index manifest=<json>` wants a shelf kind; a manifest tells of one shelf's bodies");
-  const reading = tendLibrary();
+  const previous = new Map(listShelves().map((kind) => [kind, pageFromCatalogue(kind)]));
+  const reading = tendLibrary({ writeCatalogues: true });
+  const pages: Array<{ kind: string; page: "moved" | "held" }> = [];
+  for (const shelf of reading.kinds) {
+    if (pageFromCatalogue(shelf.kind) !== null && !shelf.broken.some((entry) => entry.name === cataloguePath(shelf.kind))) {
+      pages.push({ kind: shelf.kind, page: await publishCataloguePage(ask, shelf.kind, previous.get(shelf.kind) ?? null) });
+    }
+  }
   const refused = reading.kinds.length === 0 && reading.why !== undefined;
   emit(args, {
     ok: !refused,
     ...(refused ? { error: { code: "error", message: reading.why! } } : {}),
-    data: { ...reading },
+    data: { ...reading, pages },
     human: () => {
       if (reading.why) console.log(reading.why);
       console.log(`tended ${reading.kinds.length} shel${reading.kinds.length === 1 ? "f" : "ves"}${reading.committed ? `; the realm committed ${reading.committed.slice(0, 12)}` : "; nothing moved"}`);
+      for (const p of pages) console.log(`  ${libraryRef(p.kind)}: page ${p.page}`);
       for (const k of reading.kinds) {
         const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
           .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);

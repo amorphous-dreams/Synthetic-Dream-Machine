@@ -755,7 +755,7 @@ export interface ShelfTend {
 
 export interface LibraryTendReading {
   readonly kinds:     readonly ShelfTend[];
-  /** The last commit the tend made (the index, after any body commit), or null where nothing moved. */
+  /** The body commit the tend made, or null where no body moved. */
   readonly committed: string | null;
   /** Why the tend did nothing at all, where it did nothing by name. */
   readonly why?:      string;
@@ -766,15 +766,14 @@ export interface LibraryTendReading {
  * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
  * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
  * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. A body its line names and
- * no commit holds commits first, named in `bodied` so no line pins silently; the indexes it writes again then commit once, under the realm's own hooks, and only
- * where a byte moved; a second tend over a tended realm moves nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
- * with no hand.
+ * no commit holds commits first, named in `bodied` so no line pins silently. A stand leaves any catalogue change waiting and names the
+ * library index act; a caller that carries the page through the door may write catalogues and settle their commits after projection.
+ * The vessel runs the scan at each stand beside the pools' heal.
  */
-export function tendLibrary(): LibraryTendReading {
+export function tendLibrary(opts: { readonly writeCatalogues?: boolean } = {}): LibraryTendReading {
   const realm = larLibraryRoot();
   if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
   const kinds: ShelfTend[] = [];
-  const moved: string[] = [];
   // One shelf whose index would not read keeps no other from its tend: it stands named, and nothing writes over it.
   const shelves = listShelves().filter((kind) => {
     try { readIndex(kind); return true; }
@@ -827,16 +826,19 @@ export function tendLibrary(): LibraryTendReading {
       const named = new Set(lines.map((e) => e.name));
       for (const n of readdirSync(dir).sort()) if (!named.has(n) && statSync(join(dir, n)).isFile()) t.unindexed.push(n);
     }
-    if (standing !== null && standing.unread.length === 0) moved.push(...writeIndex(kind, lines));
+    if (standing !== null && standing.unread.length === 0) {
+      if (opts.writeCatalogues === true) writeIndex(kind, lines, false);
+      else {
+        const path = libraryCataloguePath(kind), wanted = renderShelfCatalogue(kind, lines);
+        if (!existsSync(path) || readFileSync(path, "utf8") !== wanted) {
+          t.unpinned.push(...t.pinned.splice(0));
+          t.broken.push({ name: cataloguePath(kind), why: "the catalogue needs a page through the library door; run `lares library index`" });
+        }
+      }
+    }
     for (const line of standing?.unread ?? []) t.broken.push({ name: line, why: "this index entry describes no body, so the tend writes nothing over it" });
     kinds.push({ kind, ...t });
   }
-  if (moved.length === 0) return { kinds, committed: bodies };
-  const rel = moved.map((p) => relative(realm, p));
-  const added = poolGit(realm, ["add", "--", ...rel]);
-  if (added.code !== 0) return { kinds, committed: bodies, why: `git add in the library realm answered ${added.code}: ${added.err.trim()}` };
-  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", ...rel]).code === 0) return { kinds, committed: bodies };
-  const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/index — each shelf's index pins its bodies to the commits that carry them", "--", ...rel]);
-  if (done.code !== 0) return { kinds, committed: bodies, why: `the library realm refused the tend's commit: ${(done.err || done.out).trim()}` };
-  return { kinds, committed: poolGit(realm, ["rev-parse", "HEAD"]).out.trim() };
+  // The door caller settles the page and commits the catalogue after projection.
+  return { kinds, committed: bodies };
 }

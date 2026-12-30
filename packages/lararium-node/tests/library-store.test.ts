@@ -355,18 +355,22 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }]);
   }
 
-  test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and commits once", () => {
+  test("a stand names pending pins and leaves the catalogue and page for the door", () => {
     unpinnedShelf();
     const before = realmGit("rev-list", "--count", "HEAD");
+    const page = libraryIndexPath(kind), pageBefore = readFileSync(page, "utf8"), catalogueBefore = readFileSync(libraryCataloguePath(kind), "utf8");
     const reading = tendLibrary();
     const shelf = reading.kinds.find((k) => k.kind === kind)!;
-    expect(shelf.pinned).toEqual(["a.txt", "b.txt"]);
+    expect(shelf.pinned).toEqual([]);
+    expect(shelf.unpinned).toEqual(["a.txt", "b.txt"]);
+    expect(shelf.broken).toEqual([expect.objectContaining({ why: expect.stringContaining("library door") })]);
+    expect(readFileSync(page, "utf8")).toBe(pageBefore);
+    expect(readFileSync(libraryCataloguePath(kind), "utf8")).toBe(catalogueBefore);
     expect(shelf.bodied).toEqual([]);
     expect(shelf.orphans).toEqual(["gone.txt"]);
     expect(shelf.unindexed).toEqual(["stray.txt"]);
-    expect(reading.committed).toMatch(/^[0-9a-f]{40}$/);
-    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(Number(before) + 1);
-    expect(realmGit("status", "--porcelain", "--", `bags/library`)).toBe("");
+    expect(reading.committed).toBeNull();
+    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(Number(before));
     expect(Buffer.from(readLibraryBody(`library:${kind}/a.txt`).bytes).toString("utf8")).toBe("alpha");
   });
 
@@ -382,22 +386,24 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     expect(readFileSync(b.path, "utf8")).toBe("a hand edit");
   });
 
-  test("RED: a body dropped on disk with its line commits under the tend and pins, so no body rests unpinned; a second tend commits nothing", () => {
+  test("the door caller can write pinned catalogues after the body commit without writing the page", () => {
     unpinnedShelf();
     writeFileSync(join(libraryShelfDir(kind), "c.txt"), "gamma", "utf8");
     catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }, { name: "c.txt", text: "gamma" }]);
     const before = Number(realmGit("rev-list", "--count", "HEAD"));
-    const shelf = tendLibrary().kinds.find((k) => k.kind === kind)!;
+    const page = libraryIndexPath(kind), pageBefore = readFileSync(page, "utf8");
+    const shelf = tendLibrary({ writeCatalogues: true }).kinds.find((k) => k.kind === kind)!;
     expect(shelf.unpinned).toEqual([]);
     expect(shelf.pinned).toEqual(["a.txt", "b.txt", "c.txt"]);
+    expect(readFileSync(page, "utf8")).toBe(pageBefore);
     // A body no commit carried never pins silently: the tend names each one it committed.
     expect(shelf.bodied).toEqual(["c.txt"]);
     const rests = listShelf(kind).find((e) => e.name === "c.txt")!.rests!;
-    // A line cannot name the commit that holds itself: the body commits first, and the index pinning it commits right after.
+    // The body commits first; the door caller later settles and commits its catalogue and page.
     expect(realmGit("cat-file", "blob", `${rests.commit}:${rests.path}`)).toBe("gamma");
-    expect(realmGit("rev-parse", "HEAD~1")).toBe(rests.commit);
-    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(before + 2);
-    expect(realmGit("status", "--porcelain", "--", `shelves/${kind}/c.txt`, "bags/library")).toBe("");
+    expect(realmGit("rev-parse", "HEAD")).toBe(rests.commit);
+    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(before + 1);
+    expect(realmGit("status", "--porcelain", "--", `shelves/${kind}/c.txt`)).toBe("");
     const head = realmGit("rev-parse", "HEAD");
     expect(tendLibrary().committed).toBeNull();
     expect(realmGit("rev-parse", "HEAD")).toBe(head);
@@ -411,6 +417,15 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     expect(again.committed).toBeNull();
     expect(again.kinds.find((k) => k.kind === kind)!.pinned).toEqual([]);
     expect(realmGit("rev-parse", "HEAD")).toBe(head);
+  });
+
+  test("a stand leaves the projector's page bytes untouched when the catalogue already matches", () => {
+    acquireIntoLibrary(body("a.txt", "alpha"), { kind });
+    const page = libraryIndexPath(kind);
+    writeFileSync(page, `${readFileSync(page, "utf8")}\nprojector-owned mark`);
+    const before = readFileSync(page, "utf8");
+    tendLibrary();
+    expect(readFileSync(page, "utf8")).toBe(before);
   });
 
   test("RED: a realm with no git history tends nothing and says so", () => {
