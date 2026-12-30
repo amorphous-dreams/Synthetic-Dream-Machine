@@ -357,8 +357,6 @@
     "tests/owned-store.test.ts": 1,
     "tests/p1-authority-audit.test.ts": 1,
     "tests/pack-ingest.test.ts": 1,
-    "tests/pack-member-gate.test.ts": 1,
-    "tests/pack-projection-suppress.test.ts": 1,
     "tests/palace-caps.test.ts": 4,
     "tests/palace-holder.test.ts": 1,
     "tests/palace-organs.test.ts": 1,
