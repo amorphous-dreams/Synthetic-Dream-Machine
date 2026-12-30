@@ -80,6 +80,41 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
   });
 
+  describe("a card older than the page's code, which names none of a crossing's own words", () => {
+    const CARDS = ["lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames"];
+    beforeEach(() => {
+      let aged = 0;
+      for (const { wiki } of [here, camp]) for (const title of wiki.allTitles()) {
+        if (!CARDS.some((card) => title === card || title.startsWith(`${card}#`))) continue;
+        const held = wiki.getTiddler(title)!.fields, text = String(held["text"] ?? "");
+        const older = text.split("\n").filter((line) => !/entity=`arg` name=`(once|whole|base|family)`/.test(line)).join("\n");
+        if (older !== text) { aged++; wiki.addTiddler({ ...held, text: older }); }
+      }
+      expect(aged, "CONTROL: the cards got older").toBeGreaterThan(0);
+    });
+
+    test("the save lands, sent again it lands once, and a later hand's line stays", async () => {
+      const began = read(), sent = saveCall({ address: SOUP, once: "o1", fields: { ...began.fields, text: "one\ntwo\nthree, mine" }, began });
+      camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await camp.rest();
+      expect(await say(sent)).toMatchObject({ decision: "put", bag: workingBag });
+      expect(await say(sent)).toMatchObject({ decision: "noop", already: "once:o1" });
+      expect(camp.says("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+    });
+
+    test("a field the hand let go leaves, and a delete goes from the reading it began at", async () => {
+      const { fields: { caption: _gone, ...kept }, heads } = read();
+      await say(saveCall({ address: SOUP, once: "o2", fields: kept, began: { heads } }));
+      expect(camp.fields("Soup")).not.toHaveProperty("caption");
+      expect(await say(leaveCall(SOUP, { after: "o2" }, undefined, "o3"))).toMatchObject({ decision: "removed" });
+    });
+
+    test("a word no crossing speaks refuses by name still, and so does another act's own", async () => {
+      await expect(here.call("put", { title: SOUP, text: "x", onse: "o4" }, { cap: everywhere })).rejects.toMatchObject({ reason: "param-unknown" });
+      await expect(here.call("delete", { title: SOUP, whole: "true" }, { cap: everywhere })).rejects.toMatchObject({ reason: "param-unknown" });
+      expect(camp.says("Soup")).toBe("one\ntwo\nthree");
+    });
+  });
+
   test("a delete stands on the hand's save before it: a later hand's edit waits as a draft the answer names", async () => {
     const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" };
     await say(saveCall({ address: SOUP, once: "d1", fields: first, began }));

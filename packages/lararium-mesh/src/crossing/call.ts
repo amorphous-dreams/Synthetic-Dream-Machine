@@ -56,6 +56,15 @@ export const leaveCall = (address: string, began?: Began, way?: "kapae", once?: 
 /** Iris-Sprite's domain: the call that asks a far wiki to rename its own page, as that wiki does at home: its links and the page's sections follow, and a forwarder stays. */
 export const renameCall = (address: string, to: string, once: string): CrossingCall => ({ word: "rename", params: { title: address, to, once } });
 
+/**
+ * THE WORDS EACH CALL ABOVE CARRIES FOR THE FAR STORE, never for a reader: which save this is, which reading it stands on, and that it names the
+ * whole. A person's house runs new code beside canon it accepted before, so a card may stand older than the calls written here. The door
+ * takes these words whatever that card says (`modules/call.ts`, `bindCall`), and any other word a card lacks still refuses by name.
+ */
+export const CROSSING_MARKS: Readonly<Record<CrossingCall["word"], readonly string[]>> = {
+  put: ["whole", "base", "once"], delete: ["family", "base", "once"], rename: ["once"],
+};
+
 /** Whether the words stand in the far wiki for good, so their writer may let its own copy go: a landing, or words already there, at rest. */
 export const landed = (said: CrossingAnswer): boolean => said.status === "answered" && said.answer["rested"] !== false
   && ["put", "noop", "removed", "absent", "renamed"].includes(String(said.answer["decision"]));
