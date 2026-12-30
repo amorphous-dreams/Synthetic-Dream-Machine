@@ -71,14 +71,14 @@ test("a dark home refuses every list by name, and lit again it answers", async (
   await expect(runNexusRollPriorAnchorCheck({ repo, sealHome: larSealHome(), aid })).rejects.toMatchObject({ reason: "hive-dark" });
   await standFaceOn(repo, group);
   for (const list of lists(repo, aid)) await list();
-}, 120_000);
+});
 
 test("a look and the prior-anchor check stand no home", async () => {
   const { repo, aid, key, group } = await hearth(), circles = async () => (await faceWays(repo, group, key)).at(aid).record.read().circles.size;
   for (const list of lists(repo, aid)) await list();
   await expect(runNexusRollPriorAnchorCheck({ repo, sealHome: larSealHome(), aid })).rejects.toThrow("prior-roll-unanchored");
   expect(await circles()).toBe(0);
-}, 120_000);
+});
 
 test("a second face went there first: an act lands in its home, and while it stands dark no look reads empty", async () => {
   const { homes, repo, aid, key, group, dir, lockFace } = await hearth();
@@ -99,4 +99,4 @@ test("a second face went there first: an act lands in its home, and while it sta
   await expect(boards()).rejects.toMatchObject({ reason: "hive-dark" });   // locked, it may keep the boards: no second home stands
   for (const list of lists(repo, aid)) await expect(list()).rejects.toMatchObject({ reason: "hive-dark" });
   expect((await ways({ group, key })).record.read().circles.size).toBe(0);
-}, 120_000);
+});
