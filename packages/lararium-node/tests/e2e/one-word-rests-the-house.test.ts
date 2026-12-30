@@ -4,20 +4,18 @@
  * ends, no word falls, and the last line says what still waits. `lares rite hoala` then gives back the same hat, wikis and words.
  * Every process here is real; docker alone is a stand-in (`whole-house.ts` names what it cannot show).
  */
-import { appendFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { listOutbox, writeEntry } from "../../../lares-cli/dist/src/outbox.js";
 import { standWholeHouse, type Line, type Said, type WholeHouse } from "../support/whole-house.js";
-
-const say = (n: string, s: unknown): void => appendFileSync("/tmp/story.txt", `### ${n}\n${typeof s === "string" ? s : JSON.stringify(s, null, 1).replaceAll("\\n", "\n")}\n`);
 
 /** The event itself ends this wait; the pace only looks again. */
 const comes = async (come: () => boolean): Promise<void> => { while (!come()) await new Promise((r) => setTimeout(r, 50)); };
 
 describe("one word rests a whole house and one word wakes it", () => {
   let h: WholeHouse, outbox: string;
-  const ok = async (said: Promise<Said>, what: string): Promise<Said> => { const s = await said; say(what, s); expect(s.code, `${what}\n${s.out}\n${s.err}`).toBe(0); return s; };
+  const ok = async (said: Promise<Said>, what: string): Promise<Said> => { const s = await said; expect(s.code, `${what}\n${s.out}\n${s.err}`).toBe(0); return s; };
   const read = async (title: string): Promise<string> => (await h.lares("get", `title=${title}`)).out;
   const down = (): Promise<Said> => ok(h.lares("rite", "down"), "rite down");
   const wake = (): Promise<Said> => ok(h.lares("rite", "hoala"), "rite hoala");
@@ -27,7 +25,6 @@ describe("one word rests a whole house and one word wakes it", () => {
   beforeAll(async () => {
     h = await standWholeHouse(); outbox = join(h.house, "run", "outbox");
     await ok(h.up(), "up");
-    say("procs", h.processes().join("\n"));
     await ok(h.lares("wiki", "init", "garden"), "garden");
     await ok(h.lares("put", "title=lar://garden/#Rose", "text=ana's rose"), "rose");
     await ok(h.lares("wear", "1", "yes=true"), "wear 1");
@@ -35,7 +32,7 @@ describe("one word rests a whole house and one word wakes it", () => {
     await ok(h.lares("put", "title=lar://orchard/#Pear", "text=ben's pear"), "pear");
     await ok(h.lares("put", "title=Home", "text=ben's own page"), "home");
   }, 0);
-  afterAll(async () => { say("unknown", h?.unknown() ?? ""); await h?.close(); }, 0);
+  afterAll(async () => { await h?.close(); }, 0);
 
   /** Letters of a person that still wait to land. */
   const letters = (): string[] => listOutbox(outbox).filter((e) => e.held === undefined && !JSON.stringify(e.intent).includes("$:/status/lares/")).map((e) => e.id);
@@ -56,9 +53,9 @@ describe("one word rests a whole house and one word wakes it", () => {
     await word.until("closing the vessel");
     const late = h.type(["put", "title=lar://orchard/#Late", "text=typed as it closes"]);
     await word.until("stopping the forge");
-    const last = await h.lares("put", "title=lar://orchard/#Last", "text=typed in the dark");
+    await h.lares("put", "title=lar://orchard/#Last", "text=typed in the dark");
     const said = await word.said;
-    say("early", await early.said); say("late", await late.said); say("last", last); say("the word", said); say("left", alive(watch).join("\n"));
+    await early.said; await late.said;
     expect(said.code).toBe(0);
     expect(alive(watch)).toEqual([]);
     expect(said.err).toMatch(/the whole house rests; safe to shut down\s*$/);
@@ -79,7 +76,7 @@ describe("one word rests a whole house and one word wakes it", () => {
     await watch.until("taking the ask up again");
     await ok(h.lares("put", "title=BellTwo", "text=rung"), "bell");
     await watch.until("BellTwo");
-    process.kill(-watch.child.pid!, "SIGINT"); say("watch", await watch.said);
+    process.kill(-watch.child.pid!, "SIGINT"); await watch.said;
     expect(listOutbox(outbox).map((e) => e.id)).toEqual(["a-held-letter"]);
     await ok(h.lares("wear", "0", "yes=true"), "wear 0");
     expect(await read("lar://garden/#Rose")).toContain("ana's rose");
@@ -100,7 +97,6 @@ describe("one word rests a whole house and one word wakes it", () => {
     process.kill(-word.child.pid!, "SIGKILL");
     await word.said;
     const said = await h.lares("rite", "down");
-    say(`again, cut ${when}`, said); say("left", h.processes().join("\n"));
     expect(said.err).toMatch(/the whole house rests; safe to shut down\s*$|the house already rests\s*$/);
     expect(said.code).toBe(0);
     expect(h.processes()).toEqual([]);
