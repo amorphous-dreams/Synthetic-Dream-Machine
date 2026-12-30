@@ -38,7 +38,6 @@ describe.skipIf(wikiSkip)(`a tiddler past one sync message${skipNote}`, () => {
     const p = await page("p");
     await p.add("Picture", "x".repeat(3 * 1024 * 1024)); await p.add("Tome", "x".repeat(17 * 1024 * 1024));
     await p.settle();
-    expect(p.adaptor.quiescent()).toBe(true);
     expect(p.says()).toEqual(["Tome: here"]);
     const q = await page("q", p.rig);
     await q.settle();

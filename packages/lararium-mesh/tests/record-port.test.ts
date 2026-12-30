@@ -1,24 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { isIslandToVesselMsg, isVesselToIslandMsg } from "../src/island-protocol.js";
-import { PORT_CLOSE, PORT_OPEN, PORT_PRESENCE, PORT_WRITE, mkPortChanges, mkPortReset, mkPortSnapshot, mkPortWritten, readPortIslandMsg, readPortVesselMsg } from "../src/record-port.js";
+import { PORT_CLOSE, PORT_OPEN, PORT_PRESENCE, mkPortChanges, mkPortReset, mkPortSnapshot, readPortIslandMsg, readPortVesselMsg } from "../src/record-port.js";
 
 const open = { type: PORT_OPEN, portId: "p1", wikiUri: "lar:///w", width: "skinny", actor: "alice", maxBatchBytes: 4096 };
 
 describe("the record port reads whole at the island door", () => {
-  test("port-leave-names-its-mode: a leaving record with no mode, or another word, refuses; so does a mode on a record that stays; CONTROL: reveal and kapae pass", () => {
-    const leaves = (more: Record<string, unknown>) => readPortVesselMsg({ type: PORT_WRITE, portId: "p1", records: [{ title: "T", fields: {}, ...more }] });
-    expect(leaves({ tombstone: true })).toBeNull();
-    expect(leaves({ tombstone: true, mode: "plain" })).toBeNull();
-    expect(leaves({ mode: "reveal" })).toBeNull();
-    for (const mode of ["reveal", "kapae"]) expect(leaves({ tombstone: true, mode })).not.toBeNull();
-    expect(readPortVesselMsg({ type: PORT_WRITE, portId: "p1", records: [{ title: "A", fields: {}, tombstone: true, mode: "reveal" }, { title: "B", fields: {}, tombstone: true }] }), "one unnamed leave refuses the whole message").toBeNull();
-  });
-
-  test("port-record-has-no-size: a write of one record past every sync message reads whole; CONTROL: a write of 4097 records refuses", () => {
-    const write = { type: PORT_WRITE, portId: "p1", records: [{ title: "Tome", fields: { text: "x".repeat(18 * 1024 * 1024) } }] };
-    expect(readPortVesselMsg(write)).not.toBeNull();
-    expect(readPortVesselMsg({ ...write, records: Array.from({ length: 4097 }, (_, i) => ({ title: `T${i}`, fields: {} })) })).toBeNull();
-  });
   test("a port:open with an unknown width, or with no batch bound, vanishes at the door; CONTROL: a well-formed one passes", () => {
     expect(isVesselToIslandMsg(open)).toBe(true);
     expect(readPortVesselMsg(open)).not.toBeNull();
@@ -26,9 +12,11 @@ describe("the record port reads whole at the island door", () => {
     const { maxBatchBytes: _m, ...rest } = open;
     expect(isVesselToIslandMsg(rest)).toBe(false);
   });
-  test("a port:write with no records vanishes; one that carries records passes", () => {
-    expect(isVesselToIslandMsg({ type: PORT_WRITE, portId: "p1", records: [] })).toBe(false);
-    expect(isVesselToIslandMsg({ type: PORT_WRITE, portId: "p1", records: [{ title: "T", fields: { text: "x" } }] })).toBe(true);
+  test("the port carries no save: a write and an answer to one read as nothing at either door", () => {
+    for (const type of ["port:write", "port:written"]) {
+      const msg = { type, portId: "p1", records: [{ title: "T", fields: { text: "x" } }] };
+      expect([readPortVesselMsg(msg), readPortIslandMsg(msg), isVesselToIslandMsg(msg), isIslandToVesselMsg(msg)], type).toEqual([null, null, false, false]);
+    }
   });
   test("a port:ask of an unknown kind vanishes; invoke passes", () => {
     expect(isVesselToIslandMsg({ type: "port:ask", portId: "p1", askId: "a", kind: "eval" })).toBe(false);
@@ -61,10 +49,7 @@ describe("the record port reads whole at the island door", () => {
     expect(isVesselToIslandMsg({ type: "port:eval", portId: "p1" })).toBe(false);
     expect(isVesselToIslandMsg({ type: PORT_CLOSE, portId: "p1" })).toBe(true);
   });
-  test("wire bounds refuse too many write fields, renders, and an oversized presence; CONTROL: limits pass", () => {
-    const write = { type: PORT_WRITE, portId: "p1", records: [{ title: "T", fields: { text: "ok" } }] };
-    expect(readPortVesselMsg(write)).not.toBeNull();
-    expect(readPortVesselMsg({ ...write, records: [{ title: "T", fields: Object.fromEntries(Array.from({ length: 257 }, (_, i) => [`f${i}`, "x"])) }] })).toBeNull();
+  test("wire bounds refuse too many renders and an oversized presence; CONTROL: limits pass", () => {
     expect(readPortVesselMsg({ ...open, renders: ["html", "text", "blocks", "label-html", "html"] })).toBeNull();
     expect(readPortVesselMsg({ ...open, renders: ["html"] })).not.toBeNull();
     const presence = { type: PORT_PRESENCE, portId: "p1", actorKey: "alice", beat: 1, state: { cursor: "x" } };
@@ -74,11 +59,10 @@ describe("the record port reads whole at the island door", () => {
 });
 
 describe("the record port reads whole at the vessel door", () => {
-  test("port-record-has-no-size: a snapshot, changes, an answer to a write and a loaded record each carry one record past every sync message", () => {
+  test("port-record-has-no-size: a snapshot, changes and a loaded record each carry one record past every sync message", () => {
     const record = { title: "Tome", fields: { text: "x".repeat(18 * 1024 * 1024) } };
     expect(readPortIslandMsg(mkPortSnapshot({ portId: "p1", i: 1, n: 1, records: [record] }))).not.toBeNull();
     expect(readPortIslandMsg(mkPortChanges({ portId: "p1", entries: [record] }))).not.toBeNull();
-    expect(readPortIslandMsg(mkPortWritten({ portId: "p1", records: [record] }))).not.toBeNull();
     expect(readPortIslandMsg({ type: "port:answer", portId: "p1", askId: "a", status: "answered", result: [record] })).not.toBeNull();
   });
   test("a snapshot chunk, changes, a reset and an answer by title pass; malformed ones vanish", () => {
@@ -88,17 +72,15 @@ describe("the record port reads whole at the vessel door", () => {
     expect(isIslandToVesselMsg({ type: "port:changes", portId: "p1", entries: [{ title: "T" }] })).toBe(false);
     expect(isIslandToVesselMsg(mkPortReset({ portId: "p1", reason: "island-restarted" }))).toBe(true);
     expect(isIslandToVesselMsg({ type: "port:reset", portId: "p1", reason: "bored" })).toBe(false);
-    expect(isIslandToVesselMsg(mkPortWritten({ portId: "p1", records: [{ title: "T", fields: { text: "x" }, bag: "b" }, { title: "U", fields: {}, refused: "edits-not-granted" }] }))).toBe(true);
-    expect(isIslandToVesselMsg({ type: "port:written", portId: "p1", records: [{ title: "T", fields: {}, refused: "" }] })).toBe(false);
     expect(readPortIslandMsg({ type: "port:answer", portId: "p1", askId: "a", status: "refused" })).toBeNull();
   });
-  test("wire bounds refuse arrays of more than 4096 records; CONTROL: one record passes", () => {
+  test("wire bounds refuse arrays of more than 4096 records and a record of more than 256 fields; CONTROL: one record passes, and so do 256 fields", () => {
     const record = { title: "T", fields: {} };
     expect(readPortIslandMsg({ type: "port:snapshot", portId: "p1", i: 1, n: 1, records: [record] })).not.toBeNull();
     expect(readPortIslandMsg({ type: "port:snapshot", portId: "p1", i: 1, n: 1, records: Array.from({ length: 4097 }, () => record) })).toBeNull();
-    for (const [type, key] of [["port:changes", "entries"], ["port:written", "records"]] as const) {
-      expect(readPortIslandMsg({ type, portId: "p1", [key]: [record] }), type).not.toBeNull();
-      expect(readPortIslandMsg({ type, portId: "p1", [key]: Array.from({ length: 4097 }, () => record) }), type).toBeNull();
-    }
+    expect(readPortIslandMsg({ type: "port:changes", portId: "p1", entries: [record] })).not.toBeNull();
+    expect(readPortIslandMsg({ type: "port:changes", portId: "p1", entries: Array.from({ length: 4097 }, () => record) })).toBeNull();
+    const wide = (n: number) => ({ title: "T", fields: Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, "x"])) });
+    expect([256, 257].map((n) => readPortIslandMsg({ type: "port:changes", portId: "p1", entries: [wide(n)] }) !== null)).toEqual([true, false]);
   });
 });

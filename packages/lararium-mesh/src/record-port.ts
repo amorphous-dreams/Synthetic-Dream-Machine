@@ -2,8 +2,9 @@
  * record-port — the record port's kinds on the wire, in the `port:` namespace.
  *
  * The port carries RECORDS across the engine↔projection waist: a projection opens a port at a width, receives a
- * chunked snapshot, then changes after it, writes whole tiddlers and hears each title back whole, asks the engine for
- * filters (each answer one bounded page under a cursor), renders, loads and invokes, and shares presence. The contract stands at
+ * chunked snapshot, then changes after it, asks the engine for
+ * filters (each answer one bounded page under a cursor), renders, loads and invokes, and shares presence. No tiddler is written over
+ * it: a page saves by its own wiki's shore, and a far page by the house's put and delete cards. The contract stands at
  * lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract; every reader below keeps its bounds, so a malformed
  * port message vanishes at the door before any handler sees it.
  *
@@ -13,13 +14,11 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract
  */
 import type { CapTier } from "./cap-tier.js";
-import type { DeleteMode } from "./family.js";
 import type { KahuReachFacts } from "./kahu-canon-reach.js";
 
 // ── Kinds on the wire ────────────────────────────────────────────
 
 export const PORT_OPEN     = "port:open";
-export const PORT_WRITE    = "port:write";
 export const PORT_ASK      = "port:ask";
 export const PORT_PRESENCE = "port:presence";
 export const PORT_CLOSE    = "port:close";
@@ -28,11 +27,10 @@ export const PORT_GONE     = "port:gone";
 export const PORT_SNAPSHOT = "port:snapshot";
 export const PORT_CHANGES  = "port:changes";
 export const PORT_RESET    = "port:reset";
-export const PORT_WRITTEN  = "port:written";
 export const PORT_ANSWER   = "port:answer";
 
-export type PortVesselKind = typeof PORT_OPEN | typeof PORT_WRITE | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_LEASE | typeof PORT_GONE;
-export type PortIslandKind = typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_WRITTEN | typeof PORT_ANSWER | typeof PORT_PRESENCE;
+export type PortVesselKind = typeof PORT_OPEN | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_LEASE | typeof PORT_GONE;
+export type PortIslandKind = typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_ANSWER | typeof PORT_PRESENCE;
 
 export type PortWidthName = "full" | "skinny" | "story" | "none";
 export type PortAskKind = "filter" | "render" | "load" | "verb" | "call" | "cas" | "invoke";
@@ -71,7 +69,7 @@ export interface PortWireRecord {
   title: string;
   fields: Record<string, string>;
   deleted?: true;
-  /** The layer this copy rests in: a page that deletes it names the layer back (`PortWriteRecord.from`). */
+  /** The layer this copy rests in: `lar.bag[]` answers it. */
   bag?: string;
   /** What the herm's answer holds of canon: `held` for canon's own page, `edited` for an edit resting over one. It rides beside the fields, so no save carries it back. */
   canon?: "held" | "edited";
@@ -97,30 +95,11 @@ export interface PortMsg_Open {
 }
 
 /**
- * HOW A RECORD LEAVES, and the sender always says which (lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/delete-reveals-or-shadows):
- * `reveal` retracts the topmost record to absent and whatever lies beneath surfaces, as TiddlyWiki's own delete does; `kapae` raises
- * a shadow-tombstone that hides every lower copy. No island picks a mode for a sender that named none.
- *
- * A reveal names in `from` the layer of the copy it takes, and no other layer loses one: where that copy already left (another page's
- * delete, or this one's own before an island restart), the leave moves nothing.
- *
- * A WRITE CARRIES WHAT ONE TICK CHANGED. Each title stands or falls for itself, save one: where the island turns down any save, every leave of
- * the same write stands back (`save-refused`), so a rename loses no words.
+ * THE SHAPE OF A WRITE NO PORT READS. Two files of the web page still name it (`vessel-host.ts` `asksPressed`, `unsent-writes.ts`), so it
+ * stands as a type alone and leaves with them: both readers below refuse a `port:write`, and the door turns it away by name.
  */
-export type PortLeaveMode = DeleteMode;
-/**
- * `at` SAYS WHERE A PAGE'S EDIT BEGAN: the heads of the copy the page last showed, as the island named them. The island lands the write
- * there, so Automerge merges it with whatever the page had yet to hear.
- */
-export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; at?: readonly PortHeads[] }
-  & ({ tombstone: true; mode: PortLeaveMode; from?: string } | { tombstone?: never; mode?: never; from?: never });
-
-export interface PortMsg_Write {
-  type: typeof PORT_WRITE;
-  portId: string;
-  /** Each record speaks its tiddler whole: a page holds every field of every record it shows. */
-  records: PortWriteRecord[];
-}
+export interface PortWriteRecord { title: string; fields: Record<string, string>; tombstone?: true; mode?: string; from?: string }
+export interface PortMsg_Write { type: "port:write"; portId: string; records: PortWriteRecord[] }
 
 export interface PortMsg_Ask {
   type: typeof PORT_ASK;
@@ -182,11 +161,6 @@ export type PortResetReason = "island-restarted" | "open-failed" | "too-many-por
 export const PORT_OPEN_REFUSALS: ReadonlySet<string> = new Set<PortResetReason>(["open-failed", "too-many-ports", "face-changed"]);
 export interface PortMsg_Reset { type: typeof PORT_RESET; portId: string; reason: PortResetReason }
 
-/** One written title as the wiki holds it once the write settled, merged with whatever else landed; `refused` names why the write moved nothing. */
-export type PortWrittenRecord = PortWireRecord & { refused?: string };
-/** The answer to a write names each of its titles once, over as many messages as their weight asks. */
-export interface PortMsg_Written { type: typeof PORT_WRITTEN; portId: string; records: PortWrittenRecord[] }
-
 export interface PortMsg_Answer {
   type: typeof PORT_ANSWER;
   portId: string;
@@ -202,7 +176,7 @@ export interface PortMsg_Answer {
 export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Lease | PortMsg_Gone;
 /** What a port's holder hears: its island's own answers, and the vessel's word that the island left. */
 export type PortHolderMsg = PortIslandToVesselMsg | PortMsg_Gone;
-export type PortIslandToVesselMsg = PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Written | PortMsg_Answer | PortMsg_Presence;
+export type PortIslandToVesselMsg = PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Answer | PortMsg_Presence;
 
 // ── Readers ─────────────────────────────────────────────────────
 
@@ -268,12 +242,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (v["presence"] !== undefined && typeof v["presence"] !== "boolean") return null;
       if (!isCount(v["maxBatchBytes"]) || v["maxBatchBytes"] < 1 || v["maxBatchBytes"] > PORT_BYTES_MAX) return null;
       return v as unknown as PortMsg_Open;
-    case PORT_WRITE:
-      if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
-      if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
-        && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
-        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])) && (r["at"] === undefined || isHeadsList(r["at"])))) return null;
-      return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
       if (v["subject"] !== undefined && typeof v["subject"] !== "string") return null;
@@ -325,10 +293,6 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
     case PORT_RESET:
       if (v["reason"] !== "island-restarted" && !PORT_OPEN_REFUSALS.has(String(v["reason"]))) return null;
       return v as unknown as PortMsg_Reset;
-    case PORT_WRITTEN:
-      if (!Array.isArray(v["records"]) || v["records"].length > 4096
-        || !v["records"].every((r) => wireRecord(r) && ((r as PortWrittenRecord).refused === undefined || isName((r as PortWrittenRecord).refused)))) return null;
-      return v as unknown as PortMsg_Written;
     case PORT_ANSWER:
       if (!isName(v["askId"]) || (v["status"] !== "answered" && v["status"] !== "refused")) return null;
       if (v["status"] === "refused" && !isName(v["reason"])) return null;
@@ -345,7 +309,6 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
 export const mkPortSnapshot = (m: Omit<PortMsg_Snapshot, "type">): PortMsg_Snapshot => ({ type: PORT_SNAPSHOT, ...m });
 export const mkPortChanges = (m: Omit<PortMsg_Changes, "type">): PortMsg_Changes => ({ type: PORT_CHANGES, ...m });
 export const mkPortReset = (m: Omit<PortMsg_Reset, "type">): PortMsg_Reset => ({ type: PORT_RESET, ...m });
-export const mkPortWritten = (m: Omit<PortMsg_Written, "type">): PortMsg_Written => ({ type: PORT_WRITTEN, ...m });
 export const mkPortAnswer = (m: Omit<PortMsg_Answer, "type">): PortMsg_Answer => ({ type: PORT_ANSWER, ...m });
 export const mkPortPresence = (m: Omit<PortMsg_Presence, "type">): PortMsg_Presence => ({ type: PORT_PRESENCE, ...m });
 export const mkPortLease = (m: Omit<PortMsg_Lease, "type">): PortMsg_Lease => ({ type: PORT_LEASE, ...m });

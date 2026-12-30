@@ -64,19 +64,18 @@ const once = (binding: string, is: (msg: Record<string, any>) => boolean): Promi
   const look = (): void => { const hit = heard.find((h) => h.binding === binding && is(h.msg)); if (hit) { waiting.delete(look); done(hit.msg); } };
   waiting.add(look); look();
 });
-/** Show one face's daemon wiki beside the page's own: open its port, write one record there and read one title back. */
+/** Show one face's daemon wiki beside the page's own: open its port, save one page there by the wiki's own call, and read titles back over the port. */
 async function beside(v: BrowserVesselResult, face: string, binding: string, writes: { title: string; text: string }) {
   const surface = v.surfaceOf(face)!, place = (msg: Record<string, unknown>) => surface.place("daemon", binding, { portId: binding, ...msg });
   const woke = await surface.wake("daemon", binding);
   const opened = place({ type: "port:open", wikiUri: "daemon", width: "story", actor: binding, edits: true, maxBatchBytes: 1 << 20 });
   if (woke !== null || !opened.ok) return { woke, opened };
   await once(binding, (m) => m["type"] === "port:reset" || (m["type"] === "port:snapshot" && m["i"] === m["n"]));
-  place({ type: "port:write", records: [{ title: writes.title, fields: writes }] });
-  const written = await once(binding, (m) => m["type"] === "port:written");
+  const written = await surface.call("daemon", "put", { ...writes, create: "true" });
   return { read: async (title: string) => {
     place({ type: "port:ask", askId: title, kind: "load", subject: title });
     return JSON.stringify(await once(binding, (m) => m["type"] === "port:answer" && m["askId"] === title));
-  }, written: JSON.stringify(written) };
+  }, written };
 }
 
 const TITLE = "What the tide left";
@@ -191,7 +190,7 @@ test.for([["worn", "words of A"], ["beside", "words of B"]])("V6 the %s face's d
 });
 test.for([["worn", "words of A"], ["beside", "words of B"]])("V7 the %s face's daemon wiki shows beside another page's own, and a page that arrives leaves that port standing", ([name, words]) => {
   const { shown, ...at } = seen[`${name} port`] as Record<string, any>;
-  expect(shown["written"], JSON.stringify(shown)).toContain(`${TITLE} beside`);
+  expect(shown["written"], JSON.stringify(shown)).toMatchObject({ status: "answered", answer: { decision: "put" } });
   expect(at).toMatchObject({ lent: ["worker"], both: [`own-${name}`, "worker"], own: `${name} beside` });
   expect(at["port"], "the port still answers").toContain(words);
 });

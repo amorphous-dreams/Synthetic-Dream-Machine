@@ -300,7 +300,7 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(replyOf(g, "wake-g"), "G's wake refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
   });
 
-  test("SV8 RED a port that opens on a cooled wiki wakes it first, and a write sent behind the open waits its turn; a retired wiki's open refuses by name", async () => {
+  test("SV8 RED a port that opens on a cooled wiki wakes it first, and an ask sent behind the open waits its turn; a retired wiki's open refuses by name", async () => {
     const idbName = `host-surface-wake-${crypto.randomUUID()}`;
     const face = await boundFace(idbName);
     const v = fakeVessel();
@@ -311,14 +311,14 @@ describe("surface traffic reaches each session over its own port", () => {
     const woken = new Promise<void>((r) => { wake = r; });
     v.cold.set("lararium", () => woken);
     a.send(openOn("bind-a"));
-    a.send({ t: "port:place", surface: "lararium", binding: "bind-a", msg: { type: "port:write", portId: "bind-a" } });
+    a.send({ t: "port:place", surface: "lararium", binding: "bind-a", msg: { type: "port:ask", portId: "bind-a" } });
     await until("the wake is asked", () => v.order.length > 0);
     a.send({ t: "port:place", surface: "other", binding: "bind-b", msg: { type: "port:ask", portId: "bind-b" } });
     await until("CONTROL: another binding never waits on this one", () => v.order.includes("bind-b port:ask"));
     expect(v.order.filter((o) => o.startsWith("bind-a")), "nothing lands on an island that stands down").toEqual([]);
     wake();
-    await until("the write lands", () => v.order.includes("bind-a port:write"));
-    expect(v.order.filter((o) => !o.startsWith("bind-b"))).toEqual(["wake lararium", "bind-a port:open", "bind-a port:write"]);
+    await until("the ask lands", () => v.order.includes("bind-a port:ask"));
+    expect(v.order.filter((o) => !o.startsWith("bind-b"))).toEqual(["wake lararium", "bind-a port:open", "bind-a port:ask"]);
     expect(a.heard.filter((m) => m.t === "port:refused")).toEqual([]);
 
     a.send({ t: "port:place", surface: "retired", binding: "bind-c", msg: { type: "port:open", portId: "bind-c" } });
