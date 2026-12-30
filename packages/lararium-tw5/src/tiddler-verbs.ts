@@ -568,7 +568,7 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
         }
       }
       // A delete or a rename that finds nothing says so as a read does.
-      if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
+      if (answer["decision"] !== "absent" || answer["shows"] !== undefined || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
       return { ...answer, miss: missAt(args["title"], titlesSeen(view)) };
     };
@@ -3846,14 +3846,20 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A SLOT STANDS AS ITS OWN TIDDLER (lar:///ha.ka.ba/kina/one-section-edit-has-no-way-back): where another layer's copy stands beneath, a plain
     // delete takes this layer's copy and that one shows. The parent keeps every word, so nothing gets cut and no call dangles.
     const live = layers.of.get(title)?.filter((layer) => layer.state === "live") ?? [];
-    // A DELETE TAKES THE COPY ITS HAND READ. Heads name one layer's document: where a layer above the page that shows now holds them, the copy
-    // that hand saw has left already, and the page beneath stays, for nobody asked for it.
+    // A PLAIN DELETE TAKES THE COPY ITS HAND READ. Heads name one layer's document, so the layer where this title stood at them held that copy.
+    // Above the page that shows now, the copy has left already, and the page beneath stays, for nobody asked for it. Beneath the page that shows,
+    // the copy leaves from its own layer, and the words on top, which this hand never read, stay. Hiding (`way=kapae`) asks for the page itself.
     const base = readBase(optionalStringArg(stoodOn, "base"), "tiddler-delete", false);
     const givenHeads = base !== null ? headsOfBase(base) : null;
     const rests = live[0]?.bag ?? anchor.bag, lane = opts.composite.storeForBag(rests);
-    if (givenHeads !== null && lane?.holdsHeads?.(givenHeads) !== true) {
-      const left = written.find(({ bag: above, store }) => opts.composite.layerIndexOf(above) > opts.composite.layerIndexOf(rests) && store.holdsHeads?.(givenHeads) === true);
-      if (left) return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], left: left.bag, shows: rests };
+    if (named !== "kapae" && givenHeads !== null && lane?.holdsHeads?.(givenHeads) !== true) {
+      const stood = written.find(({ store }) => { const then = store.holdsHeads?.(givenHeads) === true ? store.getAt?.(title, givenHeads) : null; return then && then.meta?.deleted !== true; })?.bag;
+      if (stood !== undefined && opts.composite.layerIndexOf(stood) > opts.composite.layerIndexOf(rests)) {
+        return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], left: stood, shows: rests };
+      }
+      if (named === null && stood !== undefined && stood !== rests && opts.composite.layerIndexOf(stood) >= opts.composite.layerIndexOf(anchor.bag)) {
+        return { ...await bagDelete(opts, { ...container, bag: stood }, args, ctx), shows: rests };
+      }
     }
     const shows = read.acts.find((entry) => entry.act === "retract" && entry.title === title)?.reveals ?? null;
     const letsGo = shows !== null;

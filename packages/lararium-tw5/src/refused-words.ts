@@ -42,7 +42,6 @@ const WHY: Readonly<Record<string, string>> = {
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
   "canon-rests-in-git": "the house's shared pages take no edit in place; save it in the herm, where every face reads it",
-  "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
   "port-malformed": "no house could read it as it stands",
   "save-refused": "the words saved beside it did not reach the house",

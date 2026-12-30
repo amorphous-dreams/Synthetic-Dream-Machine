@@ -65,6 +65,14 @@ describe("the record port reads whole at the vessel door", () => {
     expect(readPortIslandMsg(mkPortChanges({ portId: "p1", entries: [record] }))).not.toBeNull();
     expect(readPortIslandMsg({ type: "port:answer", portId: "p1", askId: "a", status: "answered", result: [record] })).not.toBeNull();
   });
+  test("a title runs as long as a person types it, and takes no neighbour out of the snapshot, the changes or an ask with it", () => {
+    const records = [{ title: "long ".repeat(400), fields: { text: "t" } }, { title: "Neighbour", fields: {} }];
+    expect(readPortIslandMsg(mkPortSnapshot({ portId: "p1", i: 1, n: 1, records }))).toMatchObject({ records });
+    expect(readPortIslandMsg(mkPortChanges({ portId: "p1", entries: records }))).toMatchObject({ entries: records });
+    const titles = records.map((record) => record.title), ask = { type: "port:ask", portId: "p1", askId: "a", kind: "render" };
+    expect(readPortVesselMsg({ ...ask, titles })).toMatchObject({ titles });
+    expect(readPortVesselMsg({ ...ask, titles: [""] }), "a title still says something").toBeNull();
+  });
   test("a snapshot chunk, changes, a reset and an answer by title pass; malformed ones vanish", () => {
     expect(isIslandToVesselMsg(mkPortSnapshot({ portId: "p1", i: 1, n: 1, records: [{ title: "T", fields: { text: "t" } }] }))).toBe(true);
     expect(isIslandToVesselMsg(mkPortSnapshot({ portId: "p1", i: 2, n: 1, records: [] }))).toBe(false);

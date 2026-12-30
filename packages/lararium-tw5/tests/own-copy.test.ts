@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { coversShared } from "../src/own-copy.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { personalBag, shore, stopShores } from "./wiki-shore-rig.js";
+import { afterDispatch, familyOf, personalBag, shore, stopShores } from "./wiki-shore-rig.js";
 import { house } from "./write-road-rig.js";
 
 const SOUP = "Soup", ROAD = "Road", SAID = `own-copy/${personalBag}`;
@@ -147,6 +147,43 @@ describe.skipIf(!!wikiSkip)(`a person lets their own copy go${skipNote}`, () => 
     expect([s.held("personal", MEME) === null, s.held("personal", slot("a"))]).toEqual([false, "mine a"]);
     s.failures.tombstone = null; await s.rest(); await s.rest();
     expect([s.says(MEME)?.startsWith("shared"), s.says(slot("a")), s.held("personal", MEME), s.held("personal", slot("a"))]).toEqual([true, "shared a", null, null]);
+  });
+
+  test("a press while the copy's own save still travels lets it go, whether or not an older copy rests", async () => {
+    for (const older of [true, false]) {
+      const s = await shore(layers, { seatless: true });
+      if (older) { s.type(SOUP, "one salt"); await s.rest(); }
+      s.type(SOUP, "no salt"); await afterDispatch(); press(s, SOUP); await s.rest(); await s.rest();
+      expect([s.says(SOUP), s.held("personal", SOUP)], `an older copy: ${older}`).toEqual(["two salts", null]);
+      await s.stop();
+    }
+  });
+
+  test("a hidden page whose name only begins with the pressed one's stays hidden", async () => {
+    const canon = [{ title: "C", text: "shared" }, { title: "C# notes", text: "shared notes" }];
+    const yesterday = await shore({ canon }, { seatless: true });
+    yesterday.type("C", "mine"); press(yesterday, "C# notes"); await yesterday.rest();
+    const s = await shore({ canon }, { seatless: true, docs: { personal: yesterday.export("personal") } });
+    expect([s.says("C# notes"), s.held("personal", "C# notes")]).toEqual([null, "(kapae)"]);
+    press(s, "C"); await s.rest(); await s.rest();
+    expect([s.says("C"), s.says("C# notes"), s.held("personal", "C# notes")]).toEqual(["shared", null, "(kapae)"]);
+  });
+
+  test("a section's copy leaves with the mark its cut left on the section inside it; a section still on its way leaves with its page", async () => {
+    const R = "lar:///ha.ka.ba/t/fam", fam = familyOf(R);
+    const cut = await shore({ canon: fam }, { seatless: true });
+    cut.type(`${R}#/a`, "mine, nothing inside"); await cut.rest();
+    expect(cut.held("personal", `${R}#/a/deep`)).toBe("(kapae)");
+    press(cut, `${R}#/a`); await cut.rest(); await cut.rest();
+    expect([cut.says(`${R}#/a/deep`), cut.held("personal", `${R}#/a/deep`)]).toEqual(["deep body", null]);
+    for (const heard of [true, false]) {
+      const s = await shore({ canon: fam }, { seatless: true });
+      s.type(R, String(fam[0]!["text"]).replace("intro", "mine")); await s.rest();
+      if (heard) s.hold();
+      s.type(`${R}#/b`, "my b"); await (heard ? s.rest() : afterDispatch());
+      press(s, R); await s.rest(); if (heard) await s.release(); await s.rest();
+      expect([s.says(R)?.startsWith("intro"), s.says(`${R}#/b`), s.held("personal", `${R}#/b`)], `the section's save rested: ${heard}`).toEqual([true, "b body", null]);
+    }
   });
 
   test("a whole page's copy leaves with the sections written beside it; every shared section shows again, and one only the copy held goes", async () => {

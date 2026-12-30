@@ -183,6 +183,8 @@ export type PortIslandToVesselMsg = PortMsg_Snapshot | PortMsg_Changes | PortMsg
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 1024;
+/** TiddlyWiki lets any string stand as a title, so the port bounds none: the message's own weight bounds it (lar:///ha.ka.ba/memory/rulings/a-title-stays-free). */
+const isTitle = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 const isNames = (v: unknown, max = 4096): v is string[] => Array.isArray(v) && v.length <= max && v.every(isName);
 const boundedBytes = (v: unknown, max: number): boolean => {
   try { return new TextEncoder().encode(JSON.stringify(v)).length <= max; }
@@ -219,7 +221,7 @@ export function isPortKind(type: string): boolean {
 }
 
 const wireRecord = (r: unknown): boolean =>
-  isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
+  isRecord(r) && isTitle(r["title"]) && isPortFields(r["fields"])
   && (r["deleted"] === undefined || r["deleted"] === true)
   && (r["bag"] === undefined || isName(r["bag"]))
   && (r["canon"] === undefined || r["canon"] === "held" || r["canon"] === "edited")
@@ -246,7 +248,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
       if (v["subject"] !== undefined && typeof v["subject"] !== "string") return null;
       if ((v["subject"] as string | undefined)?.length! > 65536) return null;
-      if (v["titles"] !== undefined && !isNames(v["titles"])) return null;
+      if (v["titles"] !== undefined && !(Array.isArray(v["titles"]) && v["titles"].length <= 4096 && v["titles"].every(isTitle))) return null;
       if (v["args"] !== undefined && !isArgs(v["args"])) return null;
       if (v["fields"] !== undefined && !isNames(v["fields"], 256)) return null;
       if (v["form"] !== undefined && !(typeof v["form"] === "string" && FORMS.has(v["form"]))) return null;
