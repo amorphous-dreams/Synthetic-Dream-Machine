@@ -3,12 +3,18 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { raiseAnswer, stoppingLines } from '../packages/lararium-tw5/src/raise/raise-answer.ts';
 import { quietMoves, raiseGate } from '../packages/lararium-tw5/src/raise/raise-gate.ts';
 import { abandonArgs, clearingOf, landArgs, owedOf, unranOf } from '../packages/lararium-tw5/src/raise/raise-halves.ts';
 import { HOUSE_FACT, RAISE, raiseProposalOf } from '../packages/lararium-tw5/src/raise/raise-proposal.ts';
 import { keptHeads, keptRun, raiseRunDir } from './kept-run.mjs';
-import { riteOf } from './rite-running.mjs';
+import { houseOf, riteOf } from './rite-running.mjs';
 import { RAISE_DIR, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { containerOf } from './vulcan-hands.mjs';
@@ -78,6 +84,44 @@ test('RED a forge test running the shim holds no raise: a process in another pid
   // CONTROL: a namespace that reads nowhere proves nothing, so the process still holds the raise.
   assert.match(riteOf([[12, shim, null]], 99, host), /pid 12/);
   assert.match(riteOf([[12, shim, forge]], 99, null), /pid 12/);
+});
+
+test('RED a raise of another house on this host holds none of ours, by its LARES_HOUSE or by its home\'s settings', async () => {
+  const up = 'bash\0tools/lares-container.sh\0up\0', host = 'pid:[1]';
+  assert.equal(riteOf([[12, up, host, '/b/house']], 99, host, '/a/house'), null);
+  assert.match(riteOf([[12, up, host, '/b/house'], [13, up, host, '/a/house']], 99, host, '/a/house'), /pid 13/);
+  // CONTROL: a house that reads nowhere proves nothing, on either side.
+  assert.match(riteOf([[12, up, host, null]], 99, host, '/a/house'), /pid 12/);
+  assert.match(riteOf([[12, up, host, '/b/house']], 99, host, null), /pid 12/);
+
+  const at = mkdtempSync(join(tmpdir(), 'lar-two-houses-'));
+  const raises = [];
+  try {
+    for (const name of ['a', 'b']) {
+      mkdirSync(join(at, name, '.lares'), { recursive: true });
+      mkdirSync(join(at, name, 'house'));
+      writeFileSync(join(at, name, '.lares', 'lares-surface.env'), `LARES_HOUSE=/an/older/line\n  LARES_HOUSE=${join(at, name, 'house')}\n`);
+    }
+    symlinkSync(join(at, 'a', 'house'), join(at, 'also-a'));
+    assert.equal(houseOf({ HOME: join(at, 'a') }), houseOf({ HOME: join(at, 'b'), LARES_HOUSE: join(at, 'also-a') }));
+    assert.equal(houseOf({ HOME: at }), null);
+    // Two real processes, read back through the kernel: only the raise of the house that asks holds it.
+    writeFileSync(join(at, 'lares-container.sh'), 'echo up; read -r _\n');
+    const raise = async (name) => {
+      const child = spawn('sh', [join(at, 'lares-container.sh'), 'up'], { env: { PATH: process.env.PATH, HOME: join(at, name) }, stdio: ['pipe', 'pipe', 'ignore'] });
+      raises.push(child);
+      await once(child.stdout, 'data');
+      return child.pid;
+    };
+    const asks = () => spawnSync(process.execPath, [fileURLToPath(new URL('./rite-running.mjs', import.meta.url))], { env: { PATH: process.env.PATH, HOME: join(at, 'a') }, encoding: 'utf8' }).stdout;
+    await raise('b');
+    assert.equal(asks(), '');
+    const ours = await raise('a');
+    assert.match(asks(), new RegExp(`pid ${ours}:`));
+  } finally {
+    for (const child of raises) child.stdin.end();
+    rmSync(at, { recursive: true, force: true });
+  }
 });
 
 test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", () => {
