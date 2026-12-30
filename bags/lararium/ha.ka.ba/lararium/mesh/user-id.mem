@@ -25,6 +25,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/user-id"
 
 ''One page may show several wikis, and signs each by its own id.'' The vessel paints the ids beside its list of wikis (`user-id-<slug>`), and a wiki beside reads its own there. Where none stands it signs nobody: the id from home never fills the gap, the save goes on, and the vessel signs it. A page of another wiki written in the face's own river crosses unsigned for the same reason. A note in the herm rests on its writer's trail from home.
 
+''A house asks which words its faces signed by'' through `handsOf`: one face's id in each wiki named, and its pet names. A share compares a book's history against them (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-ways`>>). `isUserId` tells the shape alone: a copy between shared bags drops a value that wears it.
+
 ''An id claims, and proves nothing.'' A page's `modifier` holds whatever its writer's engine laid there. Who wrote a word stands proven in the signed change that carried it.
 
 <<~/ahu>>
@@ -35,6 +37,6 @@ Two devices, two realms and the seat: `packages/lararium-keyhive/tests/a-face-si
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MtXPSwGLn8o6U6wGODcD-OQDxgsgDugw6S-EW-gEEkg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YgqjgY2wp5LsRTQccAebZ1A40D1afcqGKCCwsznyxrY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
