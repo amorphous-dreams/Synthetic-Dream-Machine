@@ -19,10 +19,8 @@
  * (`lar:///ha.ka.ba/lares/library/<custody>/<content>/<name>`) and at every title the unverified bytes claim inside the library, so the reader meets
  * the refusal where the words would stand, and no projection file, cache or bag twin answers in their place. A frameless
  * `.mem` that verifies lays nothing. A MARKDOWN CHAPTER lays whole at its shelf-line title after the same checks, wearing what its
- * catalogue entry tells of it (author, book, order, original title, source, licence), so nothing writes into its bytes. No Markdown
- * parser stands in the house's wikis, and the core would read `#` as a numbered list, so the page shows its text as written
- * (`code-body`). The cap asks for no other body: a shelf of thousands of images costs
- * one index read, its lines still refuse where their pin fails, and each body serves by cid alone (`library:<custody>/<content>/<cid>`), re-hashed
+ * catalogue entry tells of it (author, book, order, original title, source, licence), so nothing writes into its bytes. The markdown
+ * plugin every wiki takes draws it. The cap asks for no other body: a shelf of thousands of images costs one index read, its lines still refuse where their pin fails, and each body serves by cid alone (`library:<custody>/<content>/<cid>`), re-hashed
  * at that read.
  *
  * NO CLOCK DECIDES. The cap lays once at ea and again on each change event that touches an index title; a laying a newer one overtakes
@@ -147,7 +145,7 @@ export async function shelfShadows(indexes: readonly ShelfRead[], resolveByCid: 
         claims.set(title, (claims.get(title) ?? 0) + 1);
         verified.push({ kind, line, records: [{
           ...line.fields, ...(line.origin ? { source: line.origin } : {}), ...(line.licence ? { licence: line.licence } : {}),
-          title, type: "text/x-markdown", "code-body": "yes", text: new TextDecoder().decode(bytes),
+          title, type: "text/x-markdown", text: new TextDecoder().decode(bytes),
         }] });
         continue;
       }

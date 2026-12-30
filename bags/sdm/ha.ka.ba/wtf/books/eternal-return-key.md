@@ -1,25 +1,3 @@
----
-# Layout & Page Setup
-layout: gruv_book_page_adapter
-title: "Eternal Return Key"
-subtitle: "v1.10 BAREGHOST"
-description: "A Synthetic Dream Machine booklet."
-published: true
-
-# Book Metadata
-author: "Luka Rejec"
-date: 2023-05-17
-image: /images/page_0001_title_page.png
-series: "Synthetic Dream Machine"
-volume: 0.1
-genres: [rpg, ttrpg, fantasy, adventure, science-fantasy, setting]
-version: "1.1"
-
-# Custom Content
-publisher: "Synthetic Dream Machine"
-product_id: "SDM-Eternal_Return_Key"
----
-
 <!-- Begin: SDM-Eternal_Return_Key_01_Eternal_Return_Key_1-32 -->
 
 <a id="page_0001"></a>

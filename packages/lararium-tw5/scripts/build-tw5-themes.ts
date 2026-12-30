@@ -26,7 +26,7 @@ export const STOCK_THEME_FOLDERS = ["themes/tiddlywiki/vanilla", "themes/tiddlyw
  * The stock plugin folders this bake packs beside the themes: the core's kin every wiki takes (`CORE_FLOOR_PLUGINS`, mesh
  * wiki-recipe). The genesis bake names each a `recipe-plugin`, mounted where a wiki's selection names its title.
  */
-export const STOCK_PLUGIN_FOLDERS = ["plugins/tiddlywiki/dynaview", "plugins/tiddlywiki/dynannotate", "plugins/tiddlywiki/text-slicer", "plugins/tiddlywiki/sax"] as const;
+export const STOCK_PLUGIN_FOLDERS = ["plugins/tiddlywiki/dynaview", "plugins/tiddlywiki/dynannotate", "plugins/tiddlywiki/text-slicer", "plugins/tiddlywiki/sax", "plugins/tiddlywiki/markdown"] as const;
 
 const tw5Root = dirname(require.resolve("tiddlywiki/package.json"));
 const tw = require("tiddlywiki").TiddlyWiki() as {

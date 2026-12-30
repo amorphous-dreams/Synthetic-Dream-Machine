@@ -1,9 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'The Lares DreamNet'
-published: true
----
-
 # The Lares DreamNet
 
 ## The Lares of Ancient Gaia

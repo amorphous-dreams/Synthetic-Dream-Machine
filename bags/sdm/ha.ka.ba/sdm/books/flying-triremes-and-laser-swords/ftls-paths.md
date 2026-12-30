@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Flying Triremes and Laser Swords Paths'
-published: true
----
 # FTLS Paths
 
 New paths/traits that allow pick-up & play with many Old School Roleplaying resources (campaigns, adventures, etc). These paths extend some existing SDM traits, and also add some new traits and procedures to the SDM core.

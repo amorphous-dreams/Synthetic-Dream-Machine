@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'Old School Roleplaying Heritage Trait'
-published: true
----
 # Old School Roleplaying Heritage Trait
 
 Heritage is a birthright, lineage, construction, or mythic origin that shapes how you exist in the world. It grants fictional positioning, esoteric permissions, and a small package of concrete effects. Choose a heritage descriptor (e.g. Goblin Folk, Awakened Construct, Deathless Revenant, Star-Marked Human). This descriptor defines what kinds of lore, rituals, environments, and effects naturally apply to you. In Flying Triremes and Laser Swords games, Heritage is free at character creation and does not occupy a Trait Inventory slot. draw a "Heritage" box on your character sheet:

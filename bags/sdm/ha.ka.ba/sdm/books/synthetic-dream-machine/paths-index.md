@@ -1,8 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'SDM Paths Index'
-published: true
----
 # SDM Paths Index
 
 - FTLS = Flying Triremes and Laser Swords
