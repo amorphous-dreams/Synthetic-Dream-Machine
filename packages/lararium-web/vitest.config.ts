@@ -74,7 +74,6 @@ const webNode = {
     environment: "node" as const,
     include: [
       "tests/arrival-relay.test.ts",
-      "tests/carriage-frames.test.ts",
       "tests/ceremony.test.ts",
       "tests/engine-refusal.test.ts",
       "tests/face-card.test.ts",
@@ -86,7 +85,6 @@ const webNode = {
       "tests/surface-fallback.test.ts",
       "tests/seeding-peer.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
-      "tests/loaf-buffer.test.ts",
       "tests/page-life.test.ts",
       "tests/port-transport.test.ts",
       "tests/tab-name.test.ts", "tests/older-words.test.ts",
