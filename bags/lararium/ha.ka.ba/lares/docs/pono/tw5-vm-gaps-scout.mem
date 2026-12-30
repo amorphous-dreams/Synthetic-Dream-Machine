@@ -138,7 +138,7 @@ TW5 no longer lives in the page. It boots inside a module Web Worker (browser) o
 - The worker trusts any `wiki:dom-*` on its port. Holding the page means holding the origin's **Web Lock** (`vessel-lock.ts`); a second tab refuses unless `?holder`.
 - Writes are gated by composition-layer order (canon bags refuse, onto `$:/temp/lares/alert/unrouted-save/*`, `island-adaptor.ts:393-487`), by doc-level sharing (FederationGate deny-by-default across operators, `open-browser-vessel.ts:463-508`), and by Keyhive's per-bag read/admin gate at sync time, not per write.
 - The wiki island's capability check answers `ok: true, reason: "worker-trust"` (`wiki-behavior.ts:150`).
-- Attribution: `ChangeOrigin tw-local` plus the worker instanceId. Nothing sets `$:/status/UserName`, so glass writes carry no persona name *(inferred)*.
+- Attribution: `ChangeOrigin tw-local` plus the worker instanceId. The vessel hands each engine the word its face signs by there, laid as `$:/status/UserName` (`lar:///ha.ka.ba/lararium/mesh/user-id`).
 - Custody seal/unlock is specified but has no caller; boot unlock and `tm-clear-password` are owed (`reports/browser-custody-handback.md`, `reports/wire-socket-handback.md`).
 
 ---
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MLX_krnnsjlYNSO8eU7NyG9In5Bp3peLZeeSrOU_TtE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tXGhIgOEDFzTo6WMi1txed4BoBP5mHjpEId4o6S_NdY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

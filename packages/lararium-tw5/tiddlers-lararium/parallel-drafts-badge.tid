@@ -10,7 +10,6 @@ Another version of&#32;<<what>>&#32;waits, from&#32;
 <$let bare="^[0-9a-f]{16,}$" at={{{ [<currentTiddler>get[lar-conflict-hearth]addprefix[ at ]] }}}>
 <$list filter="[<n>compare:integer:gt[1]]" variable="-">,&#32;</$list>
 <$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]!is[blank]] :map[lar.who<currentTiddler>addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]!regexp<bare>] ~[[another save]] }}}/></$link>
-<$list filter="[<currentTiddler>get[lar-conflict-why]]" variable="why">&#32;(the house could not take it in:&#32;<$text text=<<why>>/>)</$list>
 </$let>
 </$list>
 . Open it to read it: the check mark there puts it in place of&#32;<<place>>, and the cross throws it away.

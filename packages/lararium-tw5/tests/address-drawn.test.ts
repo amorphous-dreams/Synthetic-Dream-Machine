@@ -15,6 +15,7 @@ function road(portId: string) {
   const sent: Array<Record<string, any>> = [];
   const listeners = new Set<(message: any) => void>();
   let next = 0;
+  const calls: Wire[] = [];
   const hear = (message: Record<string, unknown>): void => { for (const listener of [...listeners]) listener({ portId, ...message }); };
   return {
     transport: {
@@ -25,7 +26,8 @@ function road(portId: string) {
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
     asks: (): Array<{ kind: string; subject: string; args: Record<string, string> }> => sent.filter((message) => message["type"] === "port:ask").map(({ kind, subject, args }) => ({ kind, subject, args })),
-    writes: (): Wire[] => sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]),
+    calls,
+    writes: (): Wire[] => [...sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]), ...calls],
     snapshot(records: Array<{ title: string; fields: Record<string, string>; canon?: "held" | "edited" }>) {
       hear({ type: "port:snapshot", snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     },
@@ -53,6 +55,11 @@ async function page() {
   const wikis = standWikisBeside(tw, { here: "daemon", port(word) {
     const made = road(`port-${word}`); roads.set(word, made);
     return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full" };
+  }, door: async (word, params) => {
+    const place = placeOfAddress(params["title"]!)!;
+    roads.get(place.word)!.calls.push(word === "delete" ? { title: place.title, fields: {}, tombstone: true }
+      : { title: place.title, fields: { ...JSON.parse(params["fields"]!), ...(params["text"] === undefined ? {} : { text: params["text"] }) } });
+    return { status: "answered", answer: { decision: word === "delete" ? "removed" : "put" } };
   } });
   const herm = wikis.open("herm", "beneath")!;
   await turn();
@@ -128,7 +135,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       expect(html()).toContain("tc-tiddler-edit-frame");
       // Before a word gets typed, the draft says whose tiddler this edits.
       expect(html()).toContain("You edit herm's own tiddler: every face here sees it.");
-      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten", "lar-conflict-actor": "disk", "lar-conflict-why": "a reason" }));
+      herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { text: "the hall, rewritten", "lar-conflict-actor": "disk" }));
       await turn();
       inside(ROOM4).dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
       await turn();
@@ -180,7 +187,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     inside("lar://herm/#Room%205").dispatchEvent({ type: "tm-delete-tiddler", param: "Room 5", tiddlerTitle: "Room 5" });
     await turn();
     expect(herm.wiki.tiddlerExists("Room 5")).toBe(false);
-    expect(roads.get("herm")!.writes().some((record) => record.title === "Room 5" && record.tombstone === true && record.mode === "reveal")).toBe(true);
+    expect(roads.get("herm")!.writes().some((record) => record.title === "Room 5" && record.tombstone === true)).toBe(true);
     expect(story()).toEqual(["Home"]);
   });
 
@@ -277,13 +284,13 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(one.undo(`${MEME}#/second`)).toBeNull();
     // The section's button lets that copy alone go, as a plain delete on the herm's port.
     await one.press(`${MEME}#/first`);
-    expect(one.left()).toEqual([{ title: `${MEME}#/first`, mode: "reveal" }]);
+    expect(one.left()).toEqual([{ title: `${MEME}#/first`, mode: undefined }]);
     expect(one.herm.wiki.tiddlerExists(MEME)).toBe(true);
     // The page's button lets every edited copy go and leaves the section canon holds; the face's port carries none of it.
     const two = await stand();
     await two.show(AT);
     await two.press("page");
-    expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: "reveal" }, { title: `${MEME}#/first`, mode: "reveal" }]);
+    expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: undefined }, { title: `${MEME}#/first`, mode: undefined }]);
     expect(two.herm.wiki.tiddlerExists(`${MEME}#/second`)).toBe(true);
     expect(two.face.writes().filter((record) => record.tombstone)).toEqual([]);
     // A section canon holds and the herm hid draws its own button: the press calls the delete door with `way=reveal`, on the herm's port.

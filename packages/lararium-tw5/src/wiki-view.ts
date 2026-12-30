@@ -21,23 +21,57 @@
  * DAM: no clock; one hearer on the face's change event, removed by `close`.
  */
 import { addressIn, isFarPage } from "./beside-scope.js";
-import { isReaderTitle } from "./beside-store.js";
 
 interface Tid { readonly fields: Record<string, unknown> }
 type Each = (tiddler: Tid, title: string) => void;
 type Mark = { deleted?: boolean; modified?: boolean; shadow?: boolean; normal?: boolean } | null | undefined;
 type Changes = Record<string, Mark>;
 
+/** One entry of the reader's name book, or a draft of one (its title carries the entry's). */
+const BOOK_TITLE = /^(?:Draft of ')?\$:\/lares\/names\//;
+/**
+ * A title the face's store alone answers, under every wiki the page shows: the reader's book and the worn face's key. No list of
+ * a wiki beside names them; a book entry written under one lands in the face's book; `$:/status/UserName` takes no write from
+ * there; a port's adaptor neither sends nor lands any of them.
+ */
+export const isReaderTitle = (title: string): boolean => title === USER_NAME || BOOK_TITLE.test(title);
+
+/** The part of a `$tw.Wiki` a wiki's shadow bundle reads and lays (`shadow-bundle.ts`). */
+export interface StockWiki {
+  getTiddler(title: string): Tid | undefined;
+  tiddlerExists(title: string): boolean;
+  addTiddler(tiddler: Tid): void;
+  deleteTiddler(title: string): void;
+  isShadowTiddler(title: string): boolean;
+  getShadowSource(title: string): string | null;
+  allShadowTitles(): string[];
+  each(callback: Each): void;
+  eachShadow(callback: Each): void;
+  eachTiddlerPlusShadows(callback: Each): void;
+  eachShadowPlusTiddlers(callback: Each): void;
+  getIndexer(name: string): { rebuild(): void } | null;
+  clearCache(title: string | null): void;
+  clearGlobalCache(): void;
+  enqueueTiddlerEvent(title: string, isDeleted?: boolean, isShadow?: boolean): void;
+  addEventListener(type: "change", listener: (changes: Record<string, Mark>) => void): void;
+  removeEventListener(type: "change", listener: (changes: Record<string, Mark>) => void): void;
+}
+
 /** The part of a `$tw.Wiki` the view reads and answers. */
 export interface ViewedWiki {
   getTiddler(title: string): Tid | undefined;
   tiddlerExists(title: string): boolean;
   addTiddler(tiddler: unknown): void;
+  getModificationFields(): Record<string, unknown>;
+  generateDraftTitle(title: string): string;
   deleteTiddler(title: string): void;
   allTitles(): string[];
   each(callback: Each): void;
   isShadowTiddler(title: string): boolean;
   isSystemTiddler(title: string): boolean;
+  relinkTiddler?(from: string, to: string, options?: unknown): void;
+  /** Seated by the far writes: whether the links to the far page at this address wait for its new name to land. `turn` turns them. */
+  linksWait?(address: string, turn: () => void): boolean;
   /** Seated by the first view: whether a title rests here for another wiki. */
   restsForAnotherWiki?(title: string): boolean;
   renderTiddler(type: string, title: string, options?: RenderOptions): string;
@@ -69,8 +103,9 @@ export const TITLE_FIELDS = ["title", "tags", "list", "list-before", "list-after
 const PLUGIN = "plugin-type", HELD_PLUGIN = "far-plugin-type";
 const FAR = /^lar:\/\/([^/]+)\//;
 
-/** The title a wiki's own page bears under its address; the inverse of `addressIn`. */
+/** The title a wiki's own page bears under its address; the inverse of `addressIn`. A title that names no page of that wiki stays as it reads. */
 const titleAt = (word: string, address: string): string => {
+  if (!address.startsWith(`lar://${word}/`)) return address;
   const rest = address.slice(`lar://${word}/`.length);
   return rest.startsWith("#") ? decodeURIComponent(rest.slice(1)) : `lar:///${rest}`;
 };
@@ -89,7 +124,7 @@ const renamed = (fields: Record<string, unknown>, from: string, to: string): Rec
   return fields;
 };
 /** A far wiki's tiddler as it rests in the page's one store. */
-export const atItsAddress = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => addressIn(word, title)), PLUGIN, HELD_PLUGIN);
+export const atItsAddress = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => isFarPage(title) ? title : addressIn(word, title)), PLUGIN, HELD_PLUGIN);
 /** The same tiddler as its own wiki speaks it. */
 export const asItsWikiSays = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => titleAt(word, title)), HELD_PLUGIN, PLUGIN);
 
@@ -183,6 +218,10 @@ export function viewWiki<W extends ViewedWiki = ViewedWiki>(tw: ViewTw<W>, word:
     getGlobalCache: <T>(name: string, make: () => T) => { settle(); return stock.all(name, make); },
     getCacheForTiddler: <T>(title: string, name: string, make: () => T) => { settle(); return stock.one(title, name, make); },
   });
+
+  // LINKS TURN ONCE THE NEW NAME LANDED. Where this wiki renames the page itself, its own Relink runs there, and the turned pages arrive.
+  const relinks = view.relinkTiddler?.bind(view);
+  if (relinks) view.relinkTiddler = (from, to, options) => { const turn = (): void => relinks(from, to, options); if (face.linksWait?.(at(from), turn) !== true) turn(); };
 
   // THE FACE SAYS WHAT MOVED BY ADDRESS; the view tells its own widgets by title, in the write's own turn, so its change count rises there as a
   // plain store's does: a port reads that count to tell what it landed from what a hand wrote. A shadow or a reader's title crosses as a shadow change.

@@ -5,7 +5,7 @@
  * the two stores.
  */
 import { describe, expect, test } from "vitest";
-import { makeBesideStore } from "../src/beside-store.js";
+import { viewWiki } from "../src/wiki-view.js";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -19,7 +19,7 @@ async function twoWikis() {
     { title: "$:/SiteSubtitle", text: "FACE subtitle" },
   ] });
   const tw = engine.$tw as any;
-  const beside = makeBesideStore(tw);
+  const beside = viewWiki(tw, "camp");
   const camp = beside.wiki as any;
   for (const fields of [
     { title: "Room 4", text: BODY }, { title: "Room 5", text: "CAMP room five" },

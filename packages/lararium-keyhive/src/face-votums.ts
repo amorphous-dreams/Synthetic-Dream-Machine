@@ -16,7 +16,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { FaceAnchor } from "@lararium/mesh/face-anchor";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
-import { faceWho, trailKeyOf } from "@lararium/mesh/face-who";
+import { faceWho } from "@lararium/mesh/face-who";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { intentPlaneSelf } from "@lararium/mesh/intent-entry";
 import type { IntentSigner } from "@lararium/mesh/intent-issue";
@@ -56,6 +56,8 @@ export interface FaceVotumPorts<C> {
   readonly auth: DaemonAuth;
   readonly siblings: () => ReadonlyMap<string, JoinedFaceAuth>;
   readonly callingFace: FaceBindings["callingFace"];
+  /** Whom the face that asks signs as in a wiki, off its proven presenter. */
+  readonly signsAs: (ctx: C, at: { readonly presenter?: string }, slug: string) => Promise<string | null>;
   readonly doorOf: FaceBindings["doorOf"];
   readonly dyadReading: DyadReader | undefined;
   readonly handOf: (key: string) => IntentSigner;
@@ -87,8 +89,6 @@ export interface FaceVotums<C> {
   readonly litFaces: () => FaceOrdinal[];
   /** Leave a thing for another face (`LeaveInput`). */
   readonly leave: (ctx: C) => (input: LeaveInput) => Promise<LeaveAnswer>;
-  /** The vow a writer lays on another lit face's plane, under its own atom. */
-  readonly shoreVow: () => ReturnType<typeof faceShoreVow>;
   readonly standSibling: (face: JoinedFaceAuth, ctx: C) => Promise<void>;
   /** A face begins to open here; the returned call ends it. A leave waits for every opening before it reads a face as locked. */
   readonly opens: (group: string) => () => void;
@@ -185,11 +185,11 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     if (input.verb === "tiddler-rename" && input.wiki !== null && input.wiki !== DAEMON_WIKI_SLUG) {
       return { status: "refused", reason: "cross-face-write-refused", detail: `cross-face-write-refused: ${input.address} stands in the wiki ${input.wiki} of the face ${input.face}; a rename left for another face runs in that face's own daemon wiki, so nothing left. \`lares wear\` that face, then rename it there` };
     }
-    // WHO LEFT IT, for two readers: a page keeps the sender's trail key (`leftKey`), and a line a person reads speaks their pet name
-    // (`leftBy`). Both come from the calling face; a key the caller's own args bring in drops.
-    const { leftKey: _claimed, ...asked } = input.args as Record<string, unknown>;
-    const lineage = callingFace(input.ctx as { presenter?: string })?.personaKel?.prefix;
-    const base: Record<string, unknown> = { ...asked, because: "sibling-lane", ...(lineage ? { leftKey: trailKeyOf(lineage) } : {}), ...(input.vower !== null ? { leftBy: input.vower } : {}) };
+    // WHO LEFT IT, for two readers: a page keeps the id the sender signs by in their own daemon wiki (`leftAs`), and a line a person reads
+    // speaks their pet name (`leftBy`). Both come from the calling face; an id the caller's own args bring in drops.
+    const { leftAs: _claimed, ...asked } = input.args as Record<string, unknown>;
+    const leftAs = await ports.signsAs(ctx, input.ctx as { presenter?: string }, DAEMON_WIKI_SLUG);
+    const base: Record<string, unknown> = { ...asked, because: "sibling-lane", ...(leftAs === null ? {} : { leftAs }), ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     // A leave lands where the wiki's own saves land: its working layer.
     const bag = defaultWritableSlot(input.wiki ?? DAEMON_WIKI_SLUG);
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
@@ -447,7 +447,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     void attachDoor();
   };
   return {
-    doors: intentDoors, opens: opening.begin, litFaces, leave: leaveOver, shoreVow, standSibling: async (face, ctx) => {
+    doors: intentDoors, opens: opening.begin, litFaces, leave: leaveOver, standSibling: async (face, ctx) => {
       const stood = opening.begin(face.personaGroupId);
       try { await standSiblingDoor(face, ctx); } finally { stood(); }
     }, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,

@@ -32,7 +32,7 @@ module-type: startup
  *   floor (`../floor-ledger.ts`): a floor ledger record (`lar:///ha.ka.ba/herm/floor/…`) or the readmit counter moving runs
  *       `floorHear`, only where the pointer names `floor` AND the island holds the vessel's judge grant (`$tw.lares.floorJudge`,
  *       `../floor-judge-cap.ts`): every island mounting herm reads one pointer, so the grant picks the one judge.
- *   wire (`../wire-pass.ts`): THE TRIAD'S LEG, A GRANT AND NEVER A POINTER WORD (rulings/addressing-reads-as-one #triad). It runs
+ *   wire (mesh `crossing/papalohe-wires.ts`): THE TRIAD'S LEG, A GRANT AND NEVER A POINTER WORD (rulings/addressing-reads-as-one #triad). It runs
  *       wherever the island holds the vessel's triad grant (`$tw.lares.triad`, `../triad-grant-cap.ts`), every wiki the vessel
  *       boots, with no pointer naming it. A `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose
  *       source end names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass
@@ -65,14 +65,14 @@ import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, ST
 import { DEFAULT_PASSES, passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
-import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
+import { wirePass, type WireCross, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
 import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
-import { VERSE_EVENT } from "../papalohe-cross.js";
+import { VERSE_EVENT } from "@lararium/mesh/crossing/papalohe";
 import { handElsewhere, standReader } from "../standing-readers.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";

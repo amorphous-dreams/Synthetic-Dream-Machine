@@ -5,11 +5,16 @@
  *       page that loads again says "You are in, as <pet name>". CONTROL: the pet name rides no text that crosses.
  *   JP2 RED a refusal says why, and nothing crosses: a blank name, an empty paste, a port that refuses. A refused welcome leaves no word of
  *       a joined face for the next load.
+ *   JP4 RED a guest with no face hands in a house's card and its key, together or apart, and the page loads again once both rest here.
+ *       CONTROL: a card alone loads nothing and says what it lacks; a torn card or a stray line keeps nothing at all.
  *   JP3 RED a join that waits stands named after a load, finishes by one press where the welcome already landed, and leaves by another.
  */
 import { createRequire } from "node:module";
 import { expect, test } from "vitest";
 import { houseTiddlers } from "./house-pack.js";
+import { floorCardCarriageText, hearthFloorCardText } from "@lararium/mesh/hearth-floor-pins";
+import { claimAt, floorPinFor, foundPlace } from "../../lararium-mesh/tests/place-claim-fixture.js";
+import { keepFloorCarriage, keptFloorCarriage } from "../src/page/floor-carriage.js";
 import { JOIN_PREFIX, joinRoad, seatJoin, type JoinEngine } from "../src/page/join-panel.js";
 
 const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-join";
@@ -20,6 +25,7 @@ function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer
   const body = houseTiddlers[PANE]!.text;
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body }));
   const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], kept = o.kept ?? new Map<string, string>();
+  const shelf = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
   const refuse = (): void => { if (o.refuses) throw new Error(o.refuses); };
   const send = joinRoad(() => ({
       joinOffer: async (text, name) => { refuse(); crossed.push(`offer ${text} as ${name}`); return { text: `reply to ${text}` }; },
@@ -30,6 +36,7 @@ function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer
       session: () => ({ face: o.face ?? null, joins: o.joins ?? [] }),
     }), {
     wear: (face) => { worn.push(face); }, readFace: () => "",
+    keepHouse: (text) => keepFloorCarriage(() => shelf, "https://hearth.example", text), again: () => { worn.push("again"); },
     storage: () => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }),
   });
   const seat = seatJoin({ wiki: $tw.wiki, Tiddler: $tw.Tiddler, rootWidget: { addEventListener: (type, hear) => { listeners.set(type, hear); } } } as JoinEngine, send);
@@ -104,4 +111,25 @@ test("JP3 RED a join that waits stands named after a load, and one press finishe
   expect(landed.html()).toContain("Finish joining");
   await landed.seat.press("finish");
   expect(landed.worn).toEqual(["g-moth"]);
+});
+
+test("JP4 RED a guest hands in a house's card and its key, and the page loads again once both rest here — CONTROL: a card alone, a torn card and a stray line load nothing", async () => {
+  const place = foundPlace(1), card = floorCardCarriageText(hearthFloorCardText({ claim: await claimAt(place, floorPinFor("a-friends-nexus", "/flow", 5)), kel: place.chain }));
+  const HOUSE = "https://hearth.example", kept = new Map<string, string>(), guest = page({ kept });
+  await guest.seat.standing;
+  expect(guest.html()).toContain("Keep these");
+  const hands = async (text: string): Promise<Record<string, unknown> | undefined> => { guest.type("house", text); await guest.seat.press("house"); return guest.at("said"); };
+
+  expect(await hands(`${card}\nhello`)).toMatchObject({ outcome: "refused", text: expect.stringContaining("neither") });
+  expect(await hands(floorCardCarriageText(hearthFloorCardText({ claim: await claimAt(place, floorPinFor("a-friends-nexus", "/flow", 5)), kel: place.chain }).slice(0, 40)))).toMatchObject({ outcome: "refused", text: expect.stringContaining("torn") });
+  expect(kept.size, "a refused paste keeps nothing, its good line included").toBe(0);
+
+  expect(await hands(`[lararium]   ${card}`)).toMatchObject({ outcome: "done", text: expect.stringContaining("by another road") });
+  expect(keptFloorCarriage(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: () => {} }), HOUSE).anchor, "the card brings no key of its own").toBeNull();
+  expect(guest.worn, "nothing loads on a card alone").toEqual([]);
+
+  expect(await hands(`[lararium] floor anchor: ${place.aid} (carry it apart from the card)`)).toMatchObject({ outcome: "done", text: expect.stringContaining("loads again") });
+  expect(guest.worn).toEqual(["again"]);
+  expect(keptFloorCarriage(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: () => {} }), HOUSE)).toMatchObject({ anchor: { aid: place.aid, via: "transfer" } });
+  expect(guest.crossed, "nothing went to the house").toEqual([]);
 });

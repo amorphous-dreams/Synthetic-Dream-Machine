@@ -53,6 +53,12 @@ describe("switcher-state reactor", () => {
     expect(typeof t["ts"]).toBe("string");
   });
 
+  test("RED: each wiki the face signs in brings its id under its slug, and a wiki it signs nowhere in brings none", async () => {
+    const { tw5, written } = fakeEngine();
+    await makeSwitcherStateReactor(tw5)({ wikis: "daemon notes herm", userIds: { daemon: "0123456789ab", notes: "ba9876543210", herm: "" } }, CTX);
+    expect(Object.fromEntries(Object.entries(written[0]!).filter(([field]) => field.startsWith("user-id-")))).toEqual({ "user-id-daemon": "0123456789ab", "user-id-notes": "ba9876543210" });
+  });
+
   test("missing args degrade to empty strings, never undefined", async () => {
     const { tw5, written } = fakeEngine();
     const reactor = makeSwitcherStateReactor(tw5);

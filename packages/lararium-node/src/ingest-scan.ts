@@ -1979,6 +1979,26 @@ export interface WorkspaceIngestOptions {
 }
 
 /**
+ * WHETHER EVERY FILE UNDER `dir` STANDS AS A MIRROR LEFT IT, whichever bag that mirror wrote: each file reads as a base at its own path
+ * says, and no base there misses its file. So no hand's edit waits in it. A folder may mirror a layer two faces run under two slugs, and a
+ * watch that knows it by one alone would read every save the other face's mirror wrote there as an edit.
+ */
+export function standsAsMirrored(dir: string, tree: SyncedTree = openSyncedTree()): boolean {
+  const root = resolve(dir) + sep, bases = new Map<string, string[]>();
+  for (const { base } of [...tree.entries(), ...tree.shadows().entries()]) if (base.path.startsWith(root)) bases.set(base.path, [...(bases.get(base.path) ?? []), base.disk]);
+  const files = new Set(mirrorFiles(dir, WORKSPACE_SKIP).map((rel) => join(resolve(dir), ...rel.split("/"))));
+  for (const path of bases.keys()) if (!files.has(path) && !WORKSPACE_SKIP.includes(relative(root, path).split(sep)[0]!)) return false;
+  for (const file of files) {
+    if (file.endsWith(".meta")) continue;
+    try {
+      const { text } = readCarrierText(file), meta = files.has(`${file}.meta`) ? readFileSync(`${file}.meta`, "utf8") : undefined, disk = carrierHash(text, meta);
+      if (!(bases.get(file) ?? []).some((base) => digestsEqual(disk, base))) return false;
+    } catch { return false; }
+  }
+  return true;
+}
+
+/**
  * DOES THE FOLDER STAND AS THE LAST SYNC LEFT IT? The catch-up's question, answered from what the house already holds of the
  * mirror (the Synced tree's entries, and its `kapae/` shadow entries) and the files on disk, so no island wakes to ask it. A file
  * the tree holds no base for, or holds another hash for, is an add or an edit; a base whose file stands no more, or a shadow

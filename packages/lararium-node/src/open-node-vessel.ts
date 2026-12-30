@@ -1331,8 +1331,8 @@ async function prepareNodeBootOn(
   /** EACH LIT HAT BESIDE THE SEAT KEEPS THE WATCH OVER ITS OWN FOLDERS (`hat-folder-watch`), from its island's wake to its rest. */
   const hatFolders = new Map<number, HatFolderWatch>();
   /** The faces whose folders hold an edit that waits for the seat, and how each face's folders stood when it last left the seat. */
-  const folderOwes = new Set<number>(), folderWeighed = new Map<number, ReadonlyMap<string, string>>();
-  const askForFolders = (ordinal: number): void => { if (folderOwes.has(ordinal) && wornOrdinal() === ordinal && ordinal !== mountFace) opts.seatAsked?.(FOLDER_ASKS_SEAT); };
+  const folderOwes = new Map<number, Map<string, () => boolean>>(), folderWeighed = new Map<number, ReadonlyMap<string, string>>();
+  const askForFolders = (ordinal: number): void => { if (wornOrdinal() === ordinal && ordinal !== mountFace && [...folderOwes.get(ordinal)?.values() ?? []].some((still) => still())) opts.seatAsked?.(FOLDER_ASKS_SEAT); };
   const watchHatFolders = (entry: JoinedFaceAuth, ordinal: number, keyId: string): void => {
     const folder = hatFolderOf(ordinal)?.folder;
     if (folder === undefined || hatKeyIds.get(ordinal) !== keyId || hatFolders.has(ordinal)) return;
@@ -1350,7 +1350,7 @@ async function prepareNodeBootOn(
         if (!(await wikiActivation.ensureActive(wikiId)).ok) return false;
         return (vmManager.keptSpec(wikiId)?.hat?.diskMirrors ?? []).some((grant) => resolvePath(grant.mirrorRoot) === resolvePath(dir));
       },
-      owes: () => { folderOwes.add(ordinal); askForFolders(ordinal); }, weighed: folderWeighed.get(ordinal) ?? new Map(),
+      owes: (dir, still) => { folderOwes.set(ordinal, (folderOwes.get(ordinal) ?? new Map()).set(dir, still)); askForFolders(ordinal); }, weighed: folderWeighed.get(ordinal) ?? new Map(),
       floor: checkoutFloorLands ?? Promise.resolve(), log: (line) => console.log(`[faces] face ${faceWho(ordinal)}: ${line}`),
     }));
   };

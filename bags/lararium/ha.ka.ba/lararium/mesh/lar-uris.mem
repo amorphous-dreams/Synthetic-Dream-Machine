@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: the lar: URI constants and builders. Names the STABLE l-space against the volatile VM scratch space, the three predicates and what each answers (NAMING never federation), the bag/wiki/cid segments, and the dispatch marker whose absence — not presence — is the safe reading."
 source-file   = "packages/lararium-mesh/src/lar-uris.ts"
-source-sha256 = "sha256:03f9c08f6e6e304e8a7902825ae8c16121c62fc89a594ac9d3e7e8d4d2345315"
+source-sha256 = "sha256:ee0e6cdf545c075cbf6ae34497a8a7106629ad627c605931dc764d1736bd63d8"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-uris"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/lar-uris"
@@ -86,6 +86,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ftpAPtJ9L68yTZzkSPg19X7Ew0NFp4PgJDZOrWase7E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ui6mF-F5cPwv-tA8iXvofS3jqWkZ8OG9-qesK2WiAwU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

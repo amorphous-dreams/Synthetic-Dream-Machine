@@ -11,20 +11,23 @@ caption: the waits a person may end
 
      A STANDING WAIT NEVER COVERS WHAT A PERSON WORKS ON. The corner shows a quiet mark (templates/hud/glyph), and this board
      draws only after a person's press there, which lists the waits it opens over (`$:/temp/lares/waits-open`). A wait that
-     arrives later stands outside that list, so the board shuts and the mark counts it. A long key reads by its first eight,
+     arrives later stands outside that list, so the board shuts and the mark counts it. A save on its way to a wiki beside
+     (`$:/temp/lares/far-waits/`) stands here too, with no button: its wiki's answer ends it. A long key reads by its first eight,
      whole on hover (`lar.wait.short`). -->
 \whitespace trim
-<$let _unseen={{{ [all[tiddlers]prefix[$:/temp/lares/waits/]] -[list[$:/temp/lares/waits-open]] +[count[]] }}}>
+<$let _unseen={{{ [lar.wait.stands[]] -[list[$:/temp/lares/waits-open]] +[count[]] }}}>
 <%if [[$:/temp/lares/waits-open]is[tiddler]] :filter[<_unseen>match[0]] %>
-<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]limit[1]]" variable="-">
+<$list filter="[lar.wait.stands[]limit[1]]" variable="-">
 <div class="lar-wait-board" role="region" aria-label="waits a person may end">
-<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]sort[]]">
+<$list filter="[lar.wait.stands[]sort[]]">
 <$let _name={{{ [{!!wait}] :map[lar.wait.short<currentTiddler>] }}} _on={{{ [{!!waits-on}] :map[lar.wait.short<currentTiddler>] }}}>
 <div class="lar-wait" data-lar-wait={{!!wait}}>
 <div class="lar-wait-name" title={{!!wait}}><$text text=<<_name>>/></div>
 <p>waits on&#32;<span title={{!!waits-on}}><$text text=<<_on>>/></span><$list filter="[all[current]has[blocker]]" variable="-">&#32;(<span title={{!!blocker}}><$text text={{{ [{!!blocker}] :map[lar.wait.short<currentTiddler>] }}}/></span>)</$list></p>
 <p>its end:&#32;<$view field="ends"/></p>
+<$list filter="[all[current]!has[says]]" variable="-">
 <p><$button class="lar-wait-end" data-lar-wait-end={{!!wait}}><$action-setfield $tiddler="lar:///lararium.local.vm/glass/verb/vessel-end" verb="vessel-end" lares-dispatch="1" arg-wait={{!!wait}}/>end this wait</$button><$list filter="[all[current]has[console]]" variable="-">&#32;or at the console:&#32;<$view field="console"/></$list></p>
+</$list>
 </div>
 </$let>
 </$list>

@@ -1,0 +1,157 @@
+/**
+ * ONE WIKI SAVES INTO ANOTHER BY THE PUT AND DELETE CARDS (`@lararium/mesh/crossing/call`, lar:///ha.ka.ba/course/one-channel-between-wikis).
+ * The far wiki lands the save at the reading the hand began from, so its own store keeps both hands' words.
+ */
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { landed, leaveCall, renameCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
+import { seatShore } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { CANON, MEME, callRig, doorOver, everywhere, idOf, memeText, rig, speaks, type CallRig } from "./door-rig.js";
+import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+
+const SOUP = "lar://camp/#Soup";
+
+describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
+  let here: CallRig, camp: Awaited<ReturnType<typeof shore>>;
+  const say = (call: CrossingCall) => here.call(call.word, call.params, { cap: everywhere });
+  /** The copy a page shows, and the heads its layer stood at. */
+  const fields = (title: string) => camp.fields(title) as Record<string, string>;
+  const read = () => { const { title: _name, ...held } = fields("Soup"); return { fields: held, heads: camp.composite.storeForBag(workingBag)!.headsNow!()! }; };
+  beforeEach(async () => {
+    camp = await shore({ canon: [{ title: "Shared", text: "everybody's" }], working: [{ title: "Soup", text: "one\ntwo\nthree", caption: "ours", serves: "4" }] });
+    seatShore(camp.engine, camp.adaptor);
+    camp.composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: true, defaultWritable: false }, 0);
+    here = await callRig({ wikis: { camp: { engine: camp.engine, wiki: camp.wiki, composite: camp.composite, landed: camp.rest } as never } });
+  });
+  afterEach(stopShores);
+
+  test("two hands on two lines and two fields: both stand in the far wiki, and none of it rests here", async () => {
+    const began = read();
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree", caption: "theirs" }); await camp.rest();
+    const { serves: _gone, ...kept } = began.fields;
+    expect(await say(saveCall({ address: SOUP, fields: { ...kept, text: "one\ntwo\nthree, mine", taste: "salt" }, began }))).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), fields("Soup")]).toEqual(["one, theirs\ntwo\nthree, mine", expect.objectContaining({ caption: "theirs", taste: "salt" })]);
+    expect(fields("Soup")).not.toHaveProperty("serves");
+    expect([here.stands(SOUP), here.stands("Soup")]).toEqual([false, false]);
+  });
+
+  test("two hands that add a line after one line from one reading: the page keeps the later, and the other's words rest as a draft there", async () => {
+    const began = read(), added = (line: string) => saveCall({ address: SOUP, fields: { ...began.fields, text: `one\n${line}\ntwo\nthree` }, began });
+    expect(await say(added("mine"))).toMatchObject({ decision: "put" });
+    const second = await say(added("yours")); await camp.rest();
+    expect(second["covered"], "the answer names what it covered").toBeDefined();
+    const kept = camp.wiki.allTitles().filter((title) => title.startsWith("Draft")).map((title) => camp.says(title));
+    expect([camp.says("Soup"), ...kept]).toEqual(["one\nyours\ntwo\nthree", "one\nmine\ntwo\nthree"]);
+  });
+
+  test("a page typed before anybody read the far wiki lands where none stands, and moves nothing where one does", async () => {
+    expect(await say(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye" } }))).toMatchObject({ decision: "put" });
+    expect(await say(saveCall({ address: SOUP, fields: { text: "typed blind" } }))).toMatchObject({ decision: "exists" });
+    expect([camp.says("Bread"), camp.says("Soup")]).toEqual(["rye", "one\ntwo\nthree"]);
+  });
+
+  test("a page that holds this wiki's id sends it to no other: the far wiki signs a new page, its sections and an edit by the id it knows", async () => {
+    const home = idOf("writer"), there = idOf("writer", /wikis\/([^/]+)\//.exec(workingBag)![1]), stamps = { modifier: home, creator: home };
+    const signed = (call: CrossingCall) => here.call(call.word, call.params, { cap: everywhere, ...speaks("writer") });
+    const hands = (title: string) => { const { creator, modifier } = fields(title); return { creator, modifier }; };
+    await signed(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye", ...stamps } })); await camp.rest();
+    expect(hands("Bread")).toEqual({ creator: there, modifier: there });
+    const root = MEME.replace("lar:///", "lar://camp/");
+    await signed(saveCall({ address: root, fields: { text: memeText(["a"]), type: "text/memetic-wikitext+tiddlywiki", ...stamps } })); await camp.rest();
+    expect([hands(MEME), hands(`${MEME}#/a`)]).toEqual([{ creator: there, modifier: there }, { creator: undefined, modifier: undefined }]);
+    const file = memeText(["a"], undefined, `${MEME}-from-a-file`).replace("uri-path", `modifier = "${home}"\ncreator = "${home}"\nuri-path`);
+    expect(file, "the file names this wiki's id").toContain(home);
+    await signed(saveCall({ address: `${root}-from-a-file`, fields: { text: file } })); await camp.rest();
+    expect(hands(`${MEME}-from-a-file`)).toEqual({ creator: there, modifier: there });
+    await signed(saveCall({ address: SOUP, fields: { ...read().fields, text: "mine", ...stamps }, began: read() })); await camp.rest();
+    expect(hands("Soup")).toEqual({ creator: undefined, modifier: there });
+    for (const title of camp.wiki.allTitles()) expect(JSON.stringify(camp.fields(title) ?? {})).not.toContain(home);
+  });
+
+  test("a save sent again under its own word lands once, whatever another hand did to those lines since", async () => {
+    const began = read(), sent = saveCall({ address: SOUP, once: "a1", fields: { ...began.fields, text: "one\ntwo\nthree, mine\nfour" }, began });
+    expect(await say(sent)).toMatchObject({ decision: "put", bag: workingBag });
+    camp.type("Soup", { text: "one, theirs\ntwo" }); await camp.rest();
+    expect(await say(sent)).toMatchObject({ decision: "noop", already: "once:a1" });
+    expect([camp.says("Soup"), camp.wiki.allTitles().filter((title) => title.startsWith("Draft"))]).toEqual(["one, theirs\ntwo", []]);
+    expect(await say(saveCall({ address: SOUP, once: "a2", fields: { ...began.fields, serves: "6" }, began }))).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
+  });
+
+  test("a delete stands on the hand's save before it: a later hand's edit rests under the mark, named, never lost unsaid", async () => {
+    const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" };
+    await say(saveCall({ address: SOUP, once: "d1", fields: first, began }));
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
+    const gone = await say(leaveCall(SOUP, { after: "d1" }, undefined, "d2"));
+    expect(gone).toMatchObject({ decision: "removed" });
+    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
+    await expect(say(leaveCall(SOUP, { after: "never" }))).rejects.toMatchObject({ reason: "base-unlanded" });
+  });
+
+  test("a second save stands on the first by its word, over another hand's edit the writer never heard", async () => {
+    const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" }, second = { ...first, text: "one\ntwo\nthree, mine\nfour, mine" };
+    const next = saveCall({ address: SOUP, once: "c2", fields: second, began: { after: "c1" } });
+    await expect(say(next), "the first never came").rejects.toMatchObject({ reason: "base-unlanded" });
+    await say(saveCall({ address: SOUP, once: "c1", fields: first, began }));
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
+    expect(await say(next)).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), camp.wiki.allTitles().filter((title) => title.startsWith("Draft"))]).toEqual(["one, theirs\ntwo\nthree, mine\nfour, mine", []]);
+  });
+
+  test("a writer lets its copy go only where the far wiki says the words stand and rest", () => {
+    const said = (answer: Record<string, unknown>) => landed({ status: "answered", answer });
+    expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" }), said({ decision: "renamed" })]).toEqual([true, true, true, true]);
+    expect([said({ decision: "put", rested: false }), said({ decision: "exists" }), said({ decision: "conflict" }), landed({ status: "refused", reason: "cap-denied" })]).toEqual([false, false, false, false]);
+  });
+
+  test("a delete sent again takes nothing a later hand made", async () => {
+    const leave = leaveCall(SOUP, read(), undefined, "b1");
+    expect(await say(leave)).toMatchObject({ decision: "removed" });
+    camp.type("Soup", { text: "cooked anew" }); await camp.rest();
+    expect(await say(leave)).toMatchObject({ already: "once:b1" });
+    expect(camp.says("Soup")).toBe("cooked anew");
+  });
+
+  test("a whole tiddler that says what stands moves nothing, whatever stamps it bears; a delete takes the far page", async () => {
+    const began = read();
+    expect(await say(saveCall({ address: SOUP, fields: { ...began.fields, modified: "20200101000000000", modifier: "somebody" }, began }))).toMatchObject({ decision: "noop" });
+    expect(await say(leaveCall(SOUP, began))).toMatchObject({ decision: "removed" });
+    expect(camp.wiki.getTiddler("Soup") !== undefined).toBe(false);
+  });
+
+  test("the far wiki renames its own page over the hand's words, and answers a second ask as landed", async () => {
+    const base = await rig(); const { faceLane: _lane, ...opts } = base.opts, far = doorOver({ ...opts, tw5: camp.engine, composite: camp.composite }), by = { cap: everywhere };
+    const began = read(), at = `heads:${began.heads.join(",")}`;
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await camp.rest();
+    expect(await far.put({ title: "Soup", text: "one\ntwo\nthree, mine", base: at, once: "r1" }, by)).toMatchObject({ decision: "put" }); await camp.rest();
+    const { title: _title, ...said } = renameCall(SOUP, "lar://camp/#Stew", "r2").params;
+    expect(await far.rename({ ...said, title: "Soup", to: "Stew" }, by)).toMatchObject({ decision: "renamed" }); await camp.rest();
+    expect([camp.says("Stew"), fields("Soup")["forward-to"]]).toEqual(["one, theirs\ntwo\nthree, mine", "Stew"]);
+    const again = await far.rename({ ...said, title: "Soup", to: "Stew" }, by);
+    expect(again).toMatchObject({ decision: "renamed", already: "once:r2" });
+    expect(await far.put({ title: "Stew", text: "one, theirs\ntwo\nthree, mine\nfour", base: "once:r2" }, by), "the next save stands on the rename").toMatchObject({ decision: "put" });
+  });
+
+  test("a hand that deletes a meme takes it with its sections, and a section left alone leaves by its own delete", async () => {
+    await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(camp.wiki as never)); await camp.rest();
+    const at = MEME.replace("lar:///", "lar://camp/"), slots = () => camp.wiki.allTitles().filter((title) => title.startsWith(MEME)).sort();
+    expect(slots()).toEqual(expect.arrayContaining([MEME, `${MEME}#/a`, `${MEME}#/b`]));
+    expect(await say(leaveCall(`${at}#/a`, read(), undefined, "f1"))).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(slots()).toEqual(expect.arrayContaining([MEME, `${MEME}#/b`]));
+    expect(slots()).not.toContain(`${MEME}#/a`);
+    expect(await say(leaveCall(at, read(), undefined, "f2"))).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(slots()).toEqual([]);
+  });
+
+  test("a page this hand holds no copy of stays, and the answer says so in its own word", async () => {
+    const answer = await say(leaveCall("lar://camp/#Shared", undefined, undefined, "s1"));
+    expect(answer).toMatchObject({ decision: "refused", refusal: "delete-mode-needed", "hides-in": workingBag });
+    expect(landed({ status: "answered", answer })).toBe(false);
+    expect(camp.says("Shared")).toBe("everybody's");
+    expect(await say(leaveCall("lar://camp/#Shared", undefined, "kapae", "s2")), "hidden on asking").toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(camp.wiki.getTiddler("Shared")).toBeUndefined();
+    expect((await camp.composite.storeForBag(CANON_THERE)!.get("Shared"))?.tiddler["text"], "the shared page keeps its words").toBe("everybody's");
+  });
+});

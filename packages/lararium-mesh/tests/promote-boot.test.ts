@@ -54,7 +54,7 @@ async function boot(opts: { locked?: boolean; shared?: { local: KapaeLocal }; st
     onSwallowed: (wiki, error) => { st.swallowed.push(`${wiki}:${error instanceof Error ? error.message : String(error)}`); },
     onPromoted: (wiki, digests) => { st.promoted.push({ wiki, digests: [...digests] }); },
   });
-  return { b, st, hooks, raise: (wiki: string, parents: string[] = []) => signPromoteKapae({ group: GROUP, epoch: 0, wiki, digest: D, raised: true, parents }, root) };
+  return { b, st, hooks, raise: (wiki: string, parents: string[] = [], raised = true) => signPromoteKapae({ group: GROUP, epoch: 0, wiki, digest: D, raised, parents }, root) };
 }
 
 describe("code set aside where it rests", () => {
@@ -76,6 +76,20 @@ describe("code set aside where it rests", () => {
     await b.promotedFor(W1);
     expect(await b.asideFor(W1)).toEqual([D]);
     expect(await b.arrive()).toEqual([]);
+  });
+
+  test("RED: a hand lets it run again, and the wiki that held it still restarts once; CONTROL: a board nobody can read frees nothing", async () => {
+    const { b, st, hooks, raise } = await never();
+    const raised = await raise(W1);
+    st.acts.push(raised);
+    await b.promotedFor(W1); await b.asideFor(W1);
+    st.acts.push(await raise(W1, [promoteActCid(raised)], false));
+    hooks.boardDown = true;
+    expect(await b.arrive()).toEqual([]);
+    hooks.boardDown = false;
+    expect(await b.arrive()).toEqual([W1]);
+    expect(await b.arrive(), "let run once, restarted once").toEqual([]);
+    expect(await b.asideFor(W1)).toEqual([]);
   });
 
   test("RED: a board nobody can read still holds what this device knew was set aside", async () => {

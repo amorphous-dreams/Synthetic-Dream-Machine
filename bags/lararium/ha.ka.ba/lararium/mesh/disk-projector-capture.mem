@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-capture"
 role          = "code-meme: hashes before the write and hands a moved file to capture"
 source-file   = "packages/lararium-node/src/disk-projector/capture.ts"
-source-sha256 = "sha256:14d8022b8f13e4ec357117fb6f9bd9f4623baa8a871e7112777538b80b2b4381"
+source-sha256 = "sha256:7c41be91639e1d6614c22bf7d802aa7982df9aca837c9af4c247452f3d1efce0"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-capture"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
@@ -25,7 +25,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A copied file founds a page of its own.'' Its words still say the title of the page it came from. Where nothing stands under the new name yet, the path names the page (`underItsAddress`, asked by the ingest gate and the capture door alike): the family lands whole at the new address, the writer draws the new title into the copy, and the first page stays as it stood. Over a standing page the gate refuses a title that names another, and says both names, since a rename and a slip look alike there.
 
-''A file the watch turns down waits beside its page.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door stands its words as drafts whose `lar-conflict-why` holds the reason: one for each tiddler whose words differ, under this page's own titles, where the house reads the file and only its title names another page; one raw draft of the whole file where nobody can read it as tiddlers. The page's badge says it. The file then draws the page's own words again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
+''A file the watch turns down stays as the hand left it.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door refuses it by its reason. Nothing writes over the file, no draft carries its words, and an alert names the file and the reason in the wiki the file belongs to (`$:/temp/lares/alert/refused-file/<path>`), whether or not the face named a home wiki. The alert leaves once those bytes leave the file. The hand's next save asks again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
 
 <<~/ahu>>
 
@@ -37,6 +37,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R9MFoMYk9kUyz7qPfObqPXNjx96zyBP5PFnZkCnzfM4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pNJ5pA5ReP4nI3H8GvPOniAR1FA6rsW5MAIKo1Itg50`>>
 
 <<^ code=`&#x0004;` to=`?`>>

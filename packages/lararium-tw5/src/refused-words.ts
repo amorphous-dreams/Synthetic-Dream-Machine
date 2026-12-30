@@ -11,6 +11,7 @@
  */
 import type { PortLeaveMode } from "@lararium/mesh/record-port";
 import { tw5List } from "./glass-port-adaptor.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 
 /** One word from the port on a write the island turned down. */
 export interface RefusedWrite { readonly title: string; readonly reason: string;
@@ -63,7 +64,9 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   const standing = new Map<string, string>();
   const settle = (title: string): void => { const alert = standing.get(title); if (standing.delete(title)) wiki.deleteTiddler(alert!); };
   let again: (() => void) | undefined;
+  let stopped = false;
   const onChange = (changes: Record<string, unknown>): void => {
+    if (stopped) return;
     // "Try again" marks the road's own alert, and the alert stands until the road opens.
     if (Object.hasOwn(changes, ROAD_ALERT) && wiki.getTiddler(ROAD_ALERT)?.fields["again"] === "yes") { const ask = again; again = undefined; ask?.(); }
     for (const title of [...standing.keys()]) if (Object.hasOwn(changes, title) && !wiki.tiddlerExists(title)) settle(title);
@@ -87,6 +90,6 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
       wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component: `Not ${act}`, modified: new Date(), reason, why: WHY[reason] ?? reason, "refused-title": title, ...(behind.length ? { behind: tw5List(behind) } : {}),
         text: `<$link to={{!!refused-title}}><$text text={{!!refused-title}}/></$link> was not ${act}: <$text text={{!!why}}/>.${left ? "" : " What you typed still stands in this page, and has not reached the house."}${behind.length ? HELD_BACK : ""}${FOOT_LINE}` }));
     },
-    stop() { wiki.removeEventListener("change", onChange); },
+    stop() { stopped = true; leaveTheWalk(wiki, onChange); },
   };
 }

@@ -15,8 +15,8 @@ import { islandEventAsk, LARES_VERB_ARGS_WIRE_FIELD } from "@lararium/mesh/lar-u
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
 import { islandBookOfWiki, standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import { crossingOf, deliverWires, landReceipts, type WireGraph } from "../src/wire-pass.js";
-import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
+import { crossingOf, deliverWires, landReceipts, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 import { isAddress } from "../src/breath-grammar.js";
 

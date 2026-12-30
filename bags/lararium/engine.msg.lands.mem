@@ -24,7 +24,7 @@ A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alp
 
 ''The address names the wiki.'' A `to` in another wiki you reach (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`) lands the msg there, whole, so an answer in the herm rests beside the note it answers. There `note-of` and `caused-by` name records of that wiki by their plain titles, and a sender's bare address takes its realm (`<face>:lar:///…`), so a reader finds the way back. A press on a page lands in the wiki the page stands in. A `to` in another face's realm (`<face>:lar:///…`) leaves through that face's own put door, which lands it, holds it as owed until the face lights, or refuses it by name. The writer's wiki keeps no copy. A place this house cannot write to refuses `address-out-of-reach`, and nothing lands.
 
-''A person writes too.'' `stream=daemon` names the stream of the person who speaks: the door reads their key and writes as `daemon-<key>`, leaving from their own trail (`lar:///ha.ka.ba/shrine/daemon/<key>`). Each face holds a stream of its own, so nobody withdraws another's answer, and where no face speaks the door refuses `speaker-unknown`.
+''A person writes too.'' `stream=daemon` names the stream of the person who speaks: the door reads the id they sign by in that wiki (from home, in a place's wiki) and writes as `daemon-<id>`, leaving from their own trail (`lar:///ha.ka.ba/shrine/daemon/<id>`). Each face holds a stream of its own, so nobody withdraws another's answer, and where no face speaks the door refuses `speaker-unknown`.
 
 ''The one key.'' A msg keys by (from, `caused-by` in canonical order, to, the whole words): `h8` the first eight hex of the SHA-256 over that key names its entry (`lar:///ha.ka.ba/memory/stream/<pet>-<h8>-<slug>` where the msg rests on its writer's side), and the addressee's msg keys by that entry. A sprite's rerun writes the same words and meets the entry standing (`exists`); a mind's follow-up writes new words and lands a new msg; a braid lands ONE msg whatever order its causes were named in. An edit of the note keeps the title.
 
@@ -254,6 +254,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nv0jgs-UrzcESfe_fMxa7U943Nvu_Cxi1RL_Okw1fQE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YhAho3dtetBUEn-NU1OPlaghsdz6FQnF62Pqupf-VXg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

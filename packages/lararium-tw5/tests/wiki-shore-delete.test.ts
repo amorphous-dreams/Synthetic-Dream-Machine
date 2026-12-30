@@ -20,6 +20,15 @@ describe.skipIf(wikiSkip)(`a delete${skipNote}`, () => {
     ["personal over working", { working: at("w"), personal: at("p") }, [null, "w", "(kapae)"], `personal: -${X}`],
   ] as const;
 
+  test("a temporary tiddler never counts as unsaved, while a page typed beside it does until it rests", async () => {
+    const s = await shore({});
+    s.wiki.addTiddler({ title: "$:/temp/lares/daemon-seed/probe", text: "laid at boot" } as never); s.type(X, "typed");
+    await afterDispatch();
+    expect(s.adaptor.owedTitles()).toEqual([X]);
+    await s.rest();
+    expect(s.adaptor.owedTitles()).toEqual([]);
+  });
+
   test.each(LIVES)("of a page in %s takes it off the page by one write, and it stays gone on the next stand", async (_name, layers, stands, sent) => {
     const s = await shore(layers);
     s.wiki.deleteTiddler(X); await s.rest();

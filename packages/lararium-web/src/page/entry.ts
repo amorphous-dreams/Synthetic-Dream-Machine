@@ -34,7 +34,7 @@ import { standPageIsland } from "@lararium/browser/page-island";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
-import { dressAsk, keepAnsweredFloor, makeCanonStanding } from "./canon-standing.js";
+import { dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
@@ -176,6 +176,16 @@ const canonBack = async (): Promise<unknown> => {
   return keepAnsweredFloor(() => localStorage, await vessel.vessel.verb(["canon", "back"], location.origin));
 };
 house["canonBack"] = canonBack;
+/** Accept the release the person's Nexus counts (the release notice sends `tm-lares-accept-release`): the `floor accept` verb. */
+const acceptRelease = async (): Promise<unknown> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  const answer = await vessel.vessel.verb(["floor", "accept"], location.origin) as { ok?: unknown; pin?: { manifest?: unknown } } | null;
+  if (answer?.ok === true) keepMountedFloor(() => localStorage, answer.pin?.manifest);
+  return answer;
+};
+house["acceptRelease"] = acceptRelease;
+/** What the board of the person's Nexus shows beside the release this vessel accepted: `vessel read` carries it. */
+const floorStatus = async (): Promise<unknown> => vessel ? (await vessel.vessel.verb(["vessel", "read"], location.origin) as { floorPin?: unknown } | null)?.floorPin : null;
 /** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */
 const canon = makeCanonStanding(takeCanon, {
   // THE WAITING BUILD's seam (`window.lares.build`, the kept-code stream): read at each use, absent where no such door stands.
@@ -187,6 +197,8 @@ const canon = makeCanonStanding(takeCanon, {
   },
   reload: () => location.reload(),
   back: canonBack,
+  release: floorStatus,
+  accept: acceptRelease,
   // WHO OFFERS: the page reads its seed at its own origin (`genesisSeedBase`), so that origin names the seeding peer.
   peer: location.origin,
 });
@@ -231,7 +243,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       // The wiki this page stands in, for the house plugin's startups, which run before the engine's own `$tw.lares.here` seats.
       house["here"] = at;
       const { port1, port2 } = new MessageChannel();
-      const standing = standPageIsland({ port: port1, faceKey: stood.trailKey,
+      const standing = standPageIsland({ port: port1,
         ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
       // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
       const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));

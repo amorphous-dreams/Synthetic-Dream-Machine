@@ -3,6 +3,8 @@
  * the wiki, and the door's verbs bound to both. An engine boots once per suite file; each `rig()` hands it back as it booted, over
  * fresh stores. A case that needs a second wiki beside the first asks for it by name (`as`).
  */
+import { sha256HexSync } from "@lararium/mesh/crypto";
+import { userIdOf } from "@lararium/mesh/user-id";
 import { readFileSync } from "node:fs";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -40,6 +42,10 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 export type Answer = Record<string, any>;
 export type Cap = VerbContext["cap"];
 export type By = Cap | Partial<VerbContext>;
+/** Whom the face called `name` signs as in a wiki, by the house's own rule over a private name grown from that word. */
+export const idOf = (name: string, slug = "daemon"): string => userIdOf(sha256HexSync(name), slug)!;
+/** A call that speaks as the face called `name`. */
+export const speaks = (name: string): Pick<VerbContext, "signsAs"> => ({ signsAs: async (slug) => userIdOf(sha256HexSync(name), slug) });
 
 export const DAEMON = bagUri("daemon");
 export const CANON = bagUri("lararium");

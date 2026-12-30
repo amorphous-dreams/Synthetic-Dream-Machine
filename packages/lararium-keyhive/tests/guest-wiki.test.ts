@@ -7,6 +7,7 @@
  * W4 what the guest's two devices did apart settles on the guest's own act
  * W5 a layer that would not read leaves everything standing, and the share with it, so the same line runs again
  * W7 a name taken out of a share ends it for that guest, and a writer turned reader keeps the wiki
+ * W8 two makers' wikis of one word sign apart, whichever share landed first, and a share that ended leaves the word as it was
  * W9 a bag shared alone leaves its guest's list when its share ends, and no wiki stands in its place
  * W6 a word nobody shared, a wiki of the face's own, a word two makers used and a floor each refuse by name
  */
@@ -17,9 +18,10 @@ import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { isEndedShare, leftWikiOf } from "@lararium/mesh/left-wiki";
+import { userIdOf } from "@lararium/mesh/user-id";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { nameWikiStore } from "@lararium/mesh/wiki-stores";
-import type { VerbContext } from "@lararium/tw5";
+import { recipeSlugsOf, type VerbContext } from "@lararium/tw5";
 import { canonHomeOver } from "../src/canon-home.js";
 import { faceHomeOver } from "../src/face-home.js";
 import { endHandedWiki, makeLeaveWikiReactor, settleLeftWikis, watchLeftWikis, type GuestWikiPorts } from "../src/guest-wiki.js";
@@ -162,6 +164,20 @@ test("W7 a writer turned reader keeps the wiki; the same guest's name taken out 
   expect([h.listed(), leftWikiOf(h.ben.doc(), GARDEN)], "the entry still names Ben a reader").toEqual([2, null]);
   expect(await h.land(undefined, { retract, read: "" })).toMatchObject({ retracted: 1 });
   expect([h.listed(), leftWikiOf(h.ben.doc(), GARDEN)?.by]).toEqual([0, "maker"]);
+});
+
+test("W8 two makers' wikis of one word sign apart, alike on two devices that heard of them in either order, and past the end of one share", async () => {
+  const name = "07".repeat(32), signs = (h: Awaited<ReturnType<typeof house>>) => Object.fromEntries(recipeSlugsOf(h.ben.doc()!.tiddlers, "catalog").sort().map((slug) => [slug, userIdOf(name, slug)]));
+  const laptop = await house([ANA, CLEO]), phone = await house([CLEO, ANA]);
+  await laptop.land(); await phone.land();
+  const said = signs(laptop);
+  expect(Object.keys(said).sort()).toEqual([GARDEN, handedSlugOf(CLEO, "garden")].sort());
+  expect(new Set(Object.values(said)).size).toBe(2);
+  expect(signs(phone)).toEqual(said);
+  await laptop.saves("Snail");
+  await laptop.land(UNSHARE);
+  expect(isEndedShare(laptop.at(recipeUri("catalog", GARDEN))), "CONTROL: Ana's share ended").toBe(true);
+  expect(signs(laptop)).toEqual(said);
 });
 
 test("W9 a bag shared alone leaves its guest's list when its share ends, and nothing stands in its place; CONTROL: a share that stands again brings it back", async () => {

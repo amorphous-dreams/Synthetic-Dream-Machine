@@ -1,0 +1,13 @@
+title: $:/core/ui/PageTemplate/alerts
+tags: $:/tags/PageTemplate
+type: text/vnd.tiddlywiki
+
+<!-- THE CORE'S ALERT RAIL, PASSING THE HOUSE'S NOTICES BY. An alert that carries `alert-kind` belongs to the corner's quiet mark
+     (ui/notices-board): the core's rail stands fixed over the frame's top left, and such a notice covers no page. Every other
+     alert keeps the rail. Every other line stands as the core wrote it; a test pins the core body's digest
+     (a-notice-stands-quiet). -->
+<div class="tc-alerts" role="region" aria-label={{$:/language/Alerts}}>
+
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/Alert]!has[alert-kind]!is[draft]]" template="$:/core/ui/AlertTemplate" storyview="pop"/>
+
+</div>

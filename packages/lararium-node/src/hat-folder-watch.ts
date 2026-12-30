@@ -13,20 +13,24 @@ import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SHELF_SLUG, isPrivateProjectionSlug, FACES_PROJECTION_DIR } from "./bag-paths.js";
-import { islandBaseDoor, islandIngestSubmit, poolIngestPorts, workspaceIngestPorts, type IngestSubmit } from "./ingest-scan.js";
+import { islandBaseDoor, islandIngestSubmit, poolIngestPorts, standsAsMirrored, workspaceIngestPorts, type IngestSubmit } from "./ingest-scan.js";
 import { islandAskRefusal } from "./engine-watch.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
 import { poolHeads, type BaseFromGit } from "./pool-head.js";
 import { armCheckoutWatch, armFacePoolWatch, CHECKOUT_SEAM, pourBehindFloor, type FacePoolWatch, type SittingClose } from "./watch-core.js";
+import { fillsFolder } from "./wiki-home.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 
 /** Why the seat gets asked, in the words its log line carries. */
 export const FOLDER_ASKS_SEAT = "an edit in one of its wikis' folders";
 
-/** Each named wiki a face keeps in its own root, and how that folder stands: every file's name, size and hour. */
+/** Each named wiki a face keeps in its own root. */
+const ownLeaves = (houseRoot: string, folder: string): WikiLeaf[] =>
+  wikiLeavesOf(houseRoot, folder).filter((leaf) => leaf.owner === "face" && leaf.malformed !== true && !isPrivateProjectionSlug(leaf.slug));
+/** Each folder a face's own hand fills, in its root and in the realms it founded, and how it stands: every file's name, size and hour. */
 export function namedFolders(houseRoot: string, folder: string): Map<string, string> {
-  const leaves = wikiLeavesOf(houseRoot, folder).filter((leaf) => leaf.owner === "face" && leaf.malformed !== true && !isPrivateProjectionSlug(leaf.slug));
-  return new Map(leaves.map((leaf) => [leaf.slug, standsAs(leaf.dir)] as const));
+  const founded = [...wikiLeavesOf(houseRoot, null), ...bagLeavesOf(houseRoot)].filter((leaf) => leaf.malformed !== true && fillsFolder(houseRoot, leaf.slug, { folder }));
+  return new Map([...ownLeaves(houseRoot, folder), ...founded].map((leaf) => [leaf.dir, standsAs(leaf.dir)] as const));
 }
 const standsAs = (dir: string): string => {
   try {
@@ -51,8 +55,8 @@ export interface HatFolderOptions {
   readonly stays: (slug: string) => boolean;
   /** Whether this hat's own island of the wiki, awake, writes the folder `dir`. */
   readonly pours: (slug: string, dir: string) => Promise<boolean>;
-  /** An edit waits in a folder the seat's island alone writes. */
-  readonly owes: () => void;
+  /** An edit waits in the folder `dir`, which the seat's island alone writes; `still` reads whether it waits yet. */
+  readonly owes: (dir: string, still: () => boolean) => void;
   /** How each named folder stood when this face last left the seat (`namedFolders`): the seat weighed those files already, so a file it
    *  could not land asks for no second turn. */
   readonly weighed: ReadonlyMap<string, string>;
@@ -85,22 +89,26 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
     };
   };
   const own = island(DAEMON_SHELF_SLUG);
-  const owes = (slug: string): void => { if (o.weighed.get(slug) !== standsAs(join(wikis, slug))) o.owes(); };
+  // WHAT A MIRROR WROTE IS NO EDIT: the seat's island writes a shared wiki's folder at every save there, and none of that asks for the seat.
+  const owes = (dir: string): void => {
+    const still = (): boolean => o.weighed.get(dir) !== standsAs(dir) && !standsAsMirrored(dir);
+    if (still()) o.owes(dir, still);
+  };
   // A WAVE ONLY THE SEAT CAN CARRY lands nothing here: its files rest whole on the disk with their bases unmoved.
-  const waits = (slug: string): IngestSubmit => async (wave) => { owes(slug); return { status: "error", requestId: wave.toBag, errorMessage: "it lands once the face takes the seat" }; };
+  const waits = (dir: string): IngestSubmit => async (wave) => { owes(dir); return { status: "error", requestId: wave.toBag, errorMessage: "it lands once the face takes the seat" }; };
   const watch: FacePoolWatch = armFacePoolWatch({
     pool, owner: o.folder, log: o.log,
-    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(slug), sense: async () => {} }, log: o.log }), o.floor),
+    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
   });
   /** One folder's pour: into this hat's own island where that island writes it, and an ask for the seat where it does not. */
   const portsAt = (slug: string, dir: string, bag: string | undefined, tree: BaseFromGit = heads): ReturnType<typeof workspaceIngestPorts> => {
     const at = { workspace: dir, slug, did: o.did, heads: tree, ...(bag === undefined ? {} : { bag }) };
-    if (o.stays(slug)) return workspaceIngestPorts({ ...at, submit: waits(slug), sense: async () => { owes(slug); }, log: () => {} });
+    if (o.stays(slug)) return workspaceIngestPorts({ ...at, submit: waits(dir), sense: async () => { owes(dir); }, log: () => {} });
     const mine = island(slug);
     return workspaceIngestPorts({
       ...at, base: mine.base, log: o.log,
-      submit: async (wave) => await o.pours(slug, dir) ? mine.submit(wave) : waits(slug)(wave),
-      sense: async (uris) => { if (await o.pours(slug, dir)) await mine.sense(uris); else owes(slug); },
+      submit: async (wave) => await o.pours(slug, dir) ? mine.submit(wave) : waits(dir)(wave),
+      sense: async (uris) => { if (await o.pours(slug, dir)) await mine.sense(uris); else owes(dir); },
     });
   };
   const ports = new Map<string, ReturnType<typeof workspaceIngestPorts>>();
@@ -125,7 +133,7 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   const beside = armCheckoutWatch({
     bags: wikis, log: () => {},
     ports: pourBehindFloor({
-      catchUp: async () => { for (const slug of namedFolders(o.houseRoot, o.folder).keys()) await portsOf(slug).catchUp(); },
+      catchUp: async () => { for (const { slug } of ownLeaves(o.houseRoot, o.folder)) await portsOf(slug).catchUp(); },
       wave: async (files) => {
         const by = new Map<string, string[]>();
         for (const file of files) { const slug = relative(wikis, file).split(sep)[0]!; if (!isPrivateProjectionSlug(slug)) by.set(slug, [...(by.get(slug) ?? []), file]); }
