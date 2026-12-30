@@ -38,7 +38,7 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 <$let writes={{{ [all[tiddlers]prefix[$:/temp/lares/saving/]count[]] }}}
-	drafts={{{ [all[tiddlers]has[draft.of]!has[lar-conflict-words]lar.draft.mine[]count[]] }}}
+	drafts={{{ [all[tiddlers]has[draft.of]!has[lar-conflict-words]lar.draft.mine[]] :filter[lar.draft.counted[]] +[count[]] }}}
 	count={{{ [<writes>add<drafts>] }}}
 	keeper={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[ended]] ~[[$:/config/lares/hud/keeper-stub]get[text]] ~[[unread]] }}}>
 <%if [[$:/temp/lares/faces/reading]is[tiddler]] :else[<count>compare:number:gt[0]] :else[<keeper>match[ended]] :else[all[tiddlers]has[draft.of]has[lar-conflict-words]lar.draft.mine[]limit[1]] %>
