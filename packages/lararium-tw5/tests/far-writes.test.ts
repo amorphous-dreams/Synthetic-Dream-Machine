@@ -161,6 +161,15 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect(drafts().map(({ text }) => text).sort(), "words the new ones do not hold stay in a draft of their own").toEqual(["one salt", "pepper"]);
   });
 
+  test("refused words at two places of one page meet by the house's one merge, and at one place each keeps a draft", async () => {
+    const { write, arrives, answers, drafts } = await page();
+    await arrives(SOUP, { text: "stock\n\nsimmer\n\nserve" }, ["h1"]);
+    for (const text of ["bone stock\n\nsimmer\n\nserve", "stock\n\nsimmer\n\nserve hot"]) { answers.push(REFUSED); await write(SOUP, { text }); }
+    expect(drafts().map(({ text }) => text)).toEqual(["bone stock\n\nsimmer\n\nserve hot"]);
+    answers.push(REFUSED); await write(SOUP, { text: "stock\n\nsimmer\n\nserve cold" });
+    expect(drafts().map(({ text }) => text).sort()).toEqual(["bone stock\n\nsimmer\n\nserve hot", "stock\n\nsimmer\n\nserve cold"]);
+  });
+
   test("a refused draft a hand worked on takes no other words, and one it dropped comes back with none", async () => {
     const { write, arrives, answers, drafts, face } = await page();
     await arrives(SOUP, { text: "one" }, ["h1"]);
