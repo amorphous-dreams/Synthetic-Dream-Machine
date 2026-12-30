@@ -7,15 +7,18 @@ module-type: startup
  * open-lent-wiki — ONE PRESS OPENS A WIKI ANOTHER NEXUS LENDS. `tm-lares-open-lent` (`bag`, `nexus`) asks the house for a wiki, lays
  * the lent book in it, and opens it beside the face. The book goes in only once the wiki stands in the switcher, since the house
  * refuses a book for a wiki it holds no recipe for. A refusal of either press stands as the page's own notice, and nothing follows.
+ * The wait leaves through `hearChanges`, so a later listener still hears the change the opener leaves on.
  */
+import { hearChanges } from "../leave-the-walk.js";
+
 interface Fields { readonly fields: Readonly<Record<string, unknown>> }
 interface Wiki {
   addTiddler(tiddler: unknown): void;
   getTiddler(title: string): Fields | undefined;
   getTiddlerList(title: string): string[];
   filterTiddlers(filter: string): string[];
-  addEventListener(type: "change", hear: () => void): void;
-  removeEventListener(type: "change", hear: () => void): void;
+  addEventListener(type: "change", hear: (changes: unknown) => void): void;
+  removeEventListener(type: "change", hear: (changes: unknown) => void): void;
 }
 interface Engine {
   readonly wiki: Wiki;
@@ -48,16 +51,16 @@ export function openLent(tw: Engine, { bag, nexus }: { readonly bag: string; rea
   };
   const held = waiting.get(wiki) ?? new Map<string, () => void>();
   waiting.set(wiki, held);
-  const earlier = held.get(slug);
-  if (earlier) wiki.removeEventListener("change", earlier);
+  held.get(slug)?.();
+  let quiet: (() => void) | undefined;
   const lay = (): void => {
     if (!wiki.getTiddlerList(SWITCHER).includes(slug)) return;
-    wiki.removeEventListener("change", lay); held.delete(slug);
+    quiet?.(); held.delete(slug);
     press("add-bag", { slug, bagUrl: bag });
     open(slug);
   };
-  held.set(slug, lay);
-  wiki.addEventListener("change", lay);
+  quiet = hearChanges(wiki, lay);
+  held.set(slug, quiet);
   press("init-wiki", { slug });
   lay();
 }

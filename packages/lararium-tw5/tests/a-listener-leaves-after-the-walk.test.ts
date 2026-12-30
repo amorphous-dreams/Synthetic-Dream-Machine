@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { leaveTheWalk } from "../src/leave-the-walk.js";
+import { openLent } from "../src/modules/open-lent-wiki.js";
 import { WatchBook, type WatchWiki } from "../src/modules/watch.js";
 import { seatStockPage } from "../src/page-stand.js";
 import { standRefusedWords } from "../src/refused-words.js";
@@ -62,6 +63,17 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
       expect(said).toEqual(heard.length === 0 ? ["third"] : heard);
     });
   }
+
+  test("the lent wiki's opener, as its wiki stands", async () => {
+    const tw = await boot(), opened: string[] = [], heard: string[] = [];
+    const { joined } = added(tw.wiki, () => openLent(tw, { bag: "lar:///t/camp", nexus: "n" }, (word) => { opened.push(word); }));
+    tw.wiki.addEventListener("change", (changes: Record<string, unknown>) => { if ("$:/temp/lares/switcher" in changes) heard.push("switcher"); });
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: "camp-shore" }));
+    await turn();
+    expect(opened).toEqual(["camp-shore"]);
+    expect(heard, "the next listener hears the change the opener left on").toEqual(["switcher"]);
+    expect(listeners(tw.wiki).includes(joined[0]!), "and the opener left").toBe(false);
+  });
 
   test("the refused-words keeper", async () => {
     const tw = await boot();
