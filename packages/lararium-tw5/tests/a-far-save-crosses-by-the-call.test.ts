@@ -5,7 +5,9 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import type { CrossingAnswer } from "@lararium/mesh/crossing/call";
+import { addressIn } from "../src/beside-scope.js";
 import { farAlertTitle } from "../src/far-writes.js";
+import { leftDraftAlertTitle } from "../src/left-draft.js";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { seatStockPage } from "../src/page-stand.js";
@@ -95,6 +97,30 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(p.sent.map((message) => message["type"]).filter((type) => type !== "port:ask")).toEqual(["port:open", "port:presence"]);
     await p.changed("Soup");
     expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+  });
+
+  test("a delete over words the page had not heard: the page leaves both wikis, and one line names the draft until it leaves", async () => {
+    const p = await scene();
+    p.camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await p.camp.rest();
+    p.view().deleteTiddler("Soup"); await turn();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    const [draft] = p.camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]") as string[];
+    expect([p.far("Soup"), p.far(draft!)]).toEqual([null, "one, theirs\ntwo\nthree"]);
+    const lines = (): Fields[] => (p.face.filterTiddlers("[tag[$:/tags/Alert]]") as string[]).map((title) => p.face.getTiddler(title).getFieldStrings());
+    const address = addressIn("camp", draft!);
+    expect(lines()).toMatchObject([{ title: leftDraftAlertTitle(address), "alert-kind": "delete-left-a-draft", "draft-title": address, page: SOUP }]);
+    await p.changed("Soup"); await p.changed(draft!);
+    expect([p.shows(draft!), lines().length]).toEqual(["one, theirs\ntwo\nthree", 1]);
+    p.camp.wiki.deleteTiddler(draft!); await p.camp.rest(); await p.changed(draft!);
+    expect(lines(), "the line leaves with its draft").toEqual([]);
+  });
+
+  test("a delete that read the page as it stands leaves no line", async () => {
+    const p = await scene();
+    p.view().deleteTiddler("Soup"); await turn();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    expect([p.far("Soup"), p.face.filterTiddlers("[tag[$:/tags/Alert]]")]).toEqual([null, []]);
   });
 
   test("a date and a list typed on the page cross as TiddlyWiki's own strings, and the far wiki reads the date back", async () => {

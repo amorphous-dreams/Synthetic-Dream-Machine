@@ -80,13 +80,15 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
   });
 
-  test("a delete stands on the hand's save before it: a later hand's edit rests under the mark, named, never lost unsaid", async () => {
+  test("a delete stands on the hand's save before it: a later hand's edit waits as a draft the answer names", async () => {
     const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" };
     await say(saveCall({ address: SOUP, once: "d1", fields: first, began }));
     camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
     const gone = await say(leaveCall(SOUP, { after: "d1" }, undefined, "d2"));
     expect(gone).toMatchObject({ decision: "removed" });
-    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
+    await camp.rest();
+    const { draftTitle } = gone["covered"] as { draftTitle: string };
+    expect([camp.held("working", "Soup"), camp.says("Soup"), camp.says(draftTitle)]).toEqual([null, null, "one, theirs\ntwo\nthree, mine"]);
     await expect(say(leaveCall(SOUP, { after: "never" }))).rejects.toMatchObject({ reason: "base-unlanded" });
   });
 
@@ -161,8 +163,8 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     camp.type("Soup", { text: "on top, newer\ntwo" }); await camp.rest();
     expect(camp.held("personal", "Soup"), "the edit rests where its page lives").toBe("on top, newer\ntwo");
     const gone = await say(leaveCall(SOUP, began, undefined, "n1")); await camp.rest();
-    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
     const kept = camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]").map((title) => camp.says(title));
+    expect((gone["covered"] as { draftTitle: string }).draftTitle, "the answer names the draft").toBe(camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]")[0]);
     expect([camp.held("personal", "Soup"), camp.says("Soup"), kept], "the page beneath shows, and the unread words wait beside it").toEqual([null, "one\ntwo\nthree", ["on top, newer\ntwo"]]);
   });
 

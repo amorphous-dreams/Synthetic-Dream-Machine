@@ -233,7 +233,7 @@ describe("a put at an older version", () => {
     expect(await h.put({ title, text: "settled" })).not.toHaveProperty("covered");
   });
 
-  test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the saver wrote them", async () => {
+  test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the same hand wrote them", async () => {
     const h = await historyRig(), msg = (answer: Answer): Record<string, unknown> | null => coveredMsgOf("steward", "mara", title, answer["covered"]);
     const base = (await h.put({ title, text: "read", create: true, leftBy: "steward" }))["base"];
     await h.put({ title, text: "the owner's newer words" });
