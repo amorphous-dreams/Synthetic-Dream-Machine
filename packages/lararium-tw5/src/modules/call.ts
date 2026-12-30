@@ -70,6 +70,7 @@ import { readQualifiedLar, wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { CROSSING_MARKS } from "@lararium/mesh/crossing/call";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
@@ -844,7 +845,8 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
   const all = takesLines(reader.textOf, carrier);
   // `rides/fold` names an arg the address fold already took, so it binds nowhere; `rides/inside` binds and no refusal offers it.
   const lines = all.filter((r) => argOnSurface(r, surface, omitted) && r.params["rides"] !== "fold");
-  const names = new Set(lines.map((r) => r.name));
+  // A crossing's own words pass beside a card older than the code that sends them; no refusal offers one the card leaves unsaid.
+  const names = new Set([...lines.map((r) => r.name), ...(Object.hasOwn(CROSSING_MARKS, word) ? CROSSING_MARKS[word as keyof typeof CROSSING_MARKS] : [])]);
   const spoken = lines.filter((r) => !boundInside(r)).map((r) => r.name);
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;

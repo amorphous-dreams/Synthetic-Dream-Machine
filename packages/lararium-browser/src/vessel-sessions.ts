@@ -201,6 +201,8 @@ export interface VesselHouseOptions<V extends LitVessel> {
   readonly mint?: () => string;
   /** One Keyhive provider per unlocked face (K19); absent, the house lights none. */
   readonly providers?: FaceProviderDoor;
+  /** Whether the lit vessel stands on this face, the one it booted: that face stays open while the vessel stands, whichever tab turns away. */
+  readonly standsOn?: (face: string) => boolean;
   /** Hear each session's floor reading as it moves. */
   readonly onFloor?: (session: VesselSession, floor: VesselFloorState) => void;
   /** Hear the lock land, once per lock, whether or not any session stands to hear its floor: the vessel stands down. */
@@ -318,9 +320,9 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
   /** Does a standing session hold `face`'s key: it wears the face, or its own act seated it, and it stands asking or admitted. */
   const holdsFace = (face: string): boolean =>
     [...sessions.values()].some((x) => live(x) && (x.face === face || (seatedFor.get(x.sessionId)?.has(face) ?? false)));
-  /** Drop each face's provider and key where no standing session holds it. */
+  /** Drop each face's provider and key where no standing session holds it and the vessel stands on another; the lock drops every one. */
   const releaseFaces = async (faces: Iterable<string>, why: string): Promise<void> => {
-    for (const face of new Set(faces)) if (!holdsFace(face)) await dropFace(face, why);
+    for (const face of new Set(faces)) if (!holdsFace(face) && !(opts.standsOn?.(face) ?? false)) await dropFace(face, why);
   };
   /** AT THE FLOOR every key no standing session holds drops: a face's, a founding's unnamed one, and the place key where no
    *  session stands asking or admitted. */
@@ -559,7 +561,11 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
         }
         if (wear !== null) {
           s.face = wear;
-          await act(sessionId, lightFace(wear, s));
+          // A face that stays dark ends its tab by the code its page has words for; the light's own reason speaks in the log.
+          await act(sessionId, lightFace(wear, s).catch((e: unknown) => {
+            console.warn("[vessel-sessions] this session's face did not light:", e);
+            throw e instanceof VesselSessionRefused ? e : new VesselSessionRefused("face-not-worn", "this tab's face stands dark in this browser's vessel");
+          }));
           await act(sessionId, noteFaceOpenedBy(opts.idbName, wear, s.tabId));
         }
         if (!sessions.has(sessionId)) throw new VesselSessionRefused("lock-ended", "the session closed while it admitted");

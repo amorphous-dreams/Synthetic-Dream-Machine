@@ -201,8 +201,13 @@ export function cutFloorBag(entries: Readonly<Record<string, LarTiddlerRecord>>)
     records[title] = { cid, fields };
     envelopes.push({ cid, bytes: envelope });
   }
-  const indexBytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
-  return { index: { cid: sha256HexBytesSync(indexBytes), bytes: indexBytes }, envelopes, entries: envelopes.length };
+  return { index: indexBlobOf(records), envelopes, entries: envelopes.length };
+}
+
+/** One bag's index as its canonical blob. */
+function indexBlobOf(records: Readonly<Record<string, FloorIndexEntry>>): FloorBlob {
+  const bytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
+  return { cid: sha256HexBytesSync(bytes), bytes };
 }
 
 /**
@@ -303,23 +308,63 @@ export function floorCutMembers(cut: FloorCut): { readonly mount: readonly Floor
 }
 
 /** The tag a door's card wears: the vessel reads each such meme to spell its verbs. */
-const DOOR_TAG = "lar:///ha.ka.ba/lares/api";
+export const FLOOR_DOOR_TAG = "lar:///ha.ka.ba/lares/api";
 
-/** The envelopes of every meme that opens a door, its slots with it. A vessel lacking one of these stands and cannot speak that verb. */
-export function floorDoorCids(index: FloorIndex): ReadonlySet<string> {
-  const root = (title: string): string => title.split("#", 1)[0]!;
-  const doors = new Set(Object.entries(index).filter(([title, { fields }]) => title === root(title) && [fields["tags"]].flat().includes(DOOR_TAG)).map(([title]) => title));
-  return new Set(Object.entries(index).filter(([title]) => doors.has(root(title))).map(([, { cid }]) => cid));
+const rootOf = (title: string): string => title.split("#", 1)[0]!;
+/** The root title of every meme that opens a door. */
+const doorRootsOf = (index: FloorIndex): ReadonlySet<string> =>
+  new Set(Object.entries(index).filter(([title, { fields }]) => title === rootOf(title) && [fields["tags"]].flat().includes(FLOOR_DOOR_TAG)).map(([title]) => title));
+
+/**
+ * The envelopes of every meme that opens a door, its slots with it, and of each meme in `calls`, which a door's card calls into itself. A
+ * vessel lacking one of these stands and cannot speak that verb whole.
+ */
+export function floorDoorCids(index: FloorIndex, calls: ReadonlySet<string> = new Set()): ReadonlySet<string> {
+  const doors = new Set([...calls, ...doorRootsOf(index)]);
+  return new Set(Object.entries(index).filter(([title]) => doors.has(rootOf(title))).map(([, { cid }]) => cid));
 }
 
 /** The same floor with its doors' envelopes alone: every index and the manifest stand byte for byte, so each page left out still reads by name and CID. */
-export function floorWithDoorsAlone(cut: FloorCut): FloorCut {
+export function floorWithDoorsAlone(cut: FloorCut, calls: ReadonlySet<string> = new Set()): FloorCut {
   return { ...cut, bags: Object.fromEntries(Object.entries(cut.bags).map(([slug, bag]) => {
     const read = readFloorIndex(bag.index.bytes, bag.index.cid);
     if ("refusal" in read) throw new FloorManifestRefusal("floor-bag-malformed", `${slug}: ${read.reason}`);
-    const doors = floorDoorCids(read.index);
+    const doors = floorDoorCids(read.index, calls);
     return [slug, { ...bag, envelopes: bag.envelopes.filter(({ cid }) => doors.has(cid)) }];
   })) };
+}
+
+/**
+ * A carried floor whose DOORS stand as `fresh` cuts them. A door's card holds the procedure its verb runs, so it reads as code: it moves with
+ * the engine that answers it, while every other page stands as the last release cut it. Each meme that opens a door in either cut takes its
+ * whole family from `fresh`, whichever bag holds it there; one that opens none any more keeps its entry and leaves its body to canon.
+ * `calls` names the memes a door's card calls into itself (a take many doors share): they move with it and ship beside it.
+ */
+export function floorWithDoorsFrom(carried: FloorCut, fresh: FloorCut, calls: ReadonlySet<string> = new Set()): FloorCut {
+  const indexOf = (slug: string, bag: FloorBagCut): FloorIndex => {
+    const read = readFloorIndex(bag.index.bytes, bag.index.cid);
+    if ("refusal" in read) throw new FloorManifestRefusal("floor-bag-malformed", `${slug}: ${read.reason}`);
+    return read.index;
+  };
+  const was = Object.entries(carried.bags).map(([slug, bag]) => ({ slug, bag, index: indexOf(slug, bag) }));
+  const now = Object.entries(fresh.bags).map(([slug, bag]) => ({ slug, bag, index: indexOf(slug, bag) }));
+  const doors = new Set([...calls, ...[...was, ...now].flatMap(({ index }) => [...doorRootsOf(index)])]);
+  const bags: Record<string, FloorBagCut> = {}, entries: Record<string, number> = {};
+  for (const slug of new Set([...was, ...now].map((at) => at.slug))) {
+    const old = was.find((at) => at.slug === slug), tree = now.find((at) => at.slug === slug);
+    const moved = Object.entries(tree?.index ?? {}).filter(([title]) => doors.has(rootOf(title)));
+    if (!old && moved.length === 0) continue;
+    const lore = Object.entries(old?.index ?? {}).filter(([title]) => !doors.has(rootOf(title)));
+    const records = Object.fromEntries([...lore, ...moved]);
+    const carries = new Set(lore.map(([, { cid }]) => cid)), opens = tree ? floorDoorCids(tree.index, calls) : new Set<string>();
+    const rests = new Map([...old?.bag.envelopes.filter(({ cid }) => carries.has(cid)) ?? [], ...tree?.bag.envelopes.filter(({ cid }) => opens.has(cid)) ?? []].map((blob) => [blob.cid, blob]));
+    const cids = Object.keys(records).sort().map((title) => records[title]!.cid);
+    bags[slug] = { index: indexBlobOf(records), envelopes: cids.flatMap((cid) => rests.get(cid) ?? []), entries: cids.length };
+    entries[slug] = cids.length;
+  }
+  const manifest: FloorManifest = { ...carried.manifest, records: Object.fromEntries(Object.keys(bags).sort().map((slug) => [slug, bags[slug]!.index.cid])) };
+  const manifestBytes = floorManifestBytes(manifest);
+  return { manifest, manifestCid: sha256HexBytesSync(manifestBytes), manifestBytes, bags, entries };
 }
 
 /** A `__proto__` key anywhere in a parsed value. */

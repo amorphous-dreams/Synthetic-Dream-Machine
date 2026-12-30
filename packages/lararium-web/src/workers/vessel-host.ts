@@ -496,13 +496,17 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   let keeperClient: BrowserKeeperClient | null = null;
   /** The face a person last chose through this host; null until a choice lands here. */
   let chosen: string | null = null;
+  /** The faces whose light this vessel refused: a tab that names none passes them by, so letting a dark face go never lands back on it. */
+  const refusedLight = new Set<string>();
   /**
    * THE FACE A HELLO WEARS where its tab names none and the store holds several (node's dial, `pulama-seat.ts`): the face a person
    * last chose on this device, which this host heard or the keeper's open answered (`KeeperMirror.worn`, the keeper's device-local
    * worn home), where the store still holds that face; else the face the vessel stands lit (or lights) wearing; else the lowest
-   * face the index holds. A remembered face never refuses the hello.
+   * face the index holds. A remembered face never refuses the hello, and one whose
+   * light this vessel refused stands aside while another may open.
    */
-  const rememberedFace = async (faces: readonly string[]): Promise<string | null> => {
+  const rememberedFace = async (held: readonly string[]): Promise<string | null> => {
+    const open = held.filter((f) => !refusedLight.has(f)), faces = open.length > 0 ? open : held;
     if (chosen !== null && faces.includes(chosen)) return chosen;
     const digests = await indexDigests();
     const byDigest = new Map(await Promise.all(faces.map(async (f) => [await faceGroupDigest(f), f] as const)));
@@ -523,10 +527,15 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    */
   const turnTab = async (conn: Conn, face: string): Promise<void> => {
     chosen = face;
-    const ordinal = (await indexDigests()).indexOf(await faceGroupDigest(face));
-    const keeper = keeperSeatOf(idbName);
-    const forgets = (why: unknown): void => console.warn(`[vessel] this device keeps no memory of h${String(ordinal)} worn:`, why);
-    if (keeper && ordinal >= 0) await keeper.session().then((door) => door ? door.ask("face.worn", { ordinal }) : forgets(keeper.refusal() ?? "the keeper serves no session while this place's custody rests locked")).catch(forgets);
+    // THE TURN NEVER WAITS ON THE MEMORY OF IT: a face that stands turns its tab, and a device that could not note the choice says so.
+    const forgets = (at: string, why: unknown): void => console.warn(`[vessel] this device keeps no memory of ${at} worn:`, why);
+    const remember = async (): Promise<void> => {
+      const ordinal = (await indexDigests()).indexOf(await faceGroupDigest(face)), keeper = keeperSeatOf(idbName);
+      if (!keeper || ordinal < 0) return;
+      const door = await keeper.session();
+      if (door) await door.ask("face.worn", { ordinal }); else forgets(`h${ordinal}`, keeper.refusal() ?? "the keeper serves no session while this place's custody rests locked");
+    };
+    await remember().catch((why: unknown) => { forgets("this face", why); });
     statusTo(conn, { wearNext: face });
   };
   /** `vessel choose h<N>`: the asking tab turns to a face this browser holds, lit or dark. */
@@ -565,10 +574,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       providers: {
         lit: async (face) => {
           if (!litVessel) throw new VesselSessionRefused("signer-unavailable");
-          try { return await litVessel.faceProviders.lit(face); } finally { tellStanding(face); }
+          try { const stands = await litVessel.faceProviders.lit(face); refusedLight.delete(face); return stands; }
+          catch (err) { refusedLight.add(face); throw err; }
+          finally { tellStanding(face); }
         },
         drop: async (face, why) => litVessel?.faceProviders.drop(face, why),
       },
+      // The vessel holds every unlocked face lit (`a-tab-wears-the-vessel-lights`): its own daemon and the herm read under the face it booted.
+      standsOn: (face) => litVessel?.face === face,
       // The lock retires the lit vessel and its fold itself: its last session's close leaves no session to hear the floor.
       onLocked: () => retire(),
       onFloor: (s, floor) => statusTo(conns.get(s.sessionId), { floor }),
@@ -578,7 +591,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (conn) conn.session = null;
         void litVessel?.endPageWiki(s.sessionId, why).catch((err: unknown) => console.warn("[vessel] a page's wiki closed badly:", err));
         // A HAND ASK ENDS WITH ITS TAB: no ceremony window stands to answer it, so its act refuses and the vessel moves on.
-        for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand") conn!.door.refused(ask.askId, "glass-closed");
+        // A FACE'S MAKING ENDS WITH ITS TAB too: its card and its bind wait on nobody now, and the next tab may make one.
+        for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand" || conn === founder) conn!.door.refused(ask.askId, "glass-closed");
         for (const [binding, owner] of bindings) {
           if (owner !== s.sessionId) continue;
           bindings.delete(binding);
@@ -593,9 +607,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   /**
-   * A FOUNDING ASKED OVER A STANDING VESSEL: the vessel restands wearing the face it wore, under the asking tab's door, and
-   * that light founds (`light`). An ask that names another roster than the store's moves nothing. A founding that refuses
-   * leaves the vessel standing as it wore. Each refusal carries a code to the asking tab.
+   * A FOUNDING ASKED OVER A STANDING VESSEL makes the face inside it (`makeFace`), through the asking tab's doors: no wiki closes, and
+   * the asking tab alone turns to the new face. A vessel at its floor wears no face to stand beside, so it restands and that light founds
+   * (`light`). An ask that names another roster than the store's moves nothing, and a refusal leaves the vessel as it wore. Each refusal
+   * carries a code to the asking tab.
    */
   const foundStanding = async (conn: Conn, h: VesselHouse<BrowserVesselResult>): Promise<BrowserVesselResult> => {
     const asked = foundings.get(conn)?.foundFace;
@@ -607,6 +622,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       founder = conn;
       const standing = await readBrowserVesselFaces(idbName);
       if (beside.length !== standing.length || !beside.every((face) => standing.includes(face))) throw new ConsoleRefused("face-not-founded", "the faces standing in this browser moved since this ask: ask again");
+      if (worn !== null && litVessel && typeof asked === "object") {
+        const made = await litVessel.makeFace(foundings.get(conn)?.faceName, { faceCard: ceremonyFaceCard(conn.door), askCustody: askCustodyOf(conn, "vessel"), askWardRoute: askWardOf(conn) });
+        await turnTab(conn, made);
+        return litVessel;
+      }
       recomposed = true;
       const result = await h.recompose(worn);
       if ((await readBrowserVesselFaces(idbName)).length === standing.length) throw new ConsoleRefused("face-not-founded", "the vessel stood again and made no face");

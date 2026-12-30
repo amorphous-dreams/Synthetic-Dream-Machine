@@ -81,14 +81,19 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   // ── the page, through its own TiddlyWiki ──
   /** Nothing waits to leave the page: its writes rest at its vessel. */
   const rested = () => pageRested(page);
+  /** A save the other wiki turned down leaves its words in a draft of the face's own wiki, so the page itself reads as if nothing was written: the alert says why. */
+  const taken = async (): Promise<void> => {
+    await rested();
+    expect(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/far/]field:alert-kind[far-write]get[text]]") as string[]), "the other wiki takes what the page sends").toEqual([]);
+  };
   const pageWrites = async (wiki: Layer["word"], title: string, text: string): Promise<void> => {
     await page.evaluate(([word, t, words]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
       store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [wiki, title, text] as const);
-    await rested();
+    await taken();
   };
   const pageDeletes = async (wiki: Layer["word"], title: string): Promise<void> => {
     await page.evaluate(([word, t]) => { const { $tw } = window as unknown as Tw; (word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki).deleteTiddler(t); }, [wiki, title] as const);
-    await rested();
+    await taken();
   };
 
   // ── both, read alike ──
@@ -197,6 +202,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     await act("wiki", "init", SLUG); await nodeWrites(GARDEN.at("t.walk.word/node-plants"), "the node plants beans", true);
     await pageFounds(SLUG); await opensGarden(); await pageWrites(SLUG, "lar:///t.walk.word/page-plants", "the page plants kalo");
     expect((await nodeReads(GARDEN, "t.walk.word/page-plants")).page, "CONTROL: the node hears nothing of the page's garden").toBeNull();
+    expect(await pageReads(GARDEN, "t.walk.word/page-plants"), "CONTROL: the page holds its own words before the two meet").toEqual({ page: "the page plants kalo", drafts: [] });
     await join_();
     for (const [word, text] of [["node-plants", "the node plants beans"], ["page-plants", "the page plants kalo"]] as const) {
       const stands = { page: text, drafts: [] };

@@ -34,7 +34,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[[$:/temp/lares/face/said]is[tiddler]]"><p class="lar-faces-note"><$text text={{!!text}}/></p></$list>
 <%if [prefix[$:/temp/lares/faces/face/]get[here]match[yes]] %>
 <div class="lar-faces-foot">
-<$button class="tc-btn-invisible lar-faces-forget" message="tm-lares-forget-face" tooltip="Forget this tab's face and load again">{{$:/core/images/close-button}}<span>forget this tab's face</span></$button>
+<$button class="tc-btn-invisible lar-faces-forget" message="tm-lares-forget-face" tooltip="Drop this tab's choice of face and load again">{{$:/core/images/close-button}}<span>drop this tab's choice</span></$button>
 </div>
 <%endif%>
 <%else%>

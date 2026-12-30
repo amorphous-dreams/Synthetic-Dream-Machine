@@ -165,3 +165,26 @@ test("PIN: a worker with no forks channel fails the file by name", async () => {
   assert.notEqual(code, 0);
   assert.match(out, /\[vitest-stranded-guard\] this worker carries no forks channel to count/);
 });
+
+const FALLEN = `
+import { beforeAll, describe, expect, test } from "vitest";
+test("counts apples", () => { expect(2, "three apples were promised").toBe(3); });
+describe("a stage", () => { beforeAll(() => { throw new Error("the stage never stood"); }); test("plays on it", () => {}); });
+`;
+
+test("a red says its reason as it falls, a setup's too, before the runner's own closing list", async () => {
+  const { out, code } = await run({ "fallen.test.mjs": FALLEN });
+  assert.notEqual(code, 0);
+  const closing = out.search(/Failed (Suites|Tests)/);
+  assert.ok(closing > 0, "CONTROL: the runner closes with its own list");
+  for (const said of [/fell: \S*fallen\.test\.mjs > counts apples: .*three apples were promised/, /fell: \S*fallen\.test\.mjs > a stage, its setup: the stage never stood/]) {
+    const at = out.search(said);
+    assert.ok(at >= 0 && at < closing, `${said} stands before the closing list:\n${out.slice(0, 3000)}`);
+  }
+});
+
+test("a sound run says nothing fell", async () => {
+  const { out, code } = await run({ "sound.test.mjs": `import { test } from "vitest"; test("stands", () => {});` });
+  assert.equal(code, 0, out);
+  assert.ok(!out.includes("fell: "), out);
+});

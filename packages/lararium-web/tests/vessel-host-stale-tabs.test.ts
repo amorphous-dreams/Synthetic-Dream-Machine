@@ -35,7 +35,7 @@ async function twoLit(label: string) {
           lit.add(f);
           log.push(`lit ${f}`);
         },
-        drop: async (f: string) => { lit.delete(f); },
+        drop: async (f: string) => { lit.delete(f); log.push(`dropped ${f}`); },
       },
     };
   };
@@ -57,21 +57,23 @@ describe("a tab lives while its face stands lit", () => {
     expect([unworn(s.a), unworn(s.b), s.a.all("ended"), s.b.all("ended")]).toEqual([[], [], [], []]);
   });
 
-  test("SB2 SB3 a face that goes dark as the vessel lights again ends its tab once its provider settles, and never before — CONTROL: the booted face's tab lives", async () => {
+  test("SB2 SB3 a tab whose face's provider refuses ends once that provider settles, and never before — CONTROL: the booted face's tab lives", async () => {
     const s = await twoLit("dark");
     let release!: () => void;
+    // The sibling's one tab leaves, so its next tab lights it again.
+    s.b.send({ t: "page:life", life: "pagehide" });
+    await until("the sibling goes dark", () => s.log.includes(`dropped ${s.sibling}`));
     s.dark.add(s.sibling);
     s.held.set(s.sibling, new Promise<void>((r) => { release = r; }));
-    const lights = s.log.filter((l) => l === `lighting ${s.sibling} under ${s.worn}`).length;
-    // A founding lights the vessel again under every standing tab.
-    s.sit({ face: s.worn, hello: { boot: { ...boot(s.idbName), foundFace: { beside: [s.worn, s.sibling] }, faceName: "vole" } } });
-    await until("the sibling's provider lights again", () => s.log.filter((l) => l === `lighting ${s.sibling} under ${s.worn}`).length > lights);
+    const lights = (): number => s.log.filter((l) => l === `lighting ${s.sibling} under ${s.worn}`).length, before = lights();
+    const again = s.sit({ face: s.sibling });
+    await until("the sibling's provider lights again", () => lights() > before);
     await new Promise((r) => setTimeout(r, 100));
-    expect(s.b.all("ended"), "nothing said while its provider lights").toEqual([]);
+    expect(again.all("ended"), "nothing said while its provider lights").toEqual([]);
     release();
-    await until("the dark tab hears its end", () => s.b.all("ended").length > 0);
-    expect(s.b.all("ended").map((m) => m.refusal)).toEqual(["face-not-worn"]);
-    expect(s.b.all("ended")[0]!.why).not.toContain(s.sibling);
+    await until("the dark tab hears its end", () => again.all("ended").length > 0);
+    expect(again.all("ended").map((m) => m.refusal)).toEqual(["face-not-worn"]);
+    expect(again.all("ended")[0]!.why).not.toContain(s.sibling);
     expect(s.a.all("ended")).toEqual([]);
   });
 });
