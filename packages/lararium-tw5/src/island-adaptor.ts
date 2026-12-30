@@ -887,7 +887,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.
     if (!cutSettled && this._cutMoved(title, prepared.cut)) return "moved";
     // A page that moved between layers with its words unmoved still lands: the wiki tells its readers, who weigh the layer it rests in now.
-    const applies = !same(incoming, standing) || (live && bag !== undefined && entry?.bag !== undefined && entry.bag !== bag);
+    // Nor does a plugin's page stand as ours: a page of ours lands over it, the same words or others.
+    const beneath = live && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title);
+    const applies = beneath || !same(incoming, standing) || (live && bag !== undefined && entry?.bag !== undefined && entry.bag !== bag);
     if (applies) {
       const write = this.crestHand ?? this.engineApply;
       if (!write) throw new LandingDoorUnavailableError();
