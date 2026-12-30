@@ -61,7 +61,7 @@ function bytesOf(fd: number): Buffer {
 
 /**
  * LAND A STAGED WRITE OVER THE JUDGED BYTES ALONE. A hand can still save the file between the last reading (`still`) and the rename, and the
- * rename would take those words with the old file. So the old file stays open across the swap: words that reached it since get written
+ * rename would take those words with the file it replaces. So that file stays open across the swap: words that reach it in that instant get written
  * back over the house's own, unless a newer save already stands there, and the answer reads false, so the gate weighs the file again.
  * An editor that swaps in a file of its own inside those same microseconds goes unseen, and so does one that makes a file where none stood.
  */
