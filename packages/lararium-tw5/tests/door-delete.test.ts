@@ -186,18 +186,20 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
 describe("a delete from one bag's own store", () => {
   const title = "lar:///t/page";
 
-  test("over an edit its reader never saw, the mark rises above the newer words and the answer says where they stand; a new write lifts it", async () => {
+  test("over an edit its reader never saw, the page leaves and the answer names the draft that keeps those words, and where they stood; a new write stands", async () => {
     for (const lane of [false, true]) {
       const h = await historyRig({ lane });
       const base = (await h.put({ title, text: "read", create: true }))["base"];
       await h.put({ title, text: "newer words" });
       const stood = `heads:${h.heads()}`;
       const covered = { named: [{ title }], at: stood };
-      expect(await h.del({ title, base, dry: "summary" })).toMatchObject({ tombstoned: [title], covered });
+      // Another face's lane knows no layer beneath it, so its delete marks the page and the words rest under the mark.
+      const leaves = lane ? { tombstoned: [title], retracted: [], covered } : { tombstoned: [], retracted: [title], covered: { ...covered, draftTitle: expect.stringMatching(/^Draft of 'lar:\/\/\/t\/page' #[0-9a-f]{8}$/) } };
+      expect(await h.del({ title, base, dry: "summary" })).toMatchObject(leaves);
       expect(await h.held(title)).toEqual({ text: "newer words", deleted: false });
-      expect(await h.del({ title, base })).toMatchObject({ decision: "removed", tombstoned: [title], retracted: [], covered });
-      expect(await h.held(title)).toEqual({ text: "newer words", deleted: true });
-      expect(await h.put({ title, text: "back again", create: true })).toMatchObject({ decision: "put", note: expect.stringMatching(/set aside/) });
+      expect(await h.del({ title, base })).toMatchObject({ decision: "removed", ...leaves });
+      expect(await h.held(title)).toEqual(lane ? { text: "newer words", deleted: true } : null);
+      expect(await h.put({ title, text: "back again", create: true })).toMatchObject({ decision: "put" });
       expect(await h.held(title)).toEqual({ text: "back again", deleted: false });
     }
   });

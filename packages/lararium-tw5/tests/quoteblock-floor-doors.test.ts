@@ -197,7 +197,7 @@ describe("★ every bag door fences, and its receipt names the fence ★", () =>
     expect(result).not.toHaveProperty("warnings");
   });
 
-  test("the syncer INGEST receipt CARRIES the placement's warnings — `quoteblocked` is never dropped", async () => {
+  test("the INGEST receipt CARRIES the placement's warnings — `quoteblocked` is never dropped", async () => {
     const composite = makeComposite();
     const text = carrier(ORPHAN);
     const result = await run(composite, "INGEST", {

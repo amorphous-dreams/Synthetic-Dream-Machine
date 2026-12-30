@@ -127,7 +127,7 @@ import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG, defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
-import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { type ChangeOrigin, type LarTiddlerRecord, type EditedSince, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
@@ -2446,7 +2446,8 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
  * What a write says of the words it met. A put alone answers `stepped`: whether the other hand's words left the page; `draft` then names
  * the call that opens them in the page's own wiki.
  */
-export interface CoveredWords { readonly named: readonly { readonly title: string; readonly by: string }[]; readonly at?: string; readonly words: string; readonly stepped?: boolean; readonly draft?: string }
+export interface CoveredWords { readonly named: readonly { readonly title: string; readonly by: string }[]; readonly at?: string; readonly words: string; readonly stepped?: boolean; readonly draft?: string;
+  /** The draft a delete left, by its title in the page's own wiki. */ readonly draftTitle?: string }
 
 /** A meme or tiddler where a write met another hand's words: whose they read, and each field both moved with the writer's own value. */
 interface Crossing { readonly title: string; readonly by: string; readonly mine: Readonly<Record<string, string>> }
@@ -3672,7 +3673,7 @@ async function cutSlot(
   const stood = seat.sink.headsNow?.();
   const put = await putThrough(opts, seat, parent, { cut: [slot], ...left }, ctx);
   const family = { canonicalHash: put["canonicalHash"] ?? null, landed: put["landed"] ?? [], kept: put["kept"] ?? [] };
-  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(title, stale ? "another hand" : null, stood, seat.calls) });
+  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(title, stale ? { by: "another hand", draft: null } : null, stood, seat.calls) });
 }
 
 /** A slot's cut, dry or landing: a dry cut runs the put on the parent over a dry seat and answers what it would land. */
@@ -3720,16 +3721,19 @@ const mentionsWith = (named: readonly string[], herm: readonly string[]): { ment
   named.length + herm.length === 0 ? null : { mentions: mentionsOf(named.length + herm.length, named.slice(0, MENTIONS_SAID), saidAtHerm(herm)) };
 
 /**
- * WHAT A KĀPAE COVERED: the meme/tiddler whose newer edit a delete read past, whose edit it held, and `at`, the heads where those words
- * last stood. A mark in the same layer hides nothing beneath it, so the words stay in the layer's history, and the answer names the read
- * that brings them back.
+ * WHAT A DELETE NEVER READ: the meme/tiddler that took a newer edit, whose edit, and `at`, the heads where those words last stood. Where the
+ * page leaves plainly they rest as the draft `over` names, which the page's own wiki stands as it hears the delete; beneath a kāpae they
+ * stay under the mark. The answer names the read that brings them back either way.
  */
-function coveredAnswer(title: string, by: string | null, heads: readonly string[] | null | undefined, calls: (title: string) => string): { covered: CoveredWords } | null {
-  if (by === null) return null;
-  const at = headsBase(heads);
-  const words = `set aside over ${by}'s newer edit; those words stay in history${at === null ? "" : `: lares get ${calls(title)} at=${at}`}`;
-  return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words } };
+function coveredAnswer(title: string, over: Pick<EditedSince, "by" | "draft"> | null, heads: readonly string[] | null | undefined, calls: (title: string) => string): { covered: CoveredWords } | null {
+  if (over === null) return null;
+  const at = headsBase(heads), { by, draft } = over;
+  const words = draft === null ? `set aside over ${by}'s newer edit; those words stay in history${at === null ? "" : `: lares get ${calls(title)} at=${at}`}`
+    : `deleted over ${by}'s newer edit, which this delete had not read; those words rest whole as a draft: lares get ${calls(draft)}`;
+  return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words, ...(draft === null ? {} : { draft: calls(draft), draftTitle: draft }) } };
 }
+/** A page made anew since a delete's reading stays: the page its hand read has left already. */
+const madeAnew = (title: string, by: string): Record<string, unknown> => ({ title, decision: "absent", tombstoned: [], retracted: [], note: `the page this delete read has left, and ${by} made another of that name since, so it stays; read it, then delete with the base that read gives` });
 
 /**
  * A BAG'S DELETE, IN THAT ONE BAG. The reach and the write gate are the bag put's own (`bagSeat`). A plain record leaves its
@@ -3737,7 +3741,7 @@ function coveredAnswer(title: string, by: string | null, heads: readonly string[
  * which removes the root and its slots through the store as ONE change (`removeMeme`); a slot leaves by the explicit cut
  * (`cutSlot`). A sink that knows its layers raises a kāpae only where a lower layer would surface and retracts plainly
  * elsewhere; any other bag's store takes a tombstone. Out of a wiki's own layer, no reason named, the copy leaves plainly and one beneath shows again. `base` reads the record's hash, or on a family the carrier's
- * canonical hash; a stale one raises the kāpae over the newer edit and the answer names it (`covered`). A bag holds one layer, so a `mode` refuses `delete-mode-unread`.
+ * canonical hash. Words a delete at older heads never read come back as a draft; a stale carrier hash raises the kāpae over the newer edit. The answer names either (`covered`). A bag holds one layer, so a `mode` refuses `delete-mode-unread`.
  */
 async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const title = stringArg(args, "title");
@@ -3779,24 +3783,24 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     const stood = seat.sink.headsNow?.();
     const receipt = await removeMeme({ uri: title, covers: stale, ...(mark !== undefined ? { message: mark } : {}) }, shadow?.sink ?? seat.sink);
     const answer = {
-      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(title, stale && receipt.decision === "removed" ? "another hand" : null, stood, seat.calls),
+      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(title, stale && receipt.decision === "removed" ? { by: "another hand", draft: null } : null, stood, seat.calls),
       ...(receipt.canonicalHash !== undefined ? { canonicalHash: receipt.canonicalHash } : {}), ...(receipt.consequence ? { consequence: receipt.consequence } : {}),
     };
     if (dry === null || shadow === null) return answer;
     const needs = { base: headsBase(seat.sink.headsNow?.()), ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  // A DELETE LANDS AT THE HEADS IT READ: a meme or tiddler that moved since keeps its newer words in history under the raised kāpae, and nothing refuses.
+  // A DELETE LANDS AT THE HEADS IT READ: the newer words of one that moved since come back as a draft, and nothing refuses.
   // A base that names no heads this layer holds reads as no base.
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
-  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead
-  // (over a page that shows from beneath none does, and the unread words come back beside it as a draft),
-  // and the answer names whose edit it covered and the heads where those words stay in history.
-  const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-  const leaving = await leavingOf(sink, [title], by !== null && !(because === null && await held.sink.beneath?.(title)));
-  const answer = { ...from, title, decision: "removed", mode: "plain", ...leaving, hash, ...coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
+  // A KEY LEAVING TAKES A NEWER EDIT WITH IT, and the store raises those words as a draft: the answer names whose they read and the draft.
+  // Where a reason named hides a page beneath, the kāpae rises and the words stay under it.
+  const over = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
+  if (over?.anew) return { ...from, ...madeAnew(title, over.by) };
+  const leaving = await leavingOf(sink, [title], false);
+  const answer = { ...from, title, decision: "removed", mode: "plain", ...leaving, hash, ...coveredAnswer(title, over && leaving.tombstoned.length > 0 ? { ...over, draft: null } : over, sink.headsNow?.(), seat.calls) };
   if (dry !== null) return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
   await leaveBy(sink, leaving, { ...(mark !== undefined ? { message: mark } : {}), ...(leftAt !== undefined ? { base: leftAt } : {}) });
   return answer;
@@ -3913,20 +3917,20 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // A record no mounted layer holds (the engine's own, or a wiki with no store beneath it) has nothing to retract.
     const unheld = named === "reveal" ? read.acts.find((entry) => entry.act === "retract" && (entry.holds?.length ?? 0) === 0) : undefined;
     if (unheld) return refused("reveal-top-unwritable", `no mounted layer holds a record of "${unheld.title}", so a reveal has nothing to retract; \`mode: "kapae"\` removes it. Nothing moved.`);
-    // AN UNREAD LAYER BENEATH HOLDS UP NO PLAIN DELETE (recipe-layer-model#/the-delete): my copy leaves, a copy down there would show once
+    // AN UNREAD LAYER BENEATH HOLDS UP NO PLAIN DELETE (recipe-layer-model#/delete-reveals-or-shadows): my copy leaves, a copy down there would show once
     // somebody reads that layer, as any copy beneath does, and the answer says so ahead of it, over a page that shows from lower still too.
     const unknown = (under: string): boolean => opts.composite.unknownBeneath?.(under) === true;
     const unread = named === null && (shows === null || !unknown(shows)) && read.acts.some((entry) => entry.act === "retract" && unknown(entry.bag ?? anchor.bag));
     // A DELETE LANDS AT THE HEADS IT READ: heads this wiki's layer holds name the version the shore removes the record from.
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
-    // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
+    // WORDS THIS DELETE NEVER READ come back as a draft, whether or not a page shows from beneath; `way=kapae` keeps them under its mark.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
-    // Over a page that shows from beneath no kāpae rises: that page shows, and the words nobody read come back beside it as a draft.
-    const marks = over !== null && !(named === null && shows !== null);
+    if (over?.anew && named !== "kapae") return { recipe: anchor.recipe, ...madeAnew(title, over.by) };
+    const marks = over !== null && named === "kapae";
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
       ...(unread ? { note: `a layer beneath stands unread here; where it holds a copy of "${title}", that copy shows once the layer gets read (\`way=kapae\` hides it)` } : {}),
       tombstoned: !marks ? tombstones : [...tombstones, title], retracted: !marks ? retracts : retracts.filter((member) => member !== title),
-      hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
+      hash, consequence: read, ...coveredAnswer(title, over && marks ? { ...over, draft: null } : over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {

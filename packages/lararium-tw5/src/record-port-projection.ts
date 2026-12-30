@@ -29,6 +29,8 @@ export const OWN_COPY_ALERT_PREFIX = "$:/temp/lares/alert/own-copy/";
 export const COVERED_WORDS_ALERT_PREFIX = "$:/temp/lares/alert/covered-words/";
 /** One alert a page whose draft two devices held apart (`island-adaptor.ts`). */
 export const DRAFT_BESIDE_ALERT_PREFIX = "$:/temp/lares/alert/draft-beside/";
+/** One alert a draft of words somebody's delete never read (`left-draft.ts`). */
+export const LEFT_DRAFT_ALERT_PREFIX = "$:/temp/lares/alert/left-draft/";
 /** The engine-waiting alert (`engine-watch.ts`). One stable title keeps one alert; the reboot that adopts the engine clears it. */
 export const ENGINE_WAITING_ALERT_TITLE = "$:/temp/lares/alert/engine-waiting";
 
@@ -37,7 +39,7 @@ export const ENGINE_WAITING_ALERT_TITLE = "$:/temp/lares/alert/engine-waiting";
  * and a person reads only the page, so these families pass the device-local filter outward. They cross one way: the page shows
  * them and lets a person close them, and no save of such a title leaves the page. Every other temp title stays home.
  */
-const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX];
+const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, LEFT_DRAFT_ALERT_PREFIX];
 export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
 
 export function projectRecord(record: PortRecord, shape: PortShape): PortRecord {

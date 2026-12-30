@@ -34,6 +34,7 @@ module-type: library
  * Meme: lar:///ha.ka.ba/lararium/tw5/place-meme
  */
 
+import type { EditedSince } from "@lararium/mesh/tiddler-store";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE, retitled } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -82,8 +83,8 @@ export interface MemeSink {
   /** Where the holder keeps history: the document's heads now, whether it holds given heads in its past, and a record as it stood at them. */
   headsNow?(): readonly string[] | null;
   holdsHeads?(heads: readonly string[]): boolean;
-  /** Whose edit a meme or tiddler took since `base` (null where it held still): a delete that read older heads raises the kāpae over it. */
-  editedSince?(title: string, base: readonly string[]): string | null;
+  /** What a meme or tiddler took since `base`, null where its words held still. */
+  editedSince?(title: string, base: readonly string[]): EditedSince | null;
   /** The drafts that hold what a meme or tiddler does not read live, where two hands crossed on it. */
   crossed?(title: string): readonly Record<string, unknown>[];
   readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
