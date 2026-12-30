@@ -523,10 +523,15 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    */
   const turnTab = async (conn: Conn, face: string): Promise<void> => {
     chosen = face;
-    const ordinal = (await indexDigests()).indexOf(await faceGroupDigest(face));
-    const keeper = keeperSeatOf(idbName);
-    const forgets = (why: unknown): void => console.warn(`[vessel] this device keeps no memory of h${String(ordinal)} worn:`, why);
-    if (keeper && ordinal >= 0) await keeper.session().then((door) => door ? door.ask("face.worn", { ordinal }) : forgets(keeper.refusal() ?? "the keeper serves no session while this place's custody rests locked")).catch(forgets);
+    // THE TURN NEVER WAITS ON THE MEMORY OF IT: a face that stands turns its tab, and a device that could not note the choice says so.
+    const forgets = (at: string, why: unknown): void => console.warn(`[vessel] this device keeps no memory of ${at} worn:`, why);
+    const remember = async (): Promise<void> => {
+      const ordinal = (await indexDigests()).indexOf(await faceGroupDigest(face)), keeper = keeperSeatOf(idbName);
+      if (!keeper || ordinal < 0) return;
+      const door = await keeper.session();
+      if (door) await door.ask("face.worn", { ordinal }); else forgets(`h${ordinal}`, keeper.refusal() ?? "the keeper serves no session while this place's custody rests locked");
+    };
+    await remember().catch((why: unknown) => { forgets("this face", why); });
     statusTo(conn, { wearNext: face });
   };
   /** `vessel choose h<N>`: the asking tab turns to a face this browser holds, lit or dark. */

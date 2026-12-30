@@ -16,7 +16,7 @@
  * splash's own line says it, with the splash's two buttons (try again, start without the house).
  *
  * A TAB WHOSE OWN FACE THE VESSEL REFUSES. Two codes read so, each with a plain sentence of its own: `face-not-worn` (the face
- * stands worn no more) and `no-custody-slot` (this browser holds no sealed copy of it: burned from here, or never sealed
+ * did not open: dark, or its light refused; it stands in this browser yet) and `no-custody-slot` (this browser holds no sealed copy of it: burned from here, or never sealed
  * here). The page offers one press that forgets this tab's face selection and loads again: on the splash its first button
  * carries that press, and over a standing wiki the alert does. The person presses; nothing turns by itself. No words name a
  * face id.
@@ -85,7 +85,7 @@ const say = (text: string, tone: "info" | "err" = "info"): void => {
 const offer = (name: "again" | "local", shown: boolean): void => { const button = splash<HTMLButtonElement>(`[data-lar-boot-${name}]`); if (button) button.hidden = !shown; };
 /** The codes that refuse this tab's own face, each with the sentence a person reads; null where the code names another thing. */
 const faceWordsOf = (refusal: unknown): string | null =>
-  refusal === "face-not-worn" ? "This tab's face no longer stands worn in this browser."
+  refusal === "face-not-worn" ? "This tab's face did not open in this browser. The face itself stays here: load the page again to try once more, or let this tab go on without it."
     : refusal === "no-custody-slot" ? "This browser holds no sealed copy of this tab's face."
       : null;
 /** What a person reads where the house did not stand: a full device by its cure, any other cause in its own words. */
