@@ -12,6 +12,7 @@
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
+import { writeSync } from "node:fs";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
@@ -22,6 +23,8 @@ import { LIMIT, reportsWaits } from "./walk-waits.js";
 type Tw = { $tw: any; lares: any };
 let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, context: BrowserContext, baseUrl = "";
 const said: string[] = [];
+/** A reading that shows on a green run too: the runner keeps a passing test's console to itself. */
+const tell = (at: string, words: string): void => { writeSync(2, `${at} ${words}\n`); };
 const RESET = "[data-lar-boot-reset]", AGAIN = "[data-lar-boot-again]", NOTICE = ".ceremony-ask[data-ask=\"reset\"]";
 
 const outcome = (page: Page): Promise<string> => page.waitForFunction(() => {
@@ -111,7 +114,7 @@ test("W1 the house cannot stand: Try again leads, the reset stands beneath it, a
   sealed = await page.evaluate(() => Object.keys(localStorage).filter((k) => /^lares:sealed:[^/]+\/pieces\//.test(k)).length);
   await page.locator(RESET).click();
   const words = await page.locator(`${NOTICE} > div`).first().innerText();
-  console.log("W1", JSON.stringify({ line: await page.locator("[data-lar-boot-line]").innerText(), words }));
+  tell("W1", JSON.stringify({ line: await page.locator("[data-lar-boot-line]").innerText(), words }));
   assert.ok(sealed > 0 && words.includes(`${String(sealed)} save${sealed === 1 ? "" : "s"} still waiting for room`), words);
   assert.match(words, /Any face that lives only here, with no recovery sheet/);
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Not now", "the decline stands first in focus");
@@ -174,7 +177,7 @@ test("W4 a full localStorage: the ask stands with no byte written, and an unrais
   await broken.addInitScript(() => { Object.defineProperty(window, "$tw", { value: null, writable: false, configurable: false }); });
   await broken.goto(baseUrl);
   assert.equal(await outcome(broken), "could not stand");
-  console.log("W4", await broken.locator("[data-lar-boot-line]").innerText());
+  tell("W4", await broken.locator("[data-lar-boot-line]").innerText());
   await broken.evaluate(() => {
     let n = 0;
     for (let size = 1 << 22; size >= 1; size >>= 1) for (;;) { try { localStorage.setItem(`lares:walk-fill:${String(n)}`, "x".repeat(size)); n++; } catch { break; } }
@@ -217,7 +220,7 @@ test("W5 the reset lands from a full localStorage, and the tab whose house stood
   await Promise.all([
     named("the well tab loads again", well.waitForEvent("load", { timeout: LIMIT }), async () => ({ saw, ceremony: rite.isClosed() ? "closed" : await tells() })),
     named("the broken tab loads again", broken.waitForEvent("load", { timeout: LIMIT })), rite.locator("#ceremony-go").click()]);
-  console.log("W5", JSON.stringify(saw));
+  tell("W5", JSON.stringify(saw));
   assert.ok(saw.some((words) => /resets from its ceremony/.test(words)), JSON.stringify(saw));
   assert.equal(await outcome(well), "stood");
   assert.deepEqual(await well.evaluate(() => ({ here: (window as unknown as Tw).lares.here, kept: Object.keys(localStorage).filter((k) => /^lares:(sealed|walk-fill|unsent)/.test(k)) })), { here: "herm", kept: [] });
