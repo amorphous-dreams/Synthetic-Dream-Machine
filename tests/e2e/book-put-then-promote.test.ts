@@ -6,11 +6,13 @@
  *   wiki init <book>  →  put title=lar://<book>/…  →  act MOVE <uri> --from <book working> --to <book canon>
  *
  *   B1 RED      the put's own answer names the layer it rested in, and a MOVE from THAT layer carries the family.
- *   B2 CONTROL  the canon read answers the put's bytes (the hash the put answered).
+ *   B2 CONTROL  the canon read says the author's words under the hash of canon's own file. The lines that named the working layer's hands stay
+ *               behind, so the put's hash names other bytes.
  */
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
-import { existsSync, writeFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, wikiCanonBagDir, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 
@@ -34,7 +36,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () => {
-  test("B1 RED the put rests in the book's working layer and a MOVE from there carries the family; B2 CONTROL canon answers the put's hash", async () => {
+  test("B1 RED the put rests in the book's working layer and a MOVE from there carries the family; B2 CONTROL canon answers the author's words under its own file's hash", async () => {
     const minted = await lar.cli(["wiki", "init", BOOK, "json=true"]);
     expect(minted.json?.["ok"], `mint refused: ${JSON.stringify(minted.json)}`).toBe(true);
 
@@ -42,7 +44,7 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     writeFileSync(file, MEME);
     const put = await lar.cli(["put", `title=${wikiTitle(BOOK, URI)}`, `file=${file}`, "json=true"]);
     expect(put.json?.["ok"], `put refused: ${JSON.stringify(put.json)}`).toBe(true);
-    const putData = put.json?.["data"] as { bag?: string; canonicalHash?: string } | undefined;
+    const putData = put.json?.["data"] as { bag?: string } | undefined;
     expect(putData?.bag, `the put names its layer: ${JSON.stringify(put.json)}`).toBe(WORKING);
 
     const moved = await lar.cli(["lar:///carriage.bag.moves", `title=${URI}`, `from=${WORKING}`, `to=${CANON}`, "yes=true", "json=true"]);
@@ -56,6 +58,10 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     // A CONTAINER NAMES A RECIPE, AND A BAG RIDES AS ONE LAYER OF IT (7e3bb452b): the canon read names the book's recipe beside its bag.
     const got = await lar.cli(["get", `title=${wikiTitle(BOOK, URI)}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], `canon read refused: ${JSON.stringify(got.json)}`).toBe(true);
-    expect((got.json?.["data"] as { meme?: { canonicalHash?: string } } | undefined)?.meme?.canonicalHash).toBe(putData?.canonicalHash);
+    const meme = (got.json?.["data"] as { meme?: { canonicalHash?: string; text?: string } } | undefined)?.meme;
+    expect(meme?.text).toContain("backpack: rope, lantern");
+    expect(meme?.text).not.toMatch(/^(creator|modifier)\s*=/m);
+    const canonFile = readFileSync(join(wikiCanonBagDir(lar.root, BOOK), "t.witness.npc/inventory.mem"));
+    expect(meme?.canonicalHash?.replace(/^sha256[:-]/, "")).toBe(createHash("sha256").update(canonFile).digest("hex"));
   });
 });
