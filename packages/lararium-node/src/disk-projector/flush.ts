@@ -21,7 +21,7 @@ import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
 import { neverOnDisk, type StandingCarrier } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
-import { bytesAt, metaBeside, renderedOutput, stageWrite, stillHolds } from "./write.js";
+import { bytesAt, metaBeside, renderedOutput, landOver, stageWrite, stillHolds } from "./write.js";
 
 /**
  * `signal`: the reconcile's own (the gate's settle aborts it). THE TOLD FLUSH TOUCHES NOTHING: each await may return after
@@ -146,8 +146,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       if (!bodyPending) landed = await core.atomicWrite(candidate, writeBytes, still);
       if (sidecar !== null) {
         // The body's own confirmation gave a hand time to save the sidecar: it reads once more too.
-        landed = landed && stillHolds(metaPath!, judgedMeta);
-        if (landed) await sidecar.land();
+        landed = landed && await landOver(sidecar, metaPath!, metaBody!, () => stillHolds(metaPath!, judgedMeta));
       }
       else if (metaPath !== null) landed = await core.atomicWrite(metaPath, metaBody!, still);
     } finally { await sidecar?.drop(); }
@@ -159,6 +158,9 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.
     pin(core, bagId, tiddlerUri, candidate, gateRecords, metaHash);
+    // A SAVE BETWEEN THE BODY AND ITS `.meta` meets a watch that reads the pair as the house's own unfinished write and passes it by. The
+    // hand worked over the body just written, so this agreement stands as its base, and the page owes one more look.
+    if (sidecar !== null && !stillHolds(candidate, Buffer.from(writeBytes as string)) && core.gate !== null && !core.stopping) core.gate.mark(tiddlerUri);
     // The new file stands, so the homes it left leave now, each read once more.
     if (left.length > 0 && !signal?.aborted) await settleHomes(core, bagId, tiddlerUri, ...leaving);
     // A bag counts as projected once a file of it stands: a pending body with no sidecar wrote nothing yet.

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-flush"
 role          = "code-meme: renders, sites and writes one carrier into one mirror"
 source-file   = "packages/lararium-node/src/disk-projector/flush.ts"
-source-sha256 = "sha256:c544f34012aa534c6c88e6babc67a1d0c10a34ec0714a57a583ef369a6cff735"
+source-sha256 = "sha256:11f7d99186eb09e993f8fb179d92cf4ad85d52b91e4b79420c1018ff994d1bfb"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-flush"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-flush"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-flush"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LN5najqrxRGMnXW2v54yFRrRghffqhKVXdL-esD4TZk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cF10lQRc7FmU6Tc3PCx2GF60AdseAjrClxLpBiBUCGU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
