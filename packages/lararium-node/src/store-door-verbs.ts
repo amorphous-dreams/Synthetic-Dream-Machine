@@ -132,7 +132,7 @@ import { runCabalVouch, CabalVouchError } from "./commands/cabal-vouch.js";
 import { runCabalFace, runCabalFeed, CabalFaceError, type AskIslandAsFace } from "./commands/cabal-face.js";
 import { runCabalJoin, CabalJoinError } from "./commands/cabal-join.js";
 import { runFleetJoinAnswer, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinLand, runFleetJoinAbandon, FleetJoinRefused } from "./commands/fleet-join.js";
-import { runHandlePublish, runHandleBurn, runHandleRotate, runHandleAttest } from "./commands/handle.js";
+import { nodeHandleActs } from "./commands/handle.js";
 import { runFoundTheFace } from "./commands/init.js";
 import { runNexusPublishPlugins, runNexusPublishTerms, NexusPublishError } from "./commands/nexus-publish.js";
 import { runNexusInspectOffering, NexusOfferingInspectError } from "./commands/nexus-offering-inspect.js";
@@ -439,6 +439,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       ...opt("board", deps.leiBoard ? async (face: number, leis: readonly LeiShowLine[], act: string, giver: LeiGiver) => deps.leiBoard!(leiBoardVerb(face, leis, act, giver)) : undefined) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
     runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("keepBegun", deps.keepBegun) });
+  const handleActsOf = (args: Readonly<Record<string, unknown>>) => nodeHandleActs({ repo, ...opt("handleIndex", int(args["handleIndex"])), ...opt("ward", wardOf(args)) });
   return {
     "rite-begin": (args) => answer("rite-begin", () => riteVerb("begin", args)),
     "rite-land": (args) => answer("rite-land", () => riteVerb("land", args)),
@@ -842,18 +843,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       return { landed: true };
     }),
     "fleet-join-abandon": () => answer("fleet-join-abandon", async () => ({ stood: await runFleetJoinAbandon() })),
-    "handle-publish": (args) => answer("handle-publish", async () => ({
-      card: await runHandlePublish({ glamour: need("handle-publish", args, "glamour"), repo, ...opt("handleIndex", int(args["handleIndex"])), ...opt("ward", wardOf(args)) }),
-    })),
-    "handle-burn": (args) => answer("handle-burn", async () => ({
-      card: await runHandleBurn({ repo, ...opt("handleIndex", int(args["handleIndex"])), ...(args["fromPersona"] === true ? { fromPersona: true } : {}), ...opt("ward", wardOf(args)) }),
-    })),
-    "handle-rotate": (args) => answer("handle-rotate", async () => ({
-      card: await runHandleRotate({ repo, ...opt("handleIndex", int(args["handleIndex"])), ...opt("ward", wardOf(args)) }),
-    })),
-    "handle-attest": (args) => answer("handle-attest", async () => ({
-      statement: await runHandleAttest({ claim: args["claim"] as HandleClaim, repo, ...opt("handleIndex", int(args["handleIndex"])), ...opt("ward", wardOf(args)) }),
-    })),
+    "handle-publish": (args) => answer("handle-publish", async () => ({ card: await (await handleActsOf(args)).publish(need("handle-publish", args, "glamour")) })),
+    "handle-burn":    (args) => answer("handle-burn",    async () => ({ card: await (await handleActsOf(args)).burn({ fromPersona: args["fromPersona"] === true }) })),
+    "handle-rotate":  (args) => answer("handle-rotate",  async () => ({ card: await (await handleActsOf(args)).rotate() })),
+    "handle-attest":  (args) => answer("handle-attest",  async () => ({ statement: await (await handleActsOf(args)).attest(args["claim"] as HandleClaim) })),
     // A SIGNED LEASE ADVANCE for a face (`lares persona lease`): the root signs effective + 1 into its own slot and the
     // sealed anchor's frontier rises to what verified.
     "persona-lease": (args) => answer("persona-lease", async () => ({

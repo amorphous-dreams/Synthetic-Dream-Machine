@@ -193,8 +193,8 @@ import {
 import type { BrowserVesselIdentity }        from "./browser-vessel-identity.js";
 import { personaPanelStateArgs }             from "./persona-panel-state.js";
 import { BrowserVesselIslandPool, type PageLifeFeed } from "./browser-vessel-island-pool.js";
-import { publishHandleBrowser }              from "./browser-handle-publish.js";
-import { burnFaceBrowser, attestFaceBrowser } from "./browser-handle-verbs.js";
+import type { HandleActs }                   from "@lararium/mesh/handle-acts";
+import { browserHandleActs }                 from "./browser-handle-acts.js";
 
 /** Browser advertises the MINIMAL grant (constrained vessel): a small live-wiki set
  *  (the daemon bag always + a couple more on reference) and ONE held wiki besides the daemon bag.
@@ -2476,35 +2476,35 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         }
         return materializeSharedLarDoc(repo, whoBoardDocUrl(nexusPubkey), "board:who-face");
       };
-      // The owner of a face rides its SEALED ANCHOR through `readFace`'s door (`readFaceOwner`): the publish and burn adapters load
-      // the selected persona's anchor from the origin's custody and read its chain off this per-Nexus persona-KEL board.
-      const resolveKelBoard = (): Promise<DocHandle<LarDoc>> =>
-        materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
+      // One face's public-name acts, over the two boards this vessel crossed to; the person types their ward for each act.
+      const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>): Promise<HandleActs> => {
+        const handleIndex = await resolveFaceIndex(args);
+        const board = await resolveWhoBoard(verb);
+        const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
+        return browserHandleActs({ board, kelBoard, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+      };
 
       // face-publish — announce a persona-anchored glamour onto the WHO board (fail-closed on an absent anchor or chain,
       // in the shared core). Returns the announced card for the UI to reflect.
       registry.register("face-publish", async (args) => {
         const glamour = String(args["glamour"] ?? "").trim();
         if (!glamour) throw new Error("face-publish: a `glamour` (display name) is required");
-        const handleIndex = await resolveFaceIndex(args);
-        const board = await resolveWhoBoard("publish");
-        const card = await publishHandleBrowser({ board, kelBoard: await resolveKelBoard(), handleIndex, glamour, idbName, ward: await wardRouteFor(`publish face h${String(handleIndex)}`) });
+        const card = await (await handleActsFor("publish", "publish", args)).publish(glamour);
         return { verb: "face-publish", nym: card.nym, glamour: card.glamour, actCid: card.actCid, parents: card.parents };
       });
 
       // face-burn — bury the name. SELF-burn by default (the seated handle key); `from-persona` buries it from
       // ABOVE (the owning persona's head op-key), resolving the owner head off the per-Nexus persona-KEL board.
       registry.register("face-burn", async (args) => {
-        const handleIndex = await resolveFaceIndex(args);
-        const board = await resolveWhoBoard("burn");
         const fromPersona = args["from-persona"] === true || args["from-persona"] === "true";
-        const burnOpts: Parameters<typeof burnFaceBrowser>[0] = { board, handleIndex, idbName, ward: await wardRouteFor(`burn face h${String(handleIndex)}`) };
-        if (fromPersona) {
-          burnOpts.fromPersona = true;
-          burnOpts.kelBoard    = await resolveKelBoard();
-        }
-        const card = await burnFaceBrowser(burnOpts);
+        const card = await (await handleActsFor("burn", "burn", args)).burn({ fromPersona });
         return { verb: "face-burn", nym: card.nym, actCid: card.actCid, parents: card.parents, burned: true, hand: fromPersona ? "owner" : "self" };
+      });
+
+      // face-rotate — seat a fresh key under the same name; the owning persona authorizes, so a key a lost device held stops there.
+      registry.register("face-rotate", async (args) => {
+        const card = await (await handleActsFor("rotate", "turn the key of", args)).rotate();
+        return { verb: "face-rotate", nym: card.nym, actCid: card.actCid, parents: card.parents };
       });
 
       // face-attest — sign a claim under the face's head, carried ON the card, verified reader-locally. Not a
@@ -2518,9 +2518,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           args["return-locator"] === undefined ? undefined : String(args["return-locator"]),
         );
         if (!claim) throw new Error(`[face-attest] no adapter answers that claim — name a surface (${HANDLE_CLAIM_SURFACES.join(" · ")}) and its subject.`);
-        const handleIndex = await resolveFaceIndex(args);
-        const board = await resolveWhoBoard("attest");
-        const statement = await attestFaceBrowser({ board, handleIndex, claim, idbName, ward: await wardRouteFor(`attest under face h${String(handleIndex)}`) });
+        const statement = await (await handleActsFor("attest", "attest under", args)).attest(claim);
         return { verb: "face-attest", prefix: statement.prefix, headEventCid: statement.headEventCid, claim: statement.claim, sig: statement.sig };
       });
 

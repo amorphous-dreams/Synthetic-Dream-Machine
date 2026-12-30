@@ -11,7 +11,7 @@ import * as ed25519 from "@noble/ed25519";
 import { readFaceOwner, isFaceOwner } from "../src/face-reading.js";
 import { mintFaceAnchor } from "../src/face-anchor.js";
 import { mintPersonaInception, headOpKey, type PersonaKelEvent } from "../src/persona-kel.js";
-import { publishHandleForFace } from "../src/handle-publish.js";
+import { handleActs } from "../src/handle-acts.js";
 import { currentOwnerSet, type HandleKelEvent } from "../src/handle-kel.js";
 import type { LarDoc } from "../src/base-doc.js";
 import type { OwnPublicHandleStore, PersonaPublicHandleRecord } from "../src/persona-glamour.js";
@@ -58,23 +58,22 @@ describe("readFaceOwner — the selected face's sealed anchor names the owner", 
   });
 });
 
-describe("publishHandleForFace — the daemon tiddler never names the owner", () => {
-  test("★ RED on the old door: a daemon doc naming another face's prefix cannot move the Handle's owner ★", async () => {
+describe("a publish takes its owner through the door", () => {
+  const ground = (f: Awaited<ReturnType<typeof faceOf>>, anchor: typeof f.anchor | null, chain: PersonaKelEvent[] | null) => {
+    const names = store(), board = fakeBoard();
+    return handleActs({ handleIndex: 1, board: async () => board as never, names: async () => names, rootSeed: async () => Uint8Array.from(SEED), anchor: async () => anchor, ownerChain: async () => chain });
+  };
+
+  test("★ the selected face's anchor owns the name, whatever other faces stand in the world ★", async () => {
     const a = await faceOf(0x41), b = await faceOf(0x42);
-    // The selected face is A. A daemon doc that names B's prefix exists in the world; the publish takes no daemon doc at all.
-    const r = await readFaceOwner(a.chain, a.anchor);
-    if (!r.ok) throw new Error(r.reason);
-    const card = await publishHandleForFace({ owner: r.owner, board: fakeBoard() as never, seed: SEED, handleIndex: 1, glamour: "G", store: store() });
-    const owners = currentOwnerSet(card.chain as HandleKelEvent[])!;
+    const owners = currentOwnerSet((await ground(a, a.anchor, a.chain).publish("G")).chain as HandleKelEvent[])!;
     expect(owners.members).toEqual([a.anchor.personaKelPrefix]);
     expect(owners.members).not.toContain(b.anchor.personaKelPrefix);
   });
 
-  test("★ CONTROL: an owner the door never issued refuses; the face never self-owns ★", async () => {
-    const a = await faceOf(0x41);
-    await expect(publishHandleForFace({
-      owner: { personaKelPrefix: a.anchor.personaKelPrefix, headOpKeyDid: a.did } as never,
-      board: fakeBoard() as never, seed: SEED, handleIndex: 0, glamour: "G", store: store(),
-    })).rejects.toThrow(/door|issued|owner/i);
+  test("★ CONTROL: with no anchor, or another face's chain, nothing publishes; the face never self-owns ★", async () => {
+    const a = await faceOf(0x41), b = await faceOf(0x42);
+    await expect(ground(a, null, a.chain).publish("G")).rejects.toThrow(/sealed anchor/i);
+    await expect(ground(a, a.anchor, b.chain).publish("G")).rejects.toThrow(/prefix/i);
   });
 });
