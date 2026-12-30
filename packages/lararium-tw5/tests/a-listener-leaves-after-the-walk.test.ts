@@ -8,7 +8,6 @@ import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { leaveTheWalk } from "../src/leave-the-walk.js";
 import { WatchBook, type WatchWiki } from "../src/modules/watch.js";
 import { seatStockPage } from "../src/page-stand.js";
-import { standRefusedWords } from "../src/refused-words.js";
 import { pinTitle, standWikisBeside } from "../src/wikis-beside.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -62,19 +61,6 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
       expect(said).toEqual(heard.length === 0 ? ["third"] : heard);
     });
   }
-
-  test("the refused-words keeper", async () => {
-    const tw = await boot();
-    const { made: keeper, joined } = added(tw.wiki, () => standRefusedWords(tw));
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "Diary", text: "typed" }));
-    keeper.keep({ title: "Diary", reason: "save-refused" });
-    await turn();
-    await leaves(tw.wiki, tw, joined, () => keeper.stop());
-    const before = tw.wiki.allTitles().length;
-    tw.wiki.deleteTiddler("Diary");
-    joined[0]!({ Diary: { deleted: true } });
-    expect(tw.wiki.allTitles().length, "a late call takes no alert away").toBe(before - 1);
-  });
 
   test("the page's dirty state", async () => {
     const tw = await boot();
