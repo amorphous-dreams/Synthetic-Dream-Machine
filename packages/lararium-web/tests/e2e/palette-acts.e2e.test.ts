@@ -94,7 +94,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   // P2
   await choose("engine.status.follows");
   await card.locator(".lar-call-band-answered, .lar-call-band-void").first().waitFor({ state: "visible", timeout: LIMIT });
-  assert.equal(await card.locator(".lar-call-band-answered").count(), 1, `P2 waits on the forges arm's card (the events verb): the card reads ${await card.innerText()}`);
+  assert.equal(await card.locator(".lar-call-band-answered").count(), 1, `P2: the card reads ${await card.innerText()}`);
   assert.match(await card.locator("pre").innerText(), /\S/, "the answer shows");
   await shot(page, "2-answer");
   await search("wiki he");
