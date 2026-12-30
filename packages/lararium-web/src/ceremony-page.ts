@@ -8,7 +8,7 @@
  * vessel and never falls back to a form of its own.
  */
 import { CEREMONY_BROKER_PATH, CEREMONY_DOCUMENT_PATH, type CeremonyAskKind, type PageAskKind, type PageToBroker } from "./ceremony-protocol.js";
-import { forgetResetAsk, originAskRecord, recordResetAsk, type AskRecord } from "./ceremony/reset-core.js";
+import { forgetResetAsk, originAskRecord, recordResetAsk, resetLosesBlock, type AskRecord } from "./ceremony/reset-core.js";
 
 export interface PageCeremonyEnv { readonly isSecureContext: boolean; readonly hasServiceWorker: boolean }
 
@@ -98,7 +98,7 @@ export interface AskNoticeDoors {
 
 /** Each ask kind in the page's words: the label its button carries, and what the boot status entry says the vessel waits on. */
 const ASK_WORDS: Record<PageAskKind, { readonly open: string; readonly waits: string }> = {
-  "reset": { open: "open the reset ceremony", waits: "the holder's confirmation that resets this browser's vessel" },
+  "reset": { open: "Continue to reset", waits: "the holder's confirmation that resets this browser's vessel" },
   "unlock": { open: "open the unlock ceremony", waits: "this browser's unlock" },
   "bind-first": { open: "open the first passphrase ceremony", waits: "a first passphrase" },
   "clear": { open: "open the custody clear ceremony", waits: "the passphrase that clears this browser's custody" },
@@ -180,13 +180,14 @@ export function openResetCeremony(askId: string, open: (url: string, target: str
   open(`${CEREMONY_DOCUMENT_PATH}#reset=${encodeURIComponent(askId)}`, "_blank", "noopener");
 }
 
+const originStorage = (): Storage | null => { try { return localStorage; } catch { return null; } };
 /**
  * THE RESET ASK (browser-vessel-lift#/the-reset), painted in the idiom of every other ask: a notice at the top of the page and
  * one button that names its ask. The page's script burns nothing: the button opens the ceremony document, which takes the
  * holder's confirmation through the confirm gate (`ceremony/critical-gate.ts`: a passphrase where this browser holds custody,
- * typed words at a bare floor) and burns the place itself. The console door's `vessel reset` and the page's own control both
- * call this one function. One reset ask stands at a time; a second call answers the standing one's id. The notice and the
- * door's answer name the gate and never how this browser's custody stands.
+ * typed words at a bare floor) and burns the place itself. The boot page's own button calls this where the house could not stand
+ * (`page/reset-offer.ts`). One reset ask stands at a time; a second call answers the standing one's id. The notice says what
+ * this browser would lose, and names the gate, never how this browser's custody stands.
  *
  * THE PAGE RECORDS THE ASK IT RAISES (`reset-core.ts`, the ask record): the ceremony burns only for an id this origin's record
  * names, so the paint writes it, each press writes it again before the ceremony opens, and "not now" forgets it. A page whose
@@ -194,7 +195,7 @@ export function openResetCeremony(askId: string, open: (url: string, target: str
  * button to it.
  */
 export function paintResetAsk(doc: Document, mint: () => string = () => crypto.randomUUID(), open: (askId: string) => void = openResetCeremony,
-  record: AskRecord | null = originAskRecord()): string {
+  record: AskRecord | null = originAskRecord(), holds: Pick<Storage, "length" | "key"> | null = originStorage()): string {
   const standing = doc.querySelector<HTMLElement>(".ceremony-ask[data-ask=\"reset\"]");
   if (standing?.dataset["askId"]) return standing.dataset["askId"];
   const askId = mint();
@@ -204,7 +205,10 @@ export function paintResetAsk(doc: Document, mint: () => string = () => crypto.r
   notice.dataset["ask"] = "reset";
   notice.dataset["askId"] = askId;
   const say = doc.createElement("div");
-  say.textContent = "This browser's holder asks to reset its vessel to its anon floor. Nothing burns here: the ceremony asks the holder's confirmation first (this browser's passphrase where it holds custody, typed words where it holds none), then burns every key, face, wiki and pin this browser holds for this site.";
+  const calm = doc.createElement("p");
+  calm.className = "reset-calm"; calm.style.opacity = "0.75";
+  calm.textContent = "Nothing happens yet. The next window asks you to confirm, with this browser's passphrase or by typing a few words.";
+  say.append(resetLosesBlock(doc, holds), calm);
   const go = doc.createElement("button");
   go.type = "button"; go.className = "ceremony-open"; go.textContent = ASK_WORDS.reset.open;
   const unrecorded = (): void => {
@@ -218,27 +222,13 @@ export function paintResetAsk(doc: Document, mint: () => string = () => crypto.r
   });
   const not = doc.createElement("button");
   // THE DECLINE CARRIES ITS OWN CLASS: `ceremony-open` names the one door that opens the ceremony, on every ask.
-  not.type = "button"; not.className = "ceremony-withdraw"; not.textContent = "not now";
+  not.type = "button"; not.className = "ceremony-withdraw"; not.textContent = "Not now";
   not.addEventListener("click", () => { forgetResetAsk(record, askId); settleCeremonyAsk(doc, askId); });
-  notice.append(say, go, not);
+  notice.append(say, not, go);
   doc.body.prepend(notice);
   if (!recordResetAsk(record, askId)) unrecorded();
+  not.focus();
   return askId;
-}
-
-/**
- * WHAT `vessel reset` ANSWERS, read off the notice the page now shows for the ask: where a button waits, the ask's id and that
- * button; where the page refused the ask (`reset-unrecorded`: storage withholds itself, so no ceremony could stand for it), the
- * refusal by name and the way that still resets the site. The answer never points at a button the notice does not offer.
- */
-export function resetAskAnswer(doc: Document, askId: string):
-  | { readonly asked: "reset"; readonly askId: string; readonly next: string }
-  | { readonly refusal: string; readonly why: string } {
-  const ask = standingAsks(doc).find((a) => a.kind === "reset" && a.askId === askId);
-  if (ask?.refusal) {
-    return { refusal: ask.refusal, why: `${ask.refusal}: this browser withholds this site's storage, so the page cannot record the ask its ceremony checks and no reset ceremony stands here; clear this site's data in the browser's own settings to reset it` };
-  }
-  return { asked: "reset", askId, next: "press \"open the reset ceremony\" at the top of this page; nothing burns until the ceremony's gate takes the holder's confirmation: this browser's passphrase where it holds custody, typed words where it holds none" };
 }
 
 /** The vessel settled an ask: its notice leaves the page. */

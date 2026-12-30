@@ -40,6 +40,7 @@ import { readBuilds } from "../kept-build.js";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
+import { standResetOffer } from "./reset-offer.js";
 import { landOlderWords, wordsWaiting } from "./older-words.js";
 import { forgetTabFace } from "../vessel-port.js";
 import { makeFacesReading } from "./faces-reading.js";
@@ -103,10 +104,14 @@ const offerAgain = (forget: boolean): void => {
   const button = splash<HTMLButtonElement>("[data-lar-boot-again]");
   if (button) button.textContent = forget ? FORGET_PRESS_WORDS : againWords;
   offer("again", true);
+  offerReset(!forget);
 };
+/** The last button of the splash: a reset of this browser, offered only where the house could not stand (`reset-offer.ts`). */
+const offerReset = standResetOffer({ button: () => splash<HTMLButtonElement>("[data-lar-boot-reset]"), standDown: () => { boot.standDown(); },
+  say: (words) => { say(words); page?.alert("vessel", words); } });
 splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => {
   if (forgets) { forgetAndReload(); return; }
-  offer("again", false); say("trying again"); boot.again();
+  offer("again", false); offerReset(false); say("trying again"); boot.again();
 });
 splash<HTMLButtonElement>("[data-lar-boot-local]")?.addEventListener("click", () => { offer("local", false); boot.bootLocal(); });
 splash<HTMLButtonElement>("[data-lar-boot-safe]")?.addEventListener("click", () => { location.hash = "#:safe"; location.reload(); });
@@ -297,7 +302,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     readings.fault(wiki ?? "this page's wiki", why);
     const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
     if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
-    else { say(noRoom(why) ? whyWords(why) : `the wiki did not stand: ${why}`, "err"); offer("again", false); }
+    else { say(noRoom(why) ? whyWords(why) : `the wiki did not stand: ${why}`, "err"); offer("again", false); offerReset(true); }
   }
 };
 
@@ -335,7 +340,7 @@ boot.on((event) => {
       // The vessel says `ended` by its own post, the road a true end takes.
       walk["__larEndVessel"] = (why: string) => event.stood.vessel.walkEnd(why);
     }
-    offer("again", false);
+    offer("again", false); offerReset(false);
     page?.settle("vessel");
     if (first) void stand(event.stood);
     // ANOTHER VESSEL STANDS UNDER THE TAB: each port beside opens again on it.
