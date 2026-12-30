@@ -21,7 +21,7 @@ import { startNexusClientDial } from "../src/nexus-client-dial.js";
 const downs: (() => unknown)[] = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 const seedOf = (byte: number): Uint8Array => new Uint8Array(32).fill(byte);
-const NEXUS = "ab".repeat(32), OTHER = "cd".repeat(32);
+const NEXUS = "ab".repeat(32);
 const idOf = (url: AutomergeUrl): string => parseAutomergeUrl(url).documentId;
 
 const circles = new Map<string, string>();
@@ -73,7 +73,6 @@ async function gate(homes: () => readonly LinkHome[]) {
 
 const doc = (repo: Repo, url: AutomergeUrl) => materializeSharedLarDoc(repo, url, "test");
 const say = async (repo: Repo, url: AutomergeUrl, word: string): Promise<void> => { await (await doc(repo, url)).change((d) => { d.tiddlers[word] = { title: word } as never; }); await repoAt(repo, url).flush(); };
-const words = async (repo: Repo, url: AutomergeUrl): Promise<string[]> => Object.keys((await repoAt(repo, url).find<{ tiddlers?: object }>(url)).doc()?.tiddlers ?? {}).sort();
 /** The guest's card and the keeper's answer, each through the text a person carries. */
 const joins = async (keeper: KeeperHome, guest: HomeAbroad, register: AutomergeUrl): Promise<NexusAdmission> => {
   const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText({ ...await guest.card(), sig: "" }))!)))!;
