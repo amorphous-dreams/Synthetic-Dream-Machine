@@ -39,6 +39,14 @@ describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
     expect(r.text("Section alone")).toBe(`see [[${TO}#/b]]`);
   });
 
+  test("words once said keep their text while their tag follows; one that says the old name and files nothing takes no write", async () => {
+    const filed = "lar:///ha.ka.ba/memory/hooili/filed", spoke = "lar:///ha.ka.ba/memory/hooili/spoke";
+    await r.seat(DAEMON, { title: "Hub", text: "the hub" }, { title: filed, text: "we read [[Hub]]", tags: "Hub" }, { title: spoke, text: "we left [[Hub]]" });
+    const out = await r.rename({ title: "Hub", to: "Hub Two" });
+    expect(out).toMatchObject({ decision: "renamed", relinked: [filed] });
+    expect([r.text(filed), r.fields(filed)!["tags"], r.text(spoke)]).toEqual(["we read [[Hub]]", "[[Hub Two]]", "we left [[Hub]]"]);
+  });
+
   test("a meme moves whole with its slots, or not at all", async () => {
     await r.family("a");
     await r.hold(DAEMON, MEME, A_SLOT);

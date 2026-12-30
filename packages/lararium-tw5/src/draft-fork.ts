@@ -98,6 +98,8 @@ export class DraftForks implements DraftAnswers {
 
   /** The store took this record of the draft: a fork point that rests stops waiting. A draft that left takes its own along. */
   rests(title: string, record: LarTiddlerRecord | null): void {
+    // The draft that left may have a next one standing under its title already, whose own beginning still waits.
+    if (live(record) === null && this.tw5.$tw.wiki.getTiddler(title) !== undefined) return;
     const waits = this.leaving.get(title);
     if (waits !== undefined && (live(record) === null || sameFork(record?.meta?.fork, waits.fork))) this.leaving.delete(title);
     if (live(record) === null) { this.read.delete(title); this.drew.delete(title); }
