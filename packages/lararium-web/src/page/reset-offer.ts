@@ -9,7 +9,7 @@
  */
 import { paintResetAsk, settleCeremonyAsk, standingAsks } from "../ceremony-page.js";
 import { RESET_CHANNEL } from "../ceremony-protocol.js";
-import { forgetResetAsk, originAskRecord } from "../ceremony/reset-core.js";
+import { forgetResetAsk, originAskLocks, originAskRecord, resetAskHeld } from "../ceremony/reset-core.js";
 import { standResetTab } from "../reset-tab.js";
 
 export interface ResetOfferPorts {
@@ -28,7 +28,7 @@ export function standResetOffer({ button, standDown, say }: ResetOfferPorts): (s
       listen: (listener) => { channel.addEventListener("message", (event: MessageEvent) => { listener(event.data); }); },
       standDown, say, reload: () => { location.reload(); },
       session: (() => { try { return sessionStorage; } catch { return null; } })(),
-      record: originAskRecord(),
+      record: originAskRecord(), held: (askId) => resetAskHeld(originAskLocks(), askId),
       settle: (askId) => { settleCeremonyAsk(document, askId); },
       shows: (askId) => standingAsks(document).some((ask) => ask.kind === "reset" && ask.askId === askId),
     });

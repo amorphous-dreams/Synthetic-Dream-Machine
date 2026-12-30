@@ -8,7 +8,7 @@
  * vessel and never falls back to a form of its own.
  */
 import { CEREMONY_BROKER_PATH, CEREMONY_DOCUMENT_PATH, type CeremonyAskKind, type PageAskKind, type PageToBroker } from "./ceremony-protocol.js";
-import { forgetResetAsk, originAskRecord, recordResetAsk, resetLosesBlock, type AskRecord } from "./ceremony/reset-core.js";
+import { forgetResetAsk, holdResetAsk, originAskLocks, originAskRecord, recordResetAsk, resetLosesBlock, type AskLocks, type AskRecord } from "./ceremony/reset-core.js";
 
 export interface PageCeremonyEnv { readonly isSecureContext: boolean; readonly hasServiceWorker: boolean }
 
@@ -190,12 +190,13 @@ const originStorage = (): Storage | null => { try { return localStorage; } catch
  * this browser would lose, and names the gate, never how this browser's custody stands.
  *
  * THE PAGE RECORDS THE ASK IT RAISES (`reset-core.ts`, the ask record): the ceremony burns only for an id this origin's record
- * names, so the paint writes it, each press writes it again before the ceremony opens, and "not now" forgets it. A page whose
- * storage withholds itself cannot record, so its ceremony would refuse: the notice says so (`reset-unrecorded`) and offers no
- * button to it.
+ * names, so the paint writes it, each press writes it again before the ceremony opens, and "not now" forgets it. Where the
+ * storage takes no byte (it stands full, or withholds itself), the page holds the ask as a lock until the notice leaves. A page
+ * with neither cannot stand its ceremony: the notice says so (`reset-unrecorded`) and offers no button to it.
  */
+const askHolds = new Map<string, () => void>();
 export function paintResetAsk(doc: Document, mint: () => string = () => crypto.randomUUID(), open: (askId: string) => void = openResetCeremony,
-  record: AskRecord | null = originAskRecord(), holds: Pick<Storage, "length" | "key"> | null = originStorage()): string {
+  record: AskRecord | null = originAskRecord(), holds: Pick<Storage, "length" | "key"> | null = originStorage(), locks: AskLocks | null = originAskLocks()): string {
   const standing = doc.querySelector<HTMLElement>(".ceremony-ask[data-ask=\"reset\"]");
   if (standing?.dataset["askId"]) return standing.dataset["askId"];
   const askId = mint();
@@ -213,12 +214,23 @@ export function paintResetAsk(doc: Document, mint: () => string = () => crypto.r
   go.type = "button"; go.className = "ceremony-open"; go.textContent = ASK_WORDS.reset.open;
   const unrecorded = (): void => {
     notice.dataset["refusal"] = "reset-unrecorded";
-    say.textContent = "The reset ceremony cannot stand here: reset-unrecorded. This browser withholds this site's storage, so the page cannot record the ask its ceremony checks. Clear this site's data in the browser's own settings to reset it.";
+    say.textContent = "The reset ceremony cannot stand here: reset-unrecorded. This browser gives this site no storage and no locks, so the page cannot record the ask its ceremony checks. Clear this site's data in the browser's own settings to reset it.";
     go.remove();
   };
-  go.addEventListener("click", () => {
-    if (!recordResetAsk(record, askId)) { unrecorded(); return; }
+  /** Hold the ask where the record took no byte. A grant that lands after the notice left lets go at once. */
+  const hold = async (): Promise<boolean> => {
+    if (askHolds.has(askId)) return true;
+    const letGo = await holdResetAsk(locks, askId);
+    if (letGo === null) return false;
+    if (!notice.isConnected || askHolds.has(askId)) letGo(); else askHolds.set(askId, letGo);
+    return notice.isConnected;
+  };
+  const stands = (): void => {
     open(askId); notice.dataset["opened"] = "true"; go.textContent = "the reset ceremony stands in its own window (press to open it again)";
+  };
+  go.addEventListener("click", () => {
+    if (recordResetAsk(record, askId) || askHolds.has(askId)) { stands(); return; }
+    void hold().then((held) => { if (held) stands(); else if (notice.isConnected) unrecorded(); });
   });
   const not = doc.createElement("button");
   // THE DECLINE CARRIES ITS OWN CLASS: `ceremony-open` names the one door that opens the ceremony, on every ask.
@@ -226,13 +238,14 @@ export function paintResetAsk(doc: Document, mint: () => string = () => crypto.r
   not.addEventListener("click", () => { forgetResetAsk(record, askId); settleCeremonyAsk(doc, askId); });
   notice.append(say, not, go);
   doc.body.prepend(notice);
-  if (!recordResetAsk(record, askId)) unrecorded();
+  if (!recordResetAsk(record, askId)) { if (locks === null) unrecorded(); else void hold().then((held) => { if (!held && notice.isConnected) unrecorded(); }); }
   not.focus();
   return askId;
 }
 
 /** The vessel settled an ask: its notice leaves the page. */
 export function settleCeremonyAsk(doc: Document, askId: string): void {
+  askHolds.get(askId)?.(); askHolds.delete(askId);
   for (const notice of doc.querySelectorAll<HTMLElement>(".ceremony-ask")) if (notice.dataset["askId"] === askId) notice.remove();
   wordBootStatus(doc);
 }
