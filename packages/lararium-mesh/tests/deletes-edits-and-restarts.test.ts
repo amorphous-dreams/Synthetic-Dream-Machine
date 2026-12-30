@@ -55,7 +55,7 @@ test("no word leaves unsaid over 100 walks", async () => {
   const failed: unknown[] = [];
   for (let seed = 1; seed <= 100 && failed.length < 3; seed++) { const { lost, path } = await walk(seed * 7919, "remove"); if (lost.length > 0) failed.push({ seed, lost, path }); }
   expect(failed).toEqual([]);
-}, 300_000);
+});
 
 for (const [kase, bothDrop] of [["edits it", false], ["drops it too and then writes it again", true]] as const) for (const asleep of bothDrop ? [false] : [false, true]) test(`one hand drops a page while the other ${kase}: somebody hears of the words beneath the mark${asleep ? ", where the devices restart before they meet" : ""}`, async () => {
   const open = async (bytes: Uint8Array | null) => { const repo = openRepo({ backend: new MemoryBackend() }); return bytes ? await repo.import<LarDoc>(bytes) : await repo.create<LarDoc>(emptyLarDoc()); };
