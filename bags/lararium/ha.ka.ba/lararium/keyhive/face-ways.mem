@@ -27,12 +27,14 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''The keeper's half'' lives here too. `trueMemberSeats` seats every member the board admits on the register and the books, and lifts whoever left. `booksBeginAbroad` names each shared book to the home that shows it before its first word opens. A founder holds no admit on the members' board, so `trueMemberSeats` also seats whoever seated this home.
 
+''A lock follows its own keeper's word.'' Any member may register any document under a fresh name, so the register tells what others claim, and a lock tells what this keeper agreed to. A home seats people on a book only by a registration that a key of its own face signed. No clock and no "who came first" decides. A keeper hands the pen on by signing beside whoever asked. One book the keeper registered under two names gives the pen to everybody they named under either. The keys come out of the face's own custody (`ownKeys`), never off the register, where a stray key may sign for the keeper's circle too. Whoever left loses their seat on every book the register names, whoever registered it.
+
 ''A shared book keeps one copy.'' A book the face began at home moves whole to its home at that Nexus, and the copy at home stays on disk. A word another device wrote there before it heard follows the book over. The face's record names each moved book, so a device that joins the face later opens the one copy too. `bookMayMove` speaks first: sharing refuses while somebody else reads the book at home, while a device of the face keeps no home at that Nexus, or while the book stands shared at another one and either of the two keeps it in a home abroad. Two realms that both read it from the face's first home share its one copy. A book travels with its whole history, so sharing refuses too while any `creator` or `modifier` it ever held names another face of this house, or an id this house cannot place. A fresh book with the pages copied in shares freely.
 
 A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>); a browser reaches them through <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EmVYXHQA4Vj6F9QmoOosEt3EKaUhAwYPgxgrX7Y6dHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ufQkK6VFsRGItuUkGN4eiM0a-B3H-zt2PvkdAI3Azg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
