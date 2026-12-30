@@ -37,7 +37,8 @@ import { reportsWaits } from "./walk-waits.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
-const SHOTS = process.env["LAR_VIEW_SHOTS"], SAID = process.env["LAR_VIEW_CONSOLE"];
+// The walk's pictures and its console lines land in the package's ignored output folder, cleared as each run starts.
+const OUT = resolve(root, "packages/lararium-web/test-results/a-wiki-beside-rests-in-one-store"), SAID = resolve(OUT, "console.txt");
 type Tw = { $tw: any; lares: any; __saves: number; __answers: unknown[]; __hold?: Promise<void>; __release?: () => void; __lost: string[] };
 
 let baseUrl = "", walkOut = "";
@@ -48,6 +49,7 @@ const said: string[] = [];
 const counts: Record<string, number> = {};
 
 beforeAll(async () => {
+  rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-view-walk-"));
   execFileSync(process.execPath, [vite, "build", "--outDir", walkOut, "--emptyOutDir"], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
   const stood = await standPreview(walkOut);
@@ -57,12 +59,12 @@ beforeAll(async () => {
   await armTestCustody(context, "view-seat");
 });
 afterAll(async () => {
-  if (SAID) writeFileSync(SAID, `${said.join("\n")}\n${JSON.stringify(counts)}\n`);
+  writeFileSync(SAID, `${said.join("\n")}\n${JSON.stringify(counts)}\n`);
   await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true });
 });
 
 // Each line lands in the file as it arrives, so a walk stopped from outside still leaves what its pages said.
-const note = (line: string): void => { said.push(line); if (SAID) appendFileSync(SAID, `${line}\n`); };
+const note = (line: string): void => { said.push(line); appendFileSync(SAID, `${line}\n`); };
 const hear = (page: Page, tab: string): void => {
   page.on("console", (message) => note(`[${tab}] ${message.type()}: ${message.text().slice(0, 600)}`));
   page.on("pageerror", (error) => note(`[${tab}] PAGEERROR ${error.message.slice(0, 600)}`));
@@ -88,9 +90,7 @@ const stood = async (page: Page): Promise<void> => {
   });
 };
 const shot = async (page: Page, name: string): Promise<void> => {
-  if (!SHOTS) return;
-  mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  await page.screenshot({ path: resolve(OUT, `${name}.png`) });
 };
 const step = (name: string, walk: () => Promise<void>): void => {
   test(name, async () => {

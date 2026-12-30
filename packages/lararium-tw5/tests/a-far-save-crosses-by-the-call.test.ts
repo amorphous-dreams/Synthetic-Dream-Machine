@@ -340,6 +340,22 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
   });
 
+  test("a delete question asked before the draft comes back from its wiki still takes its yes", async () => {
+    const p = await scene();
+    const draft = "Draft of 'Soup'", view = p.view();
+    view.addTiddler(new p.tw.Tiddler(view.getTiddler("Soup"), { title: draft, "draft.of": "Soup", "draft.title": "Soup" }));
+    await turn();
+    let repeated = 0;
+    const widget = { wiki: view, dispatchEvent: () => { repeated++; return true; } };
+    p.tw.utils.confirm("Delete Soup?", { widget, type: "delete", title: "Soup", tiddlers: [draft, "Soup"], event: {} });
+    const [question] = view.filterTiddlers("[all[tiddlers]tag[$:/tags/Confirmation]]");
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    await p.changed(draft);
+    expect(view.getTiddler(draft).fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
+  });
+
   test("a far save whose words turn into a draft leaves the board, refused or unanswered", async () => {
     for (const door of [async () => ({ status: "refused" as const, reason: "cap-denied" }), async () => { throw new Error("the answer got lost"); }]) {
       const p = await scene();
