@@ -46,7 +46,7 @@
  */
 import { expect, test } from "vitest";
 import { openResetCeremony, paintCeremonyAsk, paintResetAsk, settleCeremonyAsk, standCeremonyBroker, standingAsks, type CeremonyBroker, type PageAsk } from "../src/ceremony-page.js";
-import { resetAskStands, type AskRecord } from "../src/ceremony/reset-core.js";
+import { resetAskHeld, resetAskStands, type AskRecord } from "../src/ceremony/reset-core.js";
 
 /** The origin's ask record over a plain map. */
 function recordOf() {
@@ -258,11 +258,11 @@ test("CP6 RED the page records the reset ask it raises, records it again at each
   doc.querySelector<HTMLElement>(".ceremony-ask button.ceremony-withdraw")!.click();
   expect([...map.keys()], "not now forgets the ask, so its id stands no ceremony").toEqual([]);
 
-  // A storage that withholds itself: the ceremony would refuse, so the page says so and offers no button to it.
+  // A storage that withholds itself, on an engine with no locks: the ceremony would refuse, so the page says so and offers no button to it.
   const dark = bootPage();
   const withheld: AskRecord = { getItem: () => null, setItem: () => { throw new Error("SecurityError"); }, removeItem: () => {} };
   const opened: string[] = [];
-  paintResetAsk(dark.doc, () => RESET, (askId) => { opened.push(askId); }, withheld);
+  paintResetAsk(dark.doc, () => RESET, (askId) => { opened.push(askId); }, withheld, null, null);
   const notice = dark.doc.querySelector<HTMLElement>(".ceremony-ask[data-ask=\"reset\"]")!;
   expect(notice.dataset["refusal"]).toBe("reset-unrecorded");
   expect(notice.querySelector("button.ceremony-open")).toBeNull();
@@ -280,6 +280,22 @@ test("CP6b RED the notice lists what a reset loses: counted lines only above zer
   for (const holds of [over([]), null, { get length(): number { throw new Error("SecurityError"); }, key: () => null }]) expect(listed(holds)).toEqual([uncounted, face]);
   const { doc } = bootPage(); paintResetAsk(doc, undefined, () => {}, recordOf().record, null);
   expect([...doc.querySelectorAll(".ceremony-ask button")].map((b) => b.textContent)).toEqual(["Not now", "Continue to reset"]);
+});
+
+test("CP6c RED a storage with no byte left leaves the ask to a lock: the ceremony stands for it, and not-now or a settle ends it", async () => {
+  const full: AskRecord = { getItem: () => null, setItem: () => { throw new DOMException("no room", "QuotaExceededError"); }, removeItem: () => {} };
+  const until = async (id: string, want: boolean): Promise<void> => { for (let i = 0; i < 200 && await resetAskHeld(navigator.locks, id) !== want; i++) await new Promise((r) => setTimeout(r, 5)); expect(await resetAskHeld(navigator.locks, id)).toBe(want); };
+  const OTHER = "00000000-0000-4000-8000-0000000000bb";
+  for (const [end, id] of [["not now", "00000000-0000-4000-8000-0000000000d1"], ["a settle", "00000000-0000-4000-8000-0000000000d2"]] as const) {
+    const { doc } = bootPage(), opened: string[] = [];
+    paintResetAsk(doc, () => id, (askId) => { opened.push(askId); }, full);
+    await until(id, true);
+    expect(await resetAskHeld(navigator.locks, OTHER), "a held ask names no other id").toBe(false);
+    doc.querySelector<HTMLElement>("button.ceremony-open")!.click();
+    expect(opened).toEqual([id]);
+    if (end === "not now") doc.querySelector<HTMLElement>("button.ceremony-withdraw")!.click(); else settleCeremonyAsk(doc, id);
+    await until(id, false);
+  }
 });
 
 const TAKEOVER = "The tab that held this browser's vessel closed or loaded again, so this tab holds it now.";
