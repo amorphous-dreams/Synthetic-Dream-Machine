@@ -482,7 +482,7 @@ services:
   # the private compose network and keeps its published port on loopback.
   terminator:
     profiles: [https]
-    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine}
+    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce}
     # The terminator runs as the vessel's own uid: the operator's key file stays readable by its owner alone, and
     # the listener binds an unprivileged port inside, so the service holds no capability at all.
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
@@ -543,7 +543,7 @@ services:
   # capability a change of owner needs.
   zone-owner:
     profiles: [https]
-    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine}
+    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce}
     user: "0:0"
     network_mode: none
     entrypoint: ["/bin/sh", "-ec"]
@@ -569,7 +569,7 @@ services:
   # uid, so a file only LARES_UID reads (mode 0600) serves.
   records:
     profiles: [https]
-    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine}
+    image: ${LARES_TLS_IMAGE:-nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce}
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     network_mode: none
     entrypoint: ["/bin/sh", "-ec"]
@@ -640,7 +640,7 @@ services:
   # One split-horizon DNS answer per household name; every name outside the zone follows the configured upstream.
   resolver:
     profiles: [https]
-    image: ${LARES_DNS_IMAGE:-coredns/coredns:1.12.1}
+    image: ${LARES_DNS_IMAGE:-coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26}
     # The CoreDNS image holds no shell, so it checks nothing itself: the `records` check refuses an unset zone and
     # every malformed record by name and renders the zone, and this service starts only once that check passed.
     # Its binary carries the bind-service file capability, so the service runs as root holding that ONE capability
@@ -680,10 +680,10 @@ services:
   #   · It shares no mount with the vessel, and refuses a credential directory that lies inside either vessel mount.
   # Sources: provider `porkbun`, variables PORKBUN_API_KEY and PORKBUN_SECRET_API_KEY, "The environment variable
   # names can be suffixed by _FILE to reference a file instead of a value": https://go-acme.github.io/lego/dns/porkbun/
-  # Image goacme/lego, tag v5.5.2: https://hub.docker.com/r/goacme/lego/tags
+  # Image goacme/lego, tag v5.10.3: https://hub.docker.com/r/goacme/lego/tags
   issuer:
     profiles: [issuer]
-    image: ${LARES_ISSUER_IMAGE:-goacme/lego:v5.5.2}
+    image: ${LARES_ISSUER_IMAGE:-goacme/lego:v5.10.3@sha256:0fa29493509862be957ae838f71b1694dc62f57bd39deedad339b9d62d43bbf3}
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
