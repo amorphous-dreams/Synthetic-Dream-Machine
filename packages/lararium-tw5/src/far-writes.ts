@@ -42,8 +42,10 @@ type Fields = Readonly<Record<string, string>>;
 type Loose = Readonly<Record<string, unknown>>;
 interface Said { readonly fields: Loose }
 type Hear = (next: Said, was?: Said) => Said;
+/** A press on Edit, as TiddlyWiki's navigator hears it. */
+interface Press { readonly param?: string; readonly tiddlerTitle?: string; readonly widget?: { readonly wiki?: unknown } }
 /** The parts of a page's `$tw` that name a rename and the wikis beside it. */
-interface Hooked { readonly hooks?: { addHook(name: string, hear: Hear): void; removeHook(name: string, hear: Hear): void }; readonly lares?: { readonly wikis?: { list(): ReadonlyArray<{ readonly word: string; readonly wiki: ViewedWiki }> } } }
+interface Hooked { readonly hooks?: { addHook(name: string, hear: Hear | ((press: Press) => Press | false)): void; removeHook(name: string, hear: Hear | ((press: Press) => Press | false)): void }; readonly lares?: { readonly wikis?: { list(): ReadonlyArray<{ readonly word: string; readonly wiki: ViewedWiki }> } } }
 interface Opened { readonly status: "opening" | "open" | "shut"; readonly why: string }
 interface Arrived { readonly fields: Fields; readonly heads: readonly string[] }
 export interface FarWritesOptions {
@@ -74,6 +76,21 @@ interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies
   /** The words that landed last, and the copy the far wiki had sent by then: until its next one comes, the page over there says these. */
   stood?: { readonly hand: Hand | null; readonly at: Arrived | null } }
 
+/**
+ * Whether what a field says now holds what a refused save said there: the hand went on from those words. An addition holds them whole. A
+ * removal counts only where it stands nearer to them than to the page shown, since the hand edits what its editor showed.
+ */
+const wentOn = (refused: string, now: string, shown: string): boolean => {
+  const apart = (a: string, b: string): { a: number; b: number } => {
+    const most = Math.min(a.length, b.length);
+    let head = 0, tail = 0;
+    while (head < most && a[head] === b[head]) head++;
+    while (tail < most - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+    return { a: a.length - head - tail, b: b.length - head - tail };
+  };
+  const from = apart(refused, now), over = apart(shown, now);
+  return from.a === 0 || (from.b === 0 && from.a < Math.max(over.a, over.b));
+};
 const same = (a: Fields, b: Fields): boolean => {
   const names = (of: Fields): string[] => Object.keys(of).filter((name) => name !== "title" && name !== "bag" && name !== "revision" && !STAMP_FIELDS.has(name));
   return names(a).length === names(b).length && names(a).every((name) => a[name] === b[name]);
@@ -166,6 +183,30 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
       drop(address + end);
     }
   };
+  /** The draft each refused page left last, the words it holds, and the far copy those words began from. */
+  const refused = new Map<string, { title: string; says: string; at: Arrived | null }>();
+  /**
+   * ONE REFUSED PAGE KEEPS ONE DRAFT OF THE NEWEST WORDS. A focused editor keeps its text while the page beneath turns back, so the next key
+   * brings the refused words along. They fold into the first draft where they hold all of it: a field gone on from, or one the page let go,
+   * which the draft still says. Words that hold less, another beginning, or a draft a hand touched: each keeps a draft of its own.
+   */
+  const folds = (address: string, road: Road): void => {
+    const now = road.draft, was = refused.get(address), at = road.seen ?? null;
+    if (!now) return;
+    refused.set(address, { ...now, at });
+    if (was === undefined || was.title === now.title || was.at !== at || !untouched(was) || !untouched(now)) return;
+    const page = face.getTiddler(was.title)!.fields, next = face.getTiddler(now.title)!.fields, words: Record<string, unknown> = { ...next, title: was.title };
+    const [before, after, shown] = [strings(page), strings(next), at === null ? {} : strings(held(address, road.word, at.fields))];
+    for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      const [said, says, shows] = [before[name] ?? "", after[name] ?? "", shown[name] ?? ""];
+      if (name === "title" || STAMP_FIELDS.has(name) || said === says || said === shows) continue;
+      if (says === shows) { if (page[name] === undefined) delete words[name]; else words[name] = page[name]; }
+      else if (!wentOn(said, says, shows)) return;
+    }
+    put(words);
+    undraft(road);
+    refused.set(address, { title: was.title, says: JSON.stringify(strings(face.getTiddler(was.title)!.fields)), at });
+  };
   /** A save that ended without landing: the draft holds the words, and what waited for it stays as it stood. */
   const ends = (address: string, road: Road, why: string): void => {
     if (road.rename) {
@@ -185,6 +226,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
       put({ ...fields });
       if (copy && same(strings(fields), strings(copy.fields))) undraft(road);
     }
+    folds(address, road);
     roads.delete(address); links.delete(address);
     back(address, road.word);
     for (const [left, waits] of [...roads]) {
@@ -367,12 +409,20 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   if (own) face.relinkTiddler = (from, to, asked) => { const turn = (): void => own(from, to, asked); if (!face.linksWait!(from, turn)) turning(turn); };
   const { hooks } = tw as unknown as Hooked;
   const saves: Hear = (next, was) => hears(next, was, String(was?.fields["draft.of"] ?? "").trim()), renamesOne: Hear = (next, was) => hears(next, was, String(was?.fields["title"] ?? ""));
-  hooks?.addHook("th-saving-tiddler", saves); hooks?.addHook("th-renaming-tiddler", renamesOne);
+  /** Edit on a page whose words got refused opens the draft that holds them, in this face's own story. */
+  const edits = (press: Press): Press | false => {
+    const title = press.param ?? press.tiddlerTitle ?? "", view = views().find(({ wiki }) => wiki === press.widget?.wiki);
+    const draft = refused.get(view === undefined ? title : addressIn(view.word, title))?.title;
+    if (draft === undefined || !face.tiddlerExists(draft)) return press;
+    new (tw as unknown as { Story: new (at: { wiki: unknown }) => { navigateTiddler(title: string): void } }).Story({ wiki: face }).navigateTiddler(draft);
+    return false;
+  };
+  hooks?.addHook("th-editing-tiddler", edits); hooks?.addHook("th-saving-tiddler", saves); hooks?.addHook("th-renaming-tiddler", renamesOne);
 
   return {
     /** The far pages whose words have not landed. */
     waiting: (): string[] => [...roads].filter(([, road]) => road.flies || road.moved || road.flight !== undefined).map(([address]) => address),
-    close: (): void => { closed = true; hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); quiet(); delete face.underWay; },
+    close: (): void => { closed = true; hooks?.removeHook("th-editing-tiddler", edits); hooks?.removeHook("th-saving-tiddler", saves); hooks?.removeHook("th-renaming-tiddler", renamesOne); quiet(); delete face.underWay; },
   };
 }
 /**

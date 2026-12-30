@@ -145,6 +145,37 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect(drafts().map(({ text }) => text)).toEqual(["yet more"]);
   });
 
+  test("a wiki that turns down every key keeps one draft of the newest words, and Edit on its card opens that one", async () => {
+    const p = await page(), { write, arrives, answers, drafts, face } = p, hand = pencil(p);
+    await arrives(SOUP, { text: "one", tags: "hot" }, ["h1"]);
+    const types = async (fields: Fields): Promise<void> => { answers.push(REFUSED); await write(SOUP, { text: "one", tags: "hot", ...fields }); };
+    // A focused editor keeps what the hand typed, though the page beneath shows the far words.
+    for (const text of ["one s", "one sa", "one sal", "one salt"]) await types({ text });
+    expect(drafts()).toEqual([draftOf("one salt", { tags: "hot" })]);
+    await types({ tags: "hot red" });
+    expect(drafts(), "a field the page let go comes from the draft").toEqual([draftOf("one salt", { tags: "hot red" })]);
+    hand.handleEditTiddlerEvent({ param: SOUP }); await tick();
+    const [draft] = face.filterTiddlers("[has[draft.of]]");
+    expect([face.getTiddlerList("$:/StoryList")[0], drafts()]).toEqual([draft, [draftOf("one salt", { tags: "hot red" })]]);
+    await types({ text: "pepper" });
+    expect(drafts().map(({ text }) => text).sort(), "words the new ones do not hold stay in a draft of their own").toEqual(["one salt", "pepper"]);
+  });
+
+  test("a refused draft a hand worked on takes no other words, and one it dropped comes back with none", async () => {
+    const { write, arrives, answers, drafts, face } = await page();
+    await arrives(SOUP, { text: "one" }, ["h1"]);
+    const types = async (text: string): Promise<void> => { answers.push(REFUSED); await write(SOUP, { text }); };
+    const title = (): string => face.filterTiddlers("[has[draft.of]]")[0];
+    await types("one a"); await write(title(), { ...face.getTiddler(title()).getFieldStrings(), text: "worked" }); await types("one ab");
+    expect(drafts().map(({ text }) => text).sort()).toEqual(["one ab", "worked"]);
+    for (const one of face.filterTiddlers("[has[draft.of]]")) face.deleteTiddler(one);
+    await types("one abc");
+    expect(drafts()).toEqual([draftOf("one abc")]);
+    // The far page moved between: the words began at two different pages, so each stands.
+    await arrives(SOUP, { text: "one more" }, ["h2"]); await types("one abcd");
+    expect(drafts().map(({ text }) => text).sort()).toEqual(["one abc", "one abcd"]);
+  });
+
   test("two tabs that save one page name two copies, and one that lands takes away its own alone", async () => {
     const [a, b] = [await page("opening"), await page("opening")];
     await a.write(SOUP, { text: "from A" }); await b.write(SOUP, { text: "from B" });
