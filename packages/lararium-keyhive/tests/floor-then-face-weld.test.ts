@@ -81,7 +81,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
   });
 
   test("W2 THE WELD: node and browser found the place, then the face, through the same two acts", () => {
-    for (const host of ["packages/lararium-node/src/commands/init.ts", "packages/lararium-browser/src/open-browser-vessel.ts"]) {
+    for (const host of ["packages/lararium-node/src/commands/init.ts", "packages/lararium-browser/src/browser-face-making.ts"]) {
       const text = source(host);
       const place = firstCall(text, "foundThePlace"), face = firstCall(text, "foundTheFace");
       expect(place, `${host} stands the place through foundThePlace`).toBeGreaterThan(-1);

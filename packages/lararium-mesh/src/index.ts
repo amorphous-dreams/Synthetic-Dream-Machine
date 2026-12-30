@@ -100,7 +100,7 @@ export * from "./promote-act.js";
 export * from "./face-abroad.js";
 export * from "./face-devices.js";
 export * from "./user-id.js";
-export { HEADS_WORD, baseWord, landed, leaveCall, renameCall, saveCall, wordsOf as callWordsOf } from "./crossing/call.js";
+export { CROSSING_MARKS, HEADS_WORD, baseWord, landed, leaveCall, renameCall, saveCall, wordsOf as callWordsOf } from "./crossing/call.js";
 export * from "./crossing/papalohe.js";
 export * from "./crossing/papalohe-wires.js";
 export * from "./land-on.js";
