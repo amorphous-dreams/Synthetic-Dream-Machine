@@ -4,7 +4,7 @@
  *
  *   F1 a save the storage refused stays unsaved on the page, by title, and rests once the storage has room
  *   F2 a lock on full storage drops the key: the words wait sealed, and no later word seals under that face
- *   F3 the house opens again on storage still full, in the same worker, and reads those words; with room they rest
+ *   F3 the person unlocks and the house opens again on storage still full, in the same worker, and reads those words; with room they rest
  *      (this run seats no place beside the database, so the page says they live in memory alone)
  *   F4 a worker that ends takes with it what its storage refused, and the store it leaves holds nothing torn
  *
@@ -18,7 +18,7 @@ import { UNRESTED_TITLE } from "@lararium/tw5";
 import { lockBrowserCustody } from "../src/browser-custody.js";
 import { openHiveIdb } from "../src/hive-idb.js";
 import { standPageIsland, type PageIsland } from "../src/page-island.js";
-import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
+import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf, unlockSyntheticCustody } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { testCardAsk } from "./test-face-card.js";
 
@@ -88,7 +88,8 @@ afterAll(async () => { await quota(); unserve?.(); await v?.close(); });
 test("F1 a save the storage refused stays unsaved on the page, by title, and rests once the storage has room", async () => {
   page = await tab(v, face, "tab-full");
   save(page, "Before the tide", "early words");
-  await vi.waitFor(() => { expect(owed(page)).toEqual([]); }, { timeout: 60_000 });
+  expect(await page.context.titlesRested!(["Before the tide"])).toMatchObject({ rested: true });
+  expect(owed(page)).toEqual([]);
   expect(unrested(page)).toBeUndefined();
   await quota(1);
   save(page, "At high tide", "late words");
@@ -114,12 +115,19 @@ test("F2 a lock on full storage drops the key: the words wait sealed, and no lat
     console.log("F2", JSON.stringify(answer));
     expect(answer).toMatchObject({ rested: false, code: "refused" });
   }, { timeout: 60_000, interval: 500 });
-  expect(hiveWaits().length).toBeGreaterThan(0);
+  // The words from before the lock wait sealed, and no further word joins them.
+  const files = (): number => hiveWaits().reduce((sum, one) => sum + one.files, 0), before = files();
+  expect(before).toBeGreaterThan(0);
+  for (let i = 0; i < 3; i++) { save(page, `Later still ${i}`, "a word no key seals"); expect(await page.context.titlesRested!([`Later still ${i}`])).toMatchObject({ rested: false, code: "refused" }); }
+  expect(files()).toBe(before);
 });
 
-test("F3 the house opens again on storage still full, in the same worker, and reads those words; with room they rest", async () => {
+test("F3 the person unlocks and the house opens again on storage still full, in the same worker, and reads those words; with room they rest", async () => {
   await v.close();
+  console.log("F3 closed");
+  await unlockSyntheticCustody(idbName, face);
   v = await boot();
+  console.log("F3 stands");
   page = await tab(v, face, "tab-again");
   expect(reads(page, "Under the lock")).toBe("words before the lock");
   await vi.waitFor(() => { expect(unrested(page)).toMatchObject({ list: [], cause: "memory-only", files: expect.stringMatching(/^[1-9]/) }); }, { timeout: 60_000 });

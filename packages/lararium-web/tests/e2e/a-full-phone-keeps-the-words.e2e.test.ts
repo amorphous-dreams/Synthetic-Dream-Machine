@@ -148,3 +148,55 @@ test("P5 with localStorage full as well, the page says the words live only while
   await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
   await gone();
 });
+
+test("P6 the person locks the face while the storage refuses: the words before wait sealed, a word after gets no seal and the page says so", async () => {
+  const early = "Written before the lock", late = "Written after the lock";
+  await full(true);
+  await write(early, "sealed ahead of the lock");
+  await named("the notice names the title", page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested")?.fields.waits?.includes(title) === true, early, { timeout: LIMIT }), notice);
+  await says("find them here again");
+  const files = await page.evaluate(async () => (await (await fetch("/bundle-closure.json")).json()).files as { path: string }[]);
+  const keeper = files.map(({ path }) => path).find((path) => /^\/assets\/keeper\.shared-worker-[^/]*\.js$/.test(path));
+  assert.ok(keeper, "the build emits a shared keeper");
+  /** The keeper's own hand, as the person's lock reaches it: it answers once the vessel closed the face. */
+  const answer = await page.evaluate((at) => new Promise((done) => {
+    const { port1, port2 } = new MessageChannel(), shared = new SharedWorker(at, { type: "module", name: "lares-keeper" });
+    port1.onmessage = (event) => { done(event.data); };
+    shared.port.start(); shared.port.postMessage({ t: "hand", verb: "lock", args: { faces: [0] } }, [port2]);
+  }), keeper);
+  const before = (await sealed()).map(([key]) => key).sort();
+  console.log("P6 lock", JSON.stringify(answer), before.length);
+  await page.waitForTimeout(3000);
+  console.log("P6 early", JSON.stringify([await page.evaluate(() => (window as unknown as Tw).lares.page.unkept()), await notice()]));
+  await write(late, "typed while the face stands locked");
+  await named("the page names the later word", page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested")?.fields.list?.includes(title) === true, late, { timeout: LIMIT }), notice);
+  console.log("P6", JSON.stringify({ notice: await notice(), files: (await sealed()).length }), said.slice(-40).join(" | "));
+  assert.deepEqual((await sealed()).map(([key]) => key).sort(), before, "no later word gets a seal");
+  assert.ok(!String((await notice())!["waits"]).includes(late), "and never as sealed");
+  await full(false);
+  await page.close();
+  await open();
+  assert.equal(await textOf(early), "sealed ahead of the lock");
+});
+
+test("P7 a browser with no room at all founds nothing, and its page says why in plain words", async () => {
+  const bare = reportsWaits(await browser.newContext()), first = page;
+  try {
+    await armTestCustody(bare, "full-from-the-start");
+    const held = cdp;
+    cdp = await bare.newCDPSession(await bare.newPage());
+    await bare.route(`${baseUrl}/bare.html`, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>bare</title>" }));
+    page = await bare.newPage();
+    await page.goto(`${baseUrl}/bare.html`);
+    await full(true);
+    said.length = 0; page.on("console", (m) => { said.push(m.text().slice(0, 400)); }); page.on("pageerror", (m) => { said.push(m.message); });
+    await page.goto(baseUrl);
+    const line = await page.waitForFunction(() => {
+      const text = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
+      return document.querySelector(".tc-story-river") !== null ? "stood" : /did not stand/.test(text) ? text : false;
+    }, undefined, { timeout: 90_000 }).then((handle) => handle.jsonValue(), (e: unknown) => String(e).slice(0, 80));
+    console.log("P7", line, "|", await page.evaluate(() => document.body.innerText.slice(0, 1200)), JSON.stringify(await page.evaluate(() => { const st = (window as unknown as Tw).lares?.boot?.state?.(); return st && { ended: st.ended, waits: st.waits, asks: st.asks, phases: st.phases }; })), "SAID", said.slice(-40).join(" || "));
+    assert.match(String(line), /room|full/);
+    cdp = held;
+  } finally { page = first; await bare.close(); }
+});
