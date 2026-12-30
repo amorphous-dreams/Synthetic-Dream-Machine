@@ -77,8 +77,8 @@ describe("one word rests a whole house and one word wakes it", () => {
     await comes(() => letters().length === 0);
     for (const [title, text] of [["lar://orchard/#Early", "typed before the word"], ["lar://orchard/#Late", "typed as it closes"], ["lar://orchard/#Last", "typed in the dark"], ["lar://orchard/#Pear", "ben's pear"], ["Home", "ben's own page"]] as const) expect(await read(title), title).toContain(text);
     await watch.until("taking the ask up again");
-    await ok(h.lares("put", "title=Bell Two", "text=rung"), "bell");
-    await watch.until("Bell Two");
+    await ok(h.lares("put", "title=BellTwo", "text=rung"), "bell");
+    await watch.until("BellTwo");
     process.kill(-watch.child.pid!, "SIGINT"); say("watch", await watch.said);
     expect(listOutbox(outbox).map((e) => e.id)).toEqual(["a-held-letter"]);
     await ok(h.lares("wear", "0", "yes=true"), "wear 0");

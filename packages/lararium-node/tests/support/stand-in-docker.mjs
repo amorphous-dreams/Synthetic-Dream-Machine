@@ -109,7 +109,11 @@ if (verb === "stand-in") console.log("stand-in");
 else if (verb === "compose") await compose(args);
 else if (verb === "image" && args[0] === "ls") { /* no kept image stands beside the one tag */ }
 else if (verb === "image" && args[0] === "inspect") { args.shift(); console.log(reading(options(args, ["--format"]).of["--format"][0])); }
-else if (verb === "inspect") { const f = options(args, ["--format"]).of["--format"][0]; byId(args[0]); console.log(reading(f)); }
+else if (verb === "inspect") {
+  const f = options(args, ["--format"]).of["--format"]?.[0], c = byId(args[0]);
+  // A whole record says the container runs and publishes no port, so the porch's look at a page finds none to open.
+  console.log(f ? reading(f) : JSON.stringify([{ Id: c.id, State: { Status: "running" }, Config: { Labels: {}, Env: [] }, NetworkSettings: { Ports: {} } }]));
+}
 else if (verb === "logs") { options(args, ["--tail"]); process.stdout.write(readFileSync(byId(args[0]).log)); }
 else if (verb === "ps") { for (const c of all().filter(running)) console.log(`${c.id} ${c.service}`); }
 else if (verb === "exec") { const names = options(args, ["-e"]).of["-e"] ?? []; inside(byId(args.shift()).service, names, args); }
