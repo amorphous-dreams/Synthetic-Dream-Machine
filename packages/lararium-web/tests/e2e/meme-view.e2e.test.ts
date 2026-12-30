@@ -18,7 +18,7 @@ import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
@@ -37,7 +37,7 @@ type Tw = { $tw: any; lares: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`;
 const shot = async (page: Page, name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/meme-${name}.png` });
 };
 

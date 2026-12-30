@@ -250,8 +250,23 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki } = k.a;
     wiki.addTiddler({ title: wikiStateTitle("camp"), status: "open" });
     wiki.addTiddler({ title: FAR, text: "one\ntwo\nthree\nFOUR ben\n" });
-    k.answers().began(DF, { title: FAR, text: TEXT });
+    k.answers().began(DF, FAR, { title: FAR, text: TEXT });
     wiki.addTiddler({ title: DF, "draft.of": FAR, "draft.title": FAR, text: "one\nTWO ana\nthree\nfour\n" }); await k.a.rest();
     expect([k.state(DF), k.asks(DF).side("merged", "text"), k.fork(DF)?.page]).toEqual(["moved", "one\nTWO ana\nthree\nFOUR ben\n", { text: TEXT }]);
+  });
+
+  test("ANOTHER WIKI'S PAGE: words for a page nobody showed say no page is gone, and where one turns up after all, both hands' words stay", async () => {
+    const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki } = k.a;
+    wiki.addTiddler({ title: wikiStateTitle("camp"), status: "open" });
+    wiki.addTiddler({ title: FAR, text: "ana's soup" });
+    k.answers().began(DF, FAR, null);
+    wiki.addTiddler({ title: DF, "draft.of": FAR, "draft.title": FAR, text: "ana's soup" }); await k.a.rest();
+    wiki.deleteTiddler(FAR);
+    expect([k.fork(DF)?.page, k.state(DF)]).toEqual([null, "still"]);
+    wiki.addTiddler({ title: FAR, text: "ben's soup", caption: "ben" });
+    const answer = k.asks(DF);
+    expect([answer.state, answer.clashes]).toEqual(["clash", ["text"]]);
+    expect(k.answers().accept(DF, answer.seen)).toBe(true); await k.a.rest();
+    expect([k.a.says(DF), wiki.getTiddler(DF)!.fields["caption"]]).toEqual(["ana's soup", "ben"]);
   });
 });

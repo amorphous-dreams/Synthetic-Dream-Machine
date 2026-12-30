@@ -34,6 +34,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { motionsRest } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 /** Where a walk leaves its screenshots and its cost reading, where a harness names a folder; absent, it leaves none. */
@@ -85,7 +86,7 @@ const where = (page: Page) => page.evaluate(() => { const { $tw } = window as un
 /** A screenshot of the page at rest: a frame the story still slides in or out would draw across the page it leaves. */
 const shot = async (page: Page, name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/faced-${name}.png` });
 };
 /** The words of the story frame titled `title`, and whether it holds an offer. */

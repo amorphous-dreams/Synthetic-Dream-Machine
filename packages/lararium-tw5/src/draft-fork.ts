@@ -50,8 +50,8 @@ export interface DraftAnswer {
 export interface DraftAnswers {
   of(title: string): DraftAnswer | undefined;
   accept(title: string, seen: string): boolean;
-  /** The draft about to open at `title` began from another wiki's `page`, as this wiki last showed it. */
-  began(title: string, page: Fields): void;
+  /** The draft about to open at `title` began from another wiki's page `of`, as this wiki last showed it: null where it showed none. */
+  began(title: string, of: string, page: Fields | null): void;
 }
 
 const NOT_WORDS = new Set([...STAMP_FIELDS, "title", "draft.of", "draft.title"]);
@@ -118,9 +118,9 @@ export class DraftForks implements DraftAnswers {
     return wiki.getTiddler(wikiStateTitle(place.word))?.fields["status"] === "open" ? null : undefined;
   }
 
-  began(title: string, page: Fields): void {
-    const { "draft.of": _of, "draft.title": _title, ...says } = page, of = String(page["title"]);
-    this.leaving.set(title, { fork: { bag: this.standing(of)?.bagId ?? of, title: of, heads: [], page: words(says) } });
+  began(title: string, of: string, page: Fields | null): void {
+    const { "draft.of": _of, "draft.title": _title, ...says } = page ?? {};
+    this.leaving.set(title, { fork: { bag: this.standing(of)?.bagId ?? of, title: of, heads: [], page: page === null ? null : words(says) } });
   }
 
   /** The page this draft copies, while the draft still says what it says: as it stands, or as this wiki last heard it. */

@@ -94,13 +94,6 @@ export interface PortMsg_Open {
   maxBatchBytes: number;
 }
 
-/**
- * THE SHAPE OF A WRITE NO PORT READS. Two files of the web page still name it (`vessel-host.ts` `asksPressed`, `unsent-writes.ts`), so it
- * stands as a type alone and leaves with them: both readers below refuse a `port:write`, and the door turns it away by name.
- */
-export interface PortWriteRecord { title: string; fields: Record<string, string>; tombstone?: true; mode?: string; from?: string }
-export interface PortMsg_Write { type: "port:write"; portId: string; records: PortWriteRecord[] }
-
 export interface PortMsg_Ask {
   type: typeof PORT_ASK;
   portId: string;
@@ -173,7 +166,7 @@ export interface PortMsg_Answer {
   result?: unknown;
 }
 
-export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Lease | PortMsg_Gone;
+export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Lease | PortMsg_Gone;
 /** What a port's holder hears: its island's own answers, and the vessel's word that the island left. */
 export type PortHolderMsg = PortIslandToVesselMsg | PortMsg_Gone;
 export type PortIslandToVesselMsg = PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Answer | PortMsg_Presence;

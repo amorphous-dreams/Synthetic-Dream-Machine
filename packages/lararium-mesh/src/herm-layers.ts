@@ -12,6 +12,7 @@
  */
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "./base-doc.js";
+import { restsOrWaits } from "./document-backend.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
 import { ownEntry } from "./stored-value.js";
 import { oneMaking } from "./catalog-entry.js";
@@ -34,10 +35,10 @@ export async function standHermLayers(repo: Pick<Repo, "create" | "flush">, plac
     if (named) return { url: named, recorded: true };
     return oneMaking(place, title, async () => {
       const made = await repo.create<LarDoc>(emptyLarDoc());
-      await repo.flush([made.documentId]);
+      await restsOrWaits(repo.flush([made.documentId]));
       const fields = { text: made.url, "minted-by": placeKey, kind: "registry", "face-reach": "vessel-only" };
       await place.change((doc) => { doc.tiddlers[title] = storedRecord(mutableLarRecord(title, fields, "slot-doc:floor")); });
-      await repo.flush([place.documentId]);
+      await restsOrWaits(repo.flush([place.documentId]));
       return { url: made.url, recorded: false };
     });
   };

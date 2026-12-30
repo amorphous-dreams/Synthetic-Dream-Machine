@@ -43,7 +43,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
   const listeners = new Set<(message: any) => void>();
   const port: WikisBesideOptions["port"] = (word) => ({ portId: `port-${word}`, wikiUri: word, actor: "me", width: "full",
     transport: { send: (message: Record<string, unknown>) => { sent.push(message); if (message["type"] === "port:ask" && message["kind"] === "load") queueMicrotask(() => answerLoad(message)); }, onMessage: (next: (message: any) => void) => { listeners.add(next); return () => { listeners.delete(next); }; } } as never });
-  if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRefused: () => () => {}, onRested: () => () => {} });
+  if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRested: () => () => {} });
   const wikis = standWikisBeside(tw, { here: "daemon", port, ...(more.stockPage ? {} : { door }) });
   wikis.open("camp");
   await turn();

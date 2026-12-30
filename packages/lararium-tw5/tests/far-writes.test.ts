@@ -81,10 +81,10 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
 
   test("a refusal: the page shows what stands over there, the words rest in a draft, and saving that draft sends them anew", async () => {
     const { calls, answers, write, arrives, turns, drafts, says, face, writes } = await page();
-    const began: unknown[] = []; face.draftAnswers = { began: (title: string, copy: Fields) => { began.push([title, copy]); } };
+    const began: unknown[] = []; face.draftAnswers = { began: (title: string, of: string, copy: Fields | null) => { began.push([title, of, copy]); } };
     await arrives(SOUP, { text: "one" }, ["h1"]); answers.push(REFUSED);
     await write(SOUP, { text: "two" });
-    expect(began, "the draft begins at the page the hand saw").toEqual([[expect.stringContaining(SOUP), { title: SOUP, text: "one" }]]);
+    expect(began, "the draft begins at the page the hand saw").toEqual([[expect.stringContaining(SOUP), SOUP, { title: SOUP, text: "one" }]]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP), writes.waiting()]).toEqual(["one", [draftOf("two")], expect.stringContaining("this face only reads there"), []]);
     await turns("camp", "open");
     expect(calls).toHaveLength(1);
@@ -92,10 +92,12 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([said(calls)[1], says(SOUP)]).toEqual([["put", "two", "heads:h1"], undefined]);
   });
 
-  test("a wiki still opening: the words wait in this page and leave once it stands; shut, they rest in a draft until it opens", async () => {
-    const { calls, write, turns, drafts, says, writes } = await page("opening");
+  test("a wiki still opening: the words wait in a draft that outlives the tab, with nothing said, and leave once it stands; shut, an alert says so", async () => {
+    const { calls, write, turns, drafts, says, writes, face } = await page("opening");
+    const began: unknown[] = []; face.draftAnswers = { began: (_title: string, of: string, copy: Fields | null) => { began.push([of, copy]); } };
     await write(SOUP); await write(SOUP, { text: "more words" });
-    expect([calls, drafts(), writes.waiting()]).toEqual([[], [], [SOUP]]);
+    expect([calls, drafts(), writes.waiting(), says(SOUP)]).toEqual([[], [draftOf("more words")], [SOUP], undefined]);
+    expect(began.at(-1), "no page stood as the person typed").toEqual([SOUP, null]);
     await turns("camp", "shut", "its vessel sleeps");
     expect([says(SOUP), drafts()]).toEqual([expect.stringContaining("its vessel sleeps"), [draftOf("more words")]]);
     await turns("camp", "open");

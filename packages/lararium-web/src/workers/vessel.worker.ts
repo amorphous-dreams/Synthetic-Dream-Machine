@@ -4,6 +4,8 @@
 // rejection surfaces as a logged error and an `ended` message instead of a silent module-eval failure.
 import { registerWorkerErrorRelay, initKeyhiveWasm } from "./worker-boot.js";
 import { answerOpfsRelease } from "@lararium/browser/opfs-hold";
+import { overflowOver } from "@lararium/browser/sealed-overflow";
+import { seatHiveOverflow } from "@lararium/keyhive/hive-waits";
 import type { PageToVessel, VesselToPage } from "../vessel-protocol.js";
 
 registerWorkerErrorRelay("vessel-worker");
@@ -19,6 +21,7 @@ let keeperPort: (port: MessagePort) => void = () => {};
 const keeper = new Promise<MessagePort>((resolve) => { keeperPort = resolve; });
 scope.addEventListener("message", (e: MessageEvent) => {
   if ((e.data as { t?: unknown } | null)?.t === "keeper:port" && e.ports[0]) { keeperPort(e.ports[0]); return; }
+  if ((e.data as { t?: unknown } | null)?.t === "overflow:port" && e.ports[0]) { seatHiveOverflow(overflowOver(e.ports[0])); return; }
   const msg = e.data as PageToVessel;
   if (receive) receive(msg); else waiting.push(msg);
 });

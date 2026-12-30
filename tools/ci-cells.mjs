@@ -119,6 +119,7 @@ export const BROWSER_LIT = Object.freeze([
  * the node run nor BROWSER_LIT, because the per-push step holds to about eight minutes. A person dispatches that run.
  */
 export const BROWSER_HELD = Object.freeze([
+  "tests/a-full-store-keeps-the-words.test.ts",
   "tests/browser-custody.test.ts",
   "tests/browser-face-anchor.test.ts",
   "tests/browser-face-atom.test.ts",

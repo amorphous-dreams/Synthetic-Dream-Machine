@@ -34,7 +34,7 @@ import { chromium, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
@@ -102,8 +102,7 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
       if (said === before) return now;
       before = said;
       await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-      // A motion with no end (the HUD mark breathes for as long as it stands) is not one a walk waits out.
-      await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: LIMIT });
+      await motionsRest(page);
     }
   };
   /** Drag the mouse as a hand does, press at one point and release at another. */

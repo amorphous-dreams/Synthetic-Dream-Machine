@@ -147,7 +147,7 @@ if (!/materializeSharedLarDoc\(repo, realmAnnounceDocUrl\(nexusPubkey\)/.test(cl
   throw new Error("nexus-board-climb: the realm re-announce writes somewhere other than the realm-announce board");
 }
 for (const [path, needle] of [
-  ["packages/lararium-node/src/open-node-vessel.ts", 'announceHandle:   await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey)'],
+  ["packages/lararium-mesh/src/realm-plane.ts", "await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusAid())"],
   ["packages/lararium-node/src/open-node-vessel.ts", "announceDoc:   () => hermAnnounces.doc()"],
   ["packages/lararium-mesh/src/deterministic-doc.ts", "    realmAnnounceDocUrl(nexus),"],
   ["packages/lararium-mesh/src/federation-gate.ts", "keys.flatMap(nexusBoardUrls)"],

@@ -42,8 +42,8 @@ export interface FacesEngine {
 export interface FacesReadingEnv {
   /** The origin the vessel's verbs read the porch at. */
   readonly readFace: () => string;
-  /** The page's unsent writes, once they stand: the worn face takes its ordinal, and the writes waiting for other faces count. */
-  readonly unsent?: () => { seat?(h: number): void; waiting?(): ReadonlyArray<{ readonly h: number | null; readonly n: number }> } | null;
+  /** What an older page left unsent for the faces this page does not wear (`older-words.ts`). */
+  readonly waiting?: () => ReadonlyArray<{ readonly h: number | null; readonly n: number }>;
 }
 type Verb = (argv: readonly string[], readFace: string) => Promise<unknown>;
 interface HeldFace { readonly h: number; readonly mine: boolean; readonly lit?: boolean; readonly worn?: boolean; readonly name?: string }
@@ -68,10 +68,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
   const write = (): void => {
     if (!engine || held === null) return;
     const titles = new Set<string>();
-    const kept = env.unsent?.();
-    const mine = held.find((one) => one.mine);
-    if (mine) kept?.seat?.(mine.h);
-    const waiting = kept?.waiting?.() ?? [];
+    const waiting = env.waiting?.() ?? [];
     const owedTo = (h: number): number => waiting.filter((w) => w.h === h).reduce((sum, w) => sum + w.n, 0);
     /** The waiting writes no listed line takes: kept under no face. */
     const bare = waiting.filter((w) => w.h === null || !held!.some((one) => one.h === w.h)).reduce((sum, w) => sum + w.n, 0);

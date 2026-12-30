@@ -25,8 +25,6 @@ export interface WikiPortsOptions {
   readonly vessel: () => WikiPortVessel | null;
   /** Who writes (the worn face's did). */
   readonly actor: () => string;
-  /** Read by nothing: the page's entry still hands it (`unsent-writes.ts`), and it leaves with that hand. */
-  readonly journal?: (word: string) => unknown;
   readonly mint?: () => string;
 }
 

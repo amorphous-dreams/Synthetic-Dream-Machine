@@ -22,8 +22,10 @@ uri-path    = "ha.ka.ba/lararium/keyhive/house-reads"
 
 The cards: <<~ loulou uri=`lar:///face.intent.reads`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer`>>. Proof: `packages/lararium-keyhive/tests/house-reads.test.ts`.
 
+`standJournalRead` seats a third read, `events`, which [[lar:///engine.status.follows]] names: the journal of the vessel that answers. A node keeps its journal on disk. A browser writes no bag to a disk, so its journal stands in memory and answers empty.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8LKC8wtK48rkiDqGYGO6S8wOY33F0cQi4pz4Irc3ToM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9J-k8ahArx3OzJx8wR3GmEkLu7G_b4NyBCBb7FX2Ec`>>
 
 <<^ code=`&#x0004;` to=`?`>>

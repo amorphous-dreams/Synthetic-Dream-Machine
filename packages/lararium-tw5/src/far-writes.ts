@@ -110,19 +110,22 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     return next;
   };
   const undraft = (road: Road): void => { if (road.draft && untouched(road.draft)) face.deleteTiddler(road.draft.title); delete road.draft; };
-  /** The hand's words stand as a draft of the far page, and the alert says why. */
-  const draft = (address: string, road: Road, why: string): void => {
+  /** The hand's words stand as a draft of the far page, in this wiki's own working layer, so they outlive the tab. */
+  const keeps = (address: string, road: Road): boolean => {
     undraft(road);
     // A rename that waits holds no words of its own: they landed under the first name, or wait there.
     const words = road.hand !== null && !(road.rename?.hand && same(road.rename.hand.words, road.hand.words));
     if (road.hand !== null && words) {
       const title = face.generateDraftTitle(address);
-      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, held(address, road.word, road.seen.fields));
+      // Where this page showed none, the draft says so: read from the hand's own page, it would call that page gone, or take another's words for its own.
+      (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, address, road.seen ? held(address, road.word, road.seen.fields) : null);
       put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });
       road.draft = { title, says: JSON.stringify(strings(face.getTiddler(title)!.fields)) };
     }
-    say(address, `${why}${words ? " Your words rest in a draft." : ""}`);
+    return words;
   };
+  /** The hand's words stand as a draft, and the alert says why. */
+  const draft = (address: string, road: Road, why: string): void => say(address, `${why}${keeps(address, road) ? " Your words rest in a draft." : ""}`);
   /** The page shows what stands over there. */
   const back = (address: string, word: string): void => {
     const stands = options.arrived(address);
@@ -229,6 +232,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     if (opened === null) ends(address, road, `no wiki ''${road.word}'' opens from here.`);
     else if (opened.status === "open") void send(address, road);
     else if (opened.status === "shut") draft(address, road, shut(road.word, opened));
+    // A wiki may take long to open, and the person may close the tab meanwhile. The wait mark counts the save, so no alert speaks.
+    else keeps(address, road);
   };
   /** The hand gave a far page a new name: its changed words go first, under the first name, then the far wiki renames its own page. */
   const renames = (from: string, to: string, word: string, moved: readonly string[]): void => {
