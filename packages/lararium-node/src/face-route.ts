@@ -12,7 +12,9 @@ import { assertFoundingRoute } from "./custody-session.js";
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
 import { FaceCardMissing, type FaceCardAsk, type FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { bindFaceAskCustody, bindFaceCustody, faceStandingCustody, foundFaceCustody, retireFaceAskCustody } from "./custody-seat.js";
+import { loadPersonaGroupRootVerifyingKey, orphanPersonaRootKey } from "./node-vessel-identity.js";
 import { personaGroupDigest } from "./persona-group-file.js";
+import type { WardCredential } from "./ward-credential.js";
 
 export type FaceRouteGatherer = (face: { readonly label: string }) => Promise<readonly SlotSpec[]>;
 
@@ -35,11 +37,13 @@ export function seatFaceCard(ask: FaceCardAsk | null): void { cardAsk = ask; }
 export function faceCardSeated(): boolean { return cardAsk !== null; }
 
 /** One face's keys off its card, or `FaceCardMissing`. The caller zero-fills the root's seed. */
-export async function gatherFaceCard(face: { readonly index: number; readonly stands: boolean }): Promise<FaceFoundingKeys> {
+export async function gatherFaceCard(face: { readonly index: number; readonly stands: boolean }, ward?: WardCredential): Promise<FaceFoundingKeys> {
   const parkedKeys = operationRoute.getStore()?.card;
   if (parkedKeys) return parkedKeys;
   if (cardAsk === null) throw new FaceCardMissing();
-  return cardAsk(face);
+  // The root an earlier run left names the place its face took on the card.
+  const root = face.stands ? await loadPersonaGroupRootVerifyingKey(face.index) ?? await orphanPersonaRootKey(face.index, ward) : null;
+  return cardAsk({ ...face, ...(root === null ? {} : { root }) });
 }
 
 /** The acts a parked face route serves: a face's founding, a bundle's restore, and a joinee's request (its face custody born there). */

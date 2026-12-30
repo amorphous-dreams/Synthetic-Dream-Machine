@@ -111,6 +111,8 @@ export const BROWSER_LIT = Object.freeze([
   "tests/veil-floor-boot.test.ts",
   "tests/browser-boot-custody.test.ts",
   "tests/browser-custody-proof.test.ts",
+  // what the house has to tell a person reaches the page they look at
+  "tests/a-notice-reaches-a-page.test.ts",
   // a face signs for its own device only
   "tests/browser-device-edge.test.ts",
 ]);
@@ -133,6 +135,7 @@ export const BROWSER_HELD = Object.freeze([
   "tests/browser-persona-vault.test.ts",
   "tests/browser-promoted-store.test.ts",
   "tests/browser-seed-zero.test.ts",
+  "tests/one-card-one-address.test.ts",
   "tests/a-failed-making-lets-its-key-go.test.ts",
   "tests/browser-walk.test.ts",
   "tests/browser-ward-answer.test.ts",

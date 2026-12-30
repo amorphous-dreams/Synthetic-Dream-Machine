@@ -29,6 +29,8 @@ import {
   composeFleetJoinRequest,
   fleetJoinHearthOf,
   fleetJoinSealPair,
+  faceFoundedApart,
+  faceFoundedApartWords,
   readFleetJoinAnswer,
   readFleetJoinOffer,
   readFleetJoinRequest,
@@ -45,6 +47,7 @@ import {
 } from "./browser-vessel-identity.js";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { dropUnstoodFace, faceRecordPath, faceTreeStands } from "./browser-face-custody.js";
+import { keptOverlays } from "./browser-fleet-root.js";
 import { petNameOrRefuse } from "./face-pet-name.js";
 import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, standBrowserFaceAtomSeed, type BrowserTagDoorWard } from "./browser-face-atom.js";
 
@@ -54,6 +57,11 @@ export class BrowserFleetJoinRefused extends Error {
     super(`${refusal}: ${detail}`);
     this.name = "BrowserFleetJoinRefused";
   }
+}
+
+/** Refuse a join whose face this browser already founded by itself (`faceFoundedApart`), before anything of the join gets written. */
+export async function refuseFaceFoundedApart(idbName: string, coming: Parameters<typeof faceFoundedApart>[1]): Promise<void> {
+  if (faceFoundedApart(Object.values(await keptOverlays(idbName)), coming)) throw new BrowserFleetJoinRefused("face-founded-here", faceFoundedApartWords("in this browser"));
 }
 
 /** A face's pending join rests in its own record, so two faces join at once and one never answers for another. */
@@ -159,6 +167,7 @@ export async function browserFleetJoinRequest(opts: {
   const idbName = opts.idbName ?? "lares:vessel";
   const offer = readFleetJoinOffer(opts.offer);
   if (isRefusal(offer)) throw new BrowserFleetJoinRefused(offer.refusal, "the offer does not read.");
+  await refuseFaceFoundedApart(idbName, { personaGroupId: offer.personaGroup, rootKey: offer.rootKey });
   const pending = await readPending(idbName, offer.personaGroup);
   if (pending !== null) {
     const kept = readFleetJoinRequest(pending.request, offer);
@@ -243,6 +252,8 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
   const { answer, addressSecret } = verified;
   const admit = carriedAdmitOfFleetJoin(answer);
   if (isRefusal(admit)) { addressSecret.fill(0); throw new BrowserFleetJoinRefused(admit.refusal, "the answer's device edge does not found this face."); }
+  try { await refuseFaceFoundedApart(idbName, { personaGroupId: answer.personaGroup, rootKey: offer.rootKey, personaKelPrefix: admit.personaKelPrefix }); }
+  catch (err) { addressSecret.fill(0); throw err; }
   const hearth = fleetJoinHearthOf(answer);
   const secretRecord = faceAddressSecretRecord(answer.personaGroup);
   const recordKey = faceRecord(answer.personaGroup);

@@ -156,6 +156,7 @@ import {
 } from "@lararium/mesh/promote-board";
 import type { PersonaProjection } from "@lararium/mesh/persona-act";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import { layNotice } from "./page-notices.js";
 import { hatOfWikiId, hatSlugOf } from "@lararium/mesh/wiki-recipe";
 import { hatPromotes, hatPromoteWiring } from "@lararium/mesh/hat-readers";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
@@ -672,24 +673,6 @@ export interface BrowserVesselResult extends Omit<VesselResult<BrowserVesselIsla
   takeCanon: () => Promise<CanonTakeOutcome>;
   /** Go back from this vessel's take: the NEXT boot stands on the floor the take left, while that floor still rests in the store. */
   leaveCanon: () => Promise<CanonBackOutcome>;
-}
-
-/**
- * A browser wiki-alert had no live target and no durable mailbox — surface the drop LOUD. The browser
- * holds no park (unlike node), so an un-deliverable operator alert would otherwise vanish invisibly.
- * The console is the browser's observability floor: a warn keeps the drop legible.
- */
-export function warnDroppedBrowserAlert(
-  wikiSlug: string,
-  message: string,
-  cause: string | undefined,
-  reason: string,
-  onWarn: (msg: string) => void = (m) => console.warn(m),
-): void {
-  onWarn(
-    `[lararium-browser] wiki-alert DROPPED (${reason}) for "${wikiSlug}" — no durable browser mailbox: ` +
-    `${message}${cause ? ` (cause: ${cause})` : ""}`,
-  );
 }
 
 export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<BrowserVesselResult> {
@@ -1553,16 +1536,18 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   /** The wiki each such page stands, by its session: its face's own daemon wiki, or the herm. */
   const pageStands = new Map<string, string>();
+  /** Every page whose own engine stands this wiki. */
+  const pagesOf = (island: string): string[] => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session);
   /** The page an ask for an island's wiki runs in: the one that asked, else for a face's daemon wiki the newest that stands it. The herm
    *  stands in its own worker for everyone else. */
   const pageOf = (island: string, asked?: string): string | undefined => {
-    const at = [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session);
+    const at = pagesOf(island);
     return asked !== undefined && at.includes(asked) ? asked : island === HERM_WIKI_SLUG ? undefined : at.at(-1);
   };
   /** ONE ENGINE PER FACE'S DAEMON WIKI: its page's, or a worker's that wakes for an errand. */
   const portsHeld = new Set<string>();
   const engines = oneEngine({
-    page: pageOf, pages: (island) => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session),
+    page: pageOf, pages: pagesOf,
     worker: (island) => vmManager.has(island), lent: (island) => portsHeld.has(island), cool: (island) => residency.cool(island, "reclaimed"),
   });
   /** Pages on the herm because their face holds no seat here yet (`unseated-pages`). */
@@ -1673,20 +1658,20 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The ONE residency collector + pool-wiring, composed through the SHARED factory (both vessels
   // call it). Browser advertises the MINIMAL grant (a small live-wiki set + one held wiki
   // besides the daemon bag) and supplies its vessel-specific hooks: it stays SILENT on a cool (node
-  // narrates the cool) and holds NO durable mailbox, so an undeliverable alert WARNS + drops
-  // best-effort (node parks it durably). getPool reads vmManager lazily (the forward-ref pattern).
+  // narrates the cool), and a notice lands on the pages that show its wiki. getPool reads vmManager lazily (the forward-ref pattern).
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
     { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET,
       wornCanon: () => { const bag = hats.worn()?.docs.canonBag; return bag && wornDaemonCanon ? { bag, url: wornDaemonCanon.url } : null; } },
     {
-      onUndeliverableAlert: (wikiId, verbOpts, reason) =>
-        warnDroppedBrowserAlert(
-          wikiId,
-          String(verbOpts.args["message"] ?? ""),
-          (verbOpts.args["cause"] as string) || undefined,
-          reason,
-        ),
+      deliverAlert: layNotice({
+        pages: pagesOf,
+        onPage: (session, { verb, args }) => pageWikis!.place(session, verb, args),
+        lent: (wikiId) => portsHeld.has(wikiId),
+        inWorker: (wikiId, notice) => vmManager.placeWikiVerb(wikiId, notice),
+      }),
+      // Every notice a browser raises today asks for a reload, which the wiki's next opening does; one that asks more speaks here.
+      onUndeliverableAlert: (wikiId, { args }) => { console.warn(`[lararium-browser] no page shows ${wikiId}, so nobody heard: ${String(args["message"] ?? "")}`); },
     },
   );
   const residency = residencyWiring.residency;
@@ -2572,8 +2557,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // Wire the pool through the SHARED residency factory: resolveWikiSpec (the UNKNOWN-grain
       // branch of the true multi-wiki swap) + the activation-on-reference cap (browser's minimal
       // grant) + the sovereign-worker residency binding (daemon evict routes THROUGH the ONE
-      // collector) + wiki-alert delivery (the resolver-as-activator single-flight orchestration;
-      // browser's hook WARNS + drops best-effort — no durable mailbox). The pool keys a slot by
+      // collector) + wiki-alert delivery (`layNotice`). The pool keys a slot by
       // its BARE SLUG (`slotActiveWikiId = sel.slug`), and the shared wiring keys the alert on
       // that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the keyspace and
       // lose every alert. Browser resolves within its minimal grant exactly like node.

@@ -137,6 +137,23 @@ describe.skipIf(wikiSkip)(`the ~lares button sends the sigil it stands for${skip
     expect(press(sigil).map((a) => a.word)).toEqual([sigil]);
   });
 
+  test("a call nested in a call's label keeps its own answer: two presses, two calls, two places", () => {
+    const asked: string[] = [];
+    lares().call = (word) => { asked.push(word); return new Promise(() => {}); };
+    const $tw = e.$tw as unknown as PressTw;
+    const root = $tw.wiki.makeWidget($tw.wiki.parseText("text/vnd.tiddlywiki", GLOBAL_IMPORT + "<<~ lares act=<<~ lares get=`Room 4`>> >>"), { document: $tw.fakeDocument, parentWidget: $tw.rootWidget });
+    root.render($tw.fakeDocument.createElement("div"), null);
+    type Seen = PressWidget & { getAttribute?(name: string): string | undefined };
+    const all = (w: Seen, type: string): Seen[] => [...(w.parseTreeNode?.type === type ? [w] : []), ...(w.children ?? []).flatMap((child) => all(child as Seen, type))];
+    const buttons = all(root as Seen, "button").filter((b) => all(b, "action-call").length > 0);
+    expect(buttons.length).toBe(2);
+    for (const button of buttons) button.invokeActions(button, {});
+    expect(asked.length).toBeGreaterThanOrEqual(2);
+    const places = new Set(all(root as Seen, "action-call").map((call) => call.getAttribute?.("$result")));
+    expect(places.size).toBe(2);
+    expect([...places].every((place) => (place ?? "").startsWith("$:/state/lares/call/"))).toBe(true);
+  });
+
   test("RED: pressing a flat act's button sends every key it carries, those the procedure never declares among them", () => {
     const sigil = "<<~ lares act=`msg` stream=`skein` note=`hi` until=`lands`>>";
     expect(press(sigil).map((a) => a.word)).toEqual([sigil]);

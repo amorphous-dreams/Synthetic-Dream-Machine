@@ -10,6 +10,10 @@
  * A NOTE WAITS UNDER ITS FACE'S NAME. The worn face's wikis run under their bare words, so two faces may each hold a "garden": the
  * record names the wiki by its face as well (`nameOf`), and one face's breath never opens what another face's wiki is owed.
  *
+ * ONE NOTICE STANDS AT ONE TITLE, so a newer notice of the same kind and key takes the place of the one that waits, as it would on a
+ * standing wiki, and a word that takes a notice back takes the waiting one. The record grows with what differs, never with how often a
+ * thing got said.
+ *
  * A locked custody refuses by its own name (`CustodyLocked`) at the park or the drain: the floor parks nothing in memory
  * waiting for a key. A malformed record reads as no parked verb, and the next park starts the record afresh.
  *
@@ -59,6 +63,13 @@ function parse(bytes: Uint8Array | null): ParkedVerb[] {
 
 const rewrite = (records: readonly ParkedVerb[]): Uint8Array => enc.encode(JSON.stringify(records));
 
+/** Whether `next` lands on the title `standing` would: a notice of one kind and key, for one wiki. */
+const saysAgain = (next: ParkedVerb, standing: ParkedVerb): boolean =>
+  next.verb === "system-alert" && standing.verb === next.verb && standing.wikiId === next.wikiId
+  && (standing.args?.["kind"] ?? "") === (next.args["kind"] ?? "") && (standing.args?.["key"] ?? "") === (next.args["key"] ?? "");
+/** Whether `next` takes a notice back. The wiki runs nowhere, so nothing of the notice stands there to clear, and the word need not wait. */
+const takesBack = (next: ParkedVerb): boolean => next.verb === "system-alert" && next.args["clear"] === true;
+
 export function makeDurableMailbox(
   placeVerb: (wikiId: string, v: MailboxVerb) => Promise<unknown>,
   log: (line: string) => void = () => {},
@@ -70,7 +81,7 @@ export function makeDurableMailbox(
   return {
     park: (wikiId, v) => { const name = nameOf(wikiId); return inTurn(async () => {
       const record: ParkedVerb = { id: crypto.randomUUID(), wikiId: name, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
-      await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => ({ plaintext: rewrite([...parse(plaintext), record]), value: undefined }));
+      await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => ({ plaintext: rewrite([...parse(plaintext).filter((standing) => !saysAgain(record, standing)), ...(takesBack(record) ? [] : [record])]), value: undefined }));
       log(`[mailbox] parked ${v.verb} for ${wikiId} (island not live)`);
     }); },
 

@@ -133,7 +133,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { consequence, familyOf, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
+import { consequence, familyOf, isDraft, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, bagUriOf, OWN_LAYER_WORDS, ownLayerOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagOf, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { familyAt, stoodFor, stringsOf } from "./family-at.js";
@@ -2065,6 +2065,12 @@ const PUT_SETTLE_ROUNDS = 16;
 /** Where a title stands, as a put's answer names it. */
 type Place = { position: TiddlerPosition; family: string | null };
 const PLAIN_PLACE: Place = { position: "plain", family: null };
+/** The place of a section nobody wrote yet that its page's text already calls: its first words join that family. Null where no text calls it. */
+const calledSlot = async (title: string, sink: PutSeat["sink"]): Promise<Place | null> => {
+  if (!isFragmentTitle(title)) return null;
+  const root = rootAddressOf(title), { edges } = await familyReadingIn(root, sink);
+  return edges.some((edge) => edge.to === title && edge.via === "kahea") ? { position: "slot", family: root } : null;
+};
 
 /**
  * WHERE A PUT LANDS, as the one put law reads it. A wiki's seat stands over that wiki's live engine: the record reads off
@@ -2533,7 +2539,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const before = await seat.read(title);
     const standing = before !== null;
     const liveHash = before ? hashOf(before) : null;
-    const place = standing ? await seat.place(title) : PLAIN_PLACE;
+    const place = standing ? await seat.place(title) : await calledSlot(title, seat.sink) ?? PLAIN_PLACE;
     const answer = (decision: string, more: Record<string, unknown>): Record<string, unknown> =>
       ({ ...seat.answered, title, decision, ...seat.landing, ...more, ...placeFields(place) });
     const restsAt = headsBase(seat.sink.headsNow?.());
@@ -2622,6 +2628,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // tag patch lands as it lands anywhere; a text write lands THROUGH the three-way gate (below), which re-splits the
     // family and reseals its block check. A family's `type` derives from the text at each split, so
     // no put sets it; a new slot joins through its parent's text, and a fragment address founds no meme.
+    // A called section's first words may name the carrier type its family gives it at the split: the same word, so it moves nothing.
+    if (!standing && place.position !== "plain" && next["type"] === CARRIER_TYPE) delete next["type"];
     const moved = (name: string): boolean => (before?.[name] ?? undefined) !== (next[name] ?? undefined);
     const started = basis ?? before ?? {};
     const structural = Object.keys({ ...started, ...next }).filter((name) => started[name] !== next[name] && (name === "text" || name === "type"));
@@ -2630,14 +2638,15 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
     // record does: the carrier it now holds lands through the placement, never whole.
     const framed = typeof next["text"] === "string" && framesCarrier(next["text"]);
-    const founds = !member && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
+    // The mesh's root law decides it, drafts included: a draft holds its page's whole frame and unfinished words, and founds nothing.
+    const founds = !member && isMemeRoot(title, next["type"] === undefined && framed ? { ...next, type: CARRIER_TYPE } : next);
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
       throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` derives from its text at each split, and no put sets it. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints it; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
-    const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
-    if (!standing && !founds && (next["type"] === CARRIER_TYPE || strays)) {
+    const strays = !standing && !member && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
+    if (!standing && !isDraft(next) && !founds && (next["type"] === CARRIER_TYPE || strays)) {
       const parent = rootAddressOf(title);
       throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put ${seat.calls(parent)} text=…\`) and the split lands the slot. Nothing moved.`);
     }
@@ -3142,7 +3151,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     const standing = wiki.getTiddler(title);
     const before = standing ? readRecord(standing).fields : null;
     refuseRenderedWrite(title, before, incoming, "carrier act");
-    if (title.includes("#/") || before?.["type"] === CARRIER_TYPE || incoming?.["type"] === CARRIER_TYPE) {
+    if (isFragmentTitle(title) || isMemeRoot(title, before ?? undefined) || isMemeRoot(title, incoming ?? undefined)) {
       throw new CallRefusal("act-family-write", `the act ${act} would move "${title}", a meme family's record, and a family moves through the put door's three-way gate alone (it re-splits and reseals); nothing landed`, cureCall("put", { title, text: "<the whole carrier>" }));
     }
   };

@@ -29,6 +29,7 @@ import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { nexusIdentity, nexusScopeOrThrow } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
+import { restFoundedFace } from "@lararium/mesh/founded-face-rest";
 import { daemonGenesisDir, daemonCorpusRoot, loadLaresConfig } from "../lares-config.js";
 import { repoRoot } from "@lararium/mesh/node";
 import { atomicWriteFileSync } from "../fs-atomic.js";
@@ -48,7 +49,7 @@ import { homesOf } from "@lararium/keyhive/repo-homes";
 import { vesselPlace, type OwnedPlace } from "../owned-store.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
-import { hex, hexToBytes } from "@lararium/mesh/crypto";
+import { hex } from "@lararium/mesh/crypto";
 import { ensureFaceCustodyOfAsk, gatherFaceCard, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
 import { foundingVesselFaceTagDoor, settleFoundingVesselFaceTag } from "../vessel-face-tag-store.js";
 import { landFaceAddressSecret } from "../fleet-join-custody.js";
@@ -643,7 +644,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
   // THE CARD COMES BEFORE THE FACE'S CUSTODY AND ROOT: no card refuses `face-card-missing` with nothing of the face written.
-  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }) : null;
+  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }, opts.ward) : null;
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;
@@ -713,22 +714,6 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // THE ANCHORS MUST LAND WHERE THIS FOUNDING NAMES THEM, read before the first record of the new group moves: a handle the floor
   // index binds to another group refuses here, whole, and never after the archive is written.
   requireAnchorsLand(face.personaGroupId, handleIndex);
-  await settleFaceCustody(askDigest, face.personaGroupId, async () => {
-    await keepAndRetireFoundingSeed(face.personaGroupId, foundingAsk, atomSeed);
-    // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face as a join does, under the face's custody alone.
-    await keepNodeVeilLift(face.personaGroupId, atomSeed);
-    await settleFoundingVesselFaceTag(askDigest, face.personaGroupId);
-  });
-  // THE FACE'S ADDRESS SECRET STANDS AT ITS FOUNDING, behind its custody: the card's private name, or the bytes a restore
-  // carried. The face's catalog document derives its address from it, so the card alone finds the catalog again.
-  const addressSecret = opts.addressSecret ?? (card ? hexToBytes(card.name.slice(2)) : null);
-  if (addressSecret) await landFaceAddressSecret(face.personaGroupId, addressSecret);
-  await keepFaceAnchorOfGroup(mintFaceAnchor({
-    personaGroup: face.personaGroupId, personaKelPrefix: face.personaKelPrefix,
-    personaRootDid: face.founderEdge.personaRootDid, edge: face.founderEdge, leaseEpoch: 0,
-  }));
-  await repo.flush();
-
   // Every face writes one shape: its register-many plane entry, merged beside the entries already standing.
   const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
                                       face.personaGroupId);
@@ -740,19 +725,24 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // WHAT AN UNCOMMITTED FOUNDING LEFT BELONGS TO NO FACE. Only the bootstrap entry written here makes a group a
   // face. The checkpoint and group record let the same ask re-enter with its seed, group, and cabal.
   // Another ask mints its own PersonaGroup and keeps its hive under another key.
-  const founderAnchors: IdentityAnchors = {
-    meshCabalDocIdHex:      face.meshCabalDocIdHex,
-    personaGroupId:   face.personaGroupId,
-    // THE FACE'S MOUNT ENTRY. No document pins these for any face, the founding face among them; they rest here, all
-    // PUBLIC (a signer DID, a KEL prefix, a signed grant record; no secret), the boot lights the face from them
-    // (`readFaceMount`), and re-verifies the edge's signature (the gate checks a signature, never a list).
-    signerDid:              face.signerDid,
-    personaKelPrefix:       face.personaKelPrefix,
-    deviceEdge:             face.founderEdge,
-    foundingAskDigest:      foundingAskDigest(foundingAsk),
-    ...(face.circle ? { circle: face.circle } : {}),
-  };
-  await persistIdentityAnchors(founderAnchors, handleIndex);
+  //
+  // THE FACE'S RECORDS REST in the one order every vessel keeps (`founded-face-rest`): its atom and veil link inside its own custody, its
+  // address secret (the card's private name, or the bytes a restore carried), its anchor, and last its mount entry. No document pins these
+  // for any face; the mount entry holds public ids alone, the boot lights the face from it (`readFaceMount`) and verifies the edge again.
+  await restFoundedFace({ ...face, atomSeed }, opts.addressSecret ? `0x${hex(opts.addressSecret)}` : card?.name ?? null, {
+    keepAtom: (group, seed) => settleFaceCustody(askDigest, group, async () => {
+      await keepAndRetireFoundingSeed(group, foundingAsk, seed);
+      // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face as a join does, under the face's custody alone.
+      await keepNodeVeilLift(group, seed);
+      await settleFoundingVesselFaceTag(askDigest, group);
+    }),
+    keepAddressSecret: landFaceAddressSecret,
+    keepAnchor: keepFaceAnchorOfGroup,
+    keepMount: async (mount) => {
+      await repo.flush();
+      await persistIdentityAnchors({ ...mount, foundingAskDigest: askDigest, ...(face.circle ? { circle: face.circle } : {}) }, handleIndex);
+    },
+  });
   atomicWriteFileSync(bootstrap, encodeSocialBootstrap({ ...packed, ...faceEntry }));
   await retireFaceCheckpoint(secret.handle, atomSeed);
   await repo.flush();

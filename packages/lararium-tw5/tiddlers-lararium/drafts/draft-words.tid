@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/words
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- WHEN A SAVE WAITS ON A NOTICE. The save gate (`lar-draft-save-gate`) answers a `tm-save-tiddler` a messagecatcher holds
+     (templates/draft/frame, templates/ahu/edit). Under a waiting notice (`lar.notice.gates`, templates/notice/words) it opens the
+     preview, holding the reading that preview draws (`lar.draft.seen`), and writes nothing; else it sends the same message on, which the
+     catcher lets through. The preview's own "save yours as it is" lays a pass flag first, and the gate honours it. -->
+\procedure lar-draft-save-gate()
+\whitespace trim
+<$let _draft={{{ [<event-param>!is[blank]] ~[<event-tiddlerTitle>] ~[<currentTiddler>] }}} _stay=<<event-paramObject-suppressNavigation>>>
+<%if [lar.notice.gates<_draft>] :filter[<_draft>addprefix[$:/temp/lares/draft-notice/pass/]!is[tiddler]] %>
+<$action-setfield $tiddler={{{ [<_draft>addprefix[$:/temp/lares/draft-notice/open/]] }}} intent="save" stay=<<_stay>> seen={{{ [<_draft>lar.draft.seen[]] }}}/>
+<%else%>
+<$action-sendmessage $message="tm-save-tiddler" $param=<<_draft>> suppressNavigation=<<_stay>>/>
+<%endif%>
+</$let>
+\end

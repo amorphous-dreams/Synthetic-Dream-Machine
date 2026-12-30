@@ -27,6 +27,7 @@
  */
 import { landed, leaveCall, renameCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
 import { clashDraftTitle, unseenDraftTitle } from "@lararium/mesh/draft-title";
+import { rootAddressOf } from "@lararium/mesh/family";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { oneMerge } from "@lararium/mesh/one-merge";
 import { addressIn, isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
@@ -73,7 +74,7 @@ interface Hand { readonly page: Record<string, unknown>; readonly words: Fields 
 /** A far page's new name, still to land: the address it leaves, the ends its family's names add to that (blank for the page), and each member as the hand left it, under its first name. */
 interface Rename { readonly from: string; readonly ends: readonly string[]; readonly pages: ReadonlyMap<string, Hand>; readonly hand: Hand | null }
 /** One far page's save. `flight`: the call sent and not yet answered. `began`: the save that landed last and has not come back yet, null for a delete. `seen`: the arrived copy the last edit stood over. `after`: the saves that go before this one, not landed yet. `rename`: the names the page leaves, not landed yet. */
-interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies: boolean; flight?: { readonly call: CrossingCall; readonly hand: Hand | null }; began?: Began | null; seen?: Arrived | null; after?: Set<string>; rename?: Rename; draft?: { readonly title: string; says: string };
+interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies: boolean; flight?: { readonly call: CrossingCall; readonly hand: Hand | null }; began?: Began | null; seen?: Arrived | null; after?: Set<string>; uncalled?: true; rename?: Rename; draft?: { readonly title: string; says: string };
   /** The words that landed last, and the copy the far wiki had sent by then: until its next one comes, the page over there says these. */
   stood?: { readonly hand: Hand | null; readonly at: Arrived | null } }
 
@@ -164,6 +165,20 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     return true;
   };
   /** Links turn, in a waiting copy too, and that copy still reads as untouched. */
+  /** How many saves landed from here in each page's family: a count, so a section turned away knows whether a caller landed since it left. */
+  const landings = new Map<string, number>();
+  /**
+   * A NEW SECTION SAVED BEFORE THE PAGE THAT CALLS IT waits for that page. The far wiki takes a section only once its page's text calls it, and a
+   * person presses the inner box first. The caller may stand as a section too, so any save of that family wakes it. True where it waits;
+   * false where one landed since it left, so it goes again at once.
+   */
+  const waitsForItsPage = (address: string, road: Road, before: number): boolean => {
+    if ((landings.get(rootAddressOf(address)) ?? 0) !== before) return false;
+    road.uncalled = true;
+    keeps(address, road);
+    say(address, `<$text text="${quoted(address)}"/> waits for its page. Save the page that calls it, and it goes along. Your words rest in a draft until then.`, "far-stays");
+    return true;
+  };
   const turning = (turn: () => void): void => {
     const copies = [...roads.values()].flatMap(({ draft }) => draft && untouched(draft) ? [draft] : []);
     turn();
@@ -248,8 +263,9 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     links.delete(address);
     turning(() => { for (const turn of turns) turn(); });
     for (const [left, leave] of [...roads]) {
-      if (!leave.after?.delete(address) || leave.after.size > 0) continue;
-      delete leave.after;
+      if (leave.uncalled && left !== address && rootAddressOf(left) === rootAddressOf(address)) delete leave.uncalled;
+      else if (!leave.after?.delete(address) || leave.after.size > 0) continue;
+      else delete leave.after;
       if (options.standing(leave.word)?.status === "open") void send(left, leave);
     }
   };
@@ -264,7 +280,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
   /** Iris-Sprite's domain: send this page's saves, one after the other, until none waits or one does not land. */
   const send = async (address: string, road: Road): Promise<void> => {
-    if (road.flies || road.after || closed) return;
+    if (road.flies || road.after || road.uncalled || closed) return;
     road.flies = true;
     let last: Hand | null | undefined;
     try {
@@ -275,13 +291,20 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
           if (call === null) break;
           road.flight = { call, hand: road.rename ? road.rename.hand : road.hand };
         }
-        const { call, hand } = road.flight;
+        const { call, hand } = road.flight, pageLanded = landings.get(rootAddressOf(address)) ?? 0;
         let answer: CrossingAnswer;
         try { answer = await options.door(call.word, call.params); }
         catch (fault) { if (!closed) draft(address, road, `no answer came from its wiki ''${road.word}'' (${fault instanceof Error ? fault.message : String(fault)}). It goes again as that wiki opens.`); return; }
         if (closed) return;
         delete road.flight;
+        if (!landed(answer) && hand !== null && !road.rename && uncalled(answer)) {
+          road.moved = true;
+          if (waitsForItsPage(address, road, pageLanded)) return;
+          last = undefined;
+          continue;
+        }
         if (!landed(answer)) { ends(address, road, turned(road.word, answer)); const line = hand === null ? stays(address, road.word, answer) : null; if (line !== null) say(address, line, "far-stays"); return; }
+        if (hand !== null) landings.set(rootAddressOf(address), (landings.get(rootAddressOf(address)) ?? 0) + 1);
         if (road.rename) { const done = road.rename; delete road.rename; road.moved = true; road.stood = { hand: done.hand, at: options.arrived(address) }; drop(farAlertTitle(done.from)); follows(address, done); }
         if (hand === null) names(address, road, answer);
         last = hand;
@@ -301,6 +324,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     if (road === undefined) roads.set(address, road = { word, hand: null, moved: false, flies: false });
     Object.assign(road, { hand: handAt(address, word), moved: true, seen: options.arrived(address) });
     if (first !== undefined) road.after = new Set([first]); else if (!road.rename) delete road.after;
+    delete road.uncalled;
     leaves(address, road);
   };
   /** Send what waits at `address`, opening its wiki where that sleeps. */
@@ -452,6 +476,11 @@ const stays = (address: string, word: string, said: CrossingAnswer): string | nu
     : `${page} came with ''${word}'' or rests with others there, so it still stands. To change what everybody reads, edit it.`;
 };
 const shut = (word: string, { why }: Opened): string => `the wiki ''${word}'' did not open (${why}). It goes again as that wiki opens.`;
+/** A wiki that turned a section away because no page there calls it yet. */
+const uncalled = (said: CrossingAnswer): boolean => {
+  const by = said.status === "refused" ? said.reason : String(said.answer["refusal"] ?? "");
+  return by === "family-joins-by-text" || (said.status === "refused" && (said.detail ?? "").includes("family-joins-by-text:"));
+};
 /** Why a wiki turned a save down, in its own words where it gave some. */
 const turned = (word: string, said: CrossingAnswer): string => {
   if (said.status === "refused") return `the wiki ''${word}'' turned it down (${said.detail ?? said.reason}).`;
