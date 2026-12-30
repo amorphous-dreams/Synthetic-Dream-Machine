@@ -82,12 +82,12 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, foundedGroupOf } from "./browser-custody-fixture.js";
 import { wornFaceTreeOf } from "../src/browser-ward-tree.js";
 import { wardRootTreeOf } from "../src/ward-core.js";
-import { FaceCustodyRefused, lockFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
+import { FaceCustodyRefused, lockFaceCustody, nameFace, standUnnamedFace, unlockFaceCustody } from "../src/browser-face-custody.js";
 import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import {
   readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity,
   loadBrowserPersonaRootSeed, listBrowserPersonaRoots, openVesselIdb, idbGet, idbPut, idbKeys, makeBrowserIdbPersonaVault, forgetWornFaceOfTab,
-  wearFaceOfVessel,
+  browserPersonaRootHeld, faceOfVessel, wearFaceOfVessel,
 } from "../src/browser-vessel-identity.js";
 import { landTestBrowserRoot } from "./support/test-face-root.js";
 import { vesselLockName } from "../src/vessel-lock.js";
@@ -984,6 +984,24 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await expectRefused(landTestBrowserRoot(v.idbName, 1, FIXTURE_WARD), "face-names-a-handle");
     expect(await census(v.idbName)).toEqual(before);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([]);
+  });
+
+  test("BC22c a second face makes its own root while the house goes on wearing the first", async () => {
+    const v = await plantedVessel("root-beside");
+    await sealBrowserKeystore(v.idbName, PASS);
+    const first = await bindSyntheticBrowserCustodySlot(v.idbName);
+    wearFaceOfVessel(v.idbName, first);
+    await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, first);
+    await nameFace(v.idbName, first, "group-first");
+    wearFaceOfVessel(v.idbName, "group-first");
+    const kept = await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD);
+    const { face: making } = await standUnnamedFace(v.idbName, PASS);
+    expect(await browserPersonaRootHeld(v.idbName, 0, making)).toBe(false);
+    await landTestBrowserRoot(v.idbName, 0, FIXTURE_WARD, making);
+    expect(await browserPersonaRootHeld(v.idbName, 0, making)).toBe(true);
+    expect(faceOfVessel(v.idbName)).toBe("group-first");
+    expect(await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD)).toEqual(kept);
+    expect(await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD, making)).not.toEqual(kept);
   });
 
   test("BC22b a root mint names the face it mints for: a face the session does not wear refuses, the founder face mints (CONTROL)", async () => {

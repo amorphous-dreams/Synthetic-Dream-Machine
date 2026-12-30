@@ -593,9 +593,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   /**
-   * A FOUNDING ASKED OVER A STANDING VESSEL: the vessel restands wearing the face it wore, under the asking tab's door, and
-   * that light founds (`light`). An ask that names another roster than the store's moves nothing. A founding that refuses
-   * leaves the vessel standing as it wore. Each refusal carries a code to the asking tab.
+   * A FOUNDING ASKED OVER A STANDING VESSEL makes the face inside it (`makeFace`), through the asking tab's doors: no wiki closes, and
+   * the asking tab alone turns to the new face. A vessel at its floor wears no face to stand beside, so it restands and that light founds
+   * (`light`). An ask that names another roster than the store's moves nothing, and a refusal leaves the vessel as it wore. Each refusal
+   * carries a code to the asking tab.
    */
   const foundStanding = async (conn: Conn, h: VesselHouse<BrowserVesselResult>): Promise<BrowserVesselResult> => {
     const asked = foundings.get(conn)?.foundFace;
@@ -607,6 +608,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       founder = conn;
       const standing = await readBrowserVesselFaces(idbName);
       if (beside.length !== standing.length || !beside.every((face) => standing.includes(face))) throw new ConsoleRefused("face-not-founded", "the faces standing in this browser moved since this ask: ask again");
+      if (worn !== null && litVessel && typeof asked === "object") {
+        const made = await litVessel.makeFace(foundings.get(conn)?.faceName, { faceCard: ceremonyFaceCard(conn.door), askCustody: askCustodyOf(conn, "vessel"), askWardRoute: askWardOf(conn) });
+        await turnTab(conn, made);
+        return litVessel;
+      }
       recomposed = true;
       const result = await h.recompose(worn);
       if ((await readBrowserVesselFaces(idbName)).length === standing.length) throw new ConsoleRefused("face-not-founded", "the vessel stood again and made no face");

@@ -37,7 +37,7 @@ import type { SeedWrapRecord } from "./seed-wrap-prf.js";
 
 import { assertCanMint } from "./secure-context-gate.js";
 import { BrowserCustodyRefused, BrowserWardRefused, browserKeystoreCustodyIo, readBrowserCustody, readKeystoreRecord } from "./browser-custody.js";
-import { checkFaceName, faceCustodyHeld, faceTreeStands, FaceCustodyRefused, readFaceCustody } from "./browser-face-custody.js";
+import { checkFaceName, faceCustodyHeld, faceTreeStands, FaceCustodyRefused, heldUnnamedFace, readFaceCustody } from "./browser-face-custody.js";
 import {
   browserWardStands, mintBrowserWardedRoot, openBrowserWardedRoot, readBrowserPersonaRoster, wornFaceTreeOf, type PersonaRosterLine,
 } from "./browser-ward-tree.js";
@@ -248,12 +248,13 @@ function refuseOtherHandle(idbName: string, handleIndex: number): void {
  */
 async function refuseUnwornFace(idbName: string, handleIndex: number, face: string | undefined): Promise<string> {
   refuseOtherHandle(idbName, handleIndex);
-  const worn = vesselFaces.get(idbName);
+  // A FACE IN THE MAKING stands unnamed on this thread and mints its own root, while the house goes on wearing the face it wore.
+  const worn = face !== undefined && face === heldUnnamedFace(idbName) ? face : vesselFaces.get(idbName);
   if (!worn) throw new FaceCustodyRefused("face-absent", undefined, "this vessel wears no face yet on this thread");
   if (face !== undefined && face !== worn) throw new FaceCustodyRefused("face-not-worn", undefined, `the mint names ${face}`);
   if (!(await faceTreeStands(idbName, worn))) throw new FaceCustodyRefused("no-custody-slot", undefined, "the worn face's own tree does not stand");
   if (!faceCustodyHeld(idbName, worn)) throw new FaceCustodyRefused("face-locked");
-  const tree = await wornFaceTreeOf(idbName);
+  const tree = await wornFaceTreeOf(idbName, worn);
   if (tree === null) throw new FaceCustodyRefused("no-custody-slot", undefined, "the worn face's own tree does not stand");
   return tree;
 }
@@ -263,17 +264,17 @@ async function refuseUnwornFace(idbName: string, handleIndex: number, face: stri
  * fresh under `ward` for one act and a save lands it under a ward bound over `ward`. With no route, a held root refuses
  * `ward-needs-fresh-unlock`; a face the roster names no root for loads as absent.
  */
-function idbPersonaRootSlot(idbName: string, handleIndex: number, ward: WardRoute | undefined): KeypairStore {
+function idbPersonaRootSlot(idbName: string, handleIndex: number, ward: WardRoute | undefined, face?: string): KeypairStore {
   return {
     async load() {
       refuseOtherHandle(idbName, handleIndex);
-      const line = await wornRosterLine(idbName);
+      const line = await wornRosterLine(idbName, face);
       if (!line) return undefined;
       if (ward === undefined) throw new BrowserWardRefused("ward-needs-fresh-unlock", "the worn face's root opens only fresh from its ward route, for one act");
       return openBrowserWardedRoot(idbName, line.tree, ward);
     },
     async save(kp) {
-      const tree = await refuseUnwornFace(idbName, handleIndex, undefined);
+      const tree = await refuseUnwornFace(idbName, handleIndex, face);
       if (ward === undefined) throw new BrowserWardRefused("ward-needs-fresh-unlock", "a root mints only under a ward bound over the route given for it");
       const kept = await mintBrowserWardedRoot(idbName, tree, ward, kp);
       if (kept.verifyingKey !== kp.verifyingKey) throw new BrowserWardRefused("ward-root-names-another-key", "another root already stands under this face's ward");
@@ -442,9 +443,9 @@ export async function loadBrowserSigningSeed(idbName = "lares:vessel"): Promise<
 // admitted index with NO matching root (listRoots()=[]). ONE ROOT PER FACE: the vault port's founding ordinal
 // names the face the vessel wears, and the roster reads that face's line by its custody tree; no record files under a handle index.
 
-/** The roster line of the face this session wears (its root's public key), or undefined where it wears none or holds no root for it. */
-async function wornRosterLine(idbName: string): Promise<PersonaRosterLine | undefined> {
-  const tree = await wornFaceTreeOf(idbName);
+/** The roster line of `face`, or of the face this session wears (its root's public key), or undefined where it wears none or holds no root for it. */
+async function wornRosterLine(idbName: string, face?: string): Promise<PersonaRosterLine | undefined> {
+  const tree = await wornFaceTreeOf(idbName, face);
   if (tree === null) return undefined;
   return (await readBrowserPersonaRoster((record) => readKeystoreRecord(idbName, record))).find((l) => l.tree === tree);
 }
@@ -524,10 +525,10 @@ async function primeIdbAnchorStore(idbName: string): Promise<AnchorStore> {
  * roster — never an IDB keys()-scan, never a seed. `anchors` rides the primed snapshot above. `recovery` reads NULL —
  * SURFACED below.
  */
-export async function makeBrowserIdbPersonaVault(idbName = "lares:vessel", ward?: WardRoute): Promise<PersonaVault> {
+export async function makeBrowserIdbPersonaVault(idbName = "lares:vessel", ward?: WardRoute, face?: string): Promise<PersonaVault> {
   const anchors = await primeIdbAnchorStore(idbName);
   return {
-    rootSlot(handleIndex) { return idbPersonaRootSlot(idbName, handleIndex, ward); },
+    rootSlot(handleIndex) { return idbPersonaRootSlot(idbName, handleIndex, ward, face); },
     listRoots: () => readPersonaRoster(idbName),
     async hasRoot(handleIndex) { return (await readPersonaRoster(idbName)).includes(handleIndex); },
     selector: tabActivePersonaStore(idbName),
@@ -567,18 +568,18 @@ export async function readBrowserPersonaRootKey(idbName = "lares:vessel", handle
  * from the seed: the face's ward opens fresh from `ward` and zeroes after. SECURITY: the returned bytes ARE the operator-root
  * private key; the caller zero-fills them when its act ends. No route refuses `ward-needs-fresh-unlock`.
  */
-export async function loadBrowserPersonaRootSeed(idbName = "lares:vessel", handleIndex = 0, ward?: WardRoute): Promise<Uint8Array> {
-  return loadPersonaRootSeed(await makeBrowserIdbPersonaVault(idbName, ward), handleIndex);
+export async function loadBrowserPersonaRootSeed(idbName = "lares:vessel", handleIndex = 0, ward?: WardRoute, face?: string): Promise<Uint8Array> {
+  return loadPersonaRootSeed(await makeBrowserIdbPersonaVault(idbName, ward, face), handleIndex);
 }
 
 /**
  * Whether this vessel HOLDS face `handleIndex`'s root, read with no seed and no route: the roster names it and its warded record
  * stands in the ward's frame. A walk's possession check rides this, so an unattended walk prompts for nothing.
  */
-export async function browserPersonaRootHeld(idbName = "lares:vessel", handleIndex = 0): Promise<boolean> {
+export async function browserPersonaRootHeld(idbName = "lares:vessel", handleIndex = 0, face?: string): Promise<boolean> {
   assertHandleIndex(handleIndex);
   if (handleIndex !== 0) return false;
-  const line = await wornRosterLine(idbName);
+  const line = await wornRosterLine(idbName, face);
   return line !== undefined && browserWardStands(idbName, line.tree);
 }
 
