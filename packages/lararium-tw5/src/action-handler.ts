@@ -397,6 +397,11 @@ export interface ActionHandlerOptions {
    */
   readonly kahuReach?: KahuReachSource;
   /**
+   * Whether a word names one of this person's own faces, by an id or by a pet name. The vessel answers out of memory, so the list joins no
+   * record and no message. A wiki's own worker holds no such answer.
+   */
+  readonly namesOwnFace?: (word: string) => boolean | Promise<boolean>;
+  /**
    * True where the keyholder island's verify-then-delegate gate has ALREADY asked the Kahu predicate for every system
    * bag this verb names (`wiki-act` into a wiki island: `routedInnerBags`). The wiki island holds no board and no
    * sentinel, so it trusts that gate and asks nothing; any other composition leaves this unset and asks itself.
@@ -481,9 +486,12 @@ export interface BagAccess {
   write(bag: string): Promise<LarTiddlerStore | null>;
   /** Why each registry plane answered no store for `bag`, in plane order; empty when no plane threw. */
   causesOf(bag: string): readonly string[];
+  /** Said by every access, where none answers too, so a preview reads as its act does. */
+  readonly namesOwnFace: ActionHandlerOptions["namesOwnFace"] | undefined;
 }
 
 export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
+  const { namesOwnFace } = opts;
   if (opts.reach) {
     const reach = opts.reach;
     const planes = ([["catalog", reach.catalogUrl], ["floor", reach.floorUrl]] as const)
@@ -551,13 +559,14 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
       cache.set(bag, store);
       return store;
     };
-    return { read: resolve, write: resolve, causesOf: (bag) => causes.get(bag) ?? [] };
+    return { read: resolve, write: resolve, causesOf: (bag) => causes.get(bag) ?? [], namesOwnFace };
   }
   // No reach: the wiki island operates on its own mounted layers only.
   return {
     read:  async (bag) => opts.composite.storeForBag(bag),
     write: async (bag) => opts.composite.writableStoreForBag(bag),
     causesOf: () => [],
+    namesOwnFace,
   };
 }
 
@@ -597,6 +606,7 @@ function makeCapturingBagAccess(real: BagAccess): { access: BagAccess; captured:
       return capturing;
     },
     causesOf: (bag) => real.causesOf(bag),
+    namesOwnFace: real.namesOwnFace,
   };
   return { access, captured: { puts, tombstones, removes } };
 }
@@ -895,6 +905,7 @@ function overDestination(inner: BagAccess, destBag: string, store: LarTiddlerSto
     read: (bag) => (bag === destBag ? Promise.resolve(store) : inner.read(bag)),
     write: (bag) => (bag === destBag ? Promise.resolve(store) : inner.write(bag)),
     causesOf: (bag) => (bag === destBag ? [] : inner.causesOf(bag)),
+    namesOwnFace: inner.namesOwnFace,
   };
 }
 
@@ -1426,7 +1437,7 @@ async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHan
     roads.changes++;
   });
   return {
-    access: { read: async (other) => other === bag ? wave.store : access.read(other), write: async (other) => other === bag ? wave.store : access.write(other), causesOf: (other) => access.causesOf(other) },
+    access: { namesOwnFace: access.namesOwnFace, read: async (other) => other === bag ? wave.store : access.read(other), write: async (other) => other === bag ? wave.store : access.write(other), causesOf: (other) => access.causesOf(other) },
     over: await access.read(bag), roads,
     held: wave,
   };
@@ -2220,6 +2231,7 @@ async function editsOver(access: BagAccess, action: IngestAction, resolveByCid: 
   return {
     read: (bag) => access.read(bag),
     causesOf: (bag) => access.causesOf(bag),
+    namesOwnFace: access.namesOwnFace,
     write: async (bag) => {
       const store = await access.write(bag);
       if (!store || bag !== action.toBag) return store;
@@ -2455,15 +2467,21 @@ function lineageOf(source: LarTiddlerRecord, gestureChangeId: string): string {
 
 /**
  * A wiki keeps the names of its hands: a person signs by another id in each wiki, so a record that leaves one wiki's layers for anywhere else
- * names nobody. A copy from a shared bag to any other leaves people's ids behind too, since two of one person's faces may have signed there
- * and a new reader would meet both; an author's name written in words is a credit, and it travels.
+ * names nobody. A record that leaves one shared bag for another leaves people's ids and the person's own pet names behind too, since two of
+ * their faces may have signed there and a new reader would meet both. An author's name written in words is a credit, and it travels. Where
+ * nobody can tell a credit from a pet name, a copy drops both, since the first book still says them; a move keeps the words, since it takes
+ * that book's page away.
  */
-function transferRecord(source: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
+async function transferRecord(source: LarTiddlerRecord, from: string, to: string, { moves, namesOwnFace }: { readonly moves: boolean; readonly namesOwnFace: BagAccess["namesOwnFace"] }): Promise<LarTiddlerRecord> {
   const wikiOf = (bag: string): string | null => isFaceOwnedLayer(bag) ? "daemon" : wikiSlotOf(bag)?.slug ?? null;
   const home = wikiOf(from);
   if (from === to || (home !== null && home === wikiOf(to))) return source;
-  const tiddler = Object.fromEntries(Object.entries(source.tiddler).filter(([field, value]) => !((field === "creator" || field === "modifier") && (home !== null || isUserId(value))))) as LarTiddlerRecord["tiddler"];
-  return { ...source, tiddler };
+  const tiddler = { ...source.tiddler } as Record<string, unknown>;
+  for (const field of ["creator", "modifier"]) {
+    const word = tiddler[field];
+    if (home !== null || typeof word !== "string" || isUserId(word) || (namesOwnFace ? await namesOwnFace(word) : !moves)) delete tiddler[field];
+  }
+  return { ...source, tiddler: tiddler as LarTiddlerRecord["tiddler"] };
 }
 
 /**
@@ -2472,9 +2490,9 @@ function transferRecord(source: LarTiddlerRecord, from: string, to: string): Lar
  * rests on a CRDT, two hands who wrote apart meet there, field by field, and only a merge that fails there raises a draft
  * (`parallel-drafts.ts`). Each record keeps its own change-id (its lineage); the gesture's id names the act.
  */
-export async function carryOver(access: Pick<BagAccess, "write">, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<void> {
-  const { fromBag, toBag, changeId } = action;
-  for (const copy of copies.values()) await landInBag(access, toBag, transferRecord(copy, fromBag, toBag), lineageOf(copy, changeId), o);
+export async function carryOver(access: Pick<BagAccess, "write" | "namesOwnFace">, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin, moves = false): Promise<void> {
+  const { fromBag, toBag, changeId } = action, { namesOwnFace } = access;
+  for (const copy of copies.values()) await landInBag(access, toBag, await transferRecord(copy, fromBag, toBag, { moves, namesOwnFace }), lineageOf(copy, changeId), o);
 }
 
 async function executeAdd(action: AddAction, access: BagAccess): Promise<Record<string, unknown>> {
@@ -2602,7 +2620,7 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
     if (!source) continue;
     landed.set(t, source);
   }
-  await carryOver(access, action, landed, o);
+  await carryOver(access, action, landed, o, true);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
   return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}) };
 }
@@ -2640,7 +2658,7 @@ async function executeLayerMove(action: MoveAction, access: BagAccess, o: Change
     if (!source || source.meta?.deleted) continue;
     landed.set(t, source);
   }
-  await carryOver(access, action, landed, o);
+  await carryOver(access, action, landed, o, true);
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
   return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept };
 }
