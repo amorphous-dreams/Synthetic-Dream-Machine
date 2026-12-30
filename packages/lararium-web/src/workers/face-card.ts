@@ -8,7 +8,7 @@
  * finished reads as true a card as the kept one, and a face grown from it would leave with that paper.
  */
 import { coldKeyCardLines, mintColdKey } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, findFaceOnCard, type FaceCardAsk } from "@lararium/mesh/face-card";
+import { cardServesHere, faceFromCard, type FaceCardAsk } from "@lararium/mesh/face-card";
 import { askCard, sameSeed, type CardDoor } from "./place-card.js";
 
 const NEW_CARD = "This is your face card: every face of yours grows from it. Write its three code records on paper and keep the paper "
@@ -22,15 +22,7 @@ export function ceremonyFaceCard(door: CardDoor, standing: () => Promise<readonl
   return async ({ index, stands }) => {
     if (index > 0 || stands) {
       const typed = await askCard(door, { act: "read your face card", serves: YOUR_CARD, lines: [], name: "your face card", declined: "Found the face again with the card in hand.", unread: "Found the face again with the card in hand.",
-        another: "as a card that grew none of your faces here", accepts: async (seed) => {
-          const prefixes = await standing();
-          for (const prefix of prefixes) {
-            const face = await findFaceOnCard(seed, { prefix });
-            for (const key of face ? [face.root, face.recovery, face.circle] : []) key.seed.fill(0);
-            if (face) return true;
-          }
-          return prefixes.length === 0;
-        } });
+        another: "as a card that grew none of your faces here", accepts: async (seed) => cardServesHere(seed, await standing()) });
       try { return await faceFromCard(typed, index); } finally { typed.fill(0); }
     }
     const cold = await mintColdKey();

@@ -111,3 +111,18 @@ export async function findFaceOnCard(cardSeed: Uint8Array, named: { readonly ver
   }
   return null;
 }
+
+/**
+ * Whether a typed card grew one of the faces standing here, each named by its log's prefix. ONE CARD BRINGS EVERY FACE BACK, so a later
+ * face takes no other card: the paper of a try that never finished reads as true a card as the kept one, and a face grown from it would
+ * leave with that paper. Where no face stands, nothing speaks against a card.
+ */
+export async function cardServesHere(cardSeed: Uint8Array, prefixes: readonly string[]): Promise<boolean> {
+  for (const prefix of prefixes) {
+    const face = await findFaceOnCard(cardSeed, { prefix });
+    if (face === null) continue;
+    for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+    return true;
+  }
+  return prefixes.length === 0;
+}
