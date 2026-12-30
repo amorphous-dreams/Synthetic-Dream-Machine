@@ -16,7 +16,7 @@
  * notice down only where its own page shows that reset ask. The receipt carries a LATE TAB: the channel and the storage keep
  * no order between them, so a tab can hear `reset:stand-down` after the burn settled the record, or `reset:burned` before
  * its stand-down; either word for a burned id still moves it, and it reloads. A signal for any other id moves nothing. This binds the channel to the
- * record; it does not defend against script already running in a page of this origin, which writes that record as a page does.
+ * record, or to the lock a page holds where its storage took none; it does not defend against script already running in a page of this origin, which writes that record as a page does.
  *
  * A SECOND TAB NEVER REFUSES THE RESET, and the reset never waits on its word: a tab that stands down lets go at once, and a
  * tab that does not hear (frozen, or an older page) holds its store until it closes, which the ceremony names to the person.
@@ -39,6 +39,8 @@ export interface ResetTabEnv {
   readonly say: (words: string) => void;
   /** The origin's ask record as this tab reads it (`originAskRecord()` on the page); null where the browser withholds it. */
   readonly record: Pick<Storage, "getItem"> | null;
+  /** Whether a page of this origin holds this ask as a lock, where its storage took no record (`resetAskHeld`). */
+  readonly held?: (askId: string) => Promise<boolean>;
   /** Whether this tab's page shows this reset ask (the page reads its own notices, `standingAsks`). */
   readonly shows: (askId: string) => boolean;
 }
@@ -55,17 +57,21 @@ export function standResetTab(env: ResetTabEnv): { readonly stoodDown: () => boo
   /** The asks this tab stood down for: beside a burned receipt, the only ids whose `reset:burned` it honours. */
   const stoodFor = new Set<string>();
   const { record, shows } = env;
+  const down = (askId: string): void => {
+    stoodFor.add(askId);
+    if (stoodDown) return;
+    stoodDown = true;
+    env.standDown();
+    env.say("This browser's vessel resets from its ceremony: this tab stood its vessel down, and boots afresh once the reset lands. If the ceremony closed before it finished, reload this tab.");
+  };
   env.listen((msg) => {
     const signal = signalOf(msg);
     if (!signal) return;
     if (signal.t === "reset:declined") { if (shows(signal.askId)) env.settle(signal.askId); return; }
     if (signal.t === "reset:stand-down") {
-      if (!resetAskStands(record, signal.askId) && !resetAskBurned(record, signal.askId)) return;
-      stoodFor.add(signal.askId);
-      if (stoodDown) return;
-      stoodDown = true;
-      env.standDown();
-      env.say("This browser's vessel resets from its ceremony: this tab stood its vessel down, and boots afresh once the reset lands. If the ceremony closed before it finished, reload this tab.");
+      if (resetAskStands(record, signal.askId) || resetAskBurned(record, signal.askId)) down(signal.askId);
+      // This tab holds its stores until it stands down, so the burn waits on this reading and never outruns it.
+      else void env.held?.(signal.askId).then((held) => { if (held) down(signal.askId); });
       return;
     }
     if (!stoodFor.has(signal.askId) && !resetAskBurned(record, signal.askId)) return;

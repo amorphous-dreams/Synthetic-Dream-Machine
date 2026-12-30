@@ -238,7 +238,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   /** The vessel this tab leads or follows, and the files' hold it keeps for a worker it built itself. */
-  let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null; readonly worker: Worker | null } | null = null;
+  let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null; readonly releaseFiles: (() => Promise<void>) | null } | null = null;
   /** The reset stood this tab down: nothing boots here again before the page loads afresh. */
   let down = false;
   /** THE FILES A VESSEL WORKER MAY HOLD: the tab holds `OPFS_HOLD_LOCK` shared for its worker, since the worker's own locks free
@@ -255,7 +255,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     const vessel = standVesselPort(owned ?? vesselWorkerOfPort(port!), handlers);
     // The page's life signals cross to the vessel: a hidden page asks the wiki islands to drain, a leaving one closes its session.
     const stopLife = pageLifeOf(env.window, env.document)((life) => vessel.pageLife(life));
-    leading = { vessel, stopLife, letGo: owned ? holdFiles() : null, worker: owned };
+    leading = { vessel, stopLife, letGo: owned ? holdFiles() : null, releaseFiles: owned ? () => releaseOpfsOf(owned) : null };
     return vessel;
   };
 
@@ -450,7 +450,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       leading = null;
       held?.stopLife();
       const end = (): void => { held?.vessel.terminate(); held?.letGo?.(); };
-      if (held?.worker) void releaseOpfsOf(held.worker).then(end); else end();
+      if (held?.releaseFiles) void held.releaseFiles().then(end); else end();
       keeperDoor?.postMessage({ t: "end" });
     },
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */
