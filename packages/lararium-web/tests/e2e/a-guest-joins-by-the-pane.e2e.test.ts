@@ -102,7 +102,8 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     scratch = mkdtempSync(join(stageDir(), "a-guest-joins-pane-"));
     const dist = join(scratch, "page");
     execFileSync(process.execPath, [vite, "build", "--outDir", dist, "--emptyOutDir"], { cwd: resolve(import.meta.dirname, "../.."), stdio: "ignore" });
-    mara = await openStaged({ tag: "guest-mara", found: async (cli, root) => { await foundStagedHearth(cli, root, "ford-keeper"); } });
+    // The staged node serves no page of its own, so it declares one origin for every face it stands, as the house's own suites do.
+    mara = await openStaged({ tag: "guest-mara", daemonEnv: { LAR_SAME_ORIGIN: "true" }, found: async (cli, root) => { await foundStagedHearth(cli, root, "ford-keeper"); } });
     if (!(await awaitRendezvous(mara))) throw new Error(`no rendezvous:\n${mara.bootLog().slice(-900)}`);
     port = mara.port; await new Promise<void>((done) => relay.listen(0, "127.0.0.1", done)); wire = (relay.address() as AddressInfo).port;
     await did("lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true");
