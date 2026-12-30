@@ -19,7 +19,8 @@ import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { NOWHERE_ABROAD, facesAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
+import { NOWHERE_ABROAD, facesAbroad, sayBookAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
+import { deviceNamesOf, devicesNamed } from "@lararium/mesh/face-devices";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { landOn } from "@lararium/mesh/land-on";
@@ -27,17 +28,18 @@ import { realmBagProposalKey, realmDocUrl, type RealmBagRegistration } from "@la
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { realmMembersFromDoc } from "@lararium/mesh/realm-members";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "./face-abroad-seats.js";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { FaceKeeping } from "./face-keeping.js";
 import { NexusSeatWaits, bookSeats, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
 import { contractInText, readAdmitBundleText, readConsentText, type CarriageConsent } from "./nexus-papers.js";
 import { homesOf } from "./repo-homes.js";
 
-export interface FaceWays { all(): ReadonlyMap<string, FaceAbroad>; at(nexus: string): AbroadPorts }
+export interface FaceWays { all(): ReadonlyMap<string, FaceAbroad>; at(nexus: string): AbroadPorts; /** The names its person gave the devices. */ names(): ReadonlyMap<string, string> }
 /** The ways a lit face's record names, each with the ports its seats act through. `device` names this device's key in the face. */
 export async function faceWays(repo: Repo, keeping: Pick<FaceKeeping, "nexusHome">, group: string, device: string): Promise<FaceWays> {
   const handle = await faceDevicesRecord(repo, group), all = (): ReadonlyMap<string, FaceAbroad> => facesAbroad(handle.doc());
   const say = async (write: (draft: LarDoc) => void): Promise<void> => { await landOn(handle, write); await repo.flush([handle.documentId]); };
-  return { all, at: (nexus) => ({
+  return { all, names: () => deviceNamesOf(handle.doc()), at: (nexus) => ({
     nexus, device, record: { read: () => all().get(nexus) ?? NOWHERE_ABROAD, say },
     mine: async () => new Set((await homesOf(repo).hives.face(device)?.hive.seats(group))?.keys()),
     stand: (circle) => keeping.nexusHome(repo, group, { nexus, circle }),
@@ -70,8 +72,9 @@ export async function trueHomesAbroad(at: {
     try {
       const ports = at.ways.at(nexus);
       await at.keep?.(ports);
-      const home = await standSeatAbroad(ports).catch(waits);
-      if (!home) continue;
+      const home = await standSeatAbroad(ports).catch(waits), { books } = ports.record.read();
+      if (!home) { if (books.size > 0) at.fault(nexus, new Error(`book-went-abroad: ${books.size} of this face's books moved there, and this device waits for its seat. It reads each as it stood before the move; what you write here goes over once the seat comes`)); continue; }
+      for (const url of books) await home.shares(url);
       await hearNewsAbroad(ports, home.hive); await home.backend.news();
       await seatSiblingsAbroad(ports, home);
       const { admit } = ports.record.read(), seat = admit === null ? undefined : readAdmitBundleText(admit)?.seat, read = seat === undefined || admitted.get(home) === seat ? null : readNexusAdmission(seat);
@@ -118,7 +121,7 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
   const out: GuestWay[] = [];
   for (const [nexus, way] of ways) {
     const home = at.home(nexus), consent = way.consent === null ? null : readConsentText(way.consent), nym = consent?.nym ?? null;
-    const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(home?.repo ?? repo, realmDocUrl(nexus), "realm")).doc() : undefined;
+    const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
     const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === null ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
     out.push({ nexus, nym, answer: way.admit === null && consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null,
       stands: way.admit === null ? "asked" : opensAbroad(home) === true ? "open" : "answered", link: at.link(nexus) ?? "none",
@@ -149,16 +152,36 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
 }
 
 /**
- * Name each book of a realm to the home this face keeps there, before anybody opens it. A book the face's `first` home began keeps its
- * copy there and gets one here, in step (`HomeAbroad.follows`): the home here lays a lock of its own, and each word gets sealed again under it.
+ * Name each book of a realm to the home this face keeps there, before anybody opens it. A book the face began at home moves there
+ * (`HomeAbroad.shares`), and the face's record says where it went, so a device that joins the face later opens the one copy too.
  */
-export async function booksBeginAbroad(first: Pick<KeeperHome, "backend"> | null, home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
-  for (const { docUrl } of booksForMembers(books)) {
-    const id = documentIdOfUrl(docUrl);
-    if (!id) continue;
-    await home.keeps(docUrl);
-    if (first !== null && await first.backend.holds(addressOfDocument(id))) await home.follows(docUrl, first.backend);
+export async function booksBeginAbroad({ nexus, record }: Pick<AbroadPorts, "nexus" | "record">, home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
+  for (const { docUrl } of booksForMembers(books)) if (documentIdOfUrl(docUrl) && await home.shares(docUrl) && !record.read().books.has(docUrl)) await record.say((draft) => { sayBookAbroad(draft, nexus, docUrl); });
+}
+
+/** A device as a terminal takes it: its name where that reads as one word and names it alone, else its key. */
+const endsBy = (who: string, names: ReadonlyMap<string, string>): string => { const name = names.get(who); return name !== undefined && /^[\w-]+$/.test(name) && devicesNamed(name, names).length === 1 ? name : who; };
+/**
+ * WHOEVER WOULD LOSE THEIR REACH GETS NAMED BEFORE A BOOK MOVES. Sharing a book at another person's Nexus moves its one copy there, so it refuses
+ * while somebody else reads it at home, while a device of this face keeps no home at that Nexus, or while it stands shared at a second one.
+ */
+export async function bookMayMove(at: {
+  readonly realm: string; readonly bagUri: string; readonly docUrl: string;
+  readonly first: Pick<KeeperHome, "hive" | "backend" | "circle"> | null;
+  readonly home: HomeAbroad | undefined;
+  readonly ways: Pick<FaceWays, "all" | "names">;
+  readonly planes: { realms(): readonly string[]; plane(realm: string): { standing(): Promise<ReadonlyMap<string, RealmBagRegistration>> } | null };
+}): Promise<void> {
+  const { realm, bagUri, docUrl, first, home } = at, id = documentIdOfUrl(docUrl);
+  if (!id || isHouseCanonBag(bagUri)) return;
+  for (const other of at.planes.realms()) if (other !== realm && [...(await at.planes.plane(other)?.standing() ?? new Map<string, RealmBagRegistration>()).values()].some((book) => book.docUrl === docUrl)) {
+    throw new VerbRefusal("book-shared-elsewhere", `book-shared-elsewhere: "${bagUri}" already stands shared at ${other.slice(0, 18)}…, and a book keeps one copy. Sharing it here too would leave its readers there without your later words. Share another book here instead`);
   }
+  if (!first || !home || home.names(id) || !await first.backend.holds(addressOfDocument(id))) return;
+  const devices = await first.hive.seats(first.circle), others = [...(await bookSeats(first, docUrl)).keys()].filter((who) => who !== first.circle && who !== first.hive.id && !devices.has(who));
+  if (others.length > 0) throw new VerbRefusal("book-read-at-home", `book-read-at-home: ${others.length} more read "${bagUri}" by a seat at home (another face of yours, or somebody you gave one). Sharing moves the book to that Nexus, and they would hear none of its later words. Take those seats back first, or share another book`);
+  const seated = new Set(await home.siblings()), names = at.ways.names(), there = at.ways.all().get(realm)?.devices, without = [...devices].flatMap(([who, power]) => who === first.hive.id || power === "admin" || seated.has(there?.get(who)?.home ?? "") ? [] : [who]);
+  if (without.length > 0) throw new VerbRefusal("book-misses-a-device", `book-misses-a-device: ${without.map((who) => names.get(who) ?? who).join(", ")} keep${without.length === 1 ? "s" : ""} no home at that Nexus, so "${bagUri}" would move out of reach there. Start it so it takes its seat, or, where you no longer hold it, end its seat: ${without.map((who) => `lares edge kapae device=${endsBy(who, names)} for-good=true`).join(" · ")}`);
 }
 
 /** Who opens one shared book, by the key each member shows this Nexus. */

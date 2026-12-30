@@ -1,16 +1,19 @@
 /** What a face keeps at another person's Nexus rests with that face alone: its own copy, its own Repo, and an end that names what found no rest. */
 import { afterEach, expect, test, vi } from "vitest";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { addressOfDocument, parseAutomergeUrl, repoAt, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, openRepo, parseAutomergeUrl, repoAt, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { makeIslandRepo, serveIsland, type IslandDocs } from "@lararium/mesh/island-repo-door";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { readAtRest } from "@lararium/mesh/rest-read";
 import { HERM_WIKI_SLUG, hatWikiId } from "@lararium/mesh/wiki-recipe";
+import * as A from "@automerge/automerge";
+import { MemoryBackend, type DocumentAddress, type DocumentBackend, type DocumentRecord } from "@lararium/mesh/document-backend";
+import { bookMayMove } from "../src/face-ways.js";
 import { foundNexusCircle } from "../src/nexus-home.js";
 import { Hive } from "../src/hive.js";
-import type { Fold } from "../src/hive-backend.js";
+import type { Fold, HiveBackend } from "../src/hive-backend.js";
 import { docAtRest, standRepoHomes } from "../src/repo-homes.js";
 import type { HiveRests } from "../src/vessel-hives.js";
 
@@ -55,7 +58,7 @@ async function vessel(kept = shelf(), circles: string[] = []) {
     const first = await homes.light(key, seed, circles[at]!);
     faces.push({ key, first, abroad: await homes.nexusHome(key, { atomSeed: seed, nexus: NEXUS, circle: async (hive) => circles[at + 2] ??= (await foundNexusCircle(hive)).circle }) });
   }
-  return { ...homes, faults, seat, faces: faces as [typeof faces[0], typeof faces[0]], close, again: async () => { await close(); return vessel(kept, circles); }, full: kept.full };
+  return { ...homes, faults, seat, faces: faces as [typeof faces[0], typeof faces[0]], close, circles, again: async () => { await close(); return vessel(kept, circles); }, full: kept.full };
 }
 const words = async (repo: Repo, url: string): Promise<string[]> => Object.keys((await repo.find<LarDoc>(url as AutomergeUrl)).doc()?.tiddlers ?? {}).sort();
 const say = async (repo: Repo, url: string, word: string): Promise<void> => { await (await materializeSharedLarDoc(repo, url as AutomergeUrl, "test")).change((d) => { d.tiddlers[word] = { title: word } as never; }); await repoAt(repo, url).flush(); };
@@ -90,18 +93,70 @@ test("a wiki's island reads the copy of the face it stands for, and a wiki the p
   expect(await words(two.abroad.repo, BOARD)).toEqual(["Rope"]);
 });
 
-test("a book a face began at home and shares abroad stays level in both homes, and reads whole after the vessel stands again", async () => {
+/** Every record one store holds of a document. */
+async function recordsHeld(store: Pick<DocumentBackend, "open">, id: DocumentAddress): Promise<DocumentRecord[]> {
+  const records: DocumentRecord[] = [], reading = store.open(id);
+  for await (const event of reading.events) { if (event.type === "records") records.push(...event.records); if (event.type === "local-load-complete" || event.type === "failure") break; }
+  await reading.close();
+  return records;
+}
+/** The tiddlers one home's own store holds of a document. */
+const rested = async (home: { backend: HiveBackend }, url: string): Promise<string[]> => Object.keys((await readAtRest(home.backend, addressOfDocument(idOf(url))))?.tiddlers ?? {}).sort();
+const recordsOf = (home: { backend: HiveBackend }, url: string) => recordsHeld(home.backend, addressOfDocument(idOf(url)));
+
+test("a book a face shares abroad keeps one copy there, and a word that reaches the old one late goes on to it whole", async () => {
   const at = await vessel(), [one, two] = at.faces, book = privateDocUrl("the ford ledger");
   await at.hives.begins(idOf(book), one.key); await say(at.repo, book, "Salt");
-  await one.abroad.keeps(book); await one.abroad.follows(book, one.first.backend);
+  await one.abroad.shares(book);
   expect(await words(one.abroad.repo, book)).toEqual(["Salt"]);
-  await say(one.abroad.repo, book, "from abroad");
-  await expect.poll(async () => (await readAtRest(one.first.backend, addressOfDocument(idOf(book))))?.tiddlers, within).toHaveProperty("from abroad");
+  await say(at.repo, book, "written abroad");
+  expect([await rested(one.first, book), await rested(one.abroad, book)], "the vessel's Repo writes the one copy, and the old one takes nothing").toEqual([["Salt"], ["Salt", "written abroad"]]);
+  // Another device wrote this before it heard of the move: it arrives at the first home's store, as its link brings it.
+  const store = new MemoryBackend(), elsewhere = openRepo({ backend: store }), theirs = await elsewhere.import<LarDoc>(A.save((await repoAt(at.docsOf(one.key).repoOf(book), book).find<LarDoc>(book)).doc()!), { docId: idOf(book) as never });
+  await theirs.change((d) => { d.tiddlers["Barley"] = { title: "Barley" } as never; });
+  await elsewhere.flush();
+  await one.first.backend.store(addressOfDocument(idOf(book)), await recordsHeld(store, addressOfDocument(idOf(book))));
+  await expect.poll(() => words(one.abroad.repo, book), within).toEqual(["Barley", "Salt", "written abroad"]);
   await one.abroad.repo.flush();
-  const again = await at.again(), home = again.faces[0].abroad;
-  await home.keeps(book);
-  expect(await words(home.repo, book)).toEqual(["Salt", "from abroad"]);
+  const again = await at.again();
+  expect(await words(again.repo, book), "after a start the first reader opens the one copy, before any realm folds").toEqual(["Barley", "Salt", "written abroad"]);
   expect(two.abroad.names(idOf(book)), "the other face never names it").toBe(false);
+});
+
+test("a move that stopped part way leaves the book readable, and the next start ends it with the old records still there", async () => {
+  const at = await vessel(), [one] = at.faces, book = privateDocUrl("a half moved ledger"), id = addressOfDocument(idOf(book));
+  await at.hives.begins(idOf(book), one.key); for (const word of ["Salt", "Rope", "Barley"]) await say(at.repo, book, word);
+  const old = await recordsOf(one.first, book), store = one.abroad.backend.store.bind(one.abroad.backend);
+  expect(old.length).toBeGreaterThan(1);
+  one.abroad.backend.store = async (to, records) => { await store(to, records.slice(0, 1)); throw new Error("the power went"); };
+  await expect(one.abroad.shares(book)).rejects.toThrow("the power went");
+  one.abroad.backend.store = store;
+  expect(await words(at.repo, book), "the old copy still answers").toEqual(["Barley", "Rope", "Salt"]);
+  expect((await recordsOf(one.abroad, book)).length, "CONTROL: part of it stands abroad").toBe(1);
+  const again = await at.again(), [first] = again.faces;
+  expect(first.abroad.names(idOf(book))).toBe(true);
+  expect([await words(again.repo, book), (await recordsOf(first.first, book)).length]).toEqual([["Barley", "Rope", "Salt"], old.length]);
+  expect((await recordsHeld(first.abroad.backend, id)).length).toBe(old.length);
+});
+
+test("the person hears who would lose their reach before a book moves", async () => {
+  const at = await vessel(), [one, two] = at.faces, book = privateDocUrl("a ledger others read"), bagUri = "lar:///ha.ka.ba/bags/ford";
+  await at.hives.begins(idOf(book), one.key); await say(at.repo, book, "Salt");
+  const phone = await Hive.open({ seed: async () => seedOf(0x51), rest: { read: async () => null, swap: async () => {} } }); downs.push(() => phone.close());
+  let told = "";
+  const first = { hive: one.first.hive, backend: one.first.backend, circle: at.circles[0]! }, standing = new Map<string, ReadonlyMap<string, never>>();
+  const asks = () => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first, home: one.abroad, ways: { all: () => new Map(), names: () => new Map([[phone.id, "old phone"]]) }, planes: { realms: () => [NEXUS, ...standing.keys()], plane: (realm) => ({ standing: async () => standing.get(realm) ?? new Map() }) } }).then(() => "moves", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
+  expect(await asks()).toBe("moves");
+  standing.set("cd".repeat(32), new Map([[bagUri, { docUrl: book } as never]]));
+  expect(await asks(), "one copy serves one Nexus").toBe("book-shared-elsewhere");
+  standing.clear();
+  // A second device of this face sits in its circle at home, and keeps no home at that Nexus yet.
+  await first.hive.meet(await phone.card()); await first.hive.seat(first.circle, phone.id, "edit");
+  expect(await asks()).toBe("book-misses-a-device");
+  expect(told, "it names the device and the act that ends its seat").toMatch(/old phone.*lares edge kapae device=/s);
+  // The other face of this house takes a seat on it.
+  for (const lock of await first.backend.trusts(addressOfDocument(idOf(book)))) { await first.hive.hear(await two.first.hive.eventsFor(two.first.hive.id)); await first.hive.meet(await two.first.hive.card()); await first.hive.seat(lock, at.circles[1]!, "read"); }
+  expect(await asks()).toBe("book-read-at-home");
 });
 
 test("a face that goes dark closes its home abroad too, and a word that found no rest there gets named", async () => {

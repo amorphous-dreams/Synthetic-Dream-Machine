@@ -20,6 +20,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { hexToBytes, utf8Bytes } from "./crypto.js";
+import { documentIdOfUrl } from "./document-id.js";
 import { CIRCLE_ABROAD_INFO } from "./domains.js";
 import { base64ToBytes, bytesToBase64 } from "./keeper-wire.js";
 import { PERSONA_NAMESPACE } from "./lar-uris.js";
@@ -52,8 +53,10 @@ export interface FaceAbroad {
   /** By the device's own key in the face: the certificate request it signed, and the root's answer. */
   readonly asks:    ReadonlyMap<string, unknown>;
   readonly passes:  ReadonlyMap<string, PassAbroad>;
+  /** The books this face began at home and shared there, by address: the home there keeps the one copy, so a device that comes later opens that one. */
+  readonly books:   ReadonlySet<string>;
 }
-export const NOWHERE_ABROAD: FaceAbroad = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map() };
+export const NOWHERE_ABROAD: FaceAbroad = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map(), books: new Set() };
 
 type Said = { readonly [K in "charter" | "consent" | "admit"]?: string };
 const strings = (raw: unknown, ...keys: string[]): boolean => typeof raw === "object" && raw !== null && keys.every((key) => typeof (raw as Record<string, unknown>)[key] === "string");
@@ -61,14 +64,15 @@ const parsed = (text: string): unknown => { try { return JSON.parse(text); } cat
 
 /** Every Nexus the face went to, by its name. An entry that reads as nothing gets passed by. */
 export function facesAbroad(doc: LarDoc | undefined): ReadonlyMap<string, FaceAbroad> {
-  type Open = { charter: string | null; consent: string | null; admit: string | null; circles: Map<string, CircleAbroad>; devices: Map<string, DeviceAbroad>; news: NewsAbroad[]; asks: Map<string, unknown>; passes: Map<string, PassAbroad> };
+  type Open = { charter: string | null; consent: string | null; admit: string | null; circles: Map<string, CircleAbroad>; devices: Map<string, DeviceAbroad>; news: NewsAbroad[]; asks: Map<string, unknown>; passes: Map<string, PassAbroad>; books: Set<string> };
   const out = new Map<string, Open>();
   for (const title of Object.keys(doc?.tiddlers ?? {}).filter((one) => one.startsWith(ABROAD)).sort()) {
     const [nexus = "", part = "", id = "", within = ""] = title.slice(ABROAD.length).split("/"), text = tiddlerText(ownEntry(doc!.tiddlers, title));
     if (text === null) continue;
     let at = out.get(nexus);
-    if (!at) out.set(nexus, at = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map() });
+    if (!at) out.set(nexus, at = { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [], asks: new Map(), passes: new Map(), books: new Set() });
     if (part === "charter" || part === "consent" || part === "admit") { at[part] = text; continue; }
+    if (part === "book") { at.books.add(text); continue; }
     const raw = parsed(text);
     if (part === "circle" && strings(raw, "key", "archive", "seed")) at.circles.set(id, raw as CircleAbroad);
     else if (part === "device" && strings(raw, "home", "card")) at.devices.set(id, raw as DeviceAbroad);
@@ -84,6 +88,7 @@ const put = (draft: LarDoc, nexus: string, part: string, text: string): void => 
   if (tiddlerText(ownEntry(draft.tiddlers, title)) !== text) draft.tiddlers[title] = storedLarRecord(title, { text }, nexus);
 };
 export const sayWayAbroad = (draft: LarDoc, nexus: string, way: Said): void => { for (const [part, text] of Object.entries(way)) if (text !== undefined) put(draft, nexus, part, text); };
+export const sayBookAbroad = (draft: LarDoc, nexus: string, url: string): void => { put(draft, nexus, `book/${documentIdOfUrl(url)}`, url); };
 export const sayCircleAbroad = (draft: LarDoc, nexus: string, circle: string, { key, archive, seed }: CircleAbroad): void => { put(draft, nexus, `circle/${circle}`, JSON.stringify({ key, archive, seed })); };
 export const sayDeviceAbroad = (draft: LarDoc, nexus: string, device: string, { home, card }: DeviceAbroad): void => { put(draft, nexus, `device/${device}`, JSON.stringify({ home, card })); };
 export const sayNewsAbroad = (draft: LarDoc, nexus: string, { home, circle, events }: NewsAbroad): void => { put(draft, nexus, `news/${home}/${circle}`, JSON.stringify(events)); };

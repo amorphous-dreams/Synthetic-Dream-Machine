@@ -29,7 +29,8 @@ import { type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import type { HeldKeys } from "@lararium/mesh/signer-class";
 import type { FaceKeeping } from "./face-keeping.js";
-import { booksBeginAbroad, faceWays, goAbroad, heardAbroad, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
+import { bareId } from "./bare-id.js";
+import { bookMayMove, booksBeginAbroad, faceWays, goAbroad, heardAbroad, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
 import { type HomeAbroad } from "./nexus-home.js";
 import { consentTo, contractInText, judgeAdmitBundle, lineageExtends, namesANexus, readAdmitBundleText } from "./nexus-papers.js";
@@ -127,7 +128,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   };
   /** Name each book a realm shares to the home that shows it, so its first word opens there. */
   const books = async (): Promise<void> => {
-    for (const [nexus, home] of homes) await booksBeginAbroad(hives.face(device), home, [...(await plane.plane(nexus)?.standing() ?? new Map<string, RealmBagRegistration>()).values()]);
+    for (const [nexus, home] of homes) await booksBeginAbroad(ways.at(nexus), home, [...(await plane.plane(nexus)?.standing() ?? new Map<string, RealmBagRegistration>()).values()]);
     ports.moved?.();
   };
   let homesStood = (): void => {};
@@ -187,7 +188,8 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
       return { nexus: bundle.aid, nym };
     },
     async book(args) {
-      const said = await runRealmBag({ plane, args: typeof args["realm"] === "string" ? args : { ...args, realm: onlyRealm() }, vault, registryDocs: () => [catalog.doc()] });
+      const said = await runRealmBag({ plane, args: typeof args["realm"] === "string" ? args : { ...args, realm: onlyRealm() }, vault, registryDocs: () => [catalog.doc()],
+        mayMove: async (book) => { const first = hives.face(device); await bookMayMove({ ...book, ways, planes: plane, home: homes.get(book.realm), first: first && { hive: first.hive, backend: first.backend, circle: bareId(group) } }); } });
       await again();
       return said;
     },

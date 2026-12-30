@@ -16,7 +16,7 @@ import { addressOfDocument, documentIdAt, documentIdIn, openRepo, parseAutomerge
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { faceLinkBoards, withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
-import { automergeSave } from "@lararium/mesh/automerge";
+import type { DocumentAddress, DocumentSession } from "@lararium/mesh/document-backend";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import type { IslandDocs } from "@lararium/mesh/island-repo-door";
 import { nexusHomeSeed } from "@lararium/mesh/hive-rest";
@@ -25,6 +25,7 @@ import { wireKey } from "@lararium/mesh/proven-wire";
 import { hatOfWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { bareId } from "./bare-id.js";
 import type { HiveBackend } from "./hive-backend.js";
+import { isOpenGround } from "@lararium/mesh/deterministic-doc";
 import { homesBackend } from "./homes-backend.js";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive, type Hive } from "./hive.js";
@@ -130,16 +131,6 @@ export function beginsAtPlace(repo: Repo, documentId: string): void { void STOOD
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** One document in two Repos, each over its own home. Automerge merges each side's changes into the other, and a side that holds them all stays still. */
-async function levelled(one: Repo, other: Repo, url: string): Promise<void> {
-  const here = await one.find<LarDoc>(url as AutomergeUrl), there = await other.import<LarDoc>(automergeSave(here.doc()!), { docId: here.documentId });
-  // A merge its store refuses stays owed in its own Repo, which names it, and the next change brings it again.
-  const takes = (into: typeof here, from: typeof here) => (): void => { void (async () => into.merge(from))().catch(() => {}); };
-  here.on("change", takes(there, here)); there.on("change", takes(here, there));
-  await Promise.all([there.merge(here), here.merge(there)]);
-  await Promise.all([one.flush([here.documentId]), other.flush([there.documentId])]);
-}
-
 export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, acts, planes = () => [], boards = () => NONE, worn = () => null, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
   const wireOf = async (seed: () => Promise<Uint8Array>): Promise<LinkHome["key"]> => { const held = await seed(); try { return wireKey(held); } finally { held.fill(0); } };
   const placeWire = await wireOf(place.seed);
@@ -189,15 +180,16 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     await Promise.all([...abroad].flatMap(([key, { face }]) => face === dark ? [hives.darken(key).catch((error: unknown) => { fault(key, error); })] : []));
     await leaving?.rest();
   });
-  const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, circled: (hive: Hive) => Promise<string>): Promise<HomeAbroad> => {
+  const standAbroad = async (face: string, key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, circled: (hive: Hive) => Promise<string>): Promise<HomeAbroad> => {
     try {
       openFor();
       const boards = faceLinkBoards([nexus]);
       await hives.dark(key);
       const locks = new Set<string>();
       let circle = "";
+      const homeRests = await rests(key);
       const home = await hives.light(key, {
-        seed: async () => seed.slice(), rests: await rests(key), alone: true,
+        seed: async () => seed.slice(), rests: homeRests, alone: true,
         circle: async (hive) => circle = await circled(hive),
         kin: async () => [...(await registerCircles(hives.face(key)!.hive, locks)).keys()],
         ...(aside ? { aside } : {}), boards,
@@ -207,21 +199,49 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       for (const board of boards) await begins(documentIdAt(board));
       // Its Repo ends with the home, and the home closes for itself: a lone home under `homesBackend` ends its sessions and no more.
       const kept = openRepo({ backend: homesBackend(() => [home.backend]) });
-      const level = new Map<string, Promise<void>>();
-      let near: Repo | null = null;
-      const follows = (url: string, first: HiveBackend): Promise<void> => {
-        const standing = level.get(url);
+      const { keeps, ...nexusHome } = nexusHomeOver(home, circle, locks, begins, (error) => { fault(key, error); });
+      const shared = new Map<string, Promise<boolean>>(), leaving = new Set<DocumentSession>();
+      /**
+       * THE OLD COPY HANDS OVER WHAT IT HOLDS, AND WHATEVER STILL ARRIVES THERE: a word another device wrote before it heard of the move comes
+       * by that copy's own link, and goes on from here. One session on the store carries both, so no word rests where nobody reads. A
+       * record that stands here already stays one record, so a stop part way costs nothing and the next start goes over all of it.
+       * EACH RECORD CROSSES WHOLE, one store's record to the other's, unsealed and sealed again on the way: no Automerge document opens here, and nothing merges.
+       */
+      const handsOver = (first: HiveBackend, at: DocumentAddress): Promise<void> => new Promise((held, failed) => {
+        const reading = first.open(at);
+        let whole = false;
+        leaving.add(reading);
+        void (async () => {
+          for await (const event of reading.events) {
+            if (event.type === "records") await home.backend.store(at, event.records).catch((error: unknown) => { if (!whole) throw error; fault(key, error); });
+            else if (event.type === "failure") throw event.error;
+            else if (event.type === "local-load-complete") { await home.backend.flush([at]); whole = true; held(); }
+          }
+        })().catch(async (error: unknown) => { leaving.delete(reading); await reading.close(); if (whole) fault(key, error); else failed(error as Error); });
+      });
+      const shares = (url: string): Promise<boolean> => {
+        const id = documentIdIn(url);
+        if (id === null) return Promise.reject(new Error(`nexus-document-malformed: "${url}" names no document`));
+        const standing = shared.get(id);
         if (standing) return standing;
-        near ??= openRepo({ backend: homesBackend(() => [first]) });
-        const step = levelled(near, kept, url);
-        level.set(url, step);
-        step.catch(() => { level.delete(url); });
+        const step = (async () => {
+          const at = addressOfDocument(id), first = hives.face(face)?.backend, elsewhere = abroadOf(face).find((one) => one.key !== key && one.names(id));
+          if (elsewhere) { fault(key, new Error(`book-shared-elsewhere: this face keeps its one copy of ${url} at ${elsewhere.nexus.slice(0, 18)}…`)); return false; }
+          const began = first !== undefined && !isOpenGround(at) && await first.holds(at);
+          if (began) await handsOver(first, at);
+          await keeps(url);
+          return began;
+        })();
+        shared.set(id, step);
+        step.catch(() => { shared.delete(id); });
         return step;
       };
-      const repos = (): readonly Repo[] => near ? [near, kept] : [kept];
+      // WHAT RESTS HERE FROM AN EARLIER START GETS NAMED BEFORE ANYBODY READS, so no reader opens the copy a book left behind at home. A move that
+      // stopped part way ends first; one that cannot end leaves the book to the old copy, which still holds every word.
+      for (const [store] of await homeRests.locks.all()) if (!isOpenGround(store)) await shares(`automerge:${documentIdAt(store)}`).catch((error: unknown) => { fault(key, error); });
       // A HOME THAT GOES DARK RESTS ITS WORDS FIRST. What the storage refuses waits sealed where this hive holds; where nothing holds it, the Repo names it as it leaves.
-      const rest = async (): Promise<void> => { for (const one of repos()) { await one.flush().catch(() => {}); await one.shutdown(); } };
-      return { ...home, repo: kept, repos, rest, follows, names: (id) => named.has(addressOfDocument(id)), key, nexus, circle, link: { key: wire, backend: home.backend }, ...nexusHomeOver(home, circle, locks, begins, (error) => { fault(key, error); }) };
+      const rest = async (): Promise<void> => { await Promise.all([...leaving].map((reading) => reading.close())); await kept.flush().catch(() => {}); await kept.shutdown(); };
+      return { ...home, ...nexusHome, keeps, repo: kept, rest, shares, names: (id) => named.has(addressOfDocument(id)), key, nexus, circle, link: { key: wire, backend: home.backend } };
     } finally { seed.fill(0); }
   };
   const views = new Map<string, IslandDocs>(), alone: IslandDocs = { backend: hives.backend, repoOf: () => repo };
@@ -239,7 +259,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
   const homes: RepoHomes = {
     docsOf, docsOfWiki: (wikiId) => { const hat = hatOfWikiId(wikiId); return docsOf(isPlaceWiki(wikiId) ? null : hat === null ? worn() : [...wires.keys()].find((key) => hearthName(key) === hat) ?? null); },
     atRest: (documentId) => hives.read(documentId, keysOf(worn())),
-    abroadRepos: () => [...abroad.values()].flatMap(({ stood }) => stood?.repos() ?? []),
+    abroadRepos: () => [...abroad.values()].flatMap(({ stood }) => stood ? [stood.repo] : []),
     repo, hives, light: (key, atomSeed, group) => light(key, atomSeed, group),
     standing: (key) => { const stood = hives.face(key); return lighting.get(key) ?? (stood && Promise.resolve(stood)); },
     found: async ({ key, group, atomSeed, archive }) => {
@@ -250,7 +270,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       if (!hives.face(face)) throw new Error("hive-dark: that face stands unlit here, so it keeps no home at another Nexus");
       const seed = nexusHomeSeed(atomSeed, nexus), wire = wireKey(seed), standing = abroad.get(wire.id);
       if (standing) { seed.fill(0); return standing.home; }
-      const home = standAbroad(wire.id, seed, wire, nexus, circle), held = { face, nexus, home, stood: null as HomeAbroad | null };
+      const home = standAbroad(face, wire.id, seed, wire, nexus, circle), held = { face, nexus, home, stood: null as HomeAbroad | null };
       abroad.set(wire.id, held);
       home.then((stood) => { held.stood = stood; }, () => { if (abroad.get(wire.id) === held) abroad.delete(wire.id); });
       return home;

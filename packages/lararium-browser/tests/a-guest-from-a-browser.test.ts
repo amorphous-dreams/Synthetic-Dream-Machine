@@ -26,7 +26,7 @@ import { realmDocUrl, realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import { sayWayAbroad } from "@lararium/mesh/face-abroad";
-import { faceWays, heardAbroad, trueHomesAbroad, trueMemberSeats } from "@lararium/keyhive/face-ways";
+import { faceWays, heardAbroad, trueHomesAbroad, trueMemberSeats, waysSaid } from "@lararium/keyhive/face-ways";
 import { faceKeeping } from "@lararium/keyhive/face-keeping";
 import { Hive } from "@lararium/keyhive/hive";
 import { admitGuest, foundNexusCircle, nexusAdmissionText, readNexusAdmission, readNexusCard, type KeeperHome } from "@lararium/keyhive/nexus-home";
@@ -308,6 +308,9 @@ test("a home a keeper seated opens the register before anybody can call from it,
   const ways = await faceWays(kai.repo, kai.keeping, kai.circle, kai.key), stands = () => trueHomesAbroad({ ways, own: null, fault: (_nexus, error) => { throw error; }, opened: () => {} });
   const before = (await stands()).get(mara.nexus)!, bundle = readAdmitBundleText(admit)!;
   expect(heardAbroad(before, bundle), "the seat rests nowhere yet").toBe(false);
+  // Another face of this house already reads that realm, so its book stands known while this home still waits for its seat.
+  await waysSaid(kai.repo, ways.all(), { home: () => before, standing: () => mara.plane.standing(), link: () => null });
+  expect(Object.keys(before.repo.handles), "no reader opens a register here ahead of the seat, under a lock no keeper reads").not.toContain(idOf(mara.register));
   await ways.at(mara.nexus).record.say((draft) => { sayWayAbroad(draft, mara.nexus, { admit }); });
   expect(heardAbroad(before, bundle), "the admit rests in the record, and the home has yet to hear it").toBe(false);
   const home = (await stands()).get(mara.nexus)!;

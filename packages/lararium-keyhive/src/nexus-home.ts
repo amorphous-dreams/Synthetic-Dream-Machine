@@ -28,7 +28,6 @@ import { base64UrlDecode, base64UrlEncode, utf8Bytes } from "@lararium/mesh/cryp
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { Hive } from "./hive.js";
-import type { HiveBackend } from "./hive-backend.js";
 import { seatGrantee, seatOnLocks, unseatOnLocks, type SharedSeat } from "./share-seat.js";
 import type { LitHome } from "./vessel-hives.js";
 
@@ -120,14 +119,17 @@ export interface HomeAbroad extends LitHome, KeeperHome {
   readonly link: LinkHome;
   /** This home's documents, opened here alone: the register, the books and the boards as this face took them in, each written by a writer no other face shares. */
   readonly repo: Repo;
-  /** Every Repo that writes here or for here, for whoever asks what words still wait. */
-  repos(): readonly Repo[];
-  /** Rest what its Repos still hold and end them, ahead of the home's own close. A word that finds no rest gets named. */
+  /** Rest what its Repo still holds and end it, ahead of the home's own close. A word that finds no rest gets named. */
   rest(): Promise<void>;
   /** Whether this home keeps that document: a board of its Nexus, the register, or a book somebody shares there. */
   names(documentId: string): boolean;
-  /** Keep a book the face began in its `first` home level with the copy here: a Repo over each home, and Automerge merges the one document both ways. Answers once each rests what the other held. */
-  follows(url: string, first: HiveBackend): Promise<void>;
+  /**
+   * Share a book here. THIS HOME KEEPS ITS ONE COPY FROM THEN ON: what the face's first home holds of it moves here, sealed again under a lock
+   * of this home's, and so does whatever still arrives there. Nothing flows back, and the old copy stays on disk. A lock made at home would
+   * show this Nexus the key the face wears everywhere else. `bookMayMove` says beforehand who would lose their reach.
+   * Answers whether the face began the book at home.
+   */
+  shares(url: string): Promise<boolean>;
   card(): Promise<NexusCard>;
   /** This home keeps the register too, under a lock its own circle holds, and answers once that lock stands. */
   keepsRegister(register: string): Promise<void>;

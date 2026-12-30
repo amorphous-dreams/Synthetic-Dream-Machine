@@ -131,6 +131,8 @@ export async function runRealmBag(opts: {
   /** The registry planes this vessel names a bag's doc on, in reading order. */
   readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null>;
   readonly vault: StewardVault;
+  /** Asked before a registration of this vessel's own lands: it throws while sharing the book there would take it from somebody (`bookMayMove`). */
+  readonly mayMove?: (book: { readonly realm: string; readonly bagUri: string; readonly docUrl: string }) => Promise<void>;
   /** Seat whoever may read a book of this realm, then answer who does. */
   readonly readers?: (realm: string, docUrl: string) => Promise<BookReaders | null>;
 }): Promise<RealmBagVerbResult> {
@@ -152,6 +154,7 @@ export async function runRealmBag(opts: {
   if (cosign && join) throw new Error("realm-bag: `join` asks to keep and `cosign` consents — one act per call");
   const docUrl = opts.registryDocs().map((doc) => tiddlerText(ownEntry(doc?.tiddlers, bagUri))).find((text): text is string => !!text) ?? "";
   if (!docUrl && !cosign && !join) throw new Error(`realm-bag: "${bagUri}" names no doc on this vessel's registry planes — nothing to register`);
+  if (!cosign && !join) await opts.mayMove?.({ realm: target.realmId()!, bagUri, docUrl });
   const aid = target.nexusAid()!;
   const held = await readVault("own keys", () => vault.heldKeys(aid));
   const propose = Array.isArray(args["stewards"]) ? (args["stewards"] as unknown[]).filter((item): item is string => typeof item === "string").map(normalizedName) : [];
