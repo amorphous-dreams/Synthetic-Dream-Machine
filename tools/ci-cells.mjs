@@ -132,6 +132,8 @@ export const BROWSER_HELD = Object.freeze([
   "tests/browser-persona-vault.test.ts",
   "tests/browser-promoted-store.test.ts",
   "tests/browser-seed-zero.test.ts",
+  "tests/one-card-one-address.test.ts",
+  "tests/a-failed-making-lets-its-key-go.test.ts",
   "tests/browser-walk.test.ts",
   "tests/browser-ward-answer.test.ts",
   "tests/browser-ward-face-owner.test.ts",

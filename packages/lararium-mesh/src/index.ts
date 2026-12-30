@@ -586,6 +586,7 @@ export * from "./cadence-offer.js";
 export * from "./cofound.js";
 export * from "./cold-key-card.js";
 export * from "./face-card.js";
+export * from "./founded-face-rest.js";
 export * from "./hive-rest.js";
 export * from "./piece-trade.js";
 export * from "./proven-wire.js";

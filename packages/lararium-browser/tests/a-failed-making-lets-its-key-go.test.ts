@@ -26,7 +26,7 @@ test("RED a second face that fails before its name asks again on the next try, a
     askCustody: async (q: CustodyAsk) => { asked.push(q.kind); return { kind: "passphrase", passphrase: typed[asked.length - 1]! }; },
     wardRouteFor: never, wardBindRouteFor: never,
   };
-  const make = () => makeBrowserFace(seat, { first: false, name: "gecko", floor: {} as BrowserBootstrap });
+  const make = () => makeBrowserFace(seat, { first: false, name: "gecko", floor: {} as BrowserBootstrap, lay: async () => {} });
   await expect(make()).rejects.toThrow("the light went out");
   expect(heldUnnamedFace(idbName), "no key stays behind the failed making").toBeNull();
   await expect(make()).rejects.toThrow("the light went out");
