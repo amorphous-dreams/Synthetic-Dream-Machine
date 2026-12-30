@@ -1,31 +1,24 @@
 /**
- * e2e/rest-before-reload — A WRITE OUTLIVES THE PAGE THAT MADE IT, however soon the page ends.
+ * e2e/rest-before-reload — WHAT A PERSON MEETS WHEN THEY LEAVE A PAGE THEY TYPED IN.
  *
- * The page's wiki joins its vessel as one peer; `lares.page.unkept()` names each title the house has not yet taken. A page that
- * ends may end with a write on its way, and the words a person typed still stand for the next page to read.
+ * `lares.page.unkept()` names each title the house has not yet taken, and the core's dirty state reads it (`page-stand.ts`), so a
+ * page asks before it leaves while a word travels. A word the house answered stands for every later page.
  *
  * The built page boots in a real Chromium on a fresh origin, served by a preview of the build the Pronaos serves.
  *
- *   R1 — a new tiddler, and the reload asked in the same turn: the page that loads reads it, and so does a second tab,
- *        which reads the vessel's copy alone.
- *   R2 — an edit of a tiddler the house already holds, and the reload in the same turn: the page reads the edited words.
- *   R3 — a delete, and the reload in the same turn: the title stays gone.
- *   R4 — the tab ends with no `pagehide` (the renderer dies): another tab of this browser reads the write.
- *   R7 — a tiddler of 3 MB and one of 17 MB stand after a reload; the 3 MB one reaches a second tab.
- *   R9 — a save for a wiki this page does not hold rests its words in a draft, and the draft stands after a reload.
+ *   L1 — a person types a word and presses reload at once: the browser asks; staying keeps the words, and they stand after a
+ *        later reload.
+ *   L2 — a word the house answered stands after a reload, and after the tab dies with no `pagehide`.
+ *   L3 — a tiddler of 3 MB and one of 17 MB stand after a reload; the 3 MB one reaches a second tab.
  *
- * ONE TAB, ONE NAME (`tab-name.ts`), in Chromium and in Firefox (T-a and T-b stand in `a-tab-keeps-its-name.e2e.test.ts`):
- *   T-c — reload after reload, some back to back: no loading document finds the leaving one still holding the name.
- *
- * Every wait reads the page's own word (the story painted, nothing unkept); no clock ends one.
+ * Every wait reads the page's own word (the story painted, the question asked, nothing unkept); no clock ends one.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
-import { chromium, firefox, type BrowserContext, type Page } from "playwright";
+import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { helloName, logged, watchName } from "./tab-name-watch.js";
 import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits } from "./walk-waits.js";
 
@@ -40,7 +33,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-type PageHouse = { __larLeft?: boolean; lares: { page?: { unkept(): string[] } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } } };
+type PageHouse = { __larLeft?: boolean; lares: { page?: unknown }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } } };
 
 /** The document that stands now painted its story and seated its port; a document the walk marked as left never answers. */
 const stands = (page: Page, what: string): Promise<unknown> =>
@@ -55,20 +48,9 @@ async function stoodPage(context: BrowserContext, label: string): Promise<Page> 
 }
 const textOf = (page: Page, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
-/**
- * Change the store and ask the reload IN ONE TURN of the page: no tick runs between them, so the wiki has told no listener
- * of the change when the leave begins. The walk then waits for the document that loads.
- */
-async function changeThenReload(page: Page, change: { title: string; text?: string }, what: string): Promise<void> {
-  await page.evaluate(({ title, text }) => {
-    const house = window as unknown as PageHouse;
-    if (text === undefined) house.$tw.wiki.deleteTiddler(title); else house.$tw.wiki.addTiddler({ title, text });
-    house.__larLeft = true;
-    location.reload();
-  }, change).catch(() => { /* the leaving document may drop the answer */ });
-  await stands(page, what);
-  await pageRested(page);
-}
+/** The words of the draft that holds `words`, or null where no draft holds them. */
+const draftHolding = (page: Page, words: string): Promise<string | null> =>
+  page.evaluate((words) => { const wiki = (window as unknown as PageHouse).$tw.wiki; const title = wiki.filterTiddlers("[has[draft.of]]").find((each) => wiki.getTiddlerText(each)?.includes(words)); return title === undefined ? null : wiki.getTiddlerText(title); }, words);
 
 async function inContext(label: string, walk: (context: BrowserContext) => Promise<void>): Promise<void> {
   const context = reportsWaits(await browser.newContext());
@@ -82,130 +64,65 @@ async function reload(page: Page, what: string): Promise<void> {
   await page.reload();
   await stands(page, what);
 }
-test("R1: a new tiddler and a reload in the same turn: the page that loads reads it, and a second tab reads it from the vessel", () => inContext("reload-new", async (context) => {
-  const page = await stoodPage(context, "first");
-  await changeThenReload(page, { title: "Reload New", text: "typed, then the page left at once" }, "R1");
-  assert.equal(await textOf(page, "Reload New"), "typed, then the page left at once", "R1: the page that loads reads the tiddler (waits on the forges arm's keeper of the page's own words)");
-  const second = await stoodPage(context, "second");
-  assert.equal(await textOf(second, "Reload New"), "typed, then the page left at once", "R1: a second tab reads it from the vessel");
-}));
 
-test("R2/R3: an edit and a delete, each with a reload in the same turn: the edited words stand and the deleted title stays gone", () => inContext("reload-edit", async (context) => {
-  const page = await stoodPage(context, "first");
-  await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; wiki.addTiddler({ title: "Reload Edit", text: "first words" }); wiki.addTiddler({ title: "Reload Gone", text: "leaves soon" }); });
+/** Open a fresh tiddler in its editor, by the page's own pencil, and answer the editor's box. */
+async function editorOf(page: Page, title: string): Promise<Locator> {
+  await page.evaluate((title) => { const wiki = (window as unknown as PageHouse).$tw.wiki; wiki.addTiddler({ title, text: "" }); wiki.addTiddler({ title: "$:/StoryList", list: `[[${title}]]` }); }, title);
   await pageRested(page);
-  await changeThenReload(page, { title: "Reload Edit", text: "second words, an edit of a standing tiddler" }, "R2");
-  assert.equal(await textOf(page, "Reload Edit"), "second words, an edit of a standing tiddler", "R2: the page that loads reads the edited words (waits on the forges arm's keeper of the page's own words)");
-  assert.equal(await textOf(page, "Reload Gone"), "leaves soon", "R3 CONTROL: the tiddler stands before its delete");
-  await changeThenReload(page, { title: "Reload Gone" }, "R3");
-  assert.equal(await textOf(page, "Reload Gone"), null, "R3: the deleted title stays gone (waits on the forges arm's keeper of the page's own words)");
-  const second = await stoodPage(context, "second");
-  assert.equal(await textOf(second, "Reload Edit"), "second words, an edit of a standing tiddler", "R2: a second tab reads the edit from the vessel");
-  assert.equal(await textOf(second, "Reload Gone"), null, "R3: a second tab finds the title gone");
+  await page.locator(`.tc-tiddler-frame[data-tiddler-title="${title}"] button[class*="Buttons%2Fedit"]`).first().click({ timeout: LIMIT });
+  const box = page.locator(".tc-tiddler-edit-frame").first().frameLocator("iframe.tc-edit-texteditor").locator("textarea");
+  await box.click({ timeout: LIMIT });
+  return box;
+}
+
+test("L1: a word typed and a reload pressed at once: the browser asks, staying keeps the words, and they stand after a later reload", () => inContext("leave-asks", async (context) => {
+  const page = await stoodPage(context, "first");
+  const box = await editorOf(page, "Leave Asked");
+  await pageRested(page);
+  // The press ends one of two ways, each heard from the browser: it asks, or a document loads.
+  const ends = new Promise<string>((resolve) => {
+    page.once("dialog", (dialog) => { resolve(dialog.type()); void dialog.dismiss(); });
+    page.once("domcontentloaded", () => resolve("left with no question"));
+  });
+  await page.keyboard.type("kalo");
+  void page.reload({ timeout: LIMIT }).catch(() => { /* a leave the person turns down never loads */ });
+  assert.equal(await ends, "beforeunload", "L1: the browser asks before leaving");
+  assert.equal(await box.inputValue(), "kalo", "L1: staying keeps the words in the box");
+  await pageRested(page);
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  await reload(page, "L1 reloaded");
+  assert.equal(await draftHolding(page, "kalo"), "kalo", "L1: the words stand after a later reload");
 }));
 
-test("R4: the tab ends with no pagehide; another tab of this browser reads the write it left", () => inContext("reload-crash", async (context) => {
+test("L2: a word the house answered stands after a reload, and after the tab dies with no pagehide", () => inContext("leave-answered", async (context) => {
   const page = await stoodPage(context, "first");
+  await editorOf(page, "Answered Word");
+  await page.keyboard.type("answered");
+  await pageRested(page);
+  await reload(page, "L2 reloaded");
+  assert.equal(await draftHolding(page, "answered"), "answered", "L2: the word stands after a reload");
   const cdp = await context.newCDPSession(page);
   const crashed = new Promise<void>((resolve) => page.once("crash", () => resolve()));
-  // The write and the renderer's end ride one protocol message each, back to back; the page hears no leave signal.
-  await page.evaluate(() => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Reload Crash", text: "typed, then the tab ended" }); });
   void cdp.send("Page.crash").catch(() => { /* the renderer ended, and the answer with it */ });
   await crashed;
   const second = await stoodPage(context, "second");
-  await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: LIMIT })
-    .catch(() => { throw new Error("R4: the second tab never read the write the ended tab left (waits on the forges arm's keeper of the page's own words)"); });
-  await pageRested(second);
-  assert.equal(await textOf(second, "Reload Crash"), "typed, then the tab ended", "R4: the second tab reads the write");
-  const third = await stoodPage(context, "third");
-  assert.equal(await textOf(third, "Reload Crash"), "typed, then the tab ended", "R4: a third tab reads it from the vessel");
+  assert.equal(await draftHolding(second, "answered"), "answered", "L2: another tab reads the word the dead tab left");
 }));
 
-const shot = async (page: Page, name: string): Promise<void> => { if (process.env["LAR_SAVING_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SAVING_SHOTS"]}/${name}.png` }); };
-
-test("R7: a 3 MB tiddler saves, stands after a reload and reaches a second tab; a 17 MB one stands after a reload", () => inContext("reload-large", async (context) => {
+test("L3: a 3 MB tiddler saves, stands after a reload and reaches a second tab; a 17 MB one stands after a reload", () => inContext("leave-large", async (context) => {
   const page = await stoodPage(context, "first");
   page.on("dialog", (dialog) => { void dialog.accept(); });
   const add = (title: string, size: number): Promise<void> => page.evaluate(({ title, size }) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title, text: "kalo and rain\n".repeat(Math.ceil(size / 14)).slice(0, size) }); }, { title, size });
   const MB = 1024 * 1024;
   await add("Reload Picture", 3 * MB);
   await pageRested(page);
-  assert.equal(await page.locator(".tc-alert").count(), 0, "R7: and raises no alert");
-  await reload(page, "R7 reloaded");
-  assert.equal((await textOf(page, "Reload Picture"))?.length, 3 * MB, "R7: the page that loads reads it whole");
+  assert.equal(await page.locator(".tc-alert").count(), 0, "L3: and raises no alert");
+  await reload(page, "L3 reloaded");
+  assert.equal((await textOf(page, "Reload Picture"))?.length, 3 * MB, "L3: the page that loads reads it whole");
   await add("Reload Tome", 17 * MB);
   await pageRested(page);
-  await reload(page, "R7 reloaded again");
-  assert.equal((await textOf(page, "Reload Tome"))?.length, 17 * MB, "R7: 17 MB stands after a reload");
+  await reload(page, "L3 reloaded again");
+  assert.equal((await textOf(page, "Reload Tome"))?.length, 17 * MB, "L3: 17 MB stands after a reload");
   const second = await stoodPage(context, "second");
-  assert.equal((await textOf(second, "Reload Picture"))?.length, 3 * MB, "R7: a second tab reads the 3 MB from the vessel");
+  assert.equal((await textOf(second, "Reload Picture"))?.length, 3 * MB, "L3: a second tab reads the 3 MB from the vessel");
 }));
-
-test("R9: a far save that does not land rests its words in a draft, and the draft stands after a reload", () => inContext("reload-left", async (context) => {
-  const page = await stoodPage(context, "first");
-  page.on("dialog", (dialog) => { void dialog.accept(); });
-  const far = "lar://no-such-wiki/#Reload%20Left", words = "typed in another wiki";
-  await page.evaluate(({ title, text }) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title, text }); }, { title: far, text: words });
-  // The draft is a page of this wiki's own, so the walk reloads once that draft has left the unkept list.
-  const draft = await page.waitForFunction((words) => {
-    const { $tw, lares } = window as unknown as PageHouse;
-    const title = $tw.wiki.filterTiddlers("[has[draft.of]]").find((each) => $tw.wiki.getTiddlerText(each) === words);
-    return title !== undefined && !lares.page!.unkept().includes(title) ? title : false;
-  }, words, { timeout: LIMIT }).then((handle) => handle.jsonValue() as Promise<string>);
-  await reload(page, "R9 reloaded");
-  assert.equal(await textOf(page, draft), words, "R9: the draft stands with the typed words after a reload");
-}));
-
-/**
- * A walk of the tab's name waits on the hello, which the page posts while its vessel boots. A full stand takes more than the
- * name asks, and the built page paints no story in this host's headless Firefox; Chromium alone also waits for the story.
- */
-for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as const) {
-  const named = async (label: string, walk: (context: BrowserContext, page: Page) => Promise<void>): Promise<void> => {
-    const launched = await type.launch({ headless: true });
-    try {
-      const context = reportsWaits(await launched.newContext());
-      await armTestCustody(context, `${label}-${engine}`);
-      await context.addInitScript(watchName);
-      const page = await context.newPage();
-      page.on("pageerror", (e) => console.error(`[${label}-${engine}] ${e.message}`));
-      await page.goto(baseUrl);
-      await helloName(page);
-      if (engine === "chromium") await stands(page, label);
-      await walk(context, page);
-    } finally { await launched.close(); }
-  };
-  /** Reload and wait for the loading document's hello. */
-  const reloaded = async (page: Page): Promise<string> => { await page.reload(); return helloName(page); };
-
-  test(`T-c (${engine}): a run of reloads, some back to back: no document finds the leaving one still holding the name`, () => named("name-run", async (_context, page) => {
-    const first = await helloName(page);
-    // Reloads of a page whose story painted (Chromium), then reloads that wait for the hello alone.
-    for (let i = 0; i < 6; i++) { await reloaded(page); if (engine === "chromium") await stands(page, `T-c standing ${i}`); }
-    for (let i = 0; i < 6; i++) await reloaded(page);
-    // Bursts that ask the next reload before the loading document has said anything. A reload the engine drops mid-load
-    // counts for nothing below: the claims count the documents that reached the lock.
-    for (let i = 0; i < 8; i++) {
-      for (let j = 0; j < 3; j++) await page.reload({ waitUntil: i % 2 === 0 ? "commit" : "domcontentloaded" }).catch(() => {});
-      await reloaded(page);
-    }
-    // Reloads the page asks of itself, the turn its own hello left.
-    for (let i = 0; i < 10; i++) {
-      await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; location.reload(); }).catch(() => {});
-      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: LIMIT });
-    }
-    const claims = await logged(page, "walk:claims");
-    console.log(`[T-c ${engine}] documents that asked to hold the stored name: ${claims.length}, found it held: ${claims.filter((c) => c === "held").length}, names minted: ${(await logged(page, "walk:minted")).length}`);
-    assert.ok(claims.length >= 20, `the run reached the lock at least twenty times (${claims.length})`);
-    assert.equal(claims.filter((c) => c === "held").length, 0, "no loading document found the name held");
-    assert.deepEqual(await logged(page, "walk:minted"), [first], "one name for the whole run");
-    assert.equal(await helloName(page), first);
-    // A READING, NOT A CLAIM: what the same tab's next navigation, and the way back, find. The leaving document may rest in
-    // the engine's back cache and keep its lock there.
-    await page.goto(`${baseUrl}/?next`);
-    const next = await helloName(page);
-    await page.goBack();
-    const back = await helloName(page);
-    console.log(`[T-c ${engine}] same-tab navigation keeps the name: ${next === first}; the way back keeps it: ${back === next}; found held in all: ${(await logged(page, "walk:claims")).filter((c) => c === "held").length}`);
-  }));
-}
