@@ -146,9 +146,8 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     expect(shared(one!, two!, common!)).toEqual([]);
   });
 
-  // KNOWN, and it joins the two: one Repo keeps one copy of each document for every face of the vessel, so the second face's first call
-  // already names what the first one fetched. This stands as a failure until each face keeps a copy of its own; it turns red once cured.
-  test.fails("a face's first call says no more of what it holds than a newcomer's does", () => {
+  // Each face keeps its own copy of what rests at this Nexus, so the second one arrives with nothing the first one fetched.
+  test("a face's first call says no more of what it holds than a newcomer's does", () => {
     const first = heardOf().map((kinds) => {
       const counts: Record<string, number> = {};
       for (const message of kinds.get("said")!) {
