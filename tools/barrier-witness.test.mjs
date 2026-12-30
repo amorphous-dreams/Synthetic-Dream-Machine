@@ -67,6 +67,11 @@ test("B7 a poll on a near-shore event bars nothing about a far shore", () => {
   const far = near.replace("opened.length", "story()");
   assert.deepEqual(scanText("a.ts", far), []);
 });
+test("B7b each check answers to the act before it: a barrier between two presses clears the first check and never the second", () => {
+  const found = scanText("two.e2e.test.ts", 'test("T1 the notice stands", async () => {\n  await page.click("a");\n  // barrier: the first notice drew\n  expect(await one()).toEqual([]);\n  await page.click("b");\n  expect(await two()).toEqual([]);\n});\n');
+  assert.deepEqual(found.map((f) => f.line), [6]);
+});
+
 test("B8 allowances: a bare one reads red, a stale one reads red, a matching one allows its finding", () => {
   const f = scanText("w4.e2e.test.ts", fx("w4-before-cure.fixture.txt"));
   const good = { file: "w4.e2e.test.ts", test: "W4 —", owner: "dreamdom-rest-before-reload", reason: "the lane cures it" };

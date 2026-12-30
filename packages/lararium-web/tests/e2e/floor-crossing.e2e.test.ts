@@ -169,6 +169,7 @@ describe("a browser on a house's own page joins its face and accepts the canon i
   test("F2 — a fresh browser stands with no face: no session at the gate, no Nexus, no release offered, whatever the fragment carries", async () => {
     await page.goto(`${bannerUrl}#floor=${(JSON.parse(bannerCard) as { card: string }).card}&anchor=${bannerAnchor}`);
     await stood();
+    // barrier: the page drew itself, and its vessel answered with the reading a notice would come from
     const read = await vesselRead();
     expect(read.faces.worn ?? null, tail()).toBeNull();
     expect(read.floorPin, tail()).toMatchObject({ ok: false, refusal: "floor-no-nexus" });
@@ -231,6 +232,7 @@ describe("a browser on a house's own page joins its face and accepts the canon i
   test("F4 — the cabal releases a floor: one notice stands at the next load, and its press accepts the release behind the password", async () => {
     await releaseGenesisFloor();
     await page.reload(); await stood();
+    // barrier: the release's own notice drew on the page, so the reading that draws notices ran
     const [notice, ...others] = await until("the release notice stands", notices, (now) => now.length > 0);
     expect(others).toEqual([]);
     const board = (await vesselRead()).floorPin;
@@ -240,6 +242,7 @@ describe("a browser on a house's own page joins its face and accepts the canon i
     expect(await standing()).toEqual({ release: accepted, "release-stop": "" });
 
     await page.locator("button", { hasText: "Accept this release" }).click();
+    // barrier: the notice says how the vessel ended the accept
     const words = await until("the notice says how the accept ended", () => text(notice!), (now) => now !== null && !now.includes("Accept this release"));
     expect(words, tail()).toContain("Accepted.");
     expect((await vesselRead()).floorPin).toMatchObject({ newest: accepted, fastForward: false, pinned: { release: accepted } });
@@ -249,6 +252,7 @@ describe("a browser on a house's own page joins its face and accepts the canon i
   test("F5 — the page loads again under the same face, stands on the accepted release, and raises no notice", async () => {
     const before = (await vesselRead()).faces.worn;
     await page.reload(); await stood();
+    // barrier: the page read its release board again after the load
     const read = await until("the page reads its board again", vesselRead, (now) => now.floorPin.ok);
     expect(read.faces.worn).toBe(before);
     expect(read.floorPin).toMatchObject({ fastForward: false, pinned: { release: accepted } });
