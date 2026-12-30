@@ -17,13 +17,16 @@ type: text/vnd.tiddlywiki
      the section's done or cancel in its place; delete passes through untouched.
 
      A SAVE MEETS THE SAVE GATE (templates/draft/words) at either stop, and the foot draws the draft's notice (templates/draft/notice); at
-     theme the core's frame draws the notice itself. -->
+     theme the core's frame draws the notice itself. 
+     TWO PLACES A HOUSE FILLS. The editor draws whatever carries `$:/tags/lares/SectionEditHead` before its box (each piece
+     reads `currentTiddler` as the draft and `_home` as the card it stands in) and whatever carries `$:/tags/lares/SectionEditFoot`
+     after its two buttons. A wiki with no house offers neither, and the editor stands as a box, done and cancel. -->
 \whitespace trim
 \procedure lar-ahu-done() <$action-sendmessage $message="tm-save-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 \procedure lar-ahu-cancel() <$action-sendmessage $message="tm-cancel-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 <$tiddler tiddler=<<_ahu-draft>>>
 <$let _home={{{ [<storyTiddler>!is[blank]] ~[<currentTiddler>get[draft.of]split[#]first[]] }}}>
-<$lar-draft-home draft=<<currentTiddler>> card=<<_home>> band={{!!draft.of}} stop={{{ [<_home>lar.lens[]] }}} whole="yes"/>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/lares/SectionEditHead]!has[draft.of]]" variable="_piece"><$transclude $tiddler=<<_piece>> $mode="inline"/></$list>
 </$let>
 <$messagecatcher $tm-save-tiddler=<<lar-draft-save-gate>>>
 <$keyboard key="((save-tiddler))" actions=<<lar-ahu-done>>>
@@ -37,8 +40,7 @@ type: text/vnd.tiddlywiki
 <div class="lar-ahu-edit-foot">
 <$button class="tc-btn-invisible lar-ahu-done" actions=<<lar-ahu-done>> tooltip={{$:/language/Buttons/Save/Hint}} aria-label={{$:/language/Buttons/Save/Caption}}>{{$:/core/images/done-button}}</$button>
 <$button class="tc-btn-invisible lar-ahu-cancel" actions=<<lar-ahu-cancel>> tooltip={{$:/language/Buttons/Cancel/Hint}} aria-label={{$:/language/Buttons/Cancel/Caption}}>{{$:/core/images/cancel-button}}</$button>
-<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/draft/notice" $mode="block"/>
-<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/draft-foot" $mode="inline"/>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/lares/SectionEditFoot]!has[draft.of]]" variable="_piece"><$transclude $tiddler=<<_piece>> $mode="block"/></$list>
 </div>
 <%endif%>
 </$keyboard>

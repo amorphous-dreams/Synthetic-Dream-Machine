@@ -1,4 +1,5 @@
 title: lar:///ha.ka.ba/lararium/templates/note/margin
+tags: $:/tags/lares/BodyFrame
 type: text/vnd.tiddlywiki
 
 <!-- A BODY WITH ITS NOTES BESIDE IT. The meme view and the ahu frame draw a body through this piece. On a story frame, where the

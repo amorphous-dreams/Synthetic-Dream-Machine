@@ -39,6 +39,13 @@ describe.skipIf(wikiSkip)(`a carrier's act${skipNote}`, () => {
       .toMatchObject([{ type: "tm-clear-password", refused: "hand-unattested" }, { type: "tm-download-file", refused: "act-message-withheld" }]);
   });
 
+  // `$action-setfield` lands its fields one at a time, so the act names the draft before its type.
+  test("RED a button's draft of a meme lands as any tiddler; CONTROL: the meme it copies refuses", async () => {
+    const meme = 'type="text/memetic-wikitext+tiddlywiki" text="half"', page = "lar:///t/fam";
+    expect(await run(set(`Draft of '${page}'`, `draft.of="${page}" draft.title="${page}" ${meme}`))).toMatchObject({ decision: "acted", wrote: [`Draft of '${page}'`] });
+    await expect(run(set(page, meme))).rejects.toThrow("act-family-write");
+  });
+
   test("lands nothing at all when any step refuses", async () => {
     await r.hold(DAEMON, "Note 02");
     const first = set("First", 'text="x"'), move = send("tm-rename-tiddler", 'from="Note 02" to="Moved"');

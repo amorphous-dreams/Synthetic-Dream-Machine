@@ -1,0 +1,22 @@
+title: lar:///ha.ka.ba/lararium/templates/notice/words
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- WHAT A NOTICE SAYS. One state, one quiet glyph, one line of words: the frame's mark, the red pencil and the bottom drafts line all
+     read them here. The answers come from the store half, `[<draft>lar.draft.state[]]` and its kin (filters/lar-draft): the page moved in
+     `moved`, `clash` and `page-gone`, and those alone hold a save; `no-fork-point`, where nobody can say, draws one quiet line and holds
+     nothing; `still`, `copy` and `renamed` draw nothing, and so does a wiki no layers feed, where every function here answers nothing.
+     The state filter names each state it draws, so a state it does not name draws nothing.
+
+     A DRAFT MADE BY HAND NAMES ITS DRAFTER the way TiddlyWiki's own title does: `lar.draft.tail` ends the title with TiddlyWiki's
+     username, so a shared wiki reads whose it is (`lar.draft.mine`). -->
+\function lar.draft.tail() [[$:/status/UserName]get[text]!is[blank]addprefix[ by ]]
+\function lar.notice.state(draft) [<draft>lar.draft.state[]] :filter[enlist[moved clash page-gone no-fork-point]match<currentTiddler>]
+\function lar.notice.gates(draft) [lar.notice.state<draft>!match[no-fork-point]]
+\function lar.notice.copies(page) [all[tiddlers]lar.draft.mine[]has[lar-conflict-words]field:draft.of<page>]
+\function lar.notice.glyph(draft) [lar.notice.state<draft>match[moved]then[⇅]] ~[lar.notice.state<draft>match[clash]then[⇅]] ~[lar.notice.state<draft>match[page-gone]then[⊘]] ~[lar.notice.state<draft>match[no-fork-point]then[?]]
+\function lar.notice.changed(draft) [<draft>lar.draft.changed[]join[, ]addprefix[the page changed since this draft began: ]]
+\function lar.notice.clashed(draft) [<draft>lar.draft.clashes[]join[, ]addprefix[; you both changed: ]]
+\function lar.notice.moved(draft) [lar.notice.changed<draft>] [lar.notice.clashed<draft>] +[join[]]
+\function lar.notice.words(draft) [lar.notice.state<draft>regexp[^(moved|clash)$]then<draft>] :map[lar.notice.moved<currentTiddler>] ~[lar.notice.state<draft>match[page-gone]then[the page is gone; its save brings the page back]] ~[lar.notice.state<draft>match[no-fork-point]then[the page may have changed since]]
+

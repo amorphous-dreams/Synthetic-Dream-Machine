@@ -1,5 +1,5 @@
 title: lar:///ha.ka.ba/lararium/templates/frame/draft-foot
-tags: $:/tags/EditTemplate
+tags: $:/tags/EditTemplate $:/tags/lares/SectionEditFoot
 type: text/vnd.tiddlywiki
 
 <!-- A DRAFT'S FOOT, ONE QUIET LINE: where the draft began (its `draft.of` page, by name, as a link to read the two side by

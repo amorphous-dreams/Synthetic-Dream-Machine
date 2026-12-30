@@ -1,0 +1,5 @@
+title: $:/tags/lares/SectionEditFoot
+list: lar:///ha.ka.ba/lararium/templates/draft/notice lar:///ha.ka.ba/lararium/templates/frame/draft-foot
+type: text/vnd.tiddlywiki
+
+The foot of a section's editor in place (templates/ahu/edit), in the order this list names: the draft's notice, then the line saying where the draft began.

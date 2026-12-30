@@ -30,7 +30,6 @@ module-type: filteroperator
  *   [<note>lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes
  *   [<note>lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
- *   [<digest>lar.note.cells[]]            the cells of the glyph a signer's digest grows, each as "x y" on a five by five field
  *
  * `placed` means the words stand in the title's own drawn text, with their neighbours, exactly as the widget will search for them;
  * or, the neighbours on one side having changed, the words stand there exactly once with the other side's neighbours still beside
@@ -284,26 +283,6 @@ function voiced(source: Source, _operator: Operator, options: Options): string[]
   return out;
 }
 
-/** The field a grown glyph draws on, and the columns that repeat mirrored. */
-const FIELD = 5, HALF = 3;
-/** The cells one digest grows: a hash of its whole spelling picks from the left three columns, and the right two mirror them. */
-function cells(source: Source): string[] {
-  const out: string[] = [];
-  source((_tiddler, digest) => {
-    let hash = 0x811c9dc5;
-    for (const mark of digest) hash = Math.imul(hash ^ mark.codePointAt(0)!, 0x01000193) >>> 0;
-    // The low bits of the product carry the least mixing; folding the high half over them lets every mark reach every cell.
-    hash ^= hash >>> 15;
-    for (let cell = 0; cell < FIELD * HALF; cell++) {
-      if (((hash >>> cell) & 1) === 0) continue;
-      const x = cell % HALF, y = Math.floor(cell / HALF);
-      out.push(`${x} ${y}`);
-      if (x < FIELD - HALF) out.push(`${FIELD - 1 - x} ${y}`);
-    }
-  });
-  return out;
-}
-
 /** Who wrote a note or an answer, asked in this one place. The face's own wiki says whom its reader signs as (`$:/status/UserName`), and a wiki beside whose trail they write on there. */
 function mine(source: Source, _operator: Operator, options: Options): string[] {
   const who = options.wiki.speaksAs?.() ?? options.wiki.getTiddlerText?.("$:/status/UserName") ?? "", held: string[] = [];
@@ -313,4 +292,4 @@ function mine(source: Source, _operator: Operator, options: Options): string[] {
   return held;
 }
 
-export { voiced as "lar.note.voiced", cells as "lar.note.cells", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut", thread as "lar.note.thread", mine as "lar.note.mine" };
+export { voiced as "lar.note.voiced", loose as "lar.note.loose", place as "lar.note.place", notes as "lar.notes", cut as "lar.note.cut", thread as "lar.note.thread", mine as "lar.note.mine" };
