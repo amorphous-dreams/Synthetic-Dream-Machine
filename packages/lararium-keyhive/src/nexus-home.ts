@@ -135,6 +135,8 @@ export interface HomeAbroad extends LitHome, KeeperHome {
   keepsRegister(register: string): Promise<void>;
   /** The keeper seated this home's circle on the register. Said again at each start. */
   admitted(register: string, admission: NexusAdmission): Promise<void>;
+  /** The circle that seated this home on the register, once an admission named it. */
+  seatedBy(): string | null;
   /** Resolves once this device holds a key to the register. A seat a sibling gave while the keeper answered brings the key a step later. */
   readonly opens: Promise<void>;
   /** The devices of every circle seated on the register: whom the dial seeks. */
@@ -162,14 +164,14 @@ const registerId = (register: string): string => {
   return id;
 };
 /** The parts of a Nexus home that read its hive; `locks` fills as the admission arrives. */
-export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>, fault: (error: unknown) => void): Pick<HomeAbroad, "begins" | "card" | "keepsRegister" | "admitted" | "opens" | "seeks" | "siblings" | "keeps"> {
+export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>, fault: (error: unknown) => void): Pick<HomeAbroad, "begins" | "card" | "seatedBy" | "keepsRegister" | "admitted" | "opens" | "seeks" | "siblings" | "keeps"> {
   const keeps = async (url: string): Promise<void> => {
     const id = documentIdOfUrl(url);
     if (!id) throw new Error(`nexus-document-malformed: "${url}" names no document`);
     await begins(id); await backend.carry(addressOfDocument(id));
   };
   // THE KEY MAY COME A STEP AFTER THE SEAT (`Hive.mend`): this home looks at each move of its hive, until the register opens.
-  let opened = (): void => {};
+  let opened = (): void => {}, seatedBy: string | null = null;
   const opens = new Promise<void>((resolve) => { opened = resolve; }), stop = hive.onMoved(() => { void looked(); });
   const looked = async (): Promise<void> => {
     try { for (const lock of locks) if (await hive.keyed(lock)) { stop(); opened(); return; } }
@@ -178,11 +180,12 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
   /** Every lock this home trusts on the register names people of this Nexus: whoever sits there vouches for the locks of its books. */
   const trusts = async (register: string): Promise<void> => { for (const lock of await backend.locks(addressOfDocument(registerId(register)))) locks.add(lock); await looked(); };
   return {
-    begins, keeps, opens,
+    begins, keeps, opens, seatedBy: () => seatedBy,
     keepsRegister: async (register) => { await keeps(register); await trusts(register); },
     card: async () => ({ circle, card: await hive.card(), records: await hive.eventsFor(hive.id) }),
     admitted: async (register, admission) => {
       const id = registerId(register);
+      seatedBy = admission.circle;
       for (const lock of admission.locks) locks.add(lock);
       await hive.hear(admission.records);
       await backend.handed(addressOfDocument(id), admission.locks);
@@ -195,7 +198,7 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
 }
 
 /** The home of whoever keeps a register, with the circle its stores belong to. */
-export interface KeeperHome extends Pick<LitHome, "hive" | "backend"> { readonly circle: string; begins(documentId: string): Promise<void> }
+export interface KeeperHome extends Pick<LitHome, "hive" | "backend"> { readonly circle: string; begins(documentId: string): Promise<void>; seatedBy?(): string | null }
 
 const doorOf = ({ hive, backend, begins }: KeeperHome): SharedSeat["owner"]["door"] => ({
   id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events) => hive.hear(events),

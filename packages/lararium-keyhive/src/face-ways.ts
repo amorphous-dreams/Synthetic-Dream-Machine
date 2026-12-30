@@ -154,7 +154,12 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
   if (!keeper) return false;
   const keys = new Set(await admittedKeys()), here: string[] = [], gone: string[] = [];
   for (const [nym, circles] of members) (keys.has(nym) ? here : gone).push(...circles);
+  // WHOEVER SEATED THIS HOME READS ITS BOOKS TOO. A founder holds the register with no admit of their own, so no members' board names them.
+  const keeps = keeper.seatedBy?.();
+  if (keeps) here.push(keeps);
   const kept = booksForMembers(books).map(({ docUrl, keptBy }) => ({ url: docUrl, writers: new Set(keptBy.flatMap((name) => members.get(name.toLowerCase()) ?? [])) }));
+  // A lone founder keeps the register in the face's first home, which trusts no lock of another circle by itself.
+  for (const { url, writers } of kept) { const id = documentIdOfUrl(url); if (id) await keeper.backend.keptBy(addressOfDocument(id), writers); }
   return await seatMembers(keeper, register, kept, here, gone);
 }
 

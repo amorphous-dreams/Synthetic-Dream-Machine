@@ -266,6 +266,17 @@ export class HiveBackend implements DocumentBackend {
     if (fresh.length > 0) this.ports.held?.(store);
   }
   readonly #handed = new Map<string, Set<string>>();
+  /**
+   * A Nexus register names these circles as the keepers of one document: their devices vouch for its locks by writing under them, as this
+   * home's own do, and for no other document. The saying lasts while this backend stands; whoever reads the register says it again.
+   */
+  async keptBy(store: DocumentAddress, circles: Iterable<string>): Promise<void> {
+    const named = [...new Set(circles)].sort(), stood = this.#keepers.get(store) ?? [];
+    if (named.join() === stood.join()) return;
+    this.#keepers.set(store, named);
+    if (this.#shelves.has(store)) await this.#turn(store, () => this.#tryAgain(store));
+  }
+  readonly #keepers = new Map<string, readonly string[]>();
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody, and after hearing of a seat elsewhere. */
   async news(): Promise<void> {
     await this.#gather(); await this.#mend();
@@ -462,8 +473,8 @@ export class HiveBackend implements DocumentBackend {
     shelf.trusted.add(lock); await this.#readLock(shelf, store, lock);
     return lock;
   }
-  /** Does this writer vouch for a lock: this hive, or a device its circle seats today? */
-  async #vouches(by: string): Promise<boolean> {
+  /** Does this writer vouch for a lock on this store: this hive, a device its circle seats today, or one of a keeper the register names? */
+  async #vouches(store: string, by: string): Promise<boolean> {
     const { hive, circle, kin } = this.ports;
     if (by === hive.id || circle === undefined) return by === hive.id;
     if (this.#family?.at !== hive.moves) {
@@ -471,7 +482,9 @@ export class HiveBackend implements DocumentBackend {
       for (const one of [...await this.#early.circleKnown() ? [circle] : [], ...await kin?.() ?? []]) for (const [who, power] of await hive.seats(one)) if (writes(power)) writers.add(who);
       this.#family = { at, writers };
     }
-    return this.#family.writers.has(by);
+    if (this.#family.writers.has(by)) return true;
+    for (const keeper of this.#keepers.get(store) ?? []) if (writes((await hive.seats(keeper)).get(by) ?? null)) return true;
+    return false;
   }
   #family: { readonly at: number; readonly writers: ReadonlySet<string> } | null = null;
   /** One store's acts run in turn. A failed act rejects its own caller and the next flush, and the acts behind it still run. */
@@ -556,7 +569,7 @@ export class HiveBackend implements DocumentBackend {
       shelf.closed.delete(name);
       if (word === "other") return [];
       const { seated, ...opened } = word, knew = isOpenGround(store) || shelf.trusted.has(lock);
-      if (!knew && seated && await this.#vouches(word.by)) shelf.trusted.add(lock);
+      if (!knew && seated && await this.#vouches(store, word.by)) shelf.trusted.add(lock);
       const counted = shelf.take({ ...opened, lock, name }, seated && (knew || shelf.trusted.has(lock)));
       return !knew && shelf.trusted.has(lock) ? [...counted, ...await this.#recount(shelf)] : counted;
     } catch (error) {
@@ -642,6 +655,9 @@ export class HiveBackend implements DocumentBackend {
     for (const lock of this.#handed.get(store) ?? []) shelf.trusted.add(lock);
     for (const lock of await this.#locksOf(store)) { if (lock === store) shelf.trusted.add(lock); counts.push(...await this.#readLock(shelf, store, lock)); }
     for (const name of [...shelf.closed]) { const lock = shelf.under.get(name)!, piece = await this.ports.rest.read(lock, name); if (piece) counts.push(...await this.#open(shelf, store, lock, name, piece)); }
+    for (const { record, lock, by } of shelf.words.values()) {
+      if (record !== null && !shelf.trusted.has(lock) && writes(await this.ports.hive.power(lock, by)) && await this.#vouches(store, by)) shelf.trusted.add(lock);
+    }
     counts.push(...await this.#recount(shelf));
     await this.#emit(store, shelf, counts);
   }

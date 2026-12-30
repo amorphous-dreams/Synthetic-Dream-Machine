@@ -1,5 +1,6 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
-import { booksBeginAbroad, booksForMembers, readersFrom, trueHomesAbroad } from "@lararium/keyhive/face-ways";
+import { landRealmMember } from "@lararium/mesh/realm-members";
+import { booksBeginAbroad, booksForMembers, readersFrom, trueHomesAbroad, trueMemberSeats } from "@lararium/keyhive/face-ways";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -117,6 +118,31 @@ test("one face at two people's gates: nothing either gate holds of it stands at 
   expect([...first.holds].filter((name) => second.holds.has(name)), "a value both gates hold would join the two views of one person").toEqual([]);
   for (const secret of [guest.home.hive.id, guest.circle, guest.hives.place.hive.id]) for (const { holds } of [first, second]) expect(holds.has(secret)).toBe(false);
   expect(guest.links().map(({ key }) => key.id), "a home at another person's Nexus answers at no gate of this vessel").toEqual([guest.hives.place.hive.id, guest.home.hive.id]);
+});
+
+test("a guest shares a book of their own: whoever keeps the Nexus reads it, though the members' board names no founder", async () => {
+  const keeper = await house(0x23), guest = await house(0x25), register = realmDocUrl(NEXUS), book = privateDocUrl("the guest's ledger"), nym = "5a".repeat(32);
+  await keeper.keeper.begins(idOf(register)); await say(keeper.repo, register, "Keeper");
+  await guest.hives.begins(idOf(book), "face"); await say(guest.repo, book, "Salt"); await say(guest.repo, book, "Rope");
+  const far = await gate(keeper.links), home = await guest.at(NEXUS), books = [{ bagUri: "lar:///ha.ka.ba/bags/ledger", docUrl: book, keptBy: [nym] } as never];
+  await joins(keeper.keeper, home, register); await far.dialled(guest.hives, home.link, home.seeks);
+  await landRealmMember(await doc(keeper.repo, register), NEXUS, nym, home.circle);
+  await expect.poll(() => words(guest.repo, register).catch(() => []), { timeout: 15_000 }).toContain("Keeper");
+  await booksBeginAbroad(KEPT, home, books);
+  await expect.poll(async () => { await trueMemberSeats(guest.repo, async () => home, NEXUS, books, async () => [nym]); return (await bookSeats(home, book)).get(keeper.keeper.circle); }, { timeout: 15_000 }).toBe("read");
+  // The register names who keeps the book, and the keeper's vessel folds that once.
+  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, books, async () => [nym]);
+  await expect.poll(() => words(keeper.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Rope", "Salt"]);
+  await say(guest.repo, book, "Peat");
+  await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toEqual(["Peat", "Rope", "Salt"]);
+  // The register's word on one book trusts the guest's hand on that book alone: a page it never named reaches the vessel and opens nothing.
+  const loose = privateDocUrl("a page nobody registered"), at = addressOfDocument(idOf(loose)), unnamed = [{ bagUri: "lar:///ha.ka.ba/bags/loose", docUrl: loose, keptBy: [nym] } as never];
+  await home.begins(idOf(loose)); await say(guest.repo, loose, "Mine");
+  await trueMemberSeats(guest.repo, async () => home, NEXUS, unnamed, async () => [nym]);
+  await expect.poll(() => keeper.keeper.backend.holds(at), { timeout: 15_000 }).toBe(true);
+  await say(guest.repo, book, "Reed");
+  await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toContain("Reed");
+  expect(await keeper.keeper.backend.trusts(at)).toEqual([]);
 });
 
 test("CONTROL: one home that dials both gates shows them one key", async () => {
