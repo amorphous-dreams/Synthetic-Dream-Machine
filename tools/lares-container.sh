@@ -1210,6 +1210,12 @@ hoala_verb() {
   fi
   # 5  THE FACE last worn.
   if none_worn; then wear_last_face; [ -z "$WORE" ] || rs_note_did "wore $WORE"; fi
+  # 6  THE PORCH KEEPER, which `rite down` stopped and no container brings back, then the letters the house could not take while dark.
+  if command -v node >/dev/null 2>&1 && rs_porch=$(rest_porch 2>/dev/null) && [ -z "$rs_porch" ]; then
+    stand_porch
+    if [ -n "$(rest_porch 2>/dev/null)" ]; then rs_note_found "no porch keeper"; rs_note_did "stood the porch keeper"; fi
+  fi
+  pour_host_outbox
   hoala_verdict
 }
 
