@@ -47,7 +47,7 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     if (r.json?.["ok"] !== true) throw new Error(`${args.slice(0, 3).join(" ")} refused: ${said(r).slice(-900)}`);
     return (r.json?.["data"] ?? {}) as Record<string, any>;
   };
-  const maraReads = async (word: string): Promise<string> => said(await mara!.cli(["get", `title=${at(word)}`, "bag=ford", "mu=!0", "json=true"]));
+  const maraReads = async (word: string): Promise<string> => said(await mara!.cli(["get", `title=${at(word)}`, "bag=ford", "json=true"]));
   const maraWrites = (word: string, text: string) => did("put", `title=${at(word)}`, "bag=ford", "because=realm-book", `text=${text}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
 
   const stood = async (): Promise<void> => {
@@ -77,7 +77,8 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     await box("their invitation");
   };
   const picture = async (name: string): Promise<void> => {
-    await river().screenshot({ path: join(OUT, `${name}.png`), mask: [river().locator("textarea"), river().locator("iframe.tc-edit-texteditor"), river().locator("pre"), river().locator("code")] });
+    // Hidden rather than boxed over: a mask box drifts from its element on a tall page, and the id under it shows.
+    await river().screenshot({ path: join(OUT, `${name}.png`), style: "textarea, iframe, pre, code { visibility: hidden !important; }" });
   };
   /** Kai's way to Mara, and the book on it, as the state tiddlers say. */
   const way = (): Promise<{ way: Record<string, string>; book: Record<string, string>; alerts: string[] }> => page.evaluate((state) => {
