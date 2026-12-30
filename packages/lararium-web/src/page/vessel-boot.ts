@@ -42,6 +42,7 @@
 import { serveOverflow } from "@lararium/browser/sealed-overflow";
 import { requestDurableStorage, storageFloorReport, vesselLeaderLockName } from "@lararium/browser/page";
 import { OPFS_HOLD_LOCK } from "../ceremony-protocol.js";
+import { releaseOpfsOf } from "@lararium/browser/opfs-hold";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import type { StandingWait } from "@lararium/mesh/nalu";
@@ -237,7 +238,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   /** The vessel this tab leads or follows, and the files' hold it keeps for a worker it built itself. */
-  let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null } | null = null;
+  let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null; readonly releaseFiles: (() => Promise<void>) | null } | null = null;
+  /** The reset stood this tab down: nothing boots here again before the page loads afresh. */
+  let down = false;
   /** THE FILES A VESSEL WORKER MAY HOLD: the tab holds `OPFS_HOLD_LOCK` shared for its worker, since the worker's own locks free
    *  at terminate before its OPFS handles do. */
   const holdFiles = (): (() => void) => {
@@ -252,7 +255,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     const vessel = standVesselPort(owned ?? vesselWorkerOfPort(port!), handlers);
     // The page's life signals cross to the vessel: a hidden page asks the wiki islands to drain, a leaving one closes its session.
     const stopLife = pageLifeOf(env.window, env.document)((life) => vessel.pageLife(life));
-    leading = { vessel, stopLife, letGo: owned ? holdFiles() : null };
+    leading = { vessel, stopLife, letGo: owned ? holdFiles() : null, releaseFiles: owned ? () => releaseOpfsOf(owned) : null };
     return vessel;
   };
 
@@ -263,11 +266,12 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     readonly seed: { readonly genesisCasBaseUrl: string; readonly genesisSeed: GenesisSeed; readonly seedCid: string } | null }
 
   const lead = async (boot: Boot, port?: MessagePort): Promise<void> => {
+    if (down) return;
     // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it.
     // EVERY TAB STANDS AT THE SHARED KEEPER'S DOOR, a follower included: the keeper's thread ends with its last connected tab,
     // so a follower's door holds the keys standing while the owner reloads.
     if (sharedKeeper) keeperBesidePage();
-    if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
+    if (!port) { keeperBesidePage(); await keeperBundle; if (down) return; vesselStood(); }
     let openedYet = false, worn: string | null = null;
     let opened!: (vessel: NonNullable<VesselStatus["vessel"]>) => void;
     let ended!: (why: { readonly why: string; readonly stage: "custody" | "open"; readonly refusal: string | undefined }) => void;
@@ -342,6 +346,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   /** The person's word that ends a pending probe; a no-op once the probe answered. */
   let pressLocal = (): void => {};
   const run = async (): Promise<void> => {
+    if (down) return;
     endedAs = null;
     phases.length = 0;
     // The founding door stashed its act; this boot takes it, and the vessel founds a face wearing the name over its floor.
@@ -434,6 +439,20 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       },
       reload: () => env.location.reload(),
     }),
+    /**
+     * STAND THIS TAB DOWN for a reset the person confirmed (`reset-tab.ts`): its vessel worker lets go of the files first and then
+     * ends, and the keeper drops its keys and ends with it. Nothing boots here until the page loads again.
+     */
+    standDown(): void {
+      if (down) return;
+      down = true;
+      const held = leading;
+      leading = null;
+      held?.stopLife();
+      const end = (): void => { held?.vessel.terminate(); held?.letGo?.(); };
+      if (held?.releaseFiles) void held.releaseFiles().then(end); else end();
+      keeperDoor?.postMessage({ t: "end" });
+    },
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */
     again(): void { if (endedAs !== null) { stoodAs = null; void run(); } },
   };

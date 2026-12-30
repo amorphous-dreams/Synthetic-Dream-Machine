@@ -15,15 +15,17 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2
 const SOUP = "lar://camp/#Soup", PUT: CrossingAnswer = { status: "answered", answer: { decision: "put", rested: true } };
 const REFUSED: CrossingAnswer = { status: "refused", reason: "cap-denied", detail: "this face only reads there" };
 
+let tabs = 0;
 async function page(open = "open") {
   const engine = await bootTestWiki({ tiddlers: [{ title: "Room 5", text: "mine" }] as never });
   const tw = engine.$tw as any, face = tw.wiki, beside = new Map<string, any>(), copies = new Map<string, { fields: Fields; heads: string[] }>();
   const calls: Array<{ word: string; params: Fields }> = [], answers: Array<CrossingAnswer | Error | Promise<CrossingAnswer>> = [];
   let door = async (word: string, params: Readonly<Fields>): Promise<CrossingAnswer> => { calls.push({ word, params }); const next = await (answers.shift() ?? PUT); if (next instanceof Error) throw next; return next; };
   let n = 0;
+  const tab = ++tabs;
   const writes = sendFarWrites(tw, { here: "daemon", standing: (word) => beside.get(word) ?? null,
     open: (word) => { if (word === "nowhere") return null; beside.set(word, { status: open, why: "" }); return beside.get(word); },
-    arrived: (address) => copies.get(address) ?? null, door: (word, params) => door(word, params), mint: () => `w${++n}` });
+    arrived: (address) => copies.get(address) ?? null, door: (word, params) => door(word, params), mint: () => `w${tab}${++n}` });
   const write = async (title: string, fields: Fields = { text: "words" }): Promise<void> => { face.addTiddler(new tw.Tiddler({ title, ...fields })); await tick(); };
   return { tw, face, beside, calls, answers, writes, write, through: (next: typeof door) => { door = next; },
     /** The far wiki's copy comes in, as the port lays it. */
@@ -69,14 +71,14 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([calls.length, drafts(), says(SOUP), writes.waiting()]).toEqual([2, [], undefined, []]);
   });
 
-  test("a draft somebody worked on stays when the save lands after all; one a person dropped takes the save along", async () => {
+  test("a draft somebody worked on stays when the save lands after all; one that left stops no save, since the page still shows its words", async () => {
     const one = await page(), two = await page();
     for (const { arrives, answers, write } of [one, two]) { await arrives(SOUP, { text: "one" }, ["h1"]); answers.push(new Error("the wiki left")); await write(SOUP, { text: "two" }); }
     const [title] = one.face.filterTiddlers("[has[draft.of]]");
     await one.write(title, draftOf("two and more")); await one.turns("camp", "open");
     expect([one.calls.length, one.drafts()]).toEqual([2, [draftOf("two and more")]]);
     two.face.deleteTiddler(two.face.filterTiddlers("[has[draft.of]]")[0]); await tick(); await two.turns("camp", "open");
-    expect([two.calls.length, two.drafts(), two.says(SOUP), two.writes.waiting(), two.face.getTiddlerText(SOUP)]).toEqual([1, [], undefined, [], "one"]);
+    expect([two.calls.length, two.drafts(), two.says(SOUP), two.writes.waiting(), two.face.getTiddlerText(SOUP)]).toEqual([2, [], undefined, [], "two"]);
   });
 
   test("a refusal: the page shows what stands over there, the words rest in a draft, and saving that draft sends them anew", async () => {
@@ -84,7 +86,7 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     const began: unknown[] = []; face.draftAnswers = { began: (title: string, of: string, copy: Fields | null) => { began.push([title, of, copy]); } };
     await arrives(SOUP, { text: "one" }, ["h1"]); answers.push(REFUSED);
     await write(SOUP, { text: "two" });
-    expect(began, "the draft begins at the page the hand saw").toEqual([[expect.stringContaining(SOUP), SOUP, { title: SOUP, text: "one" }]]);
+    expect(began.at(-1), "the draft begins at the page the hand saw").toEqual([expect.stringContaining(SOUP), SOUP, { title: SOUP, text: "one" }]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP), writes.waiting()]).toEqual(["one", [draftOf("two")], expect.stringContaining("this face only reads there"), []]);
     await turns("camp", "open");
     expect(calls).toHaveLength(1);
@@ -102,6 +104,121 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([says(SOUP), drafts()]).toEqual([expect.stringContaining("its vessel sleeps"), [draftOf("more words")]]);
     await turns("camp", "open");
     expect([said(calls), drafts(), says(SOUP)]).toEqual([[["put", "more words", "true"]], [], undefined]);
+  });
+
+  test("a save on its way: the words rest in a draft until the answer comes, with nothing said; landed, the draft goes, and refused, one stays", async () => {
+    const { answers, write, drafts, says } = await page();
+    for (const [answer, text, rests] of [[PUT, "one", []], [REFUSED, "two", [draftOf("two")]]] as const) {
+      let lands!: (said: CrossingAnswer) => void;
+      answers.push(new Promise((resolve) => { lands = resolve; }));
+      await write(SOUP, { text });
+      expect([drafts(), says(SOUP)]).toEqual([[draftOf(text)], undefined]);
+      lands(answer); await tick();
+      expect(drafts()).toEqual(rests);
+    }
+  });
+
+  /** TiddlyWiki's own Edit, Cancel and check mark, in the face's story. */
+  const pencil = ({ tw, face }: Awaited<ReturnType<typeof page>>) => {
+    const root = face.makeWidget(face.parseText("text/vnd.tiddlywiki", "<$navigator story='$:/StoryList' history='$:/HistoryList'/>"), { document: tw.fakeDocument });
+    root.render(tw.fakeDocument.createElement("div"), null);
+    const find = (at: any): any => at.handleEditTiddlerEvent ? at : (at.children ?? []).map(find).find(Boolean);
+    return find(root);
+  };
+  const travels = (answers: Array<CrossingAnswer | Error | Promise<CrossingAnswer>>): ((said: CrossingAnswer) => void) => { let lands!: (said: CrossingAnswer) => void; answers.push(new Promise((resolve) => { lands = resolve; })); return lands; };
+
+  test("Edit during the save opens a draft of its own: Cancel stops no save, a landing takes nothing from the hand, and a refusal leaves the words once", async () => {
+    const p = await page("opening"), { write, turns, calls, answers, drafts, face } = p, hand = pencil(p);
+    await write(SOUP, { text: "mine" });
+    hand.handleEditTiddlerEvent({ param: SOUP }); await tick();
+    const opened = face.findDraft(SOUP);
+    expect(drafts()).toHaveLength(2);
+    hand.handleCancelTiddlerEvent({ param: opened }); await tick();
+    await turns("camp", "open");
+    expect([said(calls), drafts()]).toEqual([[["put", "mine", "true"]], []]);
+    let lands = travels(answers); await write(SOUP, { text: "more" });
+    hand.handleEditTiddlerEvent({ param: SOUP }); await tick(); lands(PUT); await tick();
+    expect(face.getTiddlerText(face.findDraft(SOUP))).toBe("more");
+    face.deleteTiddler(face.findDraft(SOUP)); await tick();
+    lands = travels(answers); await write(SOUP, { text: "yet more" });
+    hand.handleEditTiddlerEvent({ param: SOUP }); await tick(); lands(REFUSED); await tick();
+    expect(drafts().map(({ text }) => text)).toEqual(["yet more"]);
+  });
+
+  test("a wiki that turns down every key keeps one draft of the newest words, and Edit on its card opens that one", async () => {
+    const p = await page(), { write, arrives, answers, drafts, face } = p, hand = pencil(p);
+    await arrives(SOUP, { text: "one", tags: "hot" }, ["h1"]);
+    const types = async (fields: Fields): Promise<void> => { answers.push(REFUSED); await write(SOUP, { text: "one", tags: "hot", ...fields }); };
+    // A focused editor keeps what the hand typed, though the page beneath shows the far words.
+    for (const text of ["one s", "one sa", "one sal", "one salt"]) await types({ text });
+    expect(drafts()).toEqual([draftOf("one salt", { tags: "hot" })]);
+    await types({ tags: "hot red" });
+    expect(drafts(), "a field the page let go comes from the draft").toEqual([draftOf("one salt", { tags: "hot red" })]);
+    hand.handleEditTiddlerEvent({ param: SOUP }); await tick();
+    const [draft] = face.filterTiddlers("[has[draft.of]]");
+    expect([face.getTiddlerList("$:/StoryList")[0], drafts()]).toEqual([draft, [draftOf("one salt", { tags: "hot red" })]]);
+    await types({ text: "pepper" });
+    expect(drafts().map(({ text }) => text).sort(), "words the new ones do not hold stay in a draft of their own").toEqual(["one salt", "pepper"]);
+  });
+
+  test("a refused draft a hand worked on takes no other words, and one it dropped comes back with none", async () => {
+    const { write, arrives, answers, drafts, face } = await page();
+    await arrives(SOUP, { text: "one" }, ["h1"]);
+    const types = async (text: string): Promise<void> => { answers.push(REFUSED); await write(SOUP, { text }); };
+    const title = (): string => face.filterTiddlers("[has[draft.of]]")[0];
+    await types("one a"); await write(title(), { ...face.getTiddler(title()).getFieldStrings(), text: "worked" }); await types("one ab");
+    expect(drafts().map(({ text }) => text).sort()).toEqual(["one ab", "worked"]);
+    for (const one of face.filterTiddlers("[has[draft.of]]")) face.deleteTiddler(one);
+    await types("one abc");
+    expect(drafts()).toEqual([draftOf("one abc")]);
+    // The far page moved between: the words began at two different pages, so each stands.
+    await arrives(SOUP, { text: "one more" }, ["h2"]); await types("one abcd");
+    expect(drafts().map(({ text }) => text).sort()).toEqual(["one abc", "one abcd"]);
+  });
+
+  test("two tabs that save one page name two copies, and one that lands takes away its own alone", async () => {
+    const [a, b] = [await page("opening"), await page("opening")];
+    await a.write(SOUP, { text: "from A" }); await b.write(SOUP, { text: "from B" });
+    const theirs = b.face.filterTiddlers("[has[draft.of]]")[0]; expect(a.face.tiddlerExists(theirs)).toBe(false);
+    a.face.addTiddler(new a.tw.Tiddler(b.face.getTiddler(theirs).fields)); await tick();
+    await a.turns("camp", "open");
+    expect([said(a.calls), a.drafts()]).toEqual([[["put", "from A", "true"]], [draftOf("from B")]]);
+  });
+
+  test("a copy begins at the hand's own landed words until the far wiki sends its page, and a rename's at the page it renamed", async () => {
+    const { face, arrives, write, answers } = await page(), began: unknown[] = [], STEW = "lar://camp/#Stew";
+    face.draftAnswers = { began: (_title: string, of: string, copy: Fields | null) => { began.push([of, copy?.["text"]]); } };
+    await arrives(SOUP, { text: "one" }, ["h1"]);
+    await write(SOUP, { text: "two" }); travels(answers); await write(SOUP, { text: "three" });
+    expect(began).toEqual([[SOUP, "one"], [SOUP, "two"]]);
+    // Those landed words come back while the next save travels, and that save gets refused: they stay the hand's own beginning.
+    const again = await page(); again.face.draftAnswers = face.draftAnswers; began.length = 0;
+    await again.arrives(SOUP, { text: "one" }, ["h1"]); await again.write(SOUP, { text: "two" });
+    const answered = travels(again.answers); await again.write(SOUP, { text: "three" }); await again.arrives(SOUP, { text: "two" }, ["h2"]); answered(REFUSED); await tick();
+    expect(began.at(-1)).toEqual([SOUP, "two"]);
+    const other = await page(); other.face.draftAnswers = face.draftAnswers; began.length = 0;
+    await other.arrives(SOUP, { text: "one" }, ["h1"]); travels(other.answers);
+    other.face.renameTiddler(SOUP, STEW); await tick(); await other.write(STEW, { text: "one and more" });
+    expect(began).toEqual([[STEW, "one"]]);
+  });
+
+  test("a rename turns a link in a waiting copy, which still leaves as its save lands; a draft typed in the far wiki keeps no copy here", async () => {
+    const { tw, face, arrives, write, answers, drafts } = await page(), MENU = "lar://camp/#Menu", { wiki: camp } = viewWiki(tw, "camp") as any;
+    await arrives(SOUP, { text: "one" }, ["h1"]); await arrives(MENU, { text: "eat", tags: SOUP }, ["h1"]);
+    const lands = travels(answers); await write(MENU, { text: "eat well", tags: SOUP });
+    answers.push({ status: "answered", answer: { decision: "renamed", rested: true } });
+    face.renameTiddler(SOUP, "lar://camp/#Stew"); await tick(); await tick(); lands(PUT); await tick(); await tick();
+    expect(drafts()).toEqual([]);
+    travels(answers); camp.addTiddler(new tw.Tiddler({ title: "Draft of 'Menu'", "draft.of": "Menu", "draft.title": "Menu", text: "e" })); await tick();
+    expect(face.filterTiddlers("[has[draft.of]!prefix[lar://]]")).toEqual([]);
+  });
+
+  test("an answer got lost, and the page itself comes: the copy and the alert leave", async () => {
+    const { answers, write, arrives, drafts, says, writes } = await page();
+    answers.push(new Error("timeout")); await write(SOUP, { text: "two" });
+    expect([drafts().length, says(SOUP)]).toEqual([1, expect.stringContaining("timeout")]);
+    await arrives(SOUP, { text: "two" }, ["h2"]);
+    expect([drafts(), says(SOUP), writes.waiting()]).toEqual([[], undefined, []]);
   });
 
   test("a page made where one already stood: the far wiki keeps its own, and the words rest in a draft beside it", async () => {

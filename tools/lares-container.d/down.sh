@@ -39,6 +39,7 @@ keep_stand_down() { # $1 = the stopped vessel's container id
   [ -n "$sd_id" ] || return 0
   sd_said=$(docker logs --tail "$STAND_DOWN_LINES" "$sd_id" 2>&1 | awk '/graceful shutdown/ { n = 0; on = 1 } on { buf[++n] = $0 } END { for (i = 1; i <= n; i++) print buf[i] }') || return 0
   [ -n "$sd_said" ] || return 0
+  [ -z "${STOP_LINES:-}" ] || printf '%s\n' "$sd_said" > "$STOP_LINES"
   vessel_words_file || return 0
   if printf '%s\n' "$sd_said" >> "$SV_FILE" 2>/dev/null; then
     [ -n "$SV_SAID" ] || SV_SAID="the vessel's stand-down lines"

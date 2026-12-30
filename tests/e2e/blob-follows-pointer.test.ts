@@ -13,7 +13,7 @@
  *
  * THE FETCH DOOR (basket-one #/the-fetch-door): B's resolver composes
  * `makeCidResolver(localRead, casTransit, cacheWriteThrough)`, and its transit is the Herm's public shore alone
- * (`LAR_HERM_SHORE`). This pair names no shore, and carriage peering ships SHUT by name, so the bytes stay on A: a
+ * (`$:/config/lares/mesh/herm-shore`). This pair names no shore, and carriage peering ships SHUT by name, so the bytes stay on A: a
  * READ on B that misses its cache answers "not held" at the `local-only` door and writes nothing.
  * Fetch-on-read: a byte crosses only when B reads
  * (`lares bag cas fetch=<cid>`), never before — ★ measures the absence FIRST, as the control.

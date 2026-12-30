@@ -285,7 +285,7 @@ test("two faces of one person call at Mara's gate from one browser: the second a
       await expect.poll(async () => { await say(who.repo, mara.book, word); return words(mara.repo, mara.book); }, within).toContain(word);
     } else await say(who.repo, mara.book, word).catch(() => {});
     const held = (await repoAt(who.repo, mara.book).find<LarDoc>(mara.book)).doc() as never;
-    const change = A.getAllChanges(held).map((one) => A.decodeChange(one)).findLast(({ ops }) => JSON.stringify(ops).includes(word))!;
+    const change = A.getAllChanges(held).map((one) => A.decodeChange(one)).filter(({ ops }) => JSON.stringify(ops).includes(word)).at(-1)!;
     await guest.stop();
     return { heard: mara.heard.slice(from), told: mara.said.slice(since), handed: [...handed.records], writer: change.actor, home: [...who.keys(who.circle)].find((key) => key !== who.key)! };
   };

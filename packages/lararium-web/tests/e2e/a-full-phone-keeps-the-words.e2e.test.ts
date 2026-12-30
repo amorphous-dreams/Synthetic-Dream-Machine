@@ -184,7 +184,10 @@ test("P6 the person locks the face while the storage refuses: the words before w
   }), keeper);
   const before = (await sealed()).map(([key]) => key).sort();
   console.log("P6 lock", JSON.stringify(answer), before.length);
+  // The person comes back to the page, which asks again about each word it still owes.
+  await page.evaluate(() => { window.dispatchEvent(new Event("focus")); });
   await page.waitForTimeout(3000);
+  assert.ok(((await notice())?.["waits"] as string[] | undefined)?.includes(early), `the lock put no word on the disk, so the page still says it waits: ${JSON.stringify(await notice())}`);
   console.log("P6 early", JSON.stringify([await page.evaluate(() => (window as unknown as Tw).lares.page.unkept()), await notice()]));
   await write(late, "typed while the face stands locked");
   await named("the page names the later word", page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/unrested")?.fields.list?.includes(title) === true, late, { timeout: LIMIT }), notice);

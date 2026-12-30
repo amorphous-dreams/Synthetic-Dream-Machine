@@ -223,7 +223,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     if (env.FAKE_PROCS) {
       await writeFile(join(dir, "node"), `#!/bin/sh\ncase "$1" in\n` +
         `*/rite-running.mjs) [ -z "\${FAKE_RAISE:-}" ] || printf '%s\\n' "$FAKE_RAISE"; [ -z "\${FAKE_RAISE_LATE:-}" ] || [ ! -e "$CALL_LOG.porch" ] || printf '%s\\n' "$FAKE_RAISE_LATE"; exit 0;;\n` +
-        `*/porch-keeper.mjs) case "$2" in standing) [ -e "$CALL_LOG.porch" ] || printf '%s' "\${FAKE_PORCH_PID:-}";; stop) printf 'PORCH stop\\n' >> "$CALL_LOG"; : > "$CALL_LOG.porch";; esac; exit 0;;\n` +
+        `*/porch-keeper.mjs) case "$2" in standing) [ -e "$CALL_LOG.porch" ] || printf '%s' "\${FAKE_PORCH_PID:-}";; stop) printf 'PORCH stop\\n' >> "$CALL_LOG"; : > "$CALL_LOG.porch";; stand) printf 'PORCH stand\\n' >> "$CALL_LOG";; esac; exit 0;;\n` +
         `esac\nexec '${process.execPath}' "$@"\n`);
       await chmod(join(dir, "node"), 0o755);
     }
@@ -271,7 +271,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
       // ancestor already holds its place (tools/floor-held.mjs) before it asks the floor, as it does in the checkout.
-      for (const tool of ["floor-held.mjs", "raise-plan.mjs", "forge-bodies.mjs", "pulama-lei-read.mjs"]) {
+      for (const tool of ["floor-held.mjs", "raise-plan.mjs", "forge-bodies.mjs", "pulama-lei-read.mjs", "what-waits.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // The shard lander stands in as a refusal: the shim names it, and no test writes a forge.
@@ -3246,6 +3246,12 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the vessel locked; did lit the keeper by the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
 
+  test("sh: RED hoala-stands-the-porch: a house whose porch keeper `rite down` stopped wakes with it standing; one that still stands gets left alone", async () => {
+    const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, houseFiles: { "cli/current/README": "" }, env: { ...RESTARTED, FAKE_PROCS: "1", FAKE_HOALA_ANSWER: WOKE } });
+    assert.match(r.calls, /^PORCH stand$/m);
+    const standing = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, houseFiles: { "cli/current/README": "" }, env: { ...RESTARTED, FAKE_PROCS: "1", FAKE_HOALA_ANSWER: WOKE, FAKE_PORCH_PID: "4242" } });
+    assert.doesNotMatch(standing.calls, /^PORCH stand$/m);
+  });
   test("sh: RED hoala-a-seat-spends-through-the-start-path: an AI seat's hoala wakes by the lei and dials, as a hand's does", async () => {
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, rawSeat: true, env: { ...RESTARTED, FAKE_HOALA_ANSWER: WOKE, CLAUDECODE: "1" } });
     assert.equal(r.status, 0, r.stderr);
@@ -3736,6 +3742,31 @@ for (const shard of PS1_SHARDS) {
     assert.match(r.stderr, RESTS);
     assert.doesNotMatch(r.stderr, /the raise stops the vessel alone/);
     assert.doesNotMatch(r.calls, / wear| pulama-main\.js light/, "no hat turns and nothing asks a password");
+  });
+
+  const letter = (title, held) => JSON.stringify({ id: title, ...(held ? { held } : {}), intent: { kind: "call", verb: "call", args: { verb: "put", params: { title } } } });
+  test("sh: RED rite-down-says-what-waits: letters in the trays, a call the stop cut off and words the disk refused each take one plain line before the last word, and the house still rests", async () => {
+    const houseFiles = { "run/outbox/a.json": letter("A"), "run/outbox/b.json": letter("B"), "run/outbox/c.json": letter("C", "conflict"), "run/outbox/log.json": letter("$:/status/lares/vessel-last"), "run/forge-outbox/d.json": letter("D") };
+    const log = ["[lararium] SIGTERM - graceful shutdown", "[uds] a listening call ends with its face; its caller may ask again", "[lararium] ending now loses words of ana@daemon: the disk still refuses 2 sealed file(s) that waited here since a lock"].join("\n");
+    const r = await rest(UP, { FAKE_VESSEL_LIVE: "{}", FAKE_VESSEL_LOG: log }, { houseFiles });
+    assert.equal(r.status, 0, r.stderr);
+    const said = r.stderr.split("\n").filter((l) => l.includes("rite down: ")).map((l) => l.replace(/^lares-container: rite down: /, "").replace(/kept in \S*\/house|in \S*\/house/, "in HOUSE"));
+    assert.deepEqual(said.slice(-6), [
+      "2 letters still wait to land, in HOUSE/run/outbox; the house takes them in once it wakes",
+      "1 letter the house refused waits for your hand in HOUSE/run/outbox",
+      "1 letter from the forge still waits to land, in HOUSE/run/forge-outbox; the house takes it in once it wakes",
+      "1 listening call got cut off; a line still open in its window picks up again by itself once the house wakes",
+      "words did not fit on the disk: ending now loses words of ana@daemon: the disk still refuses 2 sealed file(s) that waited here since a lock",
+      "the whole house rests; safe to shut down"]);
+    const dark = await rest("", {}, { houseFiles });
+    assert.match(dark.stderr, /2 letters still wait to land[^\n]*\n[\s\S]*the house already rests\n/);
+    const none = await rest(UP);
+    assert.doesNotMatch(none.stderr, /letter|cut off|did not fit/);
+  });
+  test("sh: RED rite-down-keeps-the-hat: the face the vessel wears as it closes rests as the one it wakes by, whatever the shim last saw", async () => {
+    const r = await rest(UP, { FAKE_CENSUS_JSON: '{"ok":true,"data":{"facesLit":[0,2],"worn":2}}' }, { wornFace: 0, readFiles: ["config/last-worn-face"] });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.files["config/last-worn-face"].trim(), "2");
   });
 
   for (const [what, services, env, want] of [

@@ -1,8 +1,7 @@
 /**
  * console-verbs — one table of console verbs (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-console-door).
  *
- * The page's `lares(...)` door reads two of these: the page's own (the lines only a page can run) and the vessel worker's (the
- * lines the vessel answers over the page's port). A line names the CLI's own argv path (`vessel read`, `vault status`), carries
+ * The vessel worker stands one (`workers/console-lines.ts`) and answers it over the page's port; the page's buttons ask by path. A line names the CLI's own argv path (`vessel read`, `vault status`), carries
  * its help line, and may say why it cannot run now (`waits`). `help` reads the lines as they stand at the call, so a vessel at
  * its floor and a vessel wearing a face list differently with no second list anywhere.
  *

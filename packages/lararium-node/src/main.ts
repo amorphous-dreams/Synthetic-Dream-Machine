@@ -20,17 +20,12 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *
  * Environment:
  *   LAR_PORT     — server port (default 8080; docker-compose.yml overrides to 4321)
- *   LAR_CATALOG  — existing catalog automerge URL to join (optional)
  *   LAR_ROOT     — alternate repo root for all mirror paths (default: monorepo root).
  *                  Set to an isolated test dir so promote/sync writes never touch
  *                  canonical packages/ or wikis/ paths.
- *   LAR_PUBLIC_URL   — explicit relay reach face only; never promoted to Web/flow.
- *   LAR_WEB_ORIGIN   — explicit Web-surface origin (or set origins.web in config.json); a lararium's alone.
- *   LAR_FLOW_ORIGIN — explicit flow/read-face origin (or set origins.flow in config.json).
- *   LAR_SAME_ORIGIN  — true/false explicit declaration that every surface the standing has shares the
- *                      relay face's origin: relay = read for a herm, relay = read = Web for a lararium.
- *   LAR_LAN_DISCOVERY — `announce` answers mDNS questions for `_lararium._tcp` with a bare service and port
- *                      (candidates only; lar:///ha.ka.ba/lararium/mesh/harbor#/lan-discovery); unset or empty keeps it off.
+ *   LAR_PUBLIC_URL — the address whoever starts this vessel mapped it to; `$:/config/lares/mesh/reach-face` outranks it.
+ *   Every other setting rides a `$:/config/lares/…` tiddler in the house's config home (`house-config-read`): the peers, the dial
+ *   label, LAN discovery, the herm shore, and a Web or read origin of its own.
  *   LAR_PULAMA_SOCKET — the unix socket a pūlama answers at: set, this vessel keeps no key and asks the pūlama for its
  *                      sealed records (`pulama-seat`); unset or empty, it builds the in-process custody holder.
  *   LAR_KUKULU_OFFER — the file holding the lei and the vouch this kūkulu offers the pūlama (`pulama-seat`).
@@ -95,9 +90,9 @@ import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
-import { readHouseConfig } from "./house-config-read.js";
+import { declaredReachFace, houseSetting, readHouseConfig } from "./house-config-read.js";
 import { holdProcessOpen } from "./process-hold.js";
-import { CARRIAGE_RADIUS_TITLE, MEMORY_PREWARM_TITLE, configNumber, configOn } from "@lararium/mesh/config-defaults";
+import { CARRIAGE_RADIUS_TITLE, DIAL_LABEL_TITLE, LAN_DISCOVERY_TITLE, MEMORY_PREWARM_TITLE, MESH_PEERS_TITLE, configList, configNumber, configOn } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
@@ -125,7 +120,7 @@ import { createLanAnnouncement, createLanAnnouncer, dgramLanSocket, type LanData
 // CLI / env config
 // ---------------------------------------------------------------------------
 
-function parseArgs(): { port: number; storageDir: string; genesisDir: string; genesis: GenesisResolution; wikiId: string; rootDir: string; catalogUrl: string | null; askedStanding: AskedStanding; origins: ExplicitOriginComposition } {
+function parseArgs(): { port: number; storageDir: string; genesisDir: string; genesis: GenesisResolution; wikiId: string; rootDir: string; askedStanding: AskedStanding; origins: ExplicitOriginComposition } {
   const args = process.argv.slice(2);
   const named = new Set<string>();
   const get  = (flag: string, env: string | null, fallback: string) => {
@@ -168,9 +163,8 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
     genesis,
     wikiId,
     rootDir,
-    catalogUrl: process.env["LAR_CATALOG"] ?? null,
     askedStanding,
-    origins: originDeclaration(cfg),
+    origins: originDeclaration(),
   };
 }
 
@@ -255,7 +249,7 @@ async function main(): Promise<void> {
   // The islands answer on the meter's own tick, so a read finds a recent heap, never the boot's.
   // clockless: T — the island heap read rides the meter's tick across the shore; it decides no house state.
   setInterval(islandHeaps, ENGINE_METER_TICK_MS).unref();
-  const { port, storageDir, genesisDir, genesis, wikiId, rootDir, catalogUrl, askedStanding, origins } = parseArgs();
+  const { port, storageDir, genesisDir, genesis, wikiId, rootDir, askedStanding, origins } = parseArgs();
   // A FALLEN ENGINE FLUSHES, STOPS AND RISES ONCE (`engine-fall`), armed before anything loads a document: every island that
   // mounts a disk shore flushes, then the process exits `ENGINE_FALL_EXIT` so the supervisor raises a fresh engine; past the
   // house's restart count it stays down. The life reads at the fall (the store claim mints it), and the flush reaches the
@@ -277,11 +271,10 @@ async function main(): Promise<void> {
   armFallKeeper(fallKeeper, process, (sig) => onStop(sig));
   // The seed witness names this boot's seed beside the founding seed: a differing seed reads as an offer, never a refusal (genesis-resolve).
   console.log(checkGenesisPin(storageDir, genesis));
-  // LAN discovery stays OFF unless the operator turns it. An empty value reads as unset, so a compose file may
-  // pass the variable through; any other word refuses by name before a face listens.
-  const lanDiscoveryMode = process.env["LAR_LAN_DISCOVERY"] || undefined;
-  if (lanDiscoveryMode !== undefined && lanDiscoveryMode !== "announce") {
-    throw new Error(`[lararium] LAR_LAN_DISCOVERY refuses value ${JSON.stringify(lanDiscoveryMode)}; supported value: announce`);
+  // LAN discovery stays OFF unless the operator turns it; any word but `announce` refuses by name before a face listens.
+  const lanDiscoveryMode = houseSetting(LAN_DISCOVERY_TITLE);
+  if (lanDiscoveryMode !== null && lanDiscoveryMode !== "announce") {
+    throw new Error(`[lararium] ${LAN_DISCOVERY_TITLE} refuses value ${JSON.stringify(lanDiscoveryMode)}; supported value: announce`);
   }
   // ORIGIN CUSTODY STAYS WITH A PRESENT KEEPER. A herm is a waystone: it carries for peers, informs
   // readers, and serves no arrival page, so a Web origin or a Pronaos input handed to it refuses here,
@@ -289,21 +282,22 @@ async function main(): Promise<void> {
   assertWaystoneCustody(askedStanding, origins, process.env);
 
   // Mesh standing — derived ONCE for either cap-stack, shared by the herm + lararium
-  // branches. Every vessel stands a node on the routing chart: LAR_PUBLIC_URL = its REACHABLE http
-  // read-face (the self-peering key, advertised in its dial), LAR_PEERS = bootstrap peers (`<url>#<gate key>`),
-  // LAR_SEED = its dial label (else hash-derived). Its carriage standing r rides the house's
+  // branches. Every vessel stands a node on the routing chart: the reach face = its REACHABLE http
+  // read-face (the self-peering key, advertised in its dial), the peers setting = bootstrap peers (`<url>#<gate key>`),
+  // the dial label = its name there (else hash-derived). Its carriage standing r rides the house's
   // `$:/config/lares/carriage/radius` setting.
-  const publicUrl = process.env["LAR_PUBLIC_URL"] ?? `http://localhost:${port}`;
+  const reachFace = declaredReachFace();
+  const publicUrl = reachFace ?? `http://localhost:${port}`;
   // Each bootstrap peer names its PUBLISHER key — `<http read-face>#<vessel verifying key hex>` — the key a pulled
   // FLOW-map pointer verifies under (`carriage-caps`); the knock rides a held floor pin, never this key. An entry with
   // no key names no publisher: refused here, said aloud, and never dialed.
-  const peerEntries = (process.env["LAR_PEERS"] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const peerEntries = configList(readHouseConfig(MESH_PEERS_TITLE));
   const peers = peerEntries.flatMap((entry) => {
     const peer = parseMeshPeer(entry);
-    if (!peer) console.log(`[lararium] LAR_PEERS entry refused — no gate key to pin (write <url>#<gate key hex>): ${entry}`);
+    if (!peer) console.log(`[lararium] ${MESH_PEERS_TITLE} entry refused — no gate key to pin (write <url>#<gate key hex>): ${entry}`);
     return peer ? [peer] : [];
   });
-  const seedLabel = process.env["LAR_SEED"];
+  const seedLabel = houseSetting(DIAL_LABEL_TITLE);
   // The radius reads from the house's config home HERE, before any wiki stands. Passing it inward keeps the
   // mesh module isomorphic — it can hold no opinion about which platform it woke on.
   const radiusRead = readHouseConfig(CARRIAGE_RADIUS_TITLE);
@@ -317,12 +311,12 @@ async function main(): Promise<void> {
   // composition inputs; the relay declaration never promotes itself to either surface.
   const reachFaces = deriveReachFaces({
     port,
-    declaredUrl: process.env["LAR_PUBLIC_URL"] ?? null,
+    declaredUrl: reachFace,
     interfaces:  networkInterfaces() as unknown as InterfaceTable,
   });
   // Marked scratch roots need no notice about optional reach; malformed declarations still warn.
   const testScratch = isTestScratchRoot(rootDir);
-  const reachNotice = reachFaceBootNotice(process.env["LAR_PUBLIC_URL"], `http://localhost:${port}`, testScratch);
+  const reachNotice = reachFaceBootNotice(reachFace, `http://localhost:${port}`, testScratch);
   if (reachNotice !== null) console.log(`[lararium] ${reachNotice}`);
   // The composition reads the asked standing, so it runs only where its origins are read. A lararium
   // composes relay + read + Web per face before listen, because its crossing banner speaks all three.
@@ -343,7 +337,7 @@ async function main(): Promise<void> {
   const dispatcher = mountHttpFaceDispatcher(httpServer);
   // A MISMATCH LOGS ONCE. The watch observes each request and each upgrade and answers neither: nothing a
   // request says names the vessel, and the first one that arrives under another host earns one line per boot.
-  mountReachFaceWatch({ httpServer, declaredUrl: process.env["LAR_PUBLIC_URL"], log: (line) => console.log(`[lararium] ${line}`) });
+  mountReachFaceWatch({ httpServer, declaredUrl: reachFace, log: (line) => console.log(`[lararium] ${line}`) });
   // Health names only the local boot posture. It carries no peer, document,
   // Oracle, Pronaos, or causal truth and begins unavailable until setup stands.
   // It binds on a lararium alone; a herm describes nothing to a stranger.
@@ -466,7 +460,7 @@ async function main(): Promise<void> {
   // builds stands as ONE composition that tears down whole. What a composition stands AS reads off what holds
   // at the moment it composes: the face lit then, and whether it was handed the sovereign records.
   const ctx: BootContext = {
-    askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
+    askedStanding, wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
     reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front,
     lanSocket: () => lanSocket,
     // THE CLEAN GOODBYE rides the stand-by, so the session it ends composes no floor after it.
@@ -720,7 +714,6 @@ interface BootContext {
   readonly storageDir: string;
   readonly genesisDir: string;
   readonly rootDir: string;
-  readonly catalogUrl: string | null;
   readonly httpServer: ReturnType<typeof createServer>;
   readonly dispatcher: ReturnType<typeof mountHttpFaceDispatcher>;
   readonly meshSelf: ReturnType<typeof deriveMeshSelf>;
@@ -817,7 +810,7 @@ const processBanner = bannerMemo();
 
 /** The floor every vessel stands on: the daemon immune core and a served FLOW-map, no wiki, no pool. */
 async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null): Promise<StandingComposition> {
-  const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
+  const { askedStanding, wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
   // A HOUSE WITH NO KEY STILL READS OUT ITS SHARED HERM, saved pages with canon
@@ -836,7 +829,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     storageDir,
     genesisDir,
     rootDir,
-    catalogUrl,
+    catalogUrl: null,
     httpServer,
     dispatcher,
     meshSelf,
@@ -994,7 +987,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
 
 /** The hearth: the floor's caps with the wiki, the pool and the porch lit over them. */
 async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null, ward?: WardCredential): Promise<StandingComposition> {
-  const { wikiId, storageDir, genesisDir, rootDir, catalogUrl, httpServer, dispatcher, meshSelf,
+  const { wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
           reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front, lanSocket,
           standing, faceLit, sessionActs, goodbye, seatWorn } = ctx;
 
@@ -1019,7 +1012,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     genesisDir,
     rootDir,
     dispatcher,
-    catalogUrl,
+    catalogUrl: null,
     meshSelf,
     onPhase: (phase) => {
       // THE BOOT NAMES ITSELF: its first line carries this process's pid, so a reader binds the log to the vessel it holds by identity, never by a file's time.

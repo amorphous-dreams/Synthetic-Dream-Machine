@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/functions/notices
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+caption: the house's own notices
+role: Lists every notice of this page's own store that the corner counts and the notices board draws
+
+<!-- The page's own notices (a wiki beside raises its own, `lar.far.alerts`): every alert that carries `alert-kind`; the notice of a
+     release that waits, which `canon-standing` names by its title; and the standing canon tiddler while it carries `release-stop`,
+     the reason this browser cannot accept the release its Nexus shows. -->
+\function lar.notices.house() [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]] [all[tiddlers]tag[$:/tags/Alert]prefix[$:/temp/lares/alert/release-waiting/]!is[draft]] [[$:/temp/lares/canon/standing]has[release-stop]]

@@ -21,6 +21,7 @@
 import { pathToFileURL } from "node:url";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
+import { HERM_SHORE_TITLE, configFileName } from "../../packages/lararium-mesh/src/config-defaults.js";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { ed25519VerifyingKeyFromSeed } from "../../packages/lararium-mesh/src/ed25519-door.js";
 import { randomBytes } from "node:crypto";
@@ -232,6 +233,14 @@ export async function standOnFreePort<T>(
   }
 }
 
+/** Write house settings into a root's config home, one `.tid` each, where a person would edit them. */
+export function seatSettings(root: string, settings: Readonly<Record<string, string>>): void {
+  for (const [title, text] of Object.entries(settings)) {
+    mkdirSync(join(root, "config"), { recursive: true });
+    writeFileSync(join(root, "config", configFileName(title)), `title: ${title}\n\n${text}\n`);
+  }
+}
+
 /**
  * Where a staged root is minted. `LAR_STAGE_DIR` names it; else the OS temp dir. A run beside an
  * operator's live hearth stages under its own directory so nothing it mints sits next to the hearth's.
@@ -265,6 +274,8 @@ export interface StageOptions {
   readonly found?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
   /** Extra environment the DAEMON stands with (a peer to dial, a gate to bind to). The CLI env stays the pair. */
   readonly daemonEnv?: Record<string, string>;
+  /** House settings (`$:/config/lares/…` title to text) the daemon stands with, written into the config home as a person would. */
+  readonly settings?: Readonly<Record<string, string>>;
   /**
    * Leave the vessel's custody LOCKED once it stands. By default the harness unlocks every staged vessel through
    * the test door the moment its daemon answers; a suite that measures the floor, or performs its own unlock
@@ -455,6 +466,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     }
   };
   const standDaemon = async (atPort: number): Promise<ChildProcess> => {
+    seatSettings(root, opts.settings ?? {});
     log = ""; partial = ""; phases.length = 0;
     env.LAR_PORT = String(atPort);
     const child: ChildProcess = spawn(process.execPath, [NODE_MAIN, "--root", root, "--port", String(atPort)], {
@@ -678,7 +690,7 @@ export function bootDocUrl(instance: LarInstance, key: string): string | null {
 // The three-vessel shape basket-one #/the-fetch-door names: a HERM stands its relay port and the public read-face
 // (`/bulb/…` · `/cas/<cid>`); A founds a hearth; C joins A's face by the fleet-join door (the rite `fleet-join`
 // proves) and dials A's `/ws` for the CRDT (Socket A); both name the Herm's read-face as their public shore
-// (`LAR_HERM_SHORE`), the one door a missing byte is fetched through. The Herm lights NO face — `found` founds a PLACE, and a place with no face
+// (`$:/config/lares/mesh/herm-shore`), the one door a missing byte is fetched through. The Herm lights NO face — `found` founds a PLACE, and a place with no face
 // stands at the waking floor as a Herm by class.
 
 export interface StagedFleet {
@@ -724,7 +736,7 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
     // both hearths naming the Herm's shore.
     const pair = await openStagedJoinee({
       tag: `${tag}fleet`,
-      daemonEnv: { LAR_HERM_SHORE: hermShore },
+      settings: { [HERM_SHORE_TITLE]: hermShore },
       facesA: STAGED_KAHU_FACES,
       afterA: async (standingA) => {
         // The seed charter grows to three chairs by the roll its founding armed; its AID stays A's hearth.
@@ -817,7 +829,9 @@ export async function awaitOwnGateKey(instance: LarInstance, timeoutMs = 60_000)
 export interface JoineeOptions {
   /** Tag prefix for the two roots (`<tag>A-` · `<tag>B-`). */
   readonly tag?: string;
-  /** Env both daemons carry (a Herm shore). */
+  /** House settings both daemons stand with (a herm shore). */
+  readonly settings?: Readonly<Record<string, string>>;
+  /** Env both daemons carry. */
   readonly daemonEnv?: Record<string, string>;
   /** Env A alone carries (e.g. `LAR_HERM_RELAY_PORT`). */
   readonly daemonEnvA?: Record<string, string>;
@@ -970,7 +984,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     // THE FLEET-JOIN DOOR RIDES BOTH STANDING VESSELS: no client process opens a vessel key (eb185f0db), so A's offer and
     // answer ride A's door, and the joinee's request and land ride B's (`fleet join` refuses `vessel-absent` otherwise).
     const A = await openStaged({
-      tag: `${tag}A`, port: portA, daemonEnv: { ...(opts.daemonEnv ?? {}), ...(opts.daemonEnvA ?? {}) },
+      tag: `${tag}A`, port: portA, settings: opts.settings ?? {}, daemonEnv: { ...(opts.daemonEnv ?? {}), ...(opts.daemonEnvA ?? {}) },
       found: async (cliA, rootA) => {
         opts.seedA?.(rootA);
         await foundStagedHearth(cliA, rootA, "alpha", opts.facesA ?? []);
@@ -991,7 +1005,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     // hand (`offer` on A, `request` on B, `answer` on A) and B lands the answer.
     const files = { offer: join(rootB, "fleet-offer.json"), request: join(rootB, "fleet-request.json"), answer: join(rootB, "fleet-answer.json") };
     const placeB = await openStaged({
-      tag: `${tag}B`, root: rootB, port: portB, daemonEnv: { ...(opts.daemonEnv ?? {}) },
+      tag: `${tag}B`, root: rootB, port: portB, settings: opts.settings ?? {}, daemonEnv: { ...(opts.daemonEnv ?? {}) },
       found: async () => {
         const place = await cliB(["found", "skip-build=true"]);
         if (place.code !== 0) throw new Error(`B: found (a place) failed (${place.code})\n${place.stderr.slice(-2500)}`);
@@ -1026,7 +1040,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
       try {
         B = await openStaged({
           tag: `${tag}B`, root: rootB, port: portB, found: async () => { /* founded by A's edge above */ },
-          daemonEnv: { ...(opts.daemonEnv ?? {}) },
+          settings: opts.settings ?? {}, daemonEnv: { ...(opts.daemonEnv ?? {}) },
         });
         stood.push(B);
         if (!(await awaitRendezvous(B))) throw new Error(`B reached live but bound no rendezvous:\n${B.bootLog().slice(-800)}`);

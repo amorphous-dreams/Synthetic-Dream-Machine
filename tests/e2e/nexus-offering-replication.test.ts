@@ -76,7 +76,6 @@ let pluginBytes = Buffer.alloc(0);
 beforeAll(async () => {
   fleet = await openStagedJoinee({
     tag: "offering-board",
-    daemonEnv: { LAR_SAME_ORIGIN: "true" },
     // The persona-bound daemon requires a lease frontier. This is the existing staged-founder rite,
     // kept here as harness setup rather than production behavior.
     facesA: STAGED_KAHU_FACES,

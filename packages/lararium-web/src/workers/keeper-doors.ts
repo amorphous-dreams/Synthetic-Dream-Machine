@@ -54,6 +54,8 @@ export function standKeeperDoors({ spawnWard }: { readonly spawnWard?: WardWorke
     scope.addEventListener("message", (event: MessageEvent) => {
       const port = event.ports[0];
       const data = event.data as { t?: unknown; verb?: unknown; args?: unknown; mounted?: unknown } | null;
+      // THE RESET ENDS THIS THREAD, and every key it holds with it: a page that loads afterwards builds another keeper.
+      if (data?.t === "end") { self.close(); return; }
       if (!port) return;
       if (data?.t === "hand" && typeof data.verb === "string") { if (hand) hand(data.verb, data.args, port); else waitingHands.push([data.verb, data.args, port]); return; }
       if (data?.t !== "vessel") return;

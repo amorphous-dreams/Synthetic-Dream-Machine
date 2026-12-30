@@ -5,7 +5,9 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import type { CrossingAnswer } from "@lararium/mesh/crossing/call";
+import { addressIn } from "../src/beside-scope.js";
 import { farAlertTitle } from "../src/far-writes.js";
+import { leftDraftAlertTitle } from "../src/left-draft.js";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { seatStockPage } from "../src/page-stand.js";
@@ -97,6 +99,30 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
   });
 
+  test("a delete over words the page had not heard: the page leaves both wikis, and one line names the draft until it leaves", async () => {
+    const p = await scene();
+    p.camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await p.camp.rest();
+    p.view().deleteTiddler("Soup"); await turn();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    const [draft] = p.camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]") as string[];
+    expect([p.far("Soup"), p.far(draft!)]).toEqual([null, "one, theirs\ntwo\nthree"]);
+    const lines = (): Fields[] => (p.face.filterTiddlers("[tag[$:/tags/Alert]]") as string[]).map((title) => p.face.getTiddler(title).getFieldStrings());
+    const address = addressIn("camp", draft!);
+    expect(lines()).toMatchObject([{ title: leftDraftAlertTitle(address), "alert-kind": "delete-left-a-draft", "draft-title": address, page: SOUP }]);
+    await p.changed("Soup"); await p.changed(draft!);
+    expect([p.shows(draft!), lines().length]).toEqual(["one, theirs\ntwo\nthree", 1]);
+    p.camp.wiki.deleteTiddler(draft!); await p.camp.rest(); await p.changed(draft!);
+    expect(lines(), "the line leaves with its draft").toEqual([]);
+  });
+
+  test("a delete that read the page as it stands leaves no line", async () => {
+    const p = await scene();
+    p.view().deleteTiddler("Soup"); await turn();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    expect([p.far("Soup"), p.face.filterTiddlers("[tag[$:/tags/Alert]]")]).toEqual([null, []]);
+  });
+
   test("a date and a list typed on the page cross as TiddlyWiki's own strings, and the far wiki reads the date back", async () => {
     const p = await scene(), when = new Date(Date.UTC(2026, 10, 12, 2, 56, 37, 123));
     p.view().addTiddler(new p.tw.Tiddler({ title: "Dated", text: "x", created: when, tags: ["plain", "two words"] }));
@@ -119,8 +145,8 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     const p = await scene();
     p.next.push(async (word, params) => { await p.ask(word, params); throw new Error("the answer got lost"); });
     await p.type("Soup", { text: "one\ntwo\nthree, mine\nfour" });
-    await expect.poll(() => p.drafts().length).toBe(1);
-    expect([p.wikis.unkept(), p.alert(SOUP)]).toEqual([[SOUP], expect.stringContaining("the answer got lost")]);
+    await expect.poll(() => p.alert(SOUP)).toContain("the answer got lost");
+    expect([p.wikis.unkept(), p.drafts().length]).toEqual([[SOUP], 1]);
     await p.camp.rest();
     p.camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine\nfour" }); await p.camp.rest();
     await p.arrive();
@@ -324,6 +350,46 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(on.board, "nobody ends a save by hand").not.toContain("lar-wait-end");
     answer();
     await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
+  });
+
+  test("one save of a far page that had a draft counts one wait: the draft's own delete stands quiet", async () => {
+    const p = await scene();
+    const draft = "Draft of 'Soup'";
+    p.view().addTiddler(new p.tw.Tiddler({ title: draft, text: "saved words", "draft.of": "Soup", "draft.title": "Soup" }));
+    await turn();
+    await expect.poll(() => [p.calls.length, p.wikis.unkept()]).toEqual([1, []]);
+    await p.camp.rest();
+    await p.changed(draft);
+    expect(corner(p).glyph, "a draft alone raises no wait once it landed").not.toContain("lar-waits-mark");
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    const hold = async (word: string, params: Readonly<Fields>): Promise<CrossingAnswer> => { await held; return p.ask(word, params); };
+    p.next.push(hold, hold);
+    // The vendored core's save: the page takes the words, and its draft leaves in the same turn.
+    p.view().addTiddler(new p.tw.Tiddler(p.view().getTiddler("Soup"), { text: "saved words" }));
+    p.view().deleteTiddler(draft);
+    await turn();
+    expect(p.calls.slice(-2).map(({ word }) => word).sort(), "CONTROL: a put and the draft's delete both travel").toEqual(["delete", "put"]);
+    expect(p.wikis.unkept(), "the unload warning still hears both").toHaveLength(2);
+    expect(corner(p).glyph).toContain(`aria-label="1 wait stands: saving Soup in camp"`);
+    answer();
+    await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
+  });
+
+  test("a delete question asked before the draft comes back from its wiki still takes its yes", async () => {
+    const p = await scene();
+    const draft = "Draft of 'Soup'", view = p.view();
+    view.addTiddler(new p.tw.Tiddler(view.getTiddler("Soup"), { title: draft, "draft.of": "Soup", "draft.title": "Soup" }));
+    await turn();
+    let repeated = 0;
+    const widget = { wiki: view, dispatchEvent: () => { repeated++; return true; } };
+    p.tw.utils.confirm("Delete Soup?", { widget, type: "delete", title: "Soup", tiddlers: [draft, "Soup"], event: {} });
+    const [question] = view.filterTiddlers("[all[tiddlers]tag[$:/tags/Confirmation]]");
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    await p.changed(draft);
+    expect(view.getTiddler(draft)!.fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
   });
 
   test("a far save whose words turn into a draft leaves the board, refused or unanswered", async () => {

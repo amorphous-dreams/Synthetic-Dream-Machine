@@ -28,7 +28,9 @@
  * there) decide only where a wiki's settings fall through to the face (`shadow-bundle.ts`).
  *
  * A SAVE ON ITS WAY STANDS AS A QUIET WAIT: one tiddler per page under `$:/temp/lares/far-waits/`, which the corner's wait mark
- * counts and the wait board names. It leaves when the save lands, or when its words turn into a draft.
+ * counts and the wait board names. It leaves when the save lands, or when its words turn into a draft. A draft's own travel
+ * raises none: TiddlyWiki's draft follows the typing and leaves with the save, so one save counts once (the unload warning
+ * still hears every far page that waits, a draft among them).
  *
  * WHAT OUTLIVES THE PAGE rests in the face's own wiki under `$:/config/lares/wikis/<word>/`: the pin (`pinTitle`) and the skin
  * switch (`skinTitle`). A page stands its pinned wikis as it opens, and follows a pin another device sets or lets go.
@@ -198,9 +200,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       lay(entry);
       options.moved?.(entry, "landed");
     }));
-    entry.stops.push(adaptor.onRefused((refused) => {
-      if (refused.shut) { entry.status = "shut"; entry.why = refused.reason; show(entry); }
-    }));
+    entry.stops.push(adaptor.onShut((reason) => { entry.status = "shut"; entry.why = reason; show(entry); }));
     // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`wiki-view.ts`) does not.
     const onChange = (changes: Record<string, { normal?: boolean } | null | undefined>): void => {
       if (beside.get(entry.word) !== entry) return;
@@ -292,10 +292,12 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   /** The addresses a call flies to now, each with its count; and the addresses that stand on the wait board. */
   const flying = new Map<string, number>();
   const boarded = new Set<string>();
+  /** The addresses that last held a draft: a draft's delete travels after the draft left the store, so its mark rests here. */
+  const drafts = new Set<string>();
   /** A far page's save waits while a call flies to it, or while it waits unsent and no alert says its words stay here. */
   const board = (): void => {
     if (closed) return;
-    const standing = new Set(sends.waiting().filter((address) => flying.has(address) || !face.tiddlerExists(farAlertTitle(address))));
+    const standing = new Set(sends.waiting().filter((address) => !drafts.has(address) && (flying.has(address) || !face.tiddlerExists(farAlertTitle(address)))));
     for (const address of boarded) if (!standing.has(address)) { boarded.delete(address); face.deleteTiddler(FAR_WAITS + address); }
     for (const address of standing) {
       const place = placeOfAddress(address);
@@ -326,6 +328,14 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     void said.then(after, after);
     return said;
   };
+  // Heard before the sender's own listener, so each draft stands known by the time a call for it flies.
+  const onDraft = (changes: Record<string, unknown>): void => {
+    for (const title of Object.keys(changes)) {
+      const held = face.getTiddler(title);
+      if (held !== undefined && placeOfAddress(title) !== null) { if (held.fields["draft.of"] === undefined) drafts.delete(title); else drafts.add(title); }
+    }
+  };
+  face.addEventListener("change", onDraft as never);
   // A PAGE WRITTEN AT AN ADDRESS, by a view, a list, an import or a hand in the face's own story, goes to the wiki the address names.
   const sends = sendFarWrites(tw, {
     here: options.here, standing: (word) => beside.get(word) ?? null, open: (word) => open(word),
@@ -355,7 +365,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every far page whose save waits in this page's memory, by address. */
     unkept: (): string[] => sends.waiting(),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; sends.close(); leaveTheWalk(face, board as never); leaveTheWalk(face, onSkin as never); leaveTheWalk(face, onPin as never); for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; sends.close(); leaveTheWalk(face, board as never); leaveTheWalk(face, onDraft as never); leaveTheWalk(face, onSkin as never); leaveTheWalk(face, onPin as never); for (const word of [...beside.keys()]) close(word); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.

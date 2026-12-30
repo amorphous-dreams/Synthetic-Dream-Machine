@@ -1,7 +1,8 @@
 # THE ONE WORD THAT RESTS THE HOUSE (`lares rite down`, the twin of `rite hoala`). Each step reads what stands, acts only where
 # something does, and says one line. The order holds: the porch keeper first (it raises the house), the vessel while its keeper
 # still stands (a vessel locks within seconds of losing it), the rest of this house's containers, the key keeper last. A step that
-# fails stops the walk with the keeper standing, and the same word goes on from there. It turns no hat and asks no password.
+# fails stops the walk with the keeper standing, and the same word goes on from there. It turns no hat and asks no password. The
+# house rests whatever still waits, and the last lines say what does (tools/what-waits.mjs).
 REST_WORD="lares rite down"
 REST_PROFILES="--profile pulama --profile herm --profile https --profile issuer"
 
@@ -15,6 +16,19 @@ rest_services() {
 rest_has() { case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac; } # $1 = the list, $2 = a service
 rest_porch() { LAR_ROOT="$HOUSE" node "$HERE/porch-keeper.mjs" standing </dev/null; }
 rest_raise() { node "$HERE/rite-running.mjs" </dev/null; }
+# What still waits, one plain line each, ahead of the last word.
+STOP_LINES=""
+rest_waits() { # $1 = the file of the vessel's own stop lines, or nothing
+  rw_said=$(node "$HERE/what-waits.mjs" "$HOUSE" ${1:+"$1"} </dev/null) || { rest_say "what still waits reads unknown (above)"; return 0; }
+  [ -n "$rw_said" ] || return 0
+  printf '%s\n' "$rw_said" | while IFS= read -r rw_line; do rest_say "$rw_line"; done
+}
+# THE HAT THE HOUSE SLEEPS IN: a turn at the glass never passes this shim, so the file it wakes by may name an older one.
+rest_hat() {
+  run_census json=true >/dev/null 2>&1 || true
+  rh_worn=$(printf '%s' "$census_out" | tr -d ' \t\r\n' | sed -n 's/.*"worn":\([0-9][0-9]*\).*/\1/p')
+  [ -z "$rh_worn" ] || remember_worn_face "face=$rh_worn"
+}
 # The closing line of a walk that stopped short: the one thing still up, why, and the same word.
 rest_short() { rest_say "$1 still stands: $2; then run \`$REST_WORD\` again"; return 1; }
 
@@ -52,7 +66,7 @@ rite_down() {
   if [ -n "$rd_raise" ]; then rest_short "a raise ($rd_raise)" "it must end first"; return 1; fi
   rd_up=$(rest_services) || die "rite down cannot read what stands (docker compose ps failed); nothing stopped"
   rd_porch=$(rest_porch) || die "rite down cannot read the porch keeper (above); nothing stopped"
-  if [ -z "$(printf '%s' "$rd_up" | tr -d ' ')" ] && [ -z "$rd_porch" ]; then rest_say "the house already rests"; return 0; fi
+  if [ -z "$(printf '%s' "$rd_up" | tr -d ' ')" ] && [ -z "$rd_porch" ]; then rest_waits; rest_say "the house already rests"; return 0; fi
   ai_restand_gate "$REST_WORD"
 
   # 1  THE PORCH KEEPER, so no raise starts under the rite.
@@ -70,7 +84,9 @@ rite_down() {
       rest_short "the vessel" "it reads paused or restarting, so no census can ask it; read \`lares logs\`, and unpause a paused one with \`$(compose_line unpause lares)\`"; return 1
     fi
     rest_say "closing the vessel"
-    rest_vessel || { rest_short "the vessel" "${RV_WHY:-its stop failed (above)}"; return 1; }
+    rest_hat
+    STOP_LINES=$(mktemp) || STOP_LINES=""
+    rest_vessel || { [ -z "$STOP_LINES" ] || rm -f -- "$STOP_LINES"; rest_short "the vessel" "${RV_WHY:-its stop failed (above)}"; return 1; }
   fi
 
   # 3  THE FORGE, and any other container of this house beside it, each by name.
@@ -94,5 +110,7 @@ rite_down() {
   rd_up=$(printf '%s' "$rd_up" | tr -s ' ' | sed -e 's/^ //' -e 's/ $//')
   if [ -n "$rd_up" ]; then rest_short "$rd_up" "it did not leave"; return 1; fi
   if [ -n "$rd_porch" ]; then rest_short "the porch keeper (host pid $rd_porch)" "a new one stood"; return 1; fi
+  rest_waits "$STOP_LINES"
+  [ -z "$STOP_LINES" ] || rm -f -- "$STOP_LINES"
   rest_say "the whole house rests; safe to shut down"
 }

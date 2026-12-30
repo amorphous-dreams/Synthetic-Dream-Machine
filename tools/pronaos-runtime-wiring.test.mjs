@@ -41,10 +41,10 @@ test("accepts a finite receipt when the named Web root and receipt are present",
 
 test("refuses missing/relocated QA inputs and invalid actual-contract fields", () => {
     const validDockerfile = "COPY packages/lares-cli/package.json\nRUN pnpm --filter @lares/cli build\nCOPY --from=build /app/.pronaos-build/pronaos-artifact.json ./pronaos-build/pronaos-artifact.json";
-    const relocatedCompose = "\n  lararium-other:\n    environment:\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n\n  lararium-qa:\n    environment:\n      NODE_ENV: qa\n    ports:\n\n  lararium-prod:\n    environment:\n      NODE_ENV: production\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n      LAR_SAME_ORIGIN: \"true\"\n    ports:\n";
+    const relocatedCompose = "\n  lararium-other:\n    environment:\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n\n  lararium-qa:\n    environment:\n      NODE_ENV: qa\n    ports:\n\n  lararium-prod:\n    environment:\n      NODE_ENV: production\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n    ports:\n";
     assert.throws(() => assertPronaosRuntimeConfiguration({ dockerfile: validDockerfile, compose: relocatedCompose }), /founder|QA environment does not name/);
 
-    const qaOnlyCompose = "\n  lararium-qa:\n    environment:\n      NODE_ENV: qa\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n      LAR_SAME_ORIGIN: \"true\"\n    ports:\n\n  lararium-prod:\n    environment:\n      NODE_ENV: production\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n    ports:\n";
+    const qaOnlyCompose = "\n  lararium-qa:\n    environment:\n      NODE_ENV: qa\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n    ports:\n\n  lararium-prod:\n    environment:\n      NODE_ENV: production\n      LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist\n      LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json\n    ports:\n";
     assert.throws(() => assertPronaosRuntimeConfiguration({ dockerfile: validDockerfile, compose: qaOnlyCompose }), /founder|PROD environment does not/);
 
     root = mkdtempSync(join(tmpdir(), "lararium-pronaos-runtime-"));
@@ -56,7 +56,7 @@ test("refuses missing/relocated QA inputs and invalid actual-contract fields", (
     assert.throws(() => assertPronaosRuntimeInputs({ webRoot: join(root, "missing"), artifactRecord }), /Web root is absent/);
 });
 
-test("binds the SURFACE compose: the preferred container path names the page, the receipt and the same origin", () => {
+test("binds the SURFACE compose: the preferred container path names the page and the receipt", () => {
     const compose = readFileSync("docker-compose.surface.yml", "utf8");
     assert.deepEqual(assertSurfacePronaosConfiguration({ compose }), {
       webRoot: "/app/packages/lararium-web/dist",
@@ -67,7 +67,7 @@ test("binds the SURFACE compose: the preferred container path names the page, th
 
 test("the SURFACE witness bites: a copy missing one line, or carrying it only on the herm, reads red", () => {
     const compose = readFileSync("docker-compose.surface.yml", "utf8");
-    for (const line of ["LAR_PRONAOS_WEB_ROOT", "LAR_PRONAOS_ARTIFACT_RECORD", "LAR_SAME_ORIGIN"]) {
+    for (const line of ["LAR_PRONAOS_WEB_ROOT", "LAR_PRONAOS_ARTIFACT_RECORD"]) {
         const mutated = compose.split("\n").filter((l, i, all) => !(l.trim().startsWith(line + ":") && all.slice(0, i).join("\n").lastIndexOf("\n  lares:") > all.slice(0, i).join("\n").lastIndexOf("\n  herm:"))).join("\n");
         assert.notEqual(mutated, compose, `${line} is on the lares service`);
         assert.throws(() => assertSurfacePronaosConfiguration({ compose: mutated }), new RegExp(line));

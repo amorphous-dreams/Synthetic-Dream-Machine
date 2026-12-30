@@ -19,7 +19,5 @@ export default defineConfig({
     browser: { enabled: false },
     isolate: true,
     fileParallelism: false,
-    // Every staged vessel declares its origins: the hearth serves its page, its relay and its oracle on one origin.
-    env: { LAR_SAME_ORIGIN: "true" },
   },
 });
