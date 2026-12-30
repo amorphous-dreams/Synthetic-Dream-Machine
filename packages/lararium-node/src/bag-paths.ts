@@ -686,8 +686,11 @@ function inBandTitle(file: string, ext: string): string | undefined {
     if (ext === ".mem") return memTitle(readFileSync(file, "utf8"));
     if (ext === ".json") {
       const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-      const t = ((Array.isArray(parsed) ? parsed[0] : parsed) as { title?: unknown } | null | undefined)?.title;
-      return typeof t === "string" ? t : undefined;
+      // TiddlyWiki reads a page out of JSON where every field stands as a string; any other JSON rides as one page's text. A file of several
+      // pages states no one title.
+      const page = Array.isArray(parsed) ? parsed.length === 1 ? parsed[0] as unknown : null : parsed;
+      if (page === null || typeof page !== "object" || !Object.values(page).every((v) => typeof v === "string")) return undefined;
+      return (page as { title?: string }).title;
     }
   } catch { /* a file that will not read states nothing */ }
   return undefined;
@@ -707,11 +710,11 @@ function filenameTitle(namePath: string): string {
  * the projector's (`disk-projector.ts` flush: a FileSystemPaths rule, the loci law, TW5's flatten):
  *
  *   (0) a synced base standing at this exact path names its carrier (`uriAt`): whatever rule or uniquifier sited it
- *   (1) the loci rule (`mirrorDirFileToUri`)
- *   (2) the title the file states of itself (`.meta` sidecar, `.tid` header, `.json` record, `.mem` toml `title`)
+ *   (1) the title a page's file states of itself (`.meta` sidecar, `.tid` header, `.json` record); a meme answers by its path
+ *   (2) the loci rule (`mirrorDirFileToUri`), then a loose meme's toml `title`
  *   (3) TiddlyWiki's filename decode, last: the flatten loses `/` and `:` alike (both become `_`)
  *
- * A `lar:` title the file states off its own loci path refuses by name (the loci law sites it elsewhere, and a stray copy never
+ * A `lar:` title a meme states off its own loci path refuses by name (the loci law sites it elsewhere, and a stray copy never
  * re-addresses itself), and so does a title the projection filter keeps off disk, the bag's own declaration (`meta.mem` at a
  * holding folder's root: disk-owned, never a record), a file outside any holding folder, and a file with no filetype extension.
  */
@@ -739,6 +742,8 @@ export function siteFileToTitle(mirror: SiteMirror, file: string): FileSiting {
   }
   if (interior.split("/").some((part) => part.endsWith("#"))) return { left: true, why: "a loose section file must state its own title under its root" };
   const loci = mirrorDirFileToUri(plane, abs);
+  // A PAGE ANSWERS BY THE TITLE INSIDE ITS FILE, wherever the file rests, as TiddlyWiki reads it. A meme answers by its path alone.
+  if (ext !== ".mem" && stated !== undefined && stated !== "" && stated !== loci) return sited(stated, "in-band");
   if (loci !== null) return sited(loci, "loci");
   if (stated !== undefined && stated.startsWith("lar:")) {
     const home = carrierBaseRelPath(stated);

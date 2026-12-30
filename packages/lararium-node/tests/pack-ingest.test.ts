@@ -1,11 +1,6 @@
 /**
- * pack-ingest — a multi-tiddler bundle (a `.json` array) ingests its members and
- * records pack membership ASIDE in `$:/config/OriginalTiddlerPaths`.
- *
- * The members land by their OWN TW5 titles (byte-clean, no injected fields); the
- * aside map remembers which pack file they came from, so REPACK can re-collect it.
- * A re-ingest that DROPS a member tombstones it (the group loop never sees a pack's
- * foreign-titled members — the map is their only prior record).
+ * ONE FILE, ONE PAGE: a file of several pages changes nothing by standing in a folder, whatever the bag holds. It waits by name, and a
+ * person's own import carries it across. A lone page answers by the title its file states.
  */
 
 import { houseSkins, vendoredCore } from "../../lararium-tw5/tests/test-wiki.js";
@@ -14,7 +9,6 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { ORIGINAL_TIDDLER_PATHS, parseProvenance, membersOfPack } from "@lararium/mesh/pack-provenance";
 import type { VerbContext } from "@lararium/tw5";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { CapabilityAccess, CapabilityVerifyResult } from "@lararium/mesh/capability";
@@ -40,7 +34,6 @@ const coreBlobSkip = existsSync(CORE)
   : `TW5 core blob absent at ${CORE} — run: pnpm --filter @lararium/tw5 build:tw5-vendor`;
 const URI  = "lar:///ha.ka.ba/lares/api/native/bundle";
 const BAG  = "lar:///ha.ka.ba/bags/sdm";
-const PACK = "ha.ka.ba/lares/api/native/bundle.json";      // the disk mirror-relative pack path
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
@@ -70,97 +63,34 @@ async function runIngest(composite: CompositeStore, engine: TW5Engine, a: Record
   const result = await table.get("INGEST")!(a, ctx(composite, a)) as Record<string, unknown>;
   return (result["carriers"] as Array<Record<string, unknown>>)[0]!;
 }
-async function provenance(composite: CompositeStore) {
-  const rec = (await composite.resolveAll(ORIGINAL_TIDDLER_PATHS)).find((e) => e.bagId === BAG)?.record;
-  return parseProvenance(typeof rec?.tiddler["text"] === "string" ? (rec.tiddler["text"] as string) : undefined);
-}
 async function liveTitle(composite: CompositeStore, title: string) {
   return (await composite.resolveAll(title)).some((e) => e.bagId === BAG && !e.record.meta?.["tombstone"]);
 }
 
-describe.skipIf(coreBlobSkip)(
-  `pack ingest — a .json bundle lands members + records provenance aside${coreBlobSkip ? ` [SKIPPED: ${coreBlobSkip}]` : ""}`,
-() => {
+describe.skipIf(coreBlobSkip)(`a file of several pages waits by name${coreBlobSkip ? ` [SKIPPED: ${coreBlobSkip}]` : ""}`, () => {
   let engine: TW5Engine;
   beforeAll(async () => {
     engine = new TW5Engine();
     await engine.boot(vendoredCore(), houseSkins());
   });
 
-  test("a 3-tiddler bundle lands all three + maps each to the pack file", async () => {
+  test("an older bundle from another machine changes no standing page, brings none in, and deletes none", async () => {
     const composite = makeComposite();
-    const carrier = await runIngest(composite, engine, jsonArgs([
-      { title: "Alpha", text: "a" }, { title: "Beta", text: "b" }, { title: "Gamma", text: "g" },
-    ]));
-    expect(carrier["decision"]).toBe("ingest");
-    expect(carrier["pack"]).toBe(PACK);
-    // members land by their OWN titles
-    expect(await liveTitle(composite, "Alpha")).toBe(true);
-    expect(await liveTitle(composite, "Gamma")).toBe(true);
-    // provenance records the whole membership ASIDE — the tiddlers stay clean
-    const prov = await provenance(composite);
-    expect(membersOfPack(prov, PACK)).toEqual(["Alpha", "Beta", "Gamma"]);
-    const alpha = (await composite.resolveAll("Alpha")).find((e) => e.bagId === BAG)!.record;
-    expect(alpha.tiddler["file-path"]).toBeUndefined();       // no injected provenance on the tiddler
+    const store = composite.writableStoreForBag(BAG)!;
+    for (const [title, text] of [["Alpha", "newer words"], ["Beta", "kept"]]) await store.put({ tiddler: { title: title!, text: text! }, meta: {} } as never, {} as never);
+    const answer = await runIngest(composite, engine, jsonArgs([{ title: "Alpha", text: "older words" }, { title: "Gamma", text: "a page this house let go" }]));
+    expect(answer).toMatchObject({ decision: "refuse" });
+    expect(String(answer["warnings"])).toContain("holds 2 pages: import it");
+    expect((await store.get("Alpha"))?.tiddler["text"]).toBe("newer words");
+    expect((await store.get("Beta"))?.tiddler["text"]).toBe("kept");
+    expect(await liveTitle(composite, "Gamma")).toBe(false);
   });
 
-  test("a re-ingest that DROPS a member tombstones it + updates the aside map", async () => {
+  test("a lone page the scan heard under another title says both, and lands nothing", async () => {
     const composite = makeComposite();
-    await runIngest(composite, engine, jsonArgs([{ title: "Alpha", text: "a" }, { title: "Beta", text: "b" }]));
-    expect(await liveTitle(composite, "Beta")).toBe(true);
-    // re-ingest with Beta removed from the file
-    const carrier = await runIngest(composite, engine, jsonArgs([{ title: "Alpha", text: "a2" }]));
-    expect(carrier["decision"]).toBe("ingest");
-    expect(await liveTitle(composite, "Beta")).toBe(false);   // dropped member tombstoned
-    expect(await liveTitle(composite, "Alpha")).toBe(true);
-    expect(membersOfPack(await provenance(composite), PACK)).toEqual(["Alpha"]);
-  });
-
-  test("REPACK a .multids bundle round-trips the dictionary format", async () => {
-    const composite = makeComposite();
-    const MULTIDS_URI = "lar:///ha.ka.ba/lares/api/native/langs";
-    const MULTIDS_PACK = "ha.ka.ba/lares/api/native/langs.multids";
-    const text = "tags: i18n\ntype: text/vnd.tiddlywiki\n\nHello: hello world\nGoodbye: goodbye world";
-    const args = {
-      "source-uri": "file:///staged/langs.multids", "to-bag": BAG, "change-id": "chg-md-1",
-      carriers: [{ uri: MULTIDS_URI, text, diskHash: sha(text), syncedHash: null, ext: ".multids" }],
-    };
-    await runIngest(composite, engine, args);
-
-    const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite, tw5: makeTw5Deserializer(engine) });
-    const rargs = { bag: BAG, "pack-path": MULTIDS_PACK };
-    const result = await table.get("REPACK")!(rargs, ctx(composite, rargs)) as Record<string, unknown>;
-    expect(result["count"]).toBe(2);
-    const out = String(result["text"]);
-    // the re-rendered .multids carries the shared block + the `title: text` lines
-    expect(out).toContain("tags: i18n");
-    expect(out).toContain("Hello: hello world");
-    expect(out).toContain("Goodbye: goodbye world");
-    // and it deserializes BACK to the same two members
-    const reparsed = makeTw5Deserializer(engine).deserialize(".multids", out, {});
-    const titles = reparsed.map((t) => String(t["title"])).sort();
-    expect(titles).toEqual(["Goodbye", "Hello"]);
-  });
-
-  test("REPACK collects the members via provenance + re-renders the bundle (round-trip)", async () => {
-    const composite = makeComposite();
-    await runIngest(composite, engine, jsonArgs([
-      { title: "Alpha", text: "a", tags: "keep" }, { title: "Beta", text: "b" },
-    ]));
-    // REPACK — the query verb: collect by provenance, serialize via TW5's own field serializer
-    const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite, tw5: makeTw5Deserializer(engine) });
-    const args = { bag: BAG, "pack-path": PACK };
-    const result = await table.get("REPACK")!(args, ctx(composite, args)) as Record<string, unknown>;
-    expect(result["count"]).toBe(2);
-    expect(result["missing"]).toBeUndefined();
-    // the re-rendered bundle deserializes BACK to the same members (byte-clean round-trip)
-    const reparsed = JSON.parse(String(result["text"])) as Array<Record<string, string>>;
-    const byTitle = new Map(reparsed.map((t) => [t["title"], t] as const));
-    expect([...byTitle.keys()].sort()).toEqual(["Alpha", "Beta"]);
-    expect(byTitle.get("Alpha")!["text"]).toBe("a");
-    expect(byTitle.get("Alpha")!["tags"]).toContain("keep");
-    expect(byTitle.get("Alpha")!["bag"]).toBeUndefined();     // the runtime bag stamp stays OFF the bundle
+    const answer = await runIngest(composite, engine, jsonArgs([{ title: "Groceries", text: "poi" }]));
+    expect(answer).toMatchObject({ decision: "refuse" });
+    expect(String(answer["warnings"])).toContain("states the title Groceries");
+    expect(await liveTitle(composite, "Groceries")).toBe(false);
   });
 });

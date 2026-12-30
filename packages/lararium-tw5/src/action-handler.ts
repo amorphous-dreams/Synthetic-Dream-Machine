@@ -84,18 +84,6 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
-import {
-  ORIGINAL_TIDDLER_PATHS,
-  parseProvenance,
-  serializeProvenance,
-  recordPack,
-  membersOfPack,
-  ORIGINAL_TIDDLER_HASHES,
-  parseHashes,
-  serializeHashes,
-  recordPackHashes,
-  hashOfMember,
-} from "@lararium/mesh/pack-provenance";
 import { skinnyHandleTiddler, isOversizedBody, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { crossingDirection } from "@lararium/mesh/crossing-direction";
 import { type CapTier } from "@lararium/mesh/cap-tier";
@@ -118,7 +106,7 @@ import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { retiredCanonEntry, standNextCanon, type CanonHome } from "./canon-home.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
-import { fencedFaults, quoteblockFloor, tearIn } from "./deserializer.js";
+import { quoteblockFloor, tearIn } from "./deserializer.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { frameAlt, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
@@ -189,11 +177,6 @@ export interface Tw5Deserializer {
    *  ahu-fidelity + refuse legs ride dormant for it — one shape, two families. The `.meta`
    *  folds into the hash, so a FIELD-only edit surfaces too. */
   renderCarrier(uri: string, fields: Record<string, unknown>): { body: string; metaBody?: string };
-  /** Re-serialize a set of member records back into ONE multi-tiddler file (the
-   *  REPACK reciprocal of a bundle deserialize), via TW5's own field serializer.
-   *  `.json` emits the tiddler-array form (byte-shaped like TW5's getTiddlersAsJson);
-   *  an unsupported filetype throws. The members ride byte-clean (no injected fields). */
-  serializeBundle(records: ReadonlyArray<Record<string, unknown>>, ext: string): string;
   /** Resolve a file extension (".png") to its TW5-NATIVE media-type via `$tw`'s own
    *  `fileExtensionInfo` registry — the same chain `deserialize` defers to. A skinny handle
    *  stamps the result in its `type` field so its body renders native (the operator
@@ -211,6 +194,9 @@ export interface Tw5Deserializer {
   /** Land one change in a layer of this engine's wiki, and answer how many of its titles lie beneath a page above (`landsInLayer`). */
   lands(composite: CompositeStore, change: LayerChange): Promise<number>;
 }
+
+/** What a pour says of a file that holds several pages. */
+export const severalPages = (count: number): string => `holds ${count} pages: import it`;
 
 /** How many times a disk rename lets waiting hands leave before it reads the wiki as it stands. */
 const RELINK_SETTLE_ROUNDS = 4;
@@ -239,45 +225,6 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
     renderCarrier: (uri, fields) => {
       const info = makeTw5FileInfo(engine.$tw, uri, fields);
       return { body: info.body, ...(info.hasMetaFile && info.metaBody !== undefined ? { metaBody: info.metaBody } : {}) };
-    },
-    serializeBundle: (records, ext) => {
-      const $tw = engine.$tw as unknown as { Tiddler: new (f: Record<string, unknown>) => { getFieldStrings(o?: { exclude?: string[] }): Record<string, string> }; config: { preferences?: { jsonSpaces?: number } } };
-      // Every member as its properly-formatted field STRINGS (tags in TW5's
-      // `[[a]] [[b]]` form, dates as strings), every field a member carries —
-      // the members re-emit byte-clean for an upstream PR diff.
-      const strung = records.map((f) => new $tw.Tiddler(f).getFieldStrings());
-      if (ext === ".json") {
-        // application/json — the tiddler-array form (byte-shaped like getTiddlersAsJson).
-        return JSON.stringify(strung, null, $tw.config.preferences?.jsonSpaces ?? 4);
-      }
-      if (ext === ".multids") {
-        // application/x-tiddlers — a shared-fields block, a blank line, then
-        // `title: text` lines (boot.js:1706). Faithful ONLY when every member's
-        // non-title/text fields are SHARED (same value across all) and its text is
-        // single-line; a member that breaks that can't ride .multids and surfaces
-        // loudly (never a silent lossy write — repack it as .json).
-        const fieldNames = new Set<string>();
-        for (const t of strung) for (const k of Object.keys(t)) if (k !== "title" && k !== "text") fieldNames.add(k);
-        const shared: Record<string, string> = {};
-        for (const name of fieldNames) {
-          const vals = strung.map((t) => t[name]);
-          if (vals.every((v) => v !== undefined && v === vals[0])) {
-            if (vals[0]!.includes("\n")) throw new Error(`REPACK .multids: shared field "${name}" has a multi-line value — .multids holds single-line values only; repack as .json`);
-            shared[name] = vals[0]!;
-          }
-        }
-        for (const t of strung) {
-          for (const k of Object.keys(t)) {
-            if (k === "title" || k === "text") continue;
-            if (!(k in shared)) throw new Error(`REPACK .multids: member "${t["title"]}" carries a per-member field "${k}" that .multids cannot hold — repack as .json`);
-          }
-          if ((t["text"] ?? "").includes("\n")) throw new Error(`REPACK .multids: member "${t["title"]}" has multi-line text — .multids holds single-line values only; repack as .json`);
-        }
-        const sharedBlock = Object.keys(shared).sort().map((k) => `${k}: ${shared[k]}`).join("\n");
-        const memberLines = strung.map((t) => `${t["title"]}: ${t["text"] ?? ""}`).join("\n");
-        return `${sharedBlock}\n\n${memberLines}`;
-      }
-      throw new Error(`REPACK: no serializer for "${ext}" — native bundle types are .json and .multids`);
     },
     contentTypeFromExt: (ext) => {
       if (!ext) return undefined;
@@ -621,53 +568,12 @@ function projectedEffect(c: CapturedEffect): Record<string, unknown> {
 }
 
 /**
- * Register every ACTION verb (`ACTION_VERBS`), then the REPACK query verb, on a
- * VerbTable. Each island behavior or port handler that stands such a table calls this.
+ * Register every ACTION verb (`ACTION_VERBS`) on a VerbTable. Each island behavior or port handler that stands such a table calls this.
  */
 export function registerActionReactors(table: VerbTable, opts: ActionHandlerOptions): void {
   for (const verb of ACTION_VERBS) {
     table.register(verb, makeActionReactorFor(verb, opts));
   }
-  // REPACK — a QUERY verb (read + serialize, NO residency mutation, no
-  // effect-record): collect a pack's members via the aside provenance
-  // (`$:/config/OriginalTiddlerPaths`) and re-render the bundle file via TW5's own
-  // serializer (the reciprocal of a multi-tiddler deserialize). Returns the bytes;
-  // the gesture writes them to disk (for the operator's upstream PR). Read cap only.
-  table.register("REPACK", async (args, ctx) => {
-    // ROUTING FIELDS READ AS STRINGS OR REFUSE, never coerced (`routing-arg-malformed`).
-    for (const name of ["bag", "pack-path"]) if (args[name] !== undefined && typeof args[name] !== "string") throw new VerbRefusal("routing-arg-malformed", `routing-arg-malformed: REPACK: \`${name}\` names a string`);
-    const bag = (args["bag"] as string | undefined) ?? "";
-    const packPath = (args["pack-path"] as string | undefined) ?? "";
-    if (!bag || !packPath) throw new Error("REPACK: `bag` and `pack-path` required");
-    refuseTw5DocsReserved(bag, "REPACK");
-    const proof = await ctx.cap("read", bag);
-    if (!proof.ok) throw new Error(`cap-denied: read on ${bag} required to REPACK (${proof.reason ?? "no reason"})`);
-    return executeRepack(makeBagAccess(opts), bag, packPath, opts.tw5);
-  });
-}
-
-/**
- * REPACK — collect a pack's members from the aside provenance and re-render the
- * multi-tiddler bundle. The members ride byte-clean (no injected fields); a
- * missing member (tombstoned since its record vanished) surfaces in `missing`,
- * never silently dropped.
- */
-async function executeRepack(access: BagAccess, bag: string, packPath: string, tw5: Tw5Deserializer): Promise<Record<string, unknown>> {
-  const provRec = await readFromBag(access, bag, ORIGINAL_TIDDLER_PATHS);
-  const prov    = parseProvenance(typeof provRec?.tiddler["text"] === "string" ? (provRec.tiddler["text"] as string) : undefined);
-  const members = membersOfPack(prov, packPath);
-  if (members.length === 0) throw new Error(`REPACK: no pack membership recorded for "${packPath}" in ${bag}`);
-  const records: Array<Record<string, unknown>> = [];
-  const missing: string[] = [];
-  for (const title of members) {
-    const rec = await readFromBag(access, bag, title);
-    if (rec) records.push(rec.tiddler as unknown as Record<string, unknown>);
-    else missing.push(title);
-  }
-  const dot = packPath.lastIndexOf(".");
-  const ext = dot >= 0 ? packPath.slice(dot) : "";
-  const text = tw5.serializeBundle(records, ext);
-  return { verb: "REPACK", path: packPath, text, count: records.length, ...(missing.length > 0 ? { missing } : {}) };
 }
 
 /** Per-ACTION-verb reactor factory. */
@@ -1661,10 +1567,6 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // the recover; the native path leans on the registry + the echo gate.
     let freshRecords: Array<Record<string, unknown>>;
     let receipt: Record<string, unknown>;
-    // A PACK: a native carrier whose file yields FOREIGN-titled tiddlers (a `.json`
-    // array · `.multids` · a `.tid` whose inner title ≠ its path). Its membership
-    // rides ASIDE in `$:/config/OriginalTiddlerPaths`, never on the tiddlers.
-    let packInfo: { packPath: string; members: string[] } | null = null;
     if (memetic) {
       const parsedFields = parse().fields;
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
@@ -1755,167 +1657,24 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       }
       const sessionForm = sessionFormRecord(uri, freshRecords.map((record) => String(record["title"] ?? uri)));
       if (sessionForm) { return sessionForm; }
-      // Pack detection: any member whose title is NOT the carrier's own `lar:` URI
-      // came from a bundle (the file's tiddlers self-title). Record the WHOLE
-      // membership → the pack file path, so REPACK can re-collect it and the
-      // projector suppresses per-member explosion. The path mirrors the disk
-      // mirror-relative form (`<uri-path><ext>`), TW5-legible for the PR workflow.
-      if (freshRecords.some((r) => r["title"] !== uri)) {
-        const packPath = (uri.startsWith("lar:///") ? uri.slice("lar:///".length) : uri) + (carrier.ext || "");
-        packInfo = { packPath, members: freshRecords.map((r) => String(r["title"])) };
+      // ONE FILE, ONE PAGE. A file of several pages changes nothing by standing in a folder: it waits by name, and a person's own import
+      // carries it across. A lone page answers by the title its file states, and a scan that heard another title says both.
+      const lone = String(freshRecords[0]?.["title"] ?? uri);
+      if (freshRecords.length > 1 || lone !== uri) {
+        const reason = freshRecords.length > 1 ? `${uri}: ${severalPages(freshRecords.length)}` : `${uri}: its file states the title ${lone}; rename the page in the wiki, or give the other page a file of its own`;
+        return { uri, decision: "refuse", grade: "error", reason, warnings: [reason] };
       }
 
       // The native render congruence — records → the carrier text whose sha256 equals
       // `carrierHash(body, meta)` (the file-info BODY + `.meta`, the digest surface the
       // projector + echo gate share; `bag` excluded, `changeId` rides in meta, so a landed
-      // record renders byte-identical to its disk twin). Shared by the single-carrier gate
-      // AND the per-member pack gate — each member renders as its OWN single-carrier. `u`
+      // record renders byte-identical to its disk twin). `u`
       // selects the record to render (the carrier root, or a lone member); it steers only
       // the disk path, never the hashed body/meta.
       const nativeRender = (u: string, records: readonly Record<string, unknown>[]): string => {
         const c = tw5.renderCarrier(u, records.find((r) => r["title"] === u) ?? records[0]!);
         return c.metaBody === undefined ? c.body : `${c.metaBody}\n\n${c.body}`;
       };
-
-      if (packInfo) {
-        // A PACK reconciles PER MEMBER through the ONE three-way gate. Each member
-        // runs the single-carrier triangle (echo · canonical-equivalent ·
-        // conflict) at member grain, its content-hash the leg, REUSING `decideIngest` (no
-        // new comparison logic). The aside hash map (`$:/config/OriginalTiddlerHashes`) holds
-        // each member's last-synced content — the per-member merge base — SIBLING to the path
-        // map, never fused in. A concurrent wiki-edit + disk-change on one member names WHICH
-        // member conflicts; the rest flow. A `.multids` SHARED-field change reshapes every
-        // member's render → flags all (broad, but right — a shared field touches each member's
-        // carrier form).
-        const provRec    = await readFromBag(access, action.toBag, ORIGINAL_TIDDLER_PATHS);
-        const prevPaths  = parseProvenance(typeof provRec?.tiddler["text"] === "string" ? (provRec.tiddler["text"] as string) : undefined);
-        const hashRec    = await readFromBag(access, action.toBag, ORIGINAL_TIDDLER_HASHES);
-        const prevHashes = parseHashes(typeof hashRec?.tiddler["text"] === "string" ? (hashRec.tiddler["text"] as string) : undefined);
-
-        const memberResults: Array<Record<string, unknown>> = [];
-        const nextMemberHashes: Record<string, string> = {};
-        const currentMemberTitles = new Set<string>(freshRecords.map((r) => String(r["title"])));
-        let anyConflict = false;
-        let landedCount = 0;
-        let floorEqual = 0;
-
-        for (const member of freshRecords) {
-          const title = String(member["title"]);
-          // The member's OWN single-carrier congruence: it deserializes to itself, renders
-          // through the shared native render, declares ∅ structure, never grades.
-          const memberOps: IngestOps<Record<string, unknown>> = {
-            deserialize: () => ({ records: [member], diagnostics: [], declared: new Set<string>() }),
-            render: nativeRender,
-            declaredStructure: () => new Set<string>(),
-            grade: () => "clean",
-          };
-          const memberDiskText = nativeRender(title, [member]);
-          const memberDiskHash = renderHash(memberDiskText);
-          const currentRec     = await readFromBag(access, action.toBag, title);
-          // The per-member merge base. THE MAP TRAVELS IN THE FOLDER, so it may speak for another house: where this bag never held the
-          // member, no agreement was made here and the file lands. A member this bag let go left its mark, and stays gone.
-          const memberSynced   = currentRec === null ? null : hashOfMember(prevHashes, title) ?? null;
-          const memberCurrentHash = currentRec
-            ? renderHash(nativeRender(title, [currentRec.tiddler as unknown as Record<string, unknown>]))
-            : (memberSynced ?? "");   // no record → unmoved from base (fresh adoption / re-land, never phantom conflict)
-          // WHAT "SAME" MEANS AT INGEST, at member grain: a member whose every field but the stamps equals the record the bag
-          // holds writes nothing (its base stays as it stood), and one the bag holds nothing of, equal to the record the floor
-          // answers beneath, writes nothing either. The ingest never mints a stamp: a landed member carries the file's own.
-          const liveRec = currentRec !== null && !currentRec.meta?.deleted ? currentRec : null;
-          if (liveRec !== null && sameButStamps(member, liveRec.tiddler as unknown as Record<string, unknown>)) {
-            memberResults.push({ title, decision: "noop", reason: memberCurrentHash === memberDiskHash ? "canonical-equivalent" : "same-but-stamps" });
-            nextMemberHashes[title] = memberSynced ?? memberCurrentHash;
-            continue;
-          }
-          if (currentRec === null) {
-            const floor = await floorOf(title);
-            if (floor !== null && sameButStamps(member, floor.tiddler as unknown as Record<string, unknown>)) {
-              memberResults.push({ title, decision: "noop", reason: "floor-equal" });
-              floorEqual++;
-              continue;
-            }
-          }
-          const decision = decideIngest<Record<string, unknown>>({
-            uri:               title,
-            diskText:          memberDiskText,
-            diskHash:          memberDiskHash,
-            syncedHash:        memberSynced,
-            currentRenderHash: memberCurrentHash,
-            hash:              renderHash,
-            ...(unattended ? { unattended } : {}),
-            recordsAbsent:     currentRec === null,
-          }, memberOps);
-          if (decision.kind === "noop") {
-            memberResults.push({ title, decision: "noop", reason: decision.reason });
-            nextMemberHashes[title] = memberDiskHash;      // content settled — the base tracks disk
-            continue;
-          }
-          if (decision.kind === "conflict") {
-            // Surface, never overwrite: leave the record untouched and HOLD the standing base so
-            // the conflict re-surfaces next scan (never a silent last-write-wins on this member).
-            anyConflict = true;
-            memberResults.push({ title, decision: "conflict", reason: decision.reason });
-            // A `both-moved` conflict holds its base; a `no-base` one holds none, and none gets minted.
-            if (memberSynced !== null) nextMemberHashes[title] = memberSynced;
-            continue;
-          }
-          if (decision.kind === "refuse") {
-            // Dormant for native (a native deserialize throws rather than grading); handled so
-            // the shared shape stays total should a future native family grade its own faults.
-            memberResults.push({ title, decision: "refuse", warnings: [...decision.warnings] });
-            nextMemberHashes[title] = memberSynced ?? memberDiskHash;
-            continue;
-          }
-          // ingest — the member's disk edit applies cleanly; land it under the changeId.
-          await landInBag(access, action.toBag, { tiddler: member as LarTiddlerRecord["tiddler"], meta: {} }, action.changeId, o);
-          // A pack's bytes never pass the carrier's reader, so a member that arrives fenced speaks through its own text.
-          const fence = fencedFaults(title, String(member["text"] ?? ""));
-          memberResults.push(withWarnings({ title, decision: "ingest" }, fence === null ? [] : [fence]));
-          nextMemberHashes[title] = memberDiskHash;
-          landedCount++;
-        }
-
-        // Members the re-ingest DROPPED from the file (in the prior membership, absent now)
-        // tombstone — the aside path map alone holds a pack's prior membership (a pack's foreign-
-        // titled members never nest under the carrier URI). A conflicted member stays a
-        // CURRENT member → never dropped.
-        const dropped = membersOfPack(prevPaths, packInfo.packPath).filter((t) => !currentMemberTitles.has(t));
-        for (const t of dropped) await tombstoneIn(access, action.toBag, t, o);
-
-        // Re-stamp BOTH sibling aside maps: membership (path) + per-member content-hash, each only where its words moved, so
-        // an equal re-pour writes no change. A pack whose every member the floor answers, over a bag holding neither map,
-        // writes neither: the floor answers it whole.
-        const floorWhole = floorEqual === freshRecords.length && provRec === null && hashRec === null;
-        const nextPaths = recordPack(prevPaths, packInfo.packPath, packInfo.members);
-        const pathsText = serializeProvenance(nextPaths);
-        if (!floorWhole && (provRec === null || provRec.meta?.deleted || provRec.tiddler["text"] !== pathsText)) {
-          await landInBag(access, action.toBag, {
-            tiddler: { title: ORIGINAL_TIDDLER_PATHS, type: "application/json", text: pathsText } as LarTiddlerRecord["tiddler"],
-            meta: {},
-          }, action.changeId, o);
-        }
-        const nextHashes = recordPackHashes(prevHashes, prevPaths, packInfo.packPath, nextMemberHashes);
-        const hashesText = serializeHashes(nextHashes);
-        if (!floorWhole && (hashRec === null || hashRec.meta?.deleted || hashRec.tiddler["text"] !== hashesText)) {
-          await landInBag(access, action.toBag, {
-            tiddler: { title: ORIGINAL_TIDDLER_HASHES, type: "application/json", text: hashesText } as LarTiddlerRecord["tiddler"],
-            meta: {},
-          }, action.changeId, o);
-        }
-
-        // The TOP-LEVEL decision names the whole file: a per-member conflict flips it to `conflict`, so the
-        // still-conflicted member re-runs next scan while landed members echo-noop at member grain (the two gates nest:
-        // outer whole-file, inner per-member); a file whose members all held still, with none dropped, reads `noop`.
-        return ({
-          uri,
-          decision: anyConflict ? "conflict" : landedCount === 0 && dropped.length === 0 ? "noop" : "ingest",
-          filetype: carrier.ext || "text/plain",
-          pack: packInfo.packPath,
-          landed: landedCount,
-          tombstoned: dropped,
-          members: memberResults,
-        });
-      }
 
       // A SINGLE native carrier runs the SAME `decideIngest` three-way gate a memetic carrier
       // does, parameterized by the NATIVE congruence (the shared `nativeRender` above IS the
@@ -2015,7 +1774,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       await landInBag(access, action.toBag, record, action.changeId, o);
       freshTitles.add(title);
     }
-    // ONE PAGE, ONE FILE: only a single native carrier lands here (a meme lands through `placeMeme`, a pack per member). Its file
+    // ONE PAGE, ONE FILE: only a single native carrier lands here (a meme lands through `placeMeme`). Its file
     // holds its own text alone, so a section it calls rests in a file of its own and stays: this file's silence retires nothing.
     return { ...receipt, landed: freshTitles.size, tombstoned: [] };
   };
@@ -2077,9 +1836,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   wave.held.ends();
   if (fault !== null) throw (fault as { readonly error: unknown }).error;
   await wave.held.land();
-  // The heads after the wave's last change hold every page it landed, so each names them. A pointer and a pack name none.
+  // The heads after the wave's last change hold every page it landed, so each names them. A pointer names none.
   const heads = await landedHeads(access, action.toBag);
-  results.push(...entries.map((entry) => entry["decision"] === "ingest" && entry["skinny"] !== true && entry["pack"] === undefined ? { ...entry, ...heads } : entry));
+  results.push(...entries.map((entry) => entry["decision"] === "ingest" && entry["skinny"] !== true ? { ...entry, ...heads } : entry));
 
   // ── apply the re-links ───────────────────────────────────────────────────
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's

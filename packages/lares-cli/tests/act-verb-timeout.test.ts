@@ -7,7 +7,7 @@
  * clock names a verdict on the act (`verb-timeout` never returns).
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,32 +44,26 @@ afterEach(() => { vi.restoreAllMocks(); });
 describe("what the residency act door says when its own local wait ends", () => {
   test("★ an outcome-unknown wait carries its own code — never `daemon-unreachable` ★", () => {
     const src = SRC("commands/act.ts");
-    // BOTH runVerb catches must branch — `act` holds two (the derived-budget LOAD and REPACK). Each
-    // arm's genuinely-still-unknown branch carries ITS OWN `outcome-unknown` emit; count instead of
-    // windowing, so neither arm's growth silently escapes this proof.
+    // The runVerb catch must branch. Its genuinely-still-unknown branch carries ITS OWN `outcome-unknown` emit.
     const arms = src.match(/code: "outcome-unknown"/g) ?? [];
-    expect(arms.length, "an act catch still names every fault `daemon-unreachable`").toBe(2);
+    expect(arms.length, "an act catch still names every fault `daemon-unreachable`").toBe(1);
     // M3′: an ABANDONED read-back (H1 fix item 6) now carries its OWN code — `request-abandoned` —
     // never `outcome-unknown` (this vessel has already settled "did it run"; the answer is no, and it
     // never will under this id, which is a sharper answer than "outcome unknown").
     const abandoned = src.match(/code: "request-abandoned"/g) ?? [];
-    expect(abandoned.length, "the abandoned read-back lost its own code").toBe(2);
+    expect(abandoned.length, "the abandoned read-back lost its own code").toBe(1);
   });
 
-  test.each(["CLEAR", "REPACK"])("%s reports an unknown outcome with its receipt read-back", async (verb) => {
+  test("CLEAR reports an unknown outcome with its receipt read-back", async () => {
     const root = mkdtempSync(join(tmpdir(), "lares-outcome-"));
     wire.root = root;
     wire.requestId = "";
     wire.receiptId = "";
     try {
-      const dir = join(root, "bags", "sdm", "ha.ka.ba", "packs");
-      mkdirSync(dir, { recursive: true });
-      const source = join(dir, "bundle.json");
-      writeFileSync(source, "[]");
-      const options = verb === "REPACK" ? { source, from: "lar:///sdm" } : { bag: "lar:///ha.ka.ba/wikis/daemon/working" };
+      const options = { bag: "lar:///ha.ka.ba/wikis/daemon/working" };
       const output: string[] = [];
       vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { output.push(String(chunk)); return true; });
-      const code = await cmdAct({ command: "act", positional: [verb], options, flags: { json: true, yes: true } } as ParsedArgs);
+      const code = await cmdAct({ command: "act", positional: ["CLEAR"], options, flags: { json: true, yes: true } } as ParsedArgs);
       const payload = JSON.parse(output.join(""));
       expect(code).not.toBe(0);
       expect(payload.error.code).toBe("outcome-unknown");
@@ -81,13 +75,13 @@ describe("what the residency act door says when its own local wait ends", () => 
     }
   });
 
-  test("★ both arms branch on OutcomeUnknown, never a message-sniffing regex ★", () => {
+  test("★ the catch branches on OutcomeUnknown, never a message-sniffing regex ★", () => {
     const src = SRC("commands/act.ts");
     const arms = src.match(/err instanceof OutcomeUnknown/g) ?? [];
-    expect(arms.length, "an act catch stopped checking the error's TYPE").toBe(2);
+    expect(arms.length, "an act catch stopped checking the error's TYPE").toBe(1);
   });
 
-  test("★ each read-back READS the same request id, through queryReceipt, never a second runVerb dispatch ★ (H1)", () => {
+  test("★ the read-back READS the same request id, through queryReceipt, never a second runVerb dispatch ★ (H1)", () => {
     // P2.5 iter 2, H1 (gp25-episkopos1): the OLD shape re-submitted through `runVerb` a second time,
     // trusting the dispatcher's outcome dedup to make the re-issue safe — but an id this vessel had
     // already dropped as ABANDONED (the caller gave up before commit) carried no outcome to dedup
@@ -95,23 +89,21 @@ describe("what the residency act door says when its own local wait ends", () => 
     // dedicated `{op:"receipt"}` line the vessel can only answer, never dispatch from.
     const src = SRC("commands/act.ts");
     const arms = src.match(/await queryReceipt\(/g) ?? [];
-    expect(arms.length, "both the LOAD and REPACK read-backs must call queryReceipt, not runVerb").toBe(2);
-    // Exactly TWO `runVerb(submitName, submitArgs, did, …)` calls may stand in the whole file — the
-    // ORIGINAL LOAD dispatch and the ORIGINAL REPACK dispatch. A THIRD or FOURTH would be a read-back
-    // that regressed back to a second dispatch under the retired shape.
+    expect(arms.length, "the read-back must call queryReceipt, not runVerb").toBe(1);
+    // One `runVerb(submitName, submitArgs, did, …)` call stands in the whole file, the dispatch itself. A second would run the act twice.
     const dispatches = src.match(/runVerb\(submitName, submitArgs, did,/g) ?? [];
-    expect(dispatches.length, "a read-back regressed to a second runVerb dispatch under the retired shape").toBe(2);
+    expect(dispatches.length, "a read-back regressed to a second runVerb dispatch under the retired shape").toBe(1);
   });
 
   test("CONTROL — a genuinely unreachable daemon KEEPS its code and its standing hint", () => {
-    // M3′: both else-arms now route through the SHARED `verbFailure` mapper (verb-call.ts) rather than
+    // M3′: the else-arm routes through the SHARED `verbFailure` mapper (verb-call.ts) rather than
     // hand-rolling `daemon-unreachable` + its hint inline — the same fault-by-TYPE discipline this
     // file's other arms already use for OutcomeUnknown. `verbFailure` itself still answers
     // `daemon-unreachable` + "vessel stand --foreground" for a genuine `DaemonUnreachable` (proved live
-    // in verb-call.test.ts); this proof only needs act.ts to still DELEGATE to it, twice (REPACK + LOAD).
+    // in verb-call.test.ts); this proof only needs act.ts to still DELEGATE to it.
     const src = SRC("commands/act.ts");
     const delegations = src.match(/const f = verbFailure\(err\)/g) ?? [];
-    expect(delegations.length, "both else-arms must delegate to the shared verbFailure mapper").toBe(2);
+    expect(delegations.length, "the else-arm must delegate to the shared verbFailure mapper").toBe(1);
     const render = SRC("render.ts");
     expect(render, "the mapper's own daemon-unreachable code must stay ranked").toMatch(/"daemon-unreachable"/);
   });

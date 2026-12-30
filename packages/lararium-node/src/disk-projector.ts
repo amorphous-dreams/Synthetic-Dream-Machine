@@ -117,7 +117,7 @@ import * as flushing from "./disk-projector/flush.js";
 import * as dropped from "./disk-projector/dropped.js";
 import * as settledBags from "./disk-projector/settled.js";
 import type { SettledMark } from "./settled-mark.js";
-import { mirrorCarrierFiles } from "./disk-projector/siting.js";
+import { foundAt, mirrorCarrierFiles } from "./disk-projector/siting.js";
 import { carrierBaseRelPath } from "./bag-paths.js";
 
 export type { LarDiskProjectorOptions } from "./disk-projector/options.js";
@@ -325,6 +325,9 @@ export class LarDiskProjector {
   pinAgreement(bagId: string, uri: string, file: string, from?: string, refused?: boolean): Promise<"unprojected" | "outside-mirror" | "unread" | "differs" | "waiting" | "kept" | "recorded"> {
     return agreement.pinAgreement(core(this), bagId, uri, file, from, refused);
   }
+
+  /** The file a wave found one page in, told before the page lands (`siting.foundAt`). */
+  foundAt(bagId: string, uri: string, file: string): boolean { return foundAt(core(this), bagId, uri, file); }
 
   /** Ask the rest again for every pin that waits, and land each whose heads now rest (`SyncedTree.settle`). */
   settlePins(): Promise<number> {

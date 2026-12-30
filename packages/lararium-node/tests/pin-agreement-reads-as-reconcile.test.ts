@@ -82,18 +82,6 @@ test("a shadowed own record under a top tombstone projects no render, so a file 
   await stop();
 });
 
-test("a pack member projects no file of its own, so a file holding its words differs", async () => {
-  root = mkdtempSync(join(tmpdir(), "pin-reads-pack-"));
-  const work = new MemoryTiddlerStore(WORK);
-  await work.put({ tiddler: { title: TITLE, text: "member words" } }, origin);
-  await work.put({ tiddler: { title: "$:/config/OriginalTiddlerPaths", text: JSON.stringify({ [TITLE]: "pack.json" }) } }, origin);
-  const projector = projectorOver(null, work);
-  const stop = projector.start(engine(null) as never);
-  await projector.idle();
-  expect(await projector.pinAgreement(WORK, TITLE, handLeaves("member words"))).toBe("differs");
-  await stop();
-});
-
 test("a file beyond the mirror root answers outside-mirror; a symlinked root weighs a realpath'd file as inside", async () => {
   root = mkdtempSync(join(tmpdir(), "pin-reads-outside-"));
   const real = join(root, "real-mirror");

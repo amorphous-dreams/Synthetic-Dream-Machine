@@ -12,7 +12,7 @@
  */
 
 import { describe, test, expect, afterEach } from "vitest";
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LarDiskProjector } from "./view-projector.js";
@@ -79,5 +79,38 @@ describe("ruled siting — the projector sites where the FileSystemPaths rule sa
     await projector.flush("lararium", URI);
     expect(refusals).toHaveLength(1);
     expect(existsSync(join(root, "..", "escape.md"))).toBe(false);
+  });
+});
+
+describe("a page's file stays where a person put it", () => {
+  const PAGE = "Groceries for Luau", FILE = "ha.ka.ba/notes/shopping.tid";
+  const page = (text: string, relPath?: string): CarrierFile => ({ ext: ".tid", body: `title: ${PAGE}\n\n${text}`, defaultRelPath: `${PAGE}.tid`, ...(relPath ? { relPath } : {}) }) as CarrierFile;
+  const files = (at: string): string[] => (readdirSync(at, { recursive: true }) as string[]).filter((f) => f.endsWith(".tid")).sort();
+  const found = (at: string): string => { const file = join(at, FILE); mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, page("poi").body as string); return file; };
+
+  test("the wave names the file it found, so the house draws there and founds no second file; a rule still leads", async () => {
+    let now = page("poi");
+    const { projector, root } = rig(() => now);
+    const file = found(root);
+    expect((projector as unknown as { foundAt(b: string, u: string, f: string): boolean }).foundAt("lararium", PAGE, file)).toBe(true);
+    await projector.flush("lararium", PAGE);
+    now = page("poi and lomi");
+    await projector.flush("lararium", PAGE);
+    expect(files(root)).toEqual([FILE]);
+    expect(readFileSync(file, "utf8")).toContain("poi and lomi");
+    now = page("poi and lomi", "ruled/groceries.tid");
+    await projector.flush("lararium", PAGE);
+    expect(files(root)).toEqual(["ruled/groceries.tid"]);
+  });
+
+  test("CONTROL: with no file found, the page takes its title's own place", async () => {
+    const { projector, root } = rig(() => page("poi"));
+    await projector.flush("lararium", PAGE);
+    expect(files(root)).toEqual([`${PAGE}.tid`]);
+  });
+
+  test("a file outside the mirror gives the page no place", () => {
+    const { projector } = rig(() => page("poi"));
+    expect((projector as unknown as { foundAt(b: string, u: string, f: string): boolean }).foundAt("lararium", PAGE, "/elsewhere/shopping.tid")).toBe(false);
   });
 });

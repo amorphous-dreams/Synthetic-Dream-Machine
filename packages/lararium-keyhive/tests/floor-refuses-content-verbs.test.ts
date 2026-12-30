@@ -3,7 +3,7 @@
  * check, the mint or any registry write. Carrying and serving stay: `where`, the readers.
  *
  *   V1 — every ACTION verb refuses on the floor, and `ctx.cap` is never reached
- *   V2 — REPACK and the wiki-minting and composing verbs refuse the same way
+ *   V2 — the wiki-minting and composing verbs refuse the same way
  *   V3 — the refused set derives from the mesh table, so a verb added there cannot slip the floor
  *   control — with a face the real reactor registers (it fails on its own first line, not the floor's)
  */
@@ -84,9 +84,9 @@ describe("the faceless floor refuses content verbs by name", () => {
     expect(capCalls).toEqual([]);
   });
 
-  test("V2 — REPACK and the wiki mint and compose verbs refuse the same way", async () => {
+  test("V2 — the wiki mint and compose verbs refuse the same way", async () => {
     const registry = wire(false);
-    for (const v of ["REPACK", "init-wiki", "add-bag", "remove-bag"]) {
+    for (const v of ["init-wiki", "add-bag", "remove-bag"]) {
       await expect(registry.get(v)!({}, verbCtx() as never), v).rejects.toThrow(FLOOR);
     }
     expect(capCalls).toEqual([]);
@@ -94,7 +94,7 @@ describe("the faceless floor refuses content verbs by name", () => {
 
   test("V2b — the floor's refusal is a VerbRefusal named waking-floor, so a caller routes on the reason", async () => {
     const registry = wire(false);
-    for (const v of [...ACTION_VERBS, "REPACK", "init-wiki", "circle-list", "circle-add"]) {
+    for (const v of [...ACTION_VERBS, "init-wiki", "circle-list", "circle-add"]) {
       const err = await registry.get(v)!({}, verbCtx()).catch((e: unknown) => e);
       expect(isVerbRefusal(err), v).toBe(true);
       expect((err as { reason: string }).reason, v).toBe("waking-floor");

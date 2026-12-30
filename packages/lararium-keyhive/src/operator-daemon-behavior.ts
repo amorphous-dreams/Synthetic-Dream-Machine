@@ -706,8 +706,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // resolveOrMintBinding sequence). Shared by CREATE and wiki init — a mint
       // that only writes a catalog entry leaves the bag cap-denied until restart.
       // `kh` binds late — booted before dispatch.
-      // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach, and REPACK
-      // registers beside them; a floor holds no face, so each refuses by naming the lift
+      // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {
@@ -752,7 +751,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("offer-make", makeOfferMakeReactor({ ...offers, nexus, canon, board: offerBoardOver(ctx.repo), signer: () => { try { return wornHand().offers; } catch { return null; } } }),
           { summary: "Offer records from the lit face's working layer toward a house-canon bag: a signed offer on the Nexus's offer table; canon stays unmoved.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       } else {
-        for (const v of [...ACTION_VERBS, "REPACK", ...CANON_OFFER_VERBS]) registry.register(v, lightAFace(v));
+        for (const v of [...ACTION_VERBS, ...CANON_OFFER_VERBS]) registry.register(v, lightAFace(v));
       }
       // draft needs no catalog — register it regardless of slot.
       registry.register("draft", makeDraftReactor({ composite: ctx.composite, tw5: ctx.tw5, ...(kahuReach ? { kahuReach } : {}) }));

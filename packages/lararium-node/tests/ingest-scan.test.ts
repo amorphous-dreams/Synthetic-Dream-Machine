@@ -429,8 +429,8 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const owner = islandShore(projectorTree, { doc: "doc-working", heads: ["h1"] });
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => new SyncedTree(dir), base: owner.door, log: (l) => lines.push(l) }).wave([file]);
     expect(waves).toHaveLength(1);
-    // THE CALLER SENDS THE PATH SET ALONE: no hash, no heads, no document crosses the door.
-    expect(owner.acts).toEqual([{ op: "base", bag: WORKING, bases: [{ uri: "My Notes", file }] }]);
+    // THE CALLER SENDS THE PATH SET ALONE: no hash, no heads, no document crosses the door, ahead of the wave or behind it.
+    expect(owner.acts).toEqual(["found", "base"].map((op) => ({ op, bag: WORKING, bases: [{ uri: "My Notes", file }] })));
     expect(new SyncedTree(dir).baseAt(key, file), "no headless entry lands over the pending pin").toBeNull();
     expect(projectorTree.waitingBases, "the pin counts the base that waits with it").toBe(1);
     expect(lines.some((l) => /1 base\(s\) .* wait on the island's pending pin/.test(l)), "the wave names what waits").toBe(true);
@@ -517,7 +517,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const { sense } = shore();
     const routed = (tree: SyncedTree) => is.islandBaseDoor(() => [daemon.road, wiki.road], tree);
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => new SyncedTree(dir), base: routed, log: () => {} }).wave([file]);
-    expect(daemon.acts).toHaveLength(1);
+    expect(daemon.acts.map((act) => act["op"])).toEqual(["found", "base"]);
     expect(daemonTree.baseAt(key, file), "the island that projects no mirror of the bag sets nothing").toBeNull();
     expect(new SyncedTree(dir).baseAt(key, file)).toEqual({ path: file, disk: carrierHash(text), doc: "doc-wiki", heads: ["k1"] });
   });

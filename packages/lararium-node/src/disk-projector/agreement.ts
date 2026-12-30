@@ -14,21 +14,18 @@ import { syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { realPathOf } from "./entries.js";
 import { otherDocument, ownBases, pin, forgetAt } from "./bases.js";
-import { carrierNow, isPackMember, shadowedOwnRecords, neverOnDisk } from "./reconcile.js";
+import { carrierNow, shadowedOwnRecords, neverOnDisk } from "./reconcile.js";
 import { diskCarrierText, renderedOutput } from "./write.js";
 
 /**
  * The render this island's records hold for one carrier of a bag, folded as the projecting leg folds it (`flush`) and
  * chosen as `reconcileCarrier` chooses: the resolved view's carrier where the view shows it from this bag, else the bag's
- * own record where it stands shadowed and still projects (`shadowedOwnRecords`: none under a top tombstone, none for a
- * pack member). Null where reconcile projects no such record, the carrier never reaches disk, or its body rides a pointer
+ * own record where it stands shadowed and still projects (`shadowedOwnRecords`: none under a top tombstone). Null where reconcile projects no such record, the carrier never reaches disk, or its body rides a pointer
  * whose bytes the tier lacks.
  */
 export async function recordsRenderOf(core: ProjectorCore, bagId: string, uri: string): Promise<{ readonly file: CarrierFile; readonly hash: string } | null> {
   const mirror = core.mirrors.find((m) => m.bagId === bagId);
   if (!mirror || await neverOnDisk(core, mirror, uri)) return null;
-  // A pack member lives inside its pack file and projects no file of its own.
-  if (isPackMember(core, uri)) return null;
   const stands = await carrierNow(core, uri);
   const winner = stands?.owner;
   if (winner !== bagId && !(await shadowedOwnRecords(core, uri, winner)).includes(bagId)) return null;

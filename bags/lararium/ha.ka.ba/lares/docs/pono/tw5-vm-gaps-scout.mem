@@ -80,7 +80,7 @@ TW5 no longer lives in the page. It boots inside a module Web Worker (browser) o
  │  │                       └─► reaction-router → tm-verse-event → vessel               │
  │  │ ridMap: data-lar-rid → TW5's stored handler ◄── dispatchProjectedEvent/Input      │
  │  └────────────────────────────────────────────────────────────────┘                  │
- │  verbs: wiki:place-verb (ADD/COPY/MOVE/CLEAR/DROP/LOAD/REPACK), daemon:* verbs        │
+ │  verbs: wiki:place-verb (ADD/COPY/MOVE/CLEAR/DROP/LOAD), daemon:* verbs               │
  └───────────────────────────────────────────────────────────────────────────────────┘
  node ⇄ WS (LarWSClientAdapter, ?relay=&gate=) ⇄ vessel Repo    [CRDT sync only, never DOM]
  node disk-projector: store → wikis/{slug} (working) and bags/* (canon via residency verbs)
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tXGhIgOEDFzTo6WMi1txed4BoBP5mHjpEId4o6S_NdY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yTsi269vUkpETaU7By_qa-D-163NFObhR6I-TKWUCzU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

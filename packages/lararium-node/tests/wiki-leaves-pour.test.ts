@@ -156,10 +156,10 @@ describe("a leaf's catch-up hands back what it poured", () => {
     expect(roadLines(roads)[0]).toBe("lar:///ha.ka.ba/wikis/daemon/working: 0 tiddler(s) by the wiki, 6 by the store where no wiki shows the layer, in 2 change(s)");
   });
 
-  test("a file whose own title belongs at another place rests unread, and the pour names it to a person", async () => {
+  test("a meme whose own title belongs at another place rests unread, and the pour names it to a person", async () => {
     const tree = new SyncedTree(join(house, "tree"));
     put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
-    const lost = put("realms/notes/wikis/notes/memory/owed.tid", tid("lar:///ha.ka.ba/elsewhere/owed", "words nobody reads"));
+    const lost = put("realms/notes/wikis/notes/memory/owed.mem", "```toml meta\ntitle = \"lar:///ha.ka.ba/elsewhere/owed\"\n```\n\nwords nobody reads\n");
     put("realms/notes/wikis/notes/README", "a file with no filetype");
     const loose = put("realms/notes/wikis/notes/ha.ka.ba/walk#/shore.tid", tid("Shore", "a section with no root"));
     const torn = put("realms/notes/wikis/notes/zz.tid", tid("Cafe", "cafe\u0301"));
