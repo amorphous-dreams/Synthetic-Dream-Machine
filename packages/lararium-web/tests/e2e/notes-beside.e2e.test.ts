@@ -28,6 +28,8 @@
  *   N4  a fresh selection offers to place that note again, and a press does.
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Locator, type Page } from "playwright";
@@ -38,7 +40,8 @@ import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
-const SHOTS = process.env["LAR_NOTE_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/notes-beside");
+mkdirSync(SHOTS, { recursive: true });
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 beforeAll(async () => {
@@ -51,7 +54,7 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 /** `herm` names the store the canon page draws from: the page's own with no face worn, else the one beneath it. */
 type Tw = { $tw: any; lares: any; herm: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
-const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
+const shot = async (page: Page, name: string): Promise<void> => { await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
 
 test("N0–N11 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1100 } }));

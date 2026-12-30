@@ -27,7 +27,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, test } from "vitest";
@@ -38,7 +38,8 @@ import { motionsRest } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 /** Where a walk leaves its screenshots and its cost reading, where a harness names a folder; absent, it leaves none. */
-const SHOTS = process.env["LAR_FACED_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/faced-page");
+mkdirSync(SHOTS, { recursive: true });
 let baseUrl = "", walkOut = "";
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
@@ -85,7 +86,6 @@ const where = (page: Page) => page.evaluate(() => { const { $tw } = window as un
   return { here: at?.fields.here, list: $tw.wiki.getTiddlerList("$:/temp/lares/wikis"), said: at?.fields.text ?? "", stores: 1 + $tw.lares.wikis.list().length }; });
 /** A screenshot of the page at rest: a frame the story still slides in or out would draw across the page it leaves. */
 const shot = async (page: Page, name: string): Promise<void> => {
-  if (!SHOTS) return;
   await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/faced-${name}.png` });
 };
@@ -146,7 +146,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.equal(wikis.here, "daemon"); assert.deepEqual(wikis.list, ["herm"]); assert.equal(wikis.rank, "beneath");
   const cost = { hermOpenedAfterPaintMs: openMs, heapAtPaintBytes: heapAtPaint, heapWithHermBytes: heapOpen, hermRecords: wikis.held, daemonRecords: wikis.own, saidOpeningFirst: early === "opening" };
   console.log(`[faced-page] cost ${JSON.stringify(cost)}`);
-  if (SHOTS) writeFileSync(`${SHOTS}/faced-cost.json`, JSON.stringify(cost, null, 1));
+  writeFileSync(`${SHOTS}/faced-cost.json`, JSON.stringify(cost, null, 1));
   // T2: the miss offers the herm's address, and a press draws the page under it.
   await page.waitForFunction((t) => [...document.querySelectorAll(".tc-tiddler-frame")].some((f) => f.getAttribute("data-tiddler-title") === t && /holds a tiddler of this title/.test(f.textContent ?? "")), CANON, FOREVER);
   const offered = await frame(page, CANON);
@@ -220,7 +220,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.equal(own.made.length, 1); assert.match(own.made[0]!, /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\//, `the page's own tiddler names its bag by address (${own.made[0]})`);
   assert.equal(own.short, 0, "no title of the daemon wiki names a bag by a short word");
   console.log(`[faced-page] bags own=${own.made[0]} herm=${bags.herm[0]} distinct=${[...new Set(own.all)].join(" ")}`);
-  if (SHOTS) writeFileSync(`${SHOTS}/faced-bags.json`, JSON.stringify({ own: own.made[0], herm: bags.herm[0], daemonDistinct: [...new Set(own.all)] }, null, 1));
+  writeFileSync(`${SHOTS}/faced-bags.json`, JSON.stringify({ own: own.made[0], herm: bags.herm[0], daemonDistinct: [...new Set(own.all)] }, null, 1));
   // T5: a setting the herm holds falls through as a shadow of the herm's bundle; the daemon wiki's own record answers above it.
   const SETTING = "$:/config/WalkProbe/Setting";
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("herm").wiki.addTiddler(new $tw.Tiddler({ title: t, text: "the herm's choice" })); }, SETTING);
@@ -321,7 +321,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   const ends = await page.evaluate(([hidden, plain, canon]) => { const { $tw } = window as unknown as Tw; const herm = $tw.lares.wikis.get("herm").wiki;
     return { second: herm.tiddlerExists("A page the second tab wrote"), hidden: $tw.wiki.tiddlerExists(hidden), plain: $tw.wiki.tiddlerExists(plain), word: herm.canonOf(canon), walked: String(herm.getTiddlerText(canon)).includes("A line the walk added.") }; }, [HIDDEN, PLAIN, CANON]);
   console.log(`[faced-page] undo ${JSON.stringify({ hid, HIDDEN, PLAIN, ...ends })}`);
-  if (SHOTS) writeFileSync(`${SHOTS}/faced-undo.json`, JSON.stringify({ hid, HIDDEN, PLAIN, ...ends }, null, 1));
+  writeFileSync(`${SHOTS}/faced-undo.json`, JSON.stringify({ hid, HIDDEN, PLAIN, ...ends }, null, 1));
   assert.equal(ends.second, false, "a deleted page with nothing beneath it leaves");
   assert.equal(ends.hidden, false, "a kāpae hides a page the floor holds");
   assert.deepEqual([ends.word, ends.walked], ["held", false], "the page let go reads held after a reload");
@@ -379,6 +379,6 @@ test("C1 four starts beside an open tab leave each document one whole copy at re
   }
   for (const { start, stores } of readings) console.log(`[faced-page] copies start=${start} ${JSON.stringify(stores)}`);
   for (const { start, stores } of readings) for (const store of stores) assert.ok(store.mostCopies <= 1, `after start ${start}, no document of ${store.db}/${store.store} rests more than one whole copy (${store.mostCopies})`);
-  if (SHOTS) writeFileSync(`${SHOTS}/faced-copies-${process.env["LAR_COPIES_LABEL"] ?? "run"}.json`, JSON.stringify(readings, null, 1));
+  writeFileSync(`${SHOTS}/faced-copies-run.json`, JSON.stringify(readings, null, 1));
   await context.close();
 });

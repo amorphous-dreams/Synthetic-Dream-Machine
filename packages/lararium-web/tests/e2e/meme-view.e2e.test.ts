@@ -12,6 +12,8 @@
  *   CONTROL: a plain tiddler draws no mark.
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
@@ -22,7 +24,8 @@ import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
-const SHOTS = process.env["LAR_MEME_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/meme-view");
+mkdirSync(SHOTS, { recursive: true });
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -36,7 +39,6 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 type Tw = { $tw: any; lares: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`;
 const shot = async (page: Page, name: string): Promise<void> => {
-  if (!SHOTS) return;
   await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/meme-${name}.png` });
 };
@@ -50,7 +52,7 @@ test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order
   await page.goto(`${baseUrl}/#lar://herm/ha.ka.ba/lares/api/pono/local-first`);
   const meme = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"] .lar-meme`);
   await meme.waitFor({ state: "visible", timeout: LIMIT }).catch(async () => {
-    if (process.env["LAR_SHOTS"]) await page.screenshot({ path: `${process.env["LAR_SHOTS"]}/meme-view-never-drew.png` });
+    await page.screenshot({ path: `${SHOTS}/meme-view-never-drew.png` });
     const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
     throw new Error(`the canon meme never drew; the page reads "Local-First Software": ${text.includes("Local-First Software")}; faults: ${faults.join(" | ")}; page: ${text.slice(0, 600)}`);
   });

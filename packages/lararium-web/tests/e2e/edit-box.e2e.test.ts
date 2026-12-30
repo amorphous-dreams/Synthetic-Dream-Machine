@@ -11,6 +11,8 @@
  *       the herm's store, and the face's wiki takes nothing.
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Locator, type Page } from "playwright";
@@ -20,7 +22,8 @@ import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
-const SHOTS = process.env["LAR_MEME_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/edit-box");
+mkdirSync(SHOTS, { recursive: true });
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -48,7 +51,6 @@ const boxOf = (frame: Locator): Locator => frame.frameLocator("iframe.tc-edit-te
 const caret = (box: Locator): Promise<{ value: string; at: number }> => box.evaluate((area) => ({ value: (area as HTMLTextAreaElement).value, at: (area as HTMLTextAreaElement).selectionStart }));
 const press = (frame: Locator, button: string): Promise<void> => frame.locator(`button[class*="Buttons%2F${button}"]`).first().click();
 const shot = async (page: Page, name: string): Promise<void> => {
-  if (!SHOTS) return;
   await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/edit-box-${name}.png` });
 };

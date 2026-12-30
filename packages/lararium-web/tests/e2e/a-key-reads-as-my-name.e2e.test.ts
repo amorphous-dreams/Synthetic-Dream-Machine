@@ -13,6 +13,7 @@
  *   N8 a worn face's key rests as UserName; its own draft lists under Drafts with no name, and a key the book names draws it
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { afterAll, beforeAll, test } from "vitest";
@@ -22,7 +23,8 @@ import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
-const SHOTS = process.env["LAR_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/a-key-reads-as-my-name");
+mkdirSync(SHOTS, { recursive: true });
 const FRIEND = "123456789abc", NAME = "Tita", MINE = "Me Myself";
 
 let baseUrl = "";
@@ -32,7 +34,6 @@ beforeAll(async () => {
   const stood = await standPreview();
   preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
-  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
@@ -71,7 +72,6 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
   let page = await open(), step = "N0 the page stands";
   /** The picture waits for the story's motion to end; a motion that never rests draws as it stands. */
   const shot = async (name: string): Promise<void> => {
-    if (!SHOTS) return;
     await motionsRest(page);
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
   };
@@ -187,7 +187,7 @@ test("N8: a worn face signs by its key, and its own draft lists with no name", a
     assert.ok(!tab.includes(me.name), `no key on the tab: ${tab}`);
     assert.equal(await page.locator(".tc-sidebar-lists a.tc-tiddlylink", { hasText: "Soup" }).count(), 0, "another hand's draft stays off the tab");
   } catch (error) {
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/failed-n8.png` });
+    await page.screenshot({ path: `${SHOTS}/failed-n8.png` });
     throw new Error(`${step}: ${error instanceof Error ? error.message : String(error)}\nconsole: ${said.filter((l) => /error|warn|refus|fail|cannot/i.test(l)).slice(-25).map((l) => l.slice(0, 300)).join("\n")}`);
   } finally { await context.close(); }
 });

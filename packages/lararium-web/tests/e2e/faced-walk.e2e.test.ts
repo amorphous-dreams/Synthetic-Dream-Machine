@@ -16,9 +16,11 @@
  *       (`persona-wear` posts `wearNext`, which the page leaves unread), so this step writes the tab's own key.
  *
  * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/faced-walk.e2e.test.ts --maxWorkers=1
- * `LAR_FACED_SHOTS=<folder>` leaves one screenshot per step.
+ * Each step leaves a picture under the checkout's `.hand-logs/shots/faced-walk`.
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
@@ -27,7 +29,8 @@ import { armTestCustody } from "../../../lararium-node/probes/browser-test-custo
 import { named, pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
-const SHOTS = process.env["LAR_FACED_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/faced-walk");
+mkdirSync(SHOTS, { recursive: true });
 type Tw = { $tw: any; lares: any };
 const PAGE = "ha.ka.ba/lares/api/pono/local-first", CANON = `lar:///${PAGE}`, AT_HERM = `lar://herm/${PAGE}`, AT_LARARIUM = `lar://lararium/${PAGE}`;
 const HOME = "lar:///ha.ka.ba/lares/docs/welcome", MINE = "A walk with a face", OWN_PAGE = "lar:///walk.notes.words/page";
@@ -77,7 +80,6 @@ const typeAtEnd = async (within: Locator, wiki: string, words: string): Promise<
     return store.filterTiddlers("[has[draft.of]]").some((t: string) => store.getTiddlerText(t, "").includes(w)); }, [wiki, words.trim()] as const, { timeout: LIMIT });
 };
 const shot = async (name: string): Promise<void> => {
-  if (!SHOTS) return;
   await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/walk-${name}.png` });
 };

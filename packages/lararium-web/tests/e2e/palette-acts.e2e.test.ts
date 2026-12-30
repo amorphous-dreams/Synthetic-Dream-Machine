@@ -12,6 +12,8 @@
  *       card on selected words.
  */
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
@@ -21,7 +23,8 @@ import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
-const SHOTS = process.env["LAR_PALETTE_SHOTS"];
+const SHOTS = resolve(import.meta.dirname, "../../../../.hand-logs/shots/palette-acts");
+mkdirSync(SHOTS, { recursive: true });
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 beforeAll(async () => {
@@ -32,7 +35,7 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
 type Tw = { $tw: any; lares: any };
-const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/palette-${name}.png` }); };
+const shot = async (page: Page, name: string): Promise<void> => { await page.screenshot({ path: `${SHOTS}/palette-${name}.png` }); };
 
 test("P1–P4 the palette lists every house act, runs one through the call door, and holds the page's own acts", async () => {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
