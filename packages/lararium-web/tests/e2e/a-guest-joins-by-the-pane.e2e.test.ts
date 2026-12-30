@@ -131,7 +131,11 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     const invitation = (await mara!.cli(["nexus", "seal", "export", "json=false"])).stdout;
     await openPane();
     await (await box("their invitation")).fill(invitation);
-    await river().getByText("Compare this fingerprint with the person who sent it").waitFor({ timeout: LIMIT });
+    // Two named steps, so a wait that stands tells whether the box lost the paper or the pane could not read it.
+    writeFileSync(join(OUT, "invitation.txt"), invitation);
+    await until("the pasted paper reaches the page", () => page.evaluate(() => String((window as unknown as Tw).$tw.wiki.getTiddlerText("$:/temp/lares/join/nexus-invitation", "")).length), (length) => length > 0);
+    const read = await until("the pane reads the paper", () => river().innerText(), (text) => /Compare this fingerprint|holds no charter/.test(text));
+    expect(read).toContain("Compare this fingerprint with the person who sent it");
     await picture("1-invitation-read");
     await button("Accept").click();
     const asked = await until("Kai's page shows what to hand over", way, ({ way: it }) => Boolean(it["answer"]));
