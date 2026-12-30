@@ -122,6 +122,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   // the aperture dial: the slots one grain names for a page, read off the page's own has-stack
   "filters/lar-has",
   "filters/lar-lens",
+  // whose draft: read off a draft's title and the core's own user name, so a wiki with no house answers too
+  "filters/lar-draft-owner",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
