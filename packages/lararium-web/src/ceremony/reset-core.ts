@@ -21,10 +21,9 @@
  * THE FILES WAIT ON THEIR HOLDERS THE SAME WAY. A worker that dies keeps its OPFS handles past `terminate()`, so each tab asks its
  * vessel worker to release them first and holds the files' lock (`OPFS_HOLD_LOCK`) until that answer; the burn removes the file
  * system only once it takes that lock exclusive, and names the wait while a tab still holds it. A worker that never answers
- * (wedged, or one of its islands never answered) holds the files with no end of its own: the holding tab stands that wait on
- * its wait board (`files`), and the person ends it there (`vessel end files`), which ends the worker cold and frees the hold.
- * The person accepts the risk that the dying worker's handles refuse the burn once; the burn then names that and retries on
- * the person's word. No clock ends either wait.
+ * (wedged, or one of its islands never answered) holds the files with no end of its own: the ceremony says so, and the person
+ * closes that tab, which frees the hold. A dying worker's handles may refuse the burn once; the burn then names that and
+ * retries on the person's word. No clock ends either wait.
  *
  * This module imports the protocol's own words alone, so the ceremony document's graph stays its own directory.
  */
@@ -151,6 +150,31 @@ export const RETRY_FILES_OFFER = "retry the files' burn";
 /** What the burn removed, counted and named. */
 export interface ResetReport { readonly databases: readonly string[]; readonly files: number; readonly caches: number; readonly storageKeys: number; readonly workers: number }
 
+/**
+ * WHAT A RESET LOSES HERE, as a person reads it before anything asks to confirm. It counts what the origin's own storage shows
+ * with no key and no vessel: sealed saves a full database refused (`lares:sealed:`) and changes an older page left unsent
+ * (`lares:unsent:`). Where neither counts, or the storage will not read, one line says what may rest here uncounted. The face
+ * line always stands: the page cannot know which faces live elsewhere.
+ */
+export function resetLoses(storage: Pick<Storage, "length" | "key"> | null): readonly string[] {
+  let keys: string[] = [];
+  try { if (storage) keys = Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? ""); } catch { /* withheld: the uncounted line speaks */ }
+  const counted = ([[/^lares:sealed:[^/]+\/pieces\//, "save", "still waiting for room"], [/^lares:unsent:/, "change", "an earlier page never sent"]] as const)
+    .map(([shape, one, rest]) => { const n = keys.filter((key) => shape.test(key)).length; return n > 0 ? `${String(n)} ${one}${n === 1 ? "" : "s"} ${rest}` : ""; }).filter(Boolean);
+  return [...(counted.length > 0 ? counted : ["This browser may hold words that never reached another device."]), "Any face that lives only here, with no recovery sheet"];
+}
+
+/** The loss as one block, for the page's notice and for the ceremony's form: the lead line, the list, and that nothing brings it back. */
+export function resetLosesBlock(doc: Document, storage: Pick<Storage, "length" | "key"> | null): HTMLElement {
+  const block = doc.createElement("div"), lead = doc.createElement("strong"), list = doc.createElement("ul"), end = doc.createElement("p");
+  block.className = "reset-loses";
+  lead.textContent = "Start over in this browser? Words that never left it will be lost.";
+  list.append(...resetLoses(storage).map((line) => { const item = doc.createElement("li"); item.textContent = line; return item; }));
+  end.textContent = "Nothing brings these back.";
+  block.append(lead, list, end);
+  return block;
+}
+
 /** Remove every key under the vessel's prefix from one storage, but for `keep` where one is named; answers how many left. */
 export function clearOwnedKeys(storage: Pick<Storage, "length" | "key" | "removeItem">, keep?: string): number {
   const owned: string[] = [];
@@ -170,7 +194,7 @@ export function clearOwnedKeys(storage: Pick<Storage, "length" | "key" | "remove
  */
 export async function burnPlace(env: ResetEnv, askId: string, pass: GatePass): Promise<ResetReport> {
   spendGatePass(pass, RESET_PROCEDURE);
-  if (!resetAskStands(env.record, askId)) throw new ResetRefused("reset-unasked", "no page of this site raised this reset ask, or the ask no longer stands; raise it from the vessel's own page (its reset button, or lares(\"vessel\", \"reset\"))");
+  if (!resetAskStands(env.record, askId)) throw new ResetRefused("reset-unasked", "no page of this site raised this reset ask, or the ask no longer stands; raise it from the vessel's own page (its reset button)");
   if (!env.databases) throw new ResetRefused("reset-census-absent", "this engine names no list of this site's databases, so the ceremony cannot tell what the vessel holds here; clear this site's data in the browser's own settings");
   const databases = [...await env.databases()].sort();
   env.signal({ t: "reset:stand-down", askId });
@@ -200,7 +224,7 @@ export async function burnPlace(env: ResetEnv, askId: string, pass: GatePass): P
     const waitsForFiles = (): void => {
       waited = true;
       env.waits?.("files");
-      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes. A worker that never lets go ends from that tab's console: lares(\"vessel\", \"end\", \"files\").");
+      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes. Close every other tab of this site, and the reset goes on.");
     };
     for (;;) {
       try { files = filesFree ? await filesFree(waitsForFiles, burnFiles) : await burnFiles(); break; } catch (err) {

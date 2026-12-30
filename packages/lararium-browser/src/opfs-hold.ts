@@ -48,7 +48,7 @@ export function holdOpfsChild(worker: { postMessage(msg: unknown, transfer: Tran
 }
 
 /** Ask one worker to release, and settle on its answer. A worker that never answers holds the release open, as it holds the files. */
-function releaseChild(worker: { postMessage(msg: unknown, transfer: Transferable[]): void }): Promise<void> {
+export function releaseOpfsOf(worker: { postMessage(msg: unknown, transfer: Transferable[]): void }): Promise<void> {
   const { port1, port2 } = new MessageChannel();
   const answered = new Promise<void>((resolve) => { port1.onmessage = () => { port1.close(); resolve(); }; });
   worker.postMessage({ t: OPFS_RELEASE }, [port2]);
@@ -59,7 +59,7 @@ function releaseChild(worker: { postMessage(msg: unknown, transfer: Transferable
 export async function releaseOpfs(): Promise<void> {
   released = true;
   const own = inFlight === 0 ? Promise.resolve() : new Promise<void>((resolve) => { drained.push(resolve); });
-  await Promise.all([own, ...[...children].map(releaseChild)]);
+  await Promise.all([own, ...[...children].map(releaseOpfsOf)]);
 }
 
 /** Whether a message names the release word. */

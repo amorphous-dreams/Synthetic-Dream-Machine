@@ -20,6 +20,7 @@ html { color-scheme: dark; }
 .lar-page-splash [data-lar-boot-line] { color: #768390; min-height: 1.5em; }
 .lar-page-splash [data-lar-boot-line][data-tone="err"] { color: #f85149; }
 .lar-page-splash button { font: inherit; color: inherit; background: #1c2128; border: 1px solid #444c56; border-radius: 4px; padding: 0.3rem 0.9rem; cursor: pointer; }
+.lar-page-splash button[data-lar-boot-reset] { margin-top: 1.2rem; color: #768390; background: none; border-color: transparent; text-decoration: underline; }
 .lar-page-splash button[hidden] { display: none; }
 .ceremony-ask { position: fixed; inset: 0 0 auto 0; z-index: 1; padding: 0.8rem 1rem; font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #c9d1d9; background: #1c2128; border-bottom: 1px solid #444c56; }
 .ceremony-ask button { font: inherit; color: inherit; background: #0d0f14; border: 1px solid #444c56; border-radius: 4px; margin-top: 0.4rem; padding: 0.3rem 0.9rem; cursor: pointer; }
@@ -29,8 +30,9 @@ html { color-scheme: dark; }
 <button type="button" data-lar-boot-again hidden>Try again</button>
 <button type="button" data-lar-boot-local hidden>Start without the house</button>
 <button type="button" data-lar-boot-safe hidden>Start in safe mode</button>
+<button type="button" data-lar-boot-reset hidden>Reset this browser…</button>
 </div>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n7DNy19DYen-gcWfG5judFofIpbrZhn_Xm7nhg5dRpU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aZxxuCDHuzGadmSa5jH1x5oF-BTGseqdkFLV4ZmwTPU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
