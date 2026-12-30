@@ -6,8 +6,9 @@
  * (lar:///engine.wiki.renders), every API carrier whose cli spelling starts with those words; a bearing renders its own carrier.
  *
  * The render asks this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
- * road's relay on the host, the same door a line's bind rides. A house standing down renders nothing, and help names the door
- * that stands it.
+ * road's relay on the host, the same door a line's bind rides. WHERE NO HOUSE ANSWERS, the seed this copy ships renders the same
+ * span (`help-from-seed.ts`), so whoever founds their first house reads the founding page first. A house that stands and refuses
+ * keeps its own refusal.
  *
  * A REFUSAL STAYS LOCAL. A command module that refuses on a bad sub-verb prints `helpLines`: its usage line and the help line
  * that renders the rest, never a copy of the carrier's words.
@@ -59,7 +60,7 @@ export type Rendered = { readonly ok: true; readonly text: string } | { readonly
 export async function renderSpan(span: string): Promise<Rendered> {
   try {
     const ask = await houseAsk();
-    if (ask === null) return { ok: false, reason: "no house answers" };
+    if (ask === null) return await (await import("./help-from-seed.js")).renderFromSeed(span) ?? { ok: false, reason: "no house answers" };
     const result = await ask("wiki-render", { recipe: "herm", text: span });
     const outcome = readVerbOutcome(result);
     if (!outcome.ok) return { ok: false, reason: outcome.error ?? "the render refused" };
@@ -82,7 +83,7 @@ export function seatHelpRenderer(render: SpanRenderer): SpanRenderer {
 
 /** The line a render that came back empty or refused prints: the house reads the carriers, so a dark house names its door. */
 function unrendered(what: string, why: string): string[] {
-  return [`lares help ${what}: the herm rendered nothing (${why})`, "  the carriers render through a standing house: `lares vessel stand`"];
+  return [`lares help ${what}: the herm rendered nothing (${why})`, "  a standing house renders them: `lares vessel stand`"];
 }
 
 /**
