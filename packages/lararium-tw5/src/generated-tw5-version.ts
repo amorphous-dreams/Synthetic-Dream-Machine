@@ -7,7 +7,7 @@ export const TW5_VERSION = "5.5.0-prerelease";
 export const TW5_CORE_SCRIPT_FILENAME = "tiddlywikicore-5.5.0-prerelease.js";
 
 /** The bake's pin: SHA-256 of the vendored core blob's bytes. A boot of that blob carries it as `sha256`. */
-export const TW5_CORE_SHA256 = "d10ccda1caf6ae04ca1a68025ccf45da4e8fd2916728f9c411a68137c381c4c8";
+export const TW5_CORE_SHA256 = "51ae12fdff693a16e8e2a3b9c5392ef514d88d20b89fb10a69b7470ab4c51b2c";
 
 /** Absolute path to the lararium-tw5/tw5-core/ directory (build artifact, gitignored). */
 export const TW5_CORE_DIR = new URL("../tw5-core", import.meta.url).pathname;

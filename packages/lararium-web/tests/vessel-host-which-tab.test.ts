@@ -49,8 +49,7 @@ async function scene(label: string, beside = false) {
       proven: async (at: string, verb: string) => { acted.push({ face: at, verb }); return {}; },
       paintPanel: (at: string, verb: string, args: { state?: string }) => { if (verb === "hand-state") states.push({ face: at, state: args.state! }); },
       activeSurface: () => "s",
-      setActiveSurface: (surface: string) => { switched.push(surface); },
-      ports: { place: () => ({ ok: true }), close: () => undefined, wake: async () => null },
+      ports: { place: (_surface: string, binding: string) => { switched.push(binding); return { ok: true }; }, close: () => undefined, wake: async () => null },
     };
   };
   const sit = hostOver(idbName, open, { keeper: Promise.resolve(port1) });
@@ -67,8 +66,8 @@ async function scene(label: string, beside = false) {
 }
 
 type Tab = Awaited<ReturnType<typeof scene>>["a"];
-/** The tab turns its surface: the gesture a host once read as "the tab that asked". */
-const gesture = (t: Tab): void => t.send({ t: "set-surface", surface: "s" });
+/** A tab places a port, supplying a live page act to distinguish it from the tab that asked. */
+const gesture = (t: Tab, binding = "gesture"): void => t.send({ t: "port:place", surface: "s", binding, msg: { type: "port:open" } });
 /** A daemon-surface `<$button>`: the tab's page hands the vessel the ask, under the session its greeting named. */
 const press = (s: Awaited<ReturnType<typeof scene>>, t: Tab, verb: string, args: Record<string, string> = {}): void => s.seams().onPagePress(t.all("greeting").at(-1)!.sessionId, verb, args);
 
@@ -118,7 +117,7 @@ describe("the vessel answers the tab that asked", () => {
     await until("the closed tab's rekey ends", () => out.value !== undefined);
     expect(out.value).toMatchObject({ refused: expect.any(String) });
     expect(hands(s.a)).toEqual([]);
-    s.a.send({ t: "set-surface", surface: "still-standing" });
+    gesture(s.a, "still-standing");
     await until("the vessel stands for tab A", () => s.switched.includes("still-standing"));
   });
 
@@ -127,7 +126,7 @@ describe("the vessel answers the tab that asked", () => {
     gesture(s.a);
     press(s, s.b, "custody-rekey");
     s.b.send({ t: "page:life", life: "pagehide" });
-    s.a.send({ t: "set-surface", surface: "after-the-close" });
+    gesture(s.a, "after-the-close");
     await until("the close settled", () => s.switched.includes("after-the-close"));
     await new Promise((r) => setTimeout(r, 100));
     const out = watch(s.seams().glassRekey(s.face));
@@ -142,7 +141,7 @@ describe("the vessel answers the tab that asked", () => {
     const s = await scene("wear");
     press(s, s.b, "persona-wear", { face: "another-face" });
     gesture(s.a);
-    s.a.send({ t: "set-surface", surface: "after-the-gesture" });
+    gesture(s.a, "after-the-gesture");
     await until("tab A's gesture landed", () => s.switched.includes("after-the-gesture"));
     s.seams().glassWear("another-face", s.face);
     await until("tab B turns", () => turns(s.b).length > 0);
@@ -197,7 +196,7 @@ describe("the vessel answers the tab that asked", () => {
   test("WT6 RED an ask no tab pressed refuses by code, whichever tab gestured last", async () => {
     const s = await scene("none");
     gesture(s.a);
-    s.a.send({ t: "set-surface", surface: "after-the-gesture" });
+    gesture(s.a, "after-the-gesture");
     await until("tab A's gesture landed", () => s.switched.includes("after-the-gesture"));
     const out = watch(s.seams().glassRekey(s.face));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);

@@ -23,7 +23,7 @@ The browser surface holds ''one engine of the vendored TW5 core'', booted over t
 * The page engine ~ the vendored core's own boot, root template, story river, editors and plugins, drawing into `window.document`. A person meets TiddlyWiki whole. The engine boots from the handoff its wiki's island sends (the engine blob, each plugin blob, then the records), each blob checked against the CID the vessel named; the page reads no store of its own.
 * The record port ~ the one road records travel between the page engine and the vessel's islands. Whole tiddlers cross it. The page runs no syncer, and a boot that finds one refuses (`syncer-stood`); the core's saver handler stays only to hold the page's unsent state, with no saver behind it.
 * The standing tiddlers ~ `$:/temp/lares/canon/standing`, `$:/temp/lares/vessel/phases`, `$:/temp/lares/vessel/readings`, `$:/temp/lares/build/waiting`, and one tiddler per wiki beside the face under `$:/temp/lares/wikis/`: what the vessel tells the page about itself. None of them leaves the page.
-* `window.lares` ~ the page's handles: `boot`, `painted`, `build`, `takeCanon`, `canonBack`, `foundFace`, `endWait`, `here`, `page`, and the port's own `portBinding` and `portHeard`.
+* `window.lares` ~ the page's handles: `boot`, `painted`, `build`, `takeCanon`, `canonBack`, `foundFace`, `endWait`, `here`, `page`, and the port's own `portBinding`.
 
 ''What the surface leaves to others:''
 
@@ -46,6 +46,6 @@ The browser surface holds ''one engine of the vendored TW5 core'', booted over t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tDVviBsDXDoCHvqOiZEj2HdL7bipekkbFyKyOxvGCts`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PKLYe6usSeE7_eR8R7_LZlYlpDXhRJTR8jqgUVE9ADk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
