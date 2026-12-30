@@ -32,9 +32,9 @@ import { keeperSeatOf } from "./keeper-seat.js";
 import { faceOfVessel, openVesselIdb } from "./browser-vessel-identity.js";
 import { faceTreeIdLive, faceTreeIdOf } from "./browser-face-custody.js";
 
-/** The opaque tree id of the face this session wears, or null where it wears none or its tree does not stand. */
-export async function wornFaceTreeOf(idbName: string): Promise<string | null> {
-  const worn = faceOfVessel(idbName);
+/** The opaque tree id of `face` (absent, the face this session wears), or null where none stands. */
+export async function wornFaceTreeOf(idbName: string, face?: string): Promise<string | null> {
+  const worn = face ?? faceOfVessel(idbName);
   return worn ? faceTreeIdOf(idbName, worn) : null;
 }
 

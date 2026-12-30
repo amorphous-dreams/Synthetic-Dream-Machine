@@ -309,8 +309,8 @@ test("RED: a turning tab keeps the face it turns to when the session's own face 
 // ── a refusal's code reaches the page, and `face-not-worn` offers one press ──────────────────────────
 // Node alone: each case stands its own `window` and `document`, which a real engine keeps unforgeable.
 const nodeOnly = test.skipIf(typeof window !== "undefined");
-const FORGET_PRESS = "Forget this tab's face and load again";
-const FACE_GONE = "This tab's face no longer stands worn in this browser.";
+const FORGET_PRESS = "Drop this tab's choice of face and load again";
+const FACE_GONE = "This tab's face did not open in this browser. The face itself stays here: load the page again to try once more, or let this tab go on without it.";
 
 /** `bootVessel` over fake workers: the vessel worker says whatever the case hands it, once the page's hello reaches it. */
 async function bootOverFakeWorkers() {

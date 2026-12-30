@@ -95,6 +95,8 @@ export function standPageWikis(ports: PageWikiPorts) {
         const key = await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, ...await pageWikiMount(ports, face), body }, { pinned: true });
         if (standing.get(session) === body) mounted.set(session, { key, generation });
       } catch (err) {
+        // The page hears only that its island ended, so the reason speaks here.
+        console.warn(`[page-wiki] ${face.slug} did not stand for its page: ${err instanceof Error ? err.message : String(err)}`);
         if (standing.get(session) === body) standing.delete(session);
         body.terminate();
         throw err;

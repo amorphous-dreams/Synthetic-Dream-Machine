@@ -10,8 +10,9 @@
  *       names the face. Closing a tab chooses nothing: a browser that quits ends its tabs in an order nobody picked.
  *   RM3 RED a founding turns its tab to the new face, and that landing counts as a choice: with no switch pressed since, every tab
  *       closed and the keeper gone, a new tab opens under the face founded last.
- *   RM4 RED "Forget this tab's face and load again" lands on the face the device remembers, h2, the last one chosen. Another tab
+ *   RM4 RED "Drop this tab's choice of face and load again" lands on the face the device remembers, h2, the last one chosen. Another tab
  *       under h1 names nothing, and neither does the face this tab wore by its own stored key.
+ *   RM5 RED a face whose light refuses, though chosen last, never takes the tab that lets it go: the tab lands on one that opens.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody } from "@lararium/browser";
@@ -21,18 +22,19 @@ const workers: Worker[] = [];
 afterEach(() => { for (const w of workers.splice(0)) w.terminate(); });
 
 /** A fresh host over a fresh keeper worker. */
-function standHouse(idbName: string, founds?: readonly string[]) {
+function standHouse(idbName: string, founds?: readonly string[], refuses?: string) {
   const worker = new Worker(new URL("./fixtures/keeper-stand-in-roots.worker.ts", import.meta.url), { type: "module" });
   workers.push(worker);
   const { port1, port2 } = new MessageChannel();
   worker.postMessage({ t: "vessel" }, [port2]);
   const house = crypto.randomUUID();
   const log: string[] = [], lit = new Set<string>(), base = fakeVessel(log);
-  const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null; foundFace?: unknown }) => ({
-    ...(o.foundFace && founds ? (await nameFaces(idbName, founds), {}) : {}),
+  const sit = hostOver(idbName, async (o: { idbName: string; face?: string | null }) => ({
     ...(await base(o)),
+    // The made face reads last in the roster `founds` names.
+    makeFace: async () => { await nameFaces(idbName, founds!); return founds!.at(-1)!; },
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
-    faceProviders: { lit: async (f: string) => { lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
+    faceProviders: { lit: async (f: string) => { if (f === refuses) throw new Error("face-not-lit"); lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
   }), {
     keeper: Promise.resolve(port1),
     // A vessel worker gives its locks back as it ends; one test page never ends, so each house asks under names of its own.
@@ -128,5 +130,20 @@ describe("a browser opens under the face its person last chose", () => {
     const forgot = house.sit();
     await until("the tab that forgot opens", forgot.admitted);
     expect(forgot.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []))).toEqual([faces[2]]);
+  });
+
+  test("RM5 RED a tab that lets go of a face that will not open lands on one that does, though the person chose the dark one last", async () => {
+    const { idbName, faces } = await threeFaces();
+    const house = standHouse(idbName, undefined, faces[2]);
+    const mine = house.sit({ face: faces[0] });
+    await until("this tab stands", mine.admitted);
+    await choose(mine, 2);
+    const dark = house.sit({ face: faces[2] });
+    await until("the dark face's tab hears its end", () => dark.all("ended").length > 0);
+    expect(dark.all("ended").map((m) => m.refusal)).toEqual(["face-not-worn"]);
+    const next = house.sit();
+    await until("the tab that names no face stands", () => next.admitted() || next.all("ended").length > 0);
+    expect(next.all("ended")).toEqual([]);
+    expect(next.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []))).toEqual([faces[0]]);
   });
 });

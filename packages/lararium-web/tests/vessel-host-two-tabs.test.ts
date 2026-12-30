@@ -4,12 +4,12 @@
  *   TT1 RED a tab that names no face, arriving at a lit vessel, wears the face that vessel stands lit for, and hears that face
  *       as its own selection; so does one arriving while the light runs. CONTROL: a tab that names a face keeps it.
  *   TT2 RED a founding asked over a standing house answers the ASKING tab: it hears the face its founding made, the other tab
- *       hears none, and the asking tab's next hello wears that face on a vessel that restands wearing it.
+ *       hears none, and the asking tab's next hello wears that face on the same vessel.
  *   TT3 RED a founding's ask rides its own tab's light alone: another tab admitting first founds nothing and hears no turn.
  *   TT4 RED a founding that founds nothing over a standing house answers the asking tab by a refusal code, and the vessel
  *       stands for the other tab as before.
  *
- * The vessel the host lights stands in for the real one: on a founding ask it writes the new face into the scratch store's
+ * The vessel the host lights stands in for the real one: its `makeFace` writes the new face into the scratch store's
  * boot record, as a founding does.
  */
 import { describe, expect, test } from "vitest";
@@ -41,13 +41,17 @@ async function founding(label: string, refuse?: string) {
   await nameFaces(idbName, [standing]);
   const log: string[] = [];
   const base = fakeVessel(log);
-  const openVessel = async (o: { idbName: string; face?: string | null; foundFace?: unknown }) => {
-    log.push(`open ${o.face ?? "none"}${o.foundFace ? " founding" : ""}`);
-    if (o.foundFace) {
+  const openVessel = async (o: { idbName: string; face?: string | null }) => {
+    log.push(`open ${o.face ?? "none"}`);
+    const makeFace = async (): Promise<string> => {
+      log.push("makes");
       if (refuse) throw Object.assign(new Error("the founding refuses"), { refusal: refuse });
       await nameFaces(o.idbName, [standing, made]);
-    }
-    return { ...(await base(o)), activeSurface: () => "s", ports: { place: (_surface: string, binding: string) => { log.push(`port ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null } };
+      return made;
+    };
+    const lit = new Set(o.face ? [o.face] : []);
+    const faceProviders = { lit: async (f: string) => { lit.add(f); log.push(`lit ${f}`); }, drop: async (f: string) => { lit.delete(f); } };
+    return { ...(await base(o)), litFaces: () => [...lit], faceProviders, makeFace, activeSurface: () => "s", ports: { place: (_surface: string, binding: string) => { log.push(`port ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null } };
   };
   const ask = { boot: { ...boot(idbName), foundFace: { beside: [standing] }, faceName: "newt" } };
   return { idbName, standing, made, log, openVessel, ask };
@@ -103,7 +107,7 @@ describe("a founding asked over a standing house answers the asking tab", () => 
     await until("the made face stands", () => stoodIn(next) || ended(next).length > 0);
     next.send({ t: "port:place", surface: "s", binding: "from-made", msg: { type: "port:open" } });
     await until("the made face's port act lands", () => s.log.includes("port from-made"));
-    expect(s.log.filter((l) => l.startsWith("open")), "the vessel stood again wearing the made face").toEqual([`open ${s.standing}`, `open ${s.standing} founding`, `open ${s.made}`]);
+    expect(s.log.filter((l) => /^(open|makes|down)/.test(l)), "one vessel stands through it").toEqual([`open ${s.standing}`, "makes"]);
   });
 
   test("TT3 another tab admitting first founds nothing, and the asking tab still hears the turn", async () => {
