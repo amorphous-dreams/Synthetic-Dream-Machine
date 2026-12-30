@@ -12,7 +12,7 @@ describe("startup notices for scratch and desk vessels", () => {
     expect(pronaosShoreBootNotice("lararium", null, false)).toContain("NO PRONAOS SHORE");
   });
   test("reach claims and malformed declarations retain actionable notices", () => {
-    expect(reachFaceBootNotice(undefined, local, false)).toContain("NO LAR_PUBLIC_URL");
+    expect(reachFaceBootNotice(undefined, local, false)).toContain("NO $:/config/lares/mesh/reach-face");
     expect(reachFaceBootNotice("not a url", local, true)).toContain("NAMES NO BARE HTTP ORIGIN");
     expect(pronaosShoreBootNotice("lararium", null, false)).toContain("NO PRONAOS SHORE");
   });

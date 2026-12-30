@@ -293,7 +293,7 @@ export function censusLines(plan, results) {
 
 /** The environment every child of a press run reads: the scratch root and port, and no canon source pointing at the checkout. */
 export function isolatedEnv(base, root, port) {
-  const env = { ...base, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+  const env = { ...base, LAR_ROOT: root, LAR_PORT: String(port) };
   delete env.LAR_BAGS;
   delete env.LAR_GENESIS;
   return env;

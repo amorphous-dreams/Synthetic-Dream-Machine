@@ -45,14 +45,8 @@ export default defineConfig({
     outputFile: { json: join(RUN_DIR, "e2e-report.json") },
     // One instance per run — no parallel daemons fighting over ports.
     fileParallelism: false,
-    // EVERY STAGED VESSEL DECLARES ITS ORIGINS. A scratch LAR_ROOT reads its own (absent) config.json and
-    // never the operator's, so nothing declares the origins a boot composes. `sameOrigin` says "every
-    // surface this standing has shares the relay face's origin": relay = read = Web for a lararium (the
-    // staged face serves all three, as the operator's own config declares), relay = read for a herm, which
-    // composes no origin at boot and reads this as nothing. Never LAR_WEB_ORIGIN here: a herm refuses it.
-    // Spawns inherit process.env, so this one line reaches every vessel a suite stands.
     // A `lares` CLI a suite spawns takes the harness's explicit ward and face routes (`tools/test-ward-route.mjs`); the product
     // binary answers neither from a file (seat-harness#/the-ward).
-    env: { LAR_SAME_ORIGIN: "true", LAR_E2E_RUN_DIR: RUN_DIR, NODE_OPTIONS: [process.env["NODE_OPTIONS"], `--import=${pathToFileURL(join(import.meta.dirname, "..", "tools", "test-ward-route.mjs")).href}`].filter(Boolean).join(" ") },
+    env: { LAR_E2E_RUN_DIR: RUN_DIR, NODE_OPTIONS: [process.env["NODE_OPTIONS"], `--import=${pathToFileURL(join(import.meta.dirname, "..", "tools", "test-ward-route.mjs")).href}`].filter(Boolean).join(" ") },
   },
 });

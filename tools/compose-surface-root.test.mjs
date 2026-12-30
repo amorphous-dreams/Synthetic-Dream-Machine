@@ -187,8 +187,8 @@ test("the keep rule reaches the vessel: the standing vessel carries every name t
 });
 
 test("CONTROL: a lares service that carries no keep name reads red", () => {
-  const env = serviceEnvironment("services:\n  lares:\n    environment:\n      <<: *roots\n      LAR_PEERS: ${LAR_PEERS:-}\n  herm:\n    environment:\n      LARES_KEEP_WORKSPACE: ${LARES_KEEP_WORKSPACE:-}\n", "lares");
-  assert.deepEqual(env, { LAR_PEERS: "${LAR_PEERS:-}" });
+  const env = serviceEnvironment("services:\n  lares:\n    environment:\n      <<: *roots\n      LAR_PORT: ${LAR_PORT:-}\n  herm:\n    environment:\n      LARES_KEEP_WORKSPACE: ${LARES_KEEP_WORKSPACE:-}\n", "lares");
+  assert.deepEqual(env, { LAR_PORT: "${LAR_PORT:-}" });
 });
 
 /**

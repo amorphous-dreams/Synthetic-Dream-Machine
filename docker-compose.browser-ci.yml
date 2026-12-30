@@ -75,7 +75,6 @@ services:
     <<: *node
     environment:
       <<: *roots
-      LAR_SAME_ORIGIN: "true"
       LAR_PUBLIC_URL: http://lares:4321
       LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist
       LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json

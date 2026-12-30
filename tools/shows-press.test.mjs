@@ -174,7 +174,7 @@ test("the readers: refusal codes, the last envelope, whole-word mentions, the is
   assert.ok(!mentions("an unconflicted read", "conflict"));
   assert.ok(!mentions("a param-unknown-ish word", "param-unknown"));
   const env = isolatedEnv({ LAR_BAGS: "/checkout/bags", LAR_GENESIS: "/g", CODEX_SANDBOX: "1", PATH: "/bin" }, "/tmp/r", 4100);
-  assert.deepEqual(env, { PATH: "/bin", LAR_ROOT: "/tmp/r", LAR_PORT: "4100", LAR_SAME_ORIGIN: "true", CODEX_SANDBOX: "1" });
+  assert.deepEqual(env, { PATH: "/bin", LAR_ROOT: "/tmp/r", LAR_PORT: "4100", CODEX_SANDBOX: "1" });
   assert.equal(isolatedEnv({ CLAUDECODE: "1" }, "/tmp/r", 1).CLAUDECODE, "1");
   assert.equal(postureOf({ CLAUDECODE: "1" }), "seat");
   assert.equal(postureOf({ PATH: "/bin" }), "hand");

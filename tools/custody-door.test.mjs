@@ -60,7 +60,7 @@ function stageFounded(tag) {
 /** Stand the built daemon on `root`; resolves once it reads live. */
 async function stand(root) {
   const port = await freePort();
-  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
+  const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port) };
   const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
   let log = "";
   // The daemon's words reach this test's own output as they come, so a walk that stands still names the step it stands at.

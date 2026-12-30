@@ -7,7 +7,7 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  lanIPv4Addresses, deriveReachFaces, wsUrlForOrigin, crossingUrl, webOriginForFace, flowOriginForFace,
+  lanIPv4Addresses, deriveReachFaces, wsUrlForOrigin, crossingUrl, 
   originCompositionForFace,
   type InterfaceTable, type ReachFace,
 } from "../src/lan-address.js";
@@ -74,10 +74,10 @@ describe("the reach-faces a vessel answers on", () => {
   test("the crossing url dials the SAME host the web surface came from — a phone cannot reach the node's localhost", () => {
     const face: ReachFace = { kind: "lan", host: "192.168.1.42:8080", origin: "http://192.168.1.42:8080" };
     const url = crossingUrl({
-      webOrigin: webOriginForFace(face, 5173, {
+      webOrigin: originCompositionForFace(face, {
         webOrigin: "http://192.168.1.42:5173",
         flowOrigin: "http://192.168.1.42:8080",
-      }),
+      }, "lararium").webOrigin,
     });
     // RED (no query string as an override, no fragment): the page URL names its origin and nothing else.
     expect(url).toBe("http://192.168.1.42:5173/");
@@ -86,22 +86,20 @@ describe("the reach-faces a vessel answers on", () => {
     expect(url).not.toContain("localhost");
   });
 
-  // ── DNS-01: an explicit same-origin declaration binds Web + relay + flow under ONE name ──
+  // ── DNS-01: one name binds Web + relay + flow under ONE name ──
 
-  test("a declared TLS face may explicitly declare one origin for Web + relay + flow", () => {
+  test("a declared TLS face carries Web, relay and flow on its one origin", () => {
     const declared: ReachFace = { kind: "declared", host: "enyalios.home.amorphousdreams.net", origin: "https://enyalios.home.amorphousdreams.net" };
-    const composition = originCompositionForFace(declared, { sameOrigin: true }, "lararium");
+    const composition = originCompositionForFace(declared, {}, "lararium");
     expect(composition).toEqual({
       webOrigin: "https://enyalios.home.amorphousdreams.net",
       relayOrigin: "https://enyalios.home.amorphousdreams.net",
       flowOrigin: "https://enyalios.home.amorphousdreams.net",
     });
-    expect(webOriginForFace(declared, 5173, { sameOrigin: true })).toBe("https://enyalios.home.amorphousdreams.net");
-    expect(flowOriginForFace(declared, { sameOrigin: true }, "lararium")).toBe("https://enyalios.home.amorphousdreams.net");
     // The relay under the SAME name carries wss (mixed-content-safe from an https page).
     expect(wsUrlForOrigin(declared.origin)).toBe("wss://enyalios.home.amorphousdreams.net/ws");
     // The page a device opens: the web surface over https; the page dials the relay its own origin answers with.
-    expect(crossingUrl({ webOrigin: webOriginForFace(declared, 5173, { sameOrigin: true }) }))
+    expect(crossingUrl({ webOrigin: composition.webOrigin }))
       .toBe("https://enyalios.home.amorphousdreams.net/");
   });
 
@@ -116,18 +114,8 @@ describe("the reach-faces a vessel answers on", () => {
       relayOrigin: "http://192.168.1.42:8080",
       flowOrigin: "http://waystone.local:8081",
     });
-    expect(flowOriginForFace(face, { webOrigin: "http://web.local", flowOrigin: "http://flow.local" }, "lararium"))
-      .toBe("http://flow.local");
   });
 
-  test("omitted Web/flow declarations refuse instead of inferring equivalence from the relay", () => {
-    const face: ReachFace = { kind: "declared", host: "hearth.example", origin: "https://hearth.example" };
-    expect(() => webOriginForFace(face, 5173)).toThrow(/Web origin is undeclared/);
-    expect(() => originCompositionForFace(face, { flowOrigin: "https://flow.example" }, "lararium")).toThrow(/Web origin/);
-    expect(() => originCompositionForFace(face, { webOrigin: "https://web.example" }, "lararium")).toThrow(/flow origin/);
-    expect(() => flowOriginForFace(face, { webOrigin: "https://web.example" }, "lararium")).toThrow(/flow origin/);
-    expect(() => originCompositionForFace(face, {}, "lararium")).toThrow(/Web origin/);
-  });
 
   test("changing origins changes reachability strings only", () => {
     const declaredHttp: ReachFace = { kind: "declared", host: "192.168.1.42:8080", origin: "http://192.168.1.42:8080" };

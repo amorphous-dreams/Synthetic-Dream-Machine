@@ -8,8 +8,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { larConfigHome } from "./vessel-paths.js";
-import { configFileName, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
+import { HouseRootUnnamed, larConfigHome } from "./vessel-paths.js";
+import { REACH_FACE_TITLE, configFileName, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
 import { parseTidCarrier } from "./temp-layer.js";
 
 export function readHouseConfig(title: string, configHome: () => string = larConfigHome): ConfigReading {
@@ -22,3 +22,13 @@ export function readHouseConfig(title: string, configHome: () => string = larCon
   if (fields === null || fields.title !== title) return configValue(title, undefined, `${at} holds no ${title} tiddler; the default stands`);
   return configValue(title, fields["text"]);
 }
+
+/** One text setting, trimmed; null where it stands unset, or where no house root names a config home. */
+export function houseSetting(title: string, configHome?: () => string): string | null {
+  try { return readHouseConfig(title, configHome).text || null; }
+  catch (err: unknown) { if (err instanceof HouseRootUnnamed) return null; throw err; }
+}
+
+/** The origin a browser or a peer reaches this vessel by: the house's setting, else the address whoever started it mapped. */
+export const declaredReachFace = (configHome?: () => string): string | null =>
+  houseSetting(REACH_FACE_TITLE, configHome) ?? (process.env["LAR_PUBLIC_URL"]?.trim() || null);

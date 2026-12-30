@@ -107,10 +107,6 @@ services:
       # profile exercises Node's composed Pronaos; it remains a direct Node vessel.
       LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist
       LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json
-      # This direct Node profile serves Pronaos, health, Oracle, and the relay
-      # under one explicitly declared HTTP origin; relay reach is still named
-      # separately by LAR_PUBLIC_URL when an operator supplies it.
-      LAR_SAME_ORIGIN: "true"
       GITHUB_CLIENT_ID:     ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     ports:
@@ -137,7 +133,6 @@ services:
       # Copying the artifact alone never widens Node's route ownership.
       LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist
       LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json
-      LAR_SAME_ORIGIN: "true"
       GITHUB_CLIENT_ID:     ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     ports:
