@@ -67,7 +67,7 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
-import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
+import { larBootstrapPath, larCatalogUrlPath, readCatalogPointer, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
 import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
 import { makeConfigCell } from "./config-cell.js";
@@ -1573,10 +1573,7 @@ async function prepareNodeBootOn(
 
   // ── 2. Catalog — local-first rendezvous anchor (catalog-url file) ───────────
   const catalogUrlFile = larCatalogUrlPath(storageDir);   // the ONE pointer a direct store door reads too (`readCatalogPointer`)
-  let resolvedCatalogUrl: string | null = catalogUrl ?? null;
-  if (!resolvedCatalogUrl) {
-    try { resolvedCatalogUrl = readFileSync(catalogUrlFile, "utf8").trim() || null; } catch { /* first boot */ }
-  }
+  const resolvedCatalogUrl: string | null = catalogUrl || readCatalogPointer(storageDir);
   vesselPrivate.add(resolvedCatalogUrl);     // the catalog classes by its pointer before its document resolves
   // No `refoundLost`: a node's dead pointer fails the boot by name over an intact store.
   const catalogFloor: DocHandle<LarDoc> = await bootCatalog({
@@ -1584,7 +1581,8 @@ async function prepareNodeBootOn(
     authority: "lararium-seed",
     url: resolvedCatalogUrl,
     find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
-    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); } catch { /* quota */ } },
+    // A catalog whose address never rests stands lost at the next boot, so a failed write fails this one by name.
+    keep: (url) => { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each

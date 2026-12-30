@@ -2,7 +2,7 @@
  * file-stands — whether a file truly left, or stands where this process may not read it. A locked file holds somebody's words:
  * every reader that calls a failed read "gone" would let the house draw over them, or offer to remove their page.
  */
-import { accessSync, constants, lstatSync } from "node:fs";
+import { accessSync, constants, lstatSync, readFileSync } from "node:fs";
 
 const codeOf = (error: unknown): string => (error as NodeJS.ErrnoException | null)?.code ?? "";
 
@@ -18,4 +18,10 @@ export function lockedAt(path: string): string | null {
 /** False only where nothing stands at a path: a file inside a folder that will not open still counts as standing. */
 export function standsAt(path: string): boolean {
   try { lstatSync(path); return true; } catch (error) { return !isGone(error); }
+}
+
+/** A file's text, or null where nothing stands there. A file that stands and will not open throws: it never reads as a first start. */
+export function textAt(path: string): string | null {
+  try { return readFileSync(path, "utf8"); }
+  catch (error) { if (isGone(error)) return null; throw new Error(`locked-file: ${path}: ${lockedAt(path) ?? String(error)}`, { cause: error }); }
 }
