@@ -17,7 +17,7 @@
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
@@ -139,6 +139,31 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
   });
 });
 
+describe.skipIf(coreBlobSkip)("HEAD vouches for no bytes the house never writes", () => {
+  test.each([
+    ["damaged bytes", Buffer.from([0x74, 0x69, 0x74, 0x6c, 0x65, 0x3a, 0x20, 0x78, 0x0a, 0x0a, 0xff, 0xfe, 0xe9, 0x20, 0x80])],
+    ["letters outside NFC", Buffer.from("title: x\n\nh\u006f\u0304ku\n", "utf8")],
+  ])("RED a file of %s, committed as the sitting closed and read by no page, keeps every byte when its page gets saved; CONTROL: a file of the house's own takes the save", async (_, bytes) => {
+    const rig = await ShoreRig.stand(2);
+    try {
+      const [own, unread] = rig.uris as [string, string];
+      await rig.ingest();
+      await rig.boot();
+      await rig.rest();
+      writeFileSync(rig.fileOf(unread), bytes);
+      git(rig.bagDir, "init", "-q");
+      git(rig.bagDir, "add", "-A");
+      git(rig.bagDir, "-c", "user.name=Heron", "-c", "user.email=heron@face.invalid", "commit", "-q", "-m", "lar:///pool.closes.the-sitting/lock — the sitting closes");
+      for (const uri of [own, unread]) await rig.save(rig.titlesOf(uri).find((t) => t.includes("#/")) ?? uri, RECORDS_EDIT);
+      rig.newTree();
+      await rig.boot({ extra: { baseFromGit: poolHeads(rig.bagDir) } });
+      expect(readFileSync(rig.fileOf(unread)).equals(bytes), "the bytes nobody read stay as they were left").toBe(true);
+      expect(rig.captures.map((c) => c.uri), "the capture door hears of them").toEqual([unread]);
+      expect(rig.read(own)).toContain(RECORDS_EDIT);
+    } finally { await rig.close(); }
+  });
+});
+
 describe("G6 — no pool, no HEAD", () => {
   test("a face's pool and a realm's tree each answer for their own files; a folder beside them reads none", () => {
     const root = mkdtempSync(path.join(tmpdir(), "owner-roots-"));
@@ -171,6 +196,18 @@ describe("G6 — no pool, no HEAD", () => {
     mkdirSync(path.join(pool, ".git"));
     expect(poolHeads(pool, spy)(path.join(scratch, "elsewhere.tid"))).toBeNull();
     expect(runs).toEqual([]);
+  });
+
+  test("RED a sound body beside a damaged .meta reads no HEAD at all; CONTROL: a sound pair reads both, a lone body reads itself", () => {
+    const pool = path.join(scratch, "faces", "Tern"), at = (name: string): string => path.join(pool, "wiki", name);
+    mkdirSync(path.join(pool, "wiki"), { recursive: true });
+    for (const name of ["hurt.txt", "pair.txt", "lone.txt"]) writeFileSync(at(name), "words");
+    writeFileSync(at("hurt.txt.meta"), Buffer.from([0x74, 0x61, 0x67, 0x73, 0x3a, 0x20, 0xff, 0xfe]));
+    writeFileSync(at("pair.txt.meta"), "tags: kept");
+    git(pool, "init", "-q");
+    git(pool, "add", "-A");
+    git(pool, "-c", "user.name=Tern", "-c", "user.email=tern@face.invalid", "commit", "-q", "-m", "lar:///pool.closes.the-sitting/lock — x");
+    expect(["hurt.txt", "pair.txt", "lone.txt"].map((name) => poolHeads(pool)(at(name)))).toEqual([null, { body: "words", meta: "tags: kept" }, { body: "words" }]);
   });
 
   test("a file HEAD never held reads no HEAD", () => {
