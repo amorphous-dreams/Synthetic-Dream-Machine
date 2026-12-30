@@ -255,6 +255,19 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     expect([k.state(DF), k.asks(DF).side("merged", "text"), k.fork(DF)?.page]).toEqual(["moved", "one\nTWO ana\nthree\nFOUR ben\n", { text: TEXT }]);
   });
 
+  test("a draft that opens while the last one of its title still leaves the store keeps the beginning it named", async () => {
+    const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki, failures } = k.a;
+    wiki.addTiddler({ title: wikiStateTitle("camp"), status: "open" }); wiki.addTiddler({ title: FAR, text: TEXT });
+    k.answers().began(DF, FAR, { title: FAR, text: TEXT });
+    wiki.addTiddler({ title: DF, "draft.of": FAR, "draft.title": FAR, text: "first" }); await k.a.rest();
+    let free!: () => void; failures.holdDelete = { title: DF, until: new Promise<void>((go) => { free = go; }) };
+    wiki.deleteTiddler(DF); await new Promise((next) => { setTimeout(next, 20); });
+    k.answers().began(DF, FAR, { title: FAR, text: "the second beginning" });
+    wiki.addTiddler({ title: DF, "draft.of": FAR, "draft.title": FAR, text: "second" });
+    free(); failures.holdDelete = null; await k.a.rest(); await k.a.rest();
+    expect([k.a.held("working", DF), k.fork(DF)?.page]).toEqual(["second", { text: "the second beginning" }]);
+  });
+
   test("ANOTHER WIKI'S PAGE: words for a page nobody showed say no page is gone, and where one turns up after all, both hands' words stay", async () => {
     const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki } = k.a;
     wiki.addTiddler({ title: wikiStateTitle("camp"), status: "open" });
