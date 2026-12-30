@@ -22,7 +22,7 @@
  *   N5  Change the passphrase raises the ceremony ask on the tab that pressed;
  *   V8  the unpin returns the count.
  *
- * The steps run in order on one face; a run stops at the first that fails (`--bail=1`), leaving pictures and console lines.
+ * The steps run in order on one face, leaving pictures and console lines. P1 to P4 press the delete and rename laws on pages of their own.
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -180,6 +180,102 @@ async function retype(page: Page, word: string, words: string, at = AT): Promise
   await page.keyboard.type(words);
 }
 const press = (page: Page, button: "save" | "delete" | "cancel", at = AT) => page.locator(`.lar-address-tiddler[data-lar-address="${at}"]`).locator(`button[class*="Buttons%2F${button}"]`).first().click();
+
+/** The pages that came with the lararium wiki, in order, each with no section of its own: two serve as shared pages a person copies. */
+const shipped = (page: Page) => page.evaluate(() => { const camp = (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki;
+  const all: string[] = camp.allTitles();
+  return all.filter((t) => t.startsWith("lar:///") && !t.includes("#") && !all.some((o) => o.startsWith(`${t}#/`)) && String(camp.getTiddlerText(t, "")).length > 0).sort(); });
+const farOf = (title: string): string => title.startsWith("lar:///") ? `lar://lararium/${title.slice("lar:///".length)}` : `lar://lararium/#${encodeURIComponent(title)}`;
+const holds = (page: Page) => page.evaluate(() => { const at = window as unknown as Tw; at.__hold = new Promise<void>((free) => { at.__release = free; }); });
+const releases = (page: Page) => page.evaluate(() => { const at = window as unknown as Tw; at.__release?.(); delete at.__hold; });
+/** The person presses Edit, then Delete, and says yes to the far wiki's question. */
+const take = async (at: string): Promise<void> => {
+  const page = one.locator(`.lar-address-tiddler[data-lar-address="${at}"]`);
+  await page.locator('button[class*="Buttons%2Fedit"]').first().click();
+  await page.locator('button[class*="Buttons%2Fdelete"]').first().click();
+  await one.locator(".lar-far-question .tc-confirm-accept").click();
+};
+/** Each tab has read every record the far wiki sent before this mark. */
+const marked = async (words: string): Promise<void> => { await campWrite(two, { title: "Marker", text: words }); await campWaits(one, "Marker", words); };
+
+step("P1 a delete of an own copy over a shared page shows the shared page", async () => {
+  const [title] = await shipped(one);
+  assert.ok(title, "the lararium wiki holds a page that came with it");
+  const shared = await campText(one, title!), at = farOf(title!);
+  await campWrite(one, { title: title!, text: "my own words over the shared page" });
+  await campWaits(two, title!, "my own words over the shared page");
+  await show(one, at);
+  await one.locator(`.lar-address-tiddler[data-lar-address="${at}"] .tc-tiddler-body`, { hasText: "my own words" }).waitFor();
+  await take(at);
+  await pageRested(one);
+  await marked("after the copy left");
+  await shot(one, "p1-shared-shows");
+  console.log(`[view-walk] P1 ${title}: tab one reads the shared words again ${(await campText(one, title!)) === shared}; answers ${await answers(one)}`);
+  for (const tab of [one, two]) await campWaits(tab, title!, shared);
+});
+
+step("P2 a page renamed by the check mark shows the shared page under its old name", async () => {
+  const [, title] = await shipped(one);
+  assert.ok(title, "the lararium wiki holds a second page that came with it");
+  const shared = await campText(one, title!), at = farOf(title!), renamed = "A renamed copy";
+  await campWrite(one, { title: title!, text: "words that leave with the new name" });
+  await show(one, at);
+  const page = one.locator(`.lar-address-tiddler[data-lar-address="${at}"]`);
+  await page.locator(".tc-tiddler-body", { hasText: "leave with the new name" }).waitFor();
+  await page.locator('button[class*="Buttons%2Fedit"]').first().click();
+  await page.locator("iframe.tc-titlebar, input.tc-titlebar").first().waitFor();
+  const framed = (await page.locator("iframe.tc-titlebar").count()) > 0;
+  await (framed ? page.frameLocator("iframe.tc-titlebar").locator("input") : page.locator("input.tc-titlebar")).fill(renamed);
+  await page.locator('button[class*="Buttons%2Fsave"]').first().click();
+  await campWaits(one, renamed, "words that leave with the new name");
+  await pageRested(one);
+  await marked("after the rename");
+  await shot(one, "p2-renamed");
+  console.log(`[view-walk] P2 ${title}: the old name reads the shared words ${(await campText(one, title!)) === shared}; answers ${await answers(one)}`);
+  for (const tab of [one, two]) { await campWaits(tab, title!, shared); await campWaits(tab, renamed, "words that leave with the new name"); }
+});
+
+step("P3 a delete pressed while the last save still travels takes the page, and it stays gone", async () => {
+  await campWrite(one, { title: "Kite", text: "a kite" });
+  await campWaits(two, "Kite", "a kite");
+  const at = farOf("Kite");
+  await show(one, at);
+  await one.locator(`.lar-address-tiddler[data-lar-address="${at}"] .tc-tiddler-body`, { hasText: "a kite" }).waitFor();
+  await holds(one);
+  try {
+    await retype(one, "a kite", "a red kite", at);
+    const sent = await writes(one);
+    await press(one, "save", at);
+    await one.waitForFunction((n) => (window as unknown as Tw).__saves > n, sent);
+    await take(at);
+  } finally { await releases(one); }
+  await pageRested(one);
+  await marked("after the travelling save and the delete");
+  await shot(one, "p3-gone");
+  console.log(`[view-walk] P3 tab one ${JSON.stringify(await campText(one, "Kite"))}, tab two ${JSON.stringify(await campText(two, "Kite"))}; answers ${await answers(one)}`);
+  for (const tab of [one, two]) await campWaits(tab, "Kite", null);
+});
+
+step("P4 words another hand wrote that the delete never read come back as a draft beside the page", async () => {
+  await campWrite(one, { title: "Nest", text: "first words" });
+  await campWaits(two, "Nest", "first words");
+  const at = farOf("Nest");
+  await show(one, at);
+  await one.locator(`.lar-address-tiddler[data-lar-address="${at}"] .tc-tiddler-body`, { hasText: "first words" }).waitFor();
+  await holds(one);
+  try {
+    await take(at);
+    await campWrite(two, { title: "Nest", text: "words the delete never read" });
+  } finally { await releases(one); }
+  await pageRested(one);
+  await marked("after the unread words");
+  const drafts = (tab: Page) => tab.evaluate(() => { const camp = (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki;
+    return camp.allTitles().filter((t: string) => camp.getTiddler(t).fields["draft.of"] === "Nest").map((t: string) => String(camp.getTiddlerText(t))); });
+  await one.waitForFunction(() => { const camp = (window as unknown as Tw).$tw.lares.wikis.get("lararium").wiki;
+    return camp.allTitles().some((t: string) => camp.getTiddler(t).fields["draft.of"] === "Nest" && String(camp.getTiddlerText(t)).includes("never read")); });
+  await shot(one, "p4-draft-beside");
+  console.log(`[view-walk] P4 the page ${JSON.stringify(await campText(one, "Nest"))}; drafts beside it ${JSON.stringify([await drafts(one), await drafts(two)])}; answers ${await answers(one)}`);
+});
 
 step("V2 an edit saved in the far page reaches a second tab", async () => {
   await retype(one, "hall", "great hall");
