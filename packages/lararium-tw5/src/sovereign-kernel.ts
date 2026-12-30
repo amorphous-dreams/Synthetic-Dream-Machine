@@ -651,12 +651,13 @@ export function runSovereignKernel(
               tick("recipe");
               const { adaptor } = mountIslandShore(tw5, laid, seed);
               _adaptor = adaptor;
-              // A save act's result waits until what it wrote rests at the vessel; a session island settles through its view at teardown.
+              // A save act's result waits until what it wrote rests at the vessel. A SESSION ISLAND ASKS THE SAME: its documents ride the
+              // same port to the same store, and with no receipt a page would read its word as saved once its own document held it.
               const repo = _repo!;
-              _receipt = view ? null : makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as Parameters<typeof repo.flush>[0]) });
+              _receipt = makeReceiptCapability({ handles: () => _handles, flush: (ids) => repo.flush([...ids] as Parameters<typeof repo.flush>[0]) });
               if (_slotLife.signal.aborted) _receipt?.close();
               adaptor.caps = { receipt: _receipt };
-              adaptor.receiptRequired = view === null;
+              adaptor.receiptRequired = true;
               // The bridge compares wiki notifications with the landed ledger and sends hands through the gate.
               _bridgeUnsub = bridgeWikiToAdaptor(tw5, adaptor);
               // Await the shore's seed checkpoint before arming behavior: onEa observes the seed fully drained,
@@ -774,9 +775,8 @@ export function runSovereignKernel(
     handler.teardown();
 
     // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
-    // receipts above. A SESSION ISLAND rides no receipt: what it wrote lives on only once the
-    // vessel's owner holds it: the island names the heads of every document it laid and waits for the owner's
-    // word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
+    // receipts above. A SESSION ISLAND also names the heads of every document it laid and waits for the vessel's
+    // owner's word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
     // bounds the wait.
     if (_view) {
       const heads: Record<string, string[]> = {};
