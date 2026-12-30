@@ -179,13 +179,13 @@ export interface PourVerdict {
   /** How the pour's tiddlers entered, by the layer they landed in (`Roads`). */
   readonly roads?: NonNullable<PourReading["roads"]>;
   readonly why: readonly string[];
-  /** What waits whole on the disk, by name: a folder whose wiki this face does not hold yet, a file whose title belongs elsewhere. */
+  /** What waits whole on the disk, by name: a folder whose wiki this face does not hold yet. */
   readonly waits?: readonly string[];
 }
 
 /**
  * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, and no leaf's island refused a carrier, refused
- * its wave, left a carrier standing off or answered none for one. A leaf outside the face's realms counts apart and fails nothing, and so
+ * its wave, left a carrier standing off or answered none for one, and no file rests unread (each named by its path). A leaf outside the face's realms counts apart and fails nothing, and so
  * does a folder that waits for its wiki: its files stand whole on the disk, and the answer names it beside a whole pour.
  */
 export function pourVerdict(outcome: PourOutcome): PourVerdict {
@@ -200,10 +200,10 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
     landed += r.landed;
     roads = joinRoads(roads, r.roads);
     if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
-    if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
+    if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.map((c) => `${c.uri}: ${c.why}`).join("; ")})`);
     for (const w of r.waits ?? []) waits.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
-    if (r.strays?.length) waits.push(`${l.leaf}: ${r.strays.length} file(s) rest unread, whole on the disk, each stating a title that belongs elsewhere: ${r.strays.join(", ")}`);
-    if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
+    for (const f of r.left ?? []) why.push(`${l.leaf}: ${f.file} rests unread, whole on the disk: ${f.why}`);
+    if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` settles each: ${r.standsOff.map((c) => `${c.uri}: ${c.why}`).join("; ")})`);
     if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
   }
   return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, ...(Object.keys(roads).length > 0 ? { roads } : {}), why, ...(waits.length > 0 ? { waits } : {}) };
