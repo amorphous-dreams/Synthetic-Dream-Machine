@@ -593,6 +593,8 @@ step("P2 a page renamed by the check mark shows the shared page under its old na
   await page.locator('button[class*="Buttons%2Fsave"]').first().click();
   await campWaits(one, renamed, "words that leave with the new name");
   await pageRested(one);
+  // A refused rename leaves the old name's page as it stood, so the step reads the answer before it waits on the page.
+  assert.doesNotMatch(await answers(one), /"word":"rename","answer":\{"status":"refused"/, "the far wiki takes the rename");
   await marked("after the rename");
   await shot(one, "p2-renamed");
   console.log(`[view-walk] P2 ${title}: the old name reads the shared words ${(await campText(one, title!)) === shared}; answers ${await answers(one)}`);
