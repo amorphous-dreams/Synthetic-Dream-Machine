@@ -7,6 +7,7 @@
  *   N4 a wiki founded by the act stands once, though the house lays its folder itself; the control for N1
  *   N5 a wiki she retires stays gone while its files leave the disk one by one
  *   N7 RED: a retired wiki's name takes new words in a fresh folder, and an edit there by hand gets heard
+ *   N8 RED: a backup laid over a wiki's folder in one breath gets read, and an edit there by hand gets heard
  *   N6 a folder laid for Ben while Ana holds the seat arrives once Ben takes it
  *
  * Canon: lar:///ha.ka.ba/lararium/api/disk-projection
@@ -86,6 +87,16 @@ describe("a wiki folder laid in a standing house", () => {
     expect(await reads("plot", "Pea"), "nothing of the retired wiki returns").not.toContain("ana plants a pea");
     lay(join(shelf, "plot"), "Bean", "the bean grew by hand");
     await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean grew by hand");
+    expect(await named("plot")).toBe(1);
+  });
+
+  test("N8 RED a backup laid over a wiki's folder in one breath gets read, and a hand's edit there still gets heard", async () => {
+    const plot = join(shelf, "plot");
+    rmSync(plot, { recursive: true });
+    lay(plot, "Bean", "the bean from the backup");
+    await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean from the backup");
+    lay(plot, "Bean", "the bean after the backup");
+    await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean after the backup");
     expect(await named("plot")).toBe(1);
   });
 
