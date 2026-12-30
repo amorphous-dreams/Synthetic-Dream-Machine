@@ -18,6 +18,10 @@ import { stdin, stdout } from "node:process";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { faceWho } from "@lararium/mesh/face-who";
 
+/** What a shell reads after Ctrl-C (128 + SIGINT). */
+export const PROMPT_STOPPED_EXIT = 130;
+
+/** A person pressed Ctrl-C at a prompt: a choice, never a fault, so nobody prints a trace over it. */
 export class PromptStopped extends Error {
   override readonly name = "PromptStopped";
   constructor() { super("aborted"); }
