@@ -29,7 +29,7 @@ import { emit } from "../render.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
 /** One carrier whose file write the projector's queue still owes: its record rests in the store, so a stop drops nothing. */
-export interface OwedCarrier { readonly uri: string; readonly bagId: string | null; readonly island: string }
+export interface OwedCarrier { readonly uri: string; readonly bagId: string | null; readonly island: string; readonly why?: string }
 
 /** One item a stop would drop. */
 export type CensusItem =
@@ -109,11 +109,12 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   let shore: ShoreCensus;
   try { shore = await lines.shore(); }
   catch (e) { shore = { carriers: [], unanswered: [{ part: "the disk projector", why: e instanceof Error ? e.message : String(e) }] }; }
-  // A FAILED RECONCILE STAYS AN ITEM; ANY OTHER STATE (`pending`: the queue owes a write over a record at rest) reads owed.
+  // A FAILED RECONCILE STAYS AN ITEM; ANY OTHER STATE reads owed: `pending` (the queue owes a write over a record at rest) and
+  // `refused` (a file keeps its older words, and `why` says so).
   const owed: OwedCarrier[] = [];
   for (const c of shore.carriers) {
     if (c.state === "failed") items.push({ kind: "carrier", state: "failed", uri: c.uri, bagId: c.bagId, island: c.island });
-    else owed.push({ uri: c.uri, bagId: c.bagId, island: c.island });
+    else owed.push({ uri: c.uri, bagId: c.bagId, island: c.island, ...(c.why !== undefined ? { why: c.why } : {}) });
   }
   const withOwed = owed.length > 0 ? { owed } : {};
   for (const u of shore.untracked ?? []) items.push({ kind: "untracked", path: u.path, bagId: u.bagId, island: u.island });
@@ -136,7 +137,9 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
 export const owedLine = (o: OwedCarrier): string =>
-  `census: owed  carrier ${o.uri}  bag ${o.bagId ?? "(none named)"}  island ${o.island}: the projector's queue still owes its file, and its record rests in the store, so a stop drops nothing and the next boot writes it`;
+  `census: owed  carrier ${o.uri}  bag ${o.bagId ?? "(none named)"}  island ${o.island}: ${o.why !== undefined
+    ? `${o.why}; the newer words rest in the store, and the house writes them out once the file lets it`
+    : "the projector's queue still owes its file, and its record rests in the store, so a stop drops nothing and the next boot writes it"}`;
 
 /** One item as one printed line: kind, state, name, and where it belongs. Never a body. */
 export function censusLine(item: CensusItem): string {
@@ -160,6 +163,7 @@ export async function cmdCensus(args: ParsedArgs, lines: CensusLines = LIVE_LINE
       // AN OWED WRITE (a record at rest whose file the queue still owes) names itself and never turns the census red.
       for (const o of reading.owed ?? []) console.error(owedLine(o));
       if (code === 0 && reading.lockedSinceBoot === true) { console.log(LOCKED_SINCE_BOOT_CENSUS); return; }
+      if (code === 0 && (reading.owed ?? []).some((o) => o.why !== undefined)) { console.log("census: every save rests in the store, and the files named above keep older words"); return; }
       if (code === 0) { console.log("census: clean — every save rests, and no carrier's reconcile failed"); return; }
       for (const item of reading.items) console.log(censusLine(item));
       for (const u of reading.unanswered) console.error(u.why === VESSEL_LOCKED_CENSUS ? `census: ${u.why}` : `census: unanswered — ${u.part}: ${u.why}`);

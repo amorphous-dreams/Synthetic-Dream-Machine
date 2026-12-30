@@ -93,6 +93,16 @@ export function refusalEnds(core: ProjectorCore, given: { readonly bagId: string
   if (named !== undefined && named !== disk) sayRefused(core, given, null);
 }
 
+/** Every file that keeps words of its own while the records hold others, and why nothing writes over it. */
+export interface RefusedCarrier { readonly uri: string; readonly bagId: string; readonly path: string; readonly why: string }
+export function refusedCarriers(core: Pick<ProjectorCore, "refusedAt">): RefusedCarrier[] {
+  return [...core.refusedAt.keys()].map((key) => {
+    const [bagId = "", uri = "", path = ""] = key.split("\n");
+    const shut = lockedAt(path) ?? lockedAt(`${path}.meta`);
+    return { uri, bagId, path, why: `the file at ${path} keeps its older words: ${shut ?? "somebody changed it, and the house could not take those words in"}` };
+  });
+}
+
 /**
  * A FILE THAT WILL NOT OPEN KEEPS ITS WORDS: nobody here can say what a write would cover, so nothing writes, and a person hears
  * why once until it opens. Answers whether the lock holds this carrier's write back.

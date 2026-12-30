@@ -187,14 +187,17 @@ describe("a start reads its folder's last closing commit", () => {
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     const first = git("rev-parse", "HEAD");
-    writeFileSync(h.fileOf(page(2)), `title: ${page(2)}\n\na hand's words`);
-    expect(await h.sit()).toEqual([page(2)]);
+    await h.put(page(2), "second words");
     await h.put(page(5), "second words");
     await h.sit();
     // The hand puts both old files back and commits them: the marked commit still holds what the last sitting left.
     git("checkout", "-q", first, "--", ".");
     git("commit", "-q", "-m", "a hand steps back");
     expect(await h.sit()).toEqual([page(2), page(5)]);
+    // This rig stands no capture door, so both files refuse their write: no later close calls the folder settled, and each start looks again.
+    writeFileSync(h.fileOf(page(1)), `title: ${page(1)}\n\na hand's words`);
+    expect(await h.sit()).toEqual([page(1), page(2), page(5)]);
+    expect(await h.sit()).toEqual([page(1), page(2), page(5)]);
   });
 
   test("a write made as the start stands reaches disk, and so does one made later; their neighbours get no look", async () => {
@@ -255,7 +258,7 @@ test("a closing line names the canon its files lay over, and a house whose docum
 
 test("a close names the floor beneath every layer a wiki saves in, and beneath no other bag", () => {
   const canon = "c".repeat(64), bags = ["herm/working", "garden/working", "garden/personal"].map((one) => `lar:///ha.ka.ba/wikis/${one}`);
-  const core = { renderDigest: () => "drawn-one-way", drawnBy: "drawn-one-way", failedRoots: new Set(), mirrors: bags.map((bagId) => ({ bagId, mirrorRoot: "/nowhere" })),
+  const core = { renderDigest: () => "drawn-one-way", drawnBy: "drawn-one-way", failedRoots: new Set(), refusedAt: new Map(), mirrors: bags.map((bagId) => ({ bagId, mirrorRoot: "/nowhere" })),
     documentOf: (bag: string) => bag, viewHeads: () => ["ab".repeat(32)], canonFloor: () => canon } as unknown as ProjectorCore;
   expect(settledMarks(core, false).map((mark) => mark.canon)).toEqual([canon, canon, undefined]);
 });

@@ -105,6 +105,7 @@ import * as wiring from "./disk-projector/start.js";
 import * as agreement from "./disk-projector/agreement.js";
 import * as reconciling from "./disk-projector/reconcile.js";
 import type { StandingCarrier } from "./disk-projector/reconcile.js";
+import * as capturing from "./disk-projector/capture.js";
 import * as pending from "./disk-projector/pending.js";
 import * as removals from "./disk-projector/removals.js";
 import * as settlement from "./disk-projector/settlement.js";
@@ -295,7 +296,8 @@ export class LarDiskProjector {
   /**
    * WHERE THE RECORD'S FILE STANDS, read once this title's own carrier settles: the files a mirror holds for the title, or why none
    * stands (the siting law owns no file for it, or no mirror wrote one). A put's answer says "on disk" from this reading alone, so it
-   * waits on its own carrier and never on the whole queue: a raise marks every page the face holds.
+   * waits on its own carrier and never on the whole queue: a raise marks every page the face holds. A file that refused the write still
+   * stands, with its older words, so it answers why and never as this record's file.
    */
   async fileOf(uri: string): Promise<{ readonly files: readonly string[] } | { readonly why: string }> {
     await this.ownScan;
@@ -304,9 +306,14 @@ export class LarDiskProjector {
     await this.syncedTree.settle();
     const found: string[] = [];
     for (const mirror of this.mirrors) found.push(...(mirrorCarrierFiles(core(this), mirror, uri) ?? []));
+    const refused = this.refusals().find((r) => found.includes(r.path));
+    if (refused !== undefined) return { why: refused.why };
     if (found.length > 0) return { files: found };
     return { why: carrierBaseRelPath(uri) === null ? `the siting law owns no file for ${uri}` : `no mirror holds a file for ${uri}` };
   }
+
+  /** Every file that keeps older words than its record, with why nothing writes over it (`capture.ts`). */
+  refusals(): ReturnType<typeof capturing.refusedCarriers> { return capturing.refusedCarriers(core(this)); }
 
   /** Every Synced base pin this projector's tree holds pending in memory, waiting on its seal, with why it waits. */
   pendingPins(): ReturnType<SyncedTree["pendingPins"]> {

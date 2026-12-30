@@ -72,6 +72,16 @@ describe("the vessel census", () => {
     expect(await cmdCensus(args(false), failed)).toBe(3);
   });
 
+  test("V6b — a file that keeps older words prints with why, turns nothing red, and the last line never calls the disk whole", async () => {
+    const why = "the file at /pool/pond.tid keeps its older words: it did not open (EACCES)";
+    const refused = lines({ shore: async () => ({ carriers: [{ state: "refused", uri: "lar:///a.b.c/pond", bagId: "notes", island: "daemon", why }], unanswered: [] }) });
+    const c = capture();
+    expect(await cmdCensus(args(false), refused)).toBe(0);
+    expect(c.err.join("\n")).toContain(why);
+    expect(c.err.join("\n")).not.toContain("the next boot writes it");
+    expect(c.out).toEqual(["census: every save rests in the store, and the files named above keep older words"]);
+  });
+
   test("V7 — a file the checkout never tracked prints by path, an owed commit, and the census exits 3", async () => {
     const c = capture();
     const PATH = "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem";
