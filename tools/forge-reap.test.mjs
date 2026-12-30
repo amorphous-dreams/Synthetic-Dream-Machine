@@ -287,7 +287,7 @@ test('an arm whose head merged into develop crests: the lane-head names its head
 });
 
 test('RED a bench whose head already holds a crest record reads its breath before it asks; an ask that never settles names itself', async () => {
-  const { landCrest, reap } = await import('./forge-reap.mjs');
+  const { landCrest } = await import('./forge-reap.mjs');
   const sha = 'a'.repeat(40), arm = { pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] };
   const wrote = [];
   const run = (breath, why) => landCrest(arm, '/e', { record: async () => ({ breath, ...(why ? { why } : {}) }), read: () => { throw Error('asked'); }, write: (t) => wrote.push(t) });
@@ -318,7 +318,6 @@ test('a head refused in a shared batch and landed alone reads landed; CONTROL: o
 
 // Live evidence (2026-12-23), the same sweeps:
 test('a bench with nothing to ask never outruns a crest ask, and an ask that outlives its sweep answers the next one, asked once', async () => {
-  const { reap } = await import('./forge-reap.mjs');
   const heads = { quick: 'c'.repeat(40), slow: 'd'.repeat(40), dirty: 'e'.repeat(40) };
   const standing = new Set(Object.keys(heads)), asked = [];
   const git = (args, where) => {

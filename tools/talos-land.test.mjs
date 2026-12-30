@@ -1020,14 +1020,14 @@ test("RED a body's end pushes its bench yet readies no head its seat's kapae rec
     const head = g(w.work, "rev-parse", "HEAD");
     const git = async (args) => g(w.work, ...args.slice(2));
     const asked = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async (seat, b) => { asked.push([seat, b]); return { head, state: "kapae", why: "landed under another commit", by: "talos/the-branch.sets-aside" }; }, ready: async () => { throw new Error("no ready owed"); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", lines: async () => [], aside: async (seat, b) => { asked.push([seat, b]); return { head, state: "kapae", why: "landed under another commit", by: "talos/the-branch.sets-aside" }; }, ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual(r, { pushed: true, readied: false, why: "set aside by talos/the-branch.sets-aside: landed under another commit" });
     assert.deepEqual(asked, [[seatNow, branch]], "the end reads its own seat's record");
     assert.equal(g(w.origin, "rev-parse", branch), head, "the push still lands, so no commit sits private through the reap");
     const readied = [];
-    const past = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async () => ({ head: "0".repeat(40), state: "kapae", why: "an older head", by: "x" }), ready: async (record) => { readied.push(record.head); } });
+    const past = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", lines: async () => [], aside: async () => ({ head: "0".repeat(40), state: "kapae", why: "an older head", by: "x" }), ready: async (record) => { readied.push(record.head); } });
     assert.deepEqual([past.readied, readied], [true, [head]], "a kapae record naming another head reads past this one");
-    const ready = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async () => ({ head, state: "ready" }), ready: async (record) => { readied.push(record.head); } });
+    const ready = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", lines: async () => [], aside: async () => ({ head, state: "ready" }), ready: async (record) => { readied.push(record.head); } });
     assert.equal(ready.readied, true, "a ready record at the head sets nothing aside");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

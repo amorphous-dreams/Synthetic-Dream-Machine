@@ -258,7 +258,7 @@ test("the reap passes the forge's pins by: a dot dir under a bench root names no
   const lines = [], removed = [];
   const list = "worktree /m\0HEAD z\0\0worktree /b/.forge-pin/" + "a".repeat(40) + "\0HEAD a1\0detached\0\0worktree /b/dead\0HEAD d1\0branch refs/heads/spirit/dead\0\0";
   const gitStub = (args, where) => { if (args[1] === "list") return list; if (args[1] === "remove") removed.push(args[3]); return ""; };
-  const n = await reap({ house: (streams = []) => seedStreams(memoryWiki([]), streams), cwd: "/e", sources: [{ repo: "/m", roots: ["/b"] }], git: gitStub, bench: () => ({ live: false, closed: true }), edges: () => [], out: (x) => lines.push(x) });
+  const n = await reap({ trunks: async () => ({ trunk: 'develop', lines: [] }), house: (streams = []) => seedStreams(memoryWiki([]), streams), cwd: "/e", sources: [{ repo: "/m", roots: ["/b"] }], git: gitStub, bench: () => ({ live: false, closed: true }), edges: () => [], out: (x) => lines.push(x) });
   assert.equal(n, 1);
   assert.ok(!lines.join("\n").includes(".forge-pin"));
   assert.deepEqual(removed, ["/b/dead"]);
