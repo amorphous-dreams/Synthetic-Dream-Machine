@@ -110,7 +110,7 @@ describe("the node session door", () => {
     expect(a.supply).toMatchObject({ anchor: { kind: "place", aid: PLACE.place, head: PLACE.head }, presenter: `0x${atomKey}`, profile: "verb",
       face: { personaGroup: group, admitRef: `place:${PLACE.place}@${PLACE.head}` } });
     expect(asked).toEqual([]);
-    expect(await d.anchorNow()).toEqual({ kind: "place", aid: PLACE.place, head: PLACE.head });
+    expect(await d.anchorNow("group-0")).toEqual({ kind: "place", aid: PLACE.place, head: PLACE.head });
     const table = new SessionTable("owner");
     const binding = sessionBinding("socket");
     const opened = table.open(binding, a.supply.face, a.supply.profile);
@@ -140,24 +140,35 @@ describe("the node session door", () => {
     expect(signer.dropped).toBe(true);
   });
 
+  test("RED: a face lit beside the one that dialled meets its vessel at its place, and no proof of it reads at that Nexus", async () => {
+    const cell = dialAnchorCell(), groups = ["0x0a1b2c3d4e5f6070", "0x0a1b2c3d4e5f6071"];
+    cell.composed(PIN, { presented: true }, groups[0]);
+    const { d, asked } = door({ pin: cell.pin, groupOfFace: async (n) => groups[n] ?? null });
+    expect(await d.open({ faceRef: "h0", hand: "cli" })).toMatchObject({ ok: true, supply: { anchor: { kind: "nexus", aid: AID } } });
+    expect(await d.open({ faceRef: "h1", hand: "cli" })).toMatchObject({ ok: true, supply: { anchor: { kind: "place", aid: PLACE.place } } });
+    expect(asked.map(({ personaGroup }) => personaGroup)).toEqual([groups[0]]);
+    expect([await d.anchorNow(groups[0]!), await d.anchorNow(groups[1]!)]).toMatchObject([{ kind: "nexus" }, { kind: "place" }]);
+  });
+
   test("the door answers where the vessel stands: the dialed Nexus while a pin stands, its place once none does", async () => {
     let pin: GateBundlePin | null = PIN;
     const { d } = door({ pin: () => pin });
-    expect(await d.anchorNow()).toEqual({ kind: "nexus", aid: AID });
+    expect(await d.anchorNow("group-0")).toEqual({ kind: "nexus", aid: AID });
     pin = null;
-    expect(await d.anchorNow()).toEqual({ kind: "place", aid: PLACE.place, head: PLACE.head });
+    expect(await d.anchorNow("group-0")).toEqual({ kind: "place", aid: PLACE.place, head: PLACE.head });
   });
 
   test("RED: the dial anchor sets only once the vessel's own presentation composed; a refusal or a failed re-dial leaves none (the place anchor)", () => {
     const cell = dialAnchorCell();
-    cell.composed(PIN, null);                       // the presentation refused
-    expect(cell.pin()).toBeNull();
-    cell.composed(PIN, { presented: true });        // CONTROL: it composed
-    expect(cell.pin()).toBe(PIN);
+    cell.composed(PIN, null, "group-0");                       // the presentation refused
+    expect(cell.pin("group-0")).toBeNull();
+    cell.composed(PIN, { presented: true }, "group-0");        // CONTROL: it composed
+    expect(cell.pin("group-0")).toBe(PIN);
+    expect(cell.pin("group-1"), "a face lit beside the one that dialled").toBeNull();
     cell.clear();                                   // a re-dial that threw
-    expect(cell.pin()).toBeNull();
-    cell.composed(PIN, { presented: true });
-    cell.composed(PIN, null);                       // a later re-dial whose presentation refused drops the old pin
-    expect(cell.pin()).toBeNull();
+    expect(cell.pin("group-0")).toBeNull();
+    cell.composed(PIN, { presented: true }, "group-0");
+    cell.composed(PIN, null, "group-0");                       // a later re-dial whose presentation refused drops the old pin
+    expect(cell.pin("group-0")).toBeNull();
   });
 });
