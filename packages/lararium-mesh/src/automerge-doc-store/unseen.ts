@@ -30,12 +30,16 @@ interface Drop { /** The page rests under a mark, words and all. */ readonly mar
 export interface UnseenWords { /** The words still rest, beneath a mark. */ readonly marked: boolean; readonly title: string; readonly page: string; readonly record: LarTiddlerRecord; readonly actor: string;
   /** The page as each edit beside the deletes left it, the newest reading aside: what a device that heard fewer of them read. */ readonly earlier: () => readonly LarTiddlerRecord[] }
 
+/** Whether any hand left a mark on `page` at `heads`: two hands may each open the page's `meta`, and the document shows only one of them. */
+function markedAt(doc: LarDoc, page: string, heads: readonly string[]): boolean {
+  const backend = getBackend(doc), at = heads as string[];
+  return backend.getAll(page, "meta", at).some(([kind, meta]) => kind === "map" && backend.getAll(meta as string, "deleted", at).some(([, value]) => value === true));
+}
+
 /** One page's record at `heads`, asked by its own object: a mark any hand left there reads deleted. Costs what the record weighs. */
 export function recordAt(doc: LarDoc, page: string, heads: readonly string[]): LarTiddlerRecord {
-  const backend = getBackend(doc), at = heads as string[];
-  const record = backend.materialize(page, at) as LarTiddlerRecord;
-  const marked = backend.getAll(page, "meta", at).some(([kind, meta]) => kind === "map" && backend.getAll(meta as string, "deleted", at).some(([, value]) => value === true));
-  return marked ? { ...record, meta: { ...(record.meta ?? {}), deleted: true } } : record;
+  const record = getBackend(doc).materialize(page, heads as string[]) as LarTiddlerRecord;
+  return markedAt(doc, page, heads) ? { ...record, meta: { ...(record.meta ?? {}), deleted: true } } : record;
 }
 
 /** The stretches of `history` (in causal order) where changes stand beside each other, each from the last change before it to the first after. */
@@ -240,7 +244,7 @@ export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record
     if (held === undefined) {
       let path: readonly unknown[] | undefined;
       try { path = backend.objInfo(obj).path; } catch { /* gone */ }
-      held = path !== undefined && (ownEntry(doc.tiddlers, String(path[1])) as { meta?: { deleted?: unknown } } | undefined)?.meta?.deleted !== true;
+      held = path !== undefined && !heldAt(tiddlers, String(path[1]), now).some((page) => markedAt(doc, page, now));
       known.set(obj, held);
     }
     return held;
