@@ -15,6 +15,10 @@ import { nextFleetFrontier } from "@lararium/mesh/fleet-frontier";
 import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import type { PieceLink } from "@lararium/mesh/piece-trade";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
+import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
+import { verifyPersonaKelFull } from "@lararium/mesh/persona-kel";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { base64ToBytes } from "../src/bytes-base64.js";
 import { faceBindings, type BindingContext, type FaceBindingPorts } from "../src/face-bindings.js";
@@ -22,6 +26,10 @@ import { Hive } from "../src/hive.js";
 import type { HiveDoor } from "../src/hive-port.js";
 import { mintJoiningHive, seatJoiningHive } from "../src/joining-hive.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "../src/vessel-hives.js";
+import { foundTheFace, foundThePlace } from "../src/index.js";
+import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { homeOnRepo } from "./face-home-fixture.js";
 import { fleetFixture } from "./fleet-fixture.js";
 import { memoryRepo } from "./memory-repo.js";
 import { testFaceCard } from "./test-face-card.js";
@@ -43,7 +51,7 @@ function resting(seed: number, archive: Uint8Array | null = null) {
     pieces: { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } },
     folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [...locks], add: async (s, l) => { locks.push([s, l]); } }, close: () => {},
   });
-  return { pieces, lit: (circle?: string): HomeLit => ({ seed: async () => seedOf(seed), rests: rests(), ...(circle === undefined ? {} : { circle }) }) };
+  return { pieces, locks, lit: (circle?: string): HomeLit => ({ seed: async () => seedOf(seed), rests: rests(), ...(circle === undefined ? {} : { circle }) }) };
 }
 type Rest = ReturnType<typeof resting>;
 const stand = async (place: Rest): Promise<VesselHives> => { const vessel = await standVesselHives(place.lit(), (where, error) => { faults.push(`${where.slice(0, 8)}: ${String(error)}`); }); open.push(vessel); return vessel; };
@@ -162,6 +170,54 @@ test("two foundings sign one and the same fleet genesis; once each device set an
   await fleet.register(mine, ["a".repeat(64)]); await meet(); expect(await next(met.doc()), "CONTROL: one device's raise met still signs on").not.toBeNull();
   await fleet.register(theirs, ["b".repeat(64)]); await meet();
   expect(await next(met.doc())).toBeNull();
+});
+
+/** The browser's lock and pieces laid in the laptop's own store, as a road that carried them past the seats would leave them. */
+async function planted(own: "own words beside" | "nothing beside") {
+  const one = await layer(), laptop = resting(LAPTOP), browser = resting(BROWSER), mine = await founds(laptop), theirs = await founds(browser);
+  const far = await stand(resting(0x31)); await far.light("face", browser.lit(theirs)); await far.begins(one.docId, "face");
+  const onBrowser = repoOver(far); await begin(onBrowser, one); await save(onBrowser, one, "Soup", "from the browser");
+  if (own === "own words beside") {
+    const near = await stand(resting(0x30)); await near.light("face", laptop.lit(mine)); await near.begins(one.docId, "face");
+    const repo = repoOver(near); await begin(repo, one); await save(repo, one, "Bread", "from the laptop"); await shut(repo); await rest(near);
+  }
+  const [[lock, pieces]] = [...browser.pieces] as [[string, Map<string, Uint8Array>]];
+  laptop.pieces.set(lock, new Map(pieces)); laptop.locks.push([one.at, lock]);
+  const vessel = await stand(resting(0x33)), home = await vessel.light("face", laptop.lit(mine)); await vessel.begins(one.docId, "face");
+  return { one, laptop, lock, pieces, home, repo: repoOver(vessel) };
+}
+
+test("a piece no key here opens, laid in the laptop's own store, holds up no open, save, flush or wait, stays at rest, and gets named to nobody", async () => {
+  const at = await planted("own words beside");
+  for (const piece of at.pieces.values()) expect(await at.home.hive.open(at.lock, piece), "CONTROL: no key here opens it").toBeNull();
+  expect(await page(at.repo, at.one)).toEqual({ Bread: "from the laptop" });
+  await save(at.repo, at.one, "Butter", "saved beside it"); await at.home.backend.waits([at.one.at]); await at.home.backend.flush();
+  expect(await page(at.repo, at.one)).toEqual({ Bread: "from the laptop", Butter: "saved beside it" });
+  expect([...at.laptop.pieces.get(at.lock)!.keys()]).toEqual([...at.pieces.keys()]);
+  expect(faults).toEqual([]);
+});
+
+test("a layer that holds nothing but pieces no key here opens answers as absent, never waits, and says nothing of them", async () => {
+  const at = await planted("nothing beside"), settled = await Promise.race([at.repo.find<Page>(at.one.url).then(() => "opened", () => "absent"), new Promise((r) => setTimeout(() => { r("still waiting"); }, 3000))]);
+  expect([settled, await at.home.backend.holds(at.one.at), faults]).toEqual(["absent", false, []]);
+  // It begins the layer anew beside them, and saves.
+  await begin(at.repo, at.one); await save(at.repo, at.one, "Bread", "begun after"); expect(await page(at.repo, at.one)).toEqual({ Bread: "begun after" });
+});
+
+test("the whole ceremony run twice from one card names two groups on one key log, and the two boards met hold one unforked inception", async () => {
+  const founded = async (place: number) => {
+    const card = await testFaceCard(CARD), repo = memoryRepo(), atomSeed = mintFaceAtomSeed(), nexusPubkey = String(place).repeat(64), stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
+    const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle, placeVerifyingKey: nexusPubkey, vesselDisplayName: "place",
+      binding: { mode: "self-stood", signerSeed: card.root.seed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed }, hearthTrueName: "", nexusPubkey, atomSeed });
+    return { face, board: (await repo.find<LarDoc>(personaKelBoardDocUrl(nexusPubkey))).doc()! };
+  };
+  const mine = await founded(1), theirs = await founded(2), prefix = mine.face.personaKelPrefix;
+  expect([theirs.face.personaKelPrefix, theirs.face.signerDid]).toEqual([prefix, mine.face.signerDid]);
+  expect(theirs.face.personaGroupId).not.toBe(mine.face.personaGroupId);
+  const met = { tiddlers: { ...mine.board.tiddlers, ...theirs.board.tiddlers } } as unknown as LarDoc, chain = personaKelChainForPrefix(met, prefix);
+  expect(chain).toHaveLength(1);
+  expect([chain, personaKelChainForPrefix(theirs.board, prefix)]).toEqual([personaKelChainForPrefix(mine.board, prefix), chain]);
+  expect(await verifyPersonaKelFull(chain!)).toMatchObject({ ok: true });
 });
 
 /**
