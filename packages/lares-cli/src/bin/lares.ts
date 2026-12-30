@@ -20,6 +20,7 @@
  *     intent (capability-bearing verb-summons), never a session or login.
  */
 
+import { PromptStopped } from "../prompt-secret.js";
 import { speakFacesFromShelf } from "@lararium/node/door";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
@@ -508,7 +509,7 @@ export function runCli(): void {
       // A forwarded call reports nothing here (the shim's exec ran the verb, and that process reports).
       await reportStanding(code);
     },
-    (err)  => { releaseRelays(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
+    (err)  => { releaseRelays(); if (err instanceof PromptStopped) { console.error("Stopped."); process.exitCode = 130; return; } console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
   );
 }
 

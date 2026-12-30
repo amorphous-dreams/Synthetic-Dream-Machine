@@ -47,6 +47,7 @@
  * a place with no seed charter refuses by name.
  */
 
+import { PromptStopped } from "../prompt-secret.js";
 import { readFileSync } from "node:fs";
 import { OccupiedStoreRefusal, assertStoreUnoccupied, type CustodyIo } from "@lararium/mesh/sealed-writer";
 import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
@@ -136,7 +137,7 @@ async function openStoppedFounding(holder: CustodyHolder, at: { readonly io: Cus
       return;
     }
     if (u.reading !== "no-slot-opens" || u.attemptsLeft <= 0) throw new FoundingResumeRefused(`the standing custody did not open (${u.reading}).`);
-    console.error(`  ${attemptWarning(u.attemptsLeft, "offline-run",UNLOCK_ATTEMPTS_PER_BOOT)}`);
+    console.error(`  ${attemptWarning(u.attemptsLeft, "offline-run",UNLOCK_ATTEMPTS_PER_BOOT, route.length > 0 && route.every((c) => c.kind === "passphrase") ? "passphrase" : undefined)}`);
   }
 }
 
@@ -302,6 +303,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     };
     await ownedStore(storageDir, await foundingPlace(founding), (repo) => runInit({ repo, ...founding }));
   } catch (err) {
+    if (err instanceof PromptStopped) console.error("Run the same command again and it goes on from here.");
     const refusal = foundingRefusal(err);
     if (refusal === null) throw err;
     console.error(`[lares found] refused: ${refusal.name}: ${(err as Error).message}`);
