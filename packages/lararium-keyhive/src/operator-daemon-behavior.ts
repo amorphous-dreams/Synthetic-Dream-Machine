@@ -36,7 +36,7 @@ import {
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, signerFor, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { offerBoardOver, standHouseReads } from "./house-reads.js";
+import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
 import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -1063,7 +1063,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       if (house) seatHouseCards(registry, house);
       if (events) {
-        registry.register("events", async (args, context) => events(args as Record<string, unknown>, context.signal));
+        standJournalRead(registry, events);
       }
       if (journalAppend) registry.register("journal-append", async (args, context) => journalAppend(args as Record<string, unknown>, {
         requestedBy: context.invocation.requestedBy,

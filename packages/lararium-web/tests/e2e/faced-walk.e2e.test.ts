@@ -147,7 +147,9 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
     await palette.locator(".commandpaletteresult", { hasText: act }).first().click(); await palette.waitFor({ state: "hidden" });
   };
   await choose("status.foll", "engine.status.follows");
-  await card.locator('[class*="lar-call-band"]', { hasText: "answered" }).first().waitFor(); await shot("f4-answer");
+  // Any last word ends the wait, so a refusal reads red with its own words and never as a walk that stands still.
+  await card.locator("span.lar-call-band", { hasNotText: "owed" }).first().waitFor();
+  assert.equal(await card.locator("span.lar-call-band").first().innerText(), "answered", await card.innerText()); await shot("f4-answer");
   await choose("summon", "face.spirit.wakes");
   await card.getByText("This act runs at a terminal.").first().waitFor();
   await card.locator(".lar-act-copy").click();

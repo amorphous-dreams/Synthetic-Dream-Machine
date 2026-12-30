@@ -1,6 +1,7 @@
 /**
  * house-reads — THE READS A CARD ASKS OF THE HOUSE, on whichever vessel stands: the offers on a Nexus's table, each against canon now,
  * and what the asking face vowed on its own intent plane. Both read documents alone and answer data; whoever holds an engine paints it.
+ * A third read answers from the vessel's own journal (`standJournalRead`).
  *
  * The daemon island stands them over its own Repo, and a browser's vessel over its own (`vessel-bindings`).
  *
@@ -50,4 +51,9 @@ export function standHouseReads(registry: Pick<VerbTable, "register">, ports: Ho
       throw error;
     }
   });
+}
+
+/** `events`, the read `lar:///engine.status.follows` names: the journal of the vessel that answers, a node's on its disk and a browser's in memory. */
+export function standJournalRead(registry: Pick<VerbTable, "register">, read: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<object>): void {
+  registry.register("events", async (args, context) => await read(args as Record<string, unknown>, context.signal) as Record<string, unknown>);
 }

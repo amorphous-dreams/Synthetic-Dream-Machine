@@ -20,7 +20,7 @@ import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { awaitRendezvous, foundStagedHearth, openStaged, readStagedAtRest, type CliResult, type LarInstance } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
 
-const BAG = "lar:///ha.ka.ba/bags/ford", EARS = join(import.meta.dirname, "..", "harness", "gate-ears.mjs");
+const BAG = "lar:///ha.ka.ba/bags/ford", LISTENER = join(import.meta.dirname, "..", "harness", "gate-listener.mjs");
 type Data = Record<string, any>;
 /** Automerge as mesh resolves it; it reads a document through the bytes mesh saves. */
 const { decodeChange, getAllChanges, load } = createRequire(join(import.meta.dirname, "../../packages/lararium-mesh/package.json"))("@automerge/automerge") as typeof import("../../packages/lararium-mesh/node_modules/@automerge/automerge/dist/index.js");
@@ -66,7 +66,7 @@ function shared(one: ReadonlySet<string>, two: ReadonlySet<string>, common: Read
 }
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at one other person's Nexus", () => {
-  let mara: LarInstance, kaiHouse: LarInstance, guests: Guest[] = [], ears = "", nexus = "", book = "";
+  let mara: LarInstance, kaiHouse: LarInstance, guests: Guest[] = [], heardAt = "", nexus = "", book = "";
   let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
   const step = (word: string): void => { console.error(`two-faces-of-one-card: ${word}`); };
   const stands = async (tag: string, name: string, daemonEnv: Record<string, string> = {}, faces: readonly string[] = []): Promise<LarInstance> => {
@@ -109,8 +109,8 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
 
   beforeAll(async () => {
     door = await import(join(import.meta.dirname, "..", "..", "tools", "unlock-test-custody.mjs")) as typeof door;
-    ears = join(process.env["LAR_E2E_RUN_DIR"]!, "gate-ears.ndjson");
-    mara = await stands("card-mara", "ford-keeper", { LAR_GATE_EARS: ears, NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --import=${pathToFileURL(EARS).href}` });
+    heardAt = join(process.env["LAR_E2E_RUN_DIR"]!, "gate-listener.ndjson");
+    mara = await stands("card-mara", "ford-keeper", { LAR_GATE_LISTENER: heardAt, NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --import=${pathToFileURL(LISTENER).href}` });
     const kai = await stands("card-kai", "steward", {}, ["engineer"]), ash = await stands("card-ash", "highland"); kaiHouse = kai;
     await did(kai, ["persona", "new", "1", "name=engineer"]); step("three houses stand, and Kai's keeps two faces");
     await did(mara, ["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true"]);
@@ -128,9 +128,9 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
 
   /** What the gate heard of each guest, by kind, in the order it came. */
   const heardOf = (): Map<string, Uint8Array[]>[] => {
-    expect(existsSync(ears), "the ears heard nobody").toBe(true);
+    expect(existsSync(heardAt), "the listener heard nobody").toBe(true);
     const heard = new Map<string, Map<string, Uint8Array[]>>();
-    for (const line of readFileSync(ears, "utf8").split("\n").filter(Boolean)) {
+    for (const line of readFileSync(heardAt, "utf8").split("\n").filter(Boolean)) {
       const { face, kind, word } = JSON.parse(line) as { face: string; kind: string; word: any }, kinds = heard.get(face) ?? new Map<string, Uint8Array[]>();
       heard.set(face, kinds); kinds.set(kind, [...kinds.get(kind) ?? [], typeof word?.bytes === "string" ? Buffer.from(word.bytes, "base64") : Buffer.from(JSON.stringify(word))]);
     }
