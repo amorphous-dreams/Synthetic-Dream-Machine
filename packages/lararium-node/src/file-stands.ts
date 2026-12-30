@@ -27,10 +27,13 @@ function namesText(path: string): boolean {
   return type !== "application/octet-stream" && !ridesAsPointer(type);
 }
 
-/** Why a file whose name says text reads as none, or null where it reads, promises no text, or does not open (`lockedAt` speaks for that). */
+/**
+ * Why a file whose name says text reads as none, or null where it reads, promises no text, or does not open (`lockedAt` speaks for that).
+ * NO GUESS AT AN ALPHABET: any byte reads as some letter in an old one-byte encoding, so a guess would dress damage up as words.
+ */
 export function damagedAt(path: string): string | null {
   if (!namesText(path)) return null;
-  try { return readsAsText(readFileSync(path)) ? null : "its bytes read as no UTF-8 text, so no page speaks for it and the file stays as it was left"; }
+  try { return readsAsText(readFileSync(path)) ? null : "its bytes read as no UTF-8 text, so no page speaks for it and the file stays as it was left; where an old editor saved it another way, open it there and save it as UTF-8"; }
   catch { return null; }
 }
 
