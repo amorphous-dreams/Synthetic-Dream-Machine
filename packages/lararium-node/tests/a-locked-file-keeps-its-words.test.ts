@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { mirrorFiles, scanFiles, workspaceIngestPorts } from "../src/ingest-scan.js";
-import { shoreCensus } from "../src/shore-verb.js";
+import { answerShore, shoreCensus } from "../src/shore-verb.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { poolCommitSeam } from "../src/watch-core.js";
 import { LarDiskProjector } from "./view-projector.js";
@@ -114,6 +114,8 @@ test("a file that locks after its page stood: the answer, the census and the clo
   await own.flush(BAG, uri);
   expect(await projector.fileOf(uri)).toEqual({ why: expect.stringMatching(/keeps its older words.*EACCES/) });
   expect((await shoreCensus(projector)).carriers).toEqual([{ state: "refused", uri, bagId: BAG, why: expect.stringContaining("EACCES") }]);
+  expect(await answerShore(projector, { op: "list" }, "seat")).toMatchObject({ ok: true, pendingCount: 0, refusedCount: 1, refused: [{ uri, bagId: BAG, path, why: expect.stringContaining("EACCES") }] });
+  expect(await answerShore(projector, { op: "list", bag: "another-bag" }, "seat")).not.toHaveProperty("refused");
   expect(projector.settledMarks()).toEqual([]);
   expect(open(path)).toContain("the first words");
   await own.flush(BAG, uri);
@@ -138,4 +140,17 @@ test.each([["a file", false], ["a folder", true]])("%s that opens again goes to 
   await ports.wave([shut]);
   await ports.wave([body]);
   expect(asked).toEqual([[expect.stringContaining("pond")]]);
+});
+
+test.each([["no agreement stands", false], ["an agreement stands", true]])("the file writer draws nothing over a damaged file where %s, and the list says what ails it", async (_case, agreed) => {
+  const uri = "lar:///a.b.c/hurt", path = put(`${BAG}/a.b.c/hurt.tid`, "title: hurt\n\nolder words"), t = tree(), bytes = Buffer.from([0x74, 0xff, 0xfe, 0x00, 0x80, 0x0a]);
+  if (agreed) t.set(syncedTreeKey(BAG, uri), path, carrierHash("title: hurt\n\nolder words"));
+  writeFileSync(path, bytes);
+  const projector = new LarDiskProjector({
+    mirrors: [{ bagId: BAG, mirrorRoot: join(root, BAG) }], syncedTree: t,
+    carrierFileFn: async () => ({ ext: ".tid", body: "title: hurt\n\nthe house's words" }),
+  } as never);
+  await (projector as unknown as { flush(bag: string, uri: string): Promise<void> }).flush(BAG, uri);
+  expect(readFileSync(path).equals(bytes)).toBe(true);
+  expect(projector.refusals()).toEqual([{ uri, bagId: BAG, path, why: expect.stringContaining("UTF-8") }]);
 });

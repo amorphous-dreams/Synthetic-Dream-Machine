@@ -6,6 +6,9 @@
  * loses every file it draws. A folder's watch names each child that changes, however its bytes arrived, and holds one kernel watch
  * where a file watch holds one per file. The raise tools under `tools/` read this source as it stands, so it carries no syntax a
  * plain Node cannot strip.
+ *
+ * A FOLDER THAT WILL NOT OPEN CLOSES NO OTHER. Its parent still hears its permissions change, so the watch over the rest stands, and
+ * once the folder opens it gets its own watch and each child in it gets named. Only the root itself, shut, faults.
  */
 import { EventEmitter } from "node:events";
 import { lstatSync, readdirSync, watch, type FSWatcher, type WatchListener } from "node:fs";
@@ -16,6 +19,8 @@ export type TreeWatch = Pick<EventEmitter, "on" | "off"> & { close(): void };
 
 /** A folder gone before its watch stood names no fault: its parent's watch tells of it. */
 const gone = (e: unknown): boolean => ["ENOENT", "ENOTDIR"].includes((e as NodeJS.ErrnoException).code ?? "");
+
+const shut = (e: unknown): boolean => ["EACCES", "EPERM"].includes((e as NodeJS.ErrnoException).code ?? "");
 
 class FolderWatch extends EventEmitter {
   readonly #folders = new Map<string, FSWatcher>();
@@ -44,7 +49,10 @@ class FolderWatch extends EventEmitter {
         if (speak) this.heard("rename", relative(this.root, at));
         if (child.isDirectory()) this.#stand(at, speak);
       }
-    } catch (e) { if (!gone(e)) throw e; }
+    } catch (e) {
+      if (shut(e) && folder !== this.root) { this.#leave(folder); return; }
+      if (!gone(e)) throw e;
+    }
   }
 
   #hear(folder: string, event: "rename" | "change", name: string): void {

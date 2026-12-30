@@ -181,11 +181,12 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
   return {
     shore: async () => {
       const r = ask(["shore", "list", "json=true"]);
-      type ShoreReply = { ok?: boolean; data?: { pending?: unknown; pendingCount?: unknown }; error?: { message?: string } };
+      type ShoreReply = { ok?: boolean; data?: { pending?: unknown; pendingCount?: unknown; refused?: unknown; refusedCount?: unknown }; error?: { message?: string } };
       let answer: ShoreReply | null = null;
       try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? "") as ShoreReply; } catch { /* unread below */ }
       if (r.code === 0 && answer?.ok === true && Array.isArray(answer.data?.pending) && answer.data.pending.length === answer.data.pendingCount) {
-        return { ok: true, pending: answer.data.pending as Record<string, unknown>[] };
+        const refused = Array.isArray(answer.data.refused) ? answer.data.refused as Record<string, unknown>[] : [];
+        return { ok: true, pending: answer.data.pending as Record<string, unknown>[], refused, refusedCount: Number(answer.data.refusedCount ?? refused.length) };
       }
       return { ok: false, output: {}, refusal: "shore-counts-unread", why: answer?.error?.message ?? `the vessel's shore list answered ${r.code} without a complete census` };
     },

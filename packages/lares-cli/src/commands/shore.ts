@@ -242,11 +242,13 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       const { pending } = listed;
       emit(args, {
         ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
-        data: { op: "list", pending: withRetiredBy(pending, await pendingReceipts(pending)), pendingCount: pending.length, ...owedData },
+        data: { op: "list", pending: withRetiredBy(pending, await pendingReceipts(pending)), pendingCount: pending.length, refused: listed.refused, refusedCount: listed.refusedCount, ...owedData },
         human: () => {
           if (owed !== null) for (const line of owedLines(owed)) console.log(line);
-          console.log(pending.length === 0 ? "the disk shore holds nothing for a hand" : `${pending.length} pending removal(s); \`lares shore settle\` previews every one`);
+          console.log(pending.length === 0 ? (listed.refusedCount > 0 ? "no removal pends" : "the disk shore holds nothing for a hand") : `${pending.length} pending removal(s); \`lares shore settle\` previews every one`);
           for (const p of pending) console.log(`  ${String(p["uri"])}  bag ${String(p["bagId"])}  ${String(p["path"])}`);
+          if (listed.refusedCount > 0) console.log(`${listed.refusedCount} file(s) keep older words than the house holds`);
+          for (const r of listed.refused) console.log(`  ${String(r["uri"])}: ${String(r["why"])}`);
         },
       });
       return 0;
