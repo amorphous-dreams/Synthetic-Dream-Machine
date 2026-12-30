@@ -16,7 +16,7 @@ uri-path  = "carriage.disk.reads"
 
 ! carriage.disk.reads ~ what stands for a hand at the disk shore
 
-The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki:<slug>`, the mirrors of each open wiki the vessel names; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
+The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones), and each file that keeps older words than the records hold, since it stands locked or the house could not take its words in. A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki:<slug>`, the mirrors of each open wiki the vessel names; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
 
 `target=N` reads a LIT SIBLING's shore by handle index (`2` or `h2`): its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. Every answer that settles an entry acts as the worn face (`lares wear N` turns it). `bag=` narrows to one bag. The house takes the whole walk and awaits it, and the page (`#/draws`) draws that one answer for that one caller. The page shows the first 200 entries and counts the rest; a terminal's `json=true` carries every entry. The list refuses to state a shore nobody measured: entries with no count, a page with no mark, a cursor that stands still, or entries short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the entry names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
 
@@ -79,14 +79,14 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[page human pending pendingCount bags face]] ~ every entry, each naming its island; a pending removal names the commit that took its file, where one did`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[page human pending pendingCount refused refusedCount bags face]] ~ every entry, each naming its island; each file that keeps older words than the records hold, with why; a pending removal names the commit that took its file, where one did`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/draws`>>
 
-!! draws ~ how to settle, the count in each bag, then each entry and the commit that took its file
+!! draws ~ how to settle, the count in each bag, each entry and the commit that took its file, then each file that keeps older words
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
@@ -94,8 +94,8 @@ Testimony: the door checks; this slot grants nothing.
 \function shore.island() [<entry>jsonget[island]match[daemon]then[ (daemon island)]]
 \function shore.why() [<entry>jsonget[settlement],[reason]] ~[[evidence-unread]]
 \function shore.pr() [<entry>jsonget[retiredBy],[pr]addprefix[ (PR #]addsuffix[)]]
-<$let count={{{ [<answer>jsonget[pendingCount]] }}} pending={{{ [<answer>jsonextract[pending]] }}} bags={{{ [<answer>jsonextract[bags]] }}}>
-<$list filter="[<count>match[0]]" variable="none">the disk shore holds nothing for a hand</$list>
+<$let count={{{ [<answer>jsonget[pendingCount]] }}} older={{{ [<answer>jsonget[refusedCount]] ~[[0]] }}} refused={{{ [<answer>jsonextract[refused]] }}} pending={{{ [<answer>jsonextract[pending]] }}} bags={{{ [<answer>jsonextract[bags]] }}}>
+<$list filter="[<count>match[0]] :filter[<older>match[0]]" variable="none">the disk shore holds nothing for a hand</$list>
 <$list filter="[<count>!match[0]]" variable="n">
 <$lar.line text=```  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions
 $(n)$ pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones```/>
@@ -110,6 +110,12 @@ $(n)$ pending removal(s): the file vanished where a base stands; nothing writes 
 <$lar.line text="  steps: `lares shore restore <uri>` · `lares shore remove <uri>`"/>
 <$list filter="[<bags>jsonindexes[]]" variable="at"><$let entry={{{ [<bags>jsonextract<at>] }}}>
 <$lar.line text={{{ [[  bag steps: `lares shore restore all=true count=]] [function[shore.of],[count]] [[ bag=]] [function[shore.of],[bag]] [[` · `lares shore remove all=true count=]] =[function[shore.of],[count]] =[[ bag=]] =[function[shore.of],[bag]] =[[`]] +[join[]] }}}/>
+</$let></$list>
+</$list>
+<$list filter="[<older>!match[0]]" variable="o">
+<$lar.line text=```$(o)$ file(s) keep older words than the house holds```/>
+<$list filter="[<refused>jsonindexes[]]" variable="at"><$let entry={{{ [<refused>jsonextract<at>] }}}>
+<$lar.line text=```  ${ [function[shore.of],[uri]] }$${ [function[shore.island]] }$: ${ [function[shore.of],[why]] }$```/>
 </$let></$list>
 </$list>
 </$let>
@@ -171,6 +177,6 @@ $(n)$ pending removal(s): the file vanished where a base stands; nothing writes 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_3En-Da39-UNYHnk-vl-V3DQ90Jgp_KakXp7c02GAss`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pw3X1MPkrkRRCZTY-E09991ayfvn0PkestAGboUWfGU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

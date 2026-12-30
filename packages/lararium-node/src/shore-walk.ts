@@ -20,6 +20,9 @@ export interface ShoreAnswer {
 export interface ShoreListing {
   readonly ok:        true;
   readonly pending:   ReadonlyArray<Record<string, unknown>>;
+  /** Each file that keeps older words than the records hold, up to a page of them, and how many stand in all. */
+  readonly refused:   ReadonlyArray<Record<string, unknown>>;
+  readonly refusedCount: number;
   readonly requestId?: string;
 }
 
@@ -36,7 +39,7 @@ export async function readShoreList(
   listArgs: Readonly<Record<string, unknown>>,
 ): Promise<ShoreListing | (ShoreAnswer & { readonly ok: false })> {
   const pending: Array<Record<string, unknown>> = [];
-  let counts: string | null = null;
+  let counts: string | null = null, refused: Array<Record<string, unknown>> = [], refusedCount = 0;
   let mark: string | null = null;
   let requestId: string | undefined;
   const refuse = (refusal: string, why: string): ShoreAnswer & { readonly ok: false } =>
@@ -59,6 +62,7 @@ export async function readShoreList(
     if (mark !== null && markNow !== mark) return refuse("shore-list-moved", `the shore moved while the read walked its pages (${counts} pending, then ${told}); read it again`);
     mark = markNow;
     counts = told;
+    if (after === null && Array.isArray(o["refused"])) { refused = o["refused"] as Array<Record<string, unknown>>; refusedCount = Number(o["refusedCount"] ?? refused.length); }
     pending.push(...(o["pending"] as Array<Record<string, unknown>>));
     const next = o["next"];
     if (typeof next !== "string" || next === "") break;
@@ -67,7 +71,7 @@ export async function readShoreList(
   }
   // The pages owe every entry the count names.
   if (counts !== String(pending.length)) return refuse("shore-list-unpaged", `the shore counted ${counts} pending and its pages named ${pending.length}`);
-  return { ok: true, pending, ...(requestId !== undefined ? { requestId } : {}) };
+  return { ok: true, pending, refused, refusedCount, ...(requestId !== undefined ? { requestId } : {}) };
 }
 
 /**
@@ -110,7 +114,8 @@ export const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
 export async function walkShores(
   reach: readonly ShoreIsland[], ask: (island: ShoreIsland, args: Readonly<Record<string, unknown>>) => Promise<ShoreAnswer>, listArgs: Readonly<Record<string, unknown>>,
 ): Promise<ShoreAnswer> {
-  const pending: Array<Record<string, unknown>> = [];
+  const pending: Array<Record<string, unknown>> = [], refused: Array<Record<string, unknown>> = [];
+  let refusedCount = 0;
   const marks: string[] = [];
   let requestId: string | undefined;
   for (const island of reach) {
@@ -118,11 +123,13 @@ export async function walkShores(
     if (!listed.ok) { if (holdsNoShore(listed)) { marks.push(`${island}:none`); continue; } return refusedAt(island, listed); }
     requestId ??= listed.requestId;
     pending.push(...listed.pending.map((r) => ({ ...r, island })));
+    refused.push(...listed.refused.map((r) => ({ ...r, island })));
+    refusedCount += listed.refusedCount;
     marks.push(`${island}:${listed.pending.length}`);
   }
   return {
     ok: true, refusal: null, why: null, ...(requestId !== undefined ? { requestId } : {}),
-    output: { ok: true, op: "list", pending, pendingCount: pending.length, mark: marks.join(" "), next: null },
+    output: { ok: true, op: "list", pending, pendingCount: pending.length, mark: marks.join(" "), next: null, refused, refusedCount },
   };
 }
 
@@ -144,8 +151,11 @@ export async function shoreListAnswer(args: Readonly<Record<string, unknown>>, a
     return { ok: o["ok"] === true, output: o, refusal: o["ok"] === true ? null : String(o["refusal"] ?? "shore-answer-unread"), why: o["ok"] === true ? null : String(o["why"] ?? "the island answered in a shape this door cannot read") };
   }, face === undefined || hat ? {} : { face });
   if (!listed.ok) throw new VerbRefusal(listed.refusal!, `${listed.refusal}: ${listed.why}`);
-  const all = listed.output["pending"] as Array<Record<string, unknown>>;
-  const kept = typeof bag !== "string" || bag === "" ? all : all.filter((p) => p["bagId"] === bag || String(p["bagId"]).endsWith(`/bags/${bag}`));
+  const inBag = (p: Record<string, unknown>): boolean => typeof bag !== "string" || bag === "" || p["bagId"] === bag || String(p["bagId"]).endsWith(`/bags/${bag}`);
+  const kept = (listed.output["pending"] as Array<Record<string, unknown>>).filter(inBag);
+  const all = listed.output["refused"] as Array<Record<string, unknown>>, refused = all.filter(inBag);
+  // Narrowed to one bag the count reads what the walk named; whole, it reads every file, named or past the page.
+  const refusedCount = refused.length === all.length ? Number(listed.output["refusedCount"]) : refused.length;
   const bags = [...new Set(kept.map((p) => String(p["bagId"])))].map((id) => ({ bag: id, count: kept.filter((p) => p["bagId"] === id).length }));
-  return { op: "list", pending: withRetiredBy(kept, await retired(kept)), pendingCount: kept.length, bags, ...(face === undefined ? {} : { face }) };
+  return { op: "list", pending: withRetiredBy(kept, await retired(kept)), pendingCount: kept.length, bags, refused, refusedCount, ...(face === undefined ? {} : { face }) };
 }

@@ -50,7 +50,7 @@ describe("lares surface commit", () => {
       asked += 1;
       return { ok: true as const, pending: [
         { bagId: BAG, uri: "Gone", path: file, island: "daemon", settlement: { reason: "deletion-unobserved" } },
-      ] };
+      ], refused: [], refusedCount: 0 };
     } };
     expect(await cmdSurface(surfaceArgs(["commit"]), doors)).toBe(0);
     expect(asked).toBe(1);

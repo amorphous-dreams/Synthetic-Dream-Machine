@@ -10,7 +10,7 @@
  */
 
 import { existsSync, readFileSync, rmSync } from "fs";
-import { lockedAt } from "../file-stands.js";
+import { damagedAt, lockedAt } from "../file-stands.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { CarrierFile } from "@lararium/tw5";
@@ -98,7 +98,7 @@ export interface RefusedCarrier { readonly uri: string; readonly bagId: string; 
 export function refusedCarriers(core: Pick<ProjectorCore, "refusedAt">): RefusedCarrier[] {
   return [...core.refusedAt.keys()].map((key) => {
     const [bagId = "", uri = "", path = ""] = key.split("\n");
-    const shut = lockedAt(path) ?? lockedAt(`${path}.meta`);
+    const shut = [lockedAt, damagedAt].flatMap((read) => [read(path), read(`${path}.meta`)]).find((why) => why !== null);
     return { uri, bagId, path, why: `the file at ${path} keeps its older words: ${shut ?? "somebody changed it, and the house could not take those words in"}` };
   });
 }
