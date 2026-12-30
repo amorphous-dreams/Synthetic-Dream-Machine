@@ -20,8 +20,7 @@ import { presentJoinedFace } from "@lararium/mesh/joined-face-presentation";
 import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
-import { NEXUS_DOC_DOMAIN } from "@lararium/mesh/domains";
-import { NEXUS_DOC_FENCES, parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
+import { parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
 import { realmDocUrl, realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
@@ -36,7 +35,7 @@ import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import type { HiveRests } from "@lararium/keyhive/vessel-hives";
 import { gateSessionRegistry } from "../../lararium-node/src/face-gate-server.js";
 import { gateSyncServer } from "../../lararium-node/src/gate-sync-server.js";
-import { oneSeatCharter } from "./browser-charter.js";
+import { invitationOf, oneSeatCharter } from "./browser-charter.js";
 import { AUDIENCE, wire, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { pubOf, signerOf } from "../../lararium-mesh/tests/fixtures/carriage.js";
 import { signCarriageQuorum } from "@lararium/mesh/carriage-registry";
@@ -94,8 +93,7 @@ type Vessel = Awaited<ReturnType<typeof vessel>>;
 /** Mara: a node with a Nexus of her own, her gate, and one shared book. Her gate keeps each message it hears. */
 async function hearth(byte: number) {
   const mara = await vessel(byte), seat = await oneSeatCharter(byte, 0), hand = await seat.handOf(0), leaf = seedOf(byte + 5), nym = await pubOf(leaf), members: string[] = [];
-  const fence = (name: string, block: unknown): string => `\`\`\`json ${name}\n${JSON.stringify(block)}\n\`\`\`\n`;
-  const invitation = fence(NEXUS_DOC_FENCES.seal, { kind: NEXUS_DOC_DOMAIN, sealEpochCid: seat.head.epochCid, sealLineage: seat.chain }) + fence(NEXUS_DOC_FENCES.kahu, { threshold: 1, kahu: [{ chairLabel: "Mara", verifyingKey: hand.signer }] }) + fence(NEXUS_DOC_FENCES.practice, {});
+  const invitation = await invitationOf(seat, "Mara");
   const charter = parseNexusDoc(invitation)!, nexus = seat.aid, register = realmDocUrl(nexus), book = privateDocUrl(`ford ledger ${byte}`);
   const heard: Uint8Array[] = [];
   const homes = () => mara.links().map((one) => ({ ...one, backend: { ...one.backend, link: one.backend.link.bind(one.backend), unlink: one.backend.unlink.bind(one.backend), trade: { hear: (link: never, message: Uint8Array) => { heard.push(message.slice()); return one.backend.trade.hear(link, message); } } } }));

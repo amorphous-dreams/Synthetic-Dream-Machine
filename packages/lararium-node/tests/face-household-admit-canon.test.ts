@@ -30,7 +30,8 @@ const seam = vi.hoisted(() => ({
   minted: [] as Array<Record<string, unknown>>,
 }));
 
-vi.mock("../src/admit-bundle.js", () => ({
+vi.mock("@lararium/keyhive/nexus-papers", async (importActual) => ({
+  ...(await importActual<Record<string, unknown>>()),
   isAdmitBundle: (v: unknown) => typeof v === "object" && v !== null && "aid" in v,
 }));
 vi.mock("../src/carried-set.js", () => ({ primaryNexusAid: () => AID }));
