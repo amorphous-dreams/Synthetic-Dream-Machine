@@ -73,6 +73,12 @@ function carriesPrototypeKey(value: unknown, depth = 0): boolean {
   return Object.keys(value).some((k) => k === "__proto__" || carriesPrototypeKey((value as Record<string, unknown>)[k], depth + 1));
 }
 
+/** One `name: value` line: the field it names and the value it gives, as TiddlyWiki reads them. Null for a line that names none. */
+export function fieldLineOf(line: string): readonly [string, string] | null {
+  const at = line.indexOf(":");
+  return at < 1 || line.startsWith("#") ? null : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+}
+
 /** TW5's `parseFields` over `key: value` lines, accepted only where it loses nothing the render would not restore. */
 function parseDictionary(text: string): Record<string, string> | undefined {
   const out: Record<string, string> = Object.create(null) as Record<string, string>;
@@ -80,11 +86,11 @@ function parseDictionary(text: string): Record<string, string> | undefined {
   if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
   if (lines.length === 0) return undefined;
   for (const line of lines) {
-    const p = line.indexOf(":");
-    if (p === -1 || line.charAt(0) === "#") return undefined;
-    const key = line.slice(0, p).trim();
+    const field = fieldLineOf(line);
+    if (field === null) return undefined;
+    const [key, value] = field;
     if (key === "" || key === "__proto__" || Object.prototype.hasOwnProperty.call(out, key)) return undefined;
-    out[key] = line.slice(p + 1).trim();
+    out[key] = value;
   }
   return { ...out };
 }
