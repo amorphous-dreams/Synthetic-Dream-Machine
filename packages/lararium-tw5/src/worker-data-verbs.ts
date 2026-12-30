@@ -203,6 +203,9 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
 // conflicts only while it lives; no unread CRDT record needs to survive it.
 const activeWardConflicts = new WeakMap<CompositeStore, Set<string>>();
 
+/** WHERE A FACE HEARS THE HOUSE: the home it chose, else its own daemon wiki. A refusal always has somebody to tell. */
+const noticeWiki = async (composite: Pick<CompositeStore, "get">): Promise<string> => readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE)) ?? "daemon";
+
 /** Register as "ward-alert". `post` = ctx.post (DaemonMsg_WikiAlert rides it). */
 export function makeWardAlertReactor(
   composite: CompositeStore,
@@ -234,7 +237,7 @@ export async function fileWardRefusal(
     // names the ward that actually refused. Absent → "disk-ward", the disk projector's ward.
     //
     // THE WIRE KIND STAYS `disk-ward` DELIBERATELY. `kind`/`cause` are Rail A's TRANSPORT names, and
-    // the residency delivery keys off them (`hooks.alertArgs?.(kind)`, the browser drop diagnostics).
+    // the residency delivery keys off them (the alert's title, and what a vessel's mailbox holds as one notice).
     // Varying them here would be minting a fourth rail under the name of reusing one.
     const wardKind = typeof args["wardKind"] === "string" && args["wardKind"] ? args["wardKind"] : "disk-ward";
     const headline = wardKind === "disk-ward"
@@ -244,29 +247,27 @@ export async function fileWardRefusal(
     // projector). The wiki rewrites one alert title per key; memory suppresses duplicate posts during this process,
     // and a resolution clears exactly its own. No audit entry rests anywhere: the keyed alert carries the dedup.
     const key = typeof args["key"] === "string" && /^[0-9a-f]{8,64}$/.test(args["key"]) ? args["key"] : null;
-    const slug = readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE));
+    const slug = await noticeWiki(composite);
     let active = activeWardConflicts.get(composite);
     if (!active) { active = new Set(); activeWardConflicts.set(composite, active); }
-    const activeKey = key && slug ? `${slug}/${key}` : null;
+    const activeKey = key ? `${slug}/${key}` : null;
     if (key !== null && args["resolved"] === true) {
       if (activeKey) active.delete(activeKey);
-      if (slug) post(mkDaemonWikiAlert({ wikiSlug: slug, message: `${headline}: resolved`, cause: "disk-ward", kind: "disk-ward", key, clear: true }));
-      return { cleared: key, alerted: slug ?? "none", bagId, uri };
+      post(mkDaemonWikiAlert({ wikiSlug: slug, message: `${headline}: resolved`, cause: "disk-ward", kind: "disk-ward", key, clear: true }));
+      return { cleared: key, alerted: slug, bagId, uri };
     }
     // A collapse needs no operator action, and therefore no persistent fact or alert.
     if (args["auditOnly"] === true) return { alerted: "none", bagId, uri };
     if (activeKey && active.has(activeKey)) return { alerted: slug, bagId, uri };
-    if (slug) {
-      post(mkDaemonWikiAlert({
-        wikiSlug: slug,
-        message:  `${headline}: ${reason}`,
-        cause:    "disk-ward",
-        kind:     "disk-ward",
-        ...(key !== null ? { key } : {}),
-      }));
-      if (activeKey) active.add(activeKey);
-    }
-    return { alerted: slug ?? "none", bagId, uri };
+    post(mkDaemonWikiAlert({
+      wikiSlug: slug,
+      message:  `${headline}: ${reason}`,
+      cause:    "disk-ward",
+      kind:     "disk-ward",
+      ...(key !== null ? { key } : {}),
+    }));
+    if (activeKey) active.add(activeKey);
+    return { alerted: slug, bagId, uri };
   }
 }
 
@@ -276,11 +277,10 @@ export async function fileWardRefusal(
 // raise one alert per (rung, render title) over the same wiki-alert rail the ward rides, and a render that reads settled
 // clears it. The pinned VM stands it at `$:/temp/lares/alert/<kind>/<key>`, tagged `$:/tags/Alert`.
 
-/** The `alert` rail for the daemon island's action verbs: each alert rides to the active wiki, none where none stands. */
+/** The `alert` rail for the daemon island's action verbs: each alert rides to the wiki its face lands on. */
 export function makeIngestAlertRail(composite: CompositeStore, post: (msg: DaemonMsg_WikiAlert) => void): (alert: IngestAlert) => Promise<void> {
   return async (alert) => {
-    const slug = readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE));
-    if (!slug) return;
+    const slug = await noticeWiki(composite);
     post(mkDaemonWikiAlert({ wikiSlug: slug, message: alert.message, cause: "ingest", kind: alert.kind, key: alert.key, ...(alert.clear ? { clear: true } : {}) }));
   };
 }

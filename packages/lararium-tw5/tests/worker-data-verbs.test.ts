@@ -79,10 +79,12 @@ describe("where — registered wiki slot membership", () => {
 });
 
 describe("disk ward alert route", () => {
-  test("a refusal with no home wiki names the missing audience and writes no entry", async () => {
+  test("RED: with no home chosen, the face's own daemon wiki hears a refusal, and no entry rests", async () => {
     const composite = new CompositeStore();
-    const result = await fileWardRefusal(composite, () => {}, { bagId: CANON, uri: "lar:///ward/test", reason: "test" });
-    expect(result).toEqual({ alerted: "none", bagId: CANON, uri: "lar:///ward/test" });
+    const told: string[] = [];
+    const result = await fileWardRefusal(composite, (msg) => { told.push(`${msg.wikiSlug}: ${msg.message}`); }, { bagId: CANON, uri: "lar:///ward/test", reason: "test" });
+    expect(told).toEqual([`daemon: Disk ward refused a write (${CANON}): test`]);
+    expect(result).toEqual({ alerted: "daemon", bagId: CANON, uri: "lar:///ward/test" });
     expect(await composite.listVisible()).toEqual([]);
   });
 });
