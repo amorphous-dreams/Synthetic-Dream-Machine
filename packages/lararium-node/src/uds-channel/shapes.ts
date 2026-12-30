@@ -200,8 +200,8 @@ export const sameAnchor = (a: SessionAnchor | undefined, b: SessionAnchor | unde
 
 export interface UdsSessionDoor {
   open(ask: { faceRef: string; hand: Hand }): Promise<{ ok: true; supply: UdsSessionSupply } | { ok: false; refusal: string }>;
-  /** Where the vessel stands now. A session whose anchor the vessel left refuses `anchor-moved` at its next frame. */
-  anchorNow(): Promise<SessionAnchor>;
+  /** Where the vessel stands now for the face of `group`. A session whose anchor the vessel left refuses `anchor-moved` at its next frame. */
+  anchorNow(group: string): Promise<SessionAnchor>;
 }
 
 export interface Invocation {

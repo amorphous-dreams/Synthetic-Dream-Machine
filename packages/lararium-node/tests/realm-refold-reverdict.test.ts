@@ -99,11 +99,10 @@ describe("the realm fold moves the wire verdict, and the caller must hear it", (
   test("a realm-doc change refolds the plane and the caller hears it", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const registry = await repo.create<LarDoc>(emptyLarDoc());
-    const announceHandle = await repo.create<LarDoc>(emptyLarDoc());
     let refolds = 0;
     let heard: Arrival<void> | null = null;
     const plane = makeRealmPlane({
-      repo, registry, announceHandle,
+      repo, registry,
       membership: noMembers,
       base: denyAll,
       onRefold: () => { refolds += 1; heard?.arrive(); },

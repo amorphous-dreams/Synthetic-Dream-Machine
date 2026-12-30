@@ -19,6 +19,8 @@
  *       which no wiki of a scratch face holds: `a-far-save-crosses-by-the-call.test.ts` presses it);
  *   N4  a notice a wiki beside raises closes from the board;
  *   N5  Change the passphrase raises the ceremony ask on the tab that pressed;
+ *   C1  closing a tab while its save travels raises the browser's own question, and staying lands the words;
+ *   C2  a tab that closes while its save waits leaves the words in a draft, and the person's own press sends them;
  *   V8  the unpin returns the count.
  *
  * The steps run in order on one face; a run stops at the first that fails (`--bail=1`), leaving pictures and console lines.
@@ -467,6 +469,59 @@ step("N5 Change the passphrase raises the ceremony ask on the tab that pressed",
   console.log(`[view-walk] rekey: ${await one.evaluate(() => { const f = (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/hand/vault rekey").fields; return `${f.state} ${f.code ?? ""} ${f.text}`; })}`);
   await shot(one, "look-rekey-end");
   assert.deepEqual(elsewhere, [], "no ask rises on the other tab");
+});
+
+step("C1 closing a tab while its save travels raises the browser's own question, and staying lands the words", async () => {
+  const at = "lar://lararium/#Sent", three = await context.newPage(); hear(three, "three");
+  await three.goto(baseUrl); await stood(three); await campOpen(three); await pageRested(three);
+  await three.mouse.click(5, 5); // a browser asks nothing of a page nobody touched
+  await three.evaluate((title) => {
+    const { $tw } = window as unknown as Tw, at = window as unknown as Tw;
+    at.__hold = new Promise((goes) => { at.__release = goes; });
+    $tw.wiki.addTiddler(new $tw.Tiddler({ title, text: "sent as the tab closed" }));
+  }, at);
+  await three.waitForFunction(() => (window as unknown as Tw).__saves > 0);
+  const asked = three.waitForEvent("dialog");
+  void three.close({ runBeforeUnload: true });
+  const question = await asked;
+  assert.equal(question.type(), "beforeunload");
+  await question.dismiss();
+  const took = await three.evaluate(async () => {
+    const page = window as unknown as Tw, began = performance.now();
+    page.__release!(); delete page.__hold;
+    while (page.__answers.length === 0) await new Promise((next) => { setTimeout(next, 1); });
+    return Math.round(performance.now() - began);
+  });
+  console.log(`[view-walk] a save to a wiki beside took ${took} ms`);
+  await campWaits(one, "Sent", "sent as the tab closed");
+  await pageRested(three);
+  await three.close();
+});
+
+step("C2 a tab that closes while its save waits leaves the words in a draft, and the person's own press sends them", async () => {
+  const at = "lar://lararium/#Waited", mine = `[field:draft.of[${at}]]`, three = await context.newPage(); hear(three, "three");
+  await three.goto(baseUrl); await stood(three);
+  const status = await three.evaluate((title) => {
+    const { $tw } = window as unknown as Tw; (window as unknown as Tw).__hold = new Promise(() => {});
+    $tw.lares.wikis.unpin("lararium"); $tw.lares.wikis.pin("lararium"); // the wiki opens afresh, and the person types at once
+    $tw.wiki.addTiddler(new $tw.Tiddler({ title, text: "typed while it woke" }));
+    return $tw.lares.wikis.get("lararium")?.status;
+  }, at);
+  assert.equal(status, "opening", "CONTROL: the far wiki still opens as the person saves");
+  await three.waitForFunction((filter) => { const { $tw, lares } = window as unknown as Tw; return $tw.wiki.filterTiddlers(filter).length === 1 && lares.page.unkept().length === 0; }, mine);
+  await three.close();
+  const four = await context.newPage(); hear(four, "four");
+  await four.goto(baseUrl); await stood(four); await campOpen(four); await pageRested(four);
+  const drafts = await four.evaluate((filter) => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers(filter).map((title: string) => [title, $tw.wiki.getTiddlerText(title)]); }, mine);
+  assert.deepEqual(drafts.map(([, text]: string[]) => text), ["typed while it woke"]);
+  assert.equal(await campText(four, "Waited"), null, "nothing crossed without the person");
+  await show(four, drafts[0][0]);
+  await shot(four, "look-waited-draft");
+  await four.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click();
+  await campWaits(one, "Waited", "typed while it woke");
+  await pageRested(four);
+  assert.deepEqual(await four.evaluate((filter) => (window as unknown as Tw).$tw.wiki.filterTiddlers(filter), mine), []);
+  await four.close();
 });
 
 step("V8 the unpin returns the store to its first count", async () => {

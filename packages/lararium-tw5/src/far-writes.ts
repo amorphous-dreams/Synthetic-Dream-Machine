@@ -117,7 +117,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     const words = road.hand !== null && !(road.rename?.hand && same(road.rename.hand.words, road.hand.words));
     if (road.hand !== null && words) {
       const title = face.generateDraftTitle(address);
-      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, held(address, road.word, road.seen.fields));
+      // Where this page showed none, the draft says so: read from the hand's own page, it would call that page gone, or take another's words for its own.
+      (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, address, road.seen ? held(address, road.word, road.seen.fields) : null);
       put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });
       road.draft = { title, says: JSON.stringify(strings(face.getTiddler(title)!.fields)) };
     }

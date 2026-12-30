@@ -177,3 +177,12 @@ export function journalAsk(args: Readonly<Record<string, unknown>>): { readonly 
   if (cursor === null) throw new VerbRefusal("invalid-since", `"${String(since)}" names no cursor; one reads epoch:writer:seq, its seq a whole number from 1`);
   return { ...(kind !== undefined ? { kind: kind as JournalKind } : {}), ...(cursor !== undefined ? { cursor } : {}), wait: wait === true || wait === "true" };
 }
+
+/** THE READ OF A VESSEL'S JOURNAL, one for every vessel: the entries that stand, or with `wait` the first one still to land. */
+export function journalRead(journal: Pick<VesselJournal, "since" | "waitFor">): (args: Readonly<Record<string, unknown>>, signal?: AbortSignal) => Promise<{ entries: readonly JournalEntry[] }> {
+  return async (args, signal) => {
+    const { kind, cursor, wait } = journalAsk(args), match = (entry: JournalEntry): boolean => kind === undefined || entry.kind === kind;
+    if (!wait) return { entries: journal.since(cursor).filter(match) };
+    return { entries: [await journal.waitFor(match, { ...(cursor ? { cursor } : {}), ...(signal ? { signal } : {}) })] };
+  };
+}

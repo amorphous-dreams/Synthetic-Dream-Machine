@@ -6,12 +6,12 @@
 import * as ed from "@noble/ed25519";
 import { afterEach, expect, test } from "vitest";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
-import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import type { Fold } from "@lararium/keyhive/hive-backend";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { admitCarriageCommit, type AdmitOpening } from "@lararium/mesh/carriage-registry";
 import { hex } from "@lararium/mesh/crypto";
-import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import type { FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { grantFaceKey, issueOwnCertificate } from "@lararium/mesh/founder-certificate";
@@ -106,14 +106,14 @@ async function hearth(byte: number) {
   const flights: Uint8Array[] = [];
   const dialSocket = () => { const { dial, accepted } = wire(); void accepted.then((socket) => { flights.push(socket.flight.message1); return w.gate.accept(socket); }); return dial; };
 
-  const catalog = await mara.repo.create<LarDoc>(emptyLarDoc()), board = await mara.repo.create<LarDoc>(emptyLarDoc());
+  const catalog = await mara.repo.create<LarDoc>(emptyLarDoc());
   const keeper: KeeperHome = { hive: mara.home.hive, backend: mara.home.backend, circle: mara.circle, begins: (id) => mara.hives.begins(id, mara.key) };
   const vault = { faceLeaf: async () => ({ verifyingKey: nym, seed: leaf }), heldKeys: async () => ({ personaGroupRoots: [], vesselKeys: [], veiledHandles: [], nexusScopedKeys: [nym] }) };
   await keeper.begins(idOf(register)); await keeper.begins(idOf(book));
   await materializeSharedLarDoc(mara.repo, register, "realm");
   await materializeSharedLarDoc(mara.repo, book, "book"); await say(mara.repo, book, "Salt");
   await catalog.change((d) => { d.tiddlers[BAG] = mutableLarRecord(BAG, { text: book }, "registry"); });
-  const plane = makeRealmPlane({ repo: mara.repo, registry: catalog, announceHandle: board, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
+  const plane = makeRealmPlane({ repo: mara.repo, registry: catalog, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
   downs.push(() => { plane.dispose(); });
   await plane.refresh(charter);
   const bag = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault, registryDocs: () => [catalog.doc()] });
@@ -220,11 +220,16 @@ test("Kai joins two people's Nexuses: neither gate holds a value the other one m
   const [first, second] = holds as [Set<string>, Set<string>];
   expect(first.size).toBeGreaterThan(20); expect(second.size).toBeGreaterThan(20);
   // keyhive writes a digest of the words it follows into each sealed word (`Hive.seal`). A word that follows none carries one constant
-  // in every hive anywhere, so a stranger's own first word names the only value both gates may hold.
+  // in every hive anywhere, so a stranger's own first word names it. An open board nobody wrote on yet begins with one first change
+  // everywhere, so a stranger's own empty board, for a Nexus neither of them knows, names the other value both gates may hold.
   let kept: Uint8Array | null = null;
   const stranger = await Hive.open({ seed: async () => seedOf(0xee), rest: { read: async () => kept, swap: async (next) => { kept = next; } } });
   downs.push(() => stranger.close());
   const anyones = names([(await stranger.seal(await stranger.storeBorn(), new Uint8Array([1]))).bytes]);
+  const apart = await vessel(0xb1), blank = realmAnnounceDocUrl("nexus-of-nobody-here");
+  await materializeSharedLarDoc(apart.repo, blank, "board:realm-announce"); await apart.repo.flush();
+  const blanks = await (await apart.rests("place")).pieces.names(addressOfDocument(parseAutomergeUrl(blank).documentId));
+  expect(blanks, "one first change, so its name reads as the board's whole sum").toHaveLength(1); anyones.add(blanks[0]!);
   expect([...first].filter((name) => second.has(name) && !anyones.has(name))).toEqual([]);
   for (const secret of [kai.key, kai.vesselKey, kai.circle, kai.home.hive.id, kai.hives.place.hive.id, await pubOf(root)]) for (const held of holds) expect(held.has(secret)).toBe(false);
 });

@@ -19,7 +19,7 @@ import { shoreListAnswer } from "./shore-walk.js";
 import type { IslandContext } from "@lararium/tw5";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import { HULLS_FULL } from "@lararium/mesh/flow";
-import { journalAsk, type JournalEntry, type JournalKind } from "@lararium/mesh/vessel-journal";
+import { journalRead } from "@lararium/mesh/vessel-journal";
 import { runReconcileCadence } from "./sensorium-lifecycle-verbs.js";
 import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
@@ -44,11 +44,6 @@ const pluginsOnVessel = vesselPort ? islandPluginsAsker(vesselPort, { idPrefix: 
 
 speakFacesFromShelf();
 // THE VESSEL'S BASES KEEPER ASKS THIS ISLAND: a face's working document rests here, so its bases read here and cross by name.
-
-function byKind(kind: JournalKind | undefined): (entry: JournalEntry) => boolean {
-  if (!kind) return () => true;
-  return (entry) => entry.kind === kind;
-}
 
 runSovereignWorker((manifest) => {
   const journalEpoch = `boot-${randomUUID()}`;
@@ -85,19 +80,7 @@ runSovereignWorker((manifest) => {
     // An act naming the worn face answers here, and one naming a lit hat answers in that hat's own island.
     shore:          async (args, asker) => answerWornShore({ own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null }, args, asker),
     shoreList:      shoreListAnswer,
-    events:         async (args, signal) => {
-      const { kind, cursor, wait } = journalAsk(args);
-      const match = byKind(kind);
-      if (wait) {
-        const waitOptions = {
-          ...(cursor ? { cursor } : {}),
-          ...(signal ? { signal } : {}),
-        };
-        const entry = await journal.waitFor(match, waitOptions);
-        return { entries: [entry] };
-      }
-      return { entries: journal.since(cursor).filter(match) };
-    },
+    events:         journalRead(journal),
     journalAppend:  async (args, invocation) => {
       const verdict = admitJournalAppend(invocation, args);
       if (!verdict.ok) {

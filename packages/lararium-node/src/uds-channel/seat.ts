@@ -234,9 +234,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
    * stands at now. Answers whether it ended the session.
    */
   const anchorLeft = async (sock: Socket, state: NonNullable<ReturnType<typeof sessionSockets.get>>, requestId: string | undefined): Promise<boolean> => {
-    if (!opts.sessions || !state.sessionId) return false;
+    if (!opts.sessions || !state.sessionId || !state.supply) return false;
     // A READ THAT FAILS IS NO MOVE: the frame refuses `anchor-unread` and the session stands for the next frame.
-    const now = await opts.sessions.anchorNow().catch((error: unknown) => {
+    const now = await opts.sessions.anchorNow(state.supply.face.personaGroup).catch((error: unknown) => {
       log(`session anchor read failed: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     });

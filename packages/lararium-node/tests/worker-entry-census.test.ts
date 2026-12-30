@@ -46,6 +46,7 @@ const nameOf = (path: string) => relative(root, path).replaceAll("\\", "/");
 const exceptions: Record<string, string> = {
   "packages/lararium-browser/tests/fixtures/faulting-tab.worker.ts": "This fixture deliberately faults before listening.",
   "packages/lararium-web/tests/fixtures/keeper-scope-echo.worker.ts": "This fixture speaks one word and hears none.",
+  "packages/lararium-browser/tests/fixtures/full-store.worker.ts": "This fixture speaks one word and hears none.",
 };
 const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
