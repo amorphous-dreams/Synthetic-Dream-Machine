@@ -278,6 +278,13 @@ jobs:
               run_logged 45m env -C packages/lararium-browser LAR_BROWSER=held PW_ENV=LAR_BROWSER ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project chromium --maxWorkers=2
               status=$?
               ;;
+            node-and-page-walks)
+              # A scratch house and HOME, as each walk stages its own vessel; the browser comes from the pinned image.
+              export LAR_STAGE_DIR="$RUNNER_TEMP/node-and-page-walks"
+              mkdir -p "$LAR_STAGE_DIR"
+              run_logged 45m env -C packages/lararium-web PW_MOUNTS="$LAR_STAGE_DIR" PW_ENV=LAR_STAGE_DIR ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --config vitest.crossing.config.ts --maxWorkers=1
+              status=$?
+              ;;
             *)
               echo "unknown held-out driver: ${{ matrix.driver }}" >&2
               status=2

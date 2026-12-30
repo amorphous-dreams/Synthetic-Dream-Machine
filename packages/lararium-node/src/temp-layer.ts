@@ -28,6 +28,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSyn
 import { createHash } from "node:crypto";
 import { dirname, join, relative } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
+import { fieldLineOf } from "@lararium/mesh/field-form";
 import { isAtomicTemp, isTempLayerInternalTitle } from "./bag-paths.js";
 import { tempWriterGone } from "./disk-projector/temp-name.js";
 
@@ -80,9 +81,10 @@ export function parseTidCarrier(text: string): TidFields | null {
   for (; i < lines.length; i++) {
     const line = lines[i]!;
     if (line === "") { i++; break; }
-    const colon = line.indexOf(":");
-    if (colon <= 0) return null;
-    fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
+    if (line.startsWith("#")) continue;   // a remark, as TiddlyWiki reads it
+    const field = fieldLineOf(line);
+    if (field === null) return null;
+    fields[field[0]] = field[1];
   }
   if (i < lines.length) fields["text"] = lines.slice(i).join("\n");
   return typeof fields["title"] === "string" && fields["title"] !== "" ? fields as TidFields : null;
