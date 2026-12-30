@@ -225,7 +225,7 @@ import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { VesselSessionRefused } from "./vessel-sessions.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
 import { browserJoiningArchive, fleetJoinRecords } from "./browser-fleet-join.js";
-import { faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
+import { faceTreeIdOf, faceTreeStands, listUnlistedFaces } from "./browser-face-custody.js";
 import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
 import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
@@ -307,6 +307,27 @@ function overlayFace(prior: BrowserBootstrap | undefined, landed: BrowserBootstr
 /** A boot record a face stands over: the five pins a face's proof and its gate read. */
 type FacedBootstrap = BrowserBootstrap & { personaGroupId: string; meshCabalDocIdHex: string; signerDid: string; personaKelPrefix: string };
 const facedBootstrap = (b: BrowserBootstrap): FacedBootstrap | null => (b.personaGroupId && b.signerDid && b.personaKelPrefix && b.meshCabalDocIdHex !== undefined ? b as FacedBootstrap : null);
+
+/**
+ * THE BURN'S FALL BACK (the-veil-ladder#/the-base-model: every vessel "MUST always fall back" to its floor). A face whose
+ * custody tree left this browser (the person cleared it, or its making died before the list named it) severs forward: its overlay
+ * leaves the record, and where the record booted that face the vessel stands at its floor record again, wearing none. A tree that
+ * stands LOCKED never reads as burned, and a record an earlier line founded together with its face (no `floor`) keeps refusing by
+ * name as it did. Every other face's overlay stays; a hello may still name one. Answers the record itself where nothing burned.
+ */
+async function recordThatStands(idbName: string, record: BrowserBootstrap): Promise<BrowserBootstrap> {
+  const floor = record.floor;
+  if (!floor) return record;
+  const burned: string[] = [];
+  for (const group of Object.keys(overlaysOf(record))) if (!(await faceTreeStands(idbName, group))) burned.push(group);
+  if (burned.length === 0) return record;
+  const faces = Object.fromEntries(Object.entries(overlaysOf(record)).filter(([group]) => !burned.includes(group)));
+  const keeps = record.personaGroupId !== undefined && !burned.includes(record.personaGroupId);
+  console.log(`[lararium-browser] ${burned.length} face overlay(s) left with their custody; ${keeps ? "the booted face stands" : "the vessel stands at its floor"}`);
+  return keeps
+    ? { ...overlayOf(record), floor, faces }
+    : { daemonUrl: floor.daemonUrl, personaPlanes: [], hearthDaemonUrl: null, floor, ...(Object.keys(faces).length > 0 ? { faces } : {}) };
+}
 
 /**
  * WHAT THE FOUNDING ASK FOUNDS over the record as it rests: `first` where the record boots no face and the ask reads `true`,
@@ -958,7 +979,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // (`admittedJoineeIsland`, `@lararium/mesh`), which is PURE and platform-blind, so this leaf composes the SAME
   // ruling the node's `init.ts` does, not a second reading of it.
   // THE RECORD AT REST, read before the island resolves: a joined face's overlay names the island its landing seeded.
-  const bootKeys = await readBootKeys(idbName);
+  // A half-made face settles before anything asks which faces stand: its line gets finished where its key stands, else its overlay leaves.
+  const atRest = await readBootKeys(idbName);
+  await listUnlistedFaces(idbName, Object.keys(overlaysOf(atRest.bootstrap)));
+  const bootKeys: BootKeyReads = admit || !atRest.bootstrap ? atRest : { ...atRest, bootstrap: await recordThatStands(idbName, atRest.bootstrap) };
   const foundingAsk = admit ? null : foundingAskOf(bootKeys.bootstrap, opts.foundFace);
   // A JOIN TAKES THE NEXT ORDINAL ON THE FACE INDEX: a name an act that died left there clears first (`face-pet-name.ts`), and the
   // pet name the person chose for the joined face (`faceName`) rests there before anything reads the face.
@@ -1029,6 +1053,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   });
 
   const bootKeyWrites: BootKeyWrites = {};
+  if (bootKeys.bootstrap && bootKeys.bootstrap !== atRest.bootstrap) bootKeyWrites.bootstrap = bootKeys.bootstrap;
   let bootstrap = bootKeys.bootstrap;
   // AN ADMIT SUPERSEDES AN ANON BOOTSTRAP. A vessel MUST boot anon first — it needs a key before anyone
   // can admit that key — so the admit ALWAYS arrives at a vessel that already founded its own group. The
@@ -1158,25 +1183,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       lay: async (overlay) => { await repo.flush(); await writeBootKeys(idbName, { bootstrap: overlayFace(floor, overlay) }); },
     }));
     bootKeyWrites.bootstrap = bootstrap;
-  }
-  // THE BURN'S FALL BACK (the-veil-ladder#/the-base-model: every vessel "MUST always fall back" to its floor). A face whose
-  // custody tree left this browser (the person cleared it: its atom, anchor and every record under it went with the tree) severs
-  // forward: its overlay leaves the record, and where the record booted that face the vessel stands at its floor record
-  // again, wearing none. A tree that stands LOCKED never reads as burned, and a record an earlier line founded together with
-  // its face (no `floor`) keeps refusing by name as it did. Every other face's overlay stays; a hello may still name one.
-  if (!admit && bootstrap.floor) {
-    const burned: string[] = [];
-    for (const group of Object.keys(overlaysOf(bootstrap))) if (!(await faceTreeStands(idbName, group))) burned.push(group);
-    if (burned.length > 0) {
-      const faces = Object.fromEntries(Object.entries(overlaysOf(bootstrap)).filter(([group]) => !burned.includes(group)));
-      const keeps = bootstrap.personaGroupId !== undefined && !burned.includes(bootstrap.personaGroupId);
-      const floor = bootstrap.floor;
-      bootstrap = keeps
-        ? { ...overlayOf(bootstrap), floor, faces }
-        : { daemonUrl: floor.daemonUrl, personaPlanes: [], hearthDaemonUrl: null, floor, ...(Object.keys(faces).length > 0 ? { faces } : {}) };
-      bootKeyWrites.bootstrap = bootstrap;
-      console.log(`[lararium-browser] ${burned.length} face overlay(s) left with their custody; ${keeps ? "the booted face stands" : "the vessel stands at its floor"}`);
-    }
   }
   // THE SESSION'S HELLO NAMES THE FACE IT WEARS: a face this record holds an overlay for boots under that overlay, over the
   // same floor; the record at rest stays as it stood. A face it holds none for still refuses by name below.

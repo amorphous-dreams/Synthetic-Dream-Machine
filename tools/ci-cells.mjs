@@ -121,6 +121,7 @@ export const BROWSER_LIT = Object.freeze([
 export const BROWSER_HELD = Object.freeze([
   "tests/a-full-store-keeps-the-words.test.ts",
   "tests/browser-custody.test.ts",
+  "tests/a-torn-making-leaves-no-name.test.ts",
   "tests/browser-face-anchor.test.ts",
   "tests/browser-face-atom.test.ts",
   "tests/browser-face-custody.test.ts",

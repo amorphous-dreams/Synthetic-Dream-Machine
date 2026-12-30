@@ -166,7 +166,8 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
   }).catch((err: unknown) => {
     // A MAKING THAT FAILED INSIDE A STANDING VESSEL LETS ITS UNNAMED KEY GO, as the floor does for a first face: a held key answers the
     // next making before anybody asks, so a passphrase typed then would bind the ward while the tree still opened by the one before.
-    if (!first) for (const key of [unnamed, named]) if (key !== null) lockFaceCustody(idbName, key);
+    // A face the ceremony named lets its key go either way: no list leads to it, and a held key keeps its ward from the next sweep.
+    for (const key of [first ? null : unnamed, named]) if (key !== null) lockFaceCustody(idbName, key);
     throw err;
   });
   return laid!;
