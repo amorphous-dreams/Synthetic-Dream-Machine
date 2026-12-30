@@ -89,7 +89,7 @@ cat > "$SCRATCH/witness.compose.yml" <<YAML
 services:
   upstream:
     profiles: [witness]
-    image: \${LARES_DNS_IMAGE:-coredns/coredns:1.12.1}
+    image: \${LARES_DNS_IMAGE:-coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26}
     user: "0:0"
     network_mode: "service:resolver"
     command: ["-conf", "/etc/coredns/Corefile"]
