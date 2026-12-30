@@ -326,6 +326,46 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
   });
 
+  test("one save of a far page that had a draft counts one wait: the draft's own delete stands quiet", async () => {
+    const p = await scene();
+    const draft = "Draft of 'Soup'";
+    p.view().addTiddler(new p.tw.Tiddler({ title: draft, text: "saved words", "draft.of": "Soup", "draft.title": "Soup" }));
+    await turn();
+    await expect.poll(() => [p.calls.length, p.wikis.unkept()]).toEqual([1, []]);
+    await p.camp.rest();
+    await p.changed(draft);
+    expect(corner(p).glyph, "a draft alone raises no wait once it landed").not.toContain("lar-waits-mark");
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    const hold = async (word: string, params: Readonly<Fields>): Promise<CrossingAnswer> => { await held; return p.ask(word, params); };
+    p.next.push(hold, hold);
+    // The vendored core's save: the page takes the words, and its draft leaves in the same turn.
+    p.view().addTiddler(new p.tw.Tiddler(p.view().getTiddler("Soup"), { text: "saved words" }));
+    p.view().deleteTiddler(draft);
+    await turn();
+    expect(p.calls.slice(-2).map(({ word }) => word).sort(), "CONTROL: a put and the draft's delete both travel").toEqual(["delete", "put"]);
+    expect(p.wikis.unkept(), "the unload warning still hears both").toHaveLength(2);
+    expect(corner(p).glyph).toContain(`aria-label="1 wait stands: saving Soup in camp"`);
+    answer();
+    await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
+  });
+
+  test("a delete question asked before the draft comes back from its wiki still takes its yes", async () => {
+    const p = await scene();
+    const draft = "Draft of 'Soup'", view = p.view();
+    view.addTiddler(new p.tw.Tiddler(view.getTiddler("Soup"), { title: draft, "draft.of": "Soup", "draft.title": "Soup" }));
+    await turn();
+    let repeated = 0;
+    const widget = { wiki: view, dispatchEvent: () => { repeated++; return true; } };
+    p.tw.utils.confirm("Delete Soup?", { widget, type: "delete", title: "Soup", tiddlers: [draft, "Soup"], event: {} });
+    const [question] = view.filterTiddlers("[all[tiddlers]tag[$:/tags/Confirmation]]");
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    await p.changed(draft);
+    expect(view.getTiddler(draft)!.fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
+  });
+
   test("a far save whose words turn into a draft leaves the board, refused or unanswered", async () => {
     for (const door of [async () => ({ status: "refused" as const, reason: "cap-denied" }), async () => { throw new Error("the answer got lost"); }]) {
       const p = await scene();

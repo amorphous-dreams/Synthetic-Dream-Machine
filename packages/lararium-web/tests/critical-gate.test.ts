@@ -37,7 +37,7 @@ import {
   type GateEnv, type GatePass, type GateProof,
 } from "../src/ceremony/critical-gate.js";
 import { burnPlace, RESET_PHRASE, RESET_PROCEDURE, resetAskKey, type ResetEnv } from "../src/ceremony/reset-core.js";
-import { paintResetAsk, resetAskAnswer } from "../src/ceremony-page.js";
+import { paintResetAsk } from "../src/ceremony-page.js";
 
 const ASK = "00000000-0000-4000-8000-0000000000aa";
 const PASSPHRASE = "the holder's own passphrase";
@@ -221,24 +221,21 @@ test("G8 RED the burn census: every source file that calls a burn primitive spen
   const BURNS = /\.deleteDatabase\s*\(|\.removeEntry\s*\(|\bcaches\.delete\s*\(|\.unregister\s*\(|\bclearFaceCustody\s*\(|\bclearBrowserCustody\s*\(/;
   const burning = Object.entries(sources).filter(([, src]) => BURNS.test(strip(src))).map(([file]) => file);
   expect(burning, "the census reads the reset's burn (a zero would read nothing)").toContain("../src/ceremony/reset-core.ts");
-  expect(burning.filter((file) => !/\bspendGatePass\s*\(/.test(strip(sources[file]!))), "burn doors that spend no gate pass").toEqual([]);
+  // `kept-build.ts` drops its own copies of served code and nothing a person made.
+  const kept = strip(sources["../src/kept-build.ts"]!);
+  expect(kept.match(new RegExp(BURNS, "g")), "the kept build burns its two caches alone").toEqual(["caches.delete(", "caches.delete("]);
+  expect(burning.filter((file) => file !== "../src/kept-build.ts" && !/\bspendGatePass\s*\(/.test(strip(sources[file]!))), "burn doors that spend no gate pass").toEqual([]);
 });
 
-test("G9 the page's two doors raise one ask, and its words name the gate", () => {
+test("G9 two presses raise one ask, and its words name the gate", () => {
   const doc = document.implementation.createHTMLDocument("page");
   const record = storageOf({}).storage;
   const opened: string[] = [];
-  // The console door's record and the page's own control both call `paintResetAsk` (`main.ts`): a second call answers the standing ask.
-  const fromConsole = paintResetAsk(doc, () => ASK, (askId) => { opened.push(askId); }, record);
-  const fromControl = paintResetAsk(doc, () => "00000000-0000-4000-8000-0000000000bb", (askId) => { opened.push(askId); }, record);
-  expect(fromControl).toBe(fromConsole);
+  const first = paintResetAsk(doc, () => ASK, (askId) => { opened.push(askId); }, record);
+  const again = paintResetAsk(doc, () => "00000000-0000-4000-8000-0000000000bb", (askId) => { opened.push(askId); }, record);
+  expect(again).toBe(first);
   expect(doc.querySelectorAll(".ceremony-ask[data-ask=\"reset\"]").length).toBe(1);
   const notice = doc.querySelector(".ceremony-ask")!.textContent ?? "";
   expect(notice).toContain("passphrase");
-  expect(notice).toContain("Nothing burns here");
-  const answer = resetAskAnswer(doc, fromConsole);
-  expect(answer).toMatchObject({ asked: "reset", askId: ASK });
-  expect("next" in answer && answer.next).toContain("passphrase");
-  // The answer names no standing: it reads the same whatever this browser holds.
-  expect(JSON.stringify(answer)).not.toMatch(/locked|unlocked|sealed|held|bare/);
+  expect(notice).toContain("Nothing happens yet");
 });

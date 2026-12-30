@@ -27,7 +27,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief#/what-the-realm-holds
  */
 
-import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
+import { interpretAsDocumentId, repoAt, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
 import { materializeSharedLarDoc, realmAnnounceDocUrl } from "./deterministic-doc.js";
 import { landRecords, storedLarRecord } from "./stored-record.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
@@ -228,13 +228,16 @@ export function makeRealmPlane(opts: {
    */
   readonly dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null };
 }): RealmPlanesHolder {
-  const { repo, registry, membership, base } = opts;
+  const { registry, membership, base } = opts;
+  const repoOf = (realmId: string): Repo => repoAt(opts.repo, realmDocUrl(realmId));
   const log = opts.onLog ?? (() => {});
 
   /** One realm's plane as the holder keeps it: the plane a verb acts through, its gate, and its teardown. */
   interface Stood {
     readonly kind:  "charter" | "cabal" | "carried";
     readonly plane: RealmPlaneHolder;
+    /** The Repo its register opened in. A realm whose Repo changed with the face stands again, so no writer of one face says a word for another. */
+    readonly repo:  Repo;
     readonly gate:  RealmBagGate;
     /** Does this vessel's own steward keep, in this realm, the book this document holds? */
     keepsOwn(documentId: DocumentId): boolean;
@@ -269,6 +272,7 @@ export function makeRealmPlane(opts: {
 
   /** Stand ONE realm's plane: its shared doc, its gate, its pointers on the vessel's own plane, its verbs. */
   const standPlane = async (realmId: string, kind: "charter" | "cabal" | "carried"): Promise<Stood> => {
+    const repo = repoOf(realmId);
     const realmUrl = realmDocUrl(realmId);
     const realmHandle = await materializeSharedLarDoc(repo, realmUrl, "realm");
     // A CARRIED charter's realm stands under ITS OWN Nexus: a steward's key there derives against that AID.
@@ -508,7 +512,7 @@ export function makeRealmPlane(opts: {
       }
       return false;
     };
-    return { kind, plane, gate: realmGate, keepsOwn, trueSteward, refold, drop: () => { dropped = true; realmHandle.off("change", onChange); } };
+    return { kind, plane, repo, gate: realmGate, keepsOwn, trueSteward, refold, drop: () => { dropped = true; realmHandle.off("change", onChange); } };
   };
 
   const dropAll = (): void => { for (const s of stood.values()) s.drop(); stood.clear(); };
@@ -591,7 +595,7 @@ export function makeRealmPlane(opts: {
     const carriedAids = new Set((opts.carried?.() ?? []).map((doc) => nexusAidOf(doc)).filter((aid): aid is string => aid !== null && aid !== charterRealm));
     if (opts.contracted) for (const aid of carriedAids) if (!(await opts.contracted(aid))) carriedAids.delete(aid);
     for (const [realm, s] of [...stood.entries()]) {
-      if (s.kind === "carried" && !carriedAids.has(realm)) { s.drop(); stood.delete(realm); await unpin(realm); }
+      if (s.kind === "carried" && (!carriedAids.has(realm) || s.repo !== repoOf(realm))) { s.drop(); stood.delete(realm); await unpin(realm); }
     }
     for (const aid of [...carriedAids].sort()) {
       if (stood.has(aid)) continue;

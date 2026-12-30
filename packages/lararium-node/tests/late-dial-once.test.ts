@@ -11,11 +11,12 @@
  *   · RED: an ask after the vessel stood down stands nothing, and a stand in flight when it stands down reads `live`
  *     false after its await;
  *   · a stand that throws frees the flight: the next ask tries again;
- *   · the vessel's `representIfMoved` stands its late dial through this one helper.
+ *   · the vessel's `representIfMoved` stands its late dial through this one helper;
+ *   · RED: a hearth answered after the vessel composed gets the first call, and a first stand that called nobody leaves a later ask free.
  */
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
-import { lateDialOnce } from "../src/open-node-vessel.js";
+import { hearthCalls, lateDialOnce } from "../src/open-node-vessel.js";
 
 const SRC = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
 
@@ -65,7 +66,35 @@ describe("the late dial stands one adapter", () => {
   });
 
   test("the vessel's representIfMoved stands its late dial through lateDialOnce", () => {
-    expect(SRC).toMatch(/representIfMoved = lateDialOnce\(\{/);
+    expect(SRC).toMatch(/representIfMoved = calls\.again/);
+  });
+});
+
+describe("the worn face's call to its hearth (`hearthCalls`)", () => {
+  /** A vessel whose kept bundle names `url`; `answers` says whether a call that goes out stands. */
+  function vessel() {
+    const at = { url: null as string | null, answers: true, standing: false }, called: (string | null)[] = [];
+    const calls = hearthCalls({
+      choose: () => ({ syncUrl: at.url, pin: null, filings: [], notes: [], warnings: [], source: null }), say: () => {},
+      dial: async ({ syncUrl }) => { called.push(syncUrl); at.standing = at.answers; }, standing: () => at.standing, tornDown: () => false, kept: () => [], certify: async () => {},
+    });
+    return { at, called, calls };
+  }
+
+  test("RED: a Nexus that answered after the vessel composed gets the first call, chosen as it stands", async () => {
+    const { at, called, calls } = vessel();
+    at.url = "wss://mara.test/ws";
+    expect((await calls.first()).syncUrl).toBe(at.url);
+    expect(called).toEqual([at.url]);
+  });
+
+  test("RED: a first call that stood nothing leaves the next ask free to call; CONTROL: one that stands gets no second", async () => {
+    const { at, called, calls } = vessel();
+    Object.assign(at, { url: "wss://mara.test/ws", answers: false });
+    await calls.first();
+    at.answers = true;
+    await calls.again(); await calls.again();
+    expect(called).toEqual([at.url, at.url]);
   });
 });
 

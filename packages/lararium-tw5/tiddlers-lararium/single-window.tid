@@ -1,0 +1,36 @@
+title: $:/core/templates/single.tiddler.window
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+\define containerClasses()
+tc-page-container tc-page-view-$(storyviewTitle)$ tc-language-$(languageTitle)$
+\end
+\import [subfilter{$:/core/config/GlobalImportFilter}]
+
+<$vars
+	tv-config-toolbar-icons={{$:/config/Toolbar/Icons}}
+	tv-config-toolbar-text={{$:/config/Toolbar/Text}}
+	tv-config-toolbar-class={{$:/config/Toolbar/ButtonClass}}
+	tv-show-missing-links={{$:/config/MissingLinks}}
+	storyviewTitle={{$:/view}}
+	languageTitle={{{ [{$:/language}get[name]] }}}>
+
+<div class=<<containerClasses>>>
+
+<$navigator story="$:/StoryList" history="$:/HistoryList">
+
+<!-- A FAR PAGE (an address of a wiki beside) draws its whole frame here, toolbar and all, inside that wiki's scope, with that
+     wiki's own question; every other line stands as the core wrote it, and a test pins the core body's digest
+     (a-notice-stands-quiet). -->
+<$list filter="[<currentTiddler>prefix[lar://]!prefix[lar:///]]" variable="_far" emptyMessage="""<$transclude tiddler="$:/core/ui/ViewTemplate/body" mode="block"/>""">
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/address-tiddler" $mode="block"/>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/far-questions" $mode="block"/>
+</$list>
+
+</$navigator>
+
+</div>
+
+{{$:/core/ui/Confirmations}}
+
+</$vars>

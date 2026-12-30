@@ -37,6 +37,7 @@ import { nodeNewDocsChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselStandingOf, type VesselDoor } from "@lararium/mesh/answer-home";
+import type { IslandDocs } from "@lararium/mesh/island-repo-door";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
@@ -48,6 +49,8 @@ export interface DaemonVmOptions {
    *  behind a key, and the composition stands open. */
   vesselDoor?: VesselDoor;
   repo:              Repo;
+  /** The documents as the seated face reads them (`DaemonVmCoreOptions.docs`). */
+  docs?:             IslandDocs;
   /** The vessel's answer store, held across every re-open (`DaemonVmCoreOptions.answers`). */
   answers?:          CompositeStore;
   /** The PersonaGroup a session's ordinal maps to (`DaemonVmCoreOptions.wornGroupOf`). */
@@ -213,6 +216,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   return openDaemonVmCore(host, {
     repo, daemonHandle, standing, recipe, grants, coreHash,
     ...(opts.hivePort ? { hivePort: opts.hivePort } : {}),
+    ...(opts.docs ? { docs: opts.docs } : {}),
     ...(opts.answers ? { answers: opts.answers } : {}),
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),

@@ -18,6 +18,7 @@
 import type { VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { type Repo } from "@lararium/mesh/automerge";
+import type { IslandDocs } from "@lararium/mesh/island-repo-door";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -46,6 +47,8 @@ export interface BrowserVesselIslandPoolOptions {
   workerScriptUrl?: URL;
   /** Vessel Automerge Repo — each island's mainPort reaches the documents beneath it. */
   mainRepo?: Repo;
+  /** The documents as the face behind one wiki's island reads them; unsaid, every island reads the main Repo's. */
+  docsOf?: (wikiId: string) => IslandDocs | Promise<IslandDocs>;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
@@ -105,6 +108,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       },
       mainRepo: opts.mainRepo ?? null,
       ...(opts.docBooks ? { docBooks: opts.docBooks } : {}),
+      ...(opts.docsOf ? { docsOf: opts.docsOf } : {}),
       // The vessel's content store, as a session island's scoped view reads it: the origin's OPFS plane.
       readContent: (cid) => readCasBlobFromOpfs(cid),
       ...(opts.onWorkerEvent ? { onWorkerEvent: opts.onWorkerEvent } : {}),

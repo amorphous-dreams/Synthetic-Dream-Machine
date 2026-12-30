@@ -213,7 +213,7 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
     const releaseTitle = spoken === null ? null : `${RELEASE_WAITING_ALERT_PREFIX}${spoken}`;
     if (raisedRelease !== null && raisedRelease !== releaseTitle) tw.wiki.deleteTiddler(raisedRelease);
     raisedRelease = releaseTitle;
-    if (releaseTitle !== null) tw.wiki.addTiddler(new tw.Tiddler({ title: releaseTitle, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), release: spoken, nexus: release?.nexus ?? "",
+    if (releaseTitle !== null) tw.wiki.addTiddler(new tw.Tiddler({ title: releaseTitle, tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "release-waiting", modified: new Date(), release: spoken, nexus: release?.nexus ?? "",
       text: accepted?.text ?? releaseWaitingText(release!) }));
     // ONE NOTICE AT A TIME: the serving device's offer waits behind a release of the person's own Nexus.
     const offer = releaseTitle !== null && outcome === null ? null : offerOf(canon, buildNow());

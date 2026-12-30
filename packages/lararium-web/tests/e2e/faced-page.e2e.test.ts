@@ -279,8 +279,9 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   // "Show canon's <slot> again": the press lowers the kāpae through the herm's own door, and canon's section stands again. The
   // offer stands after a reload too, since the herm's snapshot names each title it hides over canon.
   console.log("[faced-page] t11 raising");
-  const hidSection = await page.evaluate((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.raiseKapae(t), SECTION);
-  assert.equal(hidSection.status, "answered", `the herm's own door raises the kāpae (${JSON.stringify(hidSection)})`);
+  // "Hide it from my view" asks the delete door with `way=kapae`, at the section's address in the herm.
+  const hidSection = await page.evaluate((t) => (window as unknown as Tw).$tw.lares.call("delete", { title: t, way: "kapae" }).then(() => "answered", (e: Error) => `refused: ${e.message}`), `lar://herm/${SECTION.slice("lar:///".length)}`);
+  assert.equal(hidSection, "answered", "the delete door raises the kāpae over the section");
   const again = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"] .lar-canon-show[data-lar-show="${SECTION}"]`);
   console.log(`[faced-page] t11 raised ${JSON.stringify(hidSection)}`);
   await again.waitFor({ state: "visible", ...FOREVER });

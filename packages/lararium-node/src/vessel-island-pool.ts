@@ -16,6 +16,7 @@ import type { VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { houseCanonIsHousehold, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
+import type { IslandDocs } from "@lararium/mesh/island-repo-door";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -64,6 +65,8 @@ export interface VesselIslandPoolOptions {
   onIslandFault?: (wikiId: string, error: string) => void;
   /** The vessel's Repo: each island's port reaches the documents beneath it. */
   mainRepo?: Repo;
+  /** The documents as the face behind one wiki's island reads them; unsaid, every island reads the main Repo's. */
+  docsOf?: (wikiId: string) => IslandDocs | Promise<IslandDocs>;
   /** What this vessel knows of a document, for each wiki island's reach (`wiki-island-reach`). */
   docBooks?: VesselDocBooks;
   portPolicy?: PortPolicy;
@@ -116,6 +119,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       },
       mainRepo: options.mainRepo ?? null,
       ...(options.docBooks ? { docBooks: options.docBooks } : {}),
+      ...(options.docsOf ? { docsOf: options.docsOf } : {}),
       readContent: nodeContentReader(options.cidDir ?? null, options.caps),
       diskMirrorGrant: options.diskMirrorGrant ?? [],
       ...(options.hearth ? { hearth: options.hearth } : {}),

@@ -18,7 +18,9 @@ uri-path  = "engine.record.renames"
 
 A rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows, to the record and to each slot that moves with it (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering and a `get` there says first that the record moved, and to which address. The whole move lands as one change: a rename that stops partway leaves the wiki as it stood, and the same ask sent again lands it whole; asked once more it answers `renamed` with `already` and writes nothing. The address stays a candidate until the operator reads the landing's list.
 
-The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. An address in another face's realm (`<realm>:lar:///<old>`) moves the record inside that face's own daemon wiki: at once where the face stands lit, at its next light where it stands locked; any other wiki of that face refuses `cross-face-write-refused`. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
+Where a page stands beneath your copy, in a layer you read, the rename takes your copy alone, as a plain delete does: it goes to the new title with its sections, no forwarder covers the page beneath, and the old title shows that page again (`shows` names its layer). A section only the page beneath holds stays there, and the new page takes a copy. Links in other layers keep reading the page they always read, so they hold up nothing.
+
+The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a rename that would cover a `lar:` page in another layer takes a hand alone. An address in another face's realm (`<realm>:lar:///<old>`) moves the record inside that face's own daemon wiki: at once where the face stands lit, at its next light where it stands locked; any other wiki of that face refuses `cross-face-write-refused`. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
 
 An answer names only records this face reads and counts the rest (`withheld`); a referrer that stays home keeps its fields (`skipped`). It moves the record as it stands, whatever a hand read before.
 
@@ -95,7 +97,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ renamed · absent · refused · conflict · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash already rested restWhy restCode]] ~ the record moved and rests (rested stands, false, only where the store refused it, exit 6), its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
+<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder shows relinked moved skipped withheld hash already rested restWhy restCode]] ~ the record moved and rests (rested stands, false, only where the store refused it, exit 6), its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the record kept moving under the rename; nothing moved`>>
@@ -149,6 +151,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RIuPeGyeSX1sOKL_Q0u9zlukxJMiDccMXxIMpm55S6E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DsnxIZoke-0m3aNh4ds3JMlCHCh3_pxLT58YPiHK_m8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

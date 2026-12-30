@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/counted
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- A SAVE'S OWN COPY COUNTS ONCE. A save to another wiki lays a draft of its own, whose title ends in a digest, and drops it as
+     the answer lands. While the page's wait stands (`$:/temp/lares/far-waits/<page>`), the wait mark counts that save, so the
+     corner's draft count, the HUD's lists and the drafts line pass the copy by (`lar.draft.counted`). With no wait it counts as
+     any draft; a person's own draft carries the core's plain title and always counts. -->
+\function lar.draft.digest() " #[0-9a-f]{8}$"
+\function lar.draft.travels() [all[current]regexp<lar.draft.digest>get[draft.of]addprefix[$:/temp/lares/far-waits/]is[tiddler]]
+\function lar.draft.counted() [all[current]] :filter[lar.draft.travels[]count[]match[0]]

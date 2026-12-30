@@ -379,13 +379,13 @@ describe("⑪ one face's sessions", () => {
   test("the surface door stands, and it attaches through the view", () => {
     const pool = stripped(["lararium-mesh", "src", "vessel-island-pool-core.ts"]);
     expect(pool).toMatch(/async mountSurface\(/);
-    expect(pool).toMatch(/serveIsland\(this\._mainRepo, mainPort, view \? view\.reach/);
+    expect(pool).toMatch(/serveIsland\(docs, mainPort, view \? view\.reach/);
   });
 
   test("NO ISLAND RIDES A BROAD PORT INTO A SESSION — every island the pool mounts, a wiki's or a surface's, attaches through `serveIsland` under a reach its view or its wiki names; the pool calls no `attachMessageChannelSync`", () => {
     const pool = stripped(["lararium-mesh", "src", "vessel-island-pool-core.ts"]);
     expect(pool).not.toMatch(/attachMessageChannelSync\(/);
-    expect(pool).toMatch(/serveIsland\(this\._mainRepo, mainPort, view \? view\.reach : wikiIslandReach\(mount, this\._docBooks!\)\)/);
+    expect(pool).toMatch(/serveIsland\(docs, mainPort, view \? view\.reach : wikiIslandReach\(mount, this\._docBooks!\)\)/);
   });
 
   test("the browser selects plugins through the one function", () => {
