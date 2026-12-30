@@ -25,7 +25,7 @@ test("faces drop and light through the host door", async () => {
   await expect(host({ type: "daemon:face-drop", atomKey: a.daemonAuth.atom.key })).rejects.toThrow(/mounted face/);
   expect(await ask(a.daemonAuth.atom.key)).toMatchObject({ ok: true });
   await expect(host({ type: "daemon:face-lit", entry: { ...entry(c.daemonAuth), faceAnchor: null } })).rejects.toThrow();
-  expect(await ask(c.daemonAuth.atom.key)).toMatchObject({ ok: false, reason: expect.stringContaining("hive-unreached") });
+  expect(await ask(c.daemonAuth.atom.key)).toMatchObject({ ok: false, reason: expect.stringMatching(/^face-light-refused: .*anchor-missing/) });
   await host({ type: "daemon:face-lit", entry: entry(c.daemonAuth) });
   expect(await ask(c.daemonAuth.atom.key)).toMatchObject({ ok: true });
 });
