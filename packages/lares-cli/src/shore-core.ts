@@ -247,7 +247,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
 
 /** What one census read of every disk shore names: each carrier not settled, and each island that could not answer. */
 export interface ShoreCensus {
-  readonly carriers: ReadonlyArray<{ readonly state: string; readonly uri: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
+  readonly carriers: ReadonlyArray<{ readonly state: string; readonly uri: string; readonly bagId: string | null; readonly island: ShoreIsland; readonly why?: string }>;
   /** Each file a mirror's checkout never tracked, by path: an owed commit (absent: none). */
   readonly untracked?: ReadonlyArray<{ readonly path: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
@@ -276,7 +276,7 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       const o = answer.output;
       if (!Array.isArray(o["carriers"])) { failed = "the census answered no carrier array (a vessel older than this door, or a page past the outcome's entry cap)"; break; }
       for (const c of o["carriers"] as Array<Record<string, unknown>>) {
-        entries.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island });
+        entries.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island, ...(typeof c["why"] === "string" ? { why: c["why"] } : {}) });
       }
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {

@@ -67,7 +67,7 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
-import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
+import { larBootstrapPath, larCatalogUrlPath, readCatalogPointer, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
 import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
 import { makeConfigCell } from "./config-cell.js";
@@ -75,7 +75,7 @@ import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
+import { faceNames, faceWays, foundingHome, keysOfFace, passSiblings, standHomesAbroad } from "./nexus-seats.js";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { bookMayMove, bookReaders, booksBeginAbroad, houseHands, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
@@ -237,7 +237,7 @@ import { engineBlessingLine } from "./engine-blessing.js";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
-import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
+import { canonSourceStandsInCheckout, hearthCustodyGroup, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
 import { armedLight, recardArms } from "./recard-arms.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
@@ -245,9 +245,10 @@ import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
+import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -271,7 +272,6 @@ import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { heldNexusLeaves } from "./nexus-leaf.js";
-import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
 import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
@@ -438,7 +438,7 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodyHandStoreWiki }                       from "./hand-store-wiki.js";
-import { contractedInto, readCarriedCharters, readKeyLine }       from "./carried-set.js";
+import { contractedInto, readCarriedCharters }                    from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
@@ -1573,10 +1573,7 @@ async function prepareNodeBootOn(
 
   // ── 2. Catalog — local-first rendezvous anchor (catalog-url file) ───────────
   const catalogUrlFile = larCatalogUrlPath(storageDir);   // the ONE pointer a direct store door reads too (`readCatalogPointer`)
-  let resolvedCatalogUrl: string | null = catalogUrl ?? null;
-  if (!resolvedCatalogUrl) {
-    try { resolvedCatalogUrl = readFileSync(catalogUrlFile, "utf8").trim() || null; } catch { /* first boot */ }
-  }
+  const resolvedCatalogUrl: string | null = catalogUrl || readCatalogPointer(storageDir);
   vesselPrivate.add(resolvedCatalogUrl);     // the catalog classes by its pointer before its document resolves
   // No `refoundLost`: a node's dead pointer fails the boot by name over an intact store.
   const catalogFloor: DocHandle<LarDoc> = await bootCatalog({
@@ -1584,7 +1581,8 @@ async function prepareNodeBootOn(
     authority: "lararium-seed",
     url: resolvedCatalogUrl,
     find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
-    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); } catch { /* quota */ } },
+    // A catalog whose address never rests stands lost at the next boot, so a failed write fails this one by name.
+    keep: (url) => { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each
@@ -1807,11 +1805,13 @@ async function prepareNodeBootOn(
   const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); dialFar(); } };
   /** The home that keeps this hearth's seats at a Nexus: the one the worn face holds there, else the founding face's own at the Nexus this hearth founded alone. */
   const homeAt = async (realm: string): Promise<KeeperHome | null> => abroad.get(realm) ?? (realm === realmPlane?.realmId() ? await foundingHome(repo) : null);
+  /** The keys that home's own face signs by there. */
+  const namesAt = async (realm: string): Promise<readonly string[]> => faceNames(repo, sealHome, realm, abroad.has(realm) ? wornGroup() : await hearthCustodyGroup());
   const membersAt = async (realm: string): Promise<readonly string[]> => (await runNexusMembersList({ sealHome, repo, aid: realm })).members;
   /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
   const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
     const home = await homeAt(realm);
-    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), (await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), [...(await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()), ...await namesAt(realm)]);
   };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
@@ -1825,7 +1825,7 @@ async function prepareNodeBootOn(
         const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), group = wornGroup();
         if (away && group !== null) await booksBeginAbroad((await faceWays(repo, group, wornAtomKey())).at(realm), away, books);
         // The vessel's Repo routes the register: a home nobody seated yet opens none, since its first word would land under a lock no keeper reads.
-        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm));
+        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm), () => namesAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
@@ -3511,10 +3511,7 @@ async function prepareNodeBootOn(
         wornNames:        async (aid) => {
           const worn = hats.worn(), face = worn?.atom ? worn.ordinal : null;
           if (face === null) return undefined;
-          try {
-            const line = readKeyLine(sealHome, aid), keys = (await heldNexusLeaves(aid)).flatMap((leaf) => { leaf.seed.fill(0); return leaf.handleIndex === face ? [leaf.verifyingKey.toLowerCase()] : []; });
-            return [...new Set(keys.flatMap((key) => [key, admittedKeyOf({ nexus: aid, key, carried: line }) ?? key]))];
-          } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
+          try { return await keysOfFace(sealHome, aid, face); } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
         },
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
@@ -5249,6 +5246,8 @@ async function prepareNodeBootOn(
         return vmManager.placeWikiVerb(wikiId, v);
       },
       (line) => console.log(line),
+      // The worn face's wikis run under bare words, so a waiting note names its face as an unworn face's wiki always does.
+      (wikiId) => { const key = wornAtomKey(); return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
     );
     eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
@@ -5443,8 +5442,8 @@ async function prepareNodeBootOn(
     // branch of the true multi-wiki swap) + the activation-on-reference cap (node's full grant)
     // + the sovereign-worker residency binding (daemon evict routes THROUGH the ONE collector) +
     // wiki-alert delivery (the resolver-as-activator single-flight orchestration; node's hook
-    // parks an undeliverable alert durably). The pool + the mailbox drain key a slot by its BARE
-    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`), and the shared wiring
+    // parks an undeliverable alert durably). The pool keys a slot by its BARE
+    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`, which adds the worn face's name), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
     lookupCatalog = assembly.catalogHandle;
@@ -5676,15 +5675,17 @@ async function prepareNodeBootOn(
       const placement = realmPlacement(houseRoot);
       // A realm bag leaf with no wiki leaf beside it declares its wiki too: its realm takes it as it takes a wiki leaf.
       const bagOnly = bagLeaves.filter((b) => b.malformed !== true && !leaves.some((l) => l.slug === b.slug));
-      for (const leaf of [...leaves, ...bagOnly]) {
-        if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); continue; }
-        if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
+      /** A realm leaf no label holds takes its place in the realm whose folder holds it; a name that names no wiki gets said. */
+      const placeLeaf = (leaf: WikiLeaf): void => {
+        if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); return; }
+        if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || realmPlacement(houseRoot).petNameOf(leaf.slug) !== null) return;
         try {
           if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
           placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug });
           console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
         } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
-      }
+      };
+      for (const leaf of [...leaves, ...bagOnly]) placeLeaf(leaf);
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
       wikiStood = (slug) => {
         watch.wikiStands(slug);
@@ -5700,9 +5701,10 @@ async function prepareNodeBootOn(
       // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
       // mint outlives the composition that asked it.
       let minting: Promise<void> = Promise.resolve();
+      let newLeaves: NewLeafWatch | null = null;
       let endPour = (): void => {};
       const pourEnds = new Promise<void>((resolve) => { endPour = resolve; });
-      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; endPour(); folderLaid = () => {}; wikiStood = () => {}; await minting; } });
+      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; newLeaves?.close(); endPour(); folderLaid = () => {}; wikiStood = () => {}; await minting; } });
       minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
@@ -5738,12 +5740,11 @@ async function prepareNodeBootOn(
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
           const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : leaf.slug;
-          for (const leaf of [...leaves, ...bagOnly]) {
-            if (downed) return;
-            if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
+          const mintLeaf = async (leaf: WikiLeaf): Promise<void> => {
+            if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
-            if (runsAs(leaf) !== leaf.slug) continue;
-            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(ownerOf(leaf.slug), petname) })) continue;
+            if (runsAs(leaf) !== leaf.slug) return;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(ownerOf(leaf.slug), petname) })) return;
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
@@ -5754,7 +5755,8 @@ async function prepareNodeBootOn(
               named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `the disk declares "${leaf.slug}" and its mint refused (${why})` });
               console.warn(`[faces] ${leafOf(leaf.dir)}: the mint refused (${why})`);
             }
-          }
+          };
+          for (const leaf of [...leaves, ...bagOnly]) { if (downed) return; await mintLeaf(leaf); }
           if (downed) return;
           // A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME: each label whose own-named wiki stands missing mints it by the same `init-wiki`, under the worn face.
           // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).
@@ -5841,6 +5843,36 @@ async function prepareNodeBootOn(
             }
           };
           folderLaid();
+          // A FOLDER A PERSON LAYS WHILE THE HOUSE STANDS takes the steps the boot took for each it found: its place, its mint, its watch. The
+          // island's own list answers first, so a wiki an act just made gets a watch and no second mint.
+          const takeLeaf = async (leaf: WikiLeaf): Promise<void> => {
+            if (downed || watched.has(leaf.dir)) return;
+            const at = leafOf(leaf.dir), says = (l: LeafPour, why: string): void => { named.push(l); console.warn(`[workspaces] ${at}: ${why}`); };
+            placeLeaf(leaf);
+            if (isNamed(leaf)) { console.warn(`[workspaces] ${at}: ${named.find((n) => n.leaf === at)!.failed ?? "no wiki stands for it"}`); return; }
+            const list = await askDaemon("list-wikis", {}) as { wikis?: ReadonlyArray<{ slug?: unknown }> } | null;
+            // The list as it reads now: a wiki retired since the last look has left it, and its name stands free.
+            if (Array.isArray(list?.wikis)) { listed.clear(); for (const w of list.wikis) if (typeof w.slug === "string") listed.add(w.slug); }
+            await mintLeaf(leaf);
+            if (downed || isNamed(leaf)) return;
+            const outside = outsideOf(leaf);
+            if (outside !== null) { says(outside, outside.outside!); return; }
+            laidFolders.add(leaf.dir);
+            folderLaid();
+            if (!watched.has(leaf.dir)) { const why = "another folder holds that wiki's words, so no road pours this one"; says({ leaf: at, slug: leaf.slug, failed: why }, why); }
+          };
+          newLeaves = watchNewLeaves({
+            houseRoot, face: poolFolder, log: (line) => console.warn(`[workspaces] ${line}`),
+            known: (leaf) => watched.has(leaf.dir) || laidFolders.has(leaf.dir),
+            left: (dir) => {
+              // The watch follows the folder that left, so it hushes, and the name takes a fresh one where a folder stands there again.
+              watched.delete(dir);
+              laidFolders.delete(dir);
+              for (let i = named.length; i-- > 0;) if (named[i]!.leaf === leafOf(dir)) named.splice(i, 1);
+              for (let i = pouring.length; i-- > 1;) if (pouring[i]!.leaf === leafOf(dir)) void pouring.splice(i, 1)[0]!.watch.hush();
+            },
+            arrived: (leaf) => { minting = minting.then(() => takeLeaf(leaf)).catch((e: unknown) => { console.warn(`[workspaces] ${leafOf(leaf.dir)}: its wiki waits for the next start (${e instanceof Error ? e.message : String(e)})`); }); },
+          });
         } catch (e) {
           named.push({ leaf: `${leafOf(pool)}/`, failed: `the leaves took no arm (${e instanceof Error ? e.message : String(e)})` });
           console.warn(`[faces] the wiki leaves took no arm: ${e instanceof Error ? e.message : String(e)}`);
@@ -5848,13 +5880,14 @@ async function prepareNodeBootOn(
       })();
       // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm, or a seat a share
       // landing granted since (the wear lands the household shares, then asks the settle again), reads as it stands at the ask,
-      // never as the arm found it. A leaf that poured keeps its arm's reading.
-      pourOutcome = async () => ({
+      // never as the arm found it (`leafAnswers`).
+      let askedBefore = false;
+      pourOutcome = async () => { const again = askedBefore; askedBefore = true; newLeaves?.look(); await minting; return {
         leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
           const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp);
-          return first.failed === undefined && !leafOwes(first) ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
+          return leafAnswers(first, again, async () => leafPourOf(p.leaf, p.slug, await p.watch.pourAgain()));
         }))],
-      });
+      }; };
       // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
       // (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat: its waves land in that
       // wiki's working layer, behind the floor's catch-up cut. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).

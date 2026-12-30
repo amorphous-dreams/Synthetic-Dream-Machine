@@ -20,6 +20,7 @@ import { writeFileSync, renameSync, rmSync, openSync, fsyncSync, closeSync, mkdi
 import { open, rm, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
+import { lockedAt } from "./file-stands.js";
 
 /** A write whose bytes stand durable in their temp, waiting for its caller's word, off the thread's own time. */
 export interface StagedFile {
@@ -51,7 +52,7 @@ export async function stageAtomicWrite(
     async land() {
       landed = true;
       try {
-        durableSyncIo.renameSync(tmp, path);   // atomic pointer swap
+        swapOver(tmp, path);   // atomic pointer swap
       } catch (err) { await clear(); throw err; }
       // fsync the DIRECTORY so the rename dirent survives a crash. Best-effort: it rejects on some platforms
       // (e.g. Windows), where the filesystem already lands the rename durably.
@@ -79,6 +80,16 @@ export async function atomicWriteFile(path: string, data: string | Uint8Array): 
 export const durableSyncIo = { fsyncSync, renameSync, sync: (fh: FileHandle): Promise<void> => fh.sync() };
 
 /**
+ * A SWAP NEVER COVERS WHAT IT CANNOT READ. A rename asks no leave of the file it replaces, so a caller that took a locked file for an
+ * absent one would write over words nobody saw. The one place every durable write passes refuses it by name, and the file stays.
+ */
+function swapOver(tmp: string, path: string): void {
+  const why = lockedAt(path);
+  if (why !== null) throw new Error(`locked-file: nothing writes over ${path}: ${why}. Give this user leave to read it, and try again`);
+  durableSyncIo.renameSync(tmp, path);
+}
+
+/**
  * Atomically + durably write `data` to `path` (temp → fsync → rename → fsync-dir). `tmp` names the sibling
  * temp when a caller's temp spelling is part of its contract; it must sit in `path`'s directory. `mode` names the
  * permission the temp takes at creation (a stale temp clears first, so the mode always applies), and the target
@@ -100,7 +111,7 @@ export function atomicWriteFileSync(
     const fd = openSync(tmp, "r+");
     try { durableSyncIo.fsyncSync(fd); } finally { closeSync(fd); }
     // Atomic pointer swap.
-    durableSyncIo.renameSync(tmp, path);
+    swapOver(tmp, path);
   } catch (err) {
     // Never leave a stranded temp on failure. A temp the remove itself cannot clear (a directory planted at
     // the path) stays, and the write's own error still surfaces rather than the remove's.

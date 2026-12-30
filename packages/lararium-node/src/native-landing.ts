@@ -6,6 +6,7 @@
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection#/write-ward
  */
 
+import { SPLIT_LETTERS, splitsLetters } from "./file-stands.js";
 import type { Tw5Deserializer } from "@lararium/tw5";
 import { parseTitleList } from "@lararium/mesh/field-form";
 
@@ -24,8 +25,8 @@ export function nativeCarrierLanding(
   diskMeta: string | undefined,
 ): { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>> } | { readonly why: string } {
   // THE NFC SHORE (memetic-wikitext-framing#carrier-bytes), as INGEST's scan reads it: text outside NFC never enters.
-  if (diskBody !== diskBody.normalize("NFC") || (diskMeta !== undefined && diskMeta !== diskMeta.normalize("NFC"))) {
-    return { why: "non-nfc: the file holds text outside NFC, and nothing lands" };
+  if (splitsLetters(diskBody) || (diskMeta !== undefined && splitsLetters(diskMeta))) {
+    return { why: `non-nfc: ${SPLIT_LETTERS}` };
   }
   try {
     const metaFields = diskMeta ? { ...deserializer.parseFields(diskMeta) } : {};

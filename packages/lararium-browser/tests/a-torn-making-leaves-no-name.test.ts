@@ -54,7 +54,7 @@ for (const at of ["mount", "line"] as const) {
     stop.at = at;
     await expect(make(idbName, "moth", [gecko])).rejects.toThrow("the browser died");
     expect(await listed(idbName), "the list names the first face alone").toBe(1);
-  const half = (await readBrowserVesselFaces(idbName)).find((f) => f !== gecko), halfRoot = half && await signer(idbName, half);
+    const half = (await readBrowserVesselFaces(idbName)).find((f) => f !== gecko), halfRoot = half && await signer(idbName, half);
     expect(half !== undefined).toBe(at === "line");
 
     // The next start of the face that stands lets the half one go.

@@ -24,6 +24,10 @@
       "import": "./dist/verb-surface.js",
       "types": "./dist/verb-surface.d.ts"
     },
+    "./affordance-lines": {
+      "import": "./dist/affordance-lines.js",
+      "types": "./dist/affordance-lines.d.ts"
+    },
     "./course-item": {
       "import": "./dist/course-item.js",
       "types": "./dist/course-item.d.ts"

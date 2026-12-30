@@ -1,5 +1,6 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
-import { landRealmMember } from "@lararium/mesh/realm-members";
+import { landRealmMember, signRealmMember } from "@lararium/mesh/realm-members";
+import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { booksBeginAbroad, booksForMembers, readersFrom, trueHomesAbroad, trueMemberSeats } from "@lararium/keyhive/face-ways";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -85,7 +86,7 @@ const say = async (repo: Repo, url: AutomergeUrl, word: string): Promise<void> =
 const words = async (repo: Repo, url: AutomergeUrl): Promise<string[]> => Object.keys((await repoAt(repo, url).find<{ tiddlers?: object }>(url)).doc()?.tiddlers ?? {}).sort();
 /** The guest's card and the keeper's answer, each through the text a person carries. */
 const joins = async (keeper: KeeperHome, guest: HomeAbroad, register: AutomergeUrl): Promise<NexusAdmission> => {
-  const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText(await guest.card()))!)))!;
+  const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText({ ...await guest.card(), sig: "" }))!)))!;
   await guest.admitted(register, admission);
   return admission;
 };
@@ -121,24 +122,25 @@ test("one face at two people's gates: nothing either gate holds of it stands at 
 });
 
 test("a guest shares a book of their own: whoever keeps the Nexus reads it, though the members' board names no founder", async () => {
-  const keeper = await house(0x23), guest = await house(0x25), register = realmDocUrl(NEXUS), book = privateDocUrl("the guest's ledger"), nym = "5a".repeat(32);
+  const keeper = await house(0x23), guest = await house(0x25), register = realmDocUrl(NEXUS), book = privateDocUrl("the guest's ledger"), nym = hex(await ed.getPublicKeyAsync(seedOf(0x5a)));
   await keeper.keeper.begins(idOf(register)); await say(keeper.repo, register, "Keeper");
   await guest.hives.begins(idOf(book), "face"); await say(guest.repo, book, "Salt"); await say(guest.repo, book, "Rope");
   const far = await gate(keeper.links), home = await guest.at(NEXUS), books = [{ bagUri: "lar:///ha.ka.ba/bags/ledger", docUrl: book, keptBy: [nym] } as never];
   await joins(keeper.keeper, home, register); await far.dialled(guest.hives, home.link, home.seeks);
-  await landRealmMember(await doc(keeper.repo, register), NEXUS, nym, home.circle);
+  const member = { nexus: NEXUS, nym, circle: home.circle };
+  await landRealmMember(await doc(keeper.repo, register), member, await signRealmMember(member, ed25519SignerFromSeed(seedOf(0x5a))));
   await expect.poll(() => words(guest.repo, register).catch(() => []), { timeout: 15_000 }).toContain("Keeper");
   await booksBeginAbroad(KEPT, home, books);
-  await expect.poll(async () => { await trueMemberSeats(guest.repo, async () => home, NEXUS, books, async () => [nym]); return (await bookSeats(home, book)).get(keeper.keeper.circle); }, { timeout: 15_000 }).toBe("read");
+  await expect.poll(async () => { await trueMemberSeats(guest.repo, async () => home, NEXUS, books, async () => [nym], async () => [nym]); return (await bookSeats(home, book)).get(keeper.keeper.circle); }, { timeout: 15_000 }).toBe("read");
   // The register names who keeps the book, and the keeper's vessel folds that once.
-  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, books, async () => [nym]);
+  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, books, async () => [nym], async () => []);
   await expect.poll(() => words(keeper.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Rope", "Salt"]);
   await say(guest.repo, book, "Peat");
   await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toEqual(["Peat", "Rope", "Salt"]);
   // The register's word on one book trusts the guest's hand on that book alone: a page it never named reaches the vessel and opens nothing.
   const loose = privateDocUrl("a page nobody registered"), at = addressOfDocument(idOf(loose)), unnamed = [{ bagUri: "lar:///ha.ka.ba/bags/loose", docUrl: loose, keptBy: [nym] } as never];
   await home.begins(idOf(loose)); await say(guest.repo, loose, "Mine");
-  await trueMemberSeats(guest.repo, async () => home, NEXUS, unnamed, async () => [nym]);
+  await trueMemberSeats(guest.repo, async () => home, NEXUS, unnamed, async () => [nym], async () => [nym]);
   await expect.poll(() => keeper.keeper.backend.holds(at), { timeout: 15_000 }).toBe(true);
   await say(guest.repo, book, "Reed");
   await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toContain("Reed");
@@ -148,8 +150,8 @@ test("a guest shares a book of their own: whoever keeps the Nexus reads it, thou
   await keeper.keeper.begins(idOf(mine)); await say(keeper.repo, mine, "Keeper's");
   const [lock] = await keeper.keeper.backend.trusts(own);
   await home.begins(idOf(mine)); await say(guest.repo, mine, "Taken");
-  await trueMemberSeats(guest.repo, async () => home, NEXUS, claimed, async () => [nym]);
-  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, claimed, async () => [nym]);
+  await trueMemberSeats(guest.repo, async () => home, NEXUS, claimed, async () => [nym], async () => [nym]);
+  await trueMemberSeats(keeper.repo, async () => keeper.keeper, NEXUS, claimed, async () => [nym], async () => []);
   const [other] = (await home.backend.trusts(own)).filter((one) => one !== lock);
   await expect.poll(() => keeper.home.hive.power(other!, keeper.home.hive.id), { timeout: 15_000 }).toBe("read");
   await say(guest.repo, book, "Oats"); await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toContain("Oats");
@@ -440,6 +442,8 @@ test("two founders each keep a lock on one register and the seats of the book ea
 
 test("a book's readers: who reads, who writes, whom the maker still has to seat, and whose card never came", () => {
   const members = new Map([["ann", ["c-ann"]], ["ben", ["c-ben", "c-ben-2"]], ["cal", ["c-cal"]], ["me", ["c-me"]]]), seats = new Map([["c-ann", "read"], ["c-ben-2", "edit"], ["c-me", "edit"]] as const);
-  expect(readersFrom(["me", "cal", "ben", "ann", "dee"], members, seats, { keys: new Set(), circle: "c-me" })).toEqual({
+  expect(readersFrom(["me", "cal", "ben", "ann", "dee"], members, seats, { keys: new Set(["me"]), circle: "c-me" })).toEqual({
     reads: [{ name: "ann", writes: false }, { name: "ben", writes: true }], waits: [{ name: "cal", for: "seat" }, { name: "dee", for: "card" }] });
+  // Ann signs for the maker's own circle too: she stays on the list, and the maker's seat says nothing of her pen.
+  expect(readersFrom(["me", "ann"], new Map([["ann", ["c-ann", "c-me"]], ["me", ["c-me"]]]), seats, { keys: new Set(["me"]), circle: "c-me" }).reads).toEqual([{ name: "ann", writes: false }]);
 });

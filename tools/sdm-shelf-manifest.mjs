@@ -51,10 +51,11 @@ async function writePointers(dir) {
   const { frameCarrier } = await dist("lararium-memetic-frame/dist/index.js");
   const { canonicalizeCarrierText } = await dist("lararium-tw5/dist/carrier-canonical.js");
   const { libraryIndexTitle } = await dist("lararium-mesh/dist/library-tier.js");
+  const { CARRIER_TYPE } = await dist("lararium-mesh/dist/carrier-type.js");
   const pages = manifest.map((entry, i) => {
     const title = entry["original-title"], shelved = `${libraryIndexTitle(KIND)}/${entry.name}`.replace("lar:///", "lar://library/");
     const text = canonicalizeCarrierText(title, frameCarrier({ head: { uri: title }, body: [
-      "```toml meta", ...Object.entries({ title, type: "text/memetic-wikitext+tiddlywiki", book: entry.book, order: entry.order }).map(([k, v]) => `${k} = ${JSON.stringify(v)}`), "```", "",
+      "```toml meta", ...Object.entries({ title, type: CARRIER_TYPE, book: entry.book, order: entry.order }).map(([k, v]) => `${k} = ${JSON.stringify(v)}`), "```", "",
       `This chapter rests on the library's shelf \`${KIND}\`: [[read it whole|${shelved}]].`,
     ].join("\n") }));
     if (text === null) throw new Error(`${title}: the page would not read back`);

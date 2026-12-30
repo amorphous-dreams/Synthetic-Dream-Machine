@@ -2,9 +2,19 @@ title: lar:///ha.ka.ba/lararium/tw5/ui/missing-arriving
 type: text/vnd.tiddlywiki
 caption: a page still on its way
 
-<!-- The body of a page this copy lacks while its bag still travels: the bag's arriving tiddler lists it (`floor-arriving`). No offer to
-     create it follows, since the page stands elsewhere. As it arrives TiddlyWiki draws the page in this one's place. -->
+<!-- The body of a page this copy lacks while its bag's arriving tiddler lists it (`floor-arriving`). Two cases, the lack asked first,
+     since a lacked title stands in `list` and in `lacked` both:
+     THE HOUSE LACKS IT (`lacked`): the house that serves this page got asked and holds no words for it. The page promises no
+     arrival and says nothing written stands at risk.
+     IT STILL TRAVELS (`list` alone): the bag has yet to bring it; as it arrives TiddlyWiki draws the page in this one's place.
+     Neither case offers to create the page, since it stands elsewhere. -->
 \whitespace trim
 <div class="lar-missing-offer">
+<$let _lacks={{{ [all[tiddlers]prefix[$:/temp/lares/arriving/]contains:lacked<currentTiddler>removeprefix[$:/temp/lares/arriving/]limit[1]] }}}>
+<%if [<_lacks>!is[blank]] %>
+<p class="lar-missing-lacked">The house you asked for&#32;<$text text=<<_lacks>>/>&#32;does not hold this page's words. It may gain them later; nothing you wrote stands at risk.</p>
+<%else%>
 <p>This page has not arrived yet. It travels with&#32;<$text text={{{ [all[tiddlers]prefix[$:/temp/lares/arriving/]contains:list<currentTiddler>removeprefix[$:/temp/lares/arriving/]limit[1]] }}}/>, and it opens here as soon as it lands.</p>
+<%endif%>
+</$let>
 </div>

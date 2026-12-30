@@ -13,6 +13,8 @@
  * only for records it renders; the scan marks each HEAD base it hands the wave (`headBase`), and the island drops it where
  * the records hold nothing under the carrier, so such a file lands as an arrival and no echo pins a base for it.
  *
+ * NO BYTES THE HOUSE NEVER WRITES. A damaged file and one outside NFC rest in the commit beside the rest, and HEAD answers null for them.
+ *
  * HEAD READS BY COMMIT. The port places a file off the disk, reads the commit HEAD names off the disk once a pass, lists that
  * commit's files once, and reads blobs in one batch, held by (commit, path) until the pass ends. A commit's files never change,
  * so the list stands until HEAD names another commit: a wave of new pages starts git once, never once a page. The base read (`basePoolText`, below) walks history through `poolPlaceOf` and `blobAt`.
@@ -26,6 +28,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
+import { readsAsText, splitsLetters } from "./file-stands.js";
 import { readGitHead } from "./git-tree-reader.js";
 import { contentHash } from "./synced-tree.js";
 import type { GitRun } from "./watch-core.js";
@@ -89,8 +92,17 @@ function placeUnder(root: string, file: string): { readonly top: string; readonl
   } catch { return null; }
 }
 
-/** The blobs `names` call in one `cat-file --batch`, in order (null: no such blob), or null where git could not run. */
-function batchBlobs(top: string, names: readonly string[], git: GitRun): (string | null)[] | null {
+/**
+ * A blob's text, or null for bytes the house never writes: damage, and letters outside NFC. A SITTING'S CLOSE COMMITS A FOLDER AS IT
+ * STANDS, a file no page speaks for among the rest, so its blob proves no agreement, and the house draws nothing over such a file.
+ */
+function houseText(bytes: Buffer): string | null {
+  const text = bytes.toString("utf8");
+  return readsAsText(bytes) && !splitsLetters(text) ? text : null;
+}
+
+/** The blobs `names` call in one `cat-file --batch`, in order (undefined: no such blob; null: bytes the house never writes), or null where git could not run. */
+function batchBlobs(top: string, names: readonly string[], git: GitRun): (string | null | undefined)[] | null {
   const r = git(["cat-file", "--batch"], top, names.map((n) => `${n}\n`).join(""));
   if (r.code !== 0) return null;
   let at = 0;
@@ -98,10 +110,10 @@ function batchBlobs(top: string, names: readonly string[], git: GitRun): (string
     const end = r.stdout.indexOf("\n", at);
     const found = /^[0-9a-f]+ (\w+) (\d+)$/.exec(r.stdout.slice(at, end));
     at = end + 1;
-    if (found === null) return null;
+    if (found === null) return undefined;
     const body = r.stdout.slice(at, at + Number(found[2]));
     at += body.length + 1;
-    return found[1] === "blob" ? Buffer.from(body, "latin1").toString("utf8") : null;
+    return found[1] === "blob" ? houseText(Buffer.from(body, "latin1")) : undefined;
   });
 }
 
@@ -144,8 +156,9 @@ function headsOver(rootOf: (at: string) => string | null, git: GitRun): BaseFrom
     // A batch git could not run holds no verdict: the next read asks again.
     if (answered === null) return;
     keys.forEach((key, i) => {
-      const [body = null, meta = null] = answered.slice(2 * i, 2 * i + 2);
-      words.set(key, body === null ? null : meta === null ? { body } : { body, meta });
+      const [body, meta] = answered.slice(2 * i, 2 * i + 2);
+      // One half nobody can read leaves the whole file unvouched.
+      words.set(key, typeof body !== "string" || meta === null ? null : meta === undefined ? { body } : { body, meta });
     });
   };
   const port = (file: string): PoolHead | null => {

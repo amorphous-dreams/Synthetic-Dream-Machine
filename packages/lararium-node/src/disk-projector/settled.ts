@@ -12,11 +12,13 @@ import { isWorkingLayerBag } from "@lararium/mesh/override-base";
 import { rootAddressOf } from "@lararium/mesh/family";
 import { filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
 import { docOf } from "./bases.js";
+import { refusedCarriers } from "./capture.js";
 
 /**
  * The bags this projector holds settled now. A carrier that failed, a root still in the queue, or a look a stop let go leaves the
  * whole sitting unnamed, and so does a change the wiki has yet to tell its hearers. THE RENDER HELD ALL SITTING: a setting moved midway
  * leaves files drawn two ways side by side, so the next start looks at them all. A bag names the heads its wiki
+ * A bag with a file that refused its write stays unnamed: that file holds older words, and only a look reaches it once it opens.
  * landed, for its files were drawn from the wiki: a document that stands ahead leaves the difference to the next start.
  */
 export function settledMarks(core: ProjectorCore, looksShed: boolean): readonly SettledMark[] {
@@ -27,7 +29,9 @@ export function settledMarks(core: ProjectorCore, looksShed: boolean): readonly 
   }
   if ((core._tw5?.$tw.wiki as unknown as { getSizeOfTiddlerEventQueue?: () => number } | undefined)?.getSizeOfTiddlerEventQueue?.()) return [];
   if (looksShed || core.failedRoots.size > 0 || (core.gate?.pending().length ?? 0) > 0) return [];
+  const refusing = new Set(refusedCarriers(core).map((r) => r.bagId));
   return core.mirrors.flatMap((mirror) => {
+    if (refusing.has(mirror.bagId)) return [];
     const doc = docOf(core, mirror.bagId);
     const heads = core.viewHeads?.(mirror.bagId) ?? null;
     if (doc === undefined || heads === null || heads.length === 0) return [];

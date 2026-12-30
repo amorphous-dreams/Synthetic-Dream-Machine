@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-capture"
 role          = "code-meme: hashes before the write and hands a moved file to capture"
 source-file   = "packages/lararium-node/src/disk-projector/capture.ts"
-source-sha256 = "sha256:7c41be91639e1d6614c22bf7d802aa7982df9aca837c9af4c247452f3d1efce0"
+source-sha256 = "sha256:17519915f8c115f61901fd4338484d2a9d9375cad122a51679a723a26739eff9"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-capture"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
@@ -27,6 +27,12 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A file the watch turns down stays as the hand left it.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door refuses it by its reason. Nothing writes over the file, no draft carries its words, and an alert names the file and the reason in the wiki the file belongs to (`$:/temp/lares/alert/refused-file/<path>`), whether or not the face named a home wiki. The alert leaves once those bytes leave the file. The hand's next save asks again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
 
+''A file that will not open keeps its words.'' A failed read says a file left only where nothing stands at its path; any other failure leaves the file standing, unread. The scan names it with its reason and calls nothing removed, the writer draws nothing over it (`heldByLock`) and says so once, and the pool's commit takes everything beside it. A folder that will not open reads the same way: its files stay in history.
+
+''A file that refused its write never answers for the newer words.'' Those words rest in the store alone. So a save says "rested in the store, not on disk" with the reason, the census names the file, and the closing commit leaves its bag unnamed, so the next start looks at it again. The watch remembers each path that would not open; once it opens, the watch names it to the writer, though its bytes never moved, and a folder that opens names every file in it (`refusedCarriers`, `openedAgain`).
+
+''A person's `.meta` keeps its own lines.'' The house draws the fields sorted, then lays them in the order the standing `.meta` gives them (`metaInItsOwnOrder`): an unchanged line stays byte for byte, a changed value takes its line's place, a new field comes last.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/source`>>
@@ -37,6 +43,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pNJ5pA5ReP4nI3H8GvPOniAR1FA6rsW5MAIKo1Itg50`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ajN1RxCq0r9jIOWo3TIQTUf1fROX5hjmwTT0u8cKPdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

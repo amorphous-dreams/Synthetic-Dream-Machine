@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how any vessel wears a face at other people's Nexuses, a browser among them"
 source-file   = "packages/lararium-keyhive/src/nexus-guest.ts"
-source-sha256 = "sha256:082b58e87ce939d74b1795fac3e394d08db3e166d78c2d4515624533d7068d74"
+source-sha256 = "sha256:7d9c34697c57ac26c3d84a8dae567d28f308b33b94f3450d4843f3a7313e87dc"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-guest"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-guest"
@@ -33,6 +33,6 @@ Proof: `packages/lararium-browser/tests/a-guest-from-a-browser.test.ts`, and in 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UsyUsHeAv9UqDUrfYYrd2mqpta_6bFVbKmvOLHElbpQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9-cz68GyVNh_pvMwqQrxdZXmQbnmUDDkni1Ooj_x8dI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

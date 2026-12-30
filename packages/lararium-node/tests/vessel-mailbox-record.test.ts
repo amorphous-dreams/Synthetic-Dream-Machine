@@ -40,6 +40,35 @@ describe("the mailbox record", () => {
     expect((await box.parked()).length).toBe(1);
   });
 
+  test("RED: two faces each hold a garden, and one face's note never opens in the other's", async () => {
+    let worn = "mara";
+    const delivered: string[] = [];
+    const box = makeDurableMailbox(async () => { delivered.push(worn); }, () => {}, (wiki) => (wiki === "herm" ? wiki : `${worn}@${wiki}`));
+    await box.park("garden", alert);
+    await box.park("herm", alert);
+    worn = "tide";
+    await box.drain("garden");
+    expect(delivered).toEqual([]);
+    expect((await box.parked()).map((p) => p.wikiId)).toEqual(["mara@garden", "herm"]);
+    await box.drain("herm");                             // the vessel's own wiki stands under every face
+    expect(delivered).toEqual(["tide"]);
+    worn = "mara";
+    await box.drain("garden");
+    expect(delivered).toEqual(["tide", "mara"]);
+    expect(await box.parked()).toEqual([]);
+  });
+
+  test("a face that changes while a note goes out leaves the rest waiting for their own face", async () => {
+    let worn = "mara";
+    const delivered: unknown[] = [];
+    const box = makeDurableMailbox(async (_wiki, v) => { delivered.push(v.args["n"]); worn = "tide"; }, () => {}, (wiki) => `${worn}@${wiki}`);
+    await box.park("garden", { ...alert, args: { n: 1 } });
+    await box.park("garden", { ...alert, args: { n: 2 } });
+    await box.drain("garden");
+    expect(delivered).toEqual([1]);
+    expect((await box.parked()).map((p) => [p.wikiId, p.args["n"]])).toEqual([["mara@garden", 2]]);
+  });
+
   test("CONTROL: nothing rests in a control document — the record is a custody file", async () => {
     await makeDurableMailbox(async () => {}).park("w1", alert);
     expect(existsSync(join(larIdentityDir(), MAILBOX_FILE))).toBe(true);

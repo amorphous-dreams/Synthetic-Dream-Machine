@@ -7,6 +7,9 @@
  * the record in a read-decide-write after its delivery, so the record holds only what still waits: no Repo announces it, no
  * fleet syncs it, and no history accumulates behind it.
  *
+ * A NOTE WAITS UNDER ITS FACE'S NAME. The worn face's wikis run under their bare words, so two faces may each hold a "garden": the
+ * record names the wiki by its face as well (`nameOf`), and one face's breath never opens what another face's wiki is owed.
+ *
  * A locked custody refuses by its own name (`CustodyLocked`) at the park or the drain: the floor parks nothing in memory
  * waiting for a key. A malformed record reads as no parked verb, and the next park starts the record afresh.
  *
@@ -28,6 +31,7 @@ export interface MailboxVerb {
 /** One parked verb as the record keeps it. */
 export interface ParkedVerb extends MailboxVerb {
   readonly id:     string;
+  /** The wiki the verb waits for, by the name `nameOf` gave it at the park. */
   readonly wikiId: string;
 }
 
@@ -58,19 +62,22 @@ const rewrite = (records: readonly ParkedVerb[]): Uint8Array => enc.encode(JSON.
 export function makeDurableMailbox(
   placeVerb: (wikiId: string, v: MailboxVerb) => Promise<unknown>,
   log: (line: string) => void = () => {},
+  /** One wiki's name across every face this vessel wears, read as the island stands now. */
+  nameOf: (wikiId: string) => string = (wikiId) => wikiId,
 ): DurableMailbox {
   // One record change at a time in this process: a park never lands between a drain's read and its removal.
   const inTurn = serialLane();
   return {
-    park: (wikiId, v) => inTurn(async () => {
-      const record: ParkedVerb = { id: crypto.randomUUID(), wikiId, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
+    park: (wikiId, v) => { const name = nameOf(wikiId); return inTurn(async () => {
+      const record: ParkedVerb = { id: crypto.randomUUID(), wikiId: name, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
       await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => ({ plaintext: rewrite([...parse(plaintext), record]), value: undefined }));
       log(`[mailbox] parked ${v.verb} for ${wikiId} (island not live)`);
-    }),
+    }); },
 
-    drain: (wikiId) => inTurn(async () => {
-      const waiting = parse(await readCustodyRecord("identity", MAILBOX_FILE)).filter((p) => p.wikiId === wikiId);
+    drain: (wikiId) => { const name = nameOf(wikiId); return inTurn(async () => {
+      const waiting = parse(await readCustodyRecord("identity", MAILBOX_FILE)).filter((p) => p.wikiId === name);
       for (const p of waiting) {
+        if (nameOf(wikiId) !== name) return;   // another face went on meanwhile, and this word names its wiki now
         try { await placeVerb(wikiId, { verb: p.verb, args: p.args, requestedBy: p.requestedBy || "mailbox" }); }
         catch { continue; /* island died mid-drain — the verb stays parked for the next ea */ }
         await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => {
@@ -80,7 +87,7 @@ export function makeDurableMailbox(
         });
         log(`[mailbox] delivered ${p.verb} to ${wikiId}`);
       }
-    }),
+    }); },
 
     parked: async () => parse(await readCustodyRecord("identity", MAILBOX_FILE)),
   };

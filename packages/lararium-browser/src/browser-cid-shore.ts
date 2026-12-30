@@ -11,10 +11,14 @@
  * NOBODY WAITS ON THE HOUSE TO WAKE. The pack travels beside the mount: a wiki opens on what rests here, each lacking page reads as
  * arriving, and the island hears it land (`browser-cas-arrivals`). A house that answers nothing keeps no wiki dark.
  *
+ * ASKED AND LACKING READS APART FROM STILL ON ITS WAY (`CidReader.lacked`). A pack that came whole left out what the house does not hold;
+ * one cut short says nothing of the rest. A later answer that brings a page takes it off the list.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { CidReader } from "@lararium/mesh/floor-manifest";
+import type { PackGathered } from "@lararium/mesh/cas-pack";
 
 export interface CidShorePorts {
   /** This vessel's own CAS (OPFS); null where it holds no such blob. */
@@ -28,7 +32,7 @@ export interface CidShorePorts {
     /** Which of these the store holds nowhere, by name alone. */
     readonly lacks:  (cids: readonly string[]) => Promise<readonly string[]>;
     /** Bring the ones the store lacks from the house in one ask; answers those nobody held (`gatherCasToOpfs`). */
-    readonly bring:  (cids: readonly string[], origin: string) => Promise<ReadonlySet<string>>;
+    readonly bring:  (cids: readonly string[], origin: string) => Promise<PackGathered>;
   };
 }
 
@@ -55,8 +59,14 @@ export function browserCidShore(ports: CidShorePorts): CidReader {
     });
   };
   if (!pack || origin === null) return read;
+  const lacked = new Set<string>(), hearers = new Set<() => void>();
   const travel = async (cids: readonly string[]): Promise<void> => {
-    const left = await pack.bring(cids, origin);
+    const { lacks: left, whole } = await pack.bring(cids, origin);
+    const before = lacked.size;
+    for (const cid of cids) if (!left.has(cid)) lacked.delete(cid);
+    const kept = lacked.size;
+    if (whole) for (const cid of left) lacked.add(cid);
+    if (lacked.size > kept || kept < before) for (const fn of [...hearers]) fn();
     // A house that answers no pack takes each page's own ask.
     const single = (await pack.lacks(cids)).filter((cid) => !left.has(cid));
     let at = 0;
@@ -66,7 +76,7 @@ export function browserCidShore(ports: CidShorePorts): CidReader {
     const owed = await pack.lacks(cids).catch(() => []);
     if (owed.length > 0) void travel(owed).catch((e: unknown) => { console.warn(`[carriage] the house's pages came to no rest: ${e instanceof Error ? e.message : String(e)}`); });
     return new Set(owed);
-  } });
+  }, lacked: (cid: string): boolean => lacked.has(cid), onLacked: (fn: () => void): void => { hearers.add(fn); } });
 }
 
 /** The origin a worker was served from, where it reads as http(s); null otherwise (a blob: or file: worker). */

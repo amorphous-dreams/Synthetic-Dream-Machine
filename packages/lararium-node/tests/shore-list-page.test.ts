@@ -14,14 +14,15 @@ const entry = (name: string, bagId = BAG, reason?: string): Entry => ({ uri: `la
 
 describe.skipIf(wikiSkip)(`the shore's page${skipNote}`, () => {
   let r: CallRig;
-  let shores: Record<string, Entry[] | Record<string, unknown>>, asked: Array<[string, Record<string, unknown>]>;
+  let shores: Record<string, Entry[] | Record<string, unknown>>, older: Record<string, Entry[]>, asked: Array<[string, Record<string, unknown>]>;
   const page = async (params: Record<string, unknown> = {}, surface = "cli"): Promise<string> => String((await r.on(surface, CARD, params))["human"]);
   /** One island's answer, two entries to a page, so a longer shore walks its cursor. */
   const answer = (island: string, a: Record<string, unknown>): Record<string, unknown> => {
     const shore = shores[island]!;
     if (!Array.isArray(shore)) return shore;
     const from = Number(a["after"] ?? 0), taken = shore.slice(from, from + 2);
-    return { ok: true, op: "list", pending: taken, pendingCount: shore.length, mark: "m", next: from + 2 < shore.length ? String(from + 2).padStart(4, "0") : null };
+    const refused = a["after"] === undefined ? older[island] ?? [] : [];
+    return { ok: true, op: "list", pending: taken, pendingCount: shore.length, ...(refused.length > 0 ? { refused: refused.slice(0, 2), refusedCount: refused.length } : {}), mark: "m", next: from + 2 < shore.length ? String(from + 2).padStart(4, "0") : null };
   };
   const house = async (verb: string, a: Record<string, unknown>): Promise<Record<string, unknown>> => {
     asked.push([verb, a]);
@@ -35,7 +36,7 @@ describe.skipIf(wikiSkip)(`the shore's page${skipNote}`, () => {
     r.table.register("shore-list", (args) => shoreListAnswer(args, house, receipts));
     r.table.answer(CARD, "shore-list");
   });
-  beforeEach(() => { asked = []; shores = { daemon: [entry("gone")], "wiki:works": [entry("a", WORK, "lower-holder"), entry("b", WORK), entry("c", WORK)] }; });
+  beforeEach(() => { asked = []; older = {}; shores = { daemon: [entry("gone")], "wiki:works": [entry("a", WORK, "lower-holder"), entry("b", WORK), entry("c", WORK)] }; });
 
   test("every surface draws each entry of each island, its bag's count, its reason and the commit that took its file", async () => {
     const drawn = await page();
@@ -54,6 +55,24 @@ describe.skipIf(wikiSkip)(`the shore's page${skipNote}`, () => {
       `  bag steps: \`lares shore restore all=true count=3 bag=${WORK}\` · \`lares shore remove all=true count=3 bag=${WORK}\``,
     ]);
     for (const surface of ["mcp", "tw5", "console"]) expect(await page({}, surface), surface).toBe(drawn);
+  });
+
+  test("a file that keeps older words waits on a hand too, whether or not a removal pends", async () => {
+    const shut = (name: string, bagId = BAG): Entry => ({ uri: `lar:///t/${name}`, bagId, path: `/w/${name}.tid`, why: `the file at /w/${name}.tid keeps its older words` });
+    shores = { daemon: [], "wiki:works": [] };
+    expect(await page()).toBe("the disk shore holds nothing for a hand");
+    older = { daemon: [shut("one")], "wiki:works": [shut("two", WORK), shut("three", WORK), shut("four", WORK)] };
+    expect((await page()).split("\n").map((line) => line.trim())).toEqual([
+      "4 file(s) keep older words than the house holds",
+      "lar:///t/one (daemon island): the file at /w/one.tid keeps its older words",
+      "lar:///t/two: the file at /w/two.tid keeps its older words",
+      "lar:///t/three: the file at /w/three.tid keeps its older words",
+    ]);
+    expect(await page({ bag: "lararium" })).toContain("1 file(s) keep older words");
+    shores["daemon"] = [entry("gone")];
+    const both = await page();
+    expect(both).toContain("1 pending removal(s)");
+    expect(both).toContain("4 file(s) keep older words");
   });
 
   test("a bag narrows what the walk read, and no island hears it", async () => {

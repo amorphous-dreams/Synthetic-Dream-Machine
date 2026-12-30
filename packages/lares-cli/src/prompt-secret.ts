@@ -18,6 +18,15 @@ import { stdin, stdout } from "node:process";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { faceWho } from "@lararium/mesh/face-who";
 
+/** What a shell reads after Ctrl-C (128 + SIGINT). */
+export const PROMPT_STOPPED_EXIT = 130;
+
+/** A person pressed Ctrl-C at a prompt: a choice, never a fault, so nobody prints a trace over it. */
+export class PromptStopped extends Error {
+  override readonly name = "PromptStopped";
+  constructor() { super("aborted"); }
+}
+
 /** True when we can run an interactive no-echo prompt (a real TTY on both ends). */
 export function canPromptSecret(): boolean {
   return Boolean(stdin.isTTY && stdout.isTTY);
@@ -79,7 +88,7 @@ function readTty(label: string, echo: boolean, stdin: TtyStream): Promise<string
           done(rest, () => resolve(buf));
           return;
         }
-        if (c === "\u0003") { done("", () => reject(new Error("aborted"))); return; }   // Ctrl-C
+        if (c === "\u0003") { done("", () => reject(new PromptStopped())); return; }   // Ctrl-C
         if (c === "\u007f" || c === "\b") {                                            // backspace
           // A visible prompt erases the character it echoed: back one column, blank it, back again. A hidden one echoed nothing.
           const chars = [...buf];

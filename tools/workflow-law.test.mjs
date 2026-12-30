@@ -8,7 +8,9 @@
 // workflow (`uses:` at job level) takes no `timeout-minutes`; its called jobs carry their own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const WORKFLOWS = join(import.meta.dirname, "..", ".github", "workflows");
@@ -270,7 +272,7 @@ test("WL3 RED: no workflow installs Playwright, and every image field of every w
   }
   assert.deepEqual(found, []);
   assert.equal(literal, 0, "no workflow restates the pin: the capability probe holds it alone");
-  assert.deepEqual(entries, ["ci.yml: run:", "ci.yml: run:", "ci.yml: ../../tools/pw-container.sh", "ci.yml: ../../tools/pw-container.sh", "held-out.yml: run_logged"], "CONTROL: five steps enter the image, the lit vessel suites, the web vessel host fences, the page walk, the two-tab walk and the held vessel suites (tools/ci-cells.mjs BROWSER_LIT, BROWSER_DIM `lit`, BROWSER_HELD), each through the wrapper that holds the pin");
+  assert.deepEqual(entries, ["ci.yml: run:", "ci.yml: run:", "ci.yml: ../../tools/pw-container.sh", "ci.yml: ../../tools/pw-container.sh", "held-out.yml: run_logged", "held-out.yml: run_logged"], "CONTROL: six steps enter the image, the lit vessel suites, the web vessel host fences, the page walk, the two-tab walk, the held vessel suites and the node-and-page walks (tools/ci-cells.mjs BROWSER_LIT, BROWSER_DIM `lit`, BROWSER_HELD), each through the wrapper that holds the pin");
 });
 
 test("WL4 CONTROL: an unpinned reference, a changed digest, a second image, a docker run and an install each fail; comments never count", () => {
@@ -289,7 +291,6 @@ test("WL4 CONTROL: an unpinned reference, a changed digest, a second image, a do
 });
 
 test("WL5 RED: pw-container.sh refuses every image but the capability probe's pin, before docker runs", async () => {
-  const { spawnSync } = await import("node:child_process");
   const root = join(import.meta.dirname, "..");
   const pin = readPin(root)[0];
   const run = (image) => spawnSync("bash", [join(root, "tools", "pw-container.sh"), "true"], { cwd: root, env: { PATH: process.env.PATH, PW_IMAGE: image }, encoding: "utf8" });
@@ -331,4 +332,49 @@ test("WL9 RED: the ask job asks only where a gated push answered code, waits on 
   for (const want of ["needs.scope.outputs.aside == 'true'", "needs.scope.outputs.canon != 'true'", "needs.quick.result == 'success'", "needs.scope.result == 'success'", "!cancelled()"]) assert.ok(cond.includes(want), `the ask job's if: lacks ${want}`);
   assert.match(ask.keys.find((k) => k.startsWith("needs:")) ?? "", /^needs: \[scope, quick, test, witnesses, e2e\]$/);
   for (const tool of ["ci-verdict.mjs", "ci-graph.mjs", "talos-land.mjs"]) assert.doesNotMatch(readFileSync(join(WORKFLOWS, "..", "..", "tools", tool), "utf8"), /gate-proof/, `${tool} names the gated branch: the gate stands in ci.yml alone`);
+});
+
+/** `tools/pw-container.sh`'s own docker line, one word a line, from a docker that writes what it gets asked. */
+function askedOfDocker(env, script = "pw-container.sh", args = ["true"]) {
+  const root = join(import.meta.dirname, ".."), bin = mkdtempSync(join(tmpdir(), "pw-docker-"));
+  try {
+    writeFileSync(join(bin, "docker"), '#!/bin/sh\ncase "$1" in run) printf "%s\\n" "$@"; for w in "$@"; do case "$w" in PATH=*) h="${w#PATH=}"; "${h%%:*}/ss" -h >/dev/null && echo "ss runs";; esac; done;; esac\n', { mode: 0o755 });
+    const ran = spawnSync("bash", [join(root, "tools", script), ...args], { cwd: root, env: { PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME, ...env }, encoding: "utf8" });
+    return { code: ran.status, err: ran.stderr, words: ran.stdout.split("\n") };
+  } finally { rmSync(bin, { recursive: true, force: true }); }
+}
+
+test("WL10: a step that stands a house takes this machine's node and ss into the image, ahead of the image's own; CONTROL: any other step takes neither", () => {
+  const house = askedOfDocker({ PW_HOUSE: "1" }), plain = askedOfDocker({});
+  assert.equal(house.code, 0, house.err);
+  const path = house.words.find((w) => w.startsWith("PATH="));
+  assert.ok(path, "the image's PATH leads with the house's tools");
+  const at = path.slice(5).split(":")[0];
+  assert.ok(house.words.some((w) => w.endsWith(`:${at}/node:ro`)), "node rides in read-only");
+  assert.ok(house.words.includes("ss runs"), "the ss beside it answers with its own libraries");
+  assert.equal(plain.code, 0, plain.err);
+  assert.ok(!plain.words.some((w) => w.startsWith("PATH=")), "CONTROL: a plain step keeps the image's own tools");
+});
+
+test("WL11: every held-out walk of a page that stands beside a house asks for the house's tools", () => {
+  const cell = readFileSync(join(WORKFLOWS, "held-out.yml"), "utf8").split("\n").find((l) => l.includes("vitest.crossing.config.ts"));
+  assert.match(cell ?? "", /PW_HOUSE=1/);
+});
+
+test("WL12: a forge bench walks at the paths the forge gives it, its history read-only; a folder with no bench refuses", () => {
+  const house = mkdtempSync(join(tmpdir(), "bench-walk-house-"));
+  try {
+    const gits = "realms/forge/repos/a.git";
+    mkdirSync(join(house, "forge/benches/kai/packages/lararium-web"), { recursive: true });
+    mkdirSync(join(house, gits), { recursive: true });
+    writeFileSync(join(house, "forge/benches/kai/.git"), `gitdir: /lar/${gits}/worktrees/kai\n`);
+    const pin = spawnSync("bash", [join(import.meta.dirname, "pw-container.sh"), "--pin"], { encoding: "utf8" }).stdout.trim();
+    writeFileSync(join(house, "forge/benches/kai/docker-compose.capability-probe.yml"), `image: ${pin}\n`);
+    const walk = askedOfDocker({ LARES_HOUSE: house }, "bench-walk.sh", ["kai", "tests/e2e/a.e2e.test.ts"]);
+    assert.equal(walk.code, 0, walk.err);
+    assert.ok(walk.words.includes(`${house}/forge/benches/kai:/forge/benches/kai`), walk.words.join(" "));
+    assert.ok(walk.words.includes(`${house}/${gits}:/lar/${gits}:ro`));
+    assert.equal(walk.words[walk.words.indexOf("-w") + 1], "/forge/benches/kai/packages/lararium-web");
+    assert.notEqual(askedOfDocker({ LARES_HOUSE: house }, "bench-walk.sh", ["nobody", "x"]).code, 0, "CONTROL: no bench, no walk");
+  } finally { rmSync(house, { recursive: true, force: true }); }
 });

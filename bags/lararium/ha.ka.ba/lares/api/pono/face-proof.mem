@@ -192,6 +192,7 @@ The dialer pins the gate bundle before it dials. Every signature uses its own do
 * ''A replayed first flight draws provisional work'', and tells its sender whether that flight still earns the upgrade. The signed finish still blocks every application effect.
 * ''A terminating proxy reads the subprotocol token and the path.'' The household terminator's stock access line keeps the path, and with it the knock, and keeps no line of the token (#/the-browser-envelope). A passive observer of an encrypted connection reads neither the path nor the header.
 * ''A household TLS terminator, its log's reader, or a herm that sees the upgrade, once it holds candidate sovereign gate pins, learns which Nexus a dial selects among the K gates sharing its address and route (at most log2(K) bits per dial, none where K=1) and links that Nexus's repeat visits; the knock never tells it the presenting face, the admission verdict or any sealed byte.'' The operator's ruling of 2026-10-26 places this reader outside the sovereign route's promise. A sovereign pin escaping its members' custody, or a ruling that extends route confidentiality to pin-holders, reopens `W10` (the reading and its measurements stand at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w28-gate-lane`>> #/the-knock-reading).
+* ''Two faces that call one Nexus from one address read as neighbours there.'' Each dials under its own key and certificate, so no message joins them. A hearth that sees both calls come from one network address, or start and end together, may still guess at one house. A household of several people looks the same.
 * ''Address, timing, destination and size stay visible'', as the session ruling names them. Silence at the application layer never amounts to invisibility on the network.
 
 <<~/ahu>>
@@ -394,6 +395,6 @@ The design names that unavailability and does not cure it. A recovery authority 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MA1EFqoWMGcB0jorGaem6QuomnQFWu8KXK8WI95pgMg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m5-cbgjnpfG7vG0HVeX46Yskzb0L_Xd2VxkxoF6nx5U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

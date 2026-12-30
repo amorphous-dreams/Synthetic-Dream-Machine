@@ -31,7 +31,7 @@ import { faceKeeping } from "@lararium/keyhive/face-keeping";
 import { Hive } from "@lararium/keyhive/hive";
 import { admitGuest, foundNexusCircle, nexusAdmissionText, readNexusAdmission, readNexusCard, type KeeperHome } from "@lararium/keyhive/nexus-home";
 import { standNexusGuest, type GuestCustody } from "@lararium/keyhive/nexus-guest";
-import { readAdmitBundleText, readContractIn } from "@lararium/keyhive/nexus-papers";
+import { cardOfKey, readAdmitBundleText, readContractIn } from "@lararium/keyhive/nexus-papers";
 import { runRealmBag } from "@lararium/keyhive/realm-steward";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import type { HiveRests } from "@lararium/keyhive/vessel-hives";
@@ -134,13 +134,13 @@ async function hearth(byte: number) {
   await plane.refresh(charter);
   const bag = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault, registryDocs: () => [catalog.doc()] });
   await bag({});
-  const seats = async (): Promise<unknown> => trueMemberSeats(mara.repo, async () => keeper, nexus, (await plane.standing()).values(), async () => [nym, ...members]);
+  const seats = async (): Promise<unknown> => trueMemberSeats(mara.repo, async () => keeper, nexus, (await plane.standing()).values(), async () => [nym, ...members], async () => [nym]);
   /** Mara reads what a guest handed her, and answers with the admit. */
   const admits = async (guest: string, contract: string): Promise<string> => {
     const { sig, card } = readContractIn(contract), opening: AdmitOpening = { carriage: { gatePin: w.pin, canon: {} }, salt: "5a".repeat(32) };
     const admit = await signCarriageQuorum({ nym: guest, action: "admit", parents: [], sealEpochCid: charter.sealEpochCid!, carriageCommit: admitCarriageCommit(opening) }, [hand], { signer: guest, sig });
-    const answer = nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(card!)!));
-    await landRealmMember(await mara.repo.find<LarDoc>(register), nexus, guest, readNexusCard(card!)!.circle);
+    const signed = cardOfKey(card!, nexus, guest)!, answer = nexusAdmissionText(await admitGuest(keeper, register, signed));
+    await landRealmMember(await mara.repo.find<LarDoc>(register), { nexus, nym: guest, circle: signed.circle }, signed.sig);
     members.push(guest); await seats();
     return JSON.stringify({ aid: nexus, gatePubKey: w.pin.signingKey, admit, lineage: [], opening, syncUrl: "wss://mara.test/ws", seat: answer });
   };
@@ -195,6 +195,7 @@ test("Kai joins from a browser: the invitation, the seat, the book, the pen, bot
   const asked = await guest.accept(mara.invitation);
   expect([asked.nexus, custody.asked, (await guest.ways()).map(({ stands }) => stands)]).toEqual([mara.nexus, 1, ["asked"]]);
   expect(readContractIn((await guest.ways())[0]!.answer!), "the page shows again what Kai hands Mara").toMatchObject({ sig: readContractIn(asked.contract).sig, card: expect.any(String) });
+  expect(cardOfKey(readContractIn((await guest.ways())[0]!.answer!).card!, mara.nexus, asked.nym), "signed by Kai's key there").not.toBeNull();
   await guest.take(await mara.admits(asked.nym, asked.contract));
   await expect.poll(async () => (await guest.ways())[0], within).toMatchObject({ stands: "open", link: "connected", books: [{ bag: BAG, doc: mara.book, keptBy: [mara.nym], pen: "no" }] });
   expect(custody.asked, "one ask of the person covers the whole road").toBe(1);

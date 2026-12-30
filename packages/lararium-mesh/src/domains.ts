@@ -128,6 +128,8 @@ export const USER_ID_INFO = mint("user-id");
 export const HIVE_REST_INFO = mint("hive-rest");
 /** The one-way step from a device's seed and one Nexus to the seed of the home that device keeps there. */
 export const NEXUS_HOME_INFO = mint("nexus-home");
+/** The place's own record of which face its door answers for at each Nexus: the document's address, a Nexus's line and a face's mark in it. */
+export const NEXUS_DOOR_INFO = mint("nexus-door");
 /** The HKDF `info` of a circle's cold seed sealed to the card of the face that founded it at another person's Nexus. Apart from every other box. */
 export const CIRCLE_ABROAD_INFO = mint("circle-abroad");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
@@ -455,6 +457,9 @@ export const WAKING_FLOOR_ANNOUNCE_DOMAIN = mint("waking-floor-announce");
 /** A realm-bag REGISTRATION — the record a bag's stewards sign onto the realm's shared doc (`keptBy`,
  *  `readTier`, the doc url). Its own domain: a registration must never verify as any other signed thing. */
 export const REALM_BAG_DOMAIN = mint("realm-bag");
+/** A member key's word on a realm's register: "this circle of devices stands behind me, at this Nexus". Its own name: a
+ *  consent to carriage never reads as a seat, nor a seat as a consent. */
+export const REALM_MEMBER_DOMAIN = mint("realm-member");
 /** A quorum HANDLE's seal as a realm steward: the Handle's head key signs a realm record's digest under the
  *  chain state it stands at. Its own name, so a steward seal never verifies as a card, an attestation or a
  *  chain event, and none of those verifies as a seal. */

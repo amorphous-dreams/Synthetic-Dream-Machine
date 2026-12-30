@@ -5,14 +5,22 @@
  * canon git (`houseCanonGit`). A preview holds no house, so this lends it that one door over the same reader: `GET /cas/<cid>` and
  * `POST /cas/pack`. A CID the seed names nowhere answers 404, as a house answers.
  */
+import { execFileSync } from "node:child_process";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
+import { assertPageFresh } from "../../built-from.js";
 import base from "../../vite.config.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
 const GENESIS = resolve(process.env["LAR_GENESIS"] ?? join(REPO, "genesis"));
+/** Every canon page past the seed comes out of git. Where git does not answer, a page would wait for words that never come, so the
+ *  preview refuses at its start: a forge bench's git answers only inside the forge container. */
+function gitAnswers(): void {
+  try { execFileSync("git", ["-C", REPO, "rev-parse", "--verify", "HEAD"], { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" }); }
+  catch (error) { throw new Error(`preview-git-dark: git does not answer in ${REPO}, so no canon page could reach the walk (${String((error as { stderr?: string }).stderr || error).trim()})`, { cause: error }); }
+}
 /** The built packages load as they stand on disk, outside vite's own bundling of this file. */
 const built = <T>(at: string): Promise<T> => import(pathToFileURL(join(REPO, "packages", at)).href) as Promise<T>;
 
@@ -55,6 +63,8 @@ function serveCanonPages(): Plugin {
   return {
     name: "lararium:e2e-canon-pages",
     configurePreviewServer(server) {
+      gitAnswers();
+      assertPageFresh(join(REPO, "packages"), resolve(server.config.root, server.config.build.outDir));
       server.middlewares.use("/cas", (req, res, next) => { answer(req, res).catch(next); });
     },
   };

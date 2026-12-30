@@ -88,14 +88,14 @@ const ordinal = (n: number): string => ORDINAL[n] ?? `${n}th`;
  * The warning a refusal carries with `left` tries of `budget` remaining. Calm on misses one and two; from the third it climbs,
  * and every tier names the tries left, the burn, and the road back.
  */
-export function attemptWarning(left: number, stakes: AttemptStakes | AttemptDoor, budget: number = ATTEMPT_BUDGET): string {
+export function attemptWarning(left: number, stakes: AttemptStakes | AttemptDoor, budget: number = ATTEMPT_BUDGET, typed: "passphrase" | "card line" | "route" = "route"): string {
   const s = typeof stakes === "string" ? ATTEMPT_STAKES[stakes] : stakes;
   const remain = Math.max(0, Math.min(budget, left));
   const failed = budget - remain;
   const count = `${remain} of ${budget} ${budget === 1 ? "try" : "tries"} remain`;
   switch (attemptTier(failed, budget)) {
     case "calm":
-      return `That route opened nothing; ${count}. The ${ordinal(budget)} miss ${s.burn}. If the route slips your memory: ${s.recovery}.`;
+      return `That ${typed} opened nothing; ${count}. The ${ordinal(budget)} miss ${s.burn}. If the route slips your memory: ${s.recovery}.`;
     case "alarm":
       return `CAREFUL: ${failed} misses now, and ${count}. The ${ordinal(budget)} miss ${s.burn}. Check caps lock, the keyboard layout and the card before you type again. If the route slips your memory: ${s.recovery}.`;
     case "last":

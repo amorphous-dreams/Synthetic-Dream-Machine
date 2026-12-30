@@ -133,6 +133,7 @@ export const BROWSER_HELD = Object.freeze([
   "tests/browser-persona-vault.test.ts",
   "tests/browser-promoted-store.test.ts",
   "tests/browser-seed-zero.test.ts",
+  "tests/a-failed-making-lets-its-key-go.test.ts",
   "tests/browser-walk.test.ts",
   "tests/browser-ward-answer.test.ts",
   "tests/browser-ward-face-owner.test.ts",
@@ -161,7 +162,6 @@ export const BROWSER_DIM = Object.freeze({
   }),
   lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens; packages/lararium-web/tests/e2e/shared-keeper.e2e.test.ts and a-tab-keeps-its-name.e2e.test.ts, as a step of the same cell: a reloaded tab opens its face again unasked, and each tab keeps its own name",
   alsoDark: Object.freeze([
-    "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its four e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium and standalone-single-file e2e files",
     ".github/workflows/ci.yml: the Chromium pull, and every browser suite of the web-tw5 and cli-mesh cells that no lit list names",
   ]),

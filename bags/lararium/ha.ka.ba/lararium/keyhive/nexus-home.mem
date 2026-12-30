@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:8c6382238576259ca4d8bb15b663b4a42a27ba24589bbd562d491f842e9d8a20"
+source-sha256 = "sha256:78089c291b695d56aa8c92bd97be19ca01aac347a24b819497a11bd8135311cd"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -15,11 +15,13 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 <<~ ahu slot=`#/contract`>>
 
-''A face shows each Nexus a key of its own.'' Its first home answers its own devices and its own Nexus. At a Nexus another hearth founded it keeps a second home: a hive, a circle, rests and a link of its own. Two gates that compare all they hold find no value in common. The second home answers one caller at its own vessel's gate: another device of the same face, seeking it by name. Nobody else learns that it stands.
+''A face shows each Nexus a key of its own.'' Its first home answers its own devices and its own Nexus. At a Nexus another hearth founded it keeps a second home: a hive, a circle, rests and a link of its own. Two gates that compare all they hold find no value in common. At its own vessel's gate the second home answers another device of the same face, and a member that Nexus admitted, each seeking it by name. Nobody else learns that it stands.
+
+''One door answers for one face at a Nexus.'' Two homes proved at one address would tell a member that one person wears both faces. So the first face here that opened that Nexus's register answers there from then on, lit or dark, over every restart. Another face of this house there calls out under its own key while somebody wears it, and answers no member. The place keeps which face went first in a sealed document of its own: the line and the mark each read as noise to everyone but the place and that one face, so the record names neither face nor Nexus. A record that will not read answers nobody.
 
 ''Its seed grows one way'' out of the device's seed and the Nexus's name. The circle's name and its cold key both come by chance. No device keeps the cold key: the founding closes it to the face's card, and only the card wakes it, to end a lost device's seat or to seat a new device where no other answers.
 
-''Two people seat each other by hand, once.'' The guest's card names the circle, the device and the records behind them. The keeper seats the circle on the register with `edit`, since a hand asks to keep a book in its own words, and answers with an admission: the keeper's circle, the register's locks, the records that open it. The guest trusts those locks before the register opens. A guest who opened it first would begin a second register nobody else reads.
+''Two people seat each other by hand, once.'' The guest's card names the circle, the device and the records behind them, and carries the signature of the guest's own key for that circle. The keeper seats the circle on the register with `edit`, since a hand asks to keep a book in its own words, and answers with an admission: the keeper's circle, the register's locks, the records that open it. The guest trusts those locks before the register opens. A guest who opened it first would begin a second register nobody else reads.
 
 ''What a face keeps here rests with that face alone.'' The home holds this Nexus's boards, its register and its books in a store of its own, and opens them in a Repo of its own. Two faces of one person hold two copies of one document, each from what that face took in at the gate, and no writer signs in both. A wiki reads the copy of the face it stands for. The home closes with its face, rests its last words first, and names a word that found no rest.
 
@@ -29,7 +31,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''Several hearths may keep one register.'' Each founder lays a lock of its own on it (`keepsRegister`) and seats whoever joins there. A hearth trusts another founder's lock through that founder's admission, never by finding it.
 
-''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. `bookSeats` reads those seats back.
+''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. A book this keeper signed no registration of (`writers: null`) gives nobody a new seat, to read or to write. `bookSeats` reads those seats back.
 
 ''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
 
@@ -39,6 +41,6 @@ The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jKx26KhHp2cftqfjvZrPMCQAeSynIrECrBpPY7aHCCg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;edf7UIUrrr12FvKSrAaycQdXUqjSNvq-Y9e8H8FXtmo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

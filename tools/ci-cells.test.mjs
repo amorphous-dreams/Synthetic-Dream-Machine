@@ -345,3 +345,24 @@ test("BL4 RED: one held-out cell runs the held browser list in Chromium inside t
   const config = readFileSync(join(ROOT, "packages/lararium-browser/vitest.config.ts"), "utf8");
   assert.match(config, /BROWSER_HELD/, "the package config reads the held list, the one runner of both lists");
 });
+
+test("BL5 RED: one held-out cell runs every walk that stands a node vessel and a page together", () => {
+  assert.equal(DRIVERS.filter((d) => d.driver === "node-and-page-walks").length, 1);
+  const held = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+  assert.match(held, /^ {12}node-and-page-walks\)\n[\s\S]*?pw-container\.sh .*--config vitest\.crossing\.config\.ts --maxWorkers=1$/m);
+  const listed = readFileSync(join(ROOT, "packages/lararium-web/vitest.crossing.config.ts"), "utf8").match(/tests\/e2e\/[\w.-]+\.test\.ts/g);
+  assert.ok(new Set(listed).size >= 5, "CONTROL: the config lists its walks");
+  for (const file of listed) assert.ok(existsSync(join(ROOT, "packages/lararium-web", file)), `${file} stands`);
+});
+
+test("BL6 RED: the page-walk shards run every launched walk the package lists, and every walk file stands in a list", () => {
+  const web = join(ROOT, "packages/lararium-web"), read = (file) => readFileSync(join(web, file), "utf8").match(/tests\/e2e\/[\w.-]+\.test\.ts/g);
+  const listed = [...read("vitest.config.ts"), ...read("vitest.crossing.config.ts")];
+  const stands = readdirSync(join(web, "tests/e2e")).filter((f) => f.endsWith(".e2e.test.ts")).map((f) => `tests/e2e/${f}`);
+  assert.ok(stands.length > 20, "CONTROL: the package holds its walks");
+  assert.deepEqual(stands.filter((f) => !listed.includes(f)), [], "a walk in no list runs nowhere");
+  const walks = readFileSync(join(ROOT, "tools/page-walks.sh"), "utf8"), config = readFileSync(join(web, "vitest.config.ts"), "utf8");
+  const projects = [...config.matchAll(/name: "([\w-]+-e2e)"/g)].map((m) => m[1]);
+  assert.ok(projects.length >= 4, "CONTROL: the config names its walk projects");
+  for (const project of projects) assert.ok(walks.includes(`--project ${project}`), `the shards walk ${project}`);
+});

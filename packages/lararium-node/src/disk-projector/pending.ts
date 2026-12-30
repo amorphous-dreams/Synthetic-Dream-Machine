@@ -4,7 +4,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-pending.
  */
 
-import { existsSync } from "fs";
+import { standsAt } from "../file-stands.js";
 import { rootAddressOf } from "@lararium/mesh/family";
 import { relative as relativePath, resolve as resolvePath } from "path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -110,7 +110,7 @@ export async function vanished(core: ProjectorCore): Promise<string[]> {
   const held = new Set(await mirroredRoots(core));
   const gone = new Set<string>();
   for (const { bagId, uri, base } of core.syncedTree.entries()) {
-    if (!held.has(uri) || existsSync(base.path) || otherDocument(core, bagId, base)) continue;
+    if (!held.has(uri) || standsAt(base.path) || otherDocument(core, bagId, base)) continue;
     const mirror = core.mirrors.find((m) => m.bagId === bagId);
     if (mirror === undefined) continue;
     if (confineMirrorWrite(mirror.mirrorRoot, relativePath(resolvePath(mirror.mirrorRoot), base.path), mirror.allowBagsRootFiles).ok) gone.add(uri);

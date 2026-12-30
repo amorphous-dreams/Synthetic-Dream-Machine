@@ -2,7 +2,7 @@
  * nexus-papers: the texts two people hand each other between a face and another person's Nexus, read alike on every vessel.
  *
  * THREE PAPERS CROSS BY HAND. The keeper hands over the Nexus's charter. The guest answers with a contract-in: the face's key there,
- * its signature over the charter's head, and the card of the home that waits (`nexus-home`). The keeper hands back an admit bundle:
+ * its signature over the charter's head, and the card of the home that waits (`nexus-home`), signed by that same key. The keeper hands back an admit bundle:
  * the admit the quorum signed, its lineage, the gate pin behind the commitment it signed, the address the hearth listens at, and the
  * seat on the register. No private key travels in any of them.
  *
@@ -21,8 +21,9 @@ import { heldNexusRoot, readAdmitAtHeldRoot, verifySignedAdmitBundle } from "@la
 import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
 import { isPresentedAdmit } from "@lararium/mesh/leaf-presentation";
 import { foundingRoster, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
+import { realmMemberHolds, signRealmMember } from "@lararium/mesh/realm-members";
 import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
-import { readNexusAdmission } from "./nexus-home.js";
+import { readNexusAdmission, readNexusCard, type SignedCard } from "./nexus-home.js";
 
 /** An AID also names a directory and a record, so only a path-safe Nexus AID passes. */
 export const namesANexus = (aid: string): boolean => NEXUS_AID_PATTERN.test(aid) && !aid.includes("..");
@@ -48,6 +49,8 @@ export interface CarriageConsent {
   /** The charter's head the consent binds to: a consent rooted elsewhere does not carry here. */
   readonly sealEpochCid: string;
   readonly contractSig:  string;
+  /** The circle that waits at the Nexus, and the key's signature for it (`realm-members`). A consent no home stood behind carries none. */
+  readonly seat?:        { readonly circle: string; readonly sig: string };
 }
 
 /** Sign a face's consent to a charter's verified head, with the key the face keeps for that Nexus; null where the charter seats no head. */
@@ -58,13 +61,17 @@ export async function consentTo(charter: NexusDoc, leaf: { readonly verifyingKey
   return { nym, sealEpochCid, contractSig: sig };
 }
 
+/** Sign for the circle that waits at a Nexus, with the key the face shows there. */
+export const signsForCircle = (nexus: string, leaf: { readonly verifyingKey: string; readonly seed: Uint8Array }) => (circle: string): Promise<string> => signRealmMember({ nexus, nym: leaf.verifyingKey, circle }, ed25519SignerFromSeed(leaf.seed));
+
 /** A consent off its text, or null where it reads torn. */
 export function readConsentText(text: string): CarriageConsent | null {
   try {
     const raw = JSON.parse(text) as Partial<CarriageConsent>;
     if (typeof raw.nym !== "string" || typeof raw.sealEpochCid !== "string" || typeof raw.contractSig !== "string") return null;
     if (raw.nym.length === 0 || raw.sealEpochCid.length === 0) return null;
-    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig };
+    const { circle, sig } = raw.seat ?? {};
+    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig, ...(typeof circle === "string" && typeof sig === "string" ? { seat: { circle, sig } } : {}) };
   } catch { return null; }
 }
 
@@ -74,6 +81,13 @@ export function readContractIn(text: string): { readonly sig: string; readonly c
   const [sig = "", card = null] = text.trim().split(".", 2);
   return { sig: sig.toLowerCase(), card };
 }
+/** The card behind a contract-in, where the key it comes with signed for the circle it names; else null, and nobody gets seated by it. */
+export function cardOfKey(text: string, nexus: string, nym: string): SignedCard | null {
+  const card = readNexusCard(text);
+  return card && realmMemberHolds({ nexus, nym, circle: card.circle }, card.sig) ? card : null;
+}
+/** What a keeper hears where the joiner's key never signed for the circle on the card, or the card reads torn. */
+export const UNSIGNED_CARD = "nexus-card-unsigned: this member's key signed for no circle in the text they handed over, so nobody gets seated by it. Ask them to accept again (`lares nexus accept-carriage nexus=<nexus>`) and to hand over the whole line";
 
 // ── the admit bundle ────────────────────────────────────────────────────────
 /** A refusal a person reads as a plain sentence. Nothing got kept where one throws. */
