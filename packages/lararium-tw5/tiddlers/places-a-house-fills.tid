@@ -1,0 +1,17 @@
+title: lar:///ha.ka.ba/lararium/tw5/places-a-house-fills
+type: text/vnd.tiddlywiki
+
+<!-- THE PLACES THE GRAMMAR LEAVES OPEN, each a tag in TiddlyWiki's own grain. The grammar plugin draws a meme on any wiki; where a
+     piece needs a house (a door, a layer, a face), the grammar asks a tag and draws whatever tiddler wears it. Tag a tiddler of
+     your own and it joins; tag none and the grammar draws what the last column says. tests/the-grammar-stands-on-a-raw-wiki
+     refuses a place a grammar tiddler asks and this table omits. -->
+|!Tag |!Asked by |!What a tiddler wearing it gives |!With none standing |
+|`$:/tags/lares/BodyFrame` |templates/meme/body-frame |a frame around a page's or a section's words; the first one draws, with `currentTiddler` the page or section |the plain words |
+|`$:/tags/lares/SectionEditHead` |templates/ahu/edit |a piece above a section's editor; each draws in turn |nothing above |
+|`$:/tags/lares/SectionEditFoot` |templates/ahu/edit |a piece beneath a section's editor; each draws in the tag's `list` order |nothing beneath |
+|`$:/tags/lares/CallPress` |the `lares` sigil |the press of a call: its button and its answer; the first one draws, in the sigil's own scope |the call's literal line, which presses nothing |
+|`$:/tags/lares/TrailMark` |the trail line |a mark at the trail's end; each draws in turn |no mark |
+|`$:/tags/lares/TrailGlyphFilter` |the trail line |a cascade filter that names a crumb's glyph; the first answer wins |the grammar's own four filters answer |
+|`$:/tags/lares/RiverHeadFilter` |the river's head |a cascade filter that names the tiddler drawn above the story; the first answer wins |the grammar's own three filters answer |
+
+One tag a page itself wears: `$:/tags/lares/Table` draws that page's sections as one table.

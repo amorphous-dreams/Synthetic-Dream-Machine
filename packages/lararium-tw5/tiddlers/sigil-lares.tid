@@ -31,7 +31,7 @@ type: text/vnd.tiddlywiki
      status door. A firing (aim, steer, yield) rides `set`, never this sigil; the pattern reads no firing key. 
      WHO PRESSES. A call needs a door, and a house holds the doors. This tiddler reads the call's keys and draws the stage direction;
      the button, its answer card and the status press draw through the first tiddler tagged `$:/tags/lares/CallPress`
-     (the house's templates/sigil/lares-press), which reads `word`, `key`, `n`, `inner`, `result` and the call's own keys from here.
+     (the house's templates/sigil/lares-press), which reads `key`, `n`, `inner`, `result`, `src` and the call's own keys from here and works out its word itself.
      Where no such tiddler stands, a call draws as its own literal line and presses nothing. -->
 
 \procedure ~lares(emote:"" act:"" get:"" put:"" delete:"" rename:"" filter:"" title:"" text:"" to:"" mu:"" aperture:"" recipe:"" face:"" slot:"" base:"" after:"" src:"")
@@ -47,7 +47,7 @@ type: text/vnd.tiddlywiki
 <%if [<_press>!is[blank]] %>
 <$transclude $tiddler=<<_press>> $mode="inline"/>
 <%elseif [<n>match[1]] %>
-<code class="lar-lares lar-lares-line"><$text text={{{ [<src>!is[blank]] :else[[lares ]addsuffix<key>] }}}/></code>
+<code class="lar-lares lar-lares-line"><$text text={{{ [<src>!is[blank]] :else[[lares ]addsuffix<key>addsuffix[ ]addsuffix<act>addsuffix<get>addsuffix<put>addsuffix<delete>addsuffix<rename>addsuffix[ ]addsuffix<title>addsuffix<filter>trim[]] }}}/></code>
 <%elseif [<n>match[0]] :filter[<emote>is[blank]] %>
 <code class="lar-lares lar-lares-line"><$text text={{{ [<src>!is[blank]] :else[[lares]] }}}/></code>
 <%endif%>

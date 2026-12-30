@@ -54,4 +54,11 @@ describe("the grammar stands on a raw wiki", () => {
     const offenders = tids(island).flatMap((file) => { const found = reaches(file); return found.length ? [`${path.relative(island, file)} -> ${found.join(" · ")}`] : []; });
     expect(offenders).toEqual([]);
   });
+
+  test("every place a grammar tiddler asks stands named on the grammar's own page of places", () => {
+    const island = path.join(PACKAGE, GRAMMAR_SKIN.tiddlersDir), page = readFileSync(path.join(island, "places-a-house-fills.tid"), "utf8");
+    const asked = new Set(tids(island).flatMap((file) => [...readFileSync(file, "utf8").matchAll(/tag\[(\$:\/tags\/lares\/[A-Za-z]+)\]/g)].map((hit) => hit[1]!)));
+    expect(asked.size).toBeGreaterThan(6);
+    expect([...asked].filter((tag) => !page.includes(`\`${tag}\``))).toEqual([]);
+  });
 });
