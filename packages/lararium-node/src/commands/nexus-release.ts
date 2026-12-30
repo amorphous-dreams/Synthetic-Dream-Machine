@@ -40,15 +40,16 @@ import { readGenesisSeed } from "../genesis-artifact.js";
 import { holdStagedFloors, houseBodyReader } from "../held-git.js";
 import { vesselHeldHomes } from "../vessel-held-homes.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
+import { quorumBoards } from "../nexus-seats.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldSeatSigners } from "../held-quorum.js";
 import { NexusCabalError, cabalCore, type CabalCore } from "./nexus-cabal.js";
 
 /** The publication board this vessel's charter publishes on: the island the charter names, the same one the carriage board keys on.
  *  No recipe mounts it and no mirror names it, so a release never lands in the crossroads bag's mirror. */
-async function publicationBoard(repo: Repo, core: CabalCore, vesselKey: string | undefined) {
+async function publicationBoard(repo: Repo, sealHome: string, core: CabalCore, vesselKey: string | undefined, acts = false) {
   const ownVesselKey = vesselKey ?? await loadVesselVerifyingKey();
-  return materializeSharedLarDoc(repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey, sealHome: core.home })), "board:publication");
+  return materializeSharedLarDoc(await quorumBoards(repo, sealHome, core.home, !acts), publicationDocUrl(nodeNexusIsland({ ownVesselKey, sealHome: core.home })), "board:publication");
 }
 
 export interface NexusReleaseResult {
@@ -65,7 +66,7 @@ export async function runFloorReleaseStanding(opts: {
   readonly manifestBytesOf: (cid: string) => Promise<Uint8Array | null> | Uint8Array | null;
 }): Promise<FloorReleaseStanding & { readonly nexus: string }> {
   const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, opts.vesselKey);
-  const board = await publicationBoard(opts.repo, core, opts.vesselKey);
+  const board = await publicationBoard(opts.repo, opts.sealHome, core, opts.vesselKey);
   const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus, manifestBytesOf: opts.manifestBytesOf });
   return { ...standing, nexus: core.nexus };
 }
@@ -91,12 +92,12 @@ export async function runFloorRelease(opts: {
   if (approval.surface !== FLOOR_RELEASE_SURFACE) {
     throw new NexusCabalError(`the approval names the surface "${approval.surface}"; a floor release takes an approval over the surface "${FLOOR_RELEASE_SURFACE}".`);
   }
-  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, opts.vesselKey);
+  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, opts.vesselKey, true);
   const lineage = readNexusDoc(core.home)?.sealLineage;
   if (!lineage || lineage.length === 0) throw new NexusCabalError("this vessel's charter carries no epoch lineage, so a release has none to carry.");
   const [steward] = heldSeatSigners(core.roster);
   if (steward === undefined) throw new NexusCabalError("this vessel holds no seat of the charter, so it seals no release.");
-  const board = await publicationBoard(opts.repo, core, opts.vesselKey);
+  const board = await publicationBoard(opts.repo, opts.sealHome, core, opts.vesselKey, true);
 
   const manifest = sha256HexBytesSync(manifestBytes);
   const homes = vesselHeldHomes(opts.casDir), held = houseBodyReader(homes);

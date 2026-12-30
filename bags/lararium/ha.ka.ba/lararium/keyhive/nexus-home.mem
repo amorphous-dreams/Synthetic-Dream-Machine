@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:d5d55cbc167f001018a47db7ddb9e41d41eefb6a53280f8267b0c5a8fd2adfeb"
+source-sha256 = "sha256:8c6382238576259ca4d8bb15b663b4a42a27ba24589bbd562d491f842e9d8a20"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -25,6 +25,8 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''The register seats whoever reads here.'' Every circle seated on it vouches for the locks of that Nexus's books, and the guest's dial seeks the devices of those circles.
 
+''A lone founder's first home trusts less.'' It keeps that founder's own pages too, so a circle on the register vouches for nothing there by its seat alone. The register names who keeps each book, and those circles vouch for the locks of that one book by writing under them (`HiveBackend.keptBy`). A document this home already keeps under its own circle's lock takes none of them, so nobody gains a pen by registering another person's book again.
+
 ''Several hearths may keep one register.'' Each founder lays a lock of its own on it (`keepsRegister`) and seats whoever joins there. A hearth trusts another founder's lock through that founder's admission, never by finding it.
 
 ''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. `bookSeats` reads those seats back.
@@ -37,6 +39,6 @@ The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Aghv2FkBuzV7DR6UVghg-QiJ75aStSIIWcNlGsi3sGY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jKx26KhHp2cftqfjvZrPMCQAeSynIrECrBpPY7aHCCg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how a node vessel joins another person's Nexus, and how a keeper seats whoever joins"
 source-file   = "packages/lararium-node/src/nexus-seats.ts"
-source-sha256 = "sha256:4abc76634db2ea8d01684164b5cd74716a08680c816912880bd1b11284582128"
+source-sha256 = "sha256:25ea968c2be08cd19dd80cfd151d0d540b28d69e4e3c9ad488339390b5173f71"
 title         = "lar:///ha.ka.ba/lararium/node/nexus-seats"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
@@ -21,6 +21,8 @@ uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
 
 ''The keeper'' seats the card's circle on the register in the same act that admits the key, and writes which circle stands behind it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/realm-members`>>). The hearth that founded a Nexus alone keeps the register from its founding face's first home. Several founders keep one register together, each under a lock of its own, from the home that face holds at that Nexus.
 
+''A founder's home stands before the hearth's first act there.'' An act of the quorum at a Nexus several hearths founded lands in the home its founder keeps, whichever face stands worn (`quorumBoards`). A list reads the same copy and stands no home. The first of the hearth's faces that went there keeps the boards. A face that stands dark on that walk may keep them, so a list and an act both refuse `hive-dark`, since the place's empty copy would answer in the home's stead. An act laid on the place's copy would leave every read once that home stood, so with the founding face dark the act refuses `hive-dark`.
+
 ''The hearth that made a book keeps its seats,'' whoever founded the Nexus. The Nexus says who counts as a member; the book's maker seats them. Each fold of the register, and each act on the members' board, trues those seats on every hearth alike. So founders never have to agree on one keeper, and a member who joined through one founder reads the other's book too, once the other's hearth hears of them. This rule stands as a lean, open to the operator's word. The house's live canon stays with the Kahu; a member reads its published floor.
 
 ''A book goes to the home that shows it.'' Shared at a Nexus where the face keeps a second home, it leaves the first home and gets sealed afresh, so nobody at that Nexus meets the first home's key. Members of the hearth's own Nexus who read it before hear no new words after that: share a book at one Nexus.
@@ -33,6 +35,6 @@ Proof: `packages/lararium-node/tests/nexus-home.test.ts`, and between vessels `t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J30hOS6Z7Q-cagf05LpWKixcFguxzED2B1vTmXStaNk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fwcKwsGq9OMTwJ21LEBR_7-IFW8zSCAFdAeCZveUb-o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

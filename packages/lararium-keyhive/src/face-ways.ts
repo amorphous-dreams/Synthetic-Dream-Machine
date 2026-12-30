@@ -208,7 +208,9 @@ export async function bookMayMove(at: {
   const { realm, bagUri, docUrl, first, home } = at, id = documentIdOfUrl(docUrl);
   if (!id || isHouseCanonBag(bagUri)) return;
   const shown = async (realm: string): Promise<boolean> => [...(await at.planes.plane(realm)?.standing() ?? new Map<string, RealmBagRegistration>()).values()].some((book) => book.docUrl === docUrl);
-  for (const other of at.planes.realms()) if (other !== realm && await shown(other)) {
+  // Two realms that both read the book out of the face's first home share its one copy. Only a home abroad draws it away from the other.
+  const ways = at.ways.all();
+  for (const other of at.planes.realms()) if (other !== realm && (home || ways.has(other)) && await shown(other)) {
     throw new VerbRefusal("book-shared-elsewhere", `book-shared-elsewhere: "${bagUri}" already stands shared at ${other.slice(0, 18)}…, and a book keeps one copy. Sharing it here too would leave its readers there without your later words. Share another book here instead`);
   }
   // A BOOK TRAVELS WITH ITS WHOLE HISTORY, so a name of another face stands there for whoever reads it, deleted or written over. The answer
@@ -223,7 +225,7 @@ export async function bookMayMove(at: {
   if (!first || !home || home.names(id) || !await first.backend.holds(addressOfDocument(id))) return;
   const devices = await first.hive.seats(first.circle), others = [...(await bookSeats(first, docUrl)).keys()].filter((who) => who !== first.circle && who !== first.hive.id && !devices.has(who));
   if (others.length > 0) throw new VerbRefusal("book-read-at-home", `book-read-at-home: ${others.length} more read "${bagUri}" by a seat at home (another face of yours, or somebody you gave one). Sharing moves the book to that Nexus, and they would hear none of its later words. Take those seats back first, or share another book`);
-  const seated = new Set(await home.siblings()), names = at.ways.names(), there = at.ways.all().get(realm)?.devices, without = [...devices].flatMap(([who, power]) => who === first.hive.id || power === "admin" || seated.has(there?.get(who)?.home ?? "") ? [] : [who]);
+  const seated = new Set(await home.siblings()), names = at.ways.names(), there = ways.get(realm)?.devices, without = [...devices].flatMap(([who, power]) => who === first.hive.id || power === "admin" || seated.has(there?.get(who)?.home ?? "") ? [] : [who]);
   if (without.length > 0) throw new VerbRefusal("book-misses-a-device", `book-misses-a-device: ${without.map((who) => names.get(who) ?? who).join(", ")} keep${without.length === 1 ? "s" : ""} no home at that Nexus, so "${bagUri}" would move out of reach there. Start it so it takes its seat, or, where you no longer hold it, end its seat: ${without.map((who) => `lares edge kapae device=${endsBy(who, names)} for-good=true`).join(" · ")}`);
 }
 
