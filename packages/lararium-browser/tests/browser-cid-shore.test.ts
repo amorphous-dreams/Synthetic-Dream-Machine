@@ -148,11 +148,11 @@ describe("the browser island's CID shore", () => {
     test("CONTROL: a page the house's whole pack left out gets no second ask", async () => {
       const asked: string[] = [];
       let brought = false;
-      const r = rig(async () => { brought = true; return { lacks: new Set([CID]), whole: false }; }, house(BYTES, asked));
+      const r = rig(async () => { brought = true; return { lacks: new Set([CID]), whole: true }; }, house(BYTES, asked));
       expect(await r.read.gather!([CID])).toEqual(new Set([CID]));
       await expect.poll(() => brought).toBe(true);
       await new Promise((next) => setTimeout(next, 20));
-      expect([asked, r.heard()]).toEqual([[], 0]);
+      expect([asked, r.heard()], "no second ask, and one word that the house lacks it").toEqual([[], 1]);
       r.stop();
     });
   });

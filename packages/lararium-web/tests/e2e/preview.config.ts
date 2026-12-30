@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
+import { assertPageFresh } from "../../built-from.js";
 import base from "../../vite.config.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
@@ -63,6 +64,7 @@ function serveCanonPages(): Plugin {
     name: "lararium:e2e-canon-pages",
     configurePreviewServer(server) {
       gitAnswers();
+      assertPageFresh(join(REPO, "packages"), resolve(server.config.root, server.config.build.outDir));
       server.middlewares.use("/cas", (req, res, next) => { answer(req, res).catch(next); });
     },
   };
