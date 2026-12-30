@@ -1,0 +1,73 @@
+/** A session island (a page, a terminal's wiki) asks whether its words rest, as every island does: its own document holding a word promises nothing. */
+import { createHash } from "node:crypto";
+import { describe, expect, test, vi } from "vitest";
+import { mkManifest, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
+import { WordsWait } from "@lararium/mesh/document-backend";
+import { runSovereignKernel } from "../src/sovereign-kernel.js";
+import { wikiSkip, skipNote } from "./test-wiki.js";
+import { afterDispatch, shoreRig, turns, workingBag } from "./wiki-shore-rig.js";
+
+const at = vi.hoisted(() => ({ adaptor: null as any, handle: null as any, flush: null as any }));
+vi.mock("@lararium/mesh/island-repo-door", async (original) => ({
+  ...await original<typeof import("@lararium/mesh/island-repo-door")>(),
+  makeIslandRepo: () => ({ on: () => {}, flush: (ids: string[]) => at.flush(ids), shutdown: async () => {} }),
+}));
+vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: at.handle }) }));
+vi.mock("../src/island-recipe.js", () => ({ layIslandComposition: () => ({}), standLayersOf: () => async () => {}, mountIslandShore: () => ({ adaptor: at.adaptor, stores: [] }), seedDrained: async () => {} }));
+vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
+vi.mock("../src/island-kernel.js", () => ({ IslandKernel: class {
+  constructor(private post: (m: unknown) => void) {}
+  async bootTw5(_uri: unknown, _bytes: unknown, _plugins: unknown, opts: { onInstance(instance: Record<string, unknown>): void }) {
+    const instance: Record<string, unknown> = {};
+    opts.onInstance(instance);
+    const stand = instance["larariumWritableStand"] as () => Promise<unknown>;
+    delete instance["larariumWritableStand"];
+    await stand();
+  }
+  tw5() {
+    const wiki = { getTiddlerText: () => "", filterTiddlers: () => [], tiddlerExists: () => false, addTiddler: () => {}, getModificationFields: () => ({}), addEventListener: () => {}, removeEventListener: () => {} };
+    return { $tw: { wiki, hooks: { invokeHook: (_name: string, value: string[]) => value } } };
+  }
+  sendEa(wikiUri: string) { this.post({ type: "ea", wikiUri }); }
+  teardown() {}
+} }));
+// The rig bridges its own wiki to the adaptor; the kernel's empty one needs none.
+vi.mock("../src/outbound-bridge.js", async (original) => {
+  const { bridgeWikiToAdaptor } = await original<typeof import("../src/outbound-bridge.js")>();
+  return { bridgeWikiToAdaptor: (tw5: { $tw: { Tiddler?: unknown } }, adaptor: never) => tw5.$tw.Tiddler ? bridgeWikiToAdaptor(tw5 as never, adaptor) : () => {} };
+});
+
+const body = (text: string) => { const bytes = new TextEncoder().encode(text); return { bytes, cid: createHash("sha256").update(bytes).digest("hex") }; };
+const core = body("core"), plugin = body('{"title":"plugin"}');
+
+describe.skipIf(wikiSkip)(`a session island asks what rests${skipNote}`, () => {
+  test("a word whose vessel answers \"waits\" stays among the unsaved, and leaves once the answer reads rested", async () => {
+    const quiet = vi.spyOn(console, "warn").mockImplementation(() => undefined), r = await shoreRig(), asked: string[] = [];
+    let full = true;
+    at.adaptor = r.adaptor; at.handle = r.handles[workingBag];
+    at.flush = async (ids: string[]) => { asked.push(...ids); if (full) throw new AggregateError([new WordsWait("QuotaExceededError")]); };
+    let deliver!: (message: unknown) => void;
+    const stands = Promise.withResolvers<void>();
+    runSovereignKernel({
+      listen: (hear) => { deliver = hear; }, resolveByCid: async (cid) => cid === core.cid ? core.bytes : plugin.bytes, readsContent: true,
+      post: (message) => { if (message.type === "ea") stands.resolve(); if (message.type === "fault") stands.reject(new Error(message.error)); },
+    }, { onEa: async () => {}, onSignal: () => false, onHooAnu: async () => {} });
+    const manifest = mkManifest("lar:///ha.ka.ba/wikis/shore-road", { addEventListener: () => {} } as unknown as IslandMsg_Manifest["docsPort"], { wikiSlug: "shore-road" }, { islandUrl: "automerge:oracle" } as never, core.cid, { pluginCids: [plugin.cid] });
+    deliver({ ...manifest, view: true, resolved: { [workingBag]: at.handle.url } });
+    await stands.promise;
+    await r.adaptor.armSeedCheckpoint();
+
+    r.wiki.addTiddler(new r.Tiddler({ title: "High tide", text: "nowhere to rest" }));
+    await afterDispatch();
+    const said = await r.adaptor.titlesRested(["High tide"]);
+    await turns();
+    expect(r.adaptor.owedTitles()).toEqual(["High tide"]);
+    expect(said).toMatchObject({ rested: false, code: "waits" });
+    full = false;
+    expect(await r.adaptor.titlesRested(["High tide"])).toMatchObject({ rested: true });
+    expect(r.adaptor.owedTitles()).toEqual([]);
+    expect(new Set(asked)).toEqual(new Set([at.handle.documentId]));
+    await r.stop();
+    quiet.mockRestore();
+  });
+});
