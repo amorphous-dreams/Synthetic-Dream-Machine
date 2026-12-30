@@ -13,12 +13,13 @@ import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 
 export type RegisterPlane = (bagId: string, url: string | null | undefined, privateSynced?: boolean) => void;
 
-/** Write one entry into a catalog. A bag whose own declaration reads `public` stamps that tier, so the floor lists it; a private home never does. */
+/** Write one entry into a catalog, which may close under the write where its face locks: that refusal gets said here, and ends nothing. A bag whose own declaration reads `public` stamps that tier, so the floor lists it; a private home never does. */
 export function planeRegistrar(into: Parameters<typeof nameInCatalog>[0], tierOf: (bagId: string) => string | null | undefined): RegisterPlane {
   return (bagId, url, privateSynced = false) => {
     if (!url) return;
     const tier = !privateSynced && tierOf(bagId) === "public" ? "public" : null;
-    void nameInCatalog(into, bagId, url, { kind: privateSynced ? "private-synced" : "registry", [CATALOG_ENTRY_TIER_FIELD]: tier }, "vessel-boot");
+    void nameInCatalog(into, bagId, url, { kind: privateSynced ? "private-synced" : "registry", [CATALOG_ENTRY_TIER_FIELD]: tier }, "vessel-boot")
+      .catch((e: unknown) => console.warn(`[catalog] ${bagId} took no entry (${e instanceof Error ? e.message : String(e)}); the next stand of its face names it again`));
   };
 }
 
