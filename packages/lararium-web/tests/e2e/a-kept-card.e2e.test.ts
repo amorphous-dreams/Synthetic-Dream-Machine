@@ -1,0 +1,89 @@
+/**
+ * e2e/a-kept-card — A PERSON WHO LOST THEIR DEVICE TYPES THE CARD THEY KEPT, AND THEIR OWN FACE STANDS IN A CLEAN BROWSER, walked in a
+ * real Chromium over two scratch profiles that share nothing but the paper.
+ *
+ *   C1  the laptop founds a face and its person writes the card down, then a page.
+ *   C2  the clean browser shows a card of its own; the person types the kept one over it. The ceremony asks first whether another device
+ *       still holds the face, says what comes back and what does not, and takes the card at its second typing.
+ *   C3  the face signs its pages by the same word, which grows from the card alone; the laptop's page stands nowhere on it.
+ *   C4  that word and a new page rest across a reload.
+ *   CONTROL: a third clean browser that takes the card it gets shown signs by another word.
+ */
+import assert from "node:assert/strict";
+import { execFileSync, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { afterAll, beforeAll, test } from "vitest";
+import { chromium, type BrowserContext, type Page } from "playwright";
+import { standPreview, vite } from "./preview.js";
+import { armTestCustody, blankPaper, type FacePaper } from "../../../lararium-node/probes/browser-test-custody.js";
+import { motionsRest } from "./walk-waits.js";
+
+const root = resolve(import.meta.dirname, "../../../..");
+const SHOTS = process.env["LAR_FACED_SHOTS"];
+let baseUrl = "", walkOut = "";
+let preview: ChildProcess | undefined;
+let browser: Awaited<ReturnType<typeof chromium.launch>>;
+
+beforeAll(async () => {
+  walkOut = mkdtempSync(resolve(tmpdir(), "lar-kept-card-"));
+  execFileSync(process.execPath, [vite, "build", "--outDir", walkOut, "--emptyOutDir"], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
+  const stood = await standPreview(walkOut);
+  preview = stood.child; baseUrl = stood.baseUrl;
+  browser = await chromium.launch({ headless: true });
+});
+afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
+
+type Tw = { $tw: any; lares: any };
+// clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
+const FOREVER = { timeout: 0 };
+const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, FOREVER)
+  .then(() => page.evaluate(() => (window as unknown as Tw).lares.painted));
+const signs = (page: Page): Promise<string> => page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/status/UserName", ""), undefined, FOREVER).then((h) => h.jsonValue() as Promise<string>);
+const writes = async (page: Page, title: string, text: string): Promise<void> => {
+  await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getCreationFields(), { title: t, text: x }, $tw.wiki.getModificationFields())); }, [title, text]);
+  await page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, FOREVER);
+};
+const reads = (page: Page, title: string) => page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? null, title);
+
+/** A clean browser whose person founds `name` with `paper` in hand. */
+async function device(label: string, name: string, paper: FacePaper): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await armTestCustody(context, label, paper);
+  const page = await context.newPage();
+  await page.goto(baseUrl);
+  await stood(page);
+  await Promise.all([page.waitForEvent("load", FOREVER), page.evaluate((n) => (window as unknown as Tw).lares.foundFace(n), name)]);
+  await stood(page);
+  return { context, page };
+}
+
+test("C1 · C2 · C3 · C4 a card kept from a lost laptop stands the same face in a clean browser, and says which pages stay away", async () => {
+  const paper = blankPaper();
+  const laptop = await device("kept-card-laptop", "ana", paper);
+  const signed = await signs(laptop.page);
+  assert.match(signed, /^[0-9a-f]{12}$/, "the face signs its pages by its own word");
+  assert.match(paper.card, /^[0-9a-f-]+$/, "CONTROL: the person wrote the card down");
+  await writes(laptop.page, "Grandmother's stew", "Two onions, and patience.");
+  await laptop.context.close();
+
+  const heardBefore = paper.heard.length;
+  const clean = await device("kept-card-clean", "ana", paper);
+  const heard = paper.heard.slice(heardBefore).join("\n");
+  assert.match(heard, /still hold this face\?/, "the ceremony asks whether another device still holds the face");
+  assert.match(heard, /opens no page written before/, "and says the card brings no page back");
+  assert.equal(await signs(clean.page), signed, "the same face stands: it signs by the word the laptop signed by");
+  assert.equal(await reads(clean.page, "Grandmother's stew"), null, "the laptop's page stands nowhere on this device, as the ceremony said");
+  await writes(clean.page, "A new start", "Salt first.");
+  if (SHOTS) { await motionsRest(clean.page); await clean.page.screenshot({ path: `${SHOTS}/a-kept-card.png` }); }
+  await clean.page.reload();
+  await stood(clean.page);
+  assert.equal(await signs(clean.page), signed, "the word rests across a reload");
+  assert.equal(await reads(clean.page, "A new start"), "Salt first.", "and so does a page written after");
+  await clean.context.close();
+
+  const stranger = await device("kept-card-stranger", "ana", blankPaper());
+  assert.notEqual(await signs(stranger.page), signed, "CONTROL: a card of its own stands another face, under the same pet name");
+  await stranger.context.close();
+});
