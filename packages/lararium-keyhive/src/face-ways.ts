@@ -163,8 +163,13 @@ const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string,
 /**
  * True every member's seats on what this vessel's home holds at a Nexus: `admittedKeys` names whoever the members' board admits now.
  * A register that names nobody asks for no home, so a fold there lights no face.
+ *
+ * A LOCK FOLLOWS ITS OWN KEEPER'S WORD. Any member may register any document under a fresh name, so a registration tells what its
+ * signers claim. This home gives seats on a book by the registrations a key of its own face signed (`books` holds counted ones, which
+ * every keeper they name signed). `ownKeys` names those keys out of the face's custody, never off the register: there a stray key may
+ * sign for this home's circle too. Whoever left loses their seat, whoever registered the book.
  */
-export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
+export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>, ownKeys: () => Promise<readonly string[]>): Promise<boolean> {
   const register = realmDocUrl(nexus), members = await membersOf(repo, nexus);
   if (members.size === 0) return false;
   const keeper = await home();
@@ -174,10 +179,15 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
   // WHOEVER SEATED THIS HOME READS ITS BOOKS TOO. A founder holds the register with no admit of their own, so no members' board names them.
   const keeps = keeper.seatedBy?.();
   if (keeps) here.push(keeps);
-  const kept = booksForMembers(books).map(({ docUrl, keptBy }) => ({ url: docUrl, writers: new Set(keptBy.flatMap((name) => members.get(name.toLowerCase()) ?? [])) }));
-  // A lone founder keeps the register in the face's first home, which trusts no lock of another circle by itself.
-  for (const { url, writers } of kept) { const id = documentIdOfUrl(url); if (id) await keeper.backend.keptBy(addressOfDocument(id), writers); }
-  return await seatMembers(keeper, register, kept, here, gone);
+  const mine = new Set(await ownKeys()), seated = new Map<string, Set<string> | null>();
+  for (const { docUrl, keptBy } of booksForMembers(books)) {
+    const writers = keptBy.flatMap((name) => members.get(name) ?? []), id = documentIdOfUrl(docUrl);
+    // A lone founder keeps the register in the face's first home, which trusts no lock of another circle by itself.
+    if (id) await keeper.backend.keptBy(addressOfDocument(id), writers);
+    // One book may stand under two names: whoever this face named under either writes in it.
+    seated.set(docUrl, keptBy.some((name) => mine.has(name)) ? new Set([...seated.get(docUrl) ?? [], ...writers]) : seated.get(docUrl) ?? null);
+  }
+  return await seatMembers(keeper, register, [...seated].map(([url, writers]) => ({ url, writers })), here, gone);
 }
 
 /**
@@ -252,12 +262,15 @@ export interface BookReaders {
   /** Admitted, and still without a seat: `card` where nobody here ever saw the member's card, `seat` where the maker's hearth has yet to seat it. */
   readonly waits: readonly { readonly name: string; readonly for: "card" | "seat" }[];
 }
-/** Sort the admitted keys by the seats their circles hold on a book. `own` names the keys and the circle that stay out: this vessel's. */
+/**
+ * Sort the admitted keys by the seats their circles hold on a book. `own` names this vessel's keys, which stay out, and its circle. A
+ * member may sign for that circle too: they stay on the list, and its seat says nothing of what they read.
+ */
 export function readersFrom(admittedKeys: readonly string[], members: ReadonlyMap<string, readonly string[]>, seats: ReadonlyMap<string, "read" | "edit">, own: { readonly keys: ReadonlySet<string>; readonly circle: string }): BookReaders {
   const reads: { name: string; writes: boolean }[] = [], waits: { name: string; for: "card" | "seat" }[] = [];
   for (const name of [...admittedKeys].sort()) {
-    const circles = members.get(name) ?? [], powers = circles.flatMap((circle) => seats.get(circle) ?? []);
-    if (own.keys.has(name) || circles.includes(own.circle)) continue;
+    if (own.keys.has(name)) continue;
+    const circles = (members.get(name) ?? []).filter((circle) => circle !== own.circle), powers = circles.flatMap((circle) => seats.get(circle) ?? []);
     if (powers.length > 0) reads.push({ name, writes: powers.includes("edit") });
     else waits.push({ name, for: circles.length === 0 ? "card" : "seat" });
   }

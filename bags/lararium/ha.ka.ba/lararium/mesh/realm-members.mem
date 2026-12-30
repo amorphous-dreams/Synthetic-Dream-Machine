@@ -19,7 +19,7 @@ A registration names its keepers by the key each shows this Nexus; a hive seats 
 
 ''The key signs for its circle.'' Every member writes on the register, so an entry proves nothing by standing there. The joiner's key signs the Nexus, itself and the circle, under a purpose word of its own (`signRealmMember`). One check reads it back on a node and in a browser alike (`realmMemberHolds`), and `realmMembersFromDoc` passes by every entry that fails it: another hand's, another Nexus's, a torn one, an unsigned one.
 
-''Nobody unsays another's entry.'' Any member can delete a line or write over it. So the reader hears every signed entry the register's history ever held, and a seat ends only where the key's admit ends. A member who deletes their own entry before they leave keeps nothing by it. The signature shows that a key claims a circle; the circle itself signs nothing, so a stray key may name somebody else's circle, and that claim takes no seat away. `HeardMembers` remembers what a reader heard, so each change gets read once.
+''Nobody unsays another's entry.'' Any member can delete a line or write over it. So the reader hears every signed entry the register's history ever held, and a seat ends only where the key's admit ends. A member who deletes their own entry before they leave keeps nothing by it. The signature shows that a key claims a circle; the circle itself signs nothing, so a stray key may name somebody else's circle, and that claim takes no seat away. Nobody finds their own key by looking up their circle here: a home reads its keys from its own custody (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-ways`>>). `HeardMembers` remembers what a reader heard, so each change gets read once.
 
 One key may stand before several circles: two devices of one person that each accepted while apart founded one each. The later entry takes no seat from the earlier.
 
@@ -27,6 +27,6 @@ Proof: `packages/lararium-mesh/tests/realm-members.test.ts`, and a forger at a l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aJchdqeTWASdZI2W4ObbBVQGM7s4FbteKTLg4gVcOIg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_KpQDDp6oeV-q9c9FypcBuKlW_mbZymBxQk1DaUC7cI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -26,6 +26,7 @@ import { readFileSync } from "node:fs";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { sayWayAbroad } from "@lararium/mesh/face-abroad";
+import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { foundingRoster, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
@@ -37,7 +38,7 @@ import { admitGuest, nexusAdmissionText, type HomeAbroad, type KeeperHome } from
 import { UNSIGNED_CARD, cardOfKey, readConsentText, type CarriageConsent } from "@lararium/keyhive/nexus-papers";
 import { faceLitOn, homesOf, homesStand } from "@lararium/keyhive/repo-homes";
 import { readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
-import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, writeConsent } from "./carried-set.js";
+import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, readKeyLine, writeConsent } from "./carried-set.js";
 import { CustodyLocked } from "./custody-holder.js";
 import { faceOfGroup } from "./dial-presentation.js";
 import { faceKeyOf, nexusHomeOn, standFaceOn } from "./face-keeper.js";
@@ -113,6 +114,23 @@ export async function foundingHome(repo: Repo): Promise<KeeperHome | null> {
   if (!atom) return null;
   const homes = homesOf(repo), home = await homes.standing(atom.key);
   return home && { hive: home.hive, backend: home.backend, circle: bareId(group!), begins: (id) => homes.hives.begins(id, atom.key) };
+}
+/**
+ * The keys one face of this vessel answers to at a Nexus, out of its own custody: each it holds there, the one the Nexus admitted before a
+ * hand-over, and the one its consent names, which a device that holds no root reads in the face's record. A locked custody names what the
+ * record says alone.
+ */
+export async function faceNames(repo: Repo, sealHome: string, nexus: string, group: string | null): Promise<readonly string[]> {
+  if (group === null) return [];
+  const unlessLocked = <T>(read: Promise<T>): Promise<T | null> => read.catch((fault: unknown) => { if (fault instanceof CustodyLocked) return null; throw fault; });
+  const face = await unlessLocked(faceOfGroup(group)), key = await unlessLocked(faceKeyOf(group));
+  const consent = key && (await faceWays(repo, group, key)).at(nexus).record.read().consent, consented = consent ? readConsentText(consent) : null;
+  return [...new Set([...consented ? [consented.nym] : [], ...face === null ? [] : await unlessLocked(keysOfFace(sealHome, nexus, face)) ?? []])];
+}
+/** Each key a face holds at a Nexus, beside the one that Nexus admitted before the face handed its key on. */
+export async function keysOfFace(sealHome: string, nexus: string, face: number): Promise<readonly string[]> {
+  const carried = readKeyLine(sealHome, nexus), held = (await heldNexusLeaves(nexus)).flatMap((leaf) => { leaf.seed.fill(0); return leaf.handleIndex === face ? [leaf.verifyingKey.toLowerCase()] : []; });
+  return [...new Set(held.flatMap((key) => [key, admittedKeyOf({ nexus, key, carried }) ?? key]))];
 }
 /**
  * The home this hearth keeps at a Nexus several hearths founded: its founding face's, as at the Nexus it founded alone. It goes there now,

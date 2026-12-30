@@ -23,18 +23,18 @@ uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
 
 ''A founder's home stands before the hearth's first act there.'' An act of the quorum at a Nexus several hearths founded lands in the home its founding face keeps, whichever face stands worn (`quorumBoards`). A list reads the same copy and stands no home. Another face that went there as a member keeps a home of its own, and no act of the founder's goes through it: whoever reads at that gate could join the two faces. While the founding face stands dark a list refuses `hive-dark`, since the place's empty copy would answer in the home's stead. An act laid on the place's copy would leave every read once that home stood, so an act lights the founding face, and refuses `hive-dark` where it stays locked. No other lock closes the boards.
 
-''The hearth that made a book keeps its seats,'' whoever founded the Nexus. The Nexus says who counts as a member; the book's maker seats them. Each fold of the register, and each act on the members' board, trues those seats on every hearth alike. So founders never have to agree on one keeper, and a member who joined through one founder reads the other's book too, once the other's hearth hears of them. This rule stands as a lean, open to the operator's word. The house's live canon stays with the Kahu; a member reads its published floor.
+''The hearth that made a book keeps its seats,'' whoever founded the Nexus. The Nexus says who counts as a member; the book's maker seats them, by the registrations the maker's own key signed. `faceNames` reads those keys from the face's custody and from the consent its record holds. Each fold of the register, and each act on the members' board, trues those seats on every hearth alike. So founders never have to agree on one keeper, and a member who joined through one founder reads the other's book too, once the other's hearth hears of them. This rule stands as a lean, open to the operator's word. The house's live canon stays with the Kahu; a member reads its published floor.
 
 ''A book goes to the home that shows it.'' Shared at a Nexus where the face keeps a second home, it leaves the first home and gets sealed afresh, so nobody at that Nexus meets the first home's key. Members of the hearth's own Nexus who read it before hear no new words after that: share a book at one Nexus.
 
-''A share says who reads.'' `bookReaders` answers who opens the book now, who writes in it, and who still waits: for a seat from the maker's hearth, or for a card nobody here ever saw.
+''A share says who reads.'' `bookReaders` answers who opens the book now, who writes in it, and who still waits: for a seat from the maker's hearth, or for a card nobody here ever saw. A member who signs for the maker's own circle too stays on that list.
 
 ''A signature handed over alone'' still admits the key. Its owner reads the public boards and no book, until they accept again and the keeper admits the whole text.
 
-Proof: `packages/lararium-node/tests/nexus-home.test.ts`, a forged entry in `tests/a-forged-register-entry.test.ts`, and between vessels `tests/e2e/meme-realm-bag.test.ts` and `tests/e2e/two-founders-read-each-others-books.test.ts`.
+Proof: `packages/lararium-node/tests/nexus-home.test.ts`, a forged entry and a second registration in `tests/a-forged-register-entry.test.ts`, and between vessels `tests/e2e/meme-realm-bag.test.ts` and `tests/e2e/two-founders-read-each-others-books.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dj_sG8_6vFvI4KH07cW5JJVw9XJE2cjILL5SmsjW3ko`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jnR3Rmq9GDf2V2eKWAtl9y37DPHBmlwx7-qxn-uQ12E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

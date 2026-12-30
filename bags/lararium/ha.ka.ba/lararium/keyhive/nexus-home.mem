@@ -29,7 +29,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''Several hearths may keep one register.'' Each founder lays a lock of its own on it (`keepsRegister`) and seats whoever joins there. A hearth trusts another founder's lock through that founder's admission, never by finding it.
 
-''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. `bookSeats` reads those seats back.
+''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. A book this keeper signed no registration of (`writers: null`) gives nobody a new seat, to read or to write. `bookSeats` reads those seats back.
 
 ''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
 
@@ -39,6 +39,6 @@ The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kmuGJt2qVd9QFH2DPJqx2EP4w_T133h3UOK1FNA5z6c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;il39KdKACoddk4BX9nvoeMreaUjtpB9my4ExqpuAa_U`>>
 
 <<^ code=`&#x0004;` to=`?`>>
