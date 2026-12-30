@@ -96,8 +96,8 @@ export interface ScanEntry {
 export interface ScanSkip {
   readonly file: string;
   readonly why:  string;
-  /** The file holds a page's words under a title that belongs elsewhere (`FileSiting`): a pour tells a person. */
-  readonly stray?: true;
+  /** The file holds words no address claims (`FileSiting`): a pour tells a person. */
+  readonly left?: true;
 }
 
 /** The lines a person reads for a scan's skips: each file beside its reason, never a bare count. */
@@ -185,7 +185,7 @@ export function listSourceFiles(source: string): string[] | null {
  *  wikis/ working write-layer). The watcher and CLI both feed a source; this
  *  names which address reverse-derivation an entry carries. A file no rule reads answers null, or `{ why }` naming the reason
  *  the scan's skip carries (a bare null reads "no address derives"). */
-export type FileToUriFn = (root: string, file: string) => string | null | { readonly why: string; readonly stray?: true };
+export type FileToUriFn = (root: string, file: string) => string | null | { readonly why: string; readonly left?: true };
 
 /** The mirror directories a vessel reads — `LAR_BAGS` / `LAR_WIKIS` (cli `larBagsDir()` / `larWikisDir()`),
  *  which may sit outside `LAR_ROOT`, and the house's projections root (`<root>/projections`), whose `bags/` and
@@ -258,7 +258,7 @@ export function siteFaceFile(root: string, file: string, tree?: SyncedTree): Fil
 }
 
 /** A siting as a `FileToUriFn` answers it: the title, or the `{ why }` the scan's skip carries. */
-export const titleOf = (sited: FileSiting): string | { readonly why: string; readonly stray?: true } => ("why" in sited ? sited : sited.title);
+export const titleOf = (sited: FileSiting): string | { readonly why: string; readonly left?: true } => ("why" in sited ? sited : sited.title);
 
 /**
  * THE TITLE A MIRROR FILE READS BACK UNDER, or why it reads none: the projector's siting run backward (`siteFileToTitle`) over
@@ -305,7 +305,7 @@ export function scanFiles(
     // between the two would site it by its filename and land a stray record. The projector pins its base once both land.
     if (sidecarStaged(file, listed(dirname(file)))) { skipped.push({ file, why: "the projector holds it mid-write: its .meta stands staged beside it" }); continue; }
     const sited = fileToUri(root, file);
-    if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path", ...(sited?.stray ? { stray: true } : {}) }); continue; }
+    if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path", ...(sited === null || sited.left ? { left: true } : {}) }); continue; }
     const uri = sited;
     const ext = extname(file);
     // A KĀPAE SHADOW speaks an exclusion: it names a title and carries no record of its own.
@@ -1705,12 +1705,12 @@ export interface PourReading {
   readonly refused: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly standsOff: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly unanswered: number;
+  /** EVERY FILE THE POUR LEFT UNREAD, whole on the disk, with why: no address claims it, its text cannot enter, or no island answered for it. */
+  readonly left?: ReadonlyArray<{ readonly file: string; readonly why: string }>;
   /** How its tiddlers entered, by the layer they landed in: the address names the wiki. */
   readonly roads?: Readonly<Record<string, Roads>>;
   /** The folders that wait, whole on the disk, for a wiki that stands nowhere yet. */
   readonly waits?: ReadonlyArray<{ readonly folder: string; readonly why: string }>;
-  /** The files that rest unread because each states a title that belongs elsewhere. */
-  readonly strays?: readonly string[];
   /** The island refused a wave whole: its words, and the reason code its refusal carried (`cap-denied`, …). */
   readonly waveRefused?: { readonly why: string; readonly reason?: string };
 }
@@ -1721,10 +1721,14 @@ export const NO_WIKI_STANDS = /\bno-such-bag\b/;
 /** The pour that landed nothing and met nothing. */
 export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
 
-/** A pour that landed nothing, naming each file whose title belongs elsewhere. */
-const quietPourOf = (skipped: readonly ScanSkip[]): PourReading => {
-  const strays = skipped.filter((s) => s.stray).map((s) => s.file);
-  return strays.length > 0 ? { ...QUIET_POUR, strays } : QUIET_POUR;
+/** A pour that landed nothing, naming each file it left unread. */
+const quietPourOf = (scan: Pick<ScanResult, "skipped" | "entries">): PourReading => {
+  const left = [
+    ...scan.skipped.filter((s) => s.left).map(({ file, why }) => ({ file, why })),
+    ...scan.entries.filter((r) => r.status === "non-nfc").map(({ file }) => ({ file, why: "holds text outside NFC" })),
+    ...candidatesOf(scan.entries).filter((r) => !ridesInline(r)).map(({ file }) => ({ file, why: "too large or raw for a wave: `lares shore` lands it" })),
+  ];
+  return left.length > 0 ? { ...QUIET_POUR, left } : QUIET_POUR;
 };
 
 /** One layer's roads in words: how many tiddlers entered by the wiki, how many its shore wrote beneath a covering page, how many the store took, and in how many saved changes. */
@@ -1742,10 +1746,10 @@ export function joinRoads(a: PourReading["roads"] = {}, b: PourReading["roads"] 
 /** Two pours read as one: counts add, lists join, the first whole-wave refusal stands. */
 export function joinPours(a: PourReading, b: PourReading): PourReading {
   const waveRefused = a.waveRefused ?? b.waveRefused;
-  const waits = [...(a.waits ?? []), ...(b.waits ?? [])], strays = [...(a.strays ?? []), ...(b.strays ?? [])];
+  const waits = [...(a.waits ?? []), ...(b.waits ?? [])], left = [...(a.left ?? []), ...(b.left ?? [])];
   return {
     landed: a.landed + b.landed, refused: [...a.refused, ...b.refused], standsOff: [...a.standsOff, ...b.standsOff],
-    unanswered: a.unanswered + b.unanswered, ...(a.roads ?? b.roads ? { roads: joinRoads(a.roads, b.roads) } : {}), ...(waveRefused !== undefined ? { waveRefused } : {}), ...(waits.length > 0 ? { waits } : {}), ...(strays.length > 0 ? { strays } : {}),
+    unanswered: a.unanswered + b.unanswered, ...(a.roads ?? b.roads ? { roads: joinRoads(a.roads, b.roads) } : {}), ...(waveRefused !== undefined ? { waveRefused } : {}), ...(waits.length > 0 ? { waits } : {}), ...(left.length > 0 ? { left } : {}),
   };
 }
 
@@ -1768,7 +1772,7 @@ async function folderWave(
   const tree = o.tree?.() ?? openSyncedTree();
   const scan = scanFiles(folder.dir, [...files], folder.bag, tree, (_r, file) => titleOf(folder.site(file, tree)), o.heads);
   for (const line of skipLines(scan.skipped)) log(line);
-  const quiet = quietPourOf(scan.skipped);
+  const quiet = quietPourOf(scan);
   const sense: string[] = [];
   let vanishedNow = false;
   for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file} holds text outside NFC; nothing lands`);
@@ -1824,6 +1828,8 @@ async function folderWave(
   // counts it landed by none, so a re-pour over an unchanged tree lands 0. A noop a later page read over the first wave's
   // own landing (its records moved, `rendered`) still counts.
   const moved = new Set(settled.rendered.map((r) => r.uri));
+  const fileOf = new Map(candidates.map((c) => [c.uri, c.file]));
+  const left = [...(quiet.left ?? []), ...settled.unanswered.map((uri) => ({ file: fileOf.get(uri) ?? uri, why: "the island gave no answer for it" }))];
   const landed = [...settled.landed].filter((uri) => settled.named.get(uri)?.["decision"] !== "noop" || moved.has(uri));
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
   if ((settled.roads?.["changes"] ?? 0) > 0) log(`enters ${roadLine(folder.bag, settled.roads!)}`);
@@ -1831,7 +1837,7 @@ async function folderWave(
     sense, vanishedNow,
     pour: {
       ...quiet, landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
-      standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
+      standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length, ...(left.length > 0 ? { left } : {}),
       ...((settled.roads?.["changes"] ?? 0) > 0 ? { roads: { [folder.bag]: settled.roads! } } : {}),
     },
   };
@@ -2004,7 +2010,7 @@ export function standsAsMirrored(dir: string, tree: SyncedTree = openSyncedTree(
  * the tree holds no base for, or holds another hash for, is an add or an edit; a base whose file stands no more, or a shadow
  * entry whose file stands no more or reads other bytes, is a removal or an edit. Any of these is a diff; none is no diff.
  * `skip` names the folder's own tooling, which no wave carries (`recovery/`, `temp/`). Answers the quiet pour where nothing
- * differs (its strays named, for a person still owes each a home), or null on a diff.
+ * differs (each file it leaves unread named, for a person still owes it a home), or null on a diff.
  */
 function quietFolder(
   folder: WaveFolder, files: readonly string[], tree: SyncedTree, skip: (file: string) => boolean, heads: BaseFromGit | undefined,
@@ -2023,7 +2029,7 @@ function quietFolder(
   }
   for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
   for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
-  return quietPourOf(scan.skipped);
+  return quietPourOf(scan);
 }
 
 /**

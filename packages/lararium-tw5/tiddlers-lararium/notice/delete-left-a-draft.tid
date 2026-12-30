@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/notice/delete-left-a-draft
+notice-kind: delete-left-a-draft
+tags: $:/tags/lares/NoticeDress
+type: text/vnd.tiddlywiki
+role: The words of the notice a delete raises when it left unread words as a draft. The notice lays the facts (page, draft-title); this tiddler draws them, with the notice as the current tiddler
+
+Someone changed <$text text={{!!page}}/> just before your delete. Their words wait as a draft. Read them, then keep or delete it. <$button class="tc-btn-invisible tc-tiddlylink lar-open-left-draft" to={{!!draft-title}}>Open the draft</$button>

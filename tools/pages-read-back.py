@@ -1,8 +1,8 @@
 """Does a house hold every page of the folders it was fed? usage: pages-read-back.py <copy> <house>     env LARES: the house's CLI, words split
 
 Two readings, one answer. THE DISK: each fed file still stands under the house, or went, or changed. THE STORE: each page reads back through the
-house's own CLI, word for word and field for field. An old draft folder empties into the `personal/` beside it, so its files count apart.
-Exit 1 where a page went from the disk, reads back as nothing, or reads other words."""
+house's own CLI, word for word and field for field, a wiki's pages and its bag's beneath; and each page a mark takes away stays away. An old draft folder empties into the `personal/` beside it, so its files count apart.
+Exit 1 where a page went from the disk, reads back as nothing, reads other words, or came back over its mark."""
 import collections, filecmp, json, os, re, shlex, subprocess, sys, time, urllib.parse
 copy, house = (os.path.abspath(p) for p in sys.argv[1:3])
 LARES, STEP = shlex.split(os.environ.get("LARES", "lares")), 60
@@ -60,23 +60,35 @@ def ask(*words):
     raise SystemExit(f"pages-read-back: no answer to {words[1][:120]}: {(ran.stdout + ran.stderr)[-300:]}")
 
 def wikis():
-    """Each fed wiki folder with the address its pages read back at."""
+    """Each fed wiki, its bag's folder beneath it, and the address both read back at."""
     for kind in ("faces", "realms"):
         for name in sorted(os.listdir(os.path.join(copy, kind))) if os.path.isdir(os.path.join(copy, kind)) else ():
-            root = os.path.join(copy, kind, name, "wikis")
-            for wiki in sorted(os.listdir(root)) if os.path.isdir(root) else ():
-                yield os.path.join(root, wiki), f"{name}:lar:///" if kind == "faces" else f"lar://{name}/" if wiki == name else f"{name}:lar://{wiki}/"
+            shelves = [os.path.join(copy, kind, name, shelf) for shelf in ("wikis", "bags")]
+            for wiki in sorted({w for shelf in shelves if os.path.isdir(shelf) for w in os.listdir(shelf)}):
+                yield [os.path.join(shelf, wiki) for shelf in shelves], f"{name}:lar:///" if kind == "faces" else f"lar://{name}/" if wiki == name else f"{name}:lar://{wiki}/"
 
-def store(root, address):
-    seen, found, held = collections.Counter(), collections.defaultdict(list), {}
-    for rel in files(root):
-        if rel.endswith((".meta", ".kapae")) or "draft" in rel.split(os.sep)[:-1]: continue
+def store(roots, address):
+    seen, found, held, marks = collections.Counter(), collections.defaultdict(list), {}, set()
+    for root, rel in ((root, rel) for root in roots for rel in files(root)):
+        if rel.endswith(".kapae"):
+            mark = json.load(open(os.path.join(root, rel), encoding="utf-8"))
+            if mark.get("kapae") == "raised" and mark.get("title"): marks.add(mark["title"])
+            continue
+        if rel.endswith(".meta") or "draft" in rel.split(os.sep)[:-1]: continue
         read = page(os.path.join(root, rel))
         if read is None: found["a file that names no page"].append(rel); continue
-        if read[0] in held: found["two files, one title"].append(read[0])
+        if read[0] in held:
+            # The wiki's own page stands over its bag's, so the first one read answers.
+            if root == roots[0]: found["two files, one title"].append(read[0])
+            else: seen["a bag's page beneath the wiki's own"] += 1; continue
         held[read[0]] = read
     short, squeeze = lambda t: re.sub(r"^[a-z0-9-]+:(?=lar:)", "", t), lambda s: re.sub(r"\s+", " ", s)
     titles = sorted(t for t in held if "]" not in t); found["a bracket in the title, unasked"] = sorted(t for t in held if "]" in t)
+    # A page another layer writes over the mark stands by right; any other title a mark names answers nothing.
+    away = sorted(t for t in marks if t not in held and "]" not in t); seen["a mark"] += len(marks)
+    for k in range(0, len(away), STEP):
+        for e in ask("title=" + address, "filter=" + " ".join(f"[title[{t}]is[tiddler]]" for t in away[k:k + STEP]), "json=true", "all=true", "fields=title"):
+            found["CAME BACK OVER ITS MARK"].append(short(e["fields"].get("title", e["title"])))
     for k in range(0, len(titles), STEP):
         part = titles[k:k + STEP]; memes = [t for t in part if held[t][3]]
         names = ",".join(sorted({"title", "text", "draft.of"} | {n for t in part for n in held[t][2] if re.fullmatch(r"[^,\s]+", n)}))
@@ -106,9 +118,9 @@ def main():
     red = 0; seen, gone = disk()
     print("disk:", dict(seen)); red += len(gone)
     for rel in gone[:12]: print("  GONE", rel)
-    for root, address in wikis():
-        seen, found = store(root, address)
-        print(f"{address} {os.path.relpath(root, copy)}:", dict(seen), {k: len(v) for k, v in found.items()})
+    for roots, address in wikis():
+        seen, found = store(roots, address)
+        print(f"{address} {os.path.relpath(roots[0], copy)}:", dict(seen), {k: len(v) for k, v in found.items()})
         for word, titles in found.items():
             if word.isupper(): red += len(titles); print(*(f"  {word} {t}" for t in titles[:12]), sep="\n")
     print("every page came through" if red == 0 else f"{red} did not come through")
