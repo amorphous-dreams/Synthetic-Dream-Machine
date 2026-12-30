@@ -27,6 +27,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 ''A file the watch turns down stays as the hand left it.'' A refusal moves no record, so nothing would wake the writer. The watch names the refused file in its `base` ask (`refused`), the writer weighs it, and the capture door refuses it by its reason. Nothing writes over the file, no draft carries its words, and an alert names the file and the reason in the wiki the file belongs to (`$:/temp/lares/alert/refused-file/<path>`), whether or not the face named a home wiki. The alert leaves once those bytes leave the file. The hand's next save asks again. A gesture a person runs by hand asks nothing here: it answers them in their terminal.
 
+''A file that will not open keeps its words.'' A failed read says a file left only where nothing stands at its path; any other failure leaves the file standing, unread. The scan names it with its reason and calls nothing removed, the writer draws nothing over it (`heldByLock`) and says so once, and the pool's commit takes everything beside it. A folder that will not open reads the same way: its files stay in history.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/source`>>
@@ -37,6 +39,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pNJ5pA5ReP4nI3H8GvPOniAR1FA6rsW5MAIKo1Itg50`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rSE-VwP4CjZcH_xA54ArtiJImNTirG4VTavFX0ICRnA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

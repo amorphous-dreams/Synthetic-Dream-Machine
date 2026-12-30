@@ -10,6 +10,7 @@
  */
 
 import { existsSync, readFileSync, rmSync } from "fs";
+import { lockedAt } from "../file-stands.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { CarrierFile } from "@lararium/tw5";
@@ -90,6 +91,23 @@ function sayRefused(core: ProjectorCore, given: { readonly bagId: string; readon
 export function refusalEnds(core: ProjectorCore, given: { readonly bagId: string; readonly uri: string; readonly path: string }, disk: string | null): void {
   const named = core.refusedAt.get(fileKey(given.bagId, given.uri, given.path));
   if (named !== undefined && named !== disk) sayRefused(core, given, null);
+}
+
+/**
+ * A FILE THAT WILL NOT OPEN KEEPS ITS WORDS: nobody here can say what a write would cover, so nothing writes, and a person hears
+ * why once until it opens. Answers whether the lock holds this carrier's write back.
+ */
+export function heldByLock(core: ProjectorCore, at: { readonly bagId: string; readonly uri: string; readonly path: string }, metaPath: string | null): boolean {
+  const why = lockedAt(at.path) ?? (metaPath === null ? null : lockedAt(metaPath));
+  if (why === null) return false;
+  const key = fileKey(at.bagId, at.uri, at.path);
+  if (core.refusedAt.get(key) === why) return true;
+  core.refusedAt.set(key, why);
+  const reason = `nothing writes over the file at ${at.path}: ${why}`;
+  console.error(`[capture] ${at.bagId} <- ${at.uri}: ${reason}`);
+  sayRefused(core, at, reason);
+  core.onRefusal?.({ bagId: at.bagId, uri: at.uri, reason });
+  return true;
 }
 
 /**

@@ -34,7 +34,8 @@ import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmd
 import { spawn, spawnSync } from "node:child_process";
 import { watchFolders, type TreeWatch } from "./folder-watch.js";
 import { randomBytes } from "node:crypto";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { lockedAt } from "./file-stands.js";
 import { FACE_PLANES, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
@@ -200,10 +201,14 @@ export const SITTING_CLOSE_PREFIX = "lar:///pool.closes.the-sitting/";
 /** What closes a sitting: a lock (the worn face set down, by `vault lock` or a wear that moves the mount), or the vessel's down. */
 export type SittingClose = "lock" | "down";
 
-export type SeamReading =
+export type SeamReading = (
   | { readonly committed: true; readonly sha: string }
   | { readonly committed: false; readonly why: "no-pool-history" | "nothing-moved" | "checkout-history" }
-  | { readonly committed: false; readonly why: "commit-refused"; readonly detail: string };
+  | { readonly committed: false; readonly why: "commit-refused"; readonly detail: string }
+) & {
+  /** Each file and folder that would not open: it stays out of this commit, and history keeps what it held of it. */
+  readonly left?: ReadonlyArray<{ readonly file: string; readonly why: string }>;
+};
 
 /** One git run in a pool. The hook env (`GIT_DIR`, `GIT_INDEX_FILE`, …) never crosses: a pool reads its own history alone. */
 export type GitRun = (args: readonly string[], cwd: string, input?: string) =>{ readonly code: number; readonly stdout: string; readonly stderr: string };
@@ -246,6 +251,35 @@ const standingPlanes = (pool: string): string[] => [
   ...facePrivateFolders(pool).filter((at) => at.layer !== TEMP_LAYER_DIR).map(facePrivateRel),
 ];
 
+/**
+ * STAGE A TREE'S PATHS, LOCKED FILES APART. Git refuses a whole `add` over one file it cannot open, and reads a folder it cannot
+ * open as emptied, which would drop its files from history. So a complaint from git asks the disk which paths stay shut, and the
+ * add runs again without them. A clean add walks nothing. Answers the pathspecs the commit names, and what stayed out.
+ */
+function stageOpen(git: GitRun, dir: string, paths: readonly string[]): { readonly added: ReturnType<GitRun>; readonly paths: readonly string[]; readonly out: readonly string[]; readonly left: NonNullable<SeamReading["left"]> } {
+  const added = git(["add", "-A", "--", ...paths], dir);
+  if (added.code === 0 && added.stderr === "") return { added, paths, out: [], left: [] };
+  const left: Array<{ file: string; why: string }> = [];
+  const visit = (at: string): void => {
+    const why = lockedAt(at);
+    // Git refuses an `add` that names an ignored path, even to exclude it, and an ignored file rides no commit anyway.
+    if (why !== null) { if (git(["check-ignore", "-q", "--", relative(dir, at)], dir).code !== 0) left.push({ file: at, why }); return; }
+    let entries;
+    try { entries = readdirSync(at, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (entry.name === ".git" || entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) visit(join(at, entry.name));
+      else if (entry.isFile() && lockedAt(join(at, entry.name)) !== null) visit(join(at, entry.name));
+    }
+  };
+  for (const path of paths) if (!path.startsWith(":")) visit(resolve(dir, path));
+  if (left.length === 0) return { added, paths, out: [], left };
+  const out = left.map((l) => `:(exclude,literal)${relative(dir, l.file)}`);
+  // The refused add may have staged a shut folder's files as removed: the index takes HEAD's word for them back.
+  git(["reset", "-q", "--", ...left.map((l) => `:(literal)${relative(dir, l.file)}`)], dir);
+  return { added: git(["add", "-A", "--", ...paths, ...out], dir), paths: [...paths, ...out], out, left };
+}
+
 /** The marks whose bag rests under `root`. */
 const settledUnder = (root: string, settled: readonly SettledMark[]): SettledMark[] => {
   const under = resolve(root);
@@ -262,11 +296,11 @@ function closeMessage(subject: string, root: string, settled: readonly SettledMa
  * NOTHING MOVED ON DISK, AND NO COMMIT VOUCHES YET: a bag whose files already say its document closes under one commit that moves no
  * file and names it, so the next start skips it. Once a commit vouches for the bag, a close that moved nothing commits nothing.
  */
-async function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun): Promise<SeamReading> {
+async function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun, out: readonly string[] = []): Promise<SeamReading> {
   const unnamed = settledUnder(dir, settled).filter((m) => settledAt(dir, m, git) === null);
   const tracked = paths.filter((p) => git(["ls-files", "--", p], dir).stdout !== "");
   if (unnamed.length === 0 || tracked.length === 0) return { committed: false, why: "nothing-moved" };
-  const done = await commitBeside(git, ["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked], dir);
+  const done = await commitBeside(git, ["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked, ...out], dir);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
 }
@@ -280,15 +314,15 @@ export async function poolCommitSeam(pool: string, close: SittingClose, git: Git
   if (!poolHistoryStands(pool)) return { committed: false, why: "no-pool-history" };
   const planes = standingPlanes(pool);
   if (planes.length === 0) return { committed: false, why: "nothing-moved" };
-  const added = git(["add", "-A", "--", ...planes], pool);
-  if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
+  const { added, out, left: shut } = stageOpen(git, pool, planes), left = shut.length > 0 ? { left: shut } : {};
+  if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr), ...left };
   const subject = `${SITTING_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the watched planes commit as they stand`;
-  if (git(["diff", "--cached", "--quiet", "--", ...planes], pool).code === 0) return nameUnmoved(subject, pool, planes, settled, git);
+  if (git(["diff", "--cached", "--quiet", "--", ...planes, ...out], pool).code === 0) return { ...await nameUnmoved(subject, pool, planes, settled, git, out), ...left };
   // The commit's pathspec names the planes whose index moved; a plane git holds no file for (an empty directory) stands out of it.
   const held = planes.filter((p) => git(["diff", "--cached", "--name-only", "--", p], pool).stdout.trim() !== "");
-  const done = await commitBeside(git, ["commit", "-q", ...closeMessage(subject, pool, settled), "--", ...held], pool);
-  if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
-  return { committed: true, sha: git(["rev-parse", "HEAD"], pool).stdout.trim() };
+  const done = await commitBeside(git, ["commit", "-q", ...closeMessage(subject, pool, settled), "--", ...held, ...out], pool);
+  if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout), ...left };
+  return { committed: true, sha: git(["rev-parse", "HEAD"], pool).stdout.trim(), ...left };
 }
 
 /** What one tend of a pool's exclude block read: the block rewritten, already current, or no block (a pool `lares surface init`
@@ -459,14 +493,13 @@ const workspacePaths = (dir: string, git: GitRun): string[] =>
  */
 export async function workspaceCommitSeam(dir: string, close: SittingClose, git: GitRun = runGit, tree: string = dir, settled: readonly SettledMark[] = []): Promise<SeamReading> {
   if (!poolHistoryStands(tree)) return { committed: false, why: "no-pool-history" };
-  const paths = workspacePaths(dir, git);
-  const added = git(["add", "-A", "--", ...paths], dir);
-  if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
+  const { added, paths, out, left: shut } = stageOpen(git, dir, workspacePaths(dir, git)), left = shut.length > 0 ? { left: shut } : {};
+  if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr), ...left };
   const subject = `${WORKSPACE_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the workspace commits as it stands`;
-  if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return nameUnmoved(subject, dir, ["."], settled, git);
+  if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return { ...await nameUnmoved(subject, dir, ["."], settled, git, out), ...left };
   const done = await commitBeside(git, ["commit", "-q", ...closeMessage(subject, dir, settled), "--", ...paths], dir);
-  if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
-  return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
+  if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout), ...left };
+  return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim(), ...left };
 }
 
 export interface WorkspaceWatchOptions {
@@ -682,6 +715,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       log(reading.committed ? `the sitting closes at ${close}: the pool commits ${reading.sha.slice(0, 12)}`
         : reading.why === "commit-refused" ? `the sitting closes at ${close}: the pool's commit refused (${reading.detail})`
         : `the sitting closes at ${close}: the pool commits nothing (${reading.why})`);
+      for (const l of reading.left ?? []) log(`stays out of the pool's commit: ${l.file} (${l.why})`);
       return reading;
     })());
   }

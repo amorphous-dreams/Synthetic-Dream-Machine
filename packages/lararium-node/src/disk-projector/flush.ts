@@ -15,7 +15,7 @@ import type { ProjectorCore } from "./core.js";
 import { sitedKey, safeReadEquals, contentOf } from "./entries.js";
 import { carrierDiskFiles } from "./disk-files.js";
 import { otherDocument, pin, basedHomes, mountsBag } from "./bases.js";
-import { projectingLeg, refusalEnds } from "./capture.js";
+import { heldByLock, projectingLeg, refusalEnds } from "./capture.js";
 import { lowerShadowAt } from "./dropped.js";
 import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
@@ -73,6 +73,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   const outputHash = contentHash(output);                       // body-only, for the per-file skip
   const obsHash    = carrierHash(output, metaBody);             // whole-carrier, for the Synced tree
   const metaPath   = metaBody !== undefined ? candidate + ".meta" : null;
+  if (heldByLock(core, { bagId, uri: tiddlerUri, path: candidate }, metaPath)) return;
   const metaInSync = metaPath === null || (existsSync(metaPath) && safeReadEquals(metaPath, metaBody!));
 
   // ── THE HOMES THIS CARRIER LEFT ─────────────────────────────────────────

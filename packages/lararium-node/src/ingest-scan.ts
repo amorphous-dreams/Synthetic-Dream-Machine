@@ -18,6 +18,7 @@
 
 import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
+import { isGone, lockedAt, standsAt } from "./file-stands.js";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
 import { newChangeId } from "@lararium/mesh/residency-actions";
@@ -307,6 +308,10 @@ export function scanFiles(
     // A CARRIER THE PROJECTOR HOLDS MID-WRITE reads nothing: its body stands, its `.meta` stands staged beside it, and a read
     // between the two would site it by its filename and land a stray record. The projector pins its base once both land.
     if (sidecarStaged(file, listed(dirname(file)))) { skipped.push({ file, why: "the projector holds it mid-write: its .meta stands staged beside it" }); continue; }
+    // A FILE THAT STANDS LOCKED holds words nobody here read: named with its reason, it reads as no removal and as no page. A
+    // locked `.meta` holds its body back too, for the page would enter without its own fields.
+    const shut = [file, `${file}.meta`].map((path) => ({ file: path, why: lockedAt(path) })).find((path) => path.why !== null);
+    if (shut !== undefined) { skipped.push({ file: shut.file, why: shut.why!, left: true }); continue; }
     if (TRAVELLED_MAP.test(file)) { skipped.push({ file, why: "a map of files that nothing here reads; it may leave by a person's hand" }); continue; }
     const sited = fileToUri(root, file);
     if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path", ...(sited === null || sited.left ? { left: true } : {}) }); continue; }
@@ -324,7 +329,8 @@ export function scanFiles(
     }
     let text: string;
     let binary: boolean;
-    try { ({ text, binary } = readCarrierText(file)); } catch {
+    try { ({ text, binary } = readCarrierText(file)); } catch (error) {
+      if (!isGone(error)) { skipped.push({ file, why: `its bytes did not read (${error instanceof Error ? error.message : String(error)})`, left: true }); continue; }
       // A path gone from disk where a base stands AT THAT PATH = a vanished carrier (the watcher feeds
       // vanished paths; it tombstones none and hands each to the vessel's shore, where it stands pending
       // until a person answers). A gone path that holds no base skips: no agreement ever stood there.
@@ -1574,12 +1580,12 @@ export function foldWaveRefusal(why: string, candidates: ReadonlyArray<{ readonl
 }
 
 /** Every plain file under `dir` (posix rel paths, sorted), the top dirs `skipTop` names and every path `HOUSE_IGNORED` names left
- *  out; an absent dir reads empty. */
+ *  out; an absent dir reads empty. A folder that will not open rides the list by its own path, so the scan names it. */
 export function mirrorFiles(dir: string, skipTop: readonly string[] = []): string[] {
   const out: string[] = [];
   const visit = (abs: string, rel: string): void => {
     let names: string[];
-    try { names = readdirSync(abs).sort(); } catch { return; }
+    try { names = readdirSync(abs).sort(); } catch (error) { if (!isGone(error) && rel !== "") out.push(rel); return; }
     for (const name of names) {
       const a = join(abs, name), r = rel === "" ? name : `${rel}/${name}`;
       if (rel === "" && skipTop.includes(name)) continue;
@@ -2045,8 +2051,8 @@ function quietFolder(
     try { text = readFileSync(file, "utf8"); } catch { continue; }
     if (typeof title !== "string" || shadowTree.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(text)) return null;
   }
-  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
-  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
+  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
+  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
   return quietPourOf(scan);
 }
 
