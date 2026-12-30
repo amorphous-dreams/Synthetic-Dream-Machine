@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the homes a face keeps at each Nexus it goes to, trued on any vessel"
 source-file   = "packages/lararium-keyhive/src/face-ways.ts"
-source-sha256 = "sha256:433607ba97a77ce996f7488c69722baf4240df3d0e3b1e0aab05e0dc8ee77fc9"
+source-sha256 = "sha256:c213b4cf310aab78eecd88f7bfefec02f5193e8ad05b20957d52e60f8ce37307"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-ways"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
@@ -19,12 +19,16 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-ways"
 
 ''The person accepts'' through `goAbroad`: the home stands first, the record speaks second, and the card comes back.
 
+''The list a panel shows'' comes from `waysSaid`, on a node and in a browser alike: how each way stands, the answer still owed to its keeper, the call that carries it, its books and the pen on each. The house's own canon stays off that list, since a member reads only its published floor. The list names this face's key at every Nexus, so it stays with the person who asks: a node answers it over a session of the worn face alone.
+
+''The card's circle key'' reaches `goAbroad` only as the address a cold seed gets sealed to. The home's card names a circle founded there by chance, and each face on one card grows a circle key of its own (`packages/lararium-mesh/src/face-card.ts`).
+
 ''The keeper's half'' lives here too. `trueMemberSeats` seats every member the board admits on the register and the books, and lifts whoever left. `booksBeginAbroad` names each shared book to the home that shows it before its first word opens.
 
 A node binds these to its files (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>); a browser reaches them through <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-guest`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EZmmMlinK23BTz8xxgg-FJdVZ2BFT8a0umByEosm-Ks`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;esfoIf0DzUtsjfZxqpzMITdNsiNH4h9zRDIu6JDspmw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
