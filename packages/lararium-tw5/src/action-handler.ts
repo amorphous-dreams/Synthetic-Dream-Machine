@@ -1811,8 +1811,10 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           };
           const memberDiskText = nativeRender(title, [member]);
           const memberDiskHash = renderHash(memberDiskText);
-          const memberSynced   = hashOfMember(prevHashes, title) ?? null;   // the per-member merge base
           const currentRec     = await readFromBag(access, action.toBag, title);
+          // The per-member merge base. THE MAP TRAVELS IN THE FOLDER, so it may speak for another house: where this bag never held the
+          // member, no agreement was made here and the file lands. A member this bag let go left its mark, and stays gone.
+          const memberSynced   = currentRec === null ? null : hashOfMember(prevHashes, title) ?? null;
           const memberCurrentHash = currentRec
             ? renderHash(nativeRender(title, [currentRec.tiddler as unknown as Record<string, unknown>]))
             : (memberSynced ?? "");   // no record → unmoved from base (fresh adoption / re-land, never phantom conflict)

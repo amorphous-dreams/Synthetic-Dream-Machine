@@ -161,14 +161,16 @@ describe("a leaf's catch-up hands back what it poured", () => {
     put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
     const lost = put("realms/notes/wikis/notes/memory/owed.tid", tid("lar:///ha.ka.ba/elsewhere/owed", "words nobody reads"));
     put("realms/notes/wikis/notes/README", "a file with no filetype");
+    const loose = put("realms/notes/wikis/notes/ha.ka.ba/walk#/shore.tid", tid("Shore", "a section with no root"));
+    const torn = put("realms/notes/wikis/notes/zz.tid", tid("Cafe", "cafe\u0301"));
     const pour = (): ReturnType<ReturnType<typeof workspaceIngestPorts>["catchUp"]> =>
       workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: island("ingest") as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
     const read = await pour();
-    expect(read).toMatchObject({ landed: 1, refused: [], strays: [lost] });
+    expect(read).toMatchObject({ landed: 1, refused: [], left: [{ file: loose }, { file: lost, why: expect.stringContaining("elsewhere/owed") }, { file: torn }] });
     const verdict = pourVerdict({ leaves: [{ leaf: "realms/notes/wikis/notes", reading: read! }] });
-    expect(verdict).toMatchObject({ whole: true, why: [] });
-    expect(verdict.waits).toEqual([expect.stringContaining(lost)]);
-    expect((await pour())?.strays, "a second pour with nothing new to land names it still").toEqual([lost]);
+    expect(verdict.whole, "a pour that left words behind never reads whole").toBe(false);
+    expect(verdict.why).toEqual([loose, lost, torn].map((file) => expect.stringContaining(file)));
+    expect((await pour())?.left?.map((f) => f.file), "a second pour with nothing new to land names each still").toEqual([loose, lost, torn]);
   });
 
   test("a wave the island refuses whole reads its words and reason, never a quiet pour", async () => {

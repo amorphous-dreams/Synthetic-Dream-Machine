@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/notice/own-copy
+notice-kind: own-copy
+tags: $:/tags/lares/NoticeDress
+type: text/vnd.tiddlywiki
+role: The words of the notice over a person's own copies, each with its button. The notice lays the facts (bag, list); this tiddler draws them, with the notice as the current tiddler
+
+\function copies() [list[!!list]] :filter[lar.bag[]match<layer>]
+<$let layer={{!!bag}}><$list filter="[function[copies]limit[1]]" variable="any">You see your own copy of these pages. Everybody else still sees the shared one, and you miss what they change there. Let your copy go to see the shared page again.</$list><ul style="max-height:20em;overflow:auto;"><$list filter="[function[copies]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [[Your copy leaves, with what you wrote in it, and the shared page shows: ]addsuffix<currentTiddler>] }}}><$action-deletetiddler $tiddler=<<currentTiddler>>/></$action-confirm>Use the shared page</$button></li></$list></ul><$list filter="[function[copies]count[]compare:number:gt[1]then[many]]" variable="any"><$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [function[copies]count[]addsuffix[ copies of yours leave, with what you wrote in them, and the shared pages show: ]] [function[copies]limit[12]join[, ]] [function[copies]count[]compare:number:gt[12]then[ …]] +[join[]] }}}><$action-deletetiddler $filter="[function[copies]]"/></$action-confirm>Use the shared page for all <$text text={{{ [function[copies]count[]] }}}/></$button></$list></$let>

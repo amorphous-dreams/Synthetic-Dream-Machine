@@ -3727,9 +3727,13 @@ for (const shard of PS1_SHARDS) {
 // `lares rite down` (kīnā one-word-rests-the-house): the one word that rests the whole house, from any half-closed state.
 {
   const UP = "lares forge-node pulama";
+  const branch = spawnSync("git", ["-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).stdout.trim();
+  // The fake record supplies the shim's at-rest lei read when no vessel can answer; no real keeper reads these bytes.
+  const restedLei = JSON.stringify({ title: `$:/lares/hand/lei/kukulu/${encodeURIComponent(branch)}/fixture`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, reach: "wide", returns: 2 } }) });
   const rest = (services, env = {}, extra = {}) => run(SH, ["rite", "down"], {
+    ...extra, houseFiles: { ...(extra.rawSeat ? {} : { "hearth/pulama/records/fixture.json": restedLei }), ...extra.houseFiles },
     env: { ...MOUNTS, FAKE_PROCS: "1", FAKE_SERVICES: services, FAKE_RUNNING_ID: services.split(" ").includes("lares") ? "vessel" : "",
-      FAKE_PULAMA_ID: services.split(" ").includes("pulama") ? "p1" : "", FAKE_CENSUS_OUTPUT: "census: clean — no save waits in memory", ...env }, ...extra });
+      FAKE_PULAMA_ID: services.split(" ").includes("pulama") ? "p1" : "", FAKE_LEI_SHOW: JSON.stringify({ ok: true, data: { faces: [{ lei: { standing: true, returnsLeft: 2 } }] } }), FAKE_CENSUS_OUTPUT: "census: clean — no save waits in memory", ...env } });
   // Every stop the walk ran, in order.
   const stops = (calls) => calls.split("\n").flatMap((line) => line === "PORCH stop" ? ["porch"] : / down --remove-orphans/.test(line) ? ["project"] : / stop /.test(line) ? [line.slice(line.indexOf(" stop ") + 6)] : []);
   const RESTS = /lares-container: rite down: the whole house rests; safe to shut down\n/;
@@ -3766,7 +3770,7 @@ for (const shard of PS1_SHARDS) {
   test("sh: RED rite-down-keeps-the-hat: the face the vessel wears as it closes rests as the one it wakes by, whatever the shim last saw", async () => {
     const r = await rest(UP, { FAKE_CENSUS_JSON: '{"ok":true,"data":{"facesLit":[0,2],"worn":2}}' }, { wornFace: 0, readFiles: ["config/last-worn-face"] });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.files["config/last-worn-face"].trim(), "2");
+    assert.equal(r.read["config/last-worn-face"].trim(), "2");
   });
 
   for (const [what, services, env, want] of [
@@ -3787,16 +3791,16 @@ for (const shard of PS1_SHARDS) {
   }
 
   test("sh: rite down refuses an AI seat that no lei licenses, and stops nothing", async () => {
-    const r = await rest(UP, { CLAUDECODE: "1", FAKE_PORCH_PID: "4242" }, { checkout: "clean", rawSeat: true });
+    const r = await rest(UP, { CLAUDECODE: "1", FAKE_PORCH_PID: "4242", FAKE_LEI_SHOW: "" }, { checkout: "clean", rawSeat: true });
     assert.equal(r.status, 2, r.stderr);
     assert.match(r.stderr, /lares rite down refused to an AI seat/);
     assert.deepEqual(stops(r.calls), [], r.calls);
   });
 
   test("sh: rite down on a dark house says it already rests and touches nothing", async () => {
-    const r = await rest("");
+    const r = await rest("", {}, { houseFiles: { "run/outbox/a.json": letter("A") } });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /rite down: the house already rests\n/);
+    assert.match(r.stderr, /1 letter still waits to land[^\n]*\n[\s\S]*rite down: the house already rests\n/);
     assert.deepEqual(stops(r.calls), [], r.calls);
     assert.doesNotMatch(r.calls, / exec | rm | up /);
   });
