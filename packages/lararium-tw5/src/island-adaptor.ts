@@ -51,7 +51,7 @@ import { onlyWaits, waitOf } from "@lararium/mesh/document-backend";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, localFilter } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -605,9 +605,25 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   private readonly restHears = new Set<() => void>();
+  /** What a hand wrote since this shore left its engine; null while the shore stands. */
+  private alone: Set<string> | null = null;
+  /**
+   * AN ENGINE OUTLIVES ITS SHORE where a page runs it: the vessel closes the wiki, and the person writes on. From the breath the bridge
+   * unhooks, each change a layer would have taken counts as owed and stands on the alert rail, so nothing reads it as kept.
+   */
+  standsAlone(): void {
+    if (this.alone) return;
+    const alone = this.alone = new Set<string>(), wiki = this.tw5.$tw.wiki as unknown as { addEventListener(type: "change", hear: (changes: Record<string, unknown>) => void): void };
+    wiki.addEventListener("change", (changes) => {
+      const wrote = Object.keys(changes).filter((title) => !alone.has(title) && !neverPersists(title) && !localFilter(title) && !this.isFoam(title, this._own(title) ?? null) && this.routesSave(title));
+      for (const title of wrote) { alone.add(title); this._raiseAlone(title); }
+      if (wrote.length > 0) for (const hear of this.restHears) hear();
+    });
+  }
+
   /** The titles whose latest state no durable receipt covers yet: what closing this engine now could lose. A `$:/temp/` title
    *  leaves with its engine by design, as TiddlyWiki's own unsaved count (`$:/config/SaverFilter`) passes it by. */
-  owedTitles(): string[] { return this.drain.titles().filter((title) => !neverPersists(title) && !title.startsWith("$:/temp/")); }
+  owedTitles(): string[] { return [...new Set([...this.drain.titles(), ...this.alone ?? []])].filter((title) => !neverPersists(title) && !title.startsWith("$:/temp/")); }
   /** Hear each write rest or refuse (`owedTitles` moved with no tiddler changing); answers the hand that stops hearing. */
   onRested(hear: () => void): () => void { this.restHears.add(hear); return () => { this.restHears.delete(hear); }; }
 
@@ -731,6 +747,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   async titlesRested(titles: readonly string[]): Promise<TitlesRested> {
     await this.awaitWikiDispatch();
+    const kept = titles.find((title) => this.alone?.has(title));
+    if (kept !== undefined) return { rested: false, code: "closed", why: `"${kept}": the house closed this wiki before it was written` };
     for (const title of new Set(titles)) {
       if (!this.drain.owes(title)) {
         if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, code: "unrouted", why: `"${title}" routes to no layer that rests: the engine holds it alone` };
@@ -1729,6 +1747,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       "hand-title": title,
       bag: bag ?? "",
       error: message,
+    });
+  }
+
+  /** The words over a change made once the house closed this wiki: no later try can land it here. */
+  private _raiseAlone(title: string): void {
+    const why = "the house closed this wiki";
+    this._addAlertIfChanged({
+      title: unsavedHandAlertTitle(title), tags: TW5_ALERT_TAG, "alert-kind": UNSAVED_HAND_KIND, "alert-waits": "no", "hand-title": title, bag: "", error: why,
+      text: `The edit of <code>${title}</code> stands in this page alone: ${why}. Copy it before you reload.`,
     });
   }
 

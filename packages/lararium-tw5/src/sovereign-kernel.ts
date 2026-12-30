@@ -144,6 +144,11 @@ export interface IslandHostShore {
    * hand comes here, and the answer gives it back. Omitted: this engine stands alone and holds it always.
    */
   soleHand?(take: () => void): () => void;
+  /**
+   * The engine outlives this shore: a page runs it and a person writes on after the vessel closed the wiki. The teardown leaves the engine
+   * standing, and each later write reads as owed by name. Omitted: the engine leaves with its shore.
+   */
+  readonly engineOutlives?: boolean;
 }
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
@@ -170,6 +175,8 @@ export function runSovereignKernel(
   let _repo:      Repo | null                    = null;
   let _handles:   Map<string, DocHandle<LarDoc>> = new Map();
   let _receipt:   ReceiptCapability | null = null;
+  /** The shore that left an engine still standing: it names what nobody keeps. */
+  let _alone: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _composite: CompositeStore | null = null;
   /** The daemon island's answer store (`grants.answers`); null on every wiki island. */
   let _answers: CompositeStore | null = null;
@@ -681,7 +688,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => _adaptor?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => _adaptor?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => (_adaptor ?? _alone)?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => (_adaptor ?? _alone)?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // A page that names its body by hash draws from this island's own copy of it (`bodies-by-cid.ts`), off the shore engine and plugin
               // bytes come by. The page keeps its fields as written.
               _bodies = seatBodies(tw5, resolveByCid);
@@ -749,6 +756,7 @@ export function runSovereignKernel(
     if (_adaptor) await _adaptor.awaitWikiDispatch();
     _bridgeUnsub?.();
     _bridgeUnsub = null;
+    if (host.engineOutlives) { _adaptor?.standsAlone(); _alone = _adaptor; }
     // Everything this island wrote rests before it leaves: the owed titles, the acts still out, then each document it holds, since a
     // verb's direct edit rides no owed title. What the vessel's store refused reads unsaved by name, so the teardown never acks over it.
     const receipt = _receipt;
@@ -777,7 +785,7 @@ export function runSovereignKernel(
     _bodies?.stop();
     _bodies = null;
     if (_ctx && behavior) await behavior.onHooAnu(_ctx);
-    handler.teardown();
+    handler.teardown(host.engineOutlives);
 
     // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
     // receipts above. A SESSION ISLAND also names the heads of every document it laid and waits for the vessel's
