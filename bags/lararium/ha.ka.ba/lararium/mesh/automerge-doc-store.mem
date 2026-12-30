@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "self-documentation: the one tiddler store over an Automerge document — every string of a record rests as an immutable scalar, a write merges field by field, and a family lands as one change"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
-source-sha256 = "sha256:dd5a40e8c5bffe87ecaaa25374b0d2031b97deb004d781ad258128c47cb7a8fe"
+source-sha256 = "sha256:b2f890c48075865b8aff2cac7d645694e7e9f093229ab514cfb564f8026bd45d"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
@@ -26,6 +26,8 @@ Two doors hold the crossing. `stored-record.ts` wraps on the way in (`storedReco
 !! Field grain
 
 A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land. Each field rests and merges in the form TW5's own field module declares (`field-form.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>): an instant (`created`, `modified`) rests as a timestamp; a MEMBERS field (`tags`, `list`) rests as a list, and a write at the writer's base edits it in place, member by member, so two writers' inserts and deletes both land; a write with no base on a standing members field assigns it whole, so a concurrent value surfaces as a parallel draft.
+
+A page a delete took still holds that clash in its history, and the document shows one side of it. The delete lets go the words its own hand saw. Each other hand's side comes back as a draft in that hand's own reading of the page, whichever side the document shows (`automerge-doc-store/unseen.ts`). A mark counts as a delete while it stands: words written after their hand lifted its own mark saw none.
 
 ''The JSON text form.'' A tiddler whose `type` is `application/json` rests its text as an Automerge list or map (a dictionary as a map of keys), and a write at the writer's base edits it item by item or key by key, so two face-layout vessels that navigate at once leave `$:/HistoryList` holding both entries with no draft (`field-form-structure.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/field-form-structure`>>). The read door renders the container back to TW5's text in one canonical form. The container fold takes in a structure two vessels created at once too.
 
@@ -47,6 +49,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_w2J_RVEBkMkIhjkBf7VPnv81UoeSivmXyVXcTEPCNE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;spQsswnyNZsjFN61oGr3vfM_8jtPkOGeuXu-rDnpHw4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

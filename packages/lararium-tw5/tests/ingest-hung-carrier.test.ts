@@ -125,29 +125,9 @@ test("another carrier in the same wave lands while a floor read waits", async ()
   ]);
 });
 
-test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", async () => {
-  const composite = new CompositeStore();
-  const store = new MemoryTiddlerStore();
-  composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
-  const pack = (n: string): { uri: string; text: string; ext: string; diskHash: string; syncedHash: null } => {
-    const text = `${JSON.stringify([{ title: `lar:///t.pack/${n}-one`, text: "one" }, { title: `lar:///t.pack/${n}-two`, text: "two" }])}\n`;
-    return { uri: `lar:///t.pack/${n}`, text, ext: ".json", diskHash: carrierHash(text), syncedHash: null };
-  };
-  const invocation = { requestId: "packs", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
-  const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  await makeActionReactorFor("INGEST", { tw5, composite })(
-    { "source-uri": "file:///staged/packs", "to-bag": BAG, "change-id": "chg-packs", carriers: [pack("a"), pack("b")] }, ctx,
-  );
-  const paths = JSON.parse(String((await store.get("$:/config/OriginalTiddlerPaths"))!.tiddler["text"])) as Record<string, string>;
-  const hashes = JSON.parse(String((await store.get("$:/config/OriginalTiddlerHashes"))!.tiddler["text"])) as Record<string, string>;
-  expect(Object.keys(paths).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
-  expect(Object.keys(hashes).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
-});
-
 /**
  * A FLOOR READ THAT HANGS UNDER ONE CARRIER, at each native grain: the lane reads the floor beneath every title the carrier's parse
- * yields before the carrier enters the write chain, so the wave's other carrier lands while it waits. A pack's floor stands under
- * its members' titles, a single native carrier's under its own address.
+ * yields before the carrier enters the write chain, so the wave's other carrier lands while it waits.
  */
 async function hungFloorWave(hungTitle: string, hung: { uri: string; text: string; ext: string }): Promise<{ wave: Record<string, unknown>; store: MemoryTiddlerStore }> {
   let release!: () => void;
@@ -183,15 +163,6 @@ async function hungFloorWave(hungTitle: string, hung: { uri: string; text: strin
   }
   return { wave: await wave as Record<string, unknown>, store };
 }
-
-test.skipIf(wikiSkip)("another carrier in the same wave lands while a pack member's floor read waits", async () => {
-  const PACK = "lar:///t.pack/hung";
-  const text = `${JSON.stringify([{ title: `${PACK}-one`, text: "one" }, { title: `${PACK}-two`, text: "two" }])}\n`;
-  const { wave, store } = await hungFloorWave(`${PACK}-one`, { uri: PACK, text, ext: ".json" });
-  expect((wave["carriers"] as Array<Record<string, unknown>>)[1]).toMatchObject({ uri: FREE, decision: "ingest" });
-  expect((await store.get(`${PACK}-one`))?.tiddler["text"]).toBe("one");
-  expect((await store.get(`${PACK}-two`))?.tiddler["text"]).toBe("two");
-});
 
 test.skipIf(wikiSkip)("another carrier in the same wave lands while a single native carrier's floor read waits", async () => {
   const NATIVE = "lar:///t.native/hung";

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the texts two people hand each other when one joins the other's Nexus"
 source-file   = "packages/lararium-keyhive/src/nexus-papers.ts"
-source-sha256 = "sha256:e0beac6086c266ceb49de1b5cf2c354b0840c297b83c6ad7ec09d4ab17b8f146"
+source-sha256 = "sha256:b2763b9428b0524f2a64470f9ab445ada9e85071a2a8ed4839c1a0c36452f551"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-papers"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-papers"
@@ -15,7 +15,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-papers"
 
 <<~ ahu slot=`#/contract`>>
 
-''The consent'' signs the charter's head with the face's key at that Nexus. ''The contract-in'' reads `<signature>.<card>`. ''The admit bundle'' carries the quorum's signature, its lineage, the gate pin with the opening it committed to, an address to call, and the seat.
+''The consent'' signs the charter's head with the face's key at that Nexus. ''The contract-in'' reads `<signature>.<card>`, and `cardOfKey` reads the card only where that same key signed for the circle on it. The consent keeps that signature beside the circle, so any device of the face that sits there can show the text again. ''The admit bundle'' carries the quorum's signature, its lineage, the gate pin with the opening it committed to, an address to call, and the seat.
 
 ''A judge keeps nothing it refuses.'' `judgeAdmitBundle` reads a bundle against the charter this vessel holds and the key this face answers to, and each refusal says in a sentence what failed.
 
@@ -23,6 +23,6 @@ The vessel hands in how it reads a charter and whether it answers to a name, so 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aHVfAi96dlGDzt2K-Hp6jjt3URNHU6G6sKv7JiBJ6ko`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8M5IWpFHVEsbBifsWKb4kkTi6QVScnRljlvvOTfRa1I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

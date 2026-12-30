@@ -63,3 +63,11 @@ test("a page a mark took away stays away, and a bag's own page reads through its
   assert.equal(back.status, 1); assert.match(back.said, /CAME BACK OVER ITS MARK Old/);
   assert.equal(bare.status, 1); assert.match(bare.said, /READS BACK AS NOTHING Map/);
 });
+test("one page in a .json file reads as a page: lost words go red, and data that holds no page stays a file", () => {
+  const more = { "faces/ann/wikis/daemon/Moon.json": '[{"title":"Moon","text":"full"}]', "faces/ann/wikis/daemon/data.json": '{"list":[1]}' };
+  Object.assign(FED, more);
+  const [kept, lost] = [[...STORE, { title: "Moon", text: "full" }], STORE].map((store) => read({ ...POURED, ...more }, store));
+  for (const path of Object.keys(more)) delete FED[path];
+  assert.equal(kept.status, 0, kept.said); assert.match(kept.said, /'a file that names no page': 1/);
+  assert.equal(lost.status, 1); assert.match(lost.said, /READS BACK AS NOTHING Moon/);
+});

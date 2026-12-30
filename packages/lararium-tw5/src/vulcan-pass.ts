@@ -67,8 +67,7 @@ export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 export const CREST = "lar:///ha.ka.ba/shrine/sprite/talos/crest-";
 /** The pass's own address: every proposal names it `msg-from`. */
 export const VULCAN_FROM = "lar:///ha.ka.ba/lararium/kilo/vulcan";
-/** The tags an ask carries: a wake a body answers, a crest msg the talos pass sends the land hand. */
-export const WAKE_TAG = "wake";
+/** The tag a crest msg carries to the land hand. */
 export const CREST_TAG = "crest";
 /**
  * A PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing concurrent write as `Draft of '<title>'
@@ -327,7 +326,6 @@ export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
 
 const tagsOf = (value = ""): string[] => [...(parseTitleList(String(value)) ?? [])];
 
-export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: string | null; model: string | null; log: string | null; branch: string | null; doorsOnly?: true }
 /** One head a crest asks to land: its bench branch and the sha it lands. */
 export interface CrestHead { readonly branch: string; readonly sha: string }
 /**
@@ -339,8 +337,7 @@ export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly targe
 export interface TellAsk { readonly to: string; readonly cause: string; readonly note: string }
 export type OpenAsk =
   | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
-  | { readonly title: string; readonly asked: string; readonly kind: "tell"; readonly ask: TellAsk }
-  | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
+  | { readonly title: string; readonly asked: string; readonly kind: "tell"; readonly ask: TellAsk };
 
 /**
  * The open ask a record carries, or null. IDEMPOTENT BY INTENT: a record asks while it breathes `ask`, and the forge acts once per
@@ -359,11 +356,7 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   if (fields["subscribable"] === "tell" && fields["place"] === "forge-node") {
     return { title: fields["title"], asked, kind: "tell", ask: { to: (fields["msg-to"] ?? "").replace(/^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\//, ""), cause: fields["caused-by"] ?? "", note: fields["note"] ?? "" } };
   }
-  if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
-  return { title: fields["title"], asked, kind: "launch", ask: {
-    cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
-    ...(fields["doors-only"] === "true" ? { doorsOnly: true as const } : {}),
-  } };
+  return null;
 }
 /** A crest msg's heads, from its `caused-by` (`<branch>@<sha>` each, space-joined, in order); a word naming no full head drops. Pure. */
 export function crestHeadsOf(cause: string | undefined): CrestHead[] {

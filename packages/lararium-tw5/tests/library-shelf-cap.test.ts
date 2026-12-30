@@ -112,6 +112,19 @@ describe("shelfShadows — the records one set of indexes lays", () => {
 
 describe.skipIf(wikiSkip)(`the library wiki renders its shelf bodies from the index, with no bag twin${skipNote}`, () => {
   let engine: TW5Engine | undefined;
+
+  test("a shelf page links to a complete Markdown chapter", async () => {
+    const kind = "books/sdm", body = enc.encode("# Chapter\n\nWhole words.\n");
+    const text = indexText(kind, [{ name: "chapter.md", bytes: body }]);
+    const e = engine = await bootTestWiki({ tiddlers: [{ title: libraryIndexTitle(kind), type: "text/vnd.tiddlywiki", text }] });
+    const wiki = e.$tw.wiki;
+    const teardown = layLibraryShelf(wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => e.setShadowTiddlers(plugin, records), houseOf([body]));
+    await teardown.settled();
+    const title = shelfLineTitle(kind, "chapter.md");
+    expect(wiki.getTiddler(title)?.fields["text"]).toBe(new TextDecoder().decode(body));
+    expect(renderWikitext(e, text)).toContain(`href="#${encodeURIComponent(title)}"`);
+    teardown();
+  });
   afterEach(() => { engine?.dispose(); engine = undefined; });
 
   /** A booted wiki holding one index record, the cap laying through the engine's own shadow road. */

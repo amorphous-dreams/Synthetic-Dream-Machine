@@ -43,9 +43,7 @@
  * record still short of a seal rests under its own key, so B's ask never unseats A's counted registration
  * (`realmBagProposalKey`); and every fold fires the reverdict (`makeRealmPlane` `onRefold` →
  * `repo.shareConfigChanged`), so a consent that lands as a CHANGE on the shared realm doc reaches the verdict
- * the Repo caches per (doc, peer). ⑬ keeps measuring, and
- * (vi) QUOTES THE WIRE: both daemons run with `LAR_WIRE_LOG=1`, so every verdict either share hook answers and
- * every sync message either Repo moves prints a `[wire]` line, filtered here to the registered book's own id.
+ * the Repo caches per (doc, peer). ⑬ keeps measuring.
  */
 
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
@@ -136,11 +134,11 @@ async function awaitLog(who: LarInstance, re: RegExp, ms: number): Promise<boole
   }
   return re.test(who.bootLog());
 }
-/** B's refusal at the read tier — the bytes ⑩ pins while her naming still waits on her own hand. */
-let refusalB = "";
+/** B's refusal at the read tier, ahead of her ask, and the hand her ask waits for. */
+let refusalB = "", waitsFor = "";
 let named = false;
 let bPut = false;
-/** The error object alone, past the per-call requestId — the byte-identity a CONTROL compares. */
+/** The error object alone, past the per-call requestId. */
 const errorOf = (text: string): string =>
   JSON.stringify((JSON.parse(text.split("\n").find((l) => l.startsWith("{")) ?? "{}") as Record<string, unknown>)["error"] ?? null);
 
@@ -155,10 +153,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     portAOuter = portA;
     const portB = await freePort();
     const portC = await freePort();
-    // THE WIRE PROBE, armed on every staged vessel: each share verdict either hook answers and each sync
-    // message the Repo moves prints a `[wire]` line on the daemon's own log, which ⑬ quotes for the
-    // registered book alone. Unarmed (no env) the vessel wraps nothing.
-    const wireLog = { LAR_WIRE_LOG: "1" };
     // Each face act rides the standing, unlocked vessel's door: no client process opens the vessel key (eb185f0db).
     const nameFace = async (tag: string, at: LarInstance, name: string): Promise<void> => {
       const face = await at.cli(["persona", "new", "0", `name=${name}`, "json=true"]);
@@ -166,7 +160,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       const treeKey = ((face.json?.["data"] ?? {}) as Record<string, unknown>)["verifyingKey"];
       if (typeof treeKey === "string") rootNymOf.set(tag, treeKey.toLowerCase());
     };
-    A = await openStaged({ tag: "A", port: portA, daemonEnv: wireLog, found: async (cliA, rootA) => {
+    A = await openStaged({ tag: "A", port: portA, found: async (cliA, rootA) => {
       await foundStagedHearth(cliA, rootA, "spider-steward", STAGED_KAHU_FACES);
     } });
     await nameFace("A", A, "spider-steward");
@@ -179,10 +173,9 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       await foundStagedHearth(cli, root, name);
     };
     // B and C dial A by the pin and address the admit bundle carries (`nexus contract --sync-url`).
-    const dialA = { ...wireLog };
     // Each root is marked and founded independently before its daemon stands.
-    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("highland-steward"), daemonEnv: dialA });
-    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("court-spy"), daemonEnv: dialA });
+    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("highland-steward") });
+    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("court-spy") });
     await nameFace("B", B, "highland-steward");
     await nameFace("C", C, "court-spy");
     if (!(await awaitRendezvous(B))) throw new Error(`B reached live but bound no rendezvous:\n${B.bootLog().slice(-800)}`);
@@ -502,15 +495,18 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // n-of-n: B alone cannot seat herself — her ask counts nothing until A's hand consents.
     expect(data["counts"]).toBe(false);
     expect((data["awaiting"] as string[])).toHaveLength(1);
+    waitsFor = (data["awaiting"] as string[])[0]!.toLowerCase();
     named = true;
   });
 
-  test("⑩ CONTROL: while the ask waits, B's put still draws the SAME refusal and A's registration stands", async (ctx) => {
+  test("⑩ CONTROL: while the ask waits, B's put names whose yes her pen waits for, and A's registration stands", async (ctx) => {
     if (!named) ctx.skip();
     const file = join(rootB, "b-edit.mem");
     const r = await B!.cli(["put", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "because=realm-book", `file=${file}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
-    expect(errorOf(said(r))).toBe(errorOf(refusalB));
+    expect(errorOf(refusalB), "before the ask nobody waits").toContain("realm-pen-unasked");
+    expect(errorOf(said(r))).toContain("realm-pen-waits");
+    expect(errorOf(said(r)), "the refusal names the hand that has yet to say yes").toContain(waitsFor);
     // The ask rests under its own key: A's counted registration keeps standing, kept by A alone.
     const list = await A!.cli(["nexus", "realm-bags", "json=true"]);
     const bags = ((list.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>;
@@ -549,10 +545,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   });
 
   // ⑪ STANDS. B's placement lands on the registration's own doc and A reads it back — the ford carries one
-  // book in both directions. The wire that shows it (`LAR_WIRE_LOG=1` on both daemons, quoted by ⑬ (vi)):
-  //     [wire] verdict announce peer=<B> doc=<bag> → true
-  //     [wire] verdict access   peer=<B> doc=<bag> → true
-  //     [wire] out doc=<bag> peer=<B> · [wire] in doc=<bag> peer=<B>
+  // book in both directions.
   // The verdict holds true from A's registration on: B's ask never unseats the record that stands, and A's
   // consent re-seats the wider record with a reverdict fired by the fold that read it.
   test("⑪ A's `get mu=!0` reads B's new slot — the write crossed the ford, not a second chest", async (ctx) => {
@@ -661,7 +654,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // A REGRESSION GUARD, NEVER RED: on the parent (no class, run 41269697445) B's lone registration landed, yet A's wire
   // peers drew `false` for the ledger and B's store held none of it, so no live member reaches the lane today. A's own
   // in-process islands read the ledger `true` by design (the house full-syncs), so the step reads B's store, never A's
-  // verdict count. The MEASURE lines report whether A's fold counts the alias and every verdict A answered for it.
+  // verdict count. The MEASURE line reports whether A's fold counts the alias.
   test("⑮b A's edge ledger never crosses to B, whatever B registers on A's realm; the ford still crosses", async () => {
     expect(contracted, "the relation's doors stood (③): ⑮b walks only on a contracted member").toBe(true);
     // A's atom key, off her face's anchored device edge; her own ledger reads from a COPY of her store (her daemon keeps running).
@@ -673,7 +666,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(atomKeyA, "A's device edge names her atom key").toMatch(/^[0-9a-f]{64}$/);
     expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds entries of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
     const ledgerUrlA = edgeLedgerDocUrl(atomKeyA);
-    const ledgerIdA = ledgerUrlA.slice("automerge:".length);
     // B names A's ledger on her own catalog (her daemon down for the write), then stands again on the same root.
     const ALIAS = "lar:///ha.ka.ba/bags/ledger-alias";
     const catalogUrlB = bootDocUrl(B!, "catalog");
@@ -685,7 +677,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       await catalog.change((d) => { d.tiddlers[ALIAS] = storedLarRecord(ALIAS, { text: ledgerUrlA }, "alias"); });
       await repo.flush();
     }, 0);
-    B = await openStaged({ tag: "B", root: rootB, port: portB, found: async () => {}, daemonEnv: { LAR_WIRE_LOG: "1" } });
+    B = await openStaged({ tag: "B", root: rootB, port: portB, found: async () => {} });
     expect(await awaitRendezvous(B), `B stands again:\n${B.bootLog().slice(-800)}`).toBe(true);
     const back = await pollB(90_000);
     expect(back.json?.["ok"], `B crosses to A again before the ask: ${said(back)}`).toBe(true);
@@ -699,8 +691,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     }
     const aBags = await A!.cli(["nexus", "realm-bags", "json=true"]);
     console.error(`meme-realm-bag ⑮b MEASURE A's realm counts the alias: ${bagsOf(aBags).includes(ALIAS)}`);
-    const lines = A!.bootLog().split("\n").map((l) => l.trim()).filter((l) => l.startsWith("[wire] verdict") && l.includes(ledgerIdA));
-    console.error(`meme-realm-bag ⑮b MEASURE A's verdicts for her ledger ${ledgerIdA}:\n  ${lines.join("\n  ") || "(none)"}`);
     // CONTROL: the ford still crosses to B.
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
@@ -737,17 +727,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const bRegs = ((bBags.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>;
     const bRegistered = String(bRegs.find((r) => r["bag"] === USER_BAG)?.["doc"] ?? "");
     lines.push(`(iii) registration doc — A says ${registered || "(none)"} · B says ${bRegistered || "(none)"} · same book: ${registered !== "" && registered === bRegistered}`);
-
-    // (vi) THE WIRE, QUOTED. Both daemons carry `LAR_WIRE_LOG=1`, so every verdict either share hook answered
-    // and every sync message either Repo moved prints a `[wire]` line. Filtered to the registered book's own
-    // document id, the sequence names where that doc entered a peer's sync session and where it left it.
-    const bagDocId = registered.replace(/^automerge:/, "").split(/[#/]/)[0] ?? "";
-    const wireOf = (v: LarInstance): string[] =>
-      v.bootLog().split("\n").map((l) => l.trim()).filter((l) => l.startsWith("[wire]") && bagDocId !== "" && l.includes(bagDocId));
-    const aWire = wireOf(A!);
-    const bWire = wireOf(B!);
-    lines.push(`(vi) A's wire for ${bagDocId || "(no doc)"} — ${aWire.length} line(s):\n      ${aWire.slice(-30).join("\n      ") || "(none)"}`);
-    lines.push(`(vi) B's wire for ${bagDocId || "(no doc)"} — ${bWire.length} line(s):\n      ${bWire.slice(-30).join("\n      ") || "(none)"}`);
 
     // (ii) A WRITES A MARKER AND READS IT BACK. The put walks the realm first; the get walks the
     // composite first. A read that misses A's OWN write names the read door, not the wire.

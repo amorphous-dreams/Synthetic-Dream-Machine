@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-write"
 role          = "code-meme: writes atomically and reads the disk in the carrier's text form"
 source-file   = "packages/lararium-node/src/disk-projector/write.ts"
-source-sha256 = "sha256:330ed3455d270db876b0ed29a5a9c28f2883d89e908f034d7c98151554989dfc"
+source-sha256 = "sha256:f7edc7c272ef56c252891aa6b649903df5b6ec63072fc57cf95cc84ad7d70ebc"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-write"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-write"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-write"
 
 <<~ ahu slot=`#/purpose`>>
 
-`atomicWrite` lands each projected file through a same-directory temp, fsync and rename, counting the first write after a change. `diskCarrierText` reads what stands on disk; `renderedOutput` resolves a pointer's bytes and names the text a render stands as. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
+`atomicWrite` lands each projected file through a same-directory temp, fsync and rename, counting the first write after a change. `landOver` keeps the old file open across that rename: words a hand saved between the last reading and the swap get written back, and the gate weighs the file again. `diskCarrierText` reads what stands on disk; `renderedOutput` resolves a pointer's bytes and names the text a render stands as. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-write"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7BiTeMmIS664QHeh70i_REjNKREGtGy57_l9P650u94`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;05BVQip1QJwaBo-yWE4rOTQZDcIxru0dt_A_IiwYDJQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

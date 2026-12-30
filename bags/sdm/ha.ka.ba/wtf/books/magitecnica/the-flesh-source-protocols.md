@@ -1,24 +1,3 @@
----
-# Layout & Page Setup
-layout: gruv_book_page_adapter
-title: "Magitecnica: Codex 2"
-subtitle: "The Flesh Source Protocols"
-description: "A volume of powers and items for use with the SDM roleplaying system and the UVG Undying Earth trail setting."
-published: true
-
-# Book Metadata
-author: "Luka Rejec"
-date: 2024-02-01
-image: /images/p001.png
-series: "Magitecnica"
-volume: 2
-genres: [rpg, ttrpg, rules, supplements, science-fantasy]
-version: "0.2.0"
-
-# Custom Content
-publisher: "Synthetic Dream Machine"
-product_id: "SDM-Magitecnica-Codex-2"
----
 <a id="page_0001"></a>
 
 <a id="page_0002"></a>

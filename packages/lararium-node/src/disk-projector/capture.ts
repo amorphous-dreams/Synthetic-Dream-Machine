@@ -10,6 +10,7 @@
  */
 
 import { existsSync, readFileSync, rmSync } from "fs";
+import { damagedAt, lockedAt } from "../file-stands.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { CarrierFile } from "@lararium/tw5";
@@ -90,6 +91,33 @@ function sayRefused(core: ProjectorCore, given: { readonly bagId: string; readon
 export function refusalEnds(core: ProjectorCore, given: { readonly bagId: string; readonly uri: string; readonly path: string }, disk: string | null): void {
   const named = core.refusedAt.get(fileKey(given.bagId, given.uri, given.path));
   if (named !== undefined && named !== disk) sayRefused(core, given, null);
+}
+
+/** Every file that keeps words of its own while the records hold others, and why nothing writes over it. */
+export interface RefusedCarrier { readonly uri: string; readonly bagId: string; readonly path: string; readonly why: string }
+export function refusedCarriers(core: Pick<ProjectorCore, "refusedAt">): RefusedCarrier[] {
+  return [...core.refusedAt.keys()].map((key) => {
+    const [bagId = "", uri = "", path = ""] = key.split("\n");
+    const shut = [lockedAt, damagedAt].flatMap((read) => [read(path), read(`${path}.meta`)]).find((why) => why !== null);
+    return { uri, bagId, path, why: `the file at ${path} keeps its older words: ${shut ?? "somebody changed it, and the house could not take those words in"}` };
+  });
+}
+
+/**
+ * A FILE THAT WILL NOT OPEN KEEPS ITS WORDS: nobody here can say what a write would cover, so nothing writes, and a person hears
+ * why once until it opens. Answers whether the lock holds this carrier's write back.
+ */
+export function heldByLock(core: ProjectorCore, at: { readonly bagId: string; readonly uri: string; readonly path: string }, metaPath: string | null): boolean {
+  const why = lockedAt(at.path) ?? (metaPath === null ? null : lockedAt(metaPath));
+  if (why === null) return false;
+  const key = fileKey(at.bagId, at.uri, at.path);
+  if (core.refusedAt.get(key) === why) return true;
+  core.refusedAt.set(key, why);
+  const reason = `nothing writes over the file at ${at.path}: ${why}`;
+  console.error(`[capture] ${at.bagId} <- ${at.uri}: ${reason}`);
+  sayRefused(core, at, reason);
+  core.onRefusal?.({ bagId: at.bagId, uri: at.uri, reason });
+  return true;
 }
 
 /**

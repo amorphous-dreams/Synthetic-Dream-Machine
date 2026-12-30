@@ -15,7 +15,7 @@
 // The narrow subpaths, never the mesh barrel: the page's mirror reads the OPFS store through this module (`@lararium/browser/page`).
 import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
-import { casPackHeader, casPackIndex, gatherCasPack } from "@lararium/mesh/cas-pack";
+import { casPackHeader, casPackIndex, gatherCasPack, type PackGathered } from "@lararium/mesh/cas-pack";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
@@ -254,7 +254,7 @@ async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<
  * hash to their names, and any island of the origin reads them there. The islands take turns, so the next one finds what the first
  * one brought. Answers the ones that never came. A house that answers no pack leaves every one to its own ask.
  */
-export async function gatherCasToOpfs(cids: readonly string[], origin: string, doFetch?: typeof fetch): Promise<ReadonlySet<string>> {
+export async function gatherCasToOpfs(cids: readonly string[], origin: string, doFetch?: typeof fetch): Promise<PackGathered> {
   return navigator.locks.request("lares:cas-gather", async () => {
     const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
     return await gatherCasPack(await lackedInOpfs(cids), origin, async (members) => {
@@ -262,7 +262,7 @@ export async function gatherCasToOpfs(cids: readonly string[], origin: string, d
       await writeCasFile(await cas.getFileHandle(name, { create: true }), new Uint8Array(await new Blob([header, ...members.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()));
       await namePack(cas, name);
       sayCasArrived(members.map(([cid]) => cid));
-    }, doFetch) ?? new Set<string>();
+    }, doFetch) ?? { lacks: new Set<string>(), whole: false };
   });
 }
 

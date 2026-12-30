@@ -15,7 +15,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { createConnection, type AddressInfo } from "node:net";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { text } from "node:stream/consumers";
@@ -198,13 +198,18 @@ describe("a house over a seed with canon's titles, its doors and no other page",
     await readsWhole();
   });
 
-  test("T4: with no checkout and no peer, it opens every page out of the canon its release packed", async () => {
-    const pages = pagesOf(), kept = new Set(pages.filter((p) => p.door).map((p) => p.cid)), lacking = pages.filter((p) => !kept.has(p.cid));
-    expect(lacking.length).toBeGreaterThan(1000);
-    const at = await stageFounded(lacking.map((p) => p.cid)), repo = fileURLToPath(new URL("../../../../", import.meta.url));
-    execFileSync("sh", [join(repo, "tools/canon-shelf.sh"), repo, join(at.root, "canon")]);
-    const shelf = [join(at.root, "canon")], bodyOf = houseCanonGit({ casDir: join(at.root, "no-shelf"), genesisDir: at.genesisDir, checkouts: shelf }).bodyOf;
-    expect(lacking.filter((p) => bodyOf(p.cid) === null).map((p) => p.title), "the pack holds the very cut the seed names").toEqual([]);
+  // The index moves at a release alone. A page edited since keeps its older words in the seed, and the pack answers for every other page.
+  test("T4: with no checkout and no peer, it opens every page out of its seed and the canon its release packed", async () => {
+    const pages = pagesOf(), doors = new Set(pages.filter((p) => p.door).map((p) => p.cid)), doorless = pages.filter((p) => !doors.has(p.cid));
+    const repo = fileURLToPath(new URL("../../../../", import.meta.url)), packed = mkdtempSync(join(tmpdir(), "canon-pack-"));
+    leaving.push(async () => rmSync(packed, { recursive: true, force: true }));
+    execFileSync("sh", [join(repo, "tools/canon-shelf.sh"), repo, packed]);
+    const { bodyOf } = houseCanonGit({ casDir: join(packed, "no-shelf"), genesisDir: GENESIS, checkouts: [packed] });
+    const inPack = doorless.filter((p) => bodyOf(p.cid) !== null), held = new Set(inPack.map((p) => p.cid));
+    expect(doorless.filter((p) => !held.has(p.cid) && !existsSync(join(GENESIS, "cas", p.cid))).map((p) => p.title), "the seed keeps each page the pack holds no more").toEqual([]);
+    expect(inPack.length).toBeGreaterThan(1000);
+    expect(inPack.map((p) => p.title), "the page read below comes out of the pack").toContain(PAGE);
+    const at = await stageFounded(inPack.map((p) => p.cid)), shelf = [packed];
     const { vessel, down } = await composeLit(at, "lararium", shelf);
     const whole = JSON.stringify(await askVerb(at, vessel, "tiddler-get", { recipe: "lararium", title: PAGE }));
     expect(whole).not.toContain(`"arriving"`);

@@ -15,6 +15,7 @@ import type { ProjectorCore } from "./core.js";
 import { sitedKey, contentOf } from "./entries.js";
 import { forgetAt, basedHomes, mountsBag } from "./bases.js";
 import { settleHomes } from "./homes.js";
+import { lockedAt } from "../file-stands.js";
 import { bytesAt, stillHolds } from "./write.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles } from "./siting.js";
@@ -85,6 +86,7 @@ export async function settleShadow(core: ProjectorCore, mirror: BagMirrorConfig,
   const record = store ? await store.get(title) : null;
   if (record?.meta?.deleted === true) {
     const body = kapaeShadowBody(title);
+    if (lockedAt(gate.path) !== null) return;   // A shadow that will not open keeps what somebody wrote in it.
     const was = bytesAt(gate.path);
     let standing: string | null = null;
     try { standing = existsSync(gate.path) ? readFileSync(gate.path, "utf-8") : null; } catch { standing = null; }

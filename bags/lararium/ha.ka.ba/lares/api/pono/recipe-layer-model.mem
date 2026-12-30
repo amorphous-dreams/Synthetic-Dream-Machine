@@ -178,10 +178,10 @@ What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/
 |---|---|---|---|
 | `$tw.utils.registerFileType` · `$tw.config.contentTypeInfo` · `fileExtensionInfo` · `getFileExtensionInfo` · `getTypeEncoding` | `TiddlyWiki5/boot/boot.js:553-583` | the ONE registry: content-type ↔ extension ↔ encoding ↔ `deserializerType` | rides (`tw5-file-info.ts:135-140`, `action-handler.ts:110-135`) |
 | `$tw.wiki.deserializeTiddlers(type, text, srcFields)` | `boot.js:1641-1670` | routes by deserializer name, content type, extension, `deserializerType`, then `text/plain` | rides (`action-handler.ts:127-128`) |
-| boot deserializers `tid` · `tids` (multids) · `txt` · `html` · `json` · `js` · `css` · `dom` | `boot.js:1687-1835`; `core/modules/deserializers.js` | the packs (`.json` array, `.multids`, `.html` store-area) | rides through the registry; pack membership aside in `$:/config/OriginalTiddlerPaths` (`action-handler.ts:815-833`) |
+| boot deserializers `tid` · `tids` (multids) · `txt` · `html` · `json` · `js` · `css` · `dom` | `boot.js:1687-1835`; `core/modules/deserializers.js` | the packs (`.json` array, `.multids`, `.html` store-area) | rides through the registry on a person's import; a bundle standing in a folder lands nothing and gets named |
 | `$tw.utils.parseFields` | `boot.js:428` | `.meta` and `.tid` header parsing | rides (`action-handler.ts:129-132`) |
 | `$tw.loadTiddlersFromFile` · `$tw.loadMetadataForFile` · `$tw.loadTiddlersFromPath` · `$tw.loadTiddlersFromSpecification` (`tiddlywiki.files`) · `$tw.loadPluginFolder` · `$tw.loadWikiTiddlers` | `boot.js:1941-1964`, `:1969-1976`, `:1988-2013`, `:2017`, `:2168`, `:2293` | node-only disk walkers; `.meta` sidecar merged onto the first tiddler; `maxEditFileSize` guard; `excludeRegExp` skips `*.meta` (`:1983`) | ''does not ride'' — the house walks disk in `ingest-core.ts` (`git ls-files`-shaped, declaration-read) and hands bytes to the registry; `tiddlywiki.files` specifications and `plugin.info` folders stay unread |
-| `$:/config/OriginalTiddlerPaths` | `boot.js:2369` | the file-path ↔ title map the folder loader keeps | rides the same title for pack provenance (`action-handler.ts:833`) |
+| `$:/config/OriginalTiddlerPaths` | `boot.js:2369` | the file-path ↔ title map the folder loader keeps | the vessel's own tree holds each page's file; no such tiddler gets written or read |
 | `generateTiddlerFileInfo` · `generateTiddlerFilepath` · `saveTiddlerToFile(Sync)` · `deleteTiddlerFile` · `cleanupTiddlerFiles` | `TiddlyWiki5/core-server/filesystem.js:213`, `:322`, `:445`, `:487`, `:508`, `:549` | type selection (.tid / content+.meta / .json), path sanitizing, the write | ''re-implemented pure'' in `tw5-file-info.ts:88-176` (no `fs`); the projector writes (`disk-projector.ts` `flush`) |
 | `$:/config/FileSystemPaths` · `$:/config/FileSystemExtensions` | `plugins/tiddlywiki/filesystem/filesystemadaptor.js:59-65` | the siting and extension cascades | ''rides, one spelling'' — `exportCarrierFile` reads the two `$:/` tiddlers EXACTLY as the adaptor does (a REAL tiddler, `tiddlerExists`; `tw5-file-info.ts` `readSitingCascades`) and the projector sites a ruled path first, the address siting rule otherwise (`disk-projector.ts` `flush`, the `sited` memory = `$tw.boot.files`); no `lar:` twin — a spelling honoured by one door only is the disagreement. Parity against the fork's own `generateTiddlerFileInfo`: `tests/tw5-file-info-parity.test.ts` |
 | the `filesystem` syncadaptor · `syncer.js` · `$:/config/SyncFilter` | `filesystemadaptor.js:86`; `core/modules/syncer.js:19`, `:67`; `core/wiki/config/SyncFilter.tid` | TW5's own save-to-disk loop and its total-minus-exclusions filter | ''does not ride'' the adaptor; the cascade takes SyncFilter's SHAPE (`island-adaptor.ts` `_routeBag`) |
@@ -358,6 +358,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9yDP1PwyaACDVDzRVpclowGdSh3dEFS3bBY3tIwsvFo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BQixeI3qjq_xEI9lo4fj1GQRk0_XbqQf5XQkPi-FzeA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

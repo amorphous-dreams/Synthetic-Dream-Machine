@@ -20,6 +20,7 @@
 import type { Repo } from "@automerge/automerge-repo";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { quorumBoards } from "../nexus-seats.js";
 import { foundingRoster, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import {
   openKahuCabalAct,
@@ -66,7 +67,7 @@ export interface CabalCore {
   readonly handle: Awaited<ReturnType<typeof materializeSharedLarDoc>>;
 }
 
-export async function cabalCore(repo: Repo, sealHome: string, aid: string | undefined, vesselKey?: string): Promise<CabalCore> {
+export async function cabalCore(repo: Repo, sealHome: string, aid: string | undefined, vesselKey?: string, acts = false): Promise<CabalCore> {
   let home = sealHome;
   if (aid !== undefined) {
     const held = charterHomeFor(sealHome, aid.trim().toLowerCase());
@@ -81,7 +82,7 @@ export async function cabalCore(repo: Repo, sealHome: string, aid: string | unde
   }
   const ownVesselKey = vesselKey ?? await loadVesselVerifyingKey();
   const boardUrl = carriageDocUrl(nodeNexusIsland({ ownVesselKey, sealHome: home }));
-  const handle = await materializeSharedLarDoc(repo, boardUrl, "board:carriage-contracts");
+  const handle = await materializeSharedLarDoc(await quorumBoards(repo, sealHome, home, !acts), boardUrl, "board:carriage-contracts");
   return { home, nexus, roster, handle };
 }
 
@@ -115,7 +116,7 @@ export async function runCabalAct(opts: {
 }): Promise<NexusCabalActResult> {
   const group = opts.group.trim().toLowerCase();
   if (!HEX64.test(group)) throw new NexusCabalError(`"${opts.group}" reads as no PersonaGroup id — expected 64 hex.`);
-  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid);
+  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, undefined, true);
   if (heldSeatSigners(core.roster).length === 0) {
     throw new NexusCabalError("this vessel holds no seat of the charter — only the seats admit, and a vouch admits nobody.");
   }
@@ -137,7 +138,7 @@ export async function runCabalCosign(opts: {
   if (opts.confirmActCid.trim().toLowerCase() !== actCid) {
     throw new NexusCabalError(`the confirmation names another act — this partial carries ${actCid}; read it aloud and confirm that one.`);
   }
-  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid);
+  const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, undefined, true);
   if (act.nexus !== core.nexus) throw new NexusCabalError("the partial names another Nexus than the charter it reads here.");
   if (act.sealEpochCid !== core.roster.sealEpochCid) {
     throw new NexusCabalError("the partial roots on another charter epoch than this vessel's head — open a fresh act at the head.");

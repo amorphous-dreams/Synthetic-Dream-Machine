@@ -131,7 +131,7 @@ The verbs live in `packages/lararium-tw5/src/tiddler-verbs.ts`; one table (`pack
 | verb | class | what the code touches |
 |---|---|---|
 | `lares wiki status\|which\|resolve\|init\|switch\|sync\|pin\|add-bag\|remove-bag\|epoch\|rotate-recipe`, the switcher `switch and pin --rotate [--release]`, MCP `wiki` | ''(w)'' | recipes, bag stacks, activation, pins; `sync` ingests memes (a (b) step inside a (w) verb) |
-| `lares lar:///carriage.record.adds\|carriage.bag.{copies,moves,clears,drops,loads,creates}\|carriage.bundle.repacks`, daemon `wiki-act` | ''(a)'' + ''(w)'' | residency of titles between bags; whole-bag clears |
+| `lares lar:///carriage.record.adds\|carriage.bag.{copies,moves,clears,drops,loads,creates}`, daemon `wiki-act` | ''(a)'' + ''(w)'' | residency of titles between bags; whole-bag clears |
 | console door `vessel read`, `vessel reset`, `vault status` | ''(v)'' | the place AID, standing, faces, custody at rest; no tiddler |
 
 !!! The controller's first pass, collided
@@ -614,6 +614,6 @@ Each phase names what it unlocks for a catfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wyXNqBMacrw423uNuxTJtny_gwp2dTYsBn4yJXN_DqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZJfQe1g8l17ddOqy5NiKGQa_q2edBjDYNYVO_3OssxA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

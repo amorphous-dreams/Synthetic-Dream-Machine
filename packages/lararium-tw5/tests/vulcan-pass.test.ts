@@ -180,23 +180,14 @@ describe("disk by kind: one gauge per kind, overwritten whole", () => {
 
 describe("the open ask", () => {
   const ask = { title: `${WAKE}0123`, tags: "wake", place: "forge-node", breath: "ask", asked: "m1", cap: "claude-cli", prompt: "p", cwd: "/home/forge", branch: "bench/f" };
-  test("a wake breathing ask at forge-node asks a launch; any other breath, tag or place asks nothing", () => {
-    expect(askOf(ask)).toEqual({ title: ask.title, asked: "m1", kind: "launch", ask: { cap: "claude-cli", prompt: "p", cwd: "/home/forge", model: null, log: null, branch: "bench/f" } });
-    for (const breath of ["om", "hum", "refused"]) expect(askOf({ ...ask, breath })).toBeNull();
-    expect(askOf({ ...ask, tags: "summons" })).toBeNull();
-    expect(askOf({ ...ask, place: "herm-lanai" })).toBeNull();
-    expect(askOf({ ...ask, tags: "[[wake]] x", "doors-only": "true" })!.ask).toMatchObject({ doorsOnly: true });
-    // One title holding a single ] stays whole, so the word inside it tags nothing.
-    expect(askOf({ ...ask, tags: "[[a] wake ]]" })).toBeNull();
-  });
   test("a crest msg asks the land hand; the pass names every open ask its records hold", () => {
     const land = { title: `${CREST}c1`, tags: "crest", breath: "ask", subscribable: "land", "caused-by": "bench/p/x@abc1234", target: "develop" };
     expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { heads: [{ branch: "bench/p/x", sha: "abc1234" }], target: "develop", forge: null, repo: null } });
     const { target: _, ...untargeted } = land;
     expect(askOf(untargeted)!.ask).toMatchObject({ target: null });
     expect(askOf({ title: "lar:///ha.ka.ba/memory/land/l1", tags: "land", breath: "ask", about: "bench/p/x@abc1234" })).toBeNull();
-    expect(openAsksOf([ask, { ...ask, breath: "om" }, land, undefined]).map((a) => a.kind)).toEqual(["launch", "land"]);
-    expect(vulcanPass(memoryWiki([ask, land])).asks.map((a) => a.title)).toEqual([ask.title, land.title]);
+    expect(openAsksOf([ask, { ...ask, breath: "om" }, land, undefined]).map((a) => a.kind)).toEqual(["land"]);
+    expect(vulcanPass(memoryWiki([ask, land])).asks.map((a) => a.title)).toEqual([land.title]);
   });
 });
 

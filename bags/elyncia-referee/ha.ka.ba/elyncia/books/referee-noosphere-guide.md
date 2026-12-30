@@ -1,9 +1,3 @@
----
-layout: gruv_book_page_adapter
-title: 'The Referee Noosphere Guide'
-published: true
----
-
 # The Referee Noosphere Guide
 
 > "People ask what a referee's noosphere is for, which is a stagehand's way of asking what the theater is for. You are not running the monsters. You are running the *weather the monsters live in* — the pressure, the attention, the signal, the sense that something just behind the curtain leaned closer. This manual will not teach you to control that weather. It will teach you to *tend* it, which is the only relationship weather respects.

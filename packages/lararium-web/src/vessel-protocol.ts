@@ -18,7 +18,6 @@
  *                                     `ceremony:port{askId, port}` (one end of the ceremony's channel, transferred, never read)
  *                                     or `ceremony:refused{askId, refusal}`
  *   pageLife                          page → vessel  `page:life`
- *   setActiveSurface                  page → vessel  `set-surface`
  *   openWiki                          page → vessel  `open-wiki`, answered by `reply` (null, or why the wiki stays shut)
  *   readAddress                       page → vessel  `read:address`, answered by `reply` (the wiki and title it names, or why none answers)
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (a page's port road)
@@ -143,7 +142,6 @@ export type PageToVessel =
   | { readonly t: "ceremony:port"; readonly askId: string; readonly port: MessagePort }
   | { readonly t: "ceremony:refused"; readonly askId: string; readonly refusal: string }
   | { readonly t: "relay-connect" }
-  | { readonly t: "set-surface"; readonly surface: string }
   | { readonly t: "port:want"; readonly wantId: string; readonly tabSession: string }
   | { readonly t: "port:place"; readonly surface: string; readonly binding: string; readonly msg: unknown }
   | { readonly t: "port:close"; readonly binding: string }
@@ -224,7 +222,6 @@ export const VESSEL_PROTOCOL_TABLE = {
     "pong": { n: 1 },
     "ceremony:port": { askId: 1, port: 1 },
     "ceremony:refused": { askId: 1, refusal: 1 },
-    "set-surface": { surface: 1 },
     "relay-connect": {},
     "port:want": { wantId: 1, tabSession: 1 },
     "port:place": { surface: 1, binding: 1, msg: 1 },
@@ -303,7 +300,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-d66aeff371a732a586ad44e45e9ed2cb3cf14dfcb8001aa29dae54ea291cc504";
+export const VESSEL_PROTOCOL = "sha256-3bd7fb9bf8e3613e2f111b02f8d32440067353a86046c18aa64990ae8fa6835c";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

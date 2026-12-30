@@ -1,5 +1,5 @@
 {
-  "_measured": "CI run 52456593472, the seconds vitest prints for each file; the node set's own wall there, 1380 s. Five files keep estimates until a CI run prints them: a-founded-face-sits-beside-a-joined-one (490 s on a loaded desk, over 2.6), a-newcomer-opens-what-a-sibling-began (cut at the step's limit), two-founders-read-each-others-books (647 s on a loaded desk, over 2.6), docs-library-reads and working-loop.",
+  "_measured": "CI run 52456593472, the seconds vitest prints for each file; the node set's own wall there, 1380 s. Seven files keep estimates until a CI run prints them: a-shared-book-moves-whole (598 s on a loaded desk, over 2.6), two-faces-of-one-card-share-nothing (396 s on a loaded desk, over 2.6), a-founded-face-sits-beside-a-joined-one (490 s on a loaded desk, over 2.6), a-newcomer-opens-what-a-sibling-began (cut at the step's limit), two-founders-read-each-others-books (647 s on a loaded desk, over 2.6), docs-library-reads and working-loop.",
   "_companions": {
     "node": 1380
   },
@@ -56,6 +56,8 @@
     "two-devices-begin-one-wiki.test.ts": 513,
     "two-devices-write-apart.test.ts": 369,
     "two-faces-each-make-notes.test.ts": 242,
+    "a-shared-book-moves-whole.test.ts": 230,
+    "two-faces-of-one-card-share-nothing.test.ts": 150,
     "two-founders-read-each-others-books.test.ts": 250,
     "vessel-reboot.test.ts": 132,
     "vessel-sealed.test.ts": 122,
@@ -230,7 +232,6 @@
     "tests/graph-cap.test.ts": 2,
     "tests/guest-import.test.ts": 3,
     "tests/handle-owner-anchor.test.ts": 8,
-    "tests/handle-owner-burn.test.ts": 1,
     "tests/hearth-dial-choice.test.ts": 1,
     "tests/hearth-dial-pin-admit-read.test.ts": 1,
     "tests/hearth-dial-pin.test.ts": 1,
@@ -355,8 +356,6 @@
     "tests/owned-store.test.ts": 1,
     "tests/p1-authority-audit.test.ts": 1,
     "tests/pack-ingest.test.ts": 1,
-    "tests/pack-member-gate.test.ts": 1,
-    "tests/pack-projection-suppress.test.ts": 1,
     "tests/palace-caps.test.ts": 4,
     "tests/palace-holder.test.ts": 1,
     "tests/palace-organs.test.ts": 1,

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/field-form-structure"
 role          = "code-meme: the structure form, where TW5's type mark makes a tiddler's text a list or a map"
 source-file   = "packages/lararium-mesh/src/field-form-structure.ts"
-source-sha256 = "sha256:b3e88695379d2c3f4c873190c04d32c198e43bdf2a11556787ca0b1b49d09469"
+source-sha256 = "sha256:77c09df00253dc7c099bdac073753340b7d1a437633cb86d82fb441e0740fe6f"
 title         = "lar:///ha.ka.ba/lararium/mesh/field-form-structure"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/field-form-structure"
@@ -29,6 +29,6 @@ The structure form: a tiddler whose `type` TW5 reads as data rests its `text` as
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OamLrjnFaofdl3i-PLZx3Bnig3drrCL3XoSfcPqKxZ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jOJMRJCjSug-hI_p7pr_dgB1c_ntIlnjra0YneB9bk0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -87,8 +87,10 @@ export class NexusSeatWaits extends Error {
   constructor(nexus: string) { super(`nexus-seat-waits: this device's home at ${nexus} waits for a seat from another device of the face`); this.name = "NexusSeatWaits"; }
 }
 
-/** What a guest hands the keeper of a register. */
+/** What a home says of itself: its circle, this device's card, and the records behind them. */
 export interface NexusCard { readonly circle: string; readonly card: Uint8Array; readonly records: readonly Uint8Array[] }
+/** What a guest hands the keeper of a register: the card, and the guest's own key signing for its circle (`realm-members`). */
+export interface SignedCard extends NexusCard { readonly sig: string }
 /** What the keeper hands back. */
 export interface NexusAdmission { readonly circle: string; readonly locks: readonly string[]; readonly records: readonly Uint8Array[] }
 
@@ -98,10 +100,11 @@ const carried = (parts: object): string => base64UrlEncode(utf8Bytes(JSON.string
 const opened = (text: string): Record<string, unknown> | null => {
   try { const read: unknown = JSON.parse(new TextDecoder().decode(base64UrlDecode(text))); return typeof read === "object" && read !== null ? read as Record<string, unknown> : null; } catch { return null; }
 };
-export const nexusCardText = ({ circle, card, records }: NexusCard): string => carried({ circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode) });
-export function readNexusCard(text: string): NexusCard | null {
-  const { circle, card, records } = opened(text) ?? {};
-  return typeof circle === "string" && HEX.test(circle) && typeof card === "string" && isList(records) ? { circle, card: base64UrlDecode(card), records: records.map(base64UrlDecode) } : null;
+export const nexusCardText = ({ circle, card, records, sig }: SignedCard): string => carried({ circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode), sig });
+/** A card off its text, or null where it reads torn or carries no signature. Shape only: `cardOfKey` judges the signature. */
+export function readNexusCard(text: string): SignedCard | null {
+  const { circle, card, records, sig } = opened(text) ?? {};
+  return typeof circle === "string" && HEX.test(circle) && typeof card === "string" && isList(records) && typeof sig === "string" ? { circle, card: base64UrlDecode(card), records: records.map(base64UrlDecode), sig } : null;
 }
 export const nexusAdmissionText = ({ circle, locks, records }: NexusAdmission): string => carried({ circle, locks, records: records.map(base64UrlEncode) });
 export function readNexusAdmission(text: string): NexusAdmission | null {
@@ -218,12 +221,13 @@ export async function admitGuest(keeper: KeeperHome, register: string, guest: Ne
   return { circle: keeper.circle, locks, records };
 }
 
-/** One book on the register: its document, and the circles whose hands keep it. */
-export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<string> }
+/** One book on the register: its document, and the circles whose hands keep it; null where this keeper signed no registration of it. */
+export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<string> | null }
 /**
  * Seat each member's circle on every lock this keeper's circle holds: on the register to write, on a book to write where it names them
- * a keeper and to read elsewhere. End the seats of `gone`. A lock another circle holds stays that circle's to seat, so every hearth of
- * a Nexus runs this over the same register. It reads what stands and says only what differs, so any run may follow any other.
+ * a keeper and to read elsewhere. A book this keeper registered nowhere gives nobody a new seat. End the seats of `gone` on them all. A
+ * lock another circle holds stays that circle's to seat, so every hearth of a Nexus runs this over the same register. It reads what
+ * stands and says only what differs, so any run may follow any other.
  */
 export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
@@ -238,7 +242,7 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
   // The register comes first: a member seated there trusts the locks of the books.
   for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
     const locks = await held(url);
-    for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
+    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
     for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
   }
   if (moved) await keeper.backend.news();

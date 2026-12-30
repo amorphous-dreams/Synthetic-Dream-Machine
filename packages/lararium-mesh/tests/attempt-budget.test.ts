@@ -25,6 +25,11 @@ describe("the budget", () => {
 });
 
 describe("the warning climbs", () => {
+  test("the first miss names what the person typed, with route as the default", () => {
+    expect(attemptWarning(4, "read-back")).toMatch(/^That route opened nothing/);
+    expect(attemptWarning(4, "read-back", 5, "card line")).toMatch(/^That card line opened nothing/);
+    expect(attemptWarning(4, "offline-run", 5, "passphrase")).toMatch(/^That passphrase opened nothing/);
+  });
   const at = (failed: number): string => attemptWarning(ATTEMPT_BUDGET - failed, stakes);
 
   test("every tier names the tries left, the burn and the recovery road", () => {

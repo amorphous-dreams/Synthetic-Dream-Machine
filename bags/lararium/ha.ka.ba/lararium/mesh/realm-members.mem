@@ -5,9 +5,9 @@
 
 ```toml meta
 cacheable     = true
-role          = "code-meme: which circle of devices stands behind each contracted key, as the register says it"
+role          = "code-meme: which circle of devices stands behind each contracted key, by that key's own signature on the register"
 source-file   = "packages/lararium-mesh/src/realm-members.ts"
-source-sha256 = "sha256:21a2be262068f828a093a5254db805d1a9ef9ef1386d3d95acadc5501d857baa"
+source-sha256 = "sha256:7e4b52b2ae9d576ea50b590f6d707c9ffa0cc4b8d6f2c835215a6e7643016134"
 title         = "lar:///ha.ka.ba/lararium/mesh/realm-members"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
@@ -15,12 +15,18 @@ uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
 
 <<~ ahu slot=`#/contract`>>
 
-A registration names its keepers by the key each shows this Nexus; a hive seats circles. One entry for each key and circle on the realm's register joins the two. The entry holds the key and the circle, and no name. The register opens for its members alone.
+A registration names its keepers by the key each shows this Nexus; a hive seats circles. One entry for each key and circle on the realm's register joins the two. The entry holds the key, the circle and the key's signature, and no name. The register opens for its members alone.
 
-One key may stand before several circles: two devices of one person that each accepted while apart founded one each. The later entry takes no seat from the earlier. Whoever reads the entries passes by one that holds neither a key nor a circle.
+''The key signs for its circle.'' Every member writes on the register, so an entry proves nothing by standing there. The joiner's key signs the Nexus, itself and the circle, under a purpose word of its own (`signRealmMember`). One check reads it back on a node and in a browser alike (`realmMemberHolds`), and `realmMembersFromDoc` passes by every entry that fails it: another hand's, another Nexus's, a torn one, an unsigned one.
+
+''Nobody unsays another's entry.'' Any member can delete a line or write over it. So the reader hears every signed entry the register's history ever held, and a seat ends only where the key's admit ends. A member who deletes their own entry before they leave keeps nothing by it. The signature shows that a key claims a circle; the circle itself signs nothing, so a stray key may name somebody else's circle, and that claim takes no seat away. Nobody finds their own key by looking up their circle here: a home reads its keys from its own custody (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-ways`>>). `HeardMembers` remembers what a reader heard, so each change gets read once.
+
+One key may stand before several circles: two devices of one person that each accepted while apart founded one each. The later entry takes no seat from the earlier.
+
+Proof: `packages/lararium-mesh/tests/realm-members.test.ts`, and a forger at a live gate in `packages/lararium-node/tests/a-forged-register-entry.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jLHbxgDc8aloQGi3DctCiYWuwBMo22wIdiN2yAAuzhM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_KpQDDp6oeV-q9c9FypcBuKlW_mbZymBxQk1DaUC7cI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

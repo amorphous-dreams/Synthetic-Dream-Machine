@@ -90,8 +90,7 @@ describe("a session of any lit face reaches its ports (B3)", () => {
       litFaces: () => [...(o.face ? [o.face] : []), ...lit],
       siblingSeals: () => [],
       faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); if (f !== o.face) lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
-      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
-      setActiveSurface: (surface: string, face?: string | null) => { log.push(`surface ${surface} ${face}`); },
+      ports: { place: (_surface: string, binding: string, _msg: unknown, face?: string | null) => { log.push(`placed ${binding} ${face}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
     });
     const sit = hostOver(idbName, openVessel);
     const a = sit({ face: worn });
@@ -99,15 +98,14 @@ describe("a session of any lit face reaches its ports (B3)", () => {
     const b = sit({ face: sibling });
     await until("the sibling lit", () => log.includes(`lit ${sibling}`) && stoodIn(b));
     b.send({ t: "port:place", surface: "s", binding: "sibling-port", msg: { type: "port:open", portId: "p1" } });
-    await until("the sibling's port placed", () => log.includes("placed sibling-port"));
-    b.send({ t: "set-surface", surface: "elsewhere" });
-    a.send({ t: "set-surface", surface: "worn-switch" });
-    await until("each switch lands under its own face", () => log.includes(`surface worn-switch ${worn}`) && log.includes(`surface elsewhere ${sibling}`));
+    await until("the sibling's port placed", () => log.includes(`placed sibling-port ${sibling}`));
+    a.send({ t: "port:place", surface: "s", binding: "worn-port", msg: { type: "port:open", portId: "p3" } });
+    await until("the worn face places its port", () => log.includes(`placed worn-port ${worn}`));
     lit.delete(sibling);
     b.send({ t: "port:place", surface: "s", binding: "dark-port", msg: { type: "port:open", portId: "p2" } });
     await until("the dark face's refusal", () => b.heard.some((m) => m.t === "port:refused" && m.binding === "dark-port"));
     expect(b.heard.find((m) => m.t === "port:refused" && m.binding === "dark-port")).toMatchObject({ reason: "face-dark" });
-    expect(log.includes("placed dark-port")).toBe(false);
+    expect(log.some((line) => line.startsWith("placed dark-port "))).toBe(false);
   });
 });
 

@@ -7,15 +7,10 @@
  *
  *   ADD    lar:///carriage.record.adds      COPY   lar:///carriage.bag.copies     MOVE  lar:///carriage.bag.moves
  *   CLEAR  lar:///carriage.bag.clears       DROP   lar:///carriage.bag.drops      LOAD  lar:///carriage.bag.loads
- *   CREATE lar:///carriage.bag.creates      REPACK lar:///carriage.bundle.repacks  draft lar:///carriage.draft.pulls
+ *   CREATE lar:///carriage.bag.creates      draft lar:///carriage.draft.pulls
  *
  * The runner below (`cmdAct`) reads the bound params as the parsed shape every residency suite and the seed's CREATE build
  * (`positional: [VERB]`, options and flags):
- *
- *   REPACK
- *     source=<file>   the disk bundle (.json / .multids) whose pack the island collects
- *     from=<bag>      the bag holding the pack's members (their aside provenance)
- *     out=<file>      (optional) where the re-rendered bundle lands; defaults to source=
  *
  *   ADD / COPY / MOVE
  *     title=<t>       tiddler title (Work-level identity)
@@ -45,12 +40,10 @@ import { PROMOTION_HOST_ACTS } from "../door-verbs.js";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { join, extname, resolve, relative, sep, basename } from "node:path";
-import { statSync, readdirSync, readFileSync, existsSync, writeFileSync } from "node:fs";
-import { larRoot, larBagsDir, larWikisDir, larProjectionsDirOrNone, vesselDid } from "../env.js";
+import { statSync, readdirSync, readFileSync, existsSync } from "node:fs";
+import { vesselDid } from "../env.js";
 
-/** The projections root when one stands, as the optional `MirrorDirs` field. */
-const projectionsDirs = (): { projections?: string } => { const p = larProjectionsDirOrNone(); return p === undefined ? {} : { projections: p }; };
-import { readCarrierText, fileToUriForSource } from "../ingest-core.js";
+import { readCarrierText } from "../ingest-core.js";
 import { stageBodyToCas, carrierCasFlagged, declaredType } from "../cas-stage.js";
 import { metaTableFromBody } from "@lararium/node";
 import { bagManifestUri, BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
@@ -96,8 +89,8 @@ export function addressTitleForLoad(source: string, file: string, toBag: string)
   return rel ? `${base}/${rel}` : base;
 }
 
-/** Every ACTION verb the act door answers (INGEST names its own door, `lares ingest`), and REPACK. */
-export const ACT_VERBS: readonly string[] = [...ACTION_VERBS.filter((v) => v !== "INGEST"), "REPACK"];
+/** Every ACTION verb the act door answers (INGEST names its own door, `lares ingest`). */
+export const ACT_VERBS: readonly string[] = ACTION_VERBS.filter((v) => v !== "INGEST");
 
 /** Each residency act's address, and the verb its runner submits. */
 export const RESIDENCY_ACTS: Readonly<Record<string, string>> = Object.freeze({
@@ -108,7 +101,6 @@ export const RESIDENCY_ACTS: Readonly<Record<string, string>> = Object.freeze({
   "lar:///carriage.bag.drops": "DROP",
   "lar:///carriage.bag.loads": "LOAD",
   "lar:///carriage.bag.creates": "CREATE",
-  "lar:///carriage.bundle.repacks": "REPACK",
 });
 
 /** The line a residency act's words lead with: `lares` and the act's address (the verb itself where no address names it). */
@@ -137,7 +129,7 @@ export function promotionHostArgsOf(address: string, args: ParsedArgs, params: R
   return { command: route.command, args: { ...parsed, positional } };
 }
 
-/** The residency acts whose runner previews: the island runs each through a capturing access (REPACK writes the bundle, so none). */
+/** The residency acts whose runner previews: the island runs each through a capturing access. */
 const DRY_WALKS: ReadonlySet<string> = new Set(["ADD", "COPY", "MOVE", "CLEAR", "DROP", "LOAD", "CREATE"]);
 
 /** The bound params as the runner's parsed shape: a word rides as an option, a switch as a flag; a `_` carry asks the preview. */
@@ -190,12 +182,12 @@ export function actWikiOf(verb: string, named: string | undefined, bags: { reado
   const source = slotWikiOf(bags.from), target = slotWikiOf(bags.to);
   if (named !== undefined) {
     const spoken = wikiWord(named);
-    for (const [word, bag, wiki] of [["from", bags.from, source], [verb === "MOVE" || verb === "COPY" || verb === "ADD" || verb === "LOAD" || verb === "REPACK" ? "to" : "bag", bags.to, target]] as const) {
+    for (const [word, bag, wiki] of [["from", bags.from, source], [verb === "MOVE" || verb === "COPY" || verb === "ADD" || verb === "LOAD" ? "to" : "bag", bags.to, target]] as const) {
       if (wiki !== null && wiki !== spoken) return { ok: false, code: "address-wikis-crossed", message: `lar://${spoken}/${bearing} names the wiki ${spoken} and ${word}=${String(bag)} names the wiki ${wiki}; one act runs in one wiki, so name it once (a blank address, lar:///${bearing}, reads the slot's own wiki)` };
     }
     return { ok: true, wiki: spoken === "daemon" ? null : named };
   }
-  const read = (verb === "MOVE" || verb === "REPACK" ? source : null) ?? target;
+  const read = (verb === "MOVE" ? source : null) ?? target;
   if (read !== null) return { ok: true, wiki: read === "daemon" ? null : read };
   if (verb === "CLEAR" || verb === "DROP") {
     return { ok: false, code: "wiki-unnamed", message: `bag=${String(bags.to)} names no wiki, and a ${verb} runs in one; name it in the act's address: lares lar://<wiki>/${bearing} bag=${String(bags.to)} (lar://daemon/${bearing} for the worn face's own wiki)` };
@@ -246,135 +238,9 @@ function printUsage(): void {
   for (const address of Object.keys(RESIDENCY_ACTS)) console.error(`  lares ${address}`);
 }
 
-/**
- * REPACK — the collect-the-residency EXPORT, seated with the rail.
- *
- * A multi-tiddler bundle (a `.json` array of tiddlers, or a `.multids`) rides as a PACK — one file,
- * many tiddlers — whose membership rides ASIDE in the bag's `$:/config/OriginalTiddlerPaths` (never on
- * the tiddlers). REPACK asks the island to collect the pack's members from that aside map and re-render
- * the bundle via TW5's OWN serializer, then writes the bytes back to disk — the deliberate round-trip a
- * foreign bundle takes before the operator opens an upstream TW5 PR (the `.mem` path auto-recomposes; a
- * foreign pack re-renders only on this verb).
- *
- * The island registers it as a QUERY verb (read cap, no residency mutation, no effect record), so it
- * rides beside `ACTION_VERBS` here rather than inside them: the rail's confirm prompt and content-
- * addressed request id guard a MUTATION, and a read that re-renders bytes the operator already holds
- * owes neither.
- *
- * Meme: lar:///ha.ka.ba/lararium/api/pack-model
- */
-async function actRepack(args: ParsedArgs): Promise<number> {
-  const source  = args.options["source"];
-  const fromBag = args.options["from"];
-  if (!source || !fromBag) { printUsage(); return 2; }
-  // REPACK WRITES THE BUNDLE: it walks no dry path, so a preview asked of it refuses before anything reads or writes.
-  if (args.flags["dry-run"] === true) {
-    emit(args, { ok: false, error: { code: "mu-cell-empty", message: "lar:///carriage.bundle.repacks walks no dry path; the plain call writes the bundle" }, human: () => console.error("lares lar:///carriage.bundle.repacks: walks no dry path; the plain call writes the bundle") });
-    return exitFor("usage");
-  }
-  const out = args.options["out"] ?? source;
-
-  const root = larRoot();
-  // Derive the pack path (mirror-relative, WITH extension) exactly as the island recorded it in the
-  // aside provenance: the `lar:` URI's path + the file's extension.
-  const sited = fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() })(root, source);
-  const uri = typeof sited === "string" ? sited : null;
-  if (!uri || !uri.startsWith("lar:///")) {
-    emit(args, { ok: false, error: { code: "usage", message: `no address derivation for "${source}" (outside bags//wikis/, or rootless)` }, human: () => console.error(`${said("REPACK")}: no address derivation for "${source}"`) });
-    return exitFor("usage");
-  }
-  const packPath = uri.slice("lar:///".length) + extname(source);
-
-  let did: string;
-  try { did = await vesselDid(); } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`${said("REPACK")}: ${msg}`) });
-    return exitFor("not-found");
-  }
-
-  const repackArgs = { bag: fromBag, "pack-path": packPath };
-
-  // REPACK READS — it registers as a QUERY verb (no residency mutation, no effect record), so it
-  // carries NO effectKey (H7). An effect-dedup key names a MUTATION this attempt would produce; a
-  // read produces none, and a re-render from the same aside provenance is always safe to repeat —
-  // there is no "ran twice" to guard against. Only `requestId` rides, a fresh nonce every attempt.
-  const repackRequestId  = newRequestId();
-  const placed = actWikiOf("REPACK", args.options[WIKI_OPTION], { from: fromBag });
-  if (!placed.ok) {
-    emit(args, { ok: false, error: { code: placed.code, message: placed.message }, human: () => console.error(`${said("REPACK")}: ${placed.code}: ${placed.message}`) });
-    return exitFor("usage");
-  }
-  const wiki = placed.wiki;
-  const submitName = wiki ? "wiki-act" : "REPACK";
-  const submitArgs = wiki ? { verb: "REPACK", args: repackArgs, wiki } : repackArgs;
-  let result;
-  try {
-    result = await runVerb(submitName, submitArgs, did, { requestId: repackRequestId });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    // THE SAME TWO FAULTS, TOLD APART. REPACK rides the default budget rather than a derived one, so its
-    // outcome-unknown hint names the gesture instead of an arithmetic — but the split holds: a caller
-    // told to stand a daemon that already stands loses the trail to the real fault either way.
-    if (err instanceof OutcomeUnknown) {
-      // THE SAME READ, NEVER A SECOND DISPATCH (H1) — `queryReceipt` rides a dedicated `{op:"receipt"}`
-      // line the vessel answers from its answer ring, its verdict records and its ask book; it cannot re-run the act.
-      let receipt: ReceiptAnswer | undefined;
-      try { receipt = await queryReceipt(repackRequestId); }
-      catch { /* still unknown */ }
-      const readBack = receipt ? receiptResult(receipt) : undefined;
-      if (readBack) {
-        result = readBack;
-      } else {
-        if (receipt?.state === "abandoned") {
-          const hint = refusalHint("request-abandoned", undefined)!;
-          emit(args, { ok: false, requestId: repackRequestId, error: { code: "request-abandoned", message: msg, hint }, human: () => { console.error(`${said("REPACK")}: request abandoned. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
-          return exitFor("request-abandoned");
-        }
-        const hint = `this process stopped waiting after the daemon answered; a short read found no receipt yet for THIS attempt's own request id (${repackRequestId}) — check it with \`lares vessel request ${repackRequestId}\`. REPACK reads and carries no effect key — re-running it is always safe, since there is nothing it could re-land twice.`;
-        emit(args, { ok: false, requestId: repackRequestId, error: { code: "outcome-unknown", message: msg, hint }, human: () => { console.error(`${said("REPACK")}: outcome unknown. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
-        return exitFor("outcome-unknown");
-      }
-    } else {
-      // M3′: told apart by the error's own TYPE — a genuinely absent daemon is the ONE fault this
-      // standing hint cures; anything else (a transport-level verb-error) keeps its own words.
-      const f = verbFailure(err);
-      emit(args, { ok: false, error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) }, human: () => { console.error(`${said("REPACK")}: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); } });
-      return exitFor(f.code);
-    }
-  }
-  if (result.status === "error") {
-    const msg = result.errorMessage ?? "unknown";
-    const code = result.refusal?.reason !== undefined
-      ? refusalCode(result.refusal.reason)
-      : /^cap-denied/.test(msg) ? "cap-denied" : "verb-error";
-    const hint = refusalHint(code, undefined);
-    emit(args, {
-      ok: false, requestId: result.requestId ?? repackRequestId, error: { code, message: msg, ...(hint !== undefined ? { hint } : {}) },
-      human: () => { console.error(`REPACK failed: ${msg}`); if (hint !== undefined) console.error(`  ${hint}`); },
-    });
-    return exitFor(code);
-  }
-
-  const summary = summaryOutput(result) ?? {};
-  const text    = typeof summary["text"] === "string" ? (summary["text"] as string) : "";
-  const count   = summary["count"] ?? 0;
-  const missing = summary["missing"];
-  writeFileSync(out, text, "utf-8");
-  emit(args, {
-    ok: true, requestId: result.requestId,
-    data: { verb: "REPACK", pack: packPath, out, count, ...(missing ? { missing } : {}) },
-    human: () => {
-      console.log(`REPACK ✓ ${count} member(s) → ${out}`);
-      if (Array.isArray(missing) && missing.length > 0) console.error(`  ⚠ ${missing.length} member(s) missing (tombstoned): ${(missing as string[]).join(", ")}`);
-    },
-  });
-  return 0;
-}
-
 export async function cmdAct(args: ParsedArgs): Promise<number> {
   const verbRaw = args.positional[0];
   if (!verbRaw) { printUsage(); return 2; }
-  if (verbRaw === "REPACK") return await actRepack(args);
   if (!isActionVerb(verbRaw)) {
     console.error(`lares: "${verbRaw}" names no residency act`);
     printUsage();

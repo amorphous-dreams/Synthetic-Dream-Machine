@@ -6,7 +6,6 @@
  */
 
 import { hasEffectRecordKind } from "@lararium/mesh/effect-record";
-import { ORIGINAL_TIDDLER_PATHS, parseProvenance, packOfMember } from "@lararium/mesh/pack-provenance";
 import { projectionWithheld } from "@lararium/mesh/projection-filter";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { CarrierFile } from "@lararium/tw5";
@@ -39,16 +38,7 @@ export async function reconcile(core: ProjectorCore, rootUri: string, signal?: A
 }
 
 export async function reconcileCarrier(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
-  // Pack-member projection-suppress — the loop-stopper. A member whose title
-  // rides in a pack's aside provenance lives inside its pack file (`foo.json`)
-  // and MUST NOT self-project: a per-member file explodes the pack into N files,
-  // leaves `foo.json` stale, and the watcher then re-ingests both copies (once
-  // from `foo.json`, once from the exploded files) — an unbounded doubling loop.
-  // WITH the suppress: the pack file stays the one file on disk; a member edit
-  // marks it stale-on-disk, and only a deliberate REPACK re-renders it. The guard
-  // rides FIRST so it also holds the gone-branch (a vanished member never owns a
-  // file to unlink — its home is the pack).
-  if (signal?.aborted || isPackMember(core, rootUri)) return;
+  if (signal?.aborted) return;
   const stands = await carrierNow(core, rootUri);
   if (signal?.aborted) return;
   const winner = stands?.owner;
@@ -91,23 +81,6 @@ export async function bagNow(core: ProjectorCore, title: string): Promise<string
   return found === null || found.record?.meta?.deleted === true ? null : found.bagId;
 }
 
-/**
- * A tiddler that belongs to a PACK — its title rides in the pack's aside
- * provenance map (`$:/config/OriginalTiddlerPaths`, the same map INGEST wrote,
- * read here from the settled VM view). A pack member's bytes live INSIDE its
- * pack file (`foo.json`), so the member NEVER owns its own disk file. Reads
- * false when no $tw is mounted or the map is absent/malformed (degrades to "no
- * packs" — a forgotten observation never suppresses a legitimate projection).
- */
-export function isPackMember(core: ProjectorCore, title: string): boolean {
-  const provFields = core._tw5?.$tw.wiki.getTiddler?.(ORIGINAL_TIDDLER_PATHS)?.fields as
-    | Record<string, unknown>
-    | undefined;
-  const provText = provFields?.["text"];
-  if (typeof provText !== "string") return false;
-  return packOfMember(parseProvenance(provText), title) !== undefined;
-}
-
 /** The ordinary mirrors that read their own bag's records: present only with a record renderer and a bag store. */
 export function ownRecordMirrors(core: ProjectorCore): BagMirrorConfig[] {
   if (!core.recordFileFn || !core.bagStore) return [];
@@ -131,10 +104,6 @@ export async function shadowedOwnRecords(core: ProjectorCore, rootUri: string, w
     const record = await store.get(rootUri);
     if (signal?.aborted) return out;
     if (!record || record.meta?.deleted) continue;
-    const provenance = await store.get(ORIGINAL_TIDDLER_PATHS);
-    if (signal?.aborted) return out;
-    const provText = provenance && !provenance.meta?.deleted ? provenance.tiddler["text"] : undefined;
-    if (typeof provText === "string" && packOfMember(parseProvenance(provText), rootUri) !== undefined) continue;
     out.push(mirror.bagId);
   }
   return out;

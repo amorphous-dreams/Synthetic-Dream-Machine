@@ -53,15 +53,6 @@ const meme = (n: string, prose: string, meta = ""): { uri: string; text: string;
 });
 const MEMES = [meme("bare", "no stamps in this meme"), meme("stamped", "a stamped meme", "modified = \"20261202000000000\"\n")];
 
-/** A PACK (`.json`): one file holding foreign-titled members, its membership riding aside. */
-const P = (n: string): string => `lar:///t.founding.pack/${n}`;
-const pack = (members: ReadonlyArray<Record<string, unknown>>): { uri: string; text: string; ext: string } =>
-  ({ uri: P("bundle"), ext: ".json", text: `${JSON.stringify(members, null, 2)}\n` });
-const MEMBERS = [
-  { title: P("one"), text: "the first member" },
-  { title: P("two"), text: "the second member", modified: "20261202000000000", tags: "alpha" },
-];
-
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
 
 describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${skipNote}`, () => {
@@ -96,7 +87,7 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
 
   const recordsOf = async (store: AutomergeDocStore): Promise<Record<string, Record<string, unknown>>> => {
     const out: Record<string, Record<string, unknown>> = {};
-    for (const t of await store.listVisible()) if (t.startsWith(T("")) || t.startsWith(M("")) || t.startsWith(P(""))) out[t] = { ...(await store.get(t))!.tiddler };
+    for (const t of await store.listVisible()) if (t.startsWith(T("")) || t.startsWith(M(""))) out[t] = { ...(await store.get(t))!.tiddler };
     return out;
   };
 
@@ -176,43 +167,6 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     await pour(r, MEMES, "mem-c1");
     const entries = await pour(r, MEMES.map((c) => c.uri === M("bare") ? { ...c, text: c.text.replace("no stamps in this meme", "edited by hand") } : c), "mem-c2");
     expect(entries.find((entry) => entry["uri"] === M("bare"))!["decision"]).not.toBe("noop");
-  });
-
-  test("RED (pack): the second founding over the same pack lands nothing, rewrites no aside map, and adds no heads", async () => {
-    const r = await rig();
-    const first = await pour(r, [pack(MEMBERS)], "pack-1");
-    expect(first[0]!["decision"], JSON.stringify(first)).toBe("ingest");
-    expect((await recordsOf(r.store))[P("one")], "no stamp minted").not.toHaveProperty("modified");
-    const heads = [...r.store.headsNow()!];
-    const second = await pour(r, [pack(MEMBERS)], "pack-2");
-    expect(second[0], JSON.stringify(second)).toMatchObject({ decision: "noop", landed: 0 });
-    expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
-  });
-
-  test("RED (pack): a member's stamp-only difference writes nothing", async () => {
-    const r = await rig();
-    await pour(r, [pack(MEMBERS)], "pack-a");
-    const heads = [...r.store.headsNow()!];
-    const entries = await pour(r, [pack(MEMBERS.map((m) => m.title === P("two") ? { ...m, modified: "20261209000000000" } : m))], "pack-b");
-    const members = entries[0]!["members"] as Array<Record<string, unknown>>;
-    expect(members.find((m) => m["title"] === P("two")), JSON.stringify(entries)).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
-    expect([...r.store.headsNow()!]).toEqual(heads);
-  });
-
-  test("RED (pack): members equal to the floor's records write no live entry", async () => {
-    const r = await rig(MEMBERS.map((m) => ({ ...m, tags: m.tags !== undefined ? [m.tags] : undefined, modified: "20250101000000000" })).map((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined))));
-    const entries = await pour(r, [pack(MEMBERS)], "pack-floor");
-    const members = entries[0]!["members"] as Array<Record<string, unknown>>;
-    expect(members.map((m) => m["reason"]), JSON.stringify(entries)).toEqual(["floor-equal", "floor-equal"]);
-    expect(await r.store.listVisible(), "no live entry in the bag").toEqual([]);
-  });
-
-  test("CONTROL (pack): a member's real change lands", async () => {
-    const r = await rig();
-    await pour(r, [pack(MEMBERS)], "pack-c1");
-    const entries = await pour(r, [pack(MEMBERS.map((m) => m.title === P("one") ? { ...m, text: "edited by hand" } : m))], "pack-c2");
-    expect(entries[0]!["landed"]).toBe(1);
-    expect((await r.store.get(P("one")))?.tiddler["text"]).toBe("edited by hand");
   });
 
   test("CONTROL: a real field change lands, carrying the file's own stamps; a file the floor never held lands", async () => {

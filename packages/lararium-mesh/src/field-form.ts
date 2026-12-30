@@ -23,7 +23,7 @@
 import { holdsLines, textOfLines } from "./line-text.ts";
 import { TW5_FILE_TYPES } from "./file-types.ts";
 import { isContainer, plainText, restedText, structureKind, structureText } from "./field-form-structure.ts";
-export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.ts";
+export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText, fieldLineOf } from "./field-form-structure.ts";
 
 /** The four forms a field rests in. */
 export type FieldForm = "register" | "instant" | "members" | "structure" | "lines";

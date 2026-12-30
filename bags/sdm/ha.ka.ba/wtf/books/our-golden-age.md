@@ -1,24 +1,3 @@
----
-# Layout & Page Setup
-layout: gruv_book_page_adapter
-title: "Our Golden Age"
-subtitle: "and the Mother Machine"
-description: "A psychedelic RPG setting for the SDM system set in the Rainbow Lands of the Circle Sea."
-published: true
-
-# Book Metadata
-author: "Luka Rejec"
-date: 2026-01-23
-image: /images/page_0001_title_page.png
-series: "Synthetic Dream Machine"
-volume: 1
-genres: [fiction, rpg, ttrpg, fantasy, adventure, science-fantasy, setting]
-version: "0.57"
-
-# Custom Content
-publisher: "Synthetic Dream Machine"
-product_id: "SDM-OGA"
----
 <!-- Begin: Our_Golden_Age_01_Title_Contents_1-7 -->
 
 <a id="page_0001"></a>

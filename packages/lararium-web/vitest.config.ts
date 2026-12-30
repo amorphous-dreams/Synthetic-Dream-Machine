@@ -87,7 +87,7 @@ const webNode = {
       "tests/keyhive-wasm-boot.test.ts",
       "tests/page-life.test.ts",
       "tests/port-transport.test.ts",
-      "tests/tab-name.test.ts", "tests/older-words.test.ts",
+      "tests/tab-name.test.ts", "tests/built-from.test.ts", "tests/older-words.test.ts",
       "tests/page-wiki-face.test.ts",
       "tests/faces-reading.test.ts",
       "tests/page-wiki-waits.test.ts", "tests/page-wiki-join.test.ts",

@@ -370,6 +370,10 @@ export interface CidReader {
    * reader asks for them again one by one. A host whose store stands beside its islands carries none.
    */
   readonly gather?: (cids: readonly string[]) => Promise<ReadonlySet<string>>;
+  /** Whether the house this reader asks answered to the end and left this body out. A body that lands later reads as held again. */
+  readonly lacked?: (cid: string) => boolean;
+  /** Hear each answer that leaves out a body no answer left out before. */
+  readonly onLacked?: (fn: () => void) => void;
 }
 
 /**
@@ -439,9 +443,11 @@ export async function resolveFloor(manifestCid: string, resolveByCid: CidReader,
       }
       const torn = new Set(lacking.map(rootAddressOf));
       const out = titles.filter((title) => torn.has(rootAddressOf(title)));
+      const refused = new Set(lacking.filter((title) => resolveByCid.lacked?.(index[title]!.cid)).map(rootAddressOf));
+      const lacked = out.filter((title) => refused.has(rootAddressOf(title)));
       for (const title of out) delete whole[title];
       entries[slug] = Object.freeze(whole);
-      bags[slug] = floorBag(slug, index, entries[slug]!, resolveByCid, out.length > 0 ? { version: indexCid, titles: out } : undefined);
+      bags[slug] = floorBag(slug, index, entries[slug]!, resolveByCid, out.length > 0 ? { version: indexCid, titles: out, ...(lacked.length > 0 ? { lacked } : {}) } : undefined);
     }
     return { manifest, indexes, bags, entries };
   } catch (error) {

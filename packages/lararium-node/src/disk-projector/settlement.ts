@@ -1,5 +1,5 @@
 /** A journal approves evidence, never a moving name. Every family checks again at its own atomic write. */
-import { lstatSync } from "node:fs";
+import { standsAt } from "../file-stands.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import type { ProjectorCore } from "./core.js";
@@ -22,10 +22,8 @@ export async function settlementReason(core: ProjectorCore, record: PendingRemov
 }
 
 const evidence = (record: PendingRemoval) => JSON.stringify([record.bagId, record.uri, record.path, record.base && [record.base.path, record.base.disk, record.base.observed, record.base.doc, [...(record.base.heads ?? [])].sort()]]);
-// lstat also notices a broken symlink. An unread path never counts as absent.
-function absent(path: string): boolean {
-  try { lstatSync(path); return false; } catch (error) { return (error as NodeJS.ErrnoException).code === "ENOENT"; }
-}
+// A broken symlink stands, and an unread path never counts as absent.
+const absent = (path: string): boolean => !standsAt(path);
 export async function settleRemoval(core: ProjectorCore, record: PendingRemoval, unobserved: boolean) {
   const refused = (refusal: string, why: string) => ({ ok: false as const, refusal, why });
   if (!core.removeCarrierGuarded) return refused("settlement-guard-unavailable", "this projector holds no guarded family door");

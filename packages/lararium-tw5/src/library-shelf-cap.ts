@@ -18,9 +18,10 @@
  * bodies claiming one title each lay a REFUSED record (`shelf-refused` names why) at the line's own address
  * (`lar:///ha.ka.ba/lares/library/<custody>/<content>/<name>`) and at every title the unverified bytes claim inside the library, so the reader meets
  * the refusal where the words would stand, and no projection file, cache or bag twin answers in their place. A frameless
- * `.mem` that verifies lays nothing. Only a `.mem` can declare a carrier frame, so the cap asks the house for no other body: a shelf of
- * thousands of images costs one index read, its lines still refuse where their pin fails, and each body serves by cid alone
- * (`library:<custody>/<content>/<cid>`), re-hashed at that read.
+ * `.mem` that verifies lays nothing. A MARKDOWN CHAPTER lays whole at its shelf-line title after the same checks, wearing what its
+ * catalogue entry tells of it (author, book, order, original title, source, licence), so nothing writes into its bytes. The markdown
+ * plugin every wiki takes draws it. The cap asks for no other body: a shelf of thousands of images costs one index read, its lines still refuse where their pin fails, and each body serves by cid alone (`library:<custody>/<content>/<cid>`), re-hashed
+ * at that read.
  *
  * NO CLOCK DECIDES. The cap lays once at ea and again on each change event that touches an index title; a laying a newer one overtakes
  * drops its result, and an unchanged laying writes nothing.
@@ -132,12 +133,22 @@ export async function shelfShadows(indexes: readonly ShelfRead[], resolveByCid: 
     for (const line of lines) {
       if (!line.rests) { refuse(kind, line, "its index line names no commit, and a body reads only through a pinned line", null); continue; }
       if (line.rests.path !== shelfPath(kind, line.name)) { refuse(kind, line, `its pin names \`${line.rests.path}\`, outside the line's own shelf path \`${shelfPath(kind, line.name)}\``, null); continue; }
-      if (!line.name.endsWith(CARRIER_EXT)) continue;   // no other body declares a carrier frame, so none lays a record
+      const markdown = line.name.endsWith(".md");
+      if (!markdown && !line.name.endsWith(CARRIER_EXT)) continue;
       const bytes = await resolveByCid(line.cid).catch(() => null);
       if (!bytes) { refuse(kind, line, "the house serves no bytes under its anchor", null); continue; }
       const digest = sha256HexBytesSync(bytes);
       if (digest !== line.cid) { refuse(kind, line, `the bytes served digest \`${digest}\`, and the anchor names \`${line.cid}\``, bytes); continue; }
       if (bytes.byteLength !== line.size) { refuse(kind, line, `the bytes served count ${bytes.byteLength}, and the line names ${line.size}`, bytes); continue; }
+      if (markdown) {
+        const title = shelfLineTitle(kind, line.name);
+        claims.set(title, (claims.get(title) ?? 0) + 1);
+        verified.push({ kind, line, records: [{
+          ...line.fields, ...(line.origin ? { source: line.origin } : {}), ...(line.licence ? { licence: line.licence } : {}),
+          title, type: "text/x-markdown", text: new TextDecoder().decode(bytes),
+        }] });
+        continue;
+      }
       const reading = deserializeCarrier(new TextDecoder().decode(bytes), {});
       const records = reading.records.filter((r) => String(r["title"] ?? "") !== "").map(plainFields);
       if (records.length === 0) continue;   // a body with no carrier frame serves by cid alone

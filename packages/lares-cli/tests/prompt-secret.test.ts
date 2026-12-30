@@ -5,7 +5,7 @@
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
-import { promptSecret, promptLine } from "../src/prompt-secret.js";
+import { promptSecret, promptLine, PromptStopped } from "../src/prompt-secret.js";
 
 /** A TTY stream that buffers what is given back with `unshift` and delivers it once resumed, as Node does on the next tick. */
 class FakeTty extends EventEmitter {
@@ -98,7 +98,8 @@ describe("promptSecret keeps the rest of a pasted chunk", () => {
     const tty = new FakeTty();
     const p = promptSecret("a: ", tty as never);
     tty.feed("alp\u0003");
-    await expect(p).rejects.toThrow("aborted");
+    await expect(p).rejects.toBeInstanceOf(PromptStopped);
+    expect(tty.isRaw).toBe(false);
   });
 
   test("control: a secret never echoes, a visible line does", async () => {
@@ -209,4 +210,19 @@ describe("the product founds no face from a marker (S2 re-read, P2)", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+test("the CLI exits 130 with one plain line when a prompt stops", async () => {
+  const bridge = await import("../src/host-bridge.js");
+  vi.spyOn(bridge, "bridge").mockRejectedValueOnce(new PromptStopped());
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const previous = process.exitCode;
+  try {
+    const { runCli } = await import("../src/bin/lares.js");
+    runCli();
+    await vi.waitFor(() => expect(process.exitCode).toBe(130));
+    expect(errors.mock.calls).toEqual([["Stopped."]]);
+  } finally {
+    process.exitCode = previous;
+  }
 });

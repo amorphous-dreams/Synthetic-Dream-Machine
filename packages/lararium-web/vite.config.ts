@@ -3,6 +3,7 @@ import wasm from "vite-plugin-wasm";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
+import { writeBuiltFrom } from "./built-from.js";
 
 /** The genesis the dev and preview servers route: `LAR_GENESIS` names a scratch seed (the same name `build-genesis-island.ts` reads), else the tree's own. */
 const GENESIS_DIR = resolve(process.env["LAR_GENESIS"] ?? resolve(import.meta.dirname, "../../genesis"));
@@ -98,6 +99,7 @@ function emitPronaosArtifactRecord(): Plugin {
       const closure = { schema: "lararium-bundle-closure", files: routes.filter((r) => r.contentType !== "text/html; charset=utf-8").map((r) => ({ path: r.path, sha256: r.sha256 })).sort((a, b) => a.path.localeCompare(b.path)) };
       const closureSource = `${JSON.stringify(closure, null, 2)}\n`;
       writeFileSync(resolve(outDir, "bundle-closure.json"), closureSource);
+      writeBuiltFrom(resolve(import.meta.dirname, ".."), outDir);
       // A walk bundle (the harness-only restart door) ships no artifact: it keeps its closure (its page admits by it) and records
       // nothing more, so the shipped build's record stands.
       if (process.env["LAR_WALK_DOOR"] === "1") return;

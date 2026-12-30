@@ -251,6 +251,17 @@ key, which stays why tier-1 trusts the inception alone.
 Both fail CLOSED on the first break. The tiers are the ONE seam where the sibling grammar touches the persona
 plane, kept as an interface so this module never imports the persona-KEL.
 
+''The four acts stand once'' (`handleActs`, `handle-acts.ts`): publish, rotate, burn and attest, one law for a node, a
+tab and a phone, each handing in its own ground. Three rules carry them:
+
+* ''The board says where a name stands.'' Its settled card gives the chain, the display name and the heads the next card
+links; a device's own record only names which name to look for. A device that never published the name derives it from the
+root, so the phone turns a key the lost laptop held.
+* ''The seated key climbs with the chain'' (`seatedRung`): an act signs under the rung the last rotation seated. A new display
+name keeps the chain whole, and a buried name refuses every act.
+* ''Two devices that renamed a name apart'' leave two heads over one chain. The next publish links both, and the name reads
+whole again. Chains that parted by two rotations stay unread, since no card can say which key leads.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/public-by-design`>>
@@ -286,6 +297,7 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ ahu slot=`#/edges`>>
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/handle-card.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#acts` from=`?` to=`packages/lararium-mesh/src/handle-acts.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#chain` from=`?` to=`packages/lararium-mesh/src/handle-kel.ts` family=`code` role=`has`>>
 
 <<~/ahu>>
@@ -295,6 +307,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW9hMeoLVMu5MgSUi2ZiJ3Cj-qxw8LzVNDGABrAyS6M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MwEoFBYh2TkMkN7MFj0sDjxcaMG3TR_kgkZxgIIrFNQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -47,7 +47,7 @@ const daemonSlot = (n: string) => `${ROOT}/wikis/daemon/${n}`;
 type Dest = "daemon" | "wiki";
 const WIKI = "wiki-act";
 
-/** Verbs the matrix drives: the act door answers INGEST and REPACK by their own doors. */
+/** Verbs the matrix drives: the act door answers INGEST by its own door. */
 const DRIVEN = ACTION_VERBS.filter((v) => v !== "INGEST");
 
 /**

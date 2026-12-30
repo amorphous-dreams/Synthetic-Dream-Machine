@@ -8,6 +8,7 @@
  *   · CONTROLS: a local blob never reaches the house; no origin reads local alone; a silent house reads absent.
  */
 import { describe, expect, test } from "vitest";
+import type { PackGathered } from "@lararium/mesh/cas-pack";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { hearCasArrivals, sayCasArrived } from "../src/browser-cas-arrivals.js";
 import { browserCidShore } from "../src/browser-cid-shore.js";
@@ -94,7 +95,7 @@ describe("the browser island's CID shore", () => {
 
   describe("a floor's pages travel beside the mount", () => {
     const other = new TextEncoder().encode("another floor envelope"), OTHER = sha256HexBytesSync(other);
-    const rig = (bring: (store: Map<string, Uint8Array>) => Promise<ReadonlySet<string>>, fetchFn: typeof fetch = house(null, [])) => {
+    const rig = (bring: (store: Map<string, Uint8Array>) => Promise<PackGathered>, fetchFn: typeof fetch = house(null, [])) => {
       const store = new Map<string, Uint8Array>([[OTHER, other]]);
       let heard = 0;
       const hearing = hearCasArrivals(() => { heard += 1; });
@@ -107,7 +108,7 @@ describe("the browser island's CID shore", () => {
     test("RED: a silent house holds no island back, and the island hears the page once the pack lands", async () => {
       let answers!: () => void;
       const answered = new Promise<void>((go) => { answers = go; });
-      const r = rig(async (store) => { await answered; store.set(CID, BYTES); sayCasArrived([CID]); return new Set(); });
+      const r = rig(async (store) => { await answered; store.set(CID, BYTES); sayCasArrived([CID]); return { lacks: new Set(), whole: true }; });
       expect(await r.read.gather!([CID, OTHER]), "the held page waits for nothing").toEqual(new Set([CID]));
       expect(r.heard()).toBe(0);
       answers();
@@ -117,21 +118,41 @@ describe("the browser island's CID shore", () => {
     });
 
     test("RED: a house that answers no pack hands each lacking page over by its own ask", async () => {
-      const asked: string[] = [], r = rig(async () => new Set(), house(BYTES, asked));
+      const asked: string[] = [], r = rig(async () => ({ lacks: new Set<string>(), whole: false }), house(BYTES, asked));
       expect(await r.read.gather!([CID, OTHER])).toEqual(new Set([CID]));
       await expect.poll(() => r.heard()).toBe(1);
       expect(asked).toEqual([`${ORIGIN}/cas/${CID}`]);
       r.stop();
     });
 
+    test("a whole answer that leaves a page out says the house lacks it, once, until an answer brings it; one cut short says nothing", async () => {
+      let answer: { lacks: Set<string>; whole: boolean } = { lacks: new Set([CID]), whole: false };
+      let asks = 0;
+      const r = rig(async (store) => { asks += 1; if (!answer.lacks.has(CID)) store.set(CID, BYTES); return answer; });
+      await r.read.gather!([CID]);
+      await expect.poll(() => asks).toBe(1);
+      expect([r.read.lacked!(CID), r.heard()], "cut short: it may still travel").toEqual([false, 0]);
+      answer = { lacks: new Set([CID]), whole: true };
+      await r.read.gather!([CID]);
+      await expect.poll(() => r.read.lacked!(CID)).toBe(true);
+      expect(r.heard()).toBe(1);
+      await r.read.gather!([CID]);
+      await expect.poll(() => asks).toBe(3);
+      expect(r.heard(), "the same answer moves nothing").toBe(1);
+      answer = { lacks: new Set(), whole: true };
+      await r.read.gather!([CID]);
+      await expect.poll(() => r.read.lacked!(CID)).toBe(false);
+      r.stop();
+    });
+
     test("CONTROL: a page the house's whole pack left out gets no second ask", async () => {
       const asked: string[] = [];
       let brought = false;
-      const r = rig(async () => { brought = true; return new Set([CID]); }, house(BYTES, asked));
+      const r = rig(async () => { brought = true; return { lacks: new Set([CID]), whole: true }; }, house(BYTES, asked));
       expect(await r.read.gather!([CID])).toEqual(new Set([CID]));
       await expect.poll(() => brought).toBe(true);
       await new Promise((next) => setTimeout(next, 20));
-      expect([asked, r.heard()]).toEqual([[], 0]);
+      expect([asked, r.heard()], "no second ask, and one word that the house lacks it").toEqual([[], 1]);
       r.stop();
     });
   });

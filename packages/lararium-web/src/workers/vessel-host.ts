@@ -24,7 +24,6 @@
  * to its opening session alone; another session's place refuses `binding-not-owned`. Session loss closes only its own bindings.
  * INBOUND SURFACE ACTS WEAR THEIR SESSION'S FACE: a surface switch, a port and an address read each reach the
  * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`.
- * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
  * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): the wiki a daemon surface button presses in
  * names its session with the ask, and the vessel holds that connection until its callback for the ask (rekey, wear, hand
@@ -837,7 +836,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               if (msg.life === "pagehide") close("pagehide");
               return;
             case "relay-connect": void ownSurface().then(vessel).then((v) => v.reconnect()).catch(refusedQuietly("a relay connect")); return;
-            case "set-surface": void ownSurface().then((v) => v.setActiveSurface(msg.surface)).catch(refusedQuietly("a surface switch")); return;
             case "port:place": {
               const sessionId = conn.session?.sessionId;
               const refuse = (reason: string): void => {

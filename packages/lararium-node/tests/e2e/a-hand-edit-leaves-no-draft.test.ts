@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceRoute,
@@ -147,5 +147,87 @@ describe("a hand saves a file in a face's folder", () => {
     await until(() => said(`${copy}#/two`), "a stranger's words");
     await vessel.poolSettled();
     expect(JSON.stringify(await call({ filter: "[tag[$:/tags/Alert]]", fields: "title" }))).not.toContain("refused-file");
+  });
+
+  test("H5: a page keeps the title inside its file and the file a person made; edits flow both ways and no second file forms", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!), title = "Groceries for Luau", file = join(folder, "shopping.tid");
+    const files = (): string[] => (readdirSync(join(ROOT, "faces"), { recursive: true }) as string[]).filter((f) => /shopping|Groceries/.test(f));
+    writeFileSync(file, `title: ${title}\ntype: text/vnd.tiddlywiki\n\npoi and lomi\n`);
+    await until(() => said(title), "poi and lomi");
+    await vessel.poolSettled();
+    expect(files()).toHaveLength(1);
+    writeFileSync(file, readFileSync(file, "utf8").replace("poi and lomi", "poi, lomi and haupia"));
+    await until(() => said(title), "haupia");
+    await vessel.poolSettled();
+    await call({ title, text: "poi, lomi, haupia and kalua" }, "put");
+    await until(() => readFileSync(file, "utf8"), "kalua");
+    await vessel.poolSettled();
+    expect(files()).toHaveLength(1);
+    expect(await drafts(title)).toEqual([]);
+  });
+
+  test("H6: a copy that states a standing page's title waits as the hand left it, and the page stands", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "shopping.tid")!), copy = join(folder, "older.tid"), words = "title: Groceries for Luau\ntype: text/vnd.tiddlywiki\n\nolder words\n";
+    writeFileSync(copy, words);
+    await vessel.poolSettled();
+    await call({ title: "Groceries for Luau", text: "poi alone" }, "put");
+    await until(() => readFileSync(join(folder, "shopping.tid"), "utf8"), "poi alone");
+    expect(readFileSync(copy, "utf8")).toBe(words);
+    expect(await said("Groceries for Luau")).not.toContain("older words");
+  });
+
+  test("H7: two files that claim one new title: one founds the page, the other waits whole, and neither loses a word", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "shopping.tid")!), title = "Tide table", of = (n: string): string => join(folder, n);
+    const page = (words: string): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${words}\n`;
+    writeFileSync(of("tide-a.tid"), page("high at six")); writeFileSync(of("tide-b.tid"), page("high at nine"));
+    await until(() => said(title), "high at");
+    await vessel.poolSettled();
+    await call({ title, text: "high at noon" }, "put");
+    await until(async () => ["tide-a.tid", "tide-b.tid"].map((n) => readFileSync(of(n), "utf8")).join(), "high at noon");
+    const both = ["tide-a.tid", "tide-b.tid"].map((n) => readFileSync(of(n), "utf8")).join();
+    expect(both, "the waiting file keeps its own words").toMatch(/high at (six|nine)/);
+    expect((readdirSync(join(ROOT, "faces"), { recursive: true }) as string[]).filter((f) => /Tide table/.test(f))).toEqual([]);
+  });
+
+  test("H8: a page's file renamed by hand keeps the page and stays at its new name; a delete in the wiki takes the file along", async () => {
+    const old = fileUnder(join(ROOT, "faces"), "shopping.tid")!, folder = dirname(old), file = join(folder, "market.tid"), title = "Groceries for Luau";
+    rmSync(join(folder, "older.tid"));
+    renameSync(old, file);
+    await vessel.poolSettled();
+    await call({ title, text: "poi for ten" }, "put");
+    await until(() => readFileSync(file, "utf8"), "poi for ten");
+    await vessel.poolSettled();
+    expect([existsSync(old), existsSync(file)]).toEqual([false, true]);
+    expect(await drafts(title)).toEqual([]);
+    await call({ title }, "delete");
+    await until(() => String(existsSync(file)), "false");
+  });
+
+  test("H9: a title changed inside a standing file: the file waits as the hand left it, the page stands, and an alert says why", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!), file = join(folder, "birds.tid"), alerts = async (): Promise<string> => JSON.stringify(await call({ filter: "[tag[$:/tags/Alert]]", fields: "title,text" }));
+    writeFileSync(file, "title: Shore birds\ntype: text/vnd.tiddlywiki\n\nulili\n");
+    await until(() => said("Shore birds"), "ulili");
+    await vessel.poolSettled();
+    const saved = readFileSync(file, "utf8").replace("title: Shore birds", "title: Sea birds");
+    writeFileSync(file, saved);
+    await until(alerts, "Sea birds");
+    expect(readFileSync(file, "utf8")).toBe(saved);
+    expect(await said("Shore birds")).toContain("ulili");
+  });
+
+  test("H10: one page in a .json file keeps every word and one file; a file that parses as no JSON stands whole", async () => {
+    const folder = dirname(fileUnder(join(ROOT, "faces"), "moved-by-hand.mem")!), title = "Moon table";
+    const files = (): string[] => (readdirSync(folder) as string[]).filter((f) => /moon|Moon|torn/.test(f)).sort();
+    writeFileSync(join(folder, "moon.json"), JSON.stringify([{ title, text: "full on friday", mood: "calm" }]));
+    writeFileSync(join(folder, "torn.json"), "{ not json at all");
+    await until(() => said(title), "full on friday");
+    await vessel.poolSettled();
+    await call({ title, text: "new on monday" }, "put");
+    await until(async () => files().map((f) => readFileSync(join(folder, f), "utf8")).join(), "new on monday");
+    await vessel.poolSettled();
+    expect(files()).toEqual(["moon.tid", "torn.json"]);
+    expect(readFileSync(join(folder, "torn.json"), "utf8")).toBe("{ not json at all");
+    expect(await said(title)).toContain("calm");
+    expect(await drafts(title)).toEqual([]);
   });
 });

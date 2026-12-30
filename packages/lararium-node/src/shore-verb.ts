@@ -68,7 +68,7 @@ import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "heads"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "found", "base", "heads"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -150,7 +150,7 @@ const uriList = (v: unknown): string[] | null =>
   Array.isArray(v) && v.every((u) => typeof u === "string" && u !== "") ? (v as string[]) : null;
 
 /** One carrier the projector has not settled, as the census names it: its state, its title and its bag. */
-export interface CensusCarrier { readonly state: "pending" | "failed"; readonly uri: string; readonly bagId: string | null }
+export interface CensusCarrier { readonly state: "pending" | "failed" | "refused"; readonly uri: string; readonly bagId: string | null; readonly why?: string }
 
 /** One file a mirror's checkout never tracked, as the census names it: its path and the mirror's bag. */
 export interface CensusUntracked { readonly path: string; readonly bagId: string }
@@ -178,7 +178,10 @@ export async function shoreCensus(
   }
   const { pending, failed } = await projector.unsettled();
   const failedUris = new Set(failed.map((f) => f.uri));
-  const entries = [
+  // A FILE THAT REFUSED ITS WRITE keeps older words while its record rests in the store: named, with why, however long it stands.
+  const refused = projector.refusals().map(({ uri, bagId, why }) => ({ state: "refused" as const, uri, bagId, why }));
+  const entries: Array<{ cursor: string; entry: CensusCarrier }> = [
+    ...refused,
     ...failed.map((f) => ({ state: "failed" as const, ...f })),
     // A carrier whose reconcile threw and waits again reads once, as failed.
     ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p })),
@@ -535,7 +538,9 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
       return { ...entry, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(entry, beneath) } };
     }));
     if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
-    return { ok: true, op, ...pagePending(pending, { after }) };
+    // A FILE THAT KEEPS OLDER WORDS waits on a hand too: the first page names each, up to a page of them, beside their whole count.
+    const refused = after === null ? projector.refusals().filter((r) => (bag === null || r.bagId === bag) && (only === null || only.includes(r.uri))) : [];
+    return { ok: true, op, ...pagePending(pending, { after }), ...(refused.length > 0 ? { refused: refused.slice(0, SHORE_LIST_PAGE), refusedCount: refused.length } : {}) };
   }
   if (op === "settle-removal") {
     if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
@@ -649,6 +654,12 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "heads") {
     // THE HEADS THIS ISLAND'S REPLICA HOLDS, by document: a vessel's flush reads them from each island before any drains.
     return { ok: true, op, documents: Object.fromEntries(projector.documentHeads()) };
+  }
+  if (op === "found") {
+    const paths = basePathsNamed(args["bases"]);
+    if (bag === null || paths === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "found names the bag a wave lands in (`bag`) and each page with the file it stands in (`bases`: `{ uri, file }`)" };
+    if (!projector.projects(bag)) return { ok: false, op, bag, refusal: "bag-unprojected", why: `this island's projector holds no mirror of ${bag}` };
+    return { ok: true, op, bag, found: paths.filter((path) => projector.foundAt(bag, path.uri, path.file)).length };
   }
   if (op === "base") {
     // THE ISLAND PINS ONLY WHAT IT READS ITSELF (`pinAgreement`): the wave names carriers and files, and every hash, the

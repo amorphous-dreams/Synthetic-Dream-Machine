@@ -690,11 +690,10 @@ describe("the act verbs leave the TW5 docs library's name reserved", () => {
     return async (args: Record<string, unknown>) => table.get(verb)!(args, makeContext(composite, verb as ActionVerb, args));
   };
 
-  test("CREATE refuses tw5-docs-reserved on either plane, and REPACK finds no bag standing there", async () => {
+  test("CREATE refuses tw5-docs-reserved on either plane", async () => {
     for (const plane of [undefined, "floor"]) {
       await expect(reactorOf("CREATE")({ bag: DOCS, ...(plane ? { plane } : {}) })).rejects.toMatchObject({ reason: "tw5-docs-reserved" });
     }
-    await expect(reactorOf("REPACK")({ bag: DOCS, "pack-path": "x.json" })).rejects.toMatchObject({ reason: "tw5-docs-reserved" });
   });
 
   test("every writing verb refuses tw5-docs-read-only, whether the library stands as the destination or the source", async () => {

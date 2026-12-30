@@ -23,11 +23,10 @@ const meme = (slots: readonly string[]): string =>
   `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
 describe("★ the submission projection carries ONE verb ★", () => {
-  test("the island's action table registers no PROJECT-MD; the residency verbs and REPACK stand (CONTROL)", () => {
+  test("the island's action table registers no PROJECT-MD; the residency verbs stand (CONTROL)", () => {
     const table = new VerbTable();
     registerActionReactors(table, { tw5, composite: new CompositeStore() });
     expect(table.has("PROJECT-MD")).toBe(false);
-    expect(table.has("REPACK")).toBe(true);
     expect(table.has("MOVE")).toBe(true);
   });
 

@@ -241,14 +241,14 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     expect("error" in r && r.error.code).toBe(PATH_OUTSIDE_EXIT);
     expect(ok(["found", "genesis=/lar/config/genesis"])).toEqual(["found", "genesis=/lar/config/genesis"]);
     // A vessel spelling climbs out of its root no further: `/lar/../app/x` normalizes to /app/x and reads as a host path.
-    const climbed = tr(["lar:///carriage.bundle.repacks", "source=/lar/config/b.json", "out=/lar/../app/x.json", "from=b"]);
+    const climbed = tr(["lar:///carriage.bag.loads", "source-uri=/lar/../app/x", "to=b"]);
     expect("error" in climbed && climbed.error.code).toBe(PATH_OUTSIDE_EXIT);
     expect("error" in tr(["nexus", "admit-take", "/larx/b1"])).toBe(true);           // a prefix that only shares letters with /lar
   });
 
   it("an argument that only looks like a path stays untouched", () => {
-    expect(ok(["lar:///carriage.bundle.repacks", `source=${W}/b.tid`, "from=some/bag/like"])).toEqual(["lar:///carriage.bundle.repacks", "source=/workspace/b.tid", "from=some/bag/like"]);
-    expect(ok(["lar://garden/carriage.bundle.repacks", `source=${W}/b.tid`, "from=some/bag/like"]), "an act address that names a wiki moves the same paths").toEqual(["lar://garden/carriage.bundle.repacks", "source=/workspace/b.tid", "from=some/bag/like"]);
+    expect(ok(["lar:///carriage.bag.loads", `source-uri=${W}/b`, "to=some/bag/like"])).toEqual(["lar:///carriage.bag.loads", "source-uri=/workspace/b", "to=some/bag/like"]);
+    expect(ok(["lar://garden/carriage.bag.loads", `source-uri=${W}/b`, "to=some/bag/like"]), "an act address that names a wiki moves the same paths").toEqual(["lar://garden/carriage.bag.loads", "source-uri=/workspace/b", "to=some/bag/like"]);
     // A LOAD by URL names no host file: the URL rides as written.
     expect(ok(["lar:///carriage.bag.loads", "source-uri=https://example.org/notes", "to=lar:///b"])).toEqual(["lar:///carriage.bag.loads", "source-uri=https://example.org/notes", "to=lar:///b"]);
     expect(ok(["get", "title=lar:///a/b", "bag=./not/a/path"])).toEqual(["get", "title=lar:///a/b", "bag=./not/a/path"]);

@@ -54,6 +54,9 @@ export const DRIVERS = [
   // The browser suites the per-push step leaves out (tools/ci-cells.mjs BROWSER_HELD), in Chromium inside the pinned image.
   // The seconds stand estimated off a loaded desk until a hosted run records its own.
   { driver: "browser-held", seconds: 900 },
+  // The walks that stand a node vessel and a Chromium page together (packages/lararium-web/vitest.crossing.config.ts): the floor crossing,
+  // the genesis anchor, one face on node and page, a guest who joins a keeper, a page the seed left out. The seconds stand estimated.
+  { driver: "node-and-page-walks", seconds: 900 },
 ];
 
 /**

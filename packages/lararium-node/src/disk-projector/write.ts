@@ -4,10 +4,11 @@
  * Heleuma ha: see lararium/mesh/disk-projector-write.
  */
 
-import { existsSync, readFileSync } from "fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "fs";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { metaInItsOwnOrder } from "@lararium/mesh/carrier-form";
 import type { CarrierFile } from "@lararium/tw5";
-import { stageAtomicWrite, type StagedFile } from "../fs-atomic.js";
+import { atomicWriteFileSync, stageAtomicWrite, type StagedFile } from "../fs-atomic.js";
 import type { ProjectorCore } from "./core.js";
 import { PROJECTION_FILE_MODE } from "./entries.js";
 import { projectorTempPath } from "./temp-name.js";
@@ -28,6 +29,12 @@ export function bytesAt(path: string): Buffer | null {
   try { return readFileSync(path); } catch { return null; }
 }
 
+/** The `.meta` this house writes beside a file: its own block, laid in the order the standing one gives its lines (`metaInItsOwnOrder`). */
+export function metaBeside(file: string, drawn: string | undefined): string | undefined {
+  const standing = drawn === undefined ? null : bytesAt(`${file}.meta`);
+  return standing === null ? drawn : metaInItsOwnOrder(standing.toString("utf8"), drawn!);
+}
+
 /** Whether a path still holds the bytes a reader found there: a wait on the disk gives a hand time to save the file. */
 export function stillHolds(path: string, was: Buffer | null): boolean {
   const now = bytesAt(path);
@@ -38,12 +45,41 @@ export function stillHolds(path: string, was: Buffer | null): boolean {
  *  target, then the parent dir fsynced (`stageAtomicWrite`). A watcher or editor never observes a torn file, a
  *  crash leaves the whole old file or the whole new one (or a stray temp naming its writer, `temp-name`, which the house
  *  ignores), and the rename survives the crash. The thread goes on with other work through each fsync, so `still` reads
- *  once more right before the rename: false drops the write, and the answer says whether the bytes landed. */
+ *  once more right before the rename: false drops the write, and the answer says whether the bytes landed (`landOver`). */
 export async function atomicWrite(core: ProjectorCore, candidate: string, body: string | Buffer, still: () => boolean = () => true): Promise<boolean> {
   const staged = await stageWrite(core, candidate, body);
-  if (!still()) { await staged.drop(); return false; }
-  await staged.land();
-  return true;
+  if (await landOver(staged, candidate, body, still)) return true;
+  await staged.drop();
+  return false;
+}
+
+/** The whole of an open file, from its start. */
+function bytesOf(fd: number): Buffer {
+  const bytes = Buffer.alloc(fstatSync(fd).size);
+  return bytes.subarray(0, readSync(fd, bytes, 0, bytes.length, 0));
+}
+
+/**
+ * LAND A STAGED WRITE OVER THE JUDGED BYTES ALONE. A hand can still save the file between the last reading (`still`) and the rename, and the
+ * rename would take those words with the old file. So the old file stays open across the swap: words that reached it since get written
+ * back over the house's own, unless a newer save already stands there, and the answer reads false, so the gate weighs the file again.
+ * An editor that swaps in a file of its own inside those same microseconds goes unseen, and so does one that makes a file where none stood.
+ */
+export async function landOver(staged: StagedFile, path: string, body: string | Buffer, still: () => boolean): Promise<boolean> {
+  let old: number | null = null;
+  try { old = openSync(path, "r"); } catch { /* nothing stands there, or it stands locked: `still` and the swap each answer for that */ }
+  try {
+    let read = old === null ? null : bytesOf(old);
+    if (!still()) return false;
+    await staged.land();
+    if (old === null || read === null) return true;
+    let ours = typeof body === "string" ? Buffer.from(body, "utf-8") : body, whole = true;
+    for (let late = bytesOf(old); !late.equals(read) && stillHolds(path, ours); late = bytesOf(old)) {
+      atomicWriteFileSync(path, late, projectorTempPath(path), { mode: fstatSync(old).mode & 0o777 });
+      [read, ours, whole] = [late, late, false];
+    }
+    return whole;
+  } finally { if (old !== null) closeSync(old); }
 }
 
 /**
@@ -66,7 +102,7 @@ export async function stageWrite(core: ProjectorCore, candidate: string, body: s
  * vanished file where a base stands). A content file whose declared `.meta` left reads as a
  * disk state of its own: the body alone, `sidecarGone` set. That state equals no render and no
  * canonical view, so the base clauses decide it and a hand's body never gives way on the
- * strength of a missing sidecar. An unreadable content file reads as absent.
+ * strength of a missing sidecar. A file that will not open never reaches here: `heldByLock` stops its write first.
  */
 export function diskCarrierText(
   candidate: string,

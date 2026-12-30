@@ -15,7 +15,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-ways
  */
-import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -31,11 +31,11 @@ import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { landOn } from "@lararium/mesh/land-on";
 import { realmBagProposalKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { realmMembersFromDoc } from "@lararium/mesh/realm-members";
+import { heardNoMembers, realmMembersFromDoc, type HeardMembers } from "@lararium/mesh/realm-members";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "./face-abroad-seats.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { FaceKeeping } from "./face-keeping.js";
-import { NexusSeatWaits, bookSeats, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
+import { NexusSeatWaits, bookSeats, circlesSat, nexusCardText, readNexusAdmission, seatMembers, type HomeAbroad, type KeeperHome } from "./nexus-home.js";
 import { contractInText, readAdmitBundleText, readConsentText, type CarriageConsent } from "./nexus-papers.js";
 import { docAtRest, homesOf } from "./repo-homes.js";
 import { recipeSlugsOf } from "@lararium/tw5";
@@ -94,12 +94,23 @@ export async function trueHomesAbroad(at: {
   return out;
 }
 
-/** The person accepts: the face's home at that Nexus stands, its record says where the face went, and the home's card comes back. `cardKey` names the public half of the card's circle key. */
-export async function goAbroad(ports: AbroadPorts, way: { readonly charter: string; readonly consent: CarriageConsent; readonly cardKey: string | undefined }): Promise<string | null> {
+/**
+ * The person accepts: the face's home at that Nexus stands, the face's key there signs for its circle, the record says where the face
+ * went, and the signed card comes back. `cardKey` names the public half of the card's circle key.
+ */
+export async function goAbroad(ports: AbroadPorts, way: { readonly charter: string; readonly consent: CarriageConsent; readonly signs: (circle: string) => Promise<string>; readonly cardKey: string | undefined }): Promise<string | null> {
   const home = await standSeatAbroad(ports, { cardKey: way.cardKey });
   if (!home) return null;
-  await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(way.consent) }); });
-  return nexusCardText(await home.card());
+  const consent: CarriageConsent = { ...way.consent, seat: { circle: home.circle, sig: await way.signs(home.circle) } };
+  await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(consent) }); });
+  return await signedCardOf(home, consent);
+}
+/**
+ * The card a person hands the keeper, for the circle their key signed for. Two devices that accepted apart keep one consent between
+ * them, so a device that sits in no such circle yet answers null, and the other one shows it.
+ */
+async function signedCardOf(home: HomeAbroad, { seat }: CarriageConsent): Promise<string | null> {
+  return seat && (await circlesSat(home.hive, [seat.circle])).length > 0 ? nexusCardText({ ...await home.card(), ...seat }) : null;
 }
 
 /** One Nexus the face went to, as a panel shows it. */
@@ -128,9 +139,10 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
   const out: GuestWay[] = [];
   for (const [nexus, way] of ways) {
     const home = at.home(nexus), consent = way.consent === null ? null : readConsentText(way.consent), nym = consent?.nym ?? null;
+    const card = way.admit === null && consent && home ? await signedCardOf(home, consent) : null;
     const shared = booksForMembers([...(await at.standing(nexus) ?? new Map<string, RealmBagRegistration>()).values()]), register = shared.length > 0 ? (await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc() : undefined;
     const pen = (keptBy: readonly string[], bag: string): "yes" | "asked" | "no" => nym === null ? "no" : keptBy.includes(nym) ? "yes" : ownEntry(register?.tiddlers, realmBagProposalKey(bag, nym)) === undefined ? "no" : "asked";
-    out.push({ nexus, nym, answer: way.admit === null && consent && home ? contractInText(consent.contractSig, nexusCardText(await home.card())) : null,
+    out.push({ nexus, nym, answer: card === null ? null : contractInText(consent!.contractSig, card),
       stands: way.admit === null ? "asked" : opensAbroad(home) === true ? "open" : "answered", link: at.link(nexus) ?? "none",
       books: shared.map(({ bagUri, docUrl, keptBy }) => ({ bag: bagUri, doc: docUrl, keptBy, pen: pen(keptBy, bagUri) })) });
   }
@@ -141,13 +153,23 @@ export async function waysSaid(repo: Repo, ways: ReadonlyMap<string, FaceAbroad>
 /** The books a realm opens to whoever joins it. The house's own live canon stays with the Kahu: a member reads its published floor. */
 export const booksForMembers = <T extends Pick<RealmBagRegistration, "bagUri">>(books: Iterable<T>): T[] => [...books].filter(({ bagUri }) => !isHouseCanonBag(bagUri));
 
-const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => realmMembersFromDoc((await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc());
+const heardOn = new WeakMap<DocHandle<LarDoc>, HeardMembers>();
+const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => {
+  const register = await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm"), heard = heardOn.get(register) ?? heardNoMembers();
+  heardOn.set(register, heard);
+  return realmMembersFromDoc(register.doc(), nexus, heard);
+};
 
 /**
  * True every member's seats on what this vessel's home holds at a Nexus: `admittedKeys` names whoever the members' board admits now.
  * A register that names nobody asks for no home, so a fold there lights no face.
+ *
+ * A LOCK FOLLOWS ITS OWN KEEPER'S WORD. Any member may register any document under a fresh name, so a registration tells what its
+ * signers claim. This home gives seats on a book by the registrations a key of its own face signed (`books` holds counted ones, which
+ * every keeper they name signed). `ownKeys` names those keys out of the face's custody, never off the register: there a stray key may
+ * sign for this home's circle too. Whoever left loses their seat, whoever registered the book.
  */
-export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
+export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>, ownKeys: () => Promise<readonly string[]>): Promise<boolean> {
   const register = realmDocUrl(nexus), members = await membersOf(repo, nexus);
   if (members.size === 0) return false;
   const keeper = await home();
@@ -157,10 +179,15 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
   // WHOEVER SEATED THIS HOME READS ITS BOOKS TOO. A founder holds the register with no admit of their own, so no members' board names them.
   const keeps = keeper.seatedBy?.();
   if (keeps) here.push(keeps);
-  const kept = booksForMembers(books).map(({ docUrl, keptBy }) => ({ url: docUrl, writers: new Set(keptBy.flatMap((name) => members.get(name.toLowerCase()) ?? [])) }));
-  // A lone founder keeps the register in the face's first home, which trusts no lock of another circle by itself.
-  for (const { url, writers } of kept) { const id = documentIdOfUrl(url); if (id) await keeper.backend.keptBy(addressOfDocument(id), writers); }
-  return await seatMembers(keeper, register, kept, here, gone);
+  const mine = new Set(await ownKeys()), seated = new Map<string, Set<string> | null>();
+  for (const { docUrl, keptBy } of booksForMembers(books)) {
+    const writers = keptBy.flatMap((name) => members.get(name) ?? []), id = documentIdOfUrl(docUrl);
+    // A lone founder keeps the register in the face's first home, which trusts no lock of another circle by itself.
+    if (id) await keeper.backend.keptBy(addressOfDocument(id), writers);
+    // One book may stand under two names: whoever this face named under either writes in it.
+    seated.set(docUrl, keptBy.some((name) => mine.has(name)) ? new Set([...seated.get(docUrl) ?? [], ...writers]) : seated.get(docUrl) ?? null);
+  }
+  return await seatMembers(keeper, register, [...seated].map(([url, writers]) => ({ url, writers })), here, gone);
 }
 
 /**
@@ -208,7 +235,9 @@ export async function bookMayMove(at: {
   const { realm, bagUri, docUrl, first, home } = at, id = documentIdOfUrl(docUrl);
   if (!id || isHouseCanonBag(bagUri)) return;
   const shown = async (realm: string): Promise<boolean> => [...(await at.planes.plane(realm)?.standing() ?? new Map<string, RealmBagRegistration>()).values()].some((book) => book.docUrl === docUrl);
-  for (const other of at.planes.realms()) if (other !== realm && await shown(other)) {
+  // Two realms that both read the book out of the face's first home share its one copy. Only a home abroad draws it away from the other.
+  const ways = at.ways.all();
+  for (const other of at.planes.realms()) if (other !== realm && (home || ways.has(other)) && await shown(other)) {
     throw new VerbRefusal("book-shared-elsewhere", `book-shared-elsewhere: "${bagUri}" already stands shared at ${other.slice(0, 18)}…, and a book keeps one copy. Sharing it here too would leave its readers there without your later words. Share another book here instead`);
   }
   // A BOOK TRAVELS WITH ITS WHOLE HISTORY, so a name of another face stands there for whoever reads it, deleted or written over. The answer
@@ -223,7 +252,7 @@ export async function bookMayMove(at: {
   if (!first || !home || home.names(id) || !await first.backend.holds(addressOfDocument(id))) return;
   const devices = await first.hive.seats(first.circle), others = [...(await bookSeats(first, docUrl)).keys()].filter((who) => who !== first.circle && who !== first.hive.id && !devices.has(who));
   if (others.length > 0) throw new VerbRefusal("book-read-at-home", `book-read-at-home: ${others.length} more read "${bagUri}" by a seat at home (another face of yours, or somebody you gave one). Sharing moves the book to that Nexus, and they would hear none of its later words. Take those seats back first, or share another book`);
-  const seated = new Set(await home.siblings()), names = at.ways.names(), there = at.ways.all().get(realm)?.devices, without = [...devices].flatMap(([who, power]) => who === first.hive.id || power === "admin" || seated.has(there?.get(who)?.home ?? "") ? [] : [who]);
+  const seated = new Set(await home.siblings()), names = at.ways.names(), there = ways.get(realm)?.devices, without = [...devices].flatMap(([who, power]) => who === first.hive.id || power === "admin" || seated.has(there?.get(who)?.home ?? "") ? [] : [who]);
   if (without.length > 0) throw new VerbRefusal("book-misses-a-device", `book-misses-a-device: ${without.map((who) => names.get(who) ?? who).join(", ")} keep${without.length === 1 ? "s" : ""} no home at that Nexus, so "${bagUri}" would move out of reach there. Start it so it takes its seat, or, where you no longer hold it, end its seat: ${without.map((who) => `lares edge kapae device=${endsBy(who, names)} for-good=true`).join(" · ")}`);
 }
 
@@ -233,12 +262,15 @@ export interface BookReaders {
   /** Admitted, and still without a seat: `card` where nobody here ever saw the member's card, `seat` where the maker's hearth has yet to seat it. */
   readonly waits: readonly { readonly name: string; readonly for: "card" | "seat" }[];
 }
-/** Sort the admitted keys by the seats their circles hold on a book. `own` names the keys and the circle that stay out: this vessel's. */
+/**
+ * Sort the admitted keys by the seats their circles hold on a book. `own` names this vessel's keys, which stay out, and its circle. A
+ * member may sign for that circle too: they stay on the list, and its seat says nothing of what they read.
+ */
 export function readersFrom(admittedKeys: readonly string[], members: ReadonlyMap<string, readonly string[]>, seats: ReadonlyMap<string, "read" | "edit">, own: { readonly keys: ReadonlySet<string>; readonly circle: string }): BookReaders {
   const reads: { name: string; writes: boolean }[] = [], waits: { name: string; for: "card" | "seat" }[] = [];
   for (const name of [...admittedKeys].sort()) {
-    const circles = members.get(name) ?? [], powers = circles.flatMap((circle) => seats.get(circle) ?? []);
-    if (own.keys.has(name) || circles.includes(own.circle)) continue;
+    if (own.keys.has(name)) continue;
+    const circles = (members.get(name) ?? []).filter((circle) => circle !== own.circle), powers = circles.flatMap((circle) => seats.get(circle) ?? []);
     if (powers.length > 0) reads.push({ name, writes: powers.includes("edit") });
     else waits.push({ name, for: circles.length === 0 ? "card" : "seat" });
   }

@@ -123,7 +123,7 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
               for (let tries = 0; tries < ATTEMPT_BUDGET; tries++) {
                 const typed = await promptSecret(`type sheet ${index + 1} back: `);
                 if (typed.trim().toLowerCase().split(/\s+/).join(" ") === sheet) { matched = true; break; }
-                say(`  The words did not match. ${attemptWarning(ATTEMPT_BUDGET - tries - 1, "read-back")}`);
+                say(`  The words did not match. ${attemptWarning(ATTEMPT_BUDGET - tries - 1, "read-back", ATTEMPT_BUDGET, "card line")}`);
               }
               if (!matched) throw new CardReadBackRefused("recovery sheet read-back failed; nothing was written");
             }
@@ -151,8 +151,8 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
           back?.fill(0);
           if (same) break;
           const left = ATTEMPT_BUDGET - tries - 1;
-          if (left <= 0) throw new CardReadBackRefused(`the card for ${card.chair}: ${reason}. ${attemptWarning(0, "read-back")}`);
-          say(`  ${reason}. ${attemptWarning(left, "read-back")}`);
+          if (left <= 0) throw new CardReadBackRefused(`the card for ${card.chair}: ${reason}. ${attemptWarning(0, "read-back", ATTEMPT_BUDGET, "card line")}`);
+          say(`  ${reason}. ${attemptWarning(left, "read-back", ATTEMPT_BUDGET, "card line")}`);
         }
       } finally { tap?.stop(); }
       if (standIn || json) continue;

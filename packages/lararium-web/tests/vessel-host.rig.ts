@@ -52,7 +52,7 @@ export function fakeVessel(log: string[] = []) {
         place: (surface: string, binding: string, msg: unknown) => v["ports"].place(surface, binding, msg, face), wake: (surface: string, binding: string) => v["ports"].wake(surface, binding, face),
         openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
         proven: (verb: string, args: Record<string, unknown>) => v["proven"]?.(face, verb, args),
-        activeSurface: () => v["activeSurface"]?.(face) ?? "daemon", setActiveSurface: (surface: string) => v["setActiveSurface"]?.(surface, face),
+        activeSurface: () => v["activeSurface"]?.(face) ?? "daemon",
       };
     },
     closePort(binding: string) { (this as Record<string, any>)["ports"]?.close(binding); },

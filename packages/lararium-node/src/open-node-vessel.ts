@@ -67,7 +67,7 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
-import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
+import { larBootstrapPath, larCatalogUrlPath, readCatalogPointer, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
 import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
 import { makeConfigCell } from "./config-cell.js";
@@ -75,7 +75,7 @@ import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
+import { faceNames, faceWays, foundingHome, keysOfFace, passSiblings, standHomesAbroad } from "./nexus-seats.js";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { bookMayMove, bookReaders, booksBeginAbroad, houseHands, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
@@ -237,7 +237,7 @@ import { engineBlessingLine } from "./engine-blessing.js";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
-import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
+import { canonSourceStandsInCheckout, hearthCustodyGroup, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
 import { armedLight, recardArms } from "./recard-arms.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
@@ -271,7 +271,6 @@ import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { heldNexusLeaves } from "./nexus-leaf.js";
-import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
 import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
@@ -438,7 +437,7 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodyHandStoreWiki }                       from "./hand-store-wiki.js";
-import { contractedInto, readCarriedCharters, readKeyLine }       from "./carried-set.js";
+import { contractedInto, readCarriedCharters }                    from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
@@ -1573,10 +1572,7 @@ async function prepareNodeBootOn(
 
   // ── 2. Catalog — local-first rendezvous anchor (catalog-url file) ───────────
   const catalogUrlFile = larCatalogUrlPath(storageDir);   // the ONE pointer a direct store door reads too (`readCatalogPointer`)
-  let resolvedCatalogUrl: string | null = catalogUrl ?? null;
-  if (!resolvedCatalogUrl) {
-    try { resolvedCatalogUrl = readFileSync(catalogUrlFile, "utf8").trim() || null; } catch { /* first boot */ }
-  }
+  const resolvedCatalogUrl: string | null = catalogUrl || readCatalogPointer(storageDir);
   vesselPrivate.add(resolvedCatalogUrl);     // the catalog classes by its pointer before its document resolves
   // No `refoundLost`: a node's dead pointer fails the boot by name over an intact store.
   const catalogFloor: DocHandle<LarDoc> = await bootCatalog({
@@ -1584,7 +1580,8 @@ async function prepareNodeBootOn(
     authority: "lararium-seed",
     url: resolvedCatalogUrl,
     find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
-    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); } catch { /* quota */ } },
+    // A catalog whose address never rests stands lost at the next boot, so a failed write fails this one by name.
+    keep: (url) => { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each
@@ -1807,11 +1804,13 @@ async function prepareNodeBootOn(
   const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); dialFar(); } };
   /** The home that keeps this hearth's seats at a Nexus: the one the worn face holds there, else the founding face's own at the Nexus this hearth founded alone. */
   const homeAt = async (realm: string): Promise<KeeperHome | null> => abroad.get(realm) ?? (realm === realmPlane?.realmId() ? await foundingHome(repo) : null);
+  /** The keys that home's own face signs by there. */
+  const namesAt = async (realm: string): Promise<readonly string[]> => faceNames(repo, sealHome, realm, abroad.has(realm) ? wornGroup() : await hearthCustodyGroup());
   const membersAt = async (realm: string): Promise<readonly string[]> => (await runNexusMembersList({ sealHome, repo, aid: realm })).members;
   /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
   const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
     const home = await homeAt(realm);
-    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), (await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), [...(await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()), ...await namesAt(realm)]);
   };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
@@ -1825,7 +1824,7 @@ async function prepareNodeBootOn(
         const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), group = wornGroup();
         if (away && group !== null) await booksBeginAbroad((await faceWays(repo, group, wornAtomKey())).at(realm), away, books);
         // The vessel's Repo routes the register: a home nobody seated yet opens none, since its first word would land under a lock no keeper reads.
-        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm));
+        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm), () => namesAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
@@ -3511,10 +3510,7 @@ async function prepareNodeBootOn(
         wornNames:        async (aid) => {
           const worn = hats.worn(), face = worn?.atom ? worn.ordinal : null;
           if (face === null) return undefined;
-          try {
-            const line = readKeyLine(sealHome, aid), keys = (await heldNexusLeaves(aid)).flatMap((leaf) => { leaf.seed.fill(0); return leaf.handleIndex === face ? [leaf.verifyingKey.toLowerCase()] : []; });
-            return [...new Set(keys.flatMap((key) => [key, admittedKeyOf({ nexus: aid, key, carried: line }) ?? key]))];
-          } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
+          try { return await keysOfFace(sealHome, aid, face); } catch (e) { if (e instanceof CustodyLocked) return undefined; throw e; }
         },
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
@@ -5249,6 +5245,8 @@ async function prepareNodeBootOn(
         return vmManager.placeWikiVerb(wikiId, v);
       },
       (line) => console.log(line),
+      // The worn face's wikis run under bare words, so a waiting note names its face as an unworn face's wiki always does.
+      (wikiId) => { const key = wornAtomKey(); return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
     );
     eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
@@ -5443,8 +5441,8 @@ async function prepareNodeBootOn(
     // branch of the true multi-wiki swap) + the activation-on-reference cap (node's full grant)
     // + the sovereign-worker residency binding (daemon evict routes THROUGH the ONE collector) +
     // wiki-alert delivery (the resolver-as-activator single-flight orchestration; node's hook
-    // parks an undeliverable alert durably). The pool + the mailbox drain key a slot by its BARE
-    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`), and the shared wiring
+    // parks an undeliverable alert durably). The pool keys a slot by its BARE
+    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`, which adds the worn face's name), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
     lookupCatalog = assembly.catalogHandle;

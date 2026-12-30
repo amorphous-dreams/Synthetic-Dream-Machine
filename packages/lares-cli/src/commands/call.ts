@@ -767,6 +767,9 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
     human: () => {
       if (!ok) { console.error(`lares put: ${message}`); return; }
       if (typeof receipt["has"] === "string") console.log(receipt["has"]);
+      // WORDS A SAVE COVERED LEAD THE ANSWER, so a reader who keeps one line of it keeps that one.
+      const crossed = wordsOf(receipt["covered"]);
+      if (crossed !== null) console.log(`! ${crossed}`);
       console.log(`${decision}: ${title}`);
       if (decision === "put") console.log(`  ${receipt["created"] === true ? "created" : "changed"} ${changed.join(", ")}`);
       const replaced = receipt["replaced"] as { span?: number; with?: number } | undefined;
@@ -786,14 +789,12 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         // "ON DISK" COMES FROM WHAT THE PROJECTOR DID: a file stands (`filed`), or the answer names the title that got none and why.
         const noFile = Array.isArray(receipt["noFile"]) ? receipt["noFile"] as Array<{ title?: string; why?: string }> : [];
         if (receipt["filed"] === true) console.log("  rested: on disk");
-        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
+        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store, not on disk: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
         else console.log("  rested in the store (no disk projector answered for a file)");
       }
       if (decision === "put" && receipt["rested"] === false) console.log(receipt["restCode"] === "waits" ? `  ! waits: ${String(receipt["restWhy"])}` : `  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
-      const crossed = wordsOf(receipt["covered"]);
-      if (crossed !== null) console.log(`  ! ${crossed}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
       // THE BASE NAMES THIS MOMENT: a later put of the page, or of any section of it, starts from here.
       const base = receipt["base"] ?? receipt["hash"];

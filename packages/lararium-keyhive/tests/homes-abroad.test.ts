@@ -175,10 +175,12 @@ test("the person hears who would lose their reach before a book moves", async ()
   const phone = await Hive.open({ seed: async () => seedOf(0x51), rest: { read: async () => null, swap: async () => {} } }); downs.push(() => phone.close());
   let told = "";
   const first = { hive: one.first.hive, backend: one.first.backend, circle: at.circles[0]! }, standing = new Map<string, ReadonlyMap<string, never>>();
-  const asks = () => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first, home: one.abroad, hands: async () => ({ mine: new Set<string>(), others: new Set<string>() }), read: async () => null, ways: { all: () => new Map(), names: () => new Map([[phone.id, "old phone"]]) }, planes: { realms: () => [NEXUS, ...standing.keys()], plane: (realm) => ({ standing: async () => standing.get(realm) ?? new Map() }) } }).then(() => "moves", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
+  const asks = (as: { home?: undefined; away?: readonly string[] } = {}) => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first, home: "home" in as ? undefined : one.abroad, hands: async () => ({ mine: new Set<string>(), others: new Set<string>() }), read: async () => null, ways: { all: () => new Map((as.away ?? []).map((nexus) => [nexus, {} as never])), names: () => new Map([[phone.id, "old phone"]]) }, planes: { realms: () => [NEXUS, ...standing.keys()], plane: (realm) => ({ standing: async () => standing.get(realm) ?? new Map() }) } }).then(() => "moves", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
   expect(await asks()).toBe("moves");
   standing.set("cd".repeat(32), new Map([[bagUri, { docUrl: book } as never]]));
   expect(await asks(), "one copy serves one Nexus").toBe("book-shared-elsewhere");
+  expect(await asks({ home: undefined }), "two realms the first home serves read one copy").toBe("moves");
+  expect(await asks({ home: undefined, away: ["cd".repeat(32)] }), "the other realm keeps it in a home abroad").toBe("book-shared-elsewhere");
   standing.clear();
   // A second device of this face sits in its circle at home, and keeps no home at that Nexus yet.
   await first.hive.meet(await phone.card()); await first.hive.seat(first.circle, phone.id, "edit");

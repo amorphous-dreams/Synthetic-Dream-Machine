@@ -40,13 +40,13 @@ test("the rig holds the six: every pinned shelf plugin stands as a plugin in the
   for (const pin of pins) expect(wiki.getTiddler(pin.id)?.fields["plugin-type"], pin.id).toBe("plugin");
 });
 
-test("the rig holds the core's kin: dynaview, dynannotate, text-slicer and sax each stand as a plugin beside the six", async () => {
+test("the rig holds the core's kin: dynaview, dynannotate, text-slicer, sax and markdown each stand as a plugin beside the six", async () => {
   const { wiki } = await island();
-  expect(CORE_FLOOR_PLUGINS).toHaveLength(4);
+  expect(CORE_FLOOR_PLUGINS).toHaveLength(5);
   for (const id of CORE_FLOOR_PLUGINS) expect(wiki.getTiddler(id)?.fields["plugin-type"], id).toBe("plugin");
   // A shadow of each resolves, so the plugin unpacked and did more than rest as a record.
   const stands = (engineWiki: unknown, title: string): boolean => (engineWiki as { isShadowTiddler(title: string): boolean }).isShadowTiddler(title);
-  for (const title of ["$:/plugins/tiddlywiki/dynaview/readme", "$:/plugins/tiddlywiki/dynannotate/readme", "$:/plugins/tiddlywiki/text-slicer/docs", "$:/plugins/tiddlywiki/sax/readme"]) expect(stands(wiki, title), title).toBe(true);
+  for (const title of ["$:/plugins/tiddlywiki/dynaview/readme", "$:/plugins/tiddlywiki/dynannotate/readme", "$:/plugins/tiddlywiki/text-slicer/docs", "$:/plugins/tiddlywiki/sax/readme", "$:/plugins/tiddlywiki/markdown/readme"]) expect(stands(wiki, title), title).toBe(true);
 });
 
 test("RED: a browser wiki island's boot hook stands with the shelf six present, and tears down", async () => {

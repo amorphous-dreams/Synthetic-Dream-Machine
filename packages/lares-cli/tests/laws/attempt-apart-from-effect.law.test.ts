@@ -43,8 +43,8 @@ const EFFECT_FIELDS: Record<string, readonly string[]> = {
   CREATE: ["bag", "plane", "change-id"],
   LOAD: ["source-uri", "to", "change-id"],
 };
-/** Verbs the act door sends elsewhere: INGEST refuses, REPACK carries no effect key. */
-const NOT_THIS_DOOR = new Set(["INGEST", "REPACK"]);
+/** Verbs the act door sends elsewhere: INGEST refuses. */
+const NOT_THIS_DOOR = new Set(["INGEST"]);
 
 type Fields = Record<string, string>;
 const word = fc.stringMatching(/^[a-z0-9]{1,10}$/);

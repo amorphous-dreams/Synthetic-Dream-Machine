@@ -49,7 +49,7 @@ export async function readFaceCard(verb: string): Promise<Uint8Array> {
     catch (err) {
       if (!(err instanceof ColdKeyCardError)) throw err;
       if (tries >= ATTEMPT_BUDGET) throw new FaceCardUnread(`${err.message}; nothing was written`);
-      process.stderr.write(`  ${err.message}. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back")}\n`);
+      process.stderr.write(`  ${err.message}. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back", ATTEMPT_BUDGET, "card line")}\n`);
     }
   }
 }

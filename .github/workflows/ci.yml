@@ -14,7 +14,7 @@ name: CI
 #                     the `$:/` standalone distribution — must match a fresh build), typecheck, the exact-deps witness, the
 #                     the seed presence check (the hooks load the boot seed whole), the grammar artifact gates, the
 #                     pristine upstream (the meme routes meet a PUBLISHED tiddlywiki, against the COMMITTED standalone
-#                     artifact; the browser floor crossing and the stock single-file build stand dim)
+#                     artifact; the browser floor crossing rides held-out.yml; the stock single-file build stands dim)
 #   test            — every package's suite as four cells (node dealt across two by file weight), incl. the meme
 #                     round-trip laws and the two plugin-artifact parity gates (lar:// + the standalone `$:/` distribution)
 #   witnesses       — the whole `tools/*witness*.sh` fleet through `witness-all`, under its own name so a red suite cannot

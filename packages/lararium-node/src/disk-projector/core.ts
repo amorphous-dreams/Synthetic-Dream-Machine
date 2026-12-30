@@ -29,6 +29,8 @@ export interface ProjectorCore {
   hearBags: () => void;
   _tw5: TW5Engine | null;
   readonly sited: Map<string, string>;
+  /** Each file a wave found a page in, by bag, page and path (`siting.foundAt`): the house may weigh it as a home of that page. */
+  readonly found: Set<string>;
   readonly measure: { changeEvents: number; lastChangeAt: number; holdsSinceChange: number; wroteSinceChange: boolean; writes: number };
   stopping: boolean;
   readonly fragments: Map<string, Set<string>>;

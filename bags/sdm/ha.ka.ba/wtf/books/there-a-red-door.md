@@ -1,25 +1,3 @@
----
-# Layout & Page Setup
-layout: gruv_book_page_adapter
-title: "There A Red Door"
-subtitle: "v1.00 Brindisi"
-description: "A Synthetic Dream Machine booklet."
-published: true
-
-# Book Metadata
-author: "Luka Rejec"
-date: 2023-07-28
-image: /images/page_0001.png
-series: "Synthetic Dream Machine"
-volume: 0.2
-genres: [rpg, ttrpg, fantasy, adventure, science-fantasy, setting]
-version: "1.0"
-
-# Custom Content
-publisher: "Synthetic Dream Machine"
-product_id: "There_A_Red_Door"
----
-
 <!-- Begin: SDM-There_A_Red_Door_01_There_A_Red_Door_1-36 -->
 
 <a id="page_i"></a>

@@ -83,7 +83,7 @@ describe("a loose root rests through the real projector", () => {
 });
 
 describe("the way back keeps a stated title and never guesses a loose root", () => {
-  test("a file that states its loose lar: title at its own path keeps that title; one that states another refuses", () => {
+  test("a file that states its loose lar: title at its own path keeps that title; a page standing elsewhere keeps its own word, and a meme there refuses", () => {
     root = mkdtempSync(join(tmpdir(), "lar-any-root-back-"));
     const plane = join(root, "bags");
     mkdirSync(join(plane, "crossroads", "notes"), { recursive: true });
@@ -92,7 +92,10 @@ describe("the way back keeps a stated title and never guesses a loose root", () 
     expect(siteFileToTitle({ planeDir: plane }, own)).toEqual({ title: "lar:///notes/x", by: "in-band" });
     const other = join(plane, "crossroads", "notes", "y.tid");
     writeFileSync(other, "title: lar:///notes/x\n\nwords\n");
-    expect(siteFileToTitle({ planeDir: plane }, other)).toMatchObject({ why: expect.stringContaining("not here") });
+    expect(siteFileToTitle({ planeDir: plane }, other)).toEqual({ title: "lar:///notes/x", by: "in-band" });
+    const meme = join(plane, "crossroads", "notes", "z.mem");
+    writeFileSync(meme, "```toml meta\ntitle = \"lar:///notes/x\"\n```\n\nwords\n");
+    expect(siteFileToTitle({ planeDir: plane }, meme)).toMatchObject({ why: expect.stringContaining("not here") });
   });
 
   test("a file that states none keeps today's reading: the filename, never a lar: guess", () => {

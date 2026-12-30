@@ -155,7 +155,7 @@ for (const [path, needle] of [
 // The publication board's seats: its two writers, every reader, and the gate that federates it.
 for (const [path, needle] of [
   ["packages/lararium-node/src/commands/nexus-publish.ts", "const boardUrl = publicationDocUrl("],
-  ["packages/lararium-node/src/commands/nexus-release.ts", "materializeSharedLarDoc(repo, publicationDocUrl("],
+  ["packages/lararium-node/src/commands/nexus-release.ts", "materializeSharedLarDoc(await quorumBoards(repo, sealHome, core.home, !acts), publicationDocUrl("],
   ["packages/lararium-node/src/commands/nexus-offering-inspect.ts", "const boardUrl = publicationDocUrl("],
   ["packages/lararium-node/src/floor-porch.ts", "materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey)"],
   ["packages/lararium-node/src/open-node-vessel.ts", "materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), \"board:publication\")"],

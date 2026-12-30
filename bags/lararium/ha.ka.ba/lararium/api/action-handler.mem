@@ -120,7 +120,7 @@ lares lar:///<carrier> …          ← @lares/cli/src/commands/act.ts (operator
 ```
 
 `registerActionReactors(table, { composite })` fills the `VerbTable` with every verb in
-`ACTION_VERBS`, then the `REPACK` query verb. Browser and Node vessels share this exact registration — `action-handler.ts`
+`ACTION_VERBS`. Browser and Node vessels share this exact registration — `action-handler.ts`
 is shared, not duplicated (Sprint 6 parity).
 
 <<~/ahu>>
@@ -134,6 +134,6 @@ is shared, not duplicated (Sprint 6 parity).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jA9WCbZsChNk97PwHhD57Typ4A3xiHdHFgkXlf4WEWo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tVgLr4DDbMOf-u-vc4PepT6Z6iAnhw_JXBb7qVvsUGY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

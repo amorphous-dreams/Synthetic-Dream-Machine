@@ -18,6 +18,7 @@
 
 import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
+import { damagedAt, isGone, lockedAt, readsAsText, standsAt } from "./file-stands.js";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
 import { newChangeId } from "@lararium/mesh/residency-actions";
@@ -32,7 +33,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
-import { bagsFileToUri, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
+import { bagsFileToUri, carrierBaseRelPath, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
@@ -92,6 +93,9 @@ export interface ScanEntry {
   readonly renameFrom?: string;
 }
 
+/** The two maps TiddlyWiki names for its own loader. In a folder they speak for the house that wrote them, never for the reader. */
+const TRAVELLED_MAP = /[\\/]\$__config_OriginalTiddler(Hashes|Paths)\.[^\\/]+$/;
+
 /** A file a scan read no carrier from, and why: every file a scan lists lands as an entry, a shadow, or one of these. */
 export interface ScanSkip {
   readonly file: string;
@@ -142,7 +146,7 @@ export function openSyncedTree(): SyncedTree {
 export function readCarrierText(file: string): { text: string; binary: boolean } {
   const buf  = readFileSync(file);
   const utf8 = buf.toString("utf8");
-  if (Buffer.from(utf8, "utf8").equals(buf)) return { text: utf8, binary: false };
+  if (readsAsText(buf)) return { text: utf8, binary: false };
   return { text: buf.toString("base64"), binary: true };
 }
 
@@ -304,6 +308,11 @@ export function scanFiles(
     // A CARRIER THE PROJECTOR HOLDS MID-WRITE reads nothing: its body stands, its `.meta` stands staged beside it, and a read
     // between the two would site it by its filename and land a stray record. The projector pins its base once both land.
     if (sidecarStaged(file, listed(dirname(file)))) { skipped.push({ file, why: "the projector holds it mid-write: its .meta stands staged beside it" }); continue; }
+    // A FILE THAT STANDS LOCKED holds words nobody here read: named with its reason, it reads as no removal and as no page. A
+    // locked `.meta` holds its body back too, for the page would enter without its own fields.
+    const shut = [file, `${file}.meta`].map((path) => ({ file: path, why: lockedAt(path) })).find((path) => path.why !== null);
+    if (shut !== undefined) { skipped.push({ file: shut.file, why: shut.why!, left: true }); continue; }
+    if (TRAVELLED_MAP.test(file)) { skipped.push({ file, why: "a map of files that nothing here reads; it may leave by a person's hand" }); continue; }
     const sited = fileToUri(root, file);
     if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path", ...(sited === null || sited.left ? { left: true } : {}) }); continue; }
     const uri = sited;
@@ -320,7 +329,8 @@ export function scanFiles(
     }
     let text: string;
     let binary: boolean;
-    try { ({ text, binary } = readCarrierText(file)); } catch {
+    try { ({ text, binary } = readCarrierText(file)); } catch (error) {
+      if (!isGone(error)) { skipped.push({ file, why: `its bytes did not read (${error instanceof Error ? error.message : String(error)})`, left: true }); continue; }
       // A path gone from disk where a base stands AT THAT PATH = a vanished carrier (the watcher feeds
       // vanished paths; it tombstones none and hands each to the vessel's shore, where it stands pending
       // until a person answers). A gone path that holds no base skips: no agreement ever stood there.
@@ -329,6 +339,10 @@ export function scanFiles(
       else skipped.push({ file, why: "gone from disk, and no base ever stood at its path" });
       continue;
     }
+    // A DAMAGED FILE enters as no page: carried as base64, a `.tid` would read as a page with nothing in it, and the house would draw that page
+    // over the file.
+    const hurt = [file, `${file}.meta`].map((path) => ({ file: path, why: path === file && !binary ? null : damagedAt(path) })).find((path) => path.why !== null);
+    if (hurt !== undefined) { skipped.push({ file: hurt.file, why: hurt.why!, left: true }); continue; }
     // The NFC shore assertion (spec: memetic-wikitext-framing #carrier-bytes) — foreign
     // TEXT bytes first walk in HERE; non-NFC refuses loudly, never enters. A binary
     // carrier rides base64 (pure ASCII), so the NFC law does not touch it.
@@ -493,6 +507,8 @@ export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[
  */
 export interface BaseDoor {
   land(bag: string, asks: readonly BaseAsk[]): Promise<BaseAnswer>;
+  /** The files a wave found its pages in, told to the island that projects the bag before the wave lands them. */
+  found?(bag: string, asks: ReadonlyArray<Pick<BaseAsk, "uri" | "file">>): Promise<void>;
 }
 
 /** The door over a tree the caller itself owns: a tree held in memory, a house with no island over the tree, a test's rig. */
@@ -522,6 +538,16 @@ export type BaseRoad = (args: Record<string, unknown>) => Promise<unknown>;
 export function islandBaseDoor(roads: (bag: string) => readonly BaseRoad[], tree: SyncedTree): BaseDoor {
   const count = (o: Record<string, unknown>, name: string): number => (typeof o[name] === "number" && Number.isSafeInteger(o[name]) && (o[name] as number) >= 0 ? (o[name] as number) : 0);
   return {
+    found: async (bag, asks) => {
+      const asked = roads(bag);
+      for (let at = 0; at < asks.length; at += BASE_PAGE) {
+        const bases = asks.slice(at, at + BASE_PAGE).map(({ uri, file }) => ({ uri, file }));
+        // A road that faults or projects no such bag passes the ask on. Where none answers the page lands all the same.
+        for (const road of asked) {
+          try { if (((await road({ op: "found", bag, bases })) as { ok?: unknown } | null)?.ok === true) break; } catch { /* the next road */ }
+        }
+      }
+    },
     land: async (bag, asks) => {
       const asked = roads(bag);
       let total = NO_BASES;
@@ -590,8 +616,7 @@ export function baseAsksOf(
     // THE FILE GETS HASHED AS IT STANDS NOW: where the disk moved since the scan, or reads no more, its next reader owns that
     // observation, and this wave names no base for it.
     if (diskNow(cand.file)?.disk !== cand.diskHash) continue;
-    // A pack holds many tiddlers and the house draws none of it back: its own bytes stand as the agreed state.
-    const records = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? c["canonicalHash"] : typeof c["pack"] === "string" ? cand.diskHash : undefined;
+    const records = typeof c["canonicalHash"] === "string" && c["canonicalHash"] ? c["canonicalHash"] : undefined;
     const heads = headsNamed(c["heads"]) ?? waveHeads;
     asks.push({ uri: cand.uri, file: cand.file, disk: cand.diskHash, ...(records !== undefined ? { records } : {}), ...(heads !== undefined ? { heads } : {}) });
   }
@@ -1106,6 +1131,9 @@ async function settleWave(
   submit: IngestSubmit,
   base: BaseDoor,
 ): Promise<IngestSettlement> {
+  // Only a page standing away from its title's own place needs saying: the house sites every other by its address.
+  const found = opts.candidates.filter((c) => c.syncedHash === null && c.ext !== ".mem" && !c.file.endsWith(`/${carrierBaseRelPath(c.uri)}${c.ext}`)).map(({ uri, file }) => ({ uri, file }));
+  if (found.length > 0) await base.found?.(opts.toBag, found);
   const first = await submit(opts);
   const asked = opts.candidates.map((c) => c.uri);
   const askedDeletions = (opts.deletions ?? []).map((d) => d.uri);
@@ -1556,12 +1584,12 @@ export function foldWaveRefusal(why: string, candidates: ReadonlyArray<{ readonl
 }
 
 /** Every plain file under `dir` (posix rel paths, sorted), the top dirs `skipTop` names and every path `HOUSE_IGNORED` names left
- *  out; an absent dir reads empty. */
+ *  out; an absent dir reads empty. A folder that will not open rides the list by its own path, so the scan names it. */
 export function mirrorFiles(dir: string, skipTop: readonly string[] = []): string[] {
   const out: string[] = [];
   const visit = (abs: string, rel: string): void => {
     let names: string[];
-    try { names = readdirSync(abs).sort(); } catch { return; }
+    try { names = readdirSync(abs).sort(); } catch (error) { if (!isGone(error) && rel !== "") out.push(rel); return; }
     for (const name of names) {
       const a = join(abs, name), r = rel === "" ? name : `${rel}/${name}`;
       if (rel === "" && skipTop.includes(name)) continue;
@@ -1756,24 +1784,44 @@ export function joinPours(a: PourReading, b: PourReading): PourReading {
 /** What one folder's wave owes the shore, whether a carrier newly vanished, and what the wave poured. */
 type FolderWaveReading = { readonly sense: string[]; readonly vanishedNow: boolean; readonly pour: PourReading };
 
+/** What a folder's waves remember between them: each carrier whose file left, and each path that would not open. */
+interface FolderMemory { readonly gone: Map<string, { syncedHash: string; file: string }>; readonly shut: Set<string> }
+const folderMemory = (): FolderMemory => ({ gone: new Map(), shut: new Set() });
+
+/**
+ * THE FILES UNDER A PATH THAT OPENS AGAIN. While it stood shut the house may have saved newer words and written none of them out, and
+ * a file that kept its old bytes reads as unmoved, so the wave names each to the file writer. An opened folder names every file in it.
+ */
+function openedAgain(shut: Set<string>): string[] {
+  const opened = [...shut].filter((path) => lockedAt(path) === null);
+  return opened.flatMap((path) => {
+    shut.delete(path);
+    let folder = false;
+    try { folder = lstatSync(path).isDirectory(); } catch { /* it left meanwhile, and the scan reads it so */ }
+    return (folder ? mirrorFiles(path).map((rel) => join(path, ...rel.split("/"))) : [path]).map((file) => file.replace(/\.meta$/, ""));
+  });
+}
+
 /**
  * ONE FOLDER'S UNATTENDED WAVE (a face pool's plane, a workspace): the touched files and every vanished one re-statted, scanned
  * against the synced base, the clean carriers landed through the submit port, each conflict, refusal, pointer body and vanish
  * owed to the shore. A vanished file tombstones nothing: it waits in `gone` until its bytes arrive elsewhere (paired by content).
  */
 async function folderWave(
-  folder: WaveFolder, gone: Map<string, { syncedHash: string; file: string }>, touched: readonly string[],
+  folder: WaveFolder, { gone, shut }: FolderMemory, touched: readonly string[],
   o: { readonly submit: IngestSubmit; readonly did: string; readonly tree?: () => SyncedTree; readonly base?: (tree: SyncedTree) => BaseDoor; readonly heads?: BaseFromGit; readonly log: (line: string) => void },
 ): Promise<FolderWaveReading> {
   const log = o.log;
   // Every wave re-stats each vanished file too: a lost event never leaves a returned file reading as gone.
-  const files = new Set(touched);
+  const files = new Set(touched), opened = new Set(openedAgain(shut));
+  for (const file of opened) files.add(file);
   for (const v of gone.values()) files.add(v.file);
   const tree = o.tree?.() ?? openSyncedTree();
   const scan = scanFiles(folder.dir, [...files], folder.bag, tree, (_r, file) => titleOf(folder.site(file, tree)), o.heads);
   for (const line of skipLines(scan.skipped)) log(line);
+  for (const { file } of scan.skipped) if (lockedAt(file) !== null) shut.add(file);
   const quiet = quietPourOf(scan);
-  const sense: string[] = [];
+  const sense: string[] = scan.entries.filter((r) => r.status !== "deleted" && opened.has(r.file)).map((r) => r.uri);
   let vanishedNow = false;
   for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file} holds text outside NFC; nothing lands`);
   for (const r of scan.entries) if (r.status !== "deleted" && gone.delete(r.uri)) sense.push(r.uri);
@@ -1849,29 +1897,29 @@ const poursBack = (at: FacePrivatePlace): at is FacePrivatePlace & { readonly la
 export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave" | "waitingFor"> {
   const log = o.log ?? (() => {});
   const waiting = new Map<string, Set<string>>();
-  const vanished = new Map<PoolWavePlane, Map<string, { syncedHash: string; file: string }>>(POOL_WAVE_PLANES.map((p) => [p, new Map()]));
+  const remembered = new Map<PoolWavePlane, FolderMemory>(POOL_WAVE_PLANES.map((p) => [p, folderMemory()]));
   const serial = serialLane();
 
   /** One plane's wave: what it owes the shore, and whether a carrier newly vanished. */
   const planeWave = (plane: PoolWavePlane, bag: string, touched: readonly string[]): Promise<FolderWaveReading> => folderWave(
     { dir: join(o.pool, FACE_PLANES[plane]), bag, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${FACE_PLANES[plane]}/` },
-    vanished.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
+    remembered.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
   // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in that wiki's personal
   // layer, so an unfinished edit resting there comes back to the editor as a page does (its `draft.of` and `draft.title` ride as fields), its vanished
   // carriers kept per slug, and what it owes goes to that wiki's own shore.
-  const privateGone = new Map<string, Map<string, { syncedHash: string; file: string }>>();
+  const privateMemory = new Map<string, FolderMemory>();
   const placeOf = new Map<string, FacePrivatePlace>();
   const privateWave = (at: FacePrivatePlace, touched: readonly string[]): Promise<FolderWaveReading> => {
     const { slug } = at, rel = facePrivateRel(at);
     const ports = o.personal!(slug);
-    const gone = privateGone.get(rel) ?? new Map<string, { syncedHash: string; file: string }>();
-    privateGone.set(rel, gone);
+    const memory = privateMemory.get(rel) ?? folderMemory();
+    privateMemory.set(rel, memory);
     // The daemon wiki runs in the daemon island, so its wave names no wiki to be carried into.
     return folderWave(
       { dir: join(o.pool, rel), bag: wikiSlotUri(slug, "personal"), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
-      gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
+      memory, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };
 
@@ -1900,8 +1948,8 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       else log(`a wave reads no carrier from ${rel.join("/")}: ${sited.why}`);
     }
     // A plane with a vanished carrier re-stats it at each wave, touched or not.
-    for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && vanished.get(plane)!.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
-    for (const [key, gone] of privateGone) if (gone.size > 0 && !byPlace.has(key)) byPlace.set(key, { at: placeOf.get(key)!, files: [] });
+    for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && remembered.get(plane)!.gone.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
+    for (const [key, { gone }] of privateMemory) if (gone.size > 0 && !byPlace.has(key)) byPlace.set(key, { at: placeOf.get(key)!, files: [] });
     let pour = QUIET_POUR;
     for (const [plane, list] of byPlane) {
       const r = await planeWave(plane, o.bags[plane]!, list);
@@ -2027,8 +2075,8 @@ function quietFolder(
     try { text = readFileSync(file, "utf8"); } catch { continue; }
     if (typeof title !== "string" || shadowTree.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(text)) return null;
   }
-  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
-  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return null;
+  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
+  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
   return quietPourOf(scan);
 }
 
@@ -2043,7 +2091,7 @@ function quietFolder(
  */
 export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave"> {
   const log = o.log ?? (() => {});
-  const gone = new Map<string, { syncedHash: string; file: string }>();
+  const memory = folderMemory(), { gone, shut } = memory;
   const serial = serialLane();
   const folder: WaveFolder = {
     dir: o.workspace, bag: o.bag ?? wikiSlotUri(o.slug, "working"), wiki: o.slug,
@@ -2059,8 +2107,11 @@ export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPo
     // THE CATCH-UP WAKES ON A DIFF: a folder that stands as the last sync left it asks nothing of its wiki, so a cold wiki
     // stays cold (`wsSense` and the wave's submit both activate it).
     const quiet = whole && gone.size === 0 ? quietFolder(folder, touched, (o.tree?.() ?? openSyncedTree()), skipped, o.heads) : null;
-    if (quiet !== null) return quiet;
-    const r = await folderWave(folder, gone, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
+    if (quiet !== null) {
+      for (const { file } of quiet.left ?? []) if (lockedAt(file) !== null) shut.add(file);
+      return quiet;
+    }
+    const r = await folderWave(folder, memory, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
     if (whole || r.vanishedNow) await o.sense();
     else if (r.sense.length > 0) await o.sense([...new Set(r.sense)]);
     return r.pour;

@@ -13,7 +13,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/repo-homes
  */
 import { addressOfDocument, documentIdAt, documentIdIn, openRepo, parseAutomergeUrl, routeDocuments, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
-import type { LarDoc } from "@lararium/mesh/base-doc";
+import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceLinkBoards, withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import type { DocumentAddress, DocumentSession } from "@lararium/mesh/document-backend";
@@ -23,9 +23,14 @@ import { nexusHomeSeed } from "@lararium/mesh/hive-rest";
 import type { FaceActs } from "@lararium/mesh/named-act";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { hatOfWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { utf8Bytes } from "@lararium/mesh/crypto";
 import { bareId } from "./bare-id.js";
 import type { HiveBackend } from "./hive-backend.js";
-import { isOpenGround } from "@lararium/mesh/deterministic-doc";
+import { isOpenGround, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { NEXUS_DOOR_INFO } from "@lararium/mesh/domains";
+import { blindName, privateDocUrl } from "@lararium/mesh/layer-address";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { homesBackend } from "./homes-backend.js";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive, type Hive } from "./hive.js";
@@ -75,7 +80,10 @@ export interface RepoHomes {
   /**
    * Each home that answers a gate, under the wire key it proves: the place first, then every lit face. A caller that proved it wears
    * the face `group` also meets that face's homes at other Nexuses, since one face's devices link there too. A caller a Nexus admitted
-   * meets the homes kept at that Nexus (`nexus`), since their people read and write there together. Nobody else learns of one.
+   * meets one home kept at that Nexus (`nexus`), since their people read and write there together. Nobody else learns of one.
+   *
+   * ONE DOOR ANSWERS FOR ONE FACE. Two homes proved at one address would tell a member that one person wears both faces. So the first
+   * face here that opened a Nexus's register answers there from then on, dark or lit; another face there calls out and answers nobody.
    */
   links(group?: string, nexus?: string): readonly LinkHome[];
   /** The key of every home that stands lit: those of the face `group`, its homes at other Nexuses among them, or every face's. The place's never shows. */
@@ -99,6 +107,9 @@ export function homesOf(repo: Repo): RepoHomes {
   if (!homes) throw new Error("repo-homes-unnamed: no opener stood the hives behind this Repo, so no face's home can light");
   return homes;
 }
+
+/** Whether this module stood the hives behind a Repo; a store one holder opened by itself keeps one home. */
+export const homesStand = (repo: Repo): boolean => STOOD.has(repo);
 
 /** Light a face's home on whatever Repo an act runs on; a Repo this module never stood keeps one home, already lit. */
 export async function lightFaceOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<void> { await STOOD.get(repo)?.light(key, atomSeed, group); }
@@ -172,7 +183,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     lighting.set(key, home);
     return home;
   };
-  const abroad = new Map<string, { readonly face: string; readonly nexus: string; readonly home: Promise<HomeAbroad>; stood: HomeAbroad | null }>(), groups = new Map<string, string>();
+  const abroad = new Map<string, { readonly face: string; readonly nexus: string; readonly home: Promise<HomeAbroad>; stood: HomeAbroad | null; answers: boolean }>(), groups = new Map<string, string>();
   hives.onDark(async (dark) => { 
     const leaving = abroad.get(dark)?.stood;
     abroad.delete(dark);
@@ -180,6 +191,27 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     await Promise.all([...abroad].flatMap(([key, { face }]) => face === dark ? [hives.darken(key).catch((error: unknown) => { fault(key, error); })] : []));
     await leaving?.rest();
   });
+  /**
+   * WHICH FACE THIS DOOR ANSWERS FOR AT A NEXUS rests in one document of the place's own, sealed as its others. Its line names the Nexus by
+   * a name the place alone grows, and holds a mark the face's own home alone grows: so whoever opens the place reads no face and no Nexus
+   * there, and nobody finds two faces named beside each other. The first mark stands. One that cannot rest or read answers nobody.
+   */
+  const doors = await (async () => { const held = await place.seed(); try { return utf8Bytes(blindName(held, NEXUS_DOOR_INFO)); } finally { held.fill(0); } })();
+  let doorTurn: Promise<unknown> = Promise.resolve();
+  const answersAt = (nexus: string, mark: string): Promise<boolean> => {
+    const turn = doorTurn.then(async () => {
+      openFor();
+      const url = privateDocUrl(NEXUS_DOOR_INFO, doors), title = blindName(doors, nexus);
+      await hives.begins(documentIdIn(url)!, null);
+      const record = await materializeSharedLarDoc(repo, url, "the place's doors"), standing = tiddlerText(ownEntry(record.doc()?.tiddlers, title));
+      if (standing !== null) return standing === mark;
+      record.change((draft) => { draft.tiddlers[title] = storedLarRecord(title, { text: mark }, placeWire.id); });
+      await repo.flush();
+      return true;
+    });
+    doorTurn = turn.catch(() => {});
+    return turn;
+  };
   const standAbroad = async (face: string, key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, circled: (hive: Hive) => Promise<string>): Promise<HomeAbroad> => {
     try {
       openFor();
@@ -270,14 +302,18 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       if (!hives.face(face)) throw new Error("hive-dark: that face stands unlit here, so it keeps no home at another Nexus");
       const seed = nexusHomeSeed(atomSeed, nexus), wire = wireKey(seed), standing = abroad.get(wire.id);
       if (standing) { seed.fill(0); return standing.home; }
-      const home = standAbroad(face, wire.id, seed, wire, nexus, circle), held = { face, nexus, home, stood: null as HomeAbroad | null };
+      const mark = blindName(seed, NEXUS_DOOR_INFO), home = standAbroad(face, wire.id, seed, wire, nexus, circle), held = { face, nexus, home, stood: null as HomeAbroad | null, answers: false };
       abroad.set(wire.id, held);
-      home.then((stood) => { held.stood = stood; }, () => { if (abroad.get(wire.id) === held) abroad.delete(wire.id); });
+      home.then((stood) => {
+        held.stood = stood;
+        // A FACE GOT THERE ONCE ITS HOME OPENS THE REGISTER: one that asked and never came in holds no door shut.
+        void stood.opens.then(async () => { if (abroad.get(wire.id) === held) held.answers = await answersAt(nexus, mark); }).catch((error: unknown) => { fault(wire.id, error); });
+      }, () => { if (abroad.get(wire.id) === held) abroad.delete(wire.id); });
       return home;
     },
     links: (group, nexus) => [
       { key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer),
-      ...[...abroad.values()].flatMap(({ face, nexus: at, stood }) => stood && (at === nexus || group !== undefined && groups.get(face) === bareId(group)) ? [stood.link] : []),
+      ...[...abroad.values()].flatMap(({ face, nexus: at, stood, answers }) => stood && (at === nexus && answers || group !== undefined && groups.get(face) === bareId(group)) ? [stood.link] : []),
     ],
     keys: (group) => {
       const own = [...wires.keys()].filter((key) => group === undefined || groups.get(key) === bareId(group));

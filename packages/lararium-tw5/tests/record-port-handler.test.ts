@@ -378,30 +378,6 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("port-verb-repack-read-grant: a gated face without read refuses; CONTROL: a lent read returns the pack", async () => {
-    const bag = "lar:///test/port/pack";
-    let read = false;
-    let storeReads = 0;
-    const r = await rig({ faceOf: () => ({ id: "verified" }), authority: () => ({ allowed: true }),
-      verbCap: () => async (access, requested) => ({ ok: read && access === "read" && requested === bag, reason: "withheld" }) });
-    const store = new MemoryTiddlerStore(bag);
-    const get = store.get.bind(store);
-    store.get = async (...args) => { storeReads++; return get(...args); };
-    r.composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: false });
-    await store.put({ tiddler: { title: "$:/config/OriginalTiddlerPaths", text: JSON.stringify({ Member: "bundle.json" }) } }, origin);
-    await store.put({ tiddler: { title: "Member", text: "body" } }, origin);
-    await r.send(openMsg());
-    storeReads = 0;   // the setup puts read the layer; count only what the verb reads
-    await sendAwait(r, askMsg("verb", { askId: "repack-denied", subject: "REPACK", args: { bag, "pack-path": "bundle.json" } }));
-    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "verb-unavailable" });
-    expect(storeReads).toBe(0);
-    read = true;
-    await sendAwait(r, askMsg("verb", { askId: "repack-allowed", subject: "REPACK", args: { bag, "pack-path": "bundle.json" } }));
-    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered", result: { verb: "REPACK", path: "bundle.json", count: 1 } });
-    expect(storeReads).toBeGreaterThan(0);
-    await r.close();
-  });
-
   test("port-verb-default-cap-denies: a gated verb's bag check refuses without a lend; CONTROL: a lent cap permits it", async () => {
     const face = { id: "verified" };
     const ask = askMsg("verb", { subject: "CLEAR", args: { bag: WORKING } });

@@ -11,11 +11,15 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, readShelves, shelfLineTitle, shelfShadows } from "@lararium/tw5/library-shelf-cap";
-import { acquireIntoLibrary, libraryBagHome, libraryBlobReader, libraryIndexPath, libraryShelfDir } from "../src/library-store.js";
+import { SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, layLibraryShelf, readShelves, shelfLineTitle, shelfShadows } from "@lararium/tw5/library-shelf-cap";
+import { libraryIndexTitle } from "@lararium/mesh/library-tier";
+import { deserializeCarrier } from "@lararium/tw5";
+import { bootTestWiki, renderWikitext, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
+import { landingOf, type NavWiki } from "../../lararium-tw5/src/navigate-landing.js";
+import { acquireAllIntoLibrary, acquireIntoLibrary, folderBodies, readFolderManifest, libraryBagHome, libraryBlobReader, libraryIndexPath, libraryShelfDir } from "../src/library-store.js";
 import { makeNodeCasResolver } from "../src/node-cas.js";
 
 const READING = "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-01";
@@ -57,6 +61,57 @@ function houseDoor(): (cid: string) => Promise<Uint8Array | null> {
 }
 
 describe("the library wiki's shelf bodies read out of the realm's git", () => {
+  test.skipIf(wikiSkip)("★ a link to a chapter's old title leads to the whole chapter on the shelf, with its author, order and licence ★", async () => {
+    // The bag as it stands today: a chapter and its sidecar. The words hold what wikitext would bend: a heading, a macro, a tag.
+    const bag = join(root, "bag"), old = "lar:///ha.ka.ba/sdm/books/one/quickstart", words = "# Chapter\n\n- <<no-macro>> & <b>bold</b>\n\nThe last line arrives.\n";
+    mkdirSync(join(bag, "one"), { recursive: true });
+    writeFileSync(join(bag, "one", "quickstart.md"), words);
+    writeFileSync(join(bag, "one", "quickstart.md.meta"), `title: ${old}\nbook: lar:///ha.ka.ba/sdm/books/one\norder: 3\ntype: text/x-markdown\nauthor: Someone\nlicence: CC0\n`);
+    const tool = resolve(import.meta.dirname, "../../../tools/sdm-shelf-manifest.mjs"), manifest = join(root, "manifest.json");
+    writeFileSync(manifest, execFileSync(process.execPath, [tool, bag]));
+    execFileSync(process.execPath, [tool, bag, `pointers=${bag}`], { stdio: "pipe" });
+    acquireAllIntoLibrary(folderBodies(bag, readFolderManifest(manifest)).bodies, { kind: "books/sdm", keep: true });
+
+    const page = readFileSync(libraryIndexPath("books/sdm"), "utf8");
+    const library = await bootTestWiki({ extraPlugins: [JSON.parse(readFileSync(resolve(import.meta.dirname, "../../lararium-tw5/plugins/tiddlywiki-markdown.json"), "utf8")) as Record<string, unknown>], tiddlers: [{ title: libraryIndexTitle("books/sdm"), type: "text/vnd.tiddlywiki", text: page }] });
+    const game = await bootTestWiki({ tiddlers: deserializeCarrier(readFileSync(join(bag, "one", "quickstart.mem"), "utf8"), {}).records as Record<string, string>[] });
+    const teardown = layLibraryShelf(library.$tw.wiki as unknown as Parameters<typeof layLibraryShelf>[0], (plugin, records) => library.setShadowTiddlers(plugin, records), houseDoor());
+    try {
+      await teardown.settled();
+      // The game wiki holds a page at the old title; its link names the library wiki, and the library reads that address as the chapter.
+      const link = /href="#([^"]+)"/.exec(renderWikitext(game, `{{${old}}}`))?.[1];
+      const address = decodeURIComponent(link ?? "");
+      expect(landingOf(game.$tw.wiki as unknown as NavWiki, address, "game")).toEqual({ elsewhere: address });
+      const title = shelfLineTitle("books/sdm", "one-quickstart.md");
+      expect(landingOf(library.$tw.wiki as unknown as NavWiki, address, "library")).toEqual({ to: title });
+      expect(library.$tw.wiki.getTiddler(title)?.fields).toMatchObject({ text: words, "original-title": old, order: "3", author: "Someone", licence: "CC0" });
+      // Nothing entered the bytes: git still answers the file as written, under its own cid.
+      expect(Buffer.from(libraryBlobReader(join(root, "realms"))(sha256HexBytesSync(Buffer.from(words)))!).toString("utf8")).toBe(words);
+      const seen = renderWikitext(library, `<$tiddler tiddler="${title}">\n\n<$transclude $tiddler="$:/core/ui/ViewTemplate/body" $mode="block"/>\n\n</$tiddler>`);
+      expect(seen).toMatch(/<h1[^>]*>Chapter<\/h1>/);
+      expect(seen).toContain("<b>bold</b>");
+      expect(seen).toContain("The last line arrives.");
+      expect(renderWikitext(library, page)).toContain(`href="#${encodeURIComponent(title)}"`);
+    } finally { teardown(); library.dispose(); game.dispose(); }
+  });
+
+  test("a Markdown book reads whole from git and names a missing or mismatched body", async () => {
+    const incoming = join(root, "quickstart.md");
+    const words = "# Quickstart\n\nA complete chapter.\n";
+    writeFileSync(incoming, words);
+    acquireIntoLibrary(incoming, { kind: "books/sdm" });
+    const index = readFileSync(libraryIndexPath("books/sdm"), "utf8");
+    const [shelf] = await readShelves([{ kind: "books/sdm", text: index }], houseDoor());
+    const title = shelfLineTitle("books/sdm", "quickstart.md");
+    const records = await shelfShadows([shelf!], houseDoor());
+    expect(records.find((r) => r["title"] === title)).toMatchObject({ type: "text/x-markdown", text: words });
+
+    const missing = await shelfShadows([shelf!], async () => null);
+    expect(missing.find((r) => r["title"] === title)?.[SHELF_REFUSED_FIELD]).toContain("serves no bytes");
+    const wrong = await shelfShadows([shelf!], async () => new TextEncoder().encode("other words"));
+    expect(wrong.find((r) => r["title"] === title)?.[SHELF_REFUSED_FIELD]).toContain("digest");
+  });
+
   test("★ a reading's records come from the commit its line pins, with no bag twin standing anywhere in the realm ★", async () => {
     const incoming = join(root, "incoming");
     mkdirSync(incoming, { recursive: true });

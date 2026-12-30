@@ -2664,6 +2664,12 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       // A new page names who made it, as TiddlyWiki's own save does.
       if (!standing && signs !== null && next["creator"] === undefined) next["creator"] = signs;
     }
+    // A text that names no copy it started from says what it covers: the words as they stood, a family's as one carrier.
+    const unread = standing && writesText && cut.length === 0 && (base === null || baseNote !== undefined);
+    const spoken = async (record: Readonly<Record<string, string>> | null): Promise<string> => (familyWrite ? (await readMeme(place.family ?? title, seat.sink))?.text : undefined) ?? record?.["text"] ?? "";
+    const stoodText = unread ? await spoken(before) : "";
+    const coversUnread = async (record: Readonly<Record<string, string>> | null): Promise<{ covered: CoveredWords } | null> =>
+      unread ? unreadAnswer(title, spokenHand(before!["modifier"] ?? "", "", writer), stoodText, await spoken(record), restsAt, seat.calls) : null;
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
 
@@ -2709,7 +2715,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         }
         const landed = await seat.read(title);
         const landedAt = headsBase(seat.sink.headsNow?.());
-        const family = { ...(landedAt !== null ? { base: landedAt } : {}), canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) };
+        const family = { ...(landedAt !== null ? { base: landedAt } : {}), canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver), ...await coversUnread(landed) };
         // The family moved while this put composed over it: the round reads again.
         if (receipt.decision === "conflict") continue;
         if (receipt.decision === "noop" && cut.length > 0) {
@@ -2739,7 +2745,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     ].filter((note): note is string => note !== null);
     const hash = hashOf(landed);
     return {
-      ...answer("put", { created: !standing, changed, hash, textHash: textHashOf(landed), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) }),
+      ...answer("put", { created: !standing, changed, hash, textHash: textHashOf(landed), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver), ...await coversUnread(landed) }),
     };
   }
 }
@@ -3731,6 +3737,22 @@ function coveredAnswer(title: string, over: Pick<EditedSince, "by" | "draft"> | 
   const words = draft === null ? `set aside over ${by}'s newer edit; those words stay in history${at === null ? "" : `: lares get ${calls(title)} at=${at}`}`
     : `deleted over ${by}'s newer edit, which this delete had not read; those words rest whole as a draft: lares get ${calls(draft)}`;
   return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words, ...(draft === null ? {} : { draft: calls(draft), draftTitle: draft }) } };
+}
+/**
+ * A SAVE THAT NAMES NO COPY IT STARTED FROM proves no reading: it lands, and its answer names the lines that stood there and left, whose they
+ * read, and `at`, the heads that still hold them. No draft rises, since a hand that rewrites its own page saves this way too.
+ */
+function unreadAnswer(title: string, by: string, was: string, now: string, at: string | null, calls: (title: string) => string): { covered: CoveredWords } | null {
+  // Each line that stays answers for one line that stood, so a line said twice and kept once counts as one that left.
+  const stays = now.split("\n"), gone = was.split("\n").filter((line) => {
+    if (line.trim() === "") return false;
+    const at = stays.indexOf(line);
+    if (at !== -1) stays.splice(at, 1);
+    return at === -1;
+  }).length;
+  if (gone === 0) return null;
+  const words = `covers ${gone} line${gone === 1 ? "" : "s"} that stood here, and this save named no copy it started from${at === null ? "" : `; the page as it stood: lares get ${calls(title)} at=${at}`}`;
+  return { covered: { named: [{ title, by }], ...(at === null ? {} : { at }), words, stepped: true } };
 }
 /** A page made anew since a delete's reading stays: the page its hand read has left already. */
 const madeAnew = (title: string, by: string): Record<string, unknown> => ({ title, decision: "absent", tombstoned: [], retracted: [], note: `the page this delete read has left, and ${by} made another of that name since, so it stays; read it, then delete with the base that read gives` });
