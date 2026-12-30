@@ -47,7 +47,7 @@ const stood = async (): Promise<void> => {
     const house = (window as unknown as Tw).lares;
     if (document.querySelector(".tc-story-river") !== null && house?.page !== undefined) return "stood";
     const text = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
-    return /did not stand/.test(text) ? text : false;
+    return /(did|could) not stand/.test(text) ? text : false;
   }, undefined, { timeout: LIMIT }).then((handle) => handle.jsonValue(), async (error: unknown) => `${String(error)}; ${said.slice(-25).join(" | ")}`);
   assert.equal(line, "stood");
 };

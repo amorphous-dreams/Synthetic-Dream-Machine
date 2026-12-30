@@ -351,8 +351,9 @@ export async function generateOrLoadBrowserVesselIdentity(
   }
 
   const { verifyingKey } = await generateOrLoadKeypair(keyStore, browserKeypairCrypto);
+  // A house founded before writes nothing here, so it opens on a storage that takes no write.
   try {
-    await writeBrowserIdentityContinuity(idbName, "founded");
+    if (continuity !== "founded") await writeBrowserIdentityContinuity(idbName, "founded");
   } catch (error) {
     throw new Error(`[browser-vessel-identity] continuity-unavailable — the identity stands but its continuity record could not be written: ${String(error)}`);
   }
