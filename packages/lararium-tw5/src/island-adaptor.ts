@@ -674,7 +674,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     // A REFUSED RECEIPT STAYS OWED: the write's own wave may land before the next try and settle the value, and the store that took it
     // has still promised nothing. The next try asks the same bag again, so no draft leaves on a write no vessel received.
     const bag = this.lastWriteBag.get(title) ?? this.unreceipted.get(title);
-    const settled = this._ackDurably(bag).then(() => { this.unreceipted.delete(title); }, (error: unknown) => {
+    const settled = this._ackDurably(bag).then(() => {
+      if (this.unreceipted.delete(title)) this._clearUnsaved(title);
+    }, (error: unknown) => {
       if (bag !== undefined) this.unreceipted.set(title, bag);
       this.failedAtTeardown.set(title, error);
       this._raiseUnsaved(title, this.lastWriteBag.get(title), error);
@@ -1709,7 +1711,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     });
   }
 
+  /** Take a title's refusal alert away. A title whose last receipt refused keeps it through each new try: the receipt takes it away. */
   private _clearUnsaved(title: string): void {
+    if (this.unreceipted.has(title)) return;
     const wiki = this.tw5.$tw.wiki;
     if (wiki.getTiddler(unsavedHandAlertTitle(title))) wiki.deleteTiddler(unsavedHandAlertTitle(title));
   }

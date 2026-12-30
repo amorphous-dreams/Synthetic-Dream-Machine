@@ -63,9 +63,29 @@ describe.skipIf(wikiSkip)(`a session island asks what rests${skipNote}`, () => {
     await turns();
     expect(r.adaptor.owedTitles()).toEqual(["High tide"]);
     expect(said).toMatchObject({ rested: false, code: "waits" });
+    const alert = (): boolean => r.wiki.getTiddler("$:/temp/lares/alert/unsaved/High tide") !== undefined;
+    expect(alert()).toBe(true);
+    // Room came back after one refusal, though the page's own wave had landed meanwhile: the alert leaves with the receipt.
     full = false;
     expect(await r.adaptor.titlesRested(["High tide"])).toMatchObject({ rested: true });
-    expect(r.adaptor.owedTitles()).toEqual([]);
+    expect([r.adaptor.owedTitles(), alert()]).toEqual([[], false]);
+    full = true;
+    r.wiki.addTiddler(new r.Tiddler({ title: "High tide", text: "and full again" }));
+    await afterDispatch();
+    for (const _ of [1, 2]) expect(await r.adaptor.titlesRested(["High tide"])).toMatchObject({ rested: false, code: "waits" });
+    // Another try asks again, and the alert stands while the vessel thinks: a notice drawn from it never blinks.
+    expect(alert()).toBe(true);
+    const refuse = at.flush, thinks = Promise.withResolvers<void>(), reached = Promise.withResolvers<void>();
+    at.flush = async (ids: string[]) => { reached.resolve(); await thinks.promise; return refuse(ids); };
+    const again = r.adaptor.titlesRested(["High tide"]);
+    await reached.promise;
+    expect(alert()).toBe(true);
+    thinks.resolve();
+    expect(await again).toMatchObject({ rested: false, code: "waits" });
+    expect(alert()).toBe(true);
+    full = false;
+    expect(await r.adaptor.titlesRested(["High tide"])).toMatchObject({ rested: true });
+    expect([r.adaptor.owedTitles(), alert()]).toEqual([[], false]);
     expect(new Set(asked)).toEqual(new Set([at.handle.documentId]));
     await r.stop();
     quiet.mockRestore();
