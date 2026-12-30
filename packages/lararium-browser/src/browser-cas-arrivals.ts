@@ -4,7 +4,7 @@
  * on one channel; an island that missed that hash hears `cas:arrived`, as the node's islands do, and asks again.
  *
  * DAM: no clock and no poll. An island hears of the hashes it missed alone, each once per miss. The genesis fill posts nothing: no island
- * stands before it ends.
+ * stands before it ends. A house that answers it lacks a page moves that page's words too, so the island hears it once (`onLacked`).
  */
 import type { CidReader } from "@lararium/mesh/floor-manifest";
 
@@ -40,7 +40,9 @@ export function hearCasArrivals(arrived: () => void): { through(read: CidReader)
         if (bytes !== null && missing.delete(cid) && owed) arrived();
         return bytes;
       };
-      const { gather } = read;
+      const { gather, lacked } = read;
+      // A page the house turns out to lack reads otherwise from now on, so the island looks again.
+      read.onLacked?.(arrived);
       return gather ? Object.assign(heard, { gather: async (cids: readonly string[]): Promise<ReadonlySet<string>> => {
         // Marked before the look, so a pack that lands meanwhile still sounds; what the store holds waits for nothing.
         const marked = cids.filter((cid) => !missing.has(cid));
@@ -48,7 +50,7 @@ export function hearCasArrivals(arrived: () => void): { through(read: CidReader)
         const unheld = await gather(cids);
         for (const cid of marked) if (!unheld.has(cid)) missing.delete(cid);
         return unheld;
-      } }) : heard;
+      }, ...(lacked ? { lacked } : {}) }) : heard;
     },
     stop() { hears?.close(); },
   };

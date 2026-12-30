@@ -28,6 +28,8 @@ export const ARRIVING_PREFIX = "$:/temp/lares/arriving/" as const;
 export interface FloorArriving {
   readonly version: string;
   readonly titles: readonly string[];
+  /** Those of `titles` the house got asked for and does not hold: it answered to the end and left them out. It may gain them later. */
+  readonly lacked?: readonly string[];
 }
 
 /** One bag of the floor: every record whole, beside the index that names each by CID. */

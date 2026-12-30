@@ -2,8 +2,8 @@
  * A page whose bag still travels says so: the reader at the page and the asker at a door hear the same, and it draws once it lands.
  */
 import { describe, expect, test } from "vitest";
-import { PAGE_AWAITED } from "../src/floor-arriving.js";
-import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
+import { PAGE_AWAITED, standArriving } from "../src/floor-arriving.js";
+import { ARRIVING_PREFIX, floorBag, floorHold } from "@lararium/mesh/floor-bag";
 import { rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -48,5 +48,21 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
     expect(page()).toContain("the words themselves");
     expect(page()).not.toContain("has not arrived yet");
     expect(await r.get({ title: PAGE })).not.toHaveProperty("note");
+  });
+
+  test("a page the house got asked for and lacks reads apart from one still travelling, and leaves the list once it comes", async () => {
+    const r = await rig(), tw = r.wiki as any, SPACED = "A page with spaces";
+    const temp = { put: async (record: any) => { tw.addTiddler(record.tiddler); }, remove: async (title: string) => { tw.deleteTiddler(title); } };
+    const waits = (titles: string[], lacked?: string[]) => [floorBag("lares", {}, {}, async () => null, { version: "v", titles, ...(lacked ? { lacked } : {}) })];
+    const hold = floorHold(waits([PAGE, SPACED]));
+    standArriving(temp as never, hold);
+    const lacked = (title: string): string[] => tw.filterTiddlers(`[all[tiddlers]prefix[${ARRIVING_PREFIX}]contains:lacked[${title}]removeprefix[${ARRIVING_PREFIX}]]`);
+    expect([lacked(PAGE), lacked(SPACED)]).toEqual([[], []]);
+    hold.swap(waits([PAGE, SPACED], [SPACED]));
+    expect([lacked(PAGE), lacked(SPACED)]).toEqual([[], [BAG]]);
+    hold.swap(waits([PAGE]));
+    expect(lacked(SPACED)).toEqual([]);
+    hold.swap([]);
+    expect(tw.tiddlerExists(`${ARRIVING_PREFIX}${BAG}`)).toBe(false);
   });
 });

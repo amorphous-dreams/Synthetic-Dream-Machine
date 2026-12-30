@@ -1,12 +1,14 @@
 /**
  * floor-arriving — A BAG STILL TRAVELLING SAYS SO, IN ONE TIDDLER. While records of a floor bag have not reached this island, its
  * temp layer holds `$:/temp/lares/arriving/<bag address>`: `list` names the titles that lack (none named: the whole bag travels),
- * `version` the index they come from, and the text says it in a sentence. It leaves as the bag stands whole. The missing-page
+ * `version` the index they come from, and the text says it in a sentence. `lacked` (a title list) names those of them the house got asked for and does
+ * not hold: the page speaks from its own asking, for the door that closed on it says nothing of why. It leaves as the bag stands whole. The missing-page
  * template and the read door ask these tiddlers alone, so a page still on its way never reads as a page nobody wrote.
  *
  * Meme: lar:///ha.ka.ba/course/canon-arrives-whole
  */
 import { ARRIVING_PREFIX, type FloorHold } from "@lararium/mesh/floor-bag";
+import { stringifyList } from "@lararium/mesh/field-form";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
@@ -21,10 +23,10 @@ export function standArriving(temp: LarTiddlerStore, hold: FloorHold): void {
   const say = (): void => {
     const now = new Set<string>();
     for (const { slug, arriving } of hold.arriving()) {
-      const bag = bagUri(slug), title = `${ARRIVING_PREFIX}${bag}`, { version, titles } = arriving!;
+      const bag = bagUri(slug), title = `${ARRIVING_PREFIX}${bag}`, { version, titles, lacked } = arriving!;
       const text = titles.length === 0 ? `${bag} has not arrived yet.` : `${titles.length === 1 ? "One page" : `${titles.length} pages`} of ${bag} ${titles.length === 1 ? "has" : "have"} not arrived yet.`;
       now.add(title);
-      void temp.put({ tiddler: { title, bag, version, list: [...titles], text } } as unknown as LarTiddlerRecord, ORIGIN);
+      void temp.put({ tiddler: { title, bag, version, list: [...titles], ...(lacked ? { lacked: stringifyList(lacked) } : {}), text } } as unknown as LarTiddlerRecord, ORIGIN);
     }
     for (const title of said) if (!now.has(title)) void temp.remove(title, ORIGIN);
     said = now;

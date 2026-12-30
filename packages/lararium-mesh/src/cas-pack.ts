@@ -61,19 +61,24 @@ async function askPack(cids: Iterable<string>, origin: string, doFetch: typeof f
   };
 }
 
+/** What one gathering left out: `whole` says the house answered to the end, so it holds none of `lacks`; otherwise they may still travel. */
+export interface PackGathered { readonly lacks: ReadonlySet<string>; readonly whole: boolean }
+
 /**
  * BRING THESE BODIES FROM ONE HOUSE: `land` rests each answer's checked members. A connection cut midway keeps what came whole and asks
- * for the rest, for as long as each answer brings something new. Answers the ones that never came, or null where the house answers no
- * pack and each body waits for an ask of its own.
+ * for the rest, for as long as each answer brings something new. Answers the ones that never came and whether the house's last word came
+ * whole, or null where the house answers no pack and each body waits for an ask of its own.
  */
-export async function gatherCasPack(cids: Iterable<string>, origin: string, land: (members: Members) => void | Promise<void>, doFetch: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<ReadonlySet<string> | null> {
+export async function gatherCasPack(cids: Iterable<string>, origin: string, land: (members: Members) => void | Promise<void>, doFetch: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<PackGathered | null> {
   const owed = new Set(cids);
+  let whole = true;
   while (owed.size > 0) {
     const answer = await askPack(owed, origin, doFetch);
     if (!answer) return null;
     const fresh = answer.members.filter(([cid]) => owed.delete(cid));
     if (fresh.length > 0) await land(fresh);
-    if (answer.whole || fresh.length === 0) break;
+    whole = answer.whole;
+    if (whole || fresh.length === 0) break;
   }
-  return owed;
+  return { lacks: owed, whole };
 }

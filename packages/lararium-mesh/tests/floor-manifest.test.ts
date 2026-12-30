@@ -110,5 +110,8 @@ describe("a reader that gathers", () => {
     expect(asks.map((cids) => [...cids].sort())).toEqual([[...pages].sort()]);
     expect(reads.sort()).toEqual(pages.filter((cid) => cid !== lacks).sort());
     expect("bags" in floor && floor.bags["ledger"]!.arriving?.titles).toEqual(Object.keys(other));
+    expect("bags" in floor && floor.bags["ledger"]!.arriving, "nobody answered to the end, so it still travels").not.toHaveProperty("lacked");
+    const told = await resolveFloor(cut.manifestCid, Object.assign(async (cid: string) => cas.get(cid) ?? null, { gather: async () => new Set([lacks]), lacked: (cid: string) => cid === lacks }), { partial: true });
+    expect("bags" in told && told.bags["ledger"]!.arriving?.lacked).toEqual(Object.keys(other));
   });
 });
