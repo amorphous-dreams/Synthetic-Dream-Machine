@@ -10,12 +10,13 @@
  *   H3  per title: changes, ops, body versions, the fields that carried the scalar characters, the last actor and writer
  *   H4  saved bytes read the same census as the loaded document; `top` cuts the ranking and keeps the totals
  *   H5  the actors rank by the load their writes cost
+ *   H6  `valuesEverHeld` answers each value a field ever held: written over, deleted with its record, or left as characters
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { censusRecordHistory, SCALAR_LOAD_BYTES_PER_CHAR, TEXT_LOAD_BYTES_PER_CHAR, ROOT_TITLE } from "../src/history-census.js";
+import { censusRecordHistory, valuesEverHeld, SCALAR_LOAD_BYTES_PER_CHAR, TEXT_LOAD_BYTES_PER_CHAR, ROOT_TITLE } from "../src/history-census.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -133,5 +134,12 @@ describe("the history census bills each record for the history a load pays", () 
     expect(census.actors[0]!.actor).toBe("bb".repeat(16));
     expect(census.ranked[0]!.title).toBe("heavy");
     expect(census.ranked[0]!.lastActor).toBe("bb".repeat(16));
+  });
+
+  test("H6 every value a field ever held answers, a deleted record's and a typed one's too", async () => {
+    const { handle, store } = await rig();
+    for (const modifier of ["first", "second"]) await store.put({ tiddler: { title: NOTE, text: "x", modifier } }, hand);
+    handle.change((d) => { d.tiddlers["typed"] = { tiddler: { title: "typed", creator: "letters" } } as never; delete d.tiddlers[NOTE]; });
+    expect(valuesEverHeld(handle.doc() as never, ["modifier", "creator"])).toEqual(new Set(["first", "second", "letters"]));
   });
 });

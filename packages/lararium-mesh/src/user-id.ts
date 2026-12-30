@@ -39,3 +39,10 @@ export function userIdOf(privateNameHex: string | null | undefined, slug: string
     return hex(hmac(sha256, secret, utf8Bytes(`${USER_ID_INFO}/${slug.normalize("NFC")}`))).slice(0, 12);
   } finally { secret.fill(0); }
 }
+
+/** One face as a page may name it: the private name its ids grow from, and the pet names people signed by in words. */
+export interface FaceHand { readonly privateName: string | null; readonly petNames: readonly string[] }
+/** Every word one face may have signed by in these wikis: its id in each, and its pet names. */
+export function handsOf({ privateName, petNames }: FaceHand, slugs: Iterable<string>): ReadonlySet<string> {
+  return new Set([...[...slugs].flatMap((slug) => userIdOf(privateName, slug) ?? []), ...petNames.map((name) => name.trim()).filter((name) => name !== "")]);
+}
