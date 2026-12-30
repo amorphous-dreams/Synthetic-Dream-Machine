@@ -3782,10 +3782,11 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
-  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead,
+  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead
+  // (over a page that shows from beneath none does, and the unread words come back beside it as a draft),
   // and the answer names whose edit it covered and the heads where those words stay in history.
   const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-  const leaving = await leavingOf(sink, [title], by !== null);
+  const leaving = await leavingOf(sink, [title], by !== null && !(because === null && await held.sink.beneath?.(title)));
   const answer = { ...from, title, decision: "removed", mode: "plain", ...leaving, hash, ...coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
   if (dry !== null) return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
   await leaveBy(sink, leaving, { ...(mark !== undefined ? { message: mark } : {}), ...(leftAt !== undefined ? { base: leftAt } : {}) });
@@ -3911,9 +3912,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
     // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
+    // Over a page that shows from beneath no kāpae rises: that page shows, and the words nobody read come back beside it as a draft.
+    const marks = over !== null && !(named === null && shows !== null);
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, ...(shows !== null ? { shows } : {}),
       ...(unread ? { note: `a layer beneath stands unread here; where it holds a copy of "${title}", that copy shows once the layer gets read (\`way=kapae\` hides it)` } : {}),
-      tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
+      tombstoned: !marks ? tombstones : [...tombstones, title], retracted: !marks ? retracts : retracts.filter((member) => member !== title),
       hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
@@ -3941,11 +3944,12 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
       if (entry.act !== "tombstone" && entry.act !== "retract") continue;
       if (entry.bag === null || (entry.holds?.length ?? 0) === 0 || !opts.composite.hasWritableBag(entry.bag)) { byHand.push(entry.title); continue; }
       const group = perBag.get(entry.bag) ?? { tombstones: [], retracts: [] };
-      (entry.act === "tombstone" || (over !== null && entry.title === title) ? group.tombstones : group.retracts).push(entry.title);
+      (entry.act === "tombstone" || (marks && entry.title === title) ? group.tombstones : group.retracts).push(entry.title);
       perBag.set(entry.bag, group);
     }
     for (const [landing, group] of perBag) {
       await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts,
+        ...(leftAt && landing === rests ? { base: leftAt } : {}),
         ...(mark !== undefined ? { message: mark } : {}) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }

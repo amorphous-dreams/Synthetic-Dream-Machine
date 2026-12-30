@@ -1755,7 +1755,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     if (typeof title === "string" && !neverPersists(title) && this.tw5.$tw.wiki.getTiddler(title) === tiddler) this.pressed.add(title);
     return tiddler;
   };
-  /** A page saved under another name leaves the old one, as TiddlyWiki's navigator drops it right after this hook: that name takes the same law, so a page beneath an own copy shows again. */
+  /** A RENAME BY THE CHECK MARK: TiddlyWiki's navigator drops the name the page leaves right after this hook, and that drop counts as a press. */
   private readonly _hearRename = (next: unknown, draft?: { readonly fields?: Readonly<Record<string, unknown>> }): unknown => {
     const wiki = this.tw5.$tw.wiki, named = (field: string): string => String(draft?.fields?.[field] ?? "").trim(), left = named("draft.of"), title = named("title");
     if (left !== "" && left !== named("draft.title") && !neverPersists(left) && wiki.getTiddler(left) && wiki.getTiddler(title) === draft) this.pressed.add(left);
@@ -1795,7 +1795,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * not read (a recipe slot the composer skipped, a stand-in for an unread document: `unknownBeneath`) counts as holding
    * every member, since another face's composition of the same recipe reads what it holds. A member that took an edit past the heads
    * the hand read (`base`) leaves as a tombstone too: the key leaving would take those newer words in silence, and the kāpae keeps them beneath.
-   * Where a person let go of their copy (`letsGo`), the layers beneath hold nothing up: only words the hand never read do.
+   * Where a person let go of their copy (`letsGo`), nothing hides the page beneath: words the hand never read come back
+   * beside it as a draft, which the store raises from its own history.
    */
   private async _leavesAs(bag: string, members: readonly string[], base?: readonly string[], letsGo = false): Promise<{ tombstones: string[]; retracts: string[] }> {
     if (!letsGo && this.store.unknownBeneath?.(bag)) return { tombstones: [...members], retracts: [] };
@@ -1803,8 +1804,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const tombstones: string[] = [];
     const retracts: string[] = [];
     for (const member of members) {
-      const lower = (!letsGo && (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at))
-        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null);
+      const lower = !letsGo && ((await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at)
+        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null));
       (lower ? tombstones : retracts).push(member);
     }
     return { tombstones, retracts };

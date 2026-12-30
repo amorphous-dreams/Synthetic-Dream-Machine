@@ -162,7 +162,8 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect(camp.held("personal", "Soup"), "the edit rests where its page lives").toBe("on top, newer\ntwo");
     const gone = await say(leaveCall(SOUP, began, undefined, "n1")); await camp.rest();
     expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
-    expect(camp.held("personal", "Soup")).toBe("(kapae)");
+    const kept = camp.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Soup]]").map((title) => camp.says(title));
+    expect([camp.held("personal", "Soup"), camp.says("Soup"), kept], "the page beneath shows, and the unread words wait beside it").toEqual([null, "one\ntwo\nthree", ["on top, newer\ntwo"]]);
   });
 
   test("a delete follows its hand's own save into the layer that took it", async () => {

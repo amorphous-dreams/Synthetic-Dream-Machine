@@ -159,6 +159,15 @@ describe.skipIf(!!wikiSkip)(`a person lets their own copy go${skipNote}`, () => 
     }
   });
 
+  test("words from the person's other device, unheard here, come back as a draft beside the shared page", async () => {
+    const s = await shore(layers, { seatless: true });
+    s.type(SOUP, "one salt"); await s.rest(); s.hold();
+    await s.peer("personal", (store) => store.put({ tiddler: { title: SOUP, text: "one salt, from my phone" } }, { kind: "crdt-remote", edgeIsland: "phone" }));
+    press(s, SOUP); await s.rest(); await s.release(); await s.rest(); await s.rest();
+    const kept = s.wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${SOUP}]]`);
+    expect([s.says(SOUP), s.held("personal", SOUP), kept.map((title) => s.says(title))]).toEqual(["two salts", null, ["one salt, from my phone"]]);
+  });
+
   test("a hidden page whose name only begins with the pressed one's stays hidden", async () => {
     const canon = [{ title: "C", text: "shared" }, { title: "C# notes", text: "shared notes" }];
     const yesterday = await shore({ canon }, { seatless: true });

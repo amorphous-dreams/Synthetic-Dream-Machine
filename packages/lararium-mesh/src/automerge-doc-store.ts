@@ -184,8 +184,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
       this.provider.handleChange(remapped, own ?? remoteOrigin, own !== undefined);
       void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
-      // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) || _writtenAnew(p.path, patchInfo.before!) ? [String(p.path[0])] : []), patchInfo.before);
+      // A delete lands at the heads its hand read, this store's own too, so the history says what it never saw.
+      if (patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) || _writtenAnew(p.path, patchInfo.before!) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
     // AN EDIT THAT REACHES A PAGE ALREADY GONE moves nothing a reader sees, so no `change` names it: the heads alone say it came.
