@@ -351,7 +351,7 @@ export async function generateOrLoadBrowserVesselIdentity(
   }
 
   const { verifyingKey } = await generateOrLoadKeypair(keyStore, browserKeypairCrypto);
-  // A founded house writes nothing here, so it opens on a storage that takes no write.
+  // A house whose record reads founded writes nothing here, so it opens on a storage that takes no write.
   try {
     if (continuity !== "founded") await writeBrowserIdentityContinuity(idbName, "founded");
   } catch (error) {
