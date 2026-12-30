@@ -66,7 +66,7 @@ export async function stageWrite(core: ProjectorCore, candidate: string, body: s
  * vanished file where a base stands). A content file whose declared `.meta` left reads as a
  * disk state of its own: the body alone, `sidecarGone` set. That state equals no render and no
  * canonical view, so the base clauses decide it and a hand's body never gives way on the
- * strength of a missing sidecar. An unreadable content file reads as absent.
+ * strength of a missing sidecar. A file that will not open never reaches here: `heldByLock` stops its write first.
  */
 export function diskCarrierText(
   candidate: string,
