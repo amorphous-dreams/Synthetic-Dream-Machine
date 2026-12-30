@@ -153,9 +153,9 @@ describe("each face's words reach its own tab", () => {
     await until("the booted face's tab turns by its own press", () => turns(s.a).length > 0);
   });
 
-  test("FF7 RED each tab's status names its own face's trail", async () => {
+  test("FF7 RED each tab's status names its own face", async () => {
     const s = await twoLit("trail");
-    const trail = (t: Tab) => t.all("status").flatMap((m) => (m.status.vessel !== undefined ? [m.status.vessel.trailKey] : []));
-    expect([trail(s.a), trail(s.b)]).toEqual([["0123456789ab"], [`trail of ${s.sibling}`]]);
+    const wears = (t: Tab) => t.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []));
+    expect([wears(s.a), wears(s.b)]).toEqual([[s.worn], [s.sibling]]);
   });
 });

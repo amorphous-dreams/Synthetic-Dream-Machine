@@ -18,7 +18,7 @@ export const handAt = (hand: string, hearth: string | undefined): string => hear
 export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
 
 /**
- * WHO DRAFTS, READ OFF THE TITLE ALONE (lar:///ha.ka.ba/memory/rulings/drafts-rest-in-the-working-layer): the face's key (`trailKeyOf`)
+ * WHO DRAFTS, READ OFF THE TITLE ALONE (lar:///ha.ka.ba/memory/rulings/drafts-rest-in-the-working-layer): whom the face signs as in that wiki (`userIdOf`)
  * after the last `by`. A copy set aside after a clash carries its digest behind the key, and TiddlyWiki counts a second draft there. Null
  * where the title names no key: no field repeats it.
  */
