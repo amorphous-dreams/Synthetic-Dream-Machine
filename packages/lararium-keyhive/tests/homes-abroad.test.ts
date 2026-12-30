@@ -152,7 +152,7 @@ test("a book whose history names another face of the house gets refused, though 
   const asks = async (book: string) => bookMayMove({ realm: NEXUS, bagUri, docUrl: book, first: null, home: undefined, ways: { all: () => new Map(), names: () => new Map() }, hands: () => houseHands(at.repo, "worn", faces()), read: (url) => docAtRest(at.repo, url),
     planes: { realms: () => [NEXUS], plane: () => ({ standing: async () => new Map(shown ? [[bagUri, { docUrl: book } as never]] : []) }) } }).then(() => "shares", (error: { reason: string; message: string }) => { told = error.message; return error.reason; });
   const book = async (name: string, ...hands: string[]): Promise<string> => {
-    const url = privateDocUrl(name), page = await materializeSharedLarDoc<LarDoc>(at.repo, url as AutomergeUrl, "test");
+    const url = privateDocUrl(name), page = await materializeSharedLarDoc(at.repo, url as AutomergeUrl, "test");
     for (const modifier of hands) page.change((d) => { d.tiddlers["Salt"] = storedLarRecord("Salt", { text: "x", modifier, creator: hands[0]! }, "test"); });
     await at.repo.flush();
     return url;

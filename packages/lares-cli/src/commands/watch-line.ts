@@ -89,7 +89,7 @@ export interface WatchDoor {
   readonly face?: string | null;
 }
 
-/** Knock afresh: a rested house wakes in a new container, and the door this process held names the old one. False: none answers yet. */
+/** Knocks again: a house may wake in another container than the door this process holds names. False: none answers. */
 const knockAfresh = async (): Promise<boolean> => { seatHouseAsk(null); return (await houseAsk()) !== null; };
 
 /**
