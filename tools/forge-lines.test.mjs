@@ -59,8 +59,8 @@ test('a line nobody could read stops the head, and never sends it to the trunk',
   try {
     await assert.rejects(lineOf(failing('rev-list'), w.deep, ask), /did not answer/);
     w.git('update-ref', '-d', 'refs/remotes/origin/found');
-    const deaf = async (args) => { if (args.includes('fetch') && String(args.at(-1)).includes('develop')) return ''; return failing('ls-remote')(args); };
-    await assert.rejects(landingAt(seat, w.deep, { git: deaf, ...hands }), /did not answer/);
+    const silent = async (args) => { if (args.includes('fetch') && String(args.at(-1)).includes('develop')) return ''; return failing('ls-remote')(args); };
+    await assert.rejects(landingAt(seat, w.deep, { git: silent, ...hands }), /did not answer/);
   } finally { w.free(); }
 });
 
