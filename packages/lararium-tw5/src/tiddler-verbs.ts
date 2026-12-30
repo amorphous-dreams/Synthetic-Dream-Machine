@@ -2630,14 +2630,16 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
     // record does: the carrier it now holds lands through the placement, never whole.
     const framed = typeof next["text"] === "string" && framesCarrier(next["text"]);
-    const founds = !member && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
+    // A DRAFT FOUNDS NOTHING. It stands as one whole copy of its page, frame and all, under a title of its own, and holds unfinished words.
+    const drafts = Boolean(next["draft.of"]);
+    const founds = !drafts && !member && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
       throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` derives from its text at each split, and no put sets it. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints it; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
-    const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
-    if (!standing && !founds && (next["type"] === CARRIER_TYPE || strays)) {
+    const strays = !standing && !drafts && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
+    if (!standing && !drafts && !founds && (next["type"] === CARRIER_TYPE || strays)) {
       const parent = rootAddressOf(title);
       throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put ${seat.calls(parent)} text=…\`) and the split lands the slot. Nothing moved.`);
     }

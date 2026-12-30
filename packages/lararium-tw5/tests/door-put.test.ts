@@ -82,6 +82,17 @@ describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
     expect(await r.put({ title: MEME, text: memeText(["a", "b"]) })).toMatchObject({ decision: "noop", canonicalHash });
   });
 
+  test.each([["page", MEME], ["section", A_SLOT]])("RED a draft of a meme's %s lands whole under its own title and saves again, unfinished words and all; CONTROL: the meme itself stands unmoved", async (_, of) => {
+    await r.family("a", "b");
+    const stood = (await carrier()).text, title = `Draft of '${of}'`, text = of === MEME ? stood : r.text(of), type = String(r.fields(MEME)!["type"]);
+    expect(await r.put({ title, text, fields: { type, "draft.of": of, "draft.title": of } })).toMatchObject({ decision: "put", created: true });
+    expect(r.fields(title)).toMatchObject({ text, type, "draft.of": of });
+    expect(await r.put({ title, text: `${text}\n<<~ ahu slot=\`#/half` })).toMatchObject({ decision: "put" });
+    expect(r.text(title)).toBe(`${text}\n<<~ ahu slot=\`#/half`);
+    expect(r.wiki.allTitles().filter((t: string) => t.startsWith(title))).toEqual([title]);
+    expect((await carrier()).text).toBe(stood);
+  });
+
   test("a slot's text and field each reseal the carrier and leave its siblings", async () => {
     await r.family("a", "b");
     for (const move of [{ text: "a new body" }, { fields: { text: "a newer body" } }, { fields: { status: "ripe" } }]) {
