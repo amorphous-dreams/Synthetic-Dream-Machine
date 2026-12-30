@@ -1,5 +1,6 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
-import { landRealmMember } from "@lararium/mesh/realm-members";
+import { landRealmMember, signRealmMember } from "@lararium/mesh/realm-members";
+import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { booksBeginAbroad, booksForMembers, readersFrom, trueHomesAbroad, trueMemberSeats } from "@lararium/keyhive/face-ways";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -85,7 +86,7 @@ const say = async (repo: Repo, url: AutomergeUrl, word: string): Promise<void> =
 const words = async (repo: Repo, url: AutomergeUrl): Promise<string[]> => Object.keys((await repoAt(repo, url).find<{ tiddlers?: object }>(url)).doc()?.tiddlers ?? {}).sort();
 /** The guest's card and the keeper's answer, each through the text a person carries. */
 const joins = async (keeper: KeeperHome, guest: HomeAbroad, register: AutomergeUrl): Promise<NexusAdmission> => {
-  const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText(await guest.card()))!)))!;
+  const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText({ ...await guest.card(), sig: "" }))!)))!;
   await guest.admitted(register, admission);
   return admission;
 };
@@ -121,12 +122,13 @@ test("one face at two people's gates: nothing either gate holds of it stands at 
 });
 
 test("a guest shares a book of their own: whoever keeps the Nexus reads it, though the members' board names no founder", async () => {
-  const keeper = await house(0x23), guest = await house(0x25), register = realmDocUrl(NEXUS), book = privateDocUrl("the guest's ledger"), nym = "5a".repeat(32);
+  const keeper = await house(0x23), guest = await house(0x25), register = realmDocUrl(NEXUS), book = privateDocUrl("the guest's ledger"), nym = hex(await ed.getPublicKeyAsync(seedOf(0x5a)));
   await keeper.keeper.begins(idOf(register)); await say(keeper.repo, register, "Keeper");
   await guest.hives.begins(idOf(book), "face"); await say(guest.repo, book, "Salt"); await say(guest.repo, book, "Rope");
   const far = await gate(keeper.links), home = await guest.at(NEXUS), books = [{ bagUri: "lar:///ha.ka.ba/bags/ledger", docUrl: book, keptBy: [nym] } as never];
   await joins(keeper.keeper, home, register); await far.dialled(guest.hives, home.link, home.seeks);
-  await landRealmMember(await doc(keeper.repo, register), NEXUS, nym, home.circle);
+  const member = { nexus: NEXUS, nym, circle: home.circle };
+  await landRealmMember(await doc(keeper.repo, register), member, await signRealmMember(member, ed25519SignerFromSeed(seedOf(0x5a))));
   await expect.poll(() => words(guest.repo, register).catch(() => []), { timeout: 15_000 }).toContain("Keeper");
   await booksBeginAbroad(KEPT, home, books);
   await expect.poll(async () => { await trueMemberSeats(guest.repo, async () => home, NEXUS, books, async () => [nym]); return (await bookSeats(home, book)).get(keeper.keeper.circle); }, { timeout: 15_000 }).toBe("read");

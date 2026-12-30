@@ -61,7 +61,8 @@ import { type CofoundOffer } from "@lararium/mesh/cofound";
 import { charterHomeFor } from "../src/carried-set.js";
 import { NexusContractError, runNexusContractOpen, runNexusContractPartial } from "../src/commands/nexus-contract.js";
 import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
-import { contractInText } from "@lararium/keyhive/nexus-papers";
+import { contractInText, signsForCircle } from "@lararium/keyhive/nexus-papers";
+import { nexusCardText } from "@lararium/keyhive/nexus-home";
 import { takeAdmitBundle } from "../src/admit-bundle.js";
 import { hearthSovereignPin } from "../src/hearth-sovereign-pin.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
@@ -283,14 +284,23 @@ describe("a two-founder Nexus contracts across its two vaults", () => {
     at(A);
     const { nym, contractSig } = await runNexusAcceptCarriage({ handleIndex: 0, sealHome: larSealHome(), aid });
     seated.asks.length = 0;
-    const opened = await runNexusContractOpen({ action: "admit", nym, contractSig: contractInText(contractSig, "the-card"), sealHome: larSealHome(), repo: A.repo, aid });
+    const circle = "c1".repeat(32), signs = signsForCircle(aid, await mintNexusLeaf(0, aid)), named = (sig: string): string => nexusCardText({ circle, card: new Uint8Array([1]), records: [], sig });
+    const card = named(await signs(circle)), before = signing.calls;
+    // A card the key never signed refuses ahead of every seat, here and at the vault a partial reaches.
+    for (const forged of [named(await signs("c2".repeat(32))), named(""), "the-card"]) {
+      expect(await refusal(runNexusContractOpen({ action: "admit", nym, contractSig: contractInText(contractSig, forged), sealHome: larSealHome(), repo: A.repo, aid }))).toMatch(/nexus-card-unsigned: .*accept again/);
+    }
+    expect(signing.calls).toBe(before);
+    const opened = await runNexusContractOpen({ action: "admit", nym, contractSig: contractInText(contractSig, card), sealHome: larSealHome(), repo: A.repo, aid });
     at(B);
+    const swapped = JSON.parse(JSON.stringify(opened.partial).replace(card, named(""))) as unknown;
+    expect(await refusal(runNexusContractPartial({ partial: swapped, sealHome: larSealHome(), repo: B.repo }))).toMatch(/nexus-card-unsigned/);
     const cosigned = await runNexusContractPartial({ partial: courier(opened.partial), sealHome: larSealHome(), repo: B.repo });
     expect(cosigned.landed?.memberHeld).toBe(true);
     expect([seated.asks, cosigned.landed?.bundle?.seat]).toEqual([[], undefined]);
     at(A);
     const landed = await runNexusContractPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo, syncUrl: "ws://ford.example/ws" });
-    expect(seated.asks).toEqual([[larSealHome(), aid, nym, "the-card"]]);
+    expect(seated.asks).toEqual([[larSealHome(), aid, nym, card]]);
     expect(landed.landed?.bundle).toMatchObject({ seat: "the keeper's answer", syncUrl: "ws://ford.example/ws" });
     // The act reached A's board before its file came home: A lands nothing twice, and the guest still gets the bundle and the seat.
     const home = await runNexusContractPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo, syncUrl: "ws://ford.example/ws" });
