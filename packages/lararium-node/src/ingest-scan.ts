@@ -18,7 +18,7 @@
 
 import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
-import { isGone, lockedAt, standsAt } from "./file-stands.js";
+import { damagedAt, isGone, lockedAt, readsAsText, standsAt } from "./file-stands.js";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
 import { newChangeId } from "@lararium/mesh/residency-actions";
@@ -146,7 +146,7 @@ export function openSyncedTree(): SyncedTree {
 export function readCarrierText(file: string): { text: string; binary: boolean } {
   const buf  = readFileSync(file);
   const utf8 = buf.toString("utf8");
-  if (Buffer.from(utf8, "utf8").equals(buf)) return { text: utf8, binary: false };
+  if (readsAsText(buf)) return { text: utf8, binary: false };
   return { text: buf.toString("base64"), binary: true };
 }
 
@@ -339,6 +339,10 @@ export function scanFiles(
       else skipped.push({ file, why: "gone from disk, and no base ever stood at its path" });
       continue;
     }
+    // A DAMAGED FILE enters as no page: carried as base64, a `.tid` would read as a page with nothing in it, and the house would draw that page
+    // over the file.
+    const hurt = [file, `${file}.meta`].map((path) => ({ file: path, why: path === file && !binary ? null : damagedAt(path) })).find((path) => path.why !== null);
+    if (hurt !== undefined) { skipped.push({ file: hurt.file, why: hurt.why!, left: true }); continue; }
     // The NFC shore assertion (spec: memetic-wikitext-framing #carrier-bytes) — foreign
     // TEXT bytes first walk in HERE; non-NFC refuses loudly, never enters. A binary
     // carrier rides base64 (pure ASCII), so the NFC law does not touch it.
