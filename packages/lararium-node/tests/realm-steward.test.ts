@@ -56,10 +56,9 @@ import {
   type StewardSigner,
 } from "@lararium/mesh/realm-bag";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
-import { makeRealmPlane } from "../src/realm-plane.js";
-import { runRealmBag, runRealmBags, stewardGuard, faceStewardSigner, type StewardVault } from "../src/realm-steward.js";
+import { makeRealmPlane, StewardRefused } from "@lararium/mesh/realm-plane";
+import { runRealmBag, runRealmBags, stewardGuard, faceStewardSigner, type StewardVault } from "@lararium/keyhive/realm-steward";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { FaceNotNamed } from "../src/face-selector.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -87,7 +86,7 @@ async function actor(offset: number): Promise<Actor> {
     rootSeed, root, vessel, actingSeed, acting, secondSeed, second, holds: "named",
     vault: {
       async faceLeaf() {
-        if (self.holds === "unnamed") throw new FaceNotNamed("this vessel stands faces h0, h1 open: name the face the command acts as (face=N)");
+        if (self.holds === "unnamed") throw new StewardRefused("face-not-named", "this vessel stands faces h0, h1 open: name the face the command acts as (face=N)");
         return self.holds === "named" ? { verifyingKey: acting, seed: actingSeed } : null;
       },
       async heldKeys() { return { personaGroupRoots: [root], vesselKeys: [vessel], nexusScopedKeys: [acting, second], veiledHandles: [] }; },

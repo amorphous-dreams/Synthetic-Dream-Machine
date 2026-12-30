@@ -141,7 +141,8 @@ import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
 import { ownedStore, vesselPlace } from "./owned-store.js";
 import { larDataDir, readCatalogPointer } from "./vessel-paths.js";
 import { readNexusDoc, writeNexusPractice } from "./nexus-doc.js";
-import { takeAdmitBundle, AdmitBundleError } from "./admit-bundle.js";
+import { takeAdmitBundle } from "./admit-bundle.js";
+import { AdmitBundleError } from "@lararium/keyhive/nexus-papers";
 import { sayAdmitAbroad } from "./nexus-seats.js";
 import { takeCarryBundle, CarryBundleError } from "./carry-bundle.js";
 import { listPersonaRoots, loadVesselVerifyingKey } from "./node-vessel-identity.js";
@@ -922,10 +923,10 @@ export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, Ve
  * (`signedBy`, `keptBy`), `realm-bags` lists stewards and `realm-clock` maintainers. On a session each answers on its
  * socket alone, never in an outcome beside the session's face (K20): `realm-bag` and `realm-bags` run on main as
  * session acts wearing the session's face (`REALM_SESSION_ACTS`), and `realm-clock`, an island read, rides the
- * maintenance frame, which names no face.
+ * maintenance frame, which names no face. `nexus-ways` names the face's key at every Nexus it went to, so it answers as `realm-bags` does.
  */
-export const REALM_KEY_VERBS: ReadonlySet<string> = new Set(["realm-bag", "realm-bags", "realm-clock"]);
-export const REALM_SESSION_ACTS: ReadonlySet<string> = new Set(["realm-bag", "realm-bags"]);
+export const REALM_KEY_VERBS: ReadonlySet<string> = new Set(["realm-bag", "realm-bags", "realm-clock", "nexus-ways"]);
+export const REALM_SESSION_ACTS: ReadonlySet<string> = new Set(["realm-bag", "realm-bags", "nexus-ways"]);
 
 /**
  * A face entry's answer on a session's socket (`session:act`): `{ status: "done", output }` with the entry's own output (a

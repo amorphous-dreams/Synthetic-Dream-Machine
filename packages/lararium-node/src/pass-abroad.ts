@@ -21,7 +21,7 @@ import { readCertificate, readCertificateRequest, readFaceScope, sameFaceScope, 
 import { faceKeyGrantImage, readFaceKeyGrant } from "@lararium/mesh/fleet-join";
 import type { AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
 import { takeAdmitBundle } from "./admit-bundle.js";
-import { readConsentText } from "./carried-set.js";
+import { readConsentText } from "@lararium/keyhive/nexus-papers";
 import { nodeFaceKeyCustody, nodeVesselFaceKeyCustody, readVesselFaceKeyPublic, storeVesselFaceKey } from "./face-key-custody.js";
 import { refuseWhileProvisional } from "./face-provisional.js";
 import { readFaceJoinRecord } from "./fleet-join-custody.js";

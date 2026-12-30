@@ -64,7 +64,7 @@ import { mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { closedCircleOf } from "@lararium/mesh/face-devices";
-import { faceDevicesRecord } from "../src/face-devices-record.js";
+import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
 import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";

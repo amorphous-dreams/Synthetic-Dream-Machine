@@ -44,7 +44,8 @@ import { writeCarriageEntry } from "@lararium/mesh/carriage-board";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { heldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { custodyRootDoor, deriveGateBundle, sovereignGateRoot, sovereignRoute, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import { takeAdmitBundle, admitBundleHolds, admitBundlePathFor, AdmitBundleError, type AdmitBundle } from "../src/admit-bundle.js";
+import { takeAdmitBundle, admitBundlePathFor } from "../src/admit-bundle.js";
+import { admitBundleHolds, AdmitBundleError, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import {
   leafReadingFor, leafStandingFor, makeNexusMembership, gateHeldRoot, type CarriedNexusReading, type SocketBinding,
 } from "../src/nexus-carriage.js";

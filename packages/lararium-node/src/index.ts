@@ -320,7 +320,7 @@ export type { CabalVouchOptions, CabalVouchResult } from "./commands/cabal-vouch
 export type { CabalJoinOptions, CabalJoinResult } from "./commands/cabal-join.js";
 export { runRaiseSign, readRaiseChallenge, RaiseSignError } from "./commands/raise-sign.js";
 export type { RaiseSignResult } from "./commands/raise-sign.js";
-export type { BookReaders } from "./nexus-seats.js";
+export type { BookReaders } from "@lararium/keyhive/face-ways";
 export { runNexusContract, runNexusAcceptCarriage, runNexusCarryFor, runNexusMembersList, NexusContractError,
   runNexusContractOpen, runNexusContractPartial, type NexusContractPartialResult,
   runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runNexusRollPriorAnchorCheck, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, type NexusRollPriorAnchor, type NexusEdgeRollAnchorPartialResult, type NexusEdgeRollAnchorStanding, type NexusRollAnchorPartialResult, hasContractedInto, type CarriageConsent, type NexusRollAnchorResult } from "./commands/nexus-contract.js";
@@ -331,10 +331,8 @@ export { importCarriedCharter, readCarriedCharters, writeConsent, readConsent, c
 export type { NexusContractOptions, NexusContractResult, NexusMembersListResult } from "./commands/nexus-contract.js";
 // The CARRIED admit — a joinee takes the bundle `nexus contract` emits, keeps it per Nexus, and presents it at the
 // hearth that wrote it (the dial ties a gate key to a Nexus through it).
-export {
-  takeAdmitBundle, readKeptAdmitBundle, readKeptAdmitBundles, admitBundlePathFor, admitBundleHolds, dialedNexusAid,
-  isAdmitBundle, AdmitBundleError, type AdmitBundle, type AdmitTakeResult,
-} from "./admit-bundle.js";
+export { takeAdmitBundle, readKeptAdmitBundle, readKeptAdmitBundles, admitBundlePathFor, dialedNexusAid, type AdmitTakeResult } from "./admit-bundle.js";
+export { admitBundleHolds, isAdmitBundle, AdmitBundleError, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 export { takeCarryBundle, carryBundleFrom, CarryBundleError, CARRY_BUNDLE_KIND, type CarryBundle, type CarryTakeResult } from "./carry-bundle.js";
 
 // The MEMBERSHIP consult holder — the carry-split's member gate: the LEAF MAP, filled from presented admits only.

@@ -73,9 +73,10 @@ import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, c
 import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { faceDevicesRecord } from "./face-devices-record.js";
+import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { bookReaders, booksBeginAbroad, faceWays, foundingHome, opensAbroad, passSiblings, standHomesAbroad, trueMemberSeats, type BookReaders } from "./nexus-seats.js";
+import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
+import { bookReaders, booksBeginAbroad, opensAbroad, trueMemberSeats, waysSaid, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad, KeeperHome } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -168,7 +169,7 @@ import { promoteBoardRecords, landPromoteAct } from "@lararium/mesh/promote-boar
 import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { registerStoreDoorReactors } from "./store-door-registry.js";
 import { makeDurableMailbox, type DurableMailbox } from "./vessel-mailbox.js";
-import { makeRealmPlane, type RealmPlanesHolder } from "./realm-plane.js";
+import { makeRealmPlane, type RealmPlanesHolder } from "@lararium/mesh/realm-plane";
 import { noteVesselRealm, readVesselRealms } from "./edge-board.js";
 import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-shadow-ring.js";
 import { floorShadowRing } from "./floor-fleet-lanes.js";
@@ -269,7 +270,9 @@ import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { nodeHandleBookReading, runRealmBag, runRealmBags, stewardGuard } from "./realm-steward.js";
+import { heldNexusLeaves } from "./nexus-leaf.js";
+import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
+import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
 import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
@@ -316,7 +319,7 @@ import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-
 import { faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
 import { adoptFirstLit, composeRefusalHearing, faceLight, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
-import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
+import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "@lararium/keyhive/hearth-gate-pins";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
 import { dialAnchorCell, nodeSessionDoor } from "./uds-session-door.js";
 import { SessionSignBook } from "./session-sign-door.js";
@@ -1747,14 +1750,16 @@ async function prepareNodeBootOn(
   /** Dial the gate of each Nexus the vessel's own dial leaves out, from the home this face keeps there (set once that dial had its turn). */
   let dialFar: () => void = () => {};
   const callBeside = (entry: JoinedFaceAuth): Promise<void> => dialBeside(entry).catch((e: unknown) => { console.warn(`[nexus-join] ${faceWho(entry.handleIndex!)}'s call did not stand: ${e instanceof Error ? e.message : String(e)}`); });
-  const farDials = new Map<string, () => void>();
+  /** Why a Nexus gets no call of its own, as last said. */
+  const farSaid = new Map<string, string>();
+  const farDials = new Map<string, () => void>(), farStates = new Map<string, () => string | null>();
   /** Dial the hearth from a face lit beside the worn one, under that face's own admit and session (set where the dial has its turn). */
   let dialBeside: (entry: JoinedFaceAuth) => Promise<void> = async () => {};
   /** What each face beside the worn one presents, by its atom's key: it drops as the face darkens or the dial leaves. */
   const besidePresented = new Map<string, () => void>();
   /** What this device waits for a person to do, as each true of the homes elsewhere leaves it: every read says so (`waits`). */
   let waiting: readonly string[] = [];
-  const stopFar = (): void => { dialFar = () => {}; for (const stop of farDials.values()) stop(); farDials.clear(); };
+  const stopFar = (): void => { dialFar = () => {}; for (const stop of farDials.values()) stop(); farDials.clear(); farStates.clear(); };
   stood.push({ what: "the calls to other Nexuses", down: stopFar });
   const abroadMoved = (): void => {
     if (abroadOwed) return;
@@ -1792,7 +1797,7 @@ async function prepareNodeBootOn(
   /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
   const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
     const home = await homeAt(realm);
-    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm));
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), (await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
   };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
@@ -2755,6 +2760,8 @@ async function prepareNodeBootOn(
   const residency = residencyWiring.residency;
   // A ROLL THE VESSEL HEARS SWEEPS THE STOWAGE: the pace cell moves on the realm's own clock, and that edge alone ages a grain.
   realmPaceCell.onRoll(() => residency.requestSweep());
+  // The write doors read a lease's pace beside the standing each realm's plane lands, so a roll lands it again.
+  realmPaceCell.onRoll(() => { void refreshRealms().catch((e: unknown) => console.warn(`[realm] the planes did not hear a roll: ${e instanceof Error ? e.message : String(e)}`)); });
 
   // EVERYTHING THE CLOSURES BELOW STAND, read at teardown through the same forward refs they set. Each line
   // tolerates a ref no closure reached, so a boot that refuses midway stands down exactly what stood.
@@ -3464,7 +3471,7 @@ async function prepareNodeBootOn(
         memberAside:      (realmId) => shadowRing.memberAside(realmId),
         // THE STEWARD GUARD: every signer passes it before it seals. It reads the key against this vessel's own
         // material and passes a per-Nexus face key alone (`realm-steward`).
-        stewardGuard:     stewardGuard(),
+        stewardGuard:     stewardGuard(nodeStewardVault),
         // THE HANDLE BOOK: a Handle steward's seal reads against the chain this vessel's own book holds for it.
         // A registration naming one of this vessel's private documents never counts here (lane `ralias`).
         sealReading:      { ...nodeHandleBookReading(), vesselPrivate: (id: string) => vesselPrivate.has(id) },
@@ -3631,7 +3638,6 @@ async function prepareNodeBootOn(
     // EACH OTHER NEXUS THIS FACE JOINED GETS A CALL OF ITS OWN, from the home the face keeps there. A device that holds a pass there needs
     // no sibling awake. One turn at a time; a Nexus whose dial stands gets none.
     let farTurn: Promise<unknown> = Promise.resolve();
-    const farSaid = new Map<string, string>();
     const standFar = async (nexus: string, home: HomeAbroad): Promise<void> => {
       const kept = readKeptAdmitsAt(sealHome, nexus), explicitUrl = kept.find((bundle) => bundle.syncUrl)?.syncUrl;
       if (!explicitUrl || !dialLives()) return;
@@ -3651,6 +3657,7 @@ async function prepareNodeBootOn(
         onLog: (line) => console.log(`[nexus-join] ${line}`), onReconnect: async () => { await afterRoll(); } });
       if (dial === null) { drop(); return; }
       farDials.set(nexus, () => { void dial.stop(); drop(); });
+      farStates.set(nexus, () => dial.dials.dial(home.key)?.state.state ?? null);
     };
     dialFar = () => { farTurn = farTurn.then(async () => {
       for (const [nexus, home] of abroad) if (!farDials.has(nexus)) await standFar(nexus, home);
@@ -4961,7 +4968,7 @@ async function prepareNodeBootOn(
     // realm's Nexus, landed on the realm doc, and announced on the realm-announce board as `{ bagUri, keptBy }` alone. The
     // steward door holds the whole verb (`realm-steward`): it picks the signer, and it never reaches a root.
     // The verb names its realm (`args.realm`); an act in a cabal realm stands the vessel there.
-    registry.register("realm-bag", (args) => runRealmBag({
+    registry.register("realm-bag", (args) => runRealmBag({ vault: nodeStewardVault,
       plane: realmPlane, args,
       registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
       // The seats true before the answer leaves, so it names who reads the book now.
@@ -4971,6 +4978,15 @@ async function prepareNodeBootOn(
     // lists): the realm the verb names, or the charter-derived realm with none named. Verdict-free: it reads
     // the realm doc as-of-last-sync, and a read never enters a realm.
     registry.register("realm-bags", (args) => runRealmBags({ plane: realmPlane, args, readers: readersOf }));
+
+    // nexus-ways — each Nexus the worn face went to, as a page's vessel answers it (`waysSaid`): the call that carries its home, its books, its pens.
+    registry.register("nexus-ways", async () => {
+      const group = wornGroup();
+      return { verb: "nexus-ways", ways: group === null ? [] : await waysSaid(repo, (await faceWays(repo, group, wornAtomKey())).all(), {
+        home: (nexus) => abroad.get(nexus), standing: async (nexus) => await realmPlane?.plane(nexus)?.standing(),
+        link: (nexus) => farStates.get(nexus)?.() ?? nexusDial?.dials.dial(abroad.get(nexus)?.key ?? "")?.state.state ?? farSaid.get(nexus) ?? null,
+      }) };
+    });
 
     // nexus-rekey — the resource's own charter quorum signs its lease advance under its verified seal
     // lineage. The vessel's atom signs nothing here; each held seat signs only through its custody door.

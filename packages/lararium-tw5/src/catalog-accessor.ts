@@ -166,12 +166,14 @@ function catalogCanonDoor(catalog: CatalogAccessor, bagUri: string): { realm: (b
 /**
  * The document a recipe's LIBRARY bag mounts from, by the one order (`resolveHouseCanon`): for a house canon bag, the Kahu
  * realm's standing registration read off this catalog, ahead of any registry entry; a registry entry only where the realm names
- * none, and for every other bag. It names a url and grants no reach: every write into the document clears the Kahu predicate
+ * none, and for every other bag. A bag this person's own books name nowhere answers from the realm that shares a book by that
+ * word, so a wiki stacks another person's book by its name. It names a url and grants no reach: every write into the document clears the Kahu predicate
  * at its own door.
  */
 export async function libraryDocUrl(catalog: CatalogAccessor, bagUri: string): Promise<string | null> {
   if (plainField(await catalog.recordOf(bagUri), "kind") === "private-synced") return null;
-  return houseCanonUrl(await resolveHouseCanon<string>(bagUri, catalogCanonDoor(catalog, bagUri)));
+  const door = catalogCanonDoor(catalog, bagUri);
+  return houseCanonUrl(await resolveHouseCanon<string>(bagUri, door)) ?? await door.realm(bagUri);
 }
 
 /**

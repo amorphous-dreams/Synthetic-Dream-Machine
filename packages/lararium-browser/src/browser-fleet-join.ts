@@ -68,6 +68,9 @@ export type KeptFleetJoinDial = Pick<FleetJoinHearthDial, "charter" | "admit" | 
 /** The record a face's kept dial rests at in the fleet-join store. */
 export const dialRecord = (personaGroup: string): string => `dial:${personaGroup}`;
 
+/** The record a face's certificates and grants rest at, with the root key that signed them. */
+export const faceRecord = (personaGroup: string): string => `record:${personaGroup}`;
+
 /** What this browser keeps while its join stands pending; `landed` holds the answer that landed, awaiting the face's boot. */
 interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly archive: string; readonly landed?: FleetJoinAnswer;
   /** The pet name the person chose for the face in this browser. It rests here under the face's own tree and crosses to nobody. */
@@ -111,7 +114,7 @@ function inOneTransaction<T>(db: IDBDatabase, store: string, act: (os: IDBObject
 
 /** The face-scoped key standing for `scope`, or `fresh` sealed there when none stands, read and written in one
  *  custody act: a key an earlier request left at rest answers again, so the same offer retries clean. */
-async function standOrStoreVesselFaceKey(idbName: string, personaGroup: string, scope: FaceScope, fresh: Uint8Array): Promise<Uint8Array> {
+export async function standOrStoreVesselFaceKey(idbName: string, personaGroup: string, scope: FaceScope, fresh: Uint8Array): Promise<Uint8Array> {
   const record = faceKeyRecord(personaGroup, scope);
   return withCustodyRecords(idbName, async (records) => {
     const standing = await records.read(record);
@@ -209,7 +212,7 @@ export async function browserFleetJoinAbandon(idbName: string, personaGroup: str
   if (await withDb(idbName, (db) => idbGet(db, FLEET_JOIN_STORE, waitsRecord(personaGroup))) === undefined) return false;
   const leaving = stands
     ? await fleetJoinRecords(idbName, personaGroup)
-    : [`record:${personaGroup}`, dialRecord(personaGroup), waitsRecord(personaGroup)].map((key) => [FLEET_JOIN_STORE, key] as const);
+    : [faceRecord(personaGroup), dialRecord(personaGroup), waitsRecord(personaGroup)].map((key) => [FLEET_JOIN_STORE, key] as const);
   if (!stands) await dropUnstoodFace(idbName, personaGroup, JOIN_MINTS);
   await withDb(idbName, (db) => idbCommit(db, { deletes: leaving }));
   return true;
@@ -242,7 +245,7 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
   if (isRefusal(admit)) { addressSecret.fill(0); throw new BrowserFleetJoinRefused(admit.refusal, "the answer's device edge does not found this face."); }
   const hearth = fleetJoinHearthOf(answer);
   const secretRecord = faceAddressSecretRecord(answer.personaGroup);
-  const recordKey = `record:${answer.personaGroup}`;
+  const recordKey = faceRecord(answer.personaGroup);
   try {
     await withCustodyRecords(idbName, async (records) => {
       const p = await records.read(pendingRecord(offer.personaGroup)) as PendingJoin | undefined;

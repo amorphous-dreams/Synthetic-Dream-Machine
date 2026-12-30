@@ -28,8 +28,9 @@
  */
 import { mkdirSync } from "node:fs";
 import * as ed25519 from "@noble/ed25519";
-import { faceKeyGrantImage, readFaceKeyGrant } from "@lararium/mesh/fleet-join";
-import { foldWithdrawals, issueCertificate, mintVesselFaceKey, requestCertificate } from "@lararium/mesh/face-authority-door";
+import { grantFaceKey, issueOwnCertificate } from "@lararium/mesh/founder-certificate";
+import { readFaceKeyGrant } from "@lararium/mesh/fleet-join";
+import { mintVesselFaceKey } from "@lararium/mesh/face-authority-door";
 import { hex } from "@lararium/mesh/crypto";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
@@ -155,23 +156,15 @@ export async function ensureFounderCertificate(
         vesselFaceKey = minted.publicKey;
       }
       const apart = [root.verifyingKey, (await (doors.vesselKey ?? loadVesselVerifyingKey)()).toLowerCase()];
-      const requested = await requestCertificate({ scope, vesselFaceKey: vesselFaceKey as never, apart, custody: nodeVesselFaceKeyCustody });
-      if (!("request" in requested)) throw new FounderCertificateRefused("certificate-refused", `the request over this vessel's own key was refused: ${requested.refusal}.`);
-      const fold = foldWithdrawals(scope);
-      if (!("memory" in fold)) throw new FounderCertificateRefused("history-unfolded", `the face's withdrawal history does not fold: ${fold.refusal}.`);
-      const issued = await issueCertificate({ request: requested.request, history: fold.memory, apart, custody: nodeFaceKeyCustody });
-      if (!("certificate" in issued)) throw new FounderCertificateRefused("certificate-refused", `no certificate issued: ${issued.refusal}.`);
-      if (issued.certificate.vesselFaceKey.toLowerCase() !== vesselFaceKey.toLowerCase()) {
-        throw new FounderCertificateRefused("certificate-other-vessel", "the issued certificate names another key than this vessel's custody record.");
-      }
+      const issued = await issueOwnCertificate({ scope, vesselFaceKey, apart, vessel: nodeVesselFaceKeyCustody, face: nodeFaceKeyCustody });
+      if ("refusal" in issued) throw new FounderCertificateRefused(issued.refusal, issued.detail);
       certificate = issued.certificate;
     }
 
     let grant: unknown = record?.grants.find((g) => atScope(g, scope) && readFaceKeyGrant(g, root.verifyingKey) !== null);
     if (grant === undefined) {
-      const signature = hex(await ed25519.signAsync(faceKeyGrantImage(personaGroup, scope), root.seed));
-      grant = { personaGroup, scope, signature };
-      if (readFaceKeyGrant(grant, root.verifyingKey) === null) throw new FounderCertificateRefused("grant-unread", "the root's grant over the face key does not read under the root key.");
+      grant = await grantFaceKey({ personaGroup, scope, rootKey: root.verifyingKey, sign: async (image) => hex(await ed25519.signAsync(image, root.seed)) });
+      if (grant === null) throw new FounderCertificateRefused("grant-unread", "the root's grant over the face key does not read under the root key.");
     }
 
     await keepCertificateAtScope({ personaGroup, rootKey: root.verifyingKey, scope, certificate, grant });

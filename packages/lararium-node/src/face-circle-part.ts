@@ -22,7 +22,7 @@ import { homesOf } from "@lararium/keyhive/repo-homes";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { larBootstrapPath } from "./vessel-paths.js";
 import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
-import { closedCirclesOf, faceDevicesRecord } from "./face-devices-record.js";
+import { closedCirclesOf, faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { readLocalPersonaKelChain } from "./local-persona-kel.js";
 import { faceWays } from "./nexus-seats.js";

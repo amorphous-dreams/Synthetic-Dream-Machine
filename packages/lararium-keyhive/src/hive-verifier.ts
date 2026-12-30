@@ -11,6 +11,9 @@
  *
  * A WIKI WHOSE LAYERS THIS ISLAND NEVER LAID answers `layers-unlaid` for its slots, which asks the door to mount it first.
  *
+ * A BOOK A REALM SHARES answers from the realm's own list, as the vessel folded it: whoever stands in the realm reads, and a keeper the
+ * list names writes. House canon never answers here, since the Kahu predicate keeps it.
+ *
  * A FACE THAT STANDS SHUT HAS NO DOOR, so it answers no, by a name that says so. Nothing here answers for another face.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/hive-port
@@ -18,6 +21,7 @@
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CapabilityVerifier, CapabilityVerifyResult } from "@lararium/mesh/capability";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
@@ -36,6 +40,8 @@ export interface VerifiedFace {
   readonly working?: (slug: string) => Promise<HeldLayer | null>;
   /** Whether this island laid that wiki's layers in this life. Absent, every wiki reads as laid. */
   readonly laid?: (slug: string) => boolean;
+  /** A book a realm shares with this face (`realmBookHeld`), or null; absent where the realm's list speaks for another face. */
+  readonly realm?: (bag: string) => Promise<{ readonly writes: boolean } | null>;
 }
 
 export interface HiveVerifierPorts {
@@ -77,6 +83,9 @@ export function hiveVerifier(ports: HiveVerifierPorts): CapabilityVerifier {
           : `no-seat: this face's hive holds no seat on ${bagUrl}; its owner shares it again, or this device has yet to hear of the seat`);
       }
       if (entry !== undefined || face.owns(bagUrl) || slot !== null && face.working !== undefined) return { ok: true, reason: "own" };
+      const book = isHouseCanonBag(bagUrl) ? null : await face.realm?.(bagUrl) ?? null;
+      if (book !== null) return access === "read" || book.writes ? { ok: true, reason: "realm-book" }
+        : no(`read-only-seat: this face reads ${bagUrl} from the realm that shares it and keeps no pen there; ask for one with \`lares nexus realm-bag ${bagUrl} join=true\``);
       return no(`bag-unnamed: neither the vessel nor this face's catalog names ${bagUrl} as this face's own`);
     },
   };

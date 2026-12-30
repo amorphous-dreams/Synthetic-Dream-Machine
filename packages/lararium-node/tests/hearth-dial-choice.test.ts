@@ -28,8 +28,8 @@ import {
   type GateBundlePin,
 } from "@lararium/mesh/gate-bundle-door";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
-import { chooseHearthDial, fileHearthPins, hearthNameOf } from "../src/hearth-gate-pins.js";
-import type { AdmitBundle } from "../src/admit-bundle.js";
+import { chooseHearthDial, fileHearthPins, hearthNameOf } from "@lararium/keyhive/hearth-gate-pins";
+import type { AdmitBundle } from "@lararium/keyhive/nexus-papers";
 
 const SALT = "ab".repeat(32);
 const pinAt = (aid: string, tag: number): GateBundlePin =>

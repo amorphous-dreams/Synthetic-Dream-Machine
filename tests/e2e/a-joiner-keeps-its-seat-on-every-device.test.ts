@@ -13,7 +13,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { crossingOpens } from "../harness/crossing.js";
-import { awaitRendezvous, foundStagedHearth, joinAnotherDevice, openStaged, type CliResult, type LarInstance } from "../harness/instance.js";
+import { awaitRendezvous, foundStagedHearth, joinAnotherDevice, openStaged, vesselStorageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+import { openLocalSession } from "../../packages/lares-cli/src/session-connector.js";
 import { seedUserBag } from "../harness/promote.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
@@ -78,6 +79,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   test("CONTROL: the laptop that joined reads the book", async () => {
     const r = await until(laptop, READ, ok);
     expect(ok(r), `${said(r).slice(0, 400)}\n${tail(laptop)}`).toBe(true);
+  });
+
+  test("the laptop lists the Nexus it went to, as a page's own vessel does: the call that carries it, the book, and a pen nobody gave", async () => {
+    const session = await openLocalSession({ faceRef: "h0", hand: "cli", dataDir: vesselStorageDir(laptop) });
+    const { answer } = await session.act("nexus-ways", {}).finally(() => session.close()), { ways } = (answer as { output: { ways: unknown } }).output;
+    expect(ways, tail(laptop)).toEqual([expect.objectContaining({ stands: "open", link: "connected", answer: null, nym: expect.stringMatching(/^[0-9a-f]{64}$/), books: [expect.objectContaining({ bag: BAG, pen: "no" })] })]);
   });
 
   test("★ the phone reads it too, and nobody typed anything there ★", async () => {
