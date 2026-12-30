@@ -69,6 +69,7 @@ import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
 import { heldNexusRoot, heldRootFor, readAdmitAtHeldRoot } from "@lararium/mesh/held-nexus-root";
 import { nexusKeyHandOversFromBoard, admittedKeyOf, type NexusKeyHandOver } from "@lararium/mesh/nexus-key-line";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { repoAt } from "@lararium/mesh/automerge-repo";
 import { readNexusDoc } from "./nexus-doc.js";
 import type { HeldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { carriedReadings, charterHomeFor, readKeyLine } from "./carried-set.js";
@@ -169,25 +170,28 @@ export async function readCarriedNexuses(opts: {
 /**
  * A `BoardOpener` over a LIVE Repo: each board materializes once (`materializeSharedLarDoc`, so a board a peer
  * holds arrives by sync and an absent one stands blank under its deterministic id), its handle is kept, and
- * every change on it calls `onChange` — a revoke reaching this replica by sync refolds the caller.
+ * every change on it calls `onChange` — a revoke reaching this replica by sync refolds the caller. A board whose Repo
+ * changed (`repoAt`) opens again there: a face's home at that Nexus holds its boards.
  */
 export function liveBoardOpener(repo: Repo, onChange: () => void): { readonly open: BoardOpener; dispose(): void } {
-  const handles = new Map<string, Promise<DocHandle<LarDoc> | null>>();
-  const attached: Array<DocHandle<LarDoc>> = [];
+  const handles = new Map<string, { readonly repo: Repo; readonly opens: Promise<DocHandle<LarDoc> | null> }>();
+  const attached = new Set<DocHandle<LarDoc>>();
   const listener = (): void => { onChange(); };
   const open: BoardOpener = async (url, label) => {
-    let pending = handles.get(url);
-    if (!pending) {
-      pending = materializeSharedLarDoc(repo, url, label)
-        .then((handle) => { handle.on("change", listener); attached.push(handle); return handle; })
-        .catch(() => { handles.delete(url); return null; });
-      handles.set(url, pending);
+    const at = repoAt(repo, url);
+    let held = handles.get(url);
+    if (held?.repo !== at) {
+      void held?.opens.then((left) => { if (left && attached.delete(left)) left.off("change", listener); });
+      const opens = materializeSharedLarDoc(at, url, label)
+        .then((handle) => { handle.on("change", listener); attached.add(handle); return handle; })
+        .catch(() => { if (handles.get(url)?.opens === opens) handles.delete(url); return null; });
+      handles.set(url, held = { repo: at, opens });
     }
-    return (await pending)?.doc();
+    return (await held.opens)?.doc();
   };
   return {
     open,
-    dispose(): void { for (const h of attached) h.off("change", listener); attached.length = 0; handles.clear(); },
+    dispose(): void { for (const h of attached) h.off("change", listener); attached.clear(); handles.clear(); },
   };
 }
 

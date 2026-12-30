@@ -38,15 +38,15 @@ describe.skipIf(wikiSkip)(`a book the realm keeps${skipNote}`, () => {
   const TITLE = "a page", steward = "hand-a", CLUB = "contracted-club", CABAL = "c".repeat(64);
   /** The vessel's own registry knows no book: every cap ask refuses, and a bag of the same name stands registered beside it. */
   const house = (pins: readonly Pin[]) => houseRig({ stacks: { daemon: [BOOK] }, registers: [BOOK], pins });
-  const reads = "reads", writes = "reads and writes", nothing = "reaches nothing";
+  const reads = /realm-pen-unasked: .*hand-a/, lapsed = /realm-pen-lapsed: /, writes = "reads and writes", nothing = "reaches nothing";
 
-  test.each<[string, Pin[], string]>([
+  test.each<[string, Pin[], string | RegExp]>([
     ["its steward", [{ bag: BOOK, steward }], writes],
     ["a member", [{ bag: BOOK, keptBy: steward }], reads],
     ["a member beside another realm's steward", [{ bag: BOOK, keptBy: steward }, { realm: CLUB, bag: BOOK, doc: "club-book", steward }], reads],
     ["the steward of a contracted realm", [{ bag: SHELF, doc: "other" }, { realm: CLUB, bag: BOOK, steward }], writes],
     ["its steward, on the lease's last roll", [{ bag: BOOK, steward, expiry: 12, pace: 12 }], writes],
-    ["its steward, a roll past the lease", [{ bag: BOOK, steward, expiry: 12, pace: 13 }], reads],
+    ["its steward, a roll past the lease", [{ bag: BOOK, steward, expiry: 12, pace: 13 }], lapsed],
     ["a hand no realm holds", [], nothing],
     ["a realm whose document stands unpinned", [{ bag: BOOK, steward, pin: null }], nothing],
     ["a realm whose pin names another document", [{ bag: BOOK, steward, pin: "automerge:elsewhere" }], nothing],
@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`a book the realm keeps${skipNote}`, () => {
   ])("%s %#", async (_who, pins, reach) => {
     const h = await house(pins);
     const put = await h.put({ because: "realm-book", bag: "book", title: TITLE, text: "ours" }, stranger).then((a) => a["decision"], (e: Error) => e.message);
-    expect(put).toMatch(reach === writes ? /^put$/ : reach === reads ? /holds no writable layer/ : /cap-denied: edit/);
+    expect(put).toMatch(reach === writes ? /^put$/ : reach instanceof RegExp ? reach : /cap-denied: edit/);
     if (pins.length > 0) expect(await h.inBook(TITLE)).toBe(reach === writes ? "ours" : null);
     const got = await h.get({ bag: "book", title: TITLE }, stranger).then(() => "read", (e: Error) => e.message);
     expect(got).toMatch(reach === nothing ? /cap-denied: read/ : /^read$/);

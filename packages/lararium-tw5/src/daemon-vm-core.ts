@@ -32,7 +32,7 @@ import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { serveIsland } from "@lararium/mesh/island-repo-door";
+import { docsBeneath, serveIsland, type IslandDocs } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import {
@@ -77,7 +77,7 @@ import {
   isTeardownFault,
 } from "@lararium/mesh/island-protocol";
 import { newRequestId, type BatchMode } from "@lararium/mesh/verb-tiddler";
-import { type Repo, type DocHandle } from "@lararium/mesh/automerge";
+import { type AutomergeUrl, type Repo, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type WorldlineEdgeTriple, type WorldlineEdgeClose } from "@lararium/mesh/worldline-edge";
@@ -136,6 +136,8 @@ export interface DaemonPorts {
 export interface DaemonVmCoreOptions {
   /** Vessel main Repo — gains the island sync leg. */
   repo:            Repo;
+  /** The documents as the face seated in this island reads them; unsaid, the vessel's own. */
+  docs?:           IslandDocs;
   /** Daemon doc handle, already resolved by the platform wrapper. */
   daemonHandle:     DocHandle<LarDoc>;
   /** THE VESSEL'S ANSWER STORE (`answerStore`), held by the vessel across every island it opens: a re-opened island answers into
@@ -418,11 +420,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── The island's port: the daemon wiki holds the house's books, so it reaches every document of its vessel ──
   const { mainPort, docsPort } = host.newDocsChannel();
-  const endService = serveIsland(repo, mainPort, () => true);
+  const docs = opts.docs ?? docsBeneath(repo);
+  const endService = serveIsland(docs, mainPort, () => true);
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
-  const slotAnswers = slotSourceAnswers(repo, {
+  const slotAnswers = slotSourceAnswers({ findWithProgress: ((url: AutomergeUrl) => docs.repoOf(url).findWithProgress(url)) as Repo["findWithProgress"] }, {
     privateSource: url => [daemonHandle.url, daemonAuth?.secretUrl].includes(url),
     permits: () => true,
     post: answer => worker.post(answer),

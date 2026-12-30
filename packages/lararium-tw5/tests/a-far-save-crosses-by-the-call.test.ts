@@ -43,7 +43,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
   const listeners = new Set<(message: any) => void>();
   const port: WikisBesideOptions["port"] = (word) => ({ portId: `port-${word}`, wikiUri: word, actor: "me", width: "full",
     transport: { send: (message: Record<string, unknown>) => { sent.push(message); if (message["type"] === "port:ask" && message["kind"] === "load") queueMicrotask(() => answerLoad(message)); }, onMessage: (next: (message: any) => void) => { listeners.add(next); return () => { listeners.delete(next); }; } } as never });
-  if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRefused: () => () => {}, onRested: () => () => {} });
+  if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRested: () => () => {} });
   const wikis = standWikisBeside(tw, { here: "daemon", port, ...(more.stockPage ? {} : { door }) });
   wikis.open("camp");
   await turn();
@@ -119,8 +119,8 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     const p = await scene();
     p.next.push(async (word, params) => { await p.ask(word, params); throw new Error("the answer got lost"); });
     await p.type("Soup", { text: "one\ntwo\nthree, mine\nfour" });
-    await expect.poll(() => p.drafts().length).toBe(1);
-    expect([p.wikis.unkept(), p.alert(SOUP)]).toEqual([[SOUP], expect.stringContaining("the answer got lost")]);
+    await expect.poll(() => p.alert(SOUP)).toContain("the answer got lost");
+    expect([p.wikis.unkept(), p.drafts().length]).toEqual([[SOUP], 1]);
     await p.camp.rest();
     p.camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine\nfour" }); await p.camp.rest();
     await p.arrive();
@@ -362,7 +362,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => p.wikis.unkept()).toEqual([]);
     await p.camp.rest();
     await p.changed(draft);
-    expect(view.getTiddler(draft).fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    expect(view.getTiddler(draft)!.fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
     expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
   });
 

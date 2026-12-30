@@ -6,6 +6,8 @@ import { layerDocUrl, privateDocUrl, wikiAddressKey } from "@lararium/mesh/layer
 import type { PieceLink } from "@lararium/mesh/piece-trade";
 import { readAtRest } from "@lararium/mesh/rest-read";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { onlyWaits } from "@lararium/mesh/document-backend";
+import { endHold, holdHive, holdingRests } from "../src/hive-waits.js";
 import { homesBackend } from "../src/homes-backend.js";
 import { faceBindings, type BindingContext, type FaceBindingPorts } from "../src/face-bindings.js";
 import type { HiveDoor } from "../src/hive-port.js";
@@ -141,5 +143,25 @@ test("RED: a document whose founding a full disk refused founds at the face's ne
   await vessel.begins(docId, "steward");
   await found();
   expect(await readAtRest(again.backend, addressOfDocument(docId))).toMatchObject({ bread: "the first page" });
+  await repo.shutdown();
+});
+
+test("RED: a word that waits sealed for a face that locked reads as waiting at every later asking, and as rested once the store took it", async () => {
+  const url = privateDocUrl("a wiki whose face locks on a full disk"), docId = parseAutomergeUrl(url).documentId, steward = resting(0xb2), vessel = await stand(resting(0xb1).lit());
+  const lit = steward.lit();
+  await vessel.light("steward", { ...lit, rests: await holdingRests("steward's hive", async () => lit.rests) });
+  await vessel.begins(docId, "steward");
+  const repo = openRepo({ backend: vessel.backend }), wiki = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the first page" })), { docId });
+  await repo.flush([docId]);
+  holdHive("steward's hive", "the steward");
+  steward.disk.full = true;
+  await wiki.change((d) => { d["salt"] = "sealed ahead of the lock"; });
+  const asked = (ids?: (typeof docId)[]): Promise<string> => repo.flush(ids).then(() => "rested", (error: unknown) => onlyWaits(error) ? "waits" : String(error));
+  expect(await asked([docId]), "CONTROL: while the face stands lit").toBe("waits");
+  await vessel.darken("steward");
+  expect([await asked([docId]), await asked()], "the lock moved no word onto the disk").toEqual(["waits", "waits"]);
+  steward.disk.full = false;
+  expect(await asked([docId])).toBe("rested");
+  endHold("steward's hive");
   await repo.shutdown();
 });

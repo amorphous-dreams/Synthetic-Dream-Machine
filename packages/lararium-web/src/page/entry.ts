@@ -29,17 +29,19 @@
  */
 import { paintCeremonyAsk, settleCeremonyAsk } from "../ceremony-page.js";
 import { bootVessel, type StoodVessel } from "./vessel-boot.js";
-import { pageCallOf, seatStockPage, standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
+import { addressIn, pageCallOf, seatStockPage, standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { standPageIsland } from "@lararium/browser/page-island";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { noRoom } from "@lararium/mesh/document-backend";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
 import { dressAsk, keepAnsweredFloor, keepMountedFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
-import { standUnsentWrites } from "./unsent-writes.js";
+import { standResetOffer } from "./reset-offer.js";
+import { landOlderWords, wordsWaiting } from "./older-words.js";
 import { forgetTabFace } from "../vessel-port.js";
 import { makeFacesReading } from "./faces-reading.js";
 import { joinRoad, seatJoin } from "./join-panel.js";
@@ -49,21 +51,15 @@ import { defaultReadFace } from "../live-status.js";
 declare const __LAR_WALK_DOOR__: boolean;
 
 const boot = bootVessel();
-/**
- * THE WRITES AN EARLIER PAGE STILL OWED THE HOUSE (`unsent-writes.ts`): this tab names itself and takes what ended tabs left
- * while the vessel boots; each wiki's port sends its own once it stands.
- */
 /** The face this page's session stands admitted under, as the vessel's status says it ahead of the ports; null before. */
 let admittedFace: string | null = null;
-const unsent = standUnsentWrites(undefined, () => admittedFace);
-let unsentOf: Awaited<typeof unsent> | null = null;
 const house = ((window as unknown as { lares?: Record<string, unknown> }).lares ??= {});
 house["boot"] = boot;
 /** What the page knows of its vessel, for the vessel console's two `$:/temp` tiddlers (`vessel-readings.ts`). */
 const readings = makeVesselReadings();
 boot.on(readings.hear);
 /** The faces this browser holds, for the faces pane's `$:/temp` tiddlers (`faces-reading.ts`). */
-const faces = makeFacesReading({ readFace: () => defaultReadFace(location), unsent: () => unsentOf });
+const faces = makeFacesReading({ readFace: () => defaultReadFace(location), waiting: () => wordsWaiting(admittedFace) });
 boot.on((event) => { if (event.kind === "status" && event.status.face !== undefined) admittedFace = event.status.face; });
 boot.on(faces.hear);
 /** What a keeper waits on (`tools/page-walk.mjs`): `{ painted: true }` once the story river paints, or `{ fault }`. */
@@ -95,6 +91,8 @@ const faceWordsOf = (refusal: unknown): string | null =>
   refusal === "face-not-worn" ? "This tab's face no longer stands worn in this browser."
     : refusal === "no-custody-slot" ? "This browser holds no sealed copy of this tab's face."
       : null;
+/** What a person reads where the house did not stand: a full device by its cure, any other cause in its own words. */
+const whyWords = (why: string): string => noRoom(why) ? "This device has no room left, so the house could not stand here. Free some space, then press Try again." : why;
 const FORGET_PRESS_WORDS = "Forget this tab's face and load again";
 const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
 /** True while the splash's first button carries the forget press. */
@@ -106,10 +104,14 @@ const offerAgain = (forget: boolean): void => {
   const button = splash<HTMLButtonElement>("[data-lar-boot-again]");
   if (button) button.textContent = forget ? FORGET_PRESS_WORDS : againWords;
   offer("again", true);
+  offerReset(!forget);
 };
+/** The last button of the splash: a reset of this browser, offered only where the house could not stand (`reset-offer.ts`). */
+const offerReset = standResetOffer({ button: () => splash<HTMLButtonElement>("[data-lar-boot-reset]"), standDown: () => { boot.standDown(); },
+  say: (words) => { say(words); page?.alert("vessel", words); } });
 splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => {
   if (forgets) { forgetAndReload(); return; }
-  offer("again", false); say("trying again"); boot.again();
+  offer("again", false); offerReset(false); say("trying again"); boot.again();
 });
 splash<HTMLButtonElement>("[data-lar-boot-local]")?.addEventListener("click", () => { offer("local", false); boot.bootLocal(); });
 splash<HTMLButtonElement>("[data-lar-boot-safe]")?.addEventListener("click", () => { location.hash = "#:safe"; location.reload(); });
@@ -224,7 +226,6 @@ const ports = makeWikiPorts({
     return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
   },
   actor: () => vessel?.did ?? "",
-  journal: (word) => unsentOf?.(word),
 });
 
 /** Carry this page's standing wiki to the vessel that stands now; null until the wiki stands. */
@@ -234,8 +235,8 @@ let carryOver: ((stood: StoodVessel) => Promise<void>) | null = null;
 const stand = async (stood: StoodVessel): Promise<void> => {
   const run = ++standRun;
   try {
-    unsentOf = await unsent;
-    const journalOf = unsentOf;
+    /** True once these titles of the page's own wiki rest. */
+    let rested = async (_titles: readonly string[]): Promise<boolean> => false;
     // THE PAGE STANDS WHERE ITS VESSEL SAYS: on a worn face's daemon wiki, or on the herm. A wiki whose island does not open
     // before any engine boots leaves the page on the herm, which says so in plain words; no page stays blank for it.
     const { made, surface, fell } = await standOnSurface(stood.activeWikiId, HERM_WIKI_SLUG, async (at) => {
@@ -255,10 +256,9 @@ const stand = async (stood: StoodVessel): Promise<void> => {
         const turnedAway = next.vessel.standWiki(at, theirs).then(() => new Promise<never>(() => {}));
         await Promise.race([rejoin(mine), turnedAway]);
       };
+      rested = async (titles) => ((await context.titlesRested?.(titles)) as { rested?: boolean } | undefined)?.rested === true;
       return seatStockPage({ tw: context.tw5.$tw, here: at, call: pageCallOf(context, (subject, args) => vessel!.vessel.callWiki(at, subject, args)),
-        unkept: () => context.owedTitles?.() ?? [], onRested: (hear) => context.onRested?.(hear) ?? (() => {}),
-        // The shore keeps a refused save's words in this wiki and raises its own alert, so the page hears no second word of it.
-        onRefused: () => () => {} });
+        unkept: () => context.owedTitles?.() ?? [], onRested: (hear) => context.onRested?.(hear) ?? (() => {}) });
     }, () => page === null);
     if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;
@@ -284,13 +284,14 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (away !== null) made.alert("peer", away);
     showBuild();
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
-    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...(fell === null ? {} : { said: fell }), ...ports.options,
-      left: { read: () => journalOf.left(), drop: (word, title) => journalOf(word).drop(title) } });
+    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...(fell === null ? {} : { said: fell }), ...ports.options });
     if (fell !== null) made.alert("wiki", fell);
     // THE HERM STANDS BENEATH a page that draws another wiki: live in its own island, its records in a store of its own beside
     // this engine, its settings falling through at the lowest rank, and each canon page drawn by its `lar://herm/…` address. A
     // page that stands in the herm itself opens nothing here.
     if (surface !== HERM_WIKI_SLUG) wikisBeside.open(HERM_WIKI_SLUG, "beneath");
+    void landOlderWords({ tw: made.tw as never, here: surface, shared: HERM_WIKI_SLUG, face: stood.face, address: addressIn, rested, say: (words) => made.alert("older-words", words) })
+      .catch((error: unknown) => console.warn(`[page] an older page's words stay where they rest: ${error instanceof Error ? error.message : String(error)}`));
     // The wiki painted: this load ended whole.
     readings.paint();
     bootKey("clear");
@@ -301,7 +302,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     readings.fault(wiki ?? "this page's wiki", why);
     const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
     if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
-    else { say(`the wiki did not stand: ${why}`, "err"); offer("again", false); }
+    else { say(noRoom(why) ? whyWords(why) : `the wiki did not stand: ${why}`, "err"); offer("again", false); offerReset(true); }
   }
 };
 
@@ -317,9 +318,10 @@ boot.on((event) => {
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     const faceWords = faceWordsOf(event.refusal);
-    say(faceWords ?? event.why, "err");
+    if (event.why !== whyWords(event.why)) console.error(`[page] ${event.why}`);
+    say(faceWords ?? whyWords(event.why), "err");
     offerAgain(faceWords !== null);
-    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${event.why}`;
+    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${whyWords(event.why)}`;
     const press = faceWords !== null ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
     page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);
   }
@@ -338,7 +340,7 @@ boot.on((event) => {
       // The vessel says `ended` by its own post, the road a true end takes.
       walk["__larEndVessel"] = (why: string) => event.stood.vessel.walkEnd(why);
     }
-    offer("again", false);
+    offer("again", false); offerReset(false);
     page?.settle("vessel");
     if (first) void stand(event.stood);
     // ANOTHER VESSEL STANDS UNDER THE TAB: each port beside opens again on it.

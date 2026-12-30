@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:23a218bd4cb165dd198266ebe5aabd3405315ca1e23be2d3dc8d44c6187ac857"
+source-sha256 = "sha256:d5d55cbc167f001018a47db7ddb9e41d41eefb6a53280f8267b0c5a8fd2adfeb"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -20,6 +20,8 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 ''Its seed grows one way'' out of the device's seed and the Nexus's name. The circle's name and its cold key both come by chance. No device keeps the cold key: the founding closes it to the face's card, and only the card wakes it, to end a lost device's seat or to seat a new device where no other answers.
 
 ''Two people seat each other by hand, once.'' The guest's card names the circle, the device and the records behind them. The keeper seats the circle on the register with `edit`, since a hand asks to keep a book in its own words, and answers with an admission: the keeper's circle, the register's locks, the records that open it. The guest trusts those locks before the register opens. A guest who opened it first would begin a second register nobody else reads.
+
+''What a face keeps here rests with that face alone.'' The home holds this Nexus's boards, its register and its books in a store of its own, and opens them in a Repo of its own. Two faces of one person hold two copies of one document, each from what that face took in at the gate, and no writer signs in both. A wiki reads the copy of the face it stands for. The home closes with its face, rests its last words first, and names a word that found no rest.
 
 ''The register seats whoever reads here.'' Every circle seated on it vouches for the locks of that Nexus's books, and the guest's dial seeks the devices of those circles.
 
@@ -35,6 +37,6 @@ The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7qN5KuFci59IT85eX0ozd8Ayb9Q5yFf9LRBJ4MdyyD8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Aghv2FkBuzV7DR6UVghg-QiJ75aStSIIWcNlGsi3sGY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

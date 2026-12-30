@@ -241,6 +241,8 @@ describe("a browser on a house's own page joins its face and accepts the canon i
     expect(board, "showing the notice accepts nothing").toMatchObject({ nexus, fastForward: true, pinned: { release: null } });
     expect(await standing()).toEqual({ release: accepted, "release-stop": "" });
 
+    // The corner's mark opens the notices board, which holds the offer.
+    await page.locator(".lar-notices-mark:visible").first().click();
     await page.locator("button", { hasText: "Accept this release" }).click();
     // barrier: the notice says how the vessel ended the accept
     const words = await until("the notice says how the accept ended", () => text(notice!), (now) => now !== null && !now.includes("Accept this release"));
@@ -274,6 +276,8 @@ describe("a browser on a house's own page joins its face and accepts the canon i
     const files = projected();
     expect(files.some(plain), "the plain record projects").toBe(true);
     const titled = files.map((f) => ({ at: f.slice(hearth!.root.length), title: /^title\s*[:=]\s*"?(.*?)"?$/m.exec(readFileSync(f, "utf8").slice(0, 4000))?.[1] ?? "" }));
-    expect(titled.filter(({ at, title }) => CONTROL_TITLE.test(at) || CONTROL_TITLE.test(title))).toEqual([]);
+    // THE FACE'S OWN BOOK OF NAMES rests in its private layer, and that layer's folder holds it (`ingest-scan.ts`). A name entry anywhere else reads as a leak.
+    const ownBook = ({ at, title }: { at: string; title: string }): boolean => /^\$:\/lares\/names\/[0-9a-f]{12}$/.test(title) && /^\/faces\/[^/]+\/daemon\/wikis\/daemon\/personal\/[^/]+$/.test(at);
+    expect(titled.filter((file) => !ownBook(file) && (CONTROL_TITLE.test(file.at) || CONTROL_TITLE.test(file.title)))).toEqual([]);
   });
 });

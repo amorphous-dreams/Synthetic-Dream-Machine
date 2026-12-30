@@ -3,15 +3,16 @@
  * asks for its pen, and both of them write in it. Kai's vessel stands again and still reads it. Her gate and a second person's gate
  * then hold no value in common, and neither meets a key Kai's face or browser wears elsewhere.
  */
+import * as A from "@automerge/automerge";
 import * as ed from "@noble/ed25519";
 import { afterEach, expect, test } from "vitest";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
-import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, parseAutomergeUrl, repoAt, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import type { Fold } from "@lararium/keyhive/hive-backend";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { admitCarriageCommit, type AdmitOpening } from "@lararium/mesh/carriage-registry";
 import { hex } from "@lararium/mesh/crypto";
-import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import type { FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { grantFaceKey, issueOwnCertificate } from "@lararium/mesh/founder-certificate";
@@ -24,12 +25,13 @@ import { parseNexusDoc } from "@lararium/mesh/nexus-doc-text";
 import { realmDocUrl, realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { landRealmMember } from "@lararium/mesh/realm-members";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
-import { trueMemberSeats } from "@lararium/keyhive/face-ways";
+import { sayWayAbroad } from "@lararium/mesh/face-abroad";
+import { faceWays, heardAbroad, trueHomesAbroad, trueMemberSeats, waysSaid } from "@lararium/keyhive/face-ways";
 import { faceKeeping } from "@lararium/keyhive/face-keeping";
 import { Hive } from "@lararium/keyhive/hive";
-import { admitGuest, foundNexusCircle, nexusAdmissionText, readNexusCard, type KeeperHome } from "@lararium/keyhive/nexus-home";
+import { admitGuest, foundNexusCircle, nexusAdmissionText, readNexusAdmission, readNexusCard, type KeeperHome } from "@lararium/keyhive/nexus-home";
 import { standNexusGuest, type GuestCustody } from "@lararium/keyhive/nexus-guest";
-import { readContractIn } from "@lararium/keyhive/nexus-papers";
+import { readAdmitBundleText, readContractIn } from "@lararium/keyhive/nexus-papers";
 import { runRealmBag } from "@lararium/keyhive/realm-steward";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import type { HiveRests } from "@lararium/keyhive/vessel-hives";
@@ -46,8 +48,8 @@ const seedOf = (byte: number): Uint8Array => new Uint8Array(32).fill(byte), idOf
 const BAG = "lar:///ha.ka.ba/bags/ford";
 
 type Doc = { readonly tiddlers?: object };
-const say = async (repo: Repo, url: string, word: string): Promise<void> => { await (await repo.find<LarDoc>(url as AutomergeUrl)).change((d) => { d.tiddlers[word] = { title: word } as never; }); await repo.flush(); };
-const words = async (repo: Repo, url: string): Promise<string[]> => Object.keys((await repo.find<Doc>(url as AutomergeUrl)).doc()?.tiddlers ?? {}).sort();
+const say = async (repo: Repo, url: string, word: string): Promise<void> => { await (await repoAt(repo, url).find<LarDoc>(url as AutomergeUrl)).change((d) => { d.tiddlers[word] = { title: word } as never; }); await repoAt(repo, url).flush(); };
+const words = async (repo: Repo, url: string): Promise<string[]> => Object.keys((await repoAt(repo, url).find<Doc>(url as AutomergeUrl)).doc()?.tiddlers ?? {}).sort();
 
 /** Rests that outlive a vessel, as this browser's own store does. */
 function shelf(): (key: string) => Promise<HiveRests> {
@@ -79,24 +81,38 @@ async function vessel(byte: number, rests = shelf(), circle?: string) {
     const hive = await Hive.open({ seed: async () => seed.slice(), rest: (await rests(key)).archive });
     try { ({ circle } = await foundNexusCircle(hive)); } finally { await hive.close(); }
   }
-  const acts = () => ({ enacts: async () => ({ key }) as never });
-  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(byte) }, rests, acts, fault: (where, error) => { throw new Error(where, { cause: error }); } });
+  const faces = new Map([[circle, { seed, key }]]);
+  let worn = key;
+  const acts = (group: string) => ({ enacts: async () => ({ key: faces.get(group)!.key }) as never });
+  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(byte) }, rests, acts, worn: () => worn, fault: (where, error) => { throw new Error(where, { cause: error }); } });
   let closed: Promise<void> | null = null;
   const close = (): Promise<void> => closed ??= homes.repo.shutdown().then(() => homes.hives.close());
   downs.push(close);
   const home = await homes.light(key, seed, circle);
-  const keeping = faceKeeping({ keeper: () => null, seed: async () => seed.slice() });
-  return { ...homes, rests, seed, key, home, circle, close, keeping, vesselKey: await pubOf(seedOf(byte)) };
+  const keeping = faceKeeping({ keeper: () => null, seed: async (group) => faces.get(group)!.seed.slice() });
+  const vesselKey = await pubOf(seedOf(byte));
+  const face = { ...homes, rests, seed, key, home, circle, close, keeping, vesselKey };
+  /** The person turns to another face of theirs in this same vessel, whose Repo stands on. */
+  const turns = async (to: number): Promise<typeof face> => {
+    const seed = seedOf(to), key = await pubOf(seed), hive = await Hive.open({ seed: async () => seed.slice(), rest: (await rests(key)).archive });
+    let circle: string;
+    try { ({ circle } = await foundNexusCircle(hive)); } finally { await hive.close(); }
+    faces.set(circle, { seed, key });
+    const home = await homes.light(key, seed, circle);
+    worn = key;
+    return { ...face, seed, key, home, circle };
+  };
+  return { ...face, turns };
 }
-type Vessel = Awaited<ReturnType<typeof vessel>>;
+type Vessel = Omit<Awaited<ReturnType<typeof vessel>>, "turns">;
 
 /** Mara: a node with a Nexus of her own, her gate, and one shared book. Her gate keeps each message it hears. */
 async function hearth(byte: number) {
   const mara = await vessel(byte), seat = await oneSeatCharter(byte, 0), hand = await seat.handOf(0), leaf = seedOf(byte + 5), nym = await pubOf(leaf), members: string[] = [];
   const invitation = await invitationOf(seat, "Mara");
   const charter = parseNexusDoc(invitation)!, nexus = seat.aid, register = realmDocUrl(nexus), book = privateDocUrl(`ford ledger ${byte}`);
-  const heard: Uint8Array[] = [];
-  const homes = () => mara.links().map((one) => ({ ...one, backend: { ...one.backend, link: one.backend.link.bind(one.backend), unlink: one.backend.unlink.bind(one.backend), trade: { hear: (link: never, message: Uint8Array) => { heard.push(message.slice()); return one.backend.trade.hear(link, message); } } } }));
+  const heard: Uint8Array[] = [], said: Uint8Array[] = [];
+  const homes = () => mara.links().map((one) => ({ ...one, backend: { ...one.backend, link: (made: { send(message: Uint8Array): void }) => { const send = made.send.bind(made); made.send = (message) => { said.push(message.slice()); send(message); }; return one.backend.link(made as never); }, unlink: one.backend.unlink.bind(one.backend), trade: { hear: (link: never, message: Uint8Array) => { heard.push(message.slice()); return one.backend.trade.hear(link, message); } } } }));
   const sync = gateSyncServer({ homes: homes as never, fault: (where, error) => { throw new Error(where, { cause: error }); } });
   const sessions = gateSessionRegistry((channel, session) => sync.onOpen(channel, session)), w = await world({ nexus, sessions: sessions.table, audience: AUDIENCE });
   const root = heldNexusRoot({ nexus, charter, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
@@ -106,14 +122,14 @@ async function hearth(byte: number) {
   const flights: Uint8Array[] = [];
   const dialSocket = () => { const { dial, accepted } = wire(); void accepted.then((socket) => { flights.push(socket.flight.message1); return w.gate.accept(socket); }); return dial; };
 
-  const catalog = await mara.repo.create<LarDoc>(emptyLarDoc()), board = await mara.repo.create<LarDoc>(emptyLarDoc());
+  const catalog = await mara.repo.create<LarDoc>(emptyLarDoc());
   const keeper: KeeperHome = { hive: mara.home.hive, backend: mara.home.backend, circle: mara.circle, begins: (id) => mara.hives.begins(id, mara.key) };
   const vault = { faceLeaf: async () => ({ verifyingKey: nym, seed: leaf }), heldKeys: async () => ({ personaGroupRoots: [], vesselKeys: [], veiledHandles: [], nexusScopedKeys: [nym] }) };
   await keeper.begins(idOf(register)); await keeper.begins(idOf(book));
   await materializeSharedLarDoc(mara.repo, register, "realm");
   await materializeSharedLarDoc(mara.repo, book, "book"); await say(mara.repo, book, "Salt");
   await catalog.change((d) => { d.tiddlers[BAG] = mutableLarRecord(BAG, { text: book }, "registry"); });
-  const plane = makeRealmPlane({ repo: mara.repo, registry: catalog, announceHandle: board, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
+  const plane = makeRealmPlane({ repo: mara.repo, registry: catalog, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
   downs.push(() => { plane.dispose(); });
   await plane.refresh(charter);
   const bag = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault, registryDocs: () => [catalog.doc()] });
@@ -128,7 +144,7 @@ async function hearth(byte: number) {
     members.push(guest); await seats();
     return JSON.stringify({ aid: nexus, gatePubKey: w.pin.signingKey, admit, lineage: [], opening, syncUrl: "wss://mara.test/ws", seat: answer });
   };
-  return { ...mara, nexus, book, nym, register, invitation, heard, flights, sorted: w.sorted, dialSocket, bag, seats, admits, plane };
+  return { ...mara, nexus, book, nym, register, invitation, heard, said, flights, sorted: w.sorted, dialSocket, bag, seats, admits, plane };
 }
 
 /** Kai: a browser's custody, held in memory here as `browser-nexus-custody` holds it in the page's own store. */
@@ -220,13 +236,86 @@ test("Kai joins two people's Nexuses: neither gate holds a value the other one m
   const [first, second] = holds as [Set<string>, Set<string>];
   expect(first.size).toBeGreaterThan(20); expect(second.size).toBeGreaterThan(20);
   // keyhive writes a digest of the words it follows into each sealed word (`Hive.seal`). A word that follows none carries one constant
-  // in every hive anywhere, so a stranger's own first word names the only value both gates may hold.
+  // in every hive anywhere, so a stranger's own first word names it. An open board nobody wrote on yet begins with one first change
+  // everywhere, so a stranger's own empty board, for a Nexus neither of them knows, names the other value both gates may hold.
   let kept: Uint8Array | null = null;
   const stranger = await Hive.open({ seed: async () => seedOf(0xee), rest: { read: async () => kept, swap: async (next) => { kept = next; } } });
   downs.push(() => stranger.close());
   const anyones = names([(await stranger.seal(await stranger.storeBorn(), new Uint8Array([1]))).bytes]);
+  const apart = await vessel(0xb1), blank = realmAnnounceDocUrl("nexus-of-nobody-here");
+  await materializeSharedLarDoc(apart.repo, blank, "board:realm-announce"); await apart.repo.flush();
+  const blanks = await (await apart.rests("place")).pieces.names(addressOfDocument(parseAutomergeUrl(blank).documentId));
+  expect(blanks, "one first change, so its name reads as the board's whole sum").toHaveLength(1); anyones.add(blanks[0]!);
   expect([...first].filter((name) => second.has(name) && !anyones.has(name))).toEqual([]);
   for (const secret of [kai.key, kai.vesselKey, kai.circle, kai.home.hive.id, kai.hives.place.hive.id, await pubOf(root)]) for (const held of holds) expect(held.has(secret)).toBe(false);
+});
+
+/** Each key event of a news message on its own, and every other message whole: a run of bytes across two events names nothing. */
+function apiece(messages: readonly Uint8Array[]): Uint8Array[] {
+  return messages.flatMap((message) => {
+    const view = new DataView(message.buffer, message.byteOffset, message.byteLength), out: Uint8Array[] = [];
+    let at = 5 + view.getUint32(1);
+    if ((JSON.parse(new TextDecoder().decode(message.subarray(5, at))) as { t: string }).t !== "news") return [message];
+    while (at < message.length) { const end = at + 4 + view.getUint32(at); out.push(message.subarray(at + 4, end)); at = end; }
+    return out;
+  });
+}
+/** The first count each store's sum carried, sorted: what a caller says it holds as it arrives. */
+function arrives(messages: readonly Uint8Array[]): number[] {
+  const first = new Map<string, number>();
+  for (const message of messages) for (const [text] of new TextDecoder("latin1").decode(message).matchAll(/\{"t":"sum"[^}]*\}/g)) { const { store, count } = JSON.parse(text) as { store: string; count: number }; if (!first.has(store)) first.set(store, count); }
+  return [...first.values()].sort();
+}
+
+test("two faces of one person call at Mara's gate from one browser: the second arrives as a stranger does, and no word or writer joins it to the first", async () => {
+  const mara = await hearth(0x15), kai = await vessel(0x45), nia = await vessel(0x65);
+  /** One caller goes the whole road, writes a word in the book, and leaves. Answers what the gate heard of it. */
+  const visits = async (who: Vessel, root: number, word: string, pen = false): Promise<{ heard: Uint8Array[]; told: Uint8Array[]; handed: Uint8Array[]; writer: string; home: string }> => {
+    const from = mara.heard.length, since = mara.said.length, { guest } = await guestOf(who, custodyOf(who, seedOf(root)), mara.dialSocket);
+    const asked = await guest.accept(mara.invitation);
+    const admitted = await mara.admits(asked.nym, asked.contract), handed = readNexusAdmission((JSON.parse(admitted) as { seat: string }).seat)!;
+    await guest.take(admitted);
+    await expect.poll(async () => (await guest.ways())[0], within).toMatchObject({ stands: "open", link: "connected" });
+    await expect.poll(() => words(who.repo, mara.book).catch(() => []), within).toContain("Salt");
+    // The first gains the pen, so Mara reads that word; the pens after it would each wait on every hand before, and a writer shows in its own copy too.
+    if (pen) {
+      await guest.book({ bag: BAG, join: true });
+      await expect.poll(() => mara.bag({ cosign: true }).then(({ counts }) => counts, () => false), within).toBe(true);
+      await mara.seats();
+      await expect.poll(async () => { await say(who.repo, mara.book, word); return words(mara.repo, mara.book); }, within).toContain(word);
+    } else await say(who.repo, mara.book, word).catch(() => {});
+    const held = (await repoAt(who.repo, mara.book).find<LarDoc>(mara.book)).doc() as never;
+    const change = A.getAllChanges(held).map((one) => A.decodeChange(one)).filter(({ ops }) => JSON.stringify(ops).includes(word)).at(-1)!;
+    await guest.stop();
+    return { heard: mara.heard.slice(from), told: mara.said.slice(since), handed: [...handed.records], writer: change.actor, home: [...who.keys(who.circle)].find((key) => key !== who.key)! };
+  };
+  const first = await visits(kai, 0x4f, "Barley", true);
+  const other = await kai.turns(0x4a), second = await visits(other, 0x4e, "Rope");
+  const newcomer = await visits(nia, 0x6f, "Heather");
+  expect(arrives(second.heard), "the second face says it holds what a newcomer holds").toEqual(arrives(newcomer.heard));
+  expect(new Set([first.writer, second.writer, newcomer.writer]).size, "each face writes as its own writer").toBe(3);
+  // What both faces said, Mara told the second first, by her answer or at her gate, or a stranger says too.
+  const a = names(apiece(first.heard)), b = names(apiece(second.heard)), anyones = new Set([...names(apiece(second.told)), ...names(second.handed), ...names(apiece(newcomer.heard))]);
+  expect(a.size).toBeGreaterThan(20);
+  expect([...a].filter((name) => b.has(name) && !anyones.has(name)), "a value that joins one person's faces").toEqual([]);
+  expect([first.home, second.home].every(Boolean) && first.home !== second.home).toBe(true);
+});
+
+test("a home a keeper seated opens the register before anybody can call from it, and a call waits for the home to hear its admit", async () => {
+  const mara = await hearth(0x15), kai = await vessel(0x45), custody = custodyOf(kai, seedOf(0x4d)), { guest } = await guestOf(kai, custody, () => wire().dial);
+  const asked = await guest.accept(mara.invitation), admit = await mara.admits(asked.nym, asked.contract);
+  await guest.stop();
+  const ways = await faceWays(kai.repo, kai.keeping, kai.circle, kai.key), stands = () => trueHomesAbroad({ ways, own: null, fault: (_nexus, error) => { throw error; }, opened: () => {} });
+  const before = (await stands()).get(mara.nexus)!, bundle = readAdmitBundleText(admit)!;
+  expect(heardAbroad(before, bundle), "the seat rests nowhere yet").toBe(false);
+  // Another face of this house already reads that realm, so its book stands known while this home still waits for its seat.
+  await waysSaid(kai.repo, ways.all(), { home: () => before, standing: () => mara.plane.standing(), link: () => null });
+  expect(Object.keys(before.repo.handles), "no reader opens a register here ahead of the seat, under a lock no keeper reads").not.toContain(idOf(mara.register));
+  await ways.at(mara.nexus).record.say((draft) => { sayWayAbroad(draft, mara.nexus, { admit }); });
+  expect(heardAbroad(before, bundle), "the admit rests in the record, and the home has yet to hear it").toBe(false);
+  const home = (await stands()).get(mara.nexus)!;
+  expect(heardAbroad(home, bundle)).toBe(true);
+  expect(Object.keys(home.repo.handles), "nobody called, and the register stands open").toContain(idOf(mara.register));
 });
 
 test("the guest stops while a far gate stays silent: a lock never waits on another person's house", async () => {

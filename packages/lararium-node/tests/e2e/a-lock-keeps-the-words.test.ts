@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { durableSyncIo } from "../../dist/src/fs-atomic.js";
-import { hiveWaits, landHiveWaits } from "../../dist/src/hive-waits.js";
+import { hiveWaits, landHiveWaits } from "@lararium/keyhive/hive-waits";
 import { fillDisk, mounts, REAL_DISK, runOnSmallDisk } from "../support/full-disk.js";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 

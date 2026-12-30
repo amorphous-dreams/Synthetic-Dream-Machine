@@ -9,7 +9,6 @@ import { leaveTheWalk } from "../src/leave-the-walk.js";
 import { openLent } from "../src/modules/open-lent-wiki.js";
 import { WatchBook, type WatchWiki } from "../src/modules/watch.js";
 import { seatStockPage } from "../src/page-stand.js";
-import { standRefusedWords } from "../src/refused-words.js";
 import { pinTitle, standWikisBeside } from "../src/wikis-beside.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -75,25 +74,12 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
     expect(listeners(tw.wiki).includes(joined[0]!), "and the opener left").toBe(false);
   });
 
-  test("the refused-words keeper", async () => {
-    const tw = await boot();
-    const { made: keeper, joined } = added(tw.wiki, () => standRefusedWords(tw));
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "Diary", text: "typed" }));
-    keeper.keep({ title: "Diary", reason: "save-refused" });
-    await turn();
-    await leaves(tw.wiki, tw, joined, () => keeper.stop());
-    const before = tw.wiki.allTitles().length;
-    tw.wiki.deleteTiddler("Diary");
-    joined[0]!({ Diary: { deleted: true } });
-    expect(tw.wiki.allTitles().length, "a late call takes no alert away").toBe(before - 1);
-  });
-
   test("the page's dirty state", async () => {
     const tw = await boot();
     let painted = 0;
     const held = tw.saverHandler;
     tw.saverHandler = { isDirty: () => false, updateDirtyStatus: () => { painted++; } };
-    const { made: page, joined } = added(tw.wiki, () => seatStockPage({ tw, here: "daemon", unkept: () => [], onRefused: () => () => {}, onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) }));
+    const { made: page, joined } = added(tw.wiki, () => seatStockPage({ tw, here: "daemon", unkept: () => [], onRested: () => () => {}, call: async () => ({ status: "answered", answer: {} }) }));
     stops.push(() => { tw.saverHandler = held; });
     await turn();
     // The keeper's listener joins first and the page's own last; the draft words between them belong to another hand.

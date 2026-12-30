@@ -73,6 +73,8 @@ export interface ViewedWiki {
   relinkTiddler?(from: string, to: string, options?: unknown): void;
   /** Seated by the far writes: whether the links to the far page at this address wait for its new name to land. `turn` turns them. */
   linksWait?(address: string, turn: () => void): boolean;
+  underWay?(title: string): boolean;
+  findDraft(address: string): string | undefined;
   /** Whose trail this reader writes on here: the id a wiki beside signs by, and in a place's wiki the one from home (`speaksFrom`). The face's own wiki seats none. */
   speaksAs?(): string;
   /** Seated by the first view: whether a title rests here for another wiki. */

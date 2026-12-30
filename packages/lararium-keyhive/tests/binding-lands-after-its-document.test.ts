@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import * as bindingModule from "../src/resolve-binding.js";
 import { DAEMON_BAG_ID, slotBindingKey } from "@lararium/mesh/lar-uris";
+import { WordsWait } from "@lararium/mesh/document-backend";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -9,7 +10,7 @@ import { resolveOrMintBinding, unboundMints } from "../src/resolve-binding.js";
 const prefix = "lar:///ha.ka.ba/bags/daemon/personal-bindings";
 const fingerprint = "a".repeat(64);
 
-function harness(options: { failFlush?: boolean; initial?: Array<[string, string, string]> } = {}) {
+function harness(options: { failFlush?: Error; initial?: Array<[string, string, string]> } = {}) {
   const calls: string[] = [];
   const records = new Map<string, LarTiddlerRecord>();
   for (const [title, url, kind] of options.initial ?? []) {
@@ -31,7 +32,7 @@ function harness(options: { failFlush?: boolean; initial?: Array<[string, string
     },
     flush: async (documents?: string[]) => {
       calls.push(`flush([${documents?.join(",")}])`);
-      if (options.failFlush) throw new Error("document did not rest");
+      if (options.failFlush) throw options.failFlush;
     },
   };
   const args = { kind: "personal-binding" as const, prefix, fingerprint, repo, daemonStore: store,
@@ -48,7 +49,7 @@ describe("binding lands after its document", () => {
   });
 
   test("V2 — a failed flush leaves a listed mint and no binding; a successful flush binds", async () => {
-    const failed = harness({ failFlush: true });
+    const failed = harness({ failFlush: new Error("document did not rest") });
     await expect(resolveOrMintBinding(failed.args)).rejects.toThrow("document did not rest");
     expect(failed.records.has(`${prefix}/${fingerprint}`)).toBe(false);
     expect(await unboundMints(failed.store)).toEqual([{ kind: "personal-binding", fingerprint, url: "automerge:minted" }]);
@@ -57,6 +58,12 @@ describe("binding lands after its document", () => {
     await resolveOrMintBinding(passed.args);
     expect(passed.records.has(slotBindingKey(prefix, fingerprint)), "the floor binds under its own title").toBe(true);
     expect(await unboundMints(passed.store)).toEqual([]);
+  });
+
+  test("V2b — a document whose words wait sealed for want of room binds, behind its own flush", async () => {
+    const h = harness({ failFlush: new AggregateError([new WordsWait("ENOSPC")]) });
+    await expect(resolveOrMintBinding(h.args)).resolves.toMatchObject({ url: "automerge:minted" });
+    expect(h.calls).toEqual(["create", "put(mint record)", "flush([doc-1])", "put(binding)"]);
   });
 
   test("V3 — reuse on present creates and flushes nothing", async () => {

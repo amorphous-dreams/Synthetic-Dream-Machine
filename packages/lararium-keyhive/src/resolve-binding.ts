@@ -106,7 +106,7 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   const existing = record?.tiddler["face-reach"] === "face" ? undefined : tiddlerText(record);
   if (existing) return { url: existing, key, minted: false };
 
-  // A binding never names a document before it rests durably.
+  // A binding never names a document before it rests; where the disk takes no word both wait in the one hive, the document ahead of its name.
   const handle = await args.repo.create<LarDoc>(emptyLarDoc());
   const mintKey = `${args.prefix}-minted/${args.fingerprint}/${handle.documentId}`;
   await args.daemonStore.put(mutableLarRecord(mintKey, {
@@ -118,7 +118,7 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   }, "binding-mints"), originFor(`binding-mint-${args.fingerprint}`), { bag: DAEMON_BAG_ID });
   // The mint entry above answers for this document, so the mint census reads no cap mint for it.
   pointMint(handle.url);
-  await args.repo.flush([handle.documentId]);
+  await restsOrWaits(args.repo.flush([handle.documentId]));
 
   // The daemon document belongs to this vessel alone (`DAEMON_BAG_ID`): its next boot finds the binding by reuse-on-present.
   await args.daemonStore.put(mutableLarRecord(key, {

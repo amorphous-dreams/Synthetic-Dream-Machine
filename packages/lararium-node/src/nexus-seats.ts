@@ -133,7 +133,7 @@ export async function seatJoiner(repo: Repo, sealHome: string, nexus: string, ny
   await shared?.keepsRegister(register);
   const keeper = shared ?? (nexus === primaryNexusAid(sealHome) ? await foundingHome(repo) : null);
   if (!keeper) throw new Error("hive-dark: the founding face stands dark, so nobody here can seat a member on the register");
-  const doc = await materializeSharedLarDoc(repo, register, "realm");
+  const doc = await materializeSharedLarDoc(shared?.repo ?? repo, register, "realm");
   const admission = await admitGuest(keeper, register, card);
   await landRealmMember(doc, nexus, nym, card.circle);
   return nexusAdmissionText(admission);

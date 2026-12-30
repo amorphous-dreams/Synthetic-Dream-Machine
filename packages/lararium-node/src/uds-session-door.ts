@@ -7,14 +7,15 @@
  *
  * A SESSION IS A MEETING BETWEEN A FACE AND AN ANCHOR, held by neither's registry (session-contract#/the-hands). The
  * anchor follows the vessel's state, never its config: a dial pin standing (set once the vessel's own presentation
- * composed there) anchors the session at that Nexus, where the door reads the face's proof through the dial's own
- * reading (`composeFaceTarget`); no pin standing anchors it at the vessel's own place, its W29 place KEL prefix, where
+ * composed there) anchors the sessions of the face that dialled at that Nexus, where the door reads its proof through the
+ * dial's own reading (`composeFaceTarget`). Another face lit beside it holds nothing at that Nexus, so it meets its vessel
+ * at home. A face with no pin standing anchors at the vessel's own place, its W29 place KEL prefix, where
  * the face proves itself by its atom presented to its own vessel and no Nexus admits it (`preparePlaceFace`). A hint
  * that names a Nexus (`h<N>@<aid>`) waits on a vessel that dials a second Nexus.
  *
  * The door reads and writes nothing: a founder's certificate stands from the dial's own presentation, and a face whose
  * certificate does not stand yet refuses by the absent piece. Each supply names its anchor; `anchorNow` answers where
- * the vessel stands, so the seat refuses `anchor-moved` to a session whose anchor the vessel left. The proven face's
+ * the vessel stands for one face's group, so the seat refuses `anchor-moved` to a session whose anchor the vessel left. The proven face's
  * PersonaGroup must be the hinted face's, or the door refuses `face-group-mismatch`.
  *
  * The supply it answers mounts nothing and mints no key. Its presenter names the face's atom, the key the daemon judges
@@ -40,8 +41,8 @@ import type { SessionAnchor, UdsSessionDoor } from "./uds-channel.js";
 
 /** The ports the door reads; a vector replaces them, a vessel takes the defaults. */
 export interface NodeSessionDoorPorts {
-  /** The pin of the Nexus this vessel dials now (its own presentation composed there), or null: the place anchor. */
-  readonly pin:          () => GateBundlePin | null;
+  /** The pin of the Nexus the face of `group` dials now (its own presentation composed there), or null: the place anchor. */
+  readonly pin:          (group: string) => GateBundlePin | null;
   /** This vessel's own place, read from its verified place KEL. */
   readonly placeOf?:     () => Promise<PlaceReading>;
   readonly sealHome:     string;
@@ -77,8 +78,8 @@ export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
     const place = await placeOf();
     return { kind: "place", aid: place.place, head: place.head };
   };
-  const anchorNow = async (): Promise<SessionAnchor> => {
-    const pin = ports.pin();
+  const anchorNow = async (group: string): Promise<SessionAnchor> => {
+    const pin = ports.pin(group);
     if (pin === null) return placeAnchor();
     const aid = nexusAidOfPin(pin);
     if (aid === null) throw new Error("the dial pin names no readable Nexus");
@@ -92,7 +93,7 @@ export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
     try { atomKey = await faceKeyFrom(acts); }
     catch (error) { if (error instanceof FaceAtomMissing) return { ok: false, refusal: "face-atom-absent" }; throw error; }
     const presenter = `0x${atomKey}`;
-    const pin = ports.pin();
+    const pin = ports.pin(group);
     if (pin === null) {
       // THE PLACE ANCHOR: the face's atom presented to its own vessel; no Nexus admits it.
       const place = await placeOf();
@@ -140,25 +141,27 @@ export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
 /**
  * Where the vessel's dial stands, as the session door reads it: the pin is set only once the vessel's own presentation
  * composed at it, and a refused composition, a failed re-dial or a dial stood down leaves none, so the vessel's
- * sessions anchor at its own place.
+ * sessions anchor at its own place. The pin answers for the group whose presentation composed there, and for no other.
  */
 export function dialAnchorCell(): {
-  readonly pin: () => GateBundlePin | null;
+  readonly pin: (group: string) => GateBundlePin | null;
   /** This vessel's own verified face chain at the pin, read off the presentation that composed there; null with no pin. */
   readonly chain: () => NexusOwnChain | null;
-  readonly composed: (pin: GateBundlePin | null, presentation: unknown) => void;
+  readonly composed: (pin: GateBundlePin | null, presentation: unknown, group: string | undefined) => void;
   readonly clear: () => void;
 } {
   let pin: GateBundlePin | null = null;
   let chain: NexusOwnChain | null = null;
+  let dialled: string | undefined;
   return Object.freeze({
-    pin: () => pin,
+    pin: (group: string) => group === dialled ? pin : null,
     chain: () => chain,
-    composed: (at: GateBundlePin | null, presentation: unknown) => {
+    composed: (at: GateBundlePin | null, presentation: unknown, group: string | undefined) => {
       pin = presentation === null || presentation === undefined ? null : at;
       chain = pin === null ? null : chainOfPresentation(presentation);
+      dialled = pin === null ? undefined : group;
     },
-    clear: () => { pin = null; chain = null; },
+    clear: () => { pin = null; chain = null; dialled = undefined; },
   });
 }
 

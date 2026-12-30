@@ -26,6 +26,9 @@ import { isPlaceWiki } from "./wiki-recipe.js";
 
 export class UserIdRefused extends Error { override readonly name = "UserIdRefused"; }
 
+/** Whether a value has the shape of a person's id in a wiki. */
+export const isUserId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{12}$/.test(value);
+
 /** Whom a face signs as in the wiki its catalog holds under `slug`: twelve hex, or null where it signs nobody. */
 export function userIdOf(privateNameHex: string | null | undefined, slug: string): string | null {
   if (!privateNameHex || isPlaceWiki(slug)) return null;

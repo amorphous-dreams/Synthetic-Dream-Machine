@@ -189,7 +189,7 @@ test("R3b RED the files burn only once every tab let go of its vessel worker's f
   expect(free.waited).toEqual([null]);
 });
 
-test("R3c RED A WORKER THAT NEVER LETS GO: the burn names the wait, the holding tab's board ends it (`vessel end files`), a refusal from its lingering handles names itself and retries on the person's word (lar:///waits.end-by-a-hand/opfs-release)", async () => {
+test("R3c RED A WORKER THAT NEVER LETS GO: the burn names the wait, closing the holding tab ends it, a refusal from its lingering handles names itself and retries on the person's word (lar:///waits.end-by-a-hand/opfs-release)", async () => {
   if (typeof navigator.locks === "undefined") return;       // an engine with no Web Locks burns its files at once (filesFree null)
   const ask = "00000000-0000-4000-8000-0000000000c1";
   const log: string[] = [], said: string[] = [], signals: ResetSignal[] = [];
@@ -217,11 +217,11 @@ test("R3c RED A WORKER THAT NEVER LETS GO: the burn names the wait, the holding 
   let landed = false;
   const burn = burnPlace(env, ask, await passed()).then((report) => { landed = true; return report; });
   const until = async (what: string, ok: () => boolean): Promise<void> => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok(), what).toBe(true); };
-  await until("the burn names the files' wait", () => said.some((w) => w.includes("vessel\", \"end\", \"files")));
+  await until("the burn names the files' wait", () => said.some((w) => w.includes("Close every other tab of this site")));
   await new Promise((r) => setTimeout(r, 50));
   expect([landed, log, offers.length], "nothing but the person ends the wait").toEqual([false, [], 0]);
   expect(signals.map((m) => m.t)).toEqual(["reset:stand-down"]);
-  letGo();                                                      // the person's `vessel end files` on the holding tab's board
+  letGo();                                                      // the person closes the holding tab
   await until("the burn offers a retry once the ended holder's handles refuse", () => offers.length === 1);
   expect(offers[0]!.offer).toBe(RETRY_FILES_OFFER);
   expect(said.some((w) => w.includes("still refuse") && w.includes("held")), "the refusal names itself").toBe(true);
@@ -408,7 +408,7 @@ test("R8 RED every storage key the page writes rides the vessel's prefix; CONTRO
   // THE CENSUS: every `*_KEY` constant under `src/` names a storage key, and each reads the vessel's own prefix.
   const sources = import.meta.glob("../src/**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const keys = Object.entries(sources).flatMap(([file, src]) => [...src.matchAll(/const ([A-Z0-9_]+_KEY) = [`"]([^`"]*)[`"]/g)].map((m) => ({ file, name: m[1]!, key: m[2]! })));
-  expect(keys.map((k) => k.name), "the census reads the page's and the port's keys (a zero would read nothing)").toEqual(expect.arrayContaining(["TAB_FACE_KEY", "FLOOR_CARD_KEY", "RESET_ASK_KEY"]));
+  expect(keys.map((k) => k.name), "the census reads the page's and the port's keys (a zero would read nothing)").toEqual(expect.arrayContaining(["TAB_FACE_KEY", "VESSEL_STOOD_KEY", "RESET_ASK_KEY"]));
   expect(keys.filter((k) => !k.key.startsWith(OWNED_STORAGE_PREFIX)).map((k) => `${k.file} ${k.name}=${k.key}`), "storage keys outside the vessel's prefix").toEqual([]);
   // The keys a tab holds leave with the tab's own clearing.
   const tab = storageOf({ "lares:floor-card:http://h": "card", "lares:floor-anchor:http://h": "aid", "lares:tab-face": "pg", "another-hand": "stays" });

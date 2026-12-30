@@ -28,6 +28,7 @@ import { floorRegistryOf } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
+import { WordsWait } from "@lararium/mesh/document-backend";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { ownFaceLayer, ownFaceLayerUrl, ownLayer, ownLayerUrl } from "./own-layer.js";
@@ -66,6 +67,16 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
 }
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
+  test("layers whose words wait sealed on a full storage still answer their slot; any other refusal of the store stands", async () => {
+    const waits = async (): Promise<never> => { throw new AggregateError([new WordsWait("QuotaExceededError")]); }, breaks = async (): Promise<never> => { throw new Error("the store broke"); };
+    for (const kind of ["working", "personal"] as const) {
+      const full = await rig({ seated: true }), broken = await rig({ seated: true });
+      full.repo.flush = waits; broken.repo.flush = breaks;
+      expect(await full.resolver.slotDoc("garden", kind)).toMatchObject({ reach: "face", url: expect.stringMatching(/^automerge:/) });
+      await expect(broken.resolver.slotDoc("garden", kind)).rejects.toThrow("the store broke");
+    }
+  });
+
   test("RED: the daemon wiki's two layers stand at the addresses the face's private name computes, the same on two devices, and the vessel state names none", async () => {
     const repo = memoryRepo();
     const store = () => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; };

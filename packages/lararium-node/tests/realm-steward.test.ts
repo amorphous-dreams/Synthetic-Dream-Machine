@@ -14,6 +14,7 @@
  *    reaches `keptBy`, `signedBy` or the public announce / while B's ask waits, A's registration keeps
  *    standing, B holds no write cap, and a vessel no proposal names refuses.
  * D5 a vessel whose act names no face among several writes nothing / the same vessel lands once the act names one.
+ * D5b whoever would lose reach to a shared book gets named before the act writes anything / with nobody to lose, it lands.
  * D6 A NAME ENTERS BY ITS OWN HAND FIRST: a keeping hand that names a key which sealed nothing here refuses
  *    `steward-name-unproven` and writes nothing; a name that reads no class, and this vessel's own root, refuse;
  *    `index` picks no key / a name that already sealed another book of this realm gets proposed.
@@ -43,8 +44,8 @@
  */
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import type { Repo } from "@automerge/automerge-repo";
-import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
+import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import { deterministicDocUrl, realmAnnounceDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
 import {
@@ -97,18 +98,17 @@ async function actor(offset: number): Promise<Actor> {
 
 function standingPlanes<const L extends readonly string[]>(repo: Repo, labels: L, guardOf?: (label: string) => StewardVault) {
   const entries = labels.map(async (label) => {
-    const crossroads = await repo.create<LarDoc>(emptyLarDoc());
-    return { crossroads, plane: makeRealmPlane({
-    repo, registry: await repo.create<LarDoc>(emptyLarDoc()), announceHandle: crossroads,
+    return makeRealmPlane({
+    repo, registry: await repo.create<LarDoc>(emptyLarDoc()),
     membership: noMembers, base: denyAll,
     ...(guardOf ? { stewardGuard: stewardGuard(guardOf(label)) } : {}),
-  }) };
+  });
   });
   return Promise.all(entries.map(async (made) => {
-    const entry = await made;
-    await entry.plane.refresh(charter);
-    return entry;
-  })) as Promise<{ -readonly [K in keyof L]: Awaited<(typeof entries)[number]> }>;
+    const plane = await made;
+    await plane.refresh(charter);
+    return { plane, crossroads: await repo.find<LarDoc>(realmAnnounceDocUrl(plane.nexusAid()!)) };
+  })) as Promise<{ -readonly [K in keyof L]: { plane: Awaited<(typeof entries)[number]>; crossroads: DocHandle<LarDoc> } }>;
 }
 
 function registryDoc(): LarDoc {
@@ -201,6 +201,16 @@ describe("the realm steward door", () => {
     plane.dispose();
   });
 
+  test("D5b whoever would lose their reach gets heard before anything seals; control: with nobody to lose, the same act lands", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(65), asked: unknown[] = [];
+    const run = (loses: boolean) => runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault, mayMove: async (book) => { asked.push(book); if (loses) throw new Error("a phone would lose it"); } });
+    const written = async (): Promise<number> => Object.keys((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers).length, before = await written();
+    await expect(run(true)).rejects.toThrow("a phone would lose it");
+    expect([asked, await written()]).toEqual([[{ realm: plane.realmId(), bagUri: BAG, docUrl: DOC }], before]);
+    await expect(run(false)).resolves.toMatchObject({ counts: true });
+    plane.dispose();
+  });
+
   test("D6 a name enters by its own hand first; control: a name that sealed another book of this realm gets proposed", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }, { plane: planeC }] = await standingPlanes(repo, ["A", "C"]), a = await actor(70), c = await actor(75);
     const run = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, registryDocs: () => [registryDoc()], vault: a.vault });
@@ -224,7 +234,7 @@ describe("the realm steward door", () => {
 
   test("D7 null and unstood planes refuse; control: null-plane list is empty", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(80);
-    const unstood = makeRealmPlane({ repo, registry: await repo.create<LarDoc>(emptyLarDoc()), announceHandle: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
+    const unstood = makeRealmPlane({ repo, registry: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
     const opts = { args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault };
     await expect(runRealmBag({ plane: null, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });
     await expect(runRealmBag({ plane: unstood, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });

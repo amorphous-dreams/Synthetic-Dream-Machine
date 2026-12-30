@@ -34,6 +34,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { motionsRest } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 /** Where a walk leaves its screenshots and its cost reading, where a harness names a folder; absent, it leaves none. */
@@ -85,7 +86,7 @@ const where = (page: Page) => page.evaluate(() => { const { $tw } = window as un
 /** A screenshot of the page at rest: a frame the story still slides in or out would draw across the page it leaves. */
 const shot = async (page: Page, name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/faced-${name}.png` });
 };
 /** The words of the story frame titled `title`, and whether it holds an offer. */
@@ -278,8 +279,9 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   // "Show canon's <slot> again": the press lowers the kāpae through the herm's own door, and canon's section stands again. The
   // offer stands after a reload too, since the herm's snapshot names each title it hides over canon.
   console.log("[faced-page] t11 raising");
-  const hidSection = await page.evaluate((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.raiseKapae(t), SECTION);
-  assert.equal(hidSection.status, "answered", `the herm's own door raises the kāpae (${JSON.stringify(hidSection)})`);
+  // "Hide it from my view" asks the delete door with `way=kapae`, at the section's address in the herm.
+  const hidSection = await page.evaluate((t) => (window as unknown as Tw).$tw.lares.call("delete", { title: t, way: "kapae" }).then(() => "answered", (e: Error) => `refused: ${e.message}`), `lar://herm/${SECTION.slice("lar:///".length)}`);
+  assert.equal(hidSection, "answered", "the delete door raises the kāpae over the section");
   const again = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"] .lar-canon-show[data-lar-show="${SECTION}"]`);
   console.log(`[faced-page] t11 raised ${JSON.stringify(hidSection)}`);
   await again.waitFor({ state: "visible", ...FOREVER });

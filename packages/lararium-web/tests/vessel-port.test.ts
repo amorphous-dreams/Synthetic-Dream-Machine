@@ -367,7 +367,6 @@ async function pageOverFakeBoot() {
     on: (l: (event: unknown) => void) => { listeners.push(l); return () => {}; },
     state: () => ({ stood: null, build: null, peerAway: null }), again, bootLocal: () => {},
   }) }));
-  vi.doMock("../src/page/unsent-writes.js", () => ({ standUnsentWrites: () => Promise.resolve(Object.assign(() => ({}), { left: () => [] })) }));
   const alerts = new Map<string, string>();
   const presses = new Map<string, () => boolean>();
   vi.doMock("@lararium/browser/page-island", () => ({ // The engine stands after the vessel answered, as a real one waits for its manifest.

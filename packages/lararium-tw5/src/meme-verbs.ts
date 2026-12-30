@@ -64,6 +64,7 @@ import {
   realmStandingPointer,
   readRealmStanding,
   keepsRealmBook,
+  realmPenRefusal,
 } from "@lararium/mesh/realm-bag";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
@@ -117,6 +118,8 @@ export interface MemeVerbOptions {
    *  nym stands in the standing registration's `keptBy`. Null for every other hand and every other bag, so
    *  the put falls through to the path it walked before the realm carried anything. */
   readonly realmWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
+  /** Why this vessel's hand writes nothing in a book its realm shares (`realmPenRefusal`); null where the realm shares none by that name. */
+  readonly realmRefusal?: (bag: string) => Promise<Error | null>;
   /** A wiki's INSTANCE slot (working · personal) as a store over the doc THE ONE slot-doc
    *  resolver names — the doc the wiki island mounts. `mint` false reads what stands (a get), true
    *  mints on absent (a put). Absent = instance slots resolve by their bare key only. */
@@ -231,6 +234,12 @@ export function memeVerbOptions(
       if (!keepsRealmBook((await catalog!.handle()).doc(), rec)) return null;
       const handle = await findOrThrow(ctx.repo, rec.docUrl, `${bag} (realm bag)`).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag) : null;
+    },
+    realmRefusal: async (bag) => {
+      const book = (await realmStanding(bag))?.bags.get(bag);
+      if (!book) return null;
+      const register = await findOrThrow(ctx.repo, realmDocUrl(book.realmId), "realm").catch(() => null);
+      return await realmPenRefusal((await catalog!.handle()).doc(), register?.doc(), book);
     },
   };
 
@@ -495,6 +504,8 @@ async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> 
         // A library bag this island mounts no layer of answers by its registry entry, as a get does (access, never load).
         // Any mounted layer keeps the composite's verdict, so a read-only mount stays shut.
         const library = opts.composite.storeForBag(bag) ? null : await opts.libraryWritable?.(bag);
+        const waits = library || isHouseCanonBag(bag) || opts.composite.writableStoreForBag(bag) ? null : await opts.realmRefusal?.(bag);
+        if (waits) throw waits;
         return { bag, sink: library ? storeMemeSink(library, bag, origin) : compositeMemeSink(opts.composite, bag, origin), anchor: false };
       }
     }

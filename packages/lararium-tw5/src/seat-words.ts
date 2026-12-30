@@ -3,7 +3,7 @@
  * one it would close first, and waits where any answers with words.
  */
 import { waitsHere } from "@lararium/mesh/document-backend";
-import type { OwedWords } from "@lararium/tw5";
+import type { OwedWords } from "./words-owed.js";
 
 /** One island the turn would close, and the road that asks it. */
 export interface ClosingIsland { readonly island: string; readonly ask: () => Promise<Record<string, unknown>> }

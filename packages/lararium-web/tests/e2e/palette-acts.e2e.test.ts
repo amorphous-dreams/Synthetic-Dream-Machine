@@ -17,7 +17,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 let baseUrl = "";
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
@@ -72,7 +72,7 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   for (let before = ""; before !== JSON.stringify(at); at = (await words.boundingBox())!) {
     before = JSON.stringify(at);
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
+    await motionsRest(page);
   }
   await page.mouse.move(at.x + 2, at.y + 8); await page.mouse.down();
   await page.mouse.move(at.x + 260, at.y + 8, { steps: 12 }); await page.mouse.up();
@@ -93,7 +93,8 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   await shot(page, "1-found");
   // P2
   await choose("engine.status.follows");
-  await card.locator(".lar-call-band-answered").waitFor({ state: "visible", timeout: LIMIT });
+  await card.locator(".lar-call-band-answered, .lar-call-band-void").first().waitFor({ state: "visible", timeout: LIMIT });
+  assert.equal(await card.locator(".lar-call-band-answered").count(), 1, `P2: the card reads ${await card.innerText()}`);
   assert.match(await card.locator("pre").innerText(), /\S/, "the answer shows");
   await shot(page, "2-answer");
   await search("wiki he");

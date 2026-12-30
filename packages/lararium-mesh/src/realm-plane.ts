@@ -27,8 +27,8 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief#/what-the-realm-holds
  */
 
-import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
-import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { interpretAsDocumentId, repoAt, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
+import { materializeSharedLarDoc, realmAnnounceDocUrl } from "./deterministic-doc.js";
 import { landRecords, storedLarRecord } from "./stored-record.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { type NexusDoc, nexusAidOf } from "./nexus-seal-seed.js";
@@ -167,8 +167,6 @@ export function makeRealmPlane(opts: {
   readonly repo: Repo;
   /** The vessel's own catalog plane — the pointer to the realm doc lands here. */
   readonly registry: DocHandle<LarDoc>;
-  /** The Nexus's realm-announce board the announce lands on (`realmAnnounceDocUrl`): no recipe mounts it, no mirror names it. */
-  readonly announceHandle: DocHandle<LarDoc>;
   readonly membership: NexusMembership;
   readonly base: FederationGate;
   /** The realm's OWN consult — the proven contract nym behind a wire key, and who holds which charter. Absent,
@@ -209,6 +207,12 @@ export function makeRealmPlane(opts: {
   readonly carried?: () => readonly NexusDoc[];
   readonly contracted?: (aid: string) => Promise<boolean>;
   /**
+   * THE NAMES THE WORN FACE ANSWERS TO at a Nexus: its key there, and the key its hand-overs lead from; none where it holds none.
+   * Each refresh names the steward afresh from here, so a pen another face of this vessel holds never stands in for the worn one's.
+   * Undefined while no face stands open to ask: the name that stands stays.
+   */
+  readonly wornNames?: (nexusAid: string) => Promise<readonly string[] | undefined>;
+  /**
    * THE NEXUS LANE, SCOPED TO A PLANE'S OWN NEXUS: the Nexus AID a peer's leaf stands under (the membership
    * holder's leaf map), or null. A charter's or a carried charter's plane opens its Nexus lane only to a leaf of
    * ITS Nexus, so a peer one carried Nexus admitted reads nothing of another's realm. Absent, the lane reads the
@@ -224,16 +228,21 @@ export function makeRealmPlane(opts: {
    */
   readonly dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null };
 }): RealmPlanesHolder {
-  const { repo, registry, announceHandle, membership, base } = opts;
+  const { registry, membership, base } = opts;
+  const repoOf = (realmId: string): Repo => repoAt(opts.repo, realmDocUrl(realmId));
   const log = opts.onLog ?? (() => {});
 
   /** One realm's plane as the holder keeps it: the plane a verb acts through, its gate, and its teardown. */
   interface Stood {
     readonly kind:  "charter" | "cabal" | "carried";
     readonly plane: RealmPlaneHolder;
+    /** The Repo its register opened in. A realm whose Repo changed with the face stands again, so no writer of one face says a word for another. */
+    readonly repo:  Repo;
     readonly gate:  RealmBagGate;
     /** Does this vessel's own steward keep, in this realm, the book this document holds? */
     keepsOwn(documentId: DocumentId): boolean;
+    /** Name the worn face as the steward here. */
+    trueSteward(): Promise<void>;
     refold(): Promise<void>;
     drop(): void;
   }
@@ -263,10 +272,14 @@ export function makeRealmPlane(opts: {
 
   /** Stand ONE realm's plane: its shared doc, its gate, its pointers on the vessel's own plane, its verbs. */
   const standPlane = async (realmId: string, kind: "charter" | "cabal" | "carried"): Promise<Stood> => {
+    const repo = repoOf(realmId);
     const realmUrl = realmDocUrl(realmId);
     const realmHandle = await materializeSharedLarDoc(repo, realmUrl, "realm");
     // A CARRIED charter's realm stands under ITS OWN Nexus: a steward's key there derives against that AID.
     const nexusAid = (): string => (kind === "carried" ? realmId : charterRealm ?? realmId);
+    // EACH REALM'S BOOKS GET ANNOUNCED ON ITS OWN NEXUS'S BOARD (`realmAnnounceDocUrl`): no recipe mounts it, no mirror names it. A book
+    // kept at one Nexus, and the name this face wears there, stay off every other Nexus's board, this vessel's own included.
+    const announces = await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusAid()), "board:realm-announce");
     const memberAside = opts.memberAside?.(realmId);
     // THE NEXUS LANE answers a leaf of THIS plane's Nexus alone, read at each ask (the charter realm may move).
     const leafAidOf = opts.leafAidOf;
@@ -340,6 +353,15 @@ export function makeRealmPlane(opts: {
       await landRecords(registry, { [key]: storedLarRecord(key, { text: nym }, "realm-bag") });
     };
 
+    /** The worn face's name here: the one a standing book keeps, else its key, else none. */
+    const trueSteward = async (): Promise<void> => {
+      const names = await opts.wornNames?.(nexusAid());
+      if (names === undefined || dropped) return;
+      const kept = new Set([...realmGate.registrations().values()].flatMap(({ keptBy }) => keptBy)), name = names.find((own) => kept.has(own)) ?? names[0];
+      if (name !== undefined) await pinSteward(name);
+      else if (ownEntry(registry.doc()?.tiddlers, realmStewardPointer(realmId)) !== undefined) await landRecords(registry, {}, [realmStewardPointer(realmId)]);
+    };
+
     // The pointers on the vessel's OWN catalog: the daemon island's reach reads a realm's doc from here, never off
     // the realm doc itself (a member who could rewrite an id there could make a foreign record count). The
     // charter-derived realm also names itself the DEFAULT a verb routes to.
@@ -408,7 +430,7 @@ export function makeRealmPlane(opts: {
         await landRealmBagRegistration(realmHandle, rec, by, counts);
         // The announce carries the ford's existence — and only once the record actually counts, so a proposal
         // never tells the board a ford stands that no fold has seated.
-        if (counts) await landRealmBagAnnounce(announceHandle, rec);
+        if (counts) await landRealmBagAnnounce(announces, rec);
         await pinSteward(by);
         await refold();
         return rec;
@@ -475,7 +497,7 @@ export function makeRealmPlane(opts: {
         const counts = await realmBagRegistrationCounts(rec, realmId, opts.sealReading);
         await landRealmBagRegistration(realmHandle, rec, nym, counts);
         // The announce follows a counted record alone: a record still short of a hand tells the board nothing.
-        if (counts) await landRealmBagAnnounce(announceHandle, rec);
+        if (counts) await landRealmBagAnnounce(announces, rec);
         await pinSteward(nym);
         await refold();
         return rec;
@@ -490,7 +512,7 @@ export function makeRealmPlane(opts: {
       }
       return false;
     };
-    return { kind, plane, gate: realmGate, keepsOwn, refold, drop: () => { dropped = true; realmHandle.off("change", onChange); } };
+    return { kind, plane, repo, gate: realmGate, keepsOwn, trueSteward, refold, drop: () => { dropped = true; realmHandle.off("change", onChange); } };
   };
 
   const dropAll = (): void => { for (const s of stood.values()) s.drop(); stood.clear(); };
@@ -573,12 +595,13 @@ export function makeRealmPlane(opts: {
     const carriedAids = new Set((opts.carried?.() ?? []).map((doc) => nexusAidOf(doc)).filter((aid): aid is string => aid !== null && aid !== charterRealm));
     if (opts.contracted) for (const aid of carriedAids) if (!(await opts.contracted(aid))) carriedAids.delete(aid);
     for (const [realm, s] of [...stood.entries()]) {
-      if (s.kind === "carried" && !carriedAids.has(realm)) { s.drop(); stood.delete(realm); await unpin(realm); }
+      if (s.kind === "carried" && (!carriedAids.has(realm) || s.repo !== repoOf(realm))) { s.drop(); stood.delete(realm); await unpin(realm); }
     }
     for (const aid of [...carriedAids].sort()) {
       if (stood.has(aid)) continue;
       stood.set(aid, await standPlane(aid, "carried"));
     }
+    for (const s of stood.values()) await s.trueSteward();
   }
 
   function dispose(): void { dropAll(); }

@@ -24,8 +24,8 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
-import { pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { named, pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits, motionsRest } from "./walk-waits.js";
 
 const SHOTS = process.env["LAR_FACED_SHOTS"];
 type Tw = { $tw: any; lares: any };
@@ -72,12 +72,13 @@ const press = (within: Locator, control: string) => within.locator(`button[class
 const typeAtEnd = async (within: Locator, wiki: string, words: string): Promise<void> => {
   await within.frameLocator("iframe.tc-edit-texteditor").locator("textarea").click();
   await page.keyboard.press("Control+End"); await page.keyboard.type(words);
+  console.log(`[walk] DRAFTS ${JSON.stringify(await page.evaluate(() => { const { $tw } = window as any; const held = (w: any) => w?.filterTiddlers("[has[draft.of]]").map((t: string) => { const f = w.getTiddler(t).getFieldStrings(); return { title: t, of: f["draft.of"], text: String(f.text ?? "").slice(-60) }; }); return { page: held($tw.wiki), herm: held($tw.lares.wikis?.get("herm")?.wiki), lararium: held($tw.lares.wikis?.get("lararium")?.wiki) }; }))}`);
   await page.waitForFunction(([word, w]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
     return store.filterTiddlers("[has[draft.of]]").some((t: string) => store.getTiddlerText(t, "").includes(w)); }, [wiki, words.trim()] as const, { timeout: LIMIT });
 };
 const shot = async (name: string): Promise<void> => {
   if (!SHOTS) return;
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => { /* a motion that never rests draws as it stands */ });
+  await motionsRest(page);
   await page.screenshot({ path: `${SHOTS}/walk-${name}.png` });
 };
 /** Control Panel, Info, Face: type a pet name and press the button; the page loads again once. */
@@ -99,7 +100,9 @@ test("F0 the Face tab makes a face, and the page stands again on that face's dae
   await foundByForm("gecko");
   assert.equal(await page.evaluate(() => (window as unknown as Tw).lares.here), "daemon");
   assert.ok(page.workers().some((worker) => /\/vessel\.worker-/.test(worker.url())), "the vessel runs in its own worker");
-  const scripts = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.endsWith(".js")));
+  // The page also fetches its whole build to keep it (`kept-build.ts`), so a start needs no house. Those bytes run nothing, and a `fetch` names them.
+  const files = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map(({ name, initiatorType }) => ({ name, by: initiatorType })).filter(({ name }) => name.endsWith(".js")));
+  const scripts = files.filter(({ by }) => by !== "fetch").map(({ name }) => name);
   assert.ok(scripts.some((url) => /\/assets\/index-/.test(url)), `CONTROL: the page's own timeline reads its entry chunk (${scripts.join(", ")})`);
   assert.deepEqual(scripts.filter((url) => /\/assets\/(?:vessel-host|slim|wasm-base64)-/.test(url)), [], "the page's thread fetches no vessel module");
   await shot("f0-faced");
@@ -147,7 +150,9 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
     await palette.locator(".commandpaletteresult", { hasText: act }).first().click(); await palette.waitFor({ state: "hidden" });
   };
   await choose("status.foll", "engine.status.follows");
-  await card.locator('[class*="lar-call-band"]', { hasText: "answered" }).first().waitFor(); await shot("f4-answer");
+  // Any last word ends the wait, so a refusal reads red with its own words and never as a walk that stands still.
+  await card.locator("span.lar-call-band", { hasNotText: "owed" }).first().waitFor();
+  assert.equal(await card.locator("span.lar-call-band").first().innerText(), "answered", await card.innerText()); await shot("f4-answer");
   await choose("summon", "face.spirit.wakes");
   await card.getByText("This act runs at a terminal.").first().waitFor();
   await card.locator(".lar-act-copy").click();
@@ -155,11 +160,12 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
   await shot("f4-terminal");
 });
 
+
 test("F5 chosen words on the face's own page take a note that rests in the daemon wiki", async () => {
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "These plain words of mine wait for a note beside them, on a page the face owns." }, $tw.wiki.getCreationFields())); }, OWN_PAGE);
   await story(OWN_PAGE);
   const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await chunk.waitFor();
-  await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
+  await motionsRest(page);
   const at = await chunk.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walker.nextNode();
     while (node && !(node.textContent ?? "").includes("plain words")) node = walker.nextNode();
@@ -167,12 +173,17 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
     const box = range.getBoundingClientRect(); return { left: box.left + 1, right: box.right - 1, y: box.top + box.height / 2 };
   });
   await page.mouse.move(at.left, at.y); await page.mouse.down(); await page.mouse.move(at.right, at.y, { steps: 12 }); await page.mouse.up();
-  await page.locator(".lar-note-this:visible").first().click();
+  await named("the Note this button", page.locator(".lar-note-this:visible").first().click());
   const card = page.locator(".lar-note-card").first();
-  await card.locator("textarea").click(); await page.keyboard.type("The faced walk's note.");
-  await page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, { timeout: LIMIT });
-  await card.locator(".lar-note-save").click();
-  await page.locator(".lar-note-badge").first().waitFor(); await quiet(); await shot("f5-note");
+  await named("the note card's box", card.locator("textarea").click()); await page.keyboard.type("The faced walk's note.");
+  await named("a draft whose text holds the typed note", page.waitForFunction(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").some((t: string) => $tw.wiki.getTiddlerText(t, "") === "The faced walk's note."); }, undefined, { timeout: LIMIT }));
+  await named("the card's Save button", card.locator(".lar-note-save").click());
+  // The press ends in the badge or in the door's refusal, so the wait reads both and the red names the refusal.
+  const told = await page.waitForFunction((of) => { const { $tw } = window as unknown as Tw; if (document.querySelector(".lar-note-badge") !== null) return "badge";
+    const no = $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/note/answer/]]").map((t: string) => $tw.wiki.getTiddler(t)!.getFieldStrings() as Record<string, string>).find((f: Record<string, string>) => f["band"] === "void" && String(f["params"]).includes(of));
+    return no ? `${no["word"]} refused ${no["refused"]}: ${no["text"]}` : false; }, OWN_PAGE, { timeout: LIMIT }).then((handle) => handle.jsonValue());
+  assert.equal(told, "badge", "F5: the note draws its badge");
+  await named("the landed note's badge", page.locator(".lar-note-badge").first().waitFor()); await quiet(); await shot("f5-note");
   const notes: string[] = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[[]lar.notes:every[]]"));
   assert.equal(notes.length, 1);
   assert.deepEqual(await rests("daemon", notes[0]!), { stands: true, bag: ["lar:///ha.ka.ba/wikis/daemon/working"], text: "The faced walk's note." });

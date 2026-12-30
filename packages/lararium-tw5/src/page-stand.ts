@@ -2,11 +2,10 @@
  * page-stand — what the house seats on a page's TiddlyWiki engine that already stands.
  *
  * `$tw.lares` takes `here` (the word this engine's wiki answers to) and `callDoor` (a bound call runs through the caller's own
- * road); the core's dirty state reads what the page still owes; a refused write keeps its words; the page's alerts ride the
+ * road); the core's dirty state reads what the page still owes; the page's alerts ride the
  * core's alert rail; a draft takes the words typed into it. The caller boots the engine and hands in each road.
  */
 import { leaveTheWalk } from "./leave-the-walk.js";
-import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { draftsTakeWords } from "./draft-takes-words.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { CallPlan } from "./modules/call.js";
@@ -21,8 +20,6 @@ export interface SeatPageOptions {
   call(address: string, params: Readonly<Record<string, unknown>>): Promise<GlassCallAnswer>;
   /** The titles whose latest change the house has not taken. */
   unkept(): string[];
-  /** Hear each write the house refused; answers the hand that stops hearing. */
-  onRefused(listener: (word: RefusedWrite) => void): () => void;
   /** Hear each move of what `unkept` answers that no tiddler change tells; answers the hand that stops hearing. */
   onRested(listener: () => void): () => void;
 }
@@ -54,9 +51,7 @@ export function seatStockPage(options: SeatPageOptions) {
     if ((fault as { reason?: unknown } | null)?.reason !== "call-unrouted") throw fault;
     return asked(word, params);
   });
-  // A WRITE THE HOUSE REFUSES KEEPS ITS WORDS: the refused-words keeper holds the person's text where the store let it go.
-  const refusedWords = standRefusedWords(tw as never);
-  stops.push(() => refusedWords.stop(), options.onRefused(refusedWords.keep), draftsTakeWords(tw.wiki as never, tw.Tiddler as never));
+  stops.push(draftsTakeWords(tw.wiki as never, tw.Tiddler as never));
   const unkept = (): string[] => options.unkept();
   // TIDDLYWIKI'S OWN DIRTY STATE SAYS IT. With no syncer, the core's saver handler holds the page's dirty state: its `isDirty()`
   // feeds the `tc-dirty` class on the body and the core's own unload task. The house's shadows blank the saver's filter, so the

@@ -101,6 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { isUserId } from "@lararium/mesh/user-id";
 import { leaveTheWalk } from "./leave-the-walk.js";
 import { naluOut } from "./nalu-out.js";
 import { pageDrafted, routeBag } from "./bag-cascade.js";
@@ -177,7 +178,7 @@ import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { missOf } from "./miss.js";
 import type { Miss } from "@lararium/mesh/wiki-title";
 
-export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
+export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "realmRefusal" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
   /** The daemon island's engine: its live `$tw.wiki` answers every verb here. Read lazily, at verb time. */
   readonly tw5: Pick<TW5Engine, "$tw">;
@@ -2122,9 +2123,8 @@ interface PutSeat {
 function leaverAt(opts: TiddlerVerbOptions, bag: string, recipe: unknown, args: Readonly<Record<string, unknown>>): string | null {
   const slot = wikiSlotOf(bag), leftAs = args["leftAs"];
   const ownDaemon = slot === null ? !opts.wiki && recipe === "default" : slot.slug === DAEMON_WIKI_SLUG;
-  return ownDaemon && typeof leftAs === "string" && USER_ID.test(leftAs) ? leftAs : null;
+  return ownDaemon && typeof leftAs === "string" && isUserId(leftAs) ? leftAs : null;
 }
-const USER_ID = /^[0-9a-f]{12}$/;
 
 /**
  * EVERY SAVE IN A WIKI NAMES ITS WRITER, as TiddlyWiki's own save does from `$:/status/UserName`: the terminal and the page sign by one id
@@ -2134,7 +2134,7 @@ const USER_ID = /^[0-9a-f]{12}$/;
 async function writerAt(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): Promise<string | null> {
   const slot = wikiSlotOf(seat.landing.bag), signs = slot === null ? !opts.wiki && seat.answered["recipe"] === "default" : !isPlaceWiki(slot.slug);
   if (!signs) return null;
-  if (typeof args["leftAs"] === "string" && USER_ID.test(args["leftAs"])) return leaverAt(opts, seat.landing.bag, seat.answered["recipe"], args);
+  if (typeof args["leftAs"] === "string" && isUserId(args["leftAs"])) return leaverAt(opts, seat.landing.bag, seat.answered["recipe"], args);
   return args["leftBy"] ? null : await ctx.signsAs?.(slot?.slug ?? DAEMON_WIKI_SLUG) ?? null;
 }
 
@@ -2455,7 +2455,7 @@ interface Crossing { readonly title: string; readonly by: string; readonly mine:
 function spokenHand(hand: string, before: string, writer: { readonly key: string | null; readonly spoken: string | null }): string {
   const own = hand !== "" && (hand === writer.key || hand === writer.spoken);
   if (hand === "" || (own && before === hand)) return "another hand";
-  return own ? writer.spoken ?? hand.slice(0, 8) : /^[0-9a-f]{12}$/.test(hand) ? hand.slice(0, 8) : hand;
+  return own ? writer.spoken ?? hand.slice(0, 8) : isUserId(hand) ? hand.slice(0, 8) : hand;
 }
 
 /**
