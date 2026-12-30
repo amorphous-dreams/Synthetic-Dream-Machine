@@ -84,7 +84,7 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     const began: unknown[] = []; face.draftAnswers = { began: (title: string, of: string, copy: Fields | null) => { began.push([title, of, copy]); } };
     await arrives(SOUP, { text: "one" }, ["h1"]); answers.push(REFUSED);
     await write(SOUP, { text: "two" });
-    expect(began, "the draft begins at the page the hand saw").toEqual([[expect.stringContaining(SOUP), SOUP, { title: SOUP, text: "one" }]]);
+    expect(began.at(-1), "the draft begins at the page the hand saw").toEqual([expect.stringContaining(SOUP), SOUP, { title: SOUP, text: "one" }]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP), writes.waiting()]).toEqual(["one", [draftOf("two")], expect.stringContaining("this face only reads there"), []]);
     await turns("camp", "open");
     expect(calls).toHaveLength(1);
@@ -102,6 +102,33 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([says(SOUP), drafts()]).toEqual([expect.stringContaining("its vessel sleeps"), [draftOf("more words")]]);
     await turns("camp", "open");
     expect([said(calls), drafts(), says(SOUP)]).toEqual([[["put", "more words", "true"]], [], undefined]);
+  });
+
+  test("a save on its way: the words rest in a draft until the answer comes, with nothing said; landed, the draft goes, and refused, one stays", async () => {
+    const { answers, write, drafts, says } = await page();
+    for (const [answer, text, rests] of [[PUT, "one", []], [REFUSED, "two", [draftOf("two")]]] as const) {
+      let lands!: (said: CrossingAnswer) => void;
+      answers.push(new Promise((resolve) => { lands = resolve; }));
+      await write(SOUP, { text });
+      expect([drafts(), says(SOUP)]).toEqual([[draftOf(text)], undefined]);
+      lands(answer); await tick();
+      expect(drafts()).toEqual(rests);
+    }
+  });
+
+  test("Edit pressed while the save travels opens the waiting draft, and the landing takes nothing from under the hand", async () => {
+    const { answers, write, drafts, face, tw } = await page();
+    for (const story of ["$:/StoryList", "$:/window/one"]) {
+      let lands!: (said: CrossingAnswer) => void;
+      answers.push(new Promise((resolve) => { lands = resolve; }));
+      await write(SOUP, { text: story });
+      const draft = face.findDraft(SOUP) as string;
+      face.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/draft-home/" + draft, "lar-story": story }));
+      face.addTiddler(new tw.Tiddler({ title: story, list: [draft] })); await tick();
+      lands(PUT); await tick();
+      expect(drafts(), story).toEqual([draftOf(story)]);
+      face.deleteTiddler(draft); face.deleteTiddler(story); await tick();
+    }
   });
 
   test("a page made where one already stood: the far wiki keeps its own, and the words rest in a draft beside it", async () => {

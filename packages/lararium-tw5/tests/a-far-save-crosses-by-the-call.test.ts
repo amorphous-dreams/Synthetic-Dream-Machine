@@ -119,8 +119,8 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     const p = await scene();
     p.next.push(async (word, params) => { await p.ask(word, params); throw new Error("the answer got lost"); });
     await p.type("Soup", { text: "one\ntwo\nthree, mine\nfour" });
-    await expect.poll(() => p.drafts().length).toBe(1);
-    expect([p.wikis.unkept(), p.alert(SOUP)]).toEqual([[SOUP], expect.stringContaining("the answer got lost")]);
+    await expect.poll(() => p.alert(SOUP)).toContain("the answer got lost");
+    expect([p.wikis.unkept(), p.drafts().length]).toEqual([[SOUP], 1]);
     await p.camp.rest();
     p.camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine\nfour" }); await p.camp.rest();
     await p.arrive();

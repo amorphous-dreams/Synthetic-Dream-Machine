@@ -91,7 +91,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
 
   const untouched = ({ title, says }: { title: string; says: string }): boolean => { const held = face.getTiddler(title); return held !== undefined && JSON.stringify(strings(held.fields)) === says; };
-  /** The draft leaves where nobody touched it since it opened. */
+  /** The draft leaves where nobody touched it since it was laid, or has it open. */
   const views = (): ReadonlyArray<{ readonly word: string; readonly wiki: ViewedWiki }> => (tw as unknown as Hooked).lares?.wikis?.list() ?? [];
   /** The renames TiddlyWiki named in this turn: the address a page leaves, and the one it takes. */
   const named = new Map<string, { readonly to: string; readonly by: "its wiki" | "a save" }>();
@@ -109,7 +109,9 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     named.set(left, { to: takes, by: at.word === goes.word && !face.tiddlerExists(takes) && options.arrived(takes) === null ? "its wiki" : "a save" });
     return next;
   };
-  const undraft = (road: Road): void => { if (road.draft && untouched(road.draft)) face.deleteTiddler(road.draft.title); delete road.draft; };
+  /** TiddlyWiki's Edit opens a page's standing draft, so the hand may have this one open: in the page's story, or the one its card noted (`widgets/lar-draft-home`). */
+  const inHand = (draft: string): boolean => ["$:/StoryList", String(face.getTiddler(`$:/temp/lares/draft-home/${draft}`)?.fields["lar-story"] ?? "")].some((story) => story !== "" && (face.getTiddler(story)?.fields["list"] as readonly string[] | undefined)?.includes(draft) === true);
+  const undraft = (road: Road): void => { if (road.draft && untouched(road.draft) && !inHand(road.draft.title)) face.deleteTiddler(road.draft.title); delete road.draft; };
   /** The hand's words stand as a draft of the far page, in this wiki's own working layer, so they outlive the tab. */
   const keeps = (address: string, road: Road): boolean => {
     undraft(road);
@@ -230,10 +232,13 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const leaves = (address: string, road: Road): void => {
     const opened = options.standing(road.word) ?? options.open(road.word);
     if (opened === null) ends(address, road, `no wiki ''${road.word}'' opens from here.`);
-    else if (opened.status === "open") void send(address, road);
     else if (opened.status === "shut") draft(address, road, shut(road.word, opened));
-    // A wiki may take long to open, and the person may close the tab meanwhile. The wait mark counts the save, so no alert speaks.
-    else keeps(address, road);
+    else {
+      // The tab may close or fall before the answer comes, so the words rest in a draft until then. The wait mark counts the save, and no
+      // alert speaks. A save by the check mark writes little here: its own draft leaves and comes back in one turn of the page.
+      keeps(address, road);
+      if (opened.status === "open") void send(address, road);
+    }
   };
   /** The hand gave a far page a new name: its changed words go first, under the first name, then the far wiki renames its own page. */
   const renames = (from: string, to: string, word: string, moved: readonly string[]): void => {

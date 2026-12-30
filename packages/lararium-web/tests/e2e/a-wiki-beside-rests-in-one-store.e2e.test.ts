@@ -20,6 +20,7 @@
  *   N4  a notice a wiki beside raises closes from the board;
  *   N5  Change the passphrase raises the ceremony ask on the tab that pressed;
  *   C1  closing a tab while its save travels raises the browser's own question, and staying lands the words;
+ *   C1b a tab that falls as its save leaves keeps the words in a draft, and where they landed after all one press ends it;
  *   C2  a tab that closes while its save waits leaves the words in a draft, and the person's own press sends them;
  *   V8  the unpin returns the count.
  *
@@ -80,7 +81,7 @@ const stood = async (page: Page): Promise<void> => {
     lares.crossingDoor = async (word: string, params: unknown) => {
       at.__saves++;
       const sent = params as Record<string, string>;
-      if (/#(Log|Roll)$/.test(sent["title"] ?? "")) console.log(`[sent] ${word} held=${Boolean(at.__hold)} text=${JSON.stringify(sent["text"])} base=${String(sent["base"]).slice(0, 90)} once=${sent["once"]}`);
+      if (/#(Log|Roll|Dropped)$/.test(sent["title"] ?? "")) console.log(`[sent] ${word} held=${Boolean(at.__hold)} text=${JSON.stringify(sent["text"])} base=${String(sent["base"]).slice(0, 90)} once=${sent["once"]} fields=${sent["fields"]}`);
       if (at.__hold) await at.__hold;
       const answer = await door(word, params);
       at.__answers.push({ word, answer });
@@ -496,6 +497,32 @@ step("C1 closing a tab while its save travels raises the browser's own question,
   await campWaits(one, "Sent", "sent as the tab closed");
   await pageRested(three);
   await three.close();
+});
+
+step("C1b a tab that falls as its save leaves keeps the words in a draft; where they landed after all, one press ends it", async () => {
+  const at = "lar://lararium/#Dropped", mine = `[field:draft.of[${at}]]`, three = await context.newPage(); hear(three, "three");
+  await three.goto(baseUrl); await stood(three); await campOpen(three); await pageRested(three);
+  await three.evaluate((title) => { const { $tw } = window as unknown as Tw; (window as unknown as Tw).__hold = new Promise(() => {}); $tw.wiki.addTiddler(new $tw.Tiddler({ title, text: "typed on the bus" })); }, at);
+  await three.waitForFunction(() => (window as unknown as Tw).__saves > 0);
+  const laid = await three.evaluate(async () => { const began = performance.now(), { lares } = window as unknown as Tw; while (lares.page.unkept().length > 0) await new Promise((next) => { setTimeout(next, 1); }); return Math.round(performance.now() - began); });
+  console.log(`[view-walk] the draft rested ${laid} ms after the save left`);
+  await three.close();
+  const four = await context.newPage(); hear(four, "four");
+  await four.goto(baseUrl); await stood(four); await campOpen(four); await pageRested(four);
+  const drafts = () => four.evaluate((filter) => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers(filter).map((title: string) => [title, $tw.wiki.getTiddlerText(title)]); }, mine);
+  const kept = await drafts();
+  assert.deepEqual(kept.map(([, text]: string[]) => text), ["typed on the bus"]);
+  assert.equal(await campText(four, "Dropped"), null);
+  await campWrite(one, { title: "Dropped", text: "typed on the bus" });
+  await campWaits(four, "Dropped", "typed on the bus");
+  assert.deepEqual(await four.evaluate((draft) => (window as unknown as Tw).$tw.wiki.filterTiddlers(`[<draft>lar.draft.state[]]`, { getVariable: () => draft }), kept[0][0]), ["still"]);
+  await show(four, kept[0][0]);
+  await four.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click();
+  await four.waitForFunction((filter) => (window as unknown as Tw).$tw.wiki.filterTiddlers(filter).length === 0, mine);
+  await pageRested(four);
+  assert.equal(await campText(four, "Dropped"), "typed on the bus");
+  assert.deepEqual(await four.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/far/]]")), []);
+  await four.close();
 });
 
 step("C2 a tab that closes while its save waits leaves the words in a draft, and the person's own press sends them", async () => {
