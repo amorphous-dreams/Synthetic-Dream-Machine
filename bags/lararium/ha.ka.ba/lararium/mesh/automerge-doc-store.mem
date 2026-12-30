@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "self-documentation: the one tiddler store over an Automerge document — every string of a record rests as an immutable scalar, a write merges field by field, and a family lands as one change"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
-source-sha256 = "sha256:dd5a40e8c5bffe87ecaaa25374b0d2031b97deb004d781ad258128c47cb7a8fe"
+source-sha256 = "sha256:b2f890c48075865b8aff2cac7d645694e7e9f093229ab514cfb564f8026bd45d"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
@@ -49,6 +49,6 @@ A page a delete took still holds that clash in its history, and the document sho
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e4AtOMh0xv7BW5kTpu8KL0MgDx5OSP88dRFci-iDG-0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;spQsswnyNZsjFN61oGr3vfM_8jtPkOGeuXu-rDnpHw4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
