@@ -5245,6 +5245,8 @@ async function prepareNodeBootOn(
         return vmManager.placeWikiVerb(wikiId, v);
       },
       (line) => console.log(line),
+      // The worn face's wikis run under bare words, so a waiting note names its face as an unworn face's wiki always does.
+      (wikiId) => { const key = wornAtomKey(); return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
     );
     eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
@@ -5439,8 +5441,8 @@ async function prepareNodeBootOn(
     // branch of the true multi-wiki swap) + the activation-on-reference cap (node's full grant)
     // + the sovereign-worker residency binding (daemon evict routes THROUGH the ONE collector) +
     // wiki-alert delivery (the resolver-as-activator single-flight orchestration; node's hook
-    // parks an undeliverable alert durably). The pool + the mailbox drain key a slot by its BARE
-    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`), and the shared wiring
+    // parks an undeliverable alert durably). The pool keys a slot by its BARE
+    // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`, which adds the worn face's name), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
     lookupCatalog = assembly.catalogHandle;
