@@ -1,6 +1,6 @@
 /**
- * refused-words — WHAT THE HOUSE TURNED DOWN SAYS SO ON THE PAGE. A save the island refuses stays on screen as the person typed it
- * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert says once which tiddler has not reached the house and why. The line at the foot of
+ * refused-words — WHAT THE HOUSE TURNED DOWN SAYS SO ON THE PAGE. A refused save stays on screen as the person typed it, and a
+ * stock TiddlyWiki alert says once which tiddler has not reached the house and why. The line at the foot of
  * the page holds the refusal from there, with the way to send it again or let it go. The alert goes once a later save of the title lands,
  * or once the title leaves.
  *
@@ -9,14 +9,14 @@
  *
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
-import type { PortLeaveMode } from "@lararium/mesh/record-port";
+import type { DeleteMode } from "@lararium/mesh/family";
 import { tw5List } from "./glass-port-adaptor.js";
 import { leaveTheWalk } from "./leave-the-walk.js";
 
 /** One word from the port on a write the island turned down. */
 export interface RefusedWrite { readonly title: string; readonly reason: string;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
-  readonly left?: PortLeaveMode;
+  readonly left?: DeleteMode;
   /** The deletes of the same write, held back with this save: their titles stand here still. */
   readonly behind?: readonly string[];
   /** The house took a later save of a title it had refused, or the shut road to a wiki stands open again. */

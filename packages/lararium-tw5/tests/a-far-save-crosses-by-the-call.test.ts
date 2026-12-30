@@ -84,7 +84,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
 describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
   afterEach(stopShores);
 
-  test("two hands on two lines and two fields of one far page both stand, and no write leaves on the port", async () => {
+  test("two hands on two lines and two fields of one far page both stand, and the port carries nothing of it", async () => {
     const p = await scene();
     p.camp.type("Soup", { text: "one, theirs\ntwo\nthree", caption: "theirs" }); await p.camp.rest();
     await p.type("Soup", { text: "one\ntwo\nthree, mine", taste: "salt" });
@@ -92,9 +92,19 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await p.camp.rest();
     expect([p.far("Soup"), p.camp.fields("Soup")]).toEqual(["one, theirs\ntwo\nthree, mine", expect.objectContaining({ caption: "theirs", serves: "4", taste: "salt" })]);
     expect(p.calls.map(({ word }) => word)).toEqual(["put"]);
-    expect(p.sent.filter((message) => message["type"] === "port:write")).toEqual([]);
+    expect(p.sent.map((message) => message["type"]).filter((type) => type !== "port:ask")).toEqual(["port:open", "port:presence"]);
     await p.changed("Soup");
     expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+  });
+
+  test("a date and a list typed on the page cross as TiddlyWiki's own strings, and the far wiki reads the date back", async () => {
+    const p = await scene(), when = new Date(Date.UTC(2026, 10, 12, 2, 56, 37, 123));
+    p.view().addTiddler(new p.tw.Tiddler({ title: "Dated", text: "x", created: when, tags: ["plain", "two words"] }));
+    await turn();
+    await expect.poll(() => p.wikis.unkept()).toEqual([]);
+    await p.camp.rest();
+    expect(JSON.parse(p.calls[0]!.params["fields"]!)).toMatchObject({ created: "20261112025637123", tags: "plain [[two words]]" });
+    expect(p.camp.wiki.getTiddler("Dated")!.fields).toMatchObject({ created: when, tags: ["plain", "two words"] });
   });
 
   test("the page's own call door carries the save where the options hand none", async () => {

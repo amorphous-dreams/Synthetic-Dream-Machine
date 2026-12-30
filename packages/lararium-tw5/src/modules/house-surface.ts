@@ -13,7 +13,7 @@ module-type: startup
  * Where the surface stands, this module lays one shadow pack and takes the savers off:
  *   - each pane that needs the surface joins its tab bar (its `surface-tags`); elsewhere the pane carries no tag, so no tab
  *     offers a button nothing answers;
- *   - every write crosses to the house by the surface's port, so no saver module stays on the registry (none probes the origin),
+ *   - every write leaves for the house by the wiki's own shore, or by a call where the page belongs to another wiki, so no saver module stays on the registry (none probes the origin),
  *     the unsaved-changes filter reads empty, autosave rests off, and the save button leaves the page controls and the "more" list.
  *
  * It runs before the core's `startup`, which builds the saver handler from those savers and that filter. The pack rides

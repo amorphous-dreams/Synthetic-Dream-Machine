@@ -279,19 +279,19 @@ describe("a spec that moves reaches the wiki", () => {
 });
 
 describe("a page's port", () => {
-  test("only its holder hears it, the last receipt included, and then hears by name why its island left", async () => {
-    const v = stand({ held: ["teardown"] }), written = { type: "port:written", portId: "p", records: [{ title: "T", fields: {} }] };
+  test("only its holder hears it, the last change included, and then hears by name why its island left", async () => {
+    const v = stand({ held: ["teardown"] }), changed = { type: "port:changes", portId: "p", entries: [{ title: "T", fields: {} }] };
     await v.pool.mountWiki(WIKI, OLD);
-    v.islands[0]!.say(written);
-    expect([v.told, v.dropped]).toEqual([[], ["port:written no-port-lease"]]);
+    v.islands[0]!.say(changed);
+    expect([v.told, v.dropped]).toEqual([[], ["port:changes no-port-lease"]]);
     expect([v.open("a", "p"), v.open("b", "q"), v.open("b", "p")]).toEqual([true, true, false]);
     const moving = v.pool.replaceSpec(WIKI, NEW);
     await turns();
-    v.islands[0]!.say(written);
+    v.islands[0]!.say(changed);
     v.islands[0]!.answer("teardown");
     await moving;
     const gone = (binding: string, portId: string, reason: string) => ({ binding, type: "port:gone", portId, reason });
-    expect(v.told).toEqual([{ binding: "a", type: "port:written", portId: "p" }, gone("a", "p", "island-remounted"), gone("b", "q", "island-remounted")]);
+    expect(v.told).toEqual([{ binding: "a", type: "port:changes", portId: "p" }, gone("a", "p", "island-remounted"), gone("b", "q", "island-remounted")]);
     expect(v.open("a", "p2"), "the new island takes a fresh open").toBe(true);
     v.islands[1]!.exit();
     expect(v.told.at(-1)).toEqual(gone("a", "p2", "island-failed"));

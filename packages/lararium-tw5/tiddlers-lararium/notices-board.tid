@@ -4,8 +4,8 @@ list-after: $:/core/ui/PageTemplate/alerts
 type: text/vnd.tiddlywiki
 caption: the house's notices
 
-<!-- The house's notices: every alert tiddler that carries `alert-kind` (a page that still stands, copies of one's own, words the
-     house covered, a landing that failed, a `far-write` a wiki beside did not take, a `far-stays` page that a wiki beside
+<!-- The house's notices: every alert tiddler that carries `alert-kind` (copies of one's own, words the house covered,
+     a landing that failed, a `far-write` a wiki beside did not take, a `far-stays` page that a wiki beside
      kept after a delete or a refused rename), and every alert a wiki beside raises
      (`lar.far.alerts`). The corner counts them on a quiet mark (templates/hud/glyph); this board draws them
      only after a person's press there, each through the core's own alert template, so each keeps its own buttons and its close.

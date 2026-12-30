@@ -35,7 +35,7 @@ export const ENGINE_WAITING_ALERT_TITLE = "$:/temp/lares/alert/engine-waiting";
 /**
  * WHAT THE ISLAND SAYS OF ITS ENGINE, ITS PLUGINS AND ITS COVERED PAGES CROSSES TO THE PAGE. The watches rest these words in the island's temp layer,
  * and a person reads only the page, so these families pass the device-local filter outward. They cross one way: the page shows
- * them and lets a person close them, and a write of such a title still refuses (`localFilter`). Every other temp title stays home.
+ * them and lets a person close them, and no save of such a title leaves the page. Every other temp title stays home.
  */
 const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX];
 export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
@@ -71,5 +71,5 @@ export function portBatches<R>(records: readonly R[], max: number): R[][] {
   }
   return batches;
 }
-/** Where one message of changes, answers or writes ends and the next begins; a record heavier than this rides alone. */
+/** Where one message of changes ends and the next begins; a record heavier than this rides alone. */
 export const PORT_MESSAGE_BYTES = 8 * 1024 * 1024;

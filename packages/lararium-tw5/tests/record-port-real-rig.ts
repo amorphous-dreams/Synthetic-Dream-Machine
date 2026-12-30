@@ -60,8 +60,7 @@ async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContex
   return { composite, store, messages, ctx, send, arrived, close };
 }
 
-/** `mayEdit` steers nothing here: the page-side suites still name the grant they expect. */
-export async function realPort(options: RecordPortOptions & { mayEdit?: () => boolean } = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
+export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
   const r = await stand(hasRecordPort(options), engine, extra, pump);
   return { ...r, defaultStore: r.store };
 }
@@ -69,10 +68,6 @@ export async function realPort(options: RecordPortOptions & { mayEdit?: () => bo
 export function ofType<T extends IslandToVesselMsg["type"]>(messages: IslandToVesselMsg[], type: T): Extract<IslandToVesselMsg, { type: T }>[] {
   return messages.filter((message): message is Extract<IslandToVesselMsg, { type: T }> => message.type === type);
 }
-
-/** What the last write came to: "applied", or the reason of the first title it turned down. */
-export const verdict = (r: { messages: IslandToVesselMsg[] }): string =>
-  ofType(r.messages, "port:written").at(-1)!.records.find((record) => record.refused !== undefined)?.refused ?? "applied";
 
 export const settle = async () => { for (let i = 0; i < 24; i++) await Promise.resolve(); };
 export const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
