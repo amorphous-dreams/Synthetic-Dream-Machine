@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/page-join
 caption: Join
-role: The control panel's Join tab: a person brings a face from another browser here, or invites this one onto another
+role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, or joins another person's Nexus
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki
 
@@ -8,9 +8,45 @@ type: text/vnd.tiddlywiki
 <$edit-text tiddler=`$:/temp/lares/join/$(slot)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
 \end
 \procedure join.shown(slot)
-<$let shown=`$:/temp/lares/join/$(slot)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$codeblock code={{{ [<shown>get[text]] }}}/>
+<$let shown=`$:/temp/lares/join/$(slot)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$transclude $variable="join.copy" words={{{ [<shown>get[text]] }}}/></$list></$let>
+\end
+\procedure join.copy(words)
+<$codeblock code=<<words>>/>
 
-<$button message="tm-copy-to-clipboard" param={{{ [<shown>get[text]] }}}>Copy it</$button></$list></$let>
+<$button><$action-sendmessage $message="tm-copy-to-clipboard" $param=<<words>>/>Copy it</$button>
+\end
+\procedure join.lent(way)
+<$list filter="[list<way>]" variable="book">
+<$let bag={{{ [<book>get[bag]] }}} nexus={{{ [<way>get[nexus]] }}} name={{{ [<book>get[bag]split[/]last[]] }}}>
+
+<p class="lar-lent-wiki"><strong><$text text=<<name>>/></strong></p>
+
+<$button class="lar-lent-open"><$action-sendmessage $message="tm-lares-open-lent" bag=<<bag>> nexus=<<nexus>>/>Open this wiki</$button>
+
+<$list filter="[<book>get[pen]match[no]]" variable="none">
+
+<$button class="lar-lent-pen"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/realm-bag" verb="realm-bag" lares-dispatch="1" arg-bag=<<bag>> arg-realm=<<nexus>> arg-join="true"/>Ask for the pen</$button>
+
+</$list>
+<$list filter="[<book>get[pen]match[asked]]" variable="none">
+
+You asked for the pen. It waits for the other person to agree.
+
+</$list>
+<$list filter="[<book>get[pen]match[yes]]" variable="none">
+
+You hold the pen.
+
+</$list>
+<$list filter="[<book>get[pen]!match[yes]]" variable="none">
+
+For the pen, the other person runs at their terminal:
+
+<$transclude $variable="join.copy" words={{{ [<name>addprefix[lares nexus realm-bag ]addsuffix[ cosign=true]] }}}/>
+
+</$list>
+</$let>
+</$list>
 \end
 
 <$list filter="[[$:/temp/lares/join/said]is[tiddler]]">
@@ -76,6 +112,56 @@ The welcome already rests here. <$button message="tm-lares-join" param="finish">
 
 </$list>
 
+</$list>
+
+!! Join another person's Nexus
+
+The other person keeps a house. They run `lares nexus seal export` at their terminal and send you the invitation it prints.
+
+<<join.typed slot=`nexus-invitation` hint=`their invitation`>>
+
+<$let pasted="$:/temp/lares/join/nexus-invitation">
+<$list filter="[<pasted>get[text]!is[blank]]" variable="paper">
+<$list filter="[<paper>lar-invitation[nexus]]" variable="aid" emptyMessage="This text holds no charter a Nexus signed: ask for the invitation again, whole.">
+
+This invitation reads whole. It founds the Nexus <code><$text text=<<aid>>/></code>.
+
+<$list filter="[<paper>lar-invitation[fingerprint]]" variable="print">
+
+<p class="lar-nexus-print"><code><$text text=<<print>>/></code></p>
+
+</$list>
+
+Compare this fingerprint with the person who sent it.
+
+<$button class="lar-nexus-accept"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-accept" verb="nexus-accept" lares-dispatch="1" arg-charter={{$:/temp/lares/join/nexus-invitation}}/>Accept</$button>
+
+</$list>
+</$list>
+</$let>
+
+<$list filter="[list[$:/temp/lares/nexuses]]" variable="way">
+<$let nym={{{ [<way>get[nym]] }}} answer={{{ [<way>get[answer]] }}}>
+<$list filter="[<way>get[stands]!match[open]]" variable="none">
+<$list filter="[<answer>!is[blank]]" variable="none">
+
+Your answer to them. You go by <code><$text text=<<nym>>/></code> there. The other person runs this at their terminal, with their house's address in the last place, and sends you what it prints:
+
+<$let command=`lares nexus contract $(nym)$ sig=$(answer)$ sync-url=<where your house answers> json=true`><<join.copy words=<<command>>>></$let>
+
+<<join.typed slot=`nexus-return` hint=`what comes back`>>
+
+<$button class="lar-nexus-take"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/nexus-admit-take" verb="nexus-admit-take" lares-dispatch="1" arg-bundle={{{ [[$:/temp/lares/join/nexus-return]get[text]lar-invitation[bundle]] }}}/>Take their answer</$button>
+
+</$list>
+</$list>
+<$list filter="[<way>get[stands]match[answered]]" variable="none">
+
+Their answer is kept here, and this browser calls their house.
+
+</$list>
+<<join.lent way=<<way>>>>
+</$let>
 </$list>
 
 !! Check this house before you join
