@@ -85,7 +85,7 @@ async function reload(page: Page, what: string): Promise<void> {
 test("R1: a new tiddler and a reload in the same turn: the page that loads reads it, and a second tab reads it from the vessel", () => inContext("reload-new", async (context) => {
   const page = await stoodPage(context, "first");
   await changeThenReload(page, { title: "Reload New", text: "typed, then the page left at once" }, "R1");
-  assert.equal(await textOf(page, "Reload New"), "typed, then the page left at once", "R1: the page that loads reads the tiddler");
+  assert.equal(await textOf(page, "Reload New"), "typed, then the page left at once", "R1: the page that loads reads the tiddler (waits on the forges arm's keeper of the page's own words)");
   const second = await stoodPage(context, "second");
   assert.equal(await textOf(second, "Reload New"), "typed, then the page left at once", "R1: a second tab reads it from the vessel");
 }));
@@ -95,10 +95,10 @@ test("R2/R3: an edit and a delete, each with a reload in the same turn: the edit
   await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; wiki.addTiddler({ title: "Reload Edit", text: "first words" }); wiki.addTiddler({ title: "Reload Gone", text: "leaves soon" }); });
   await pageRested(page);
   await changeThenReload(page, { title: "Reload Edit", text: "second words, an edit of a standing tiddler" }, "R2");
-  assert.equal(await textOf(page, "Reload Edit"), "second words, an edit of a standing tiddler", "R2: the page that loads reads the edited words");
+  assert.equal(await textOf(page, "Reload Edit"), "second words, an edit of a standing tiddler", "R2: the page that loads reads the edited words (waits on the forges arm's keeper of the page's own words)");
   assert.equal(await textOf(page, "Reload Gone"), "leaves soon", "R3 CONTROL: the tiddler stands before its delete");
   await changeThenReload(page, { title: "Reload Gone" }, "R3");
-  assert.equal(await textOf(page, "Reload Gone"), null, "R3: the deleted title stays gone");
+  assert.equal(await textOf(page, "Reload Gone"), null, "R3: the deleted title stays gone (waits on the forges arm's keeper of the page's own words)");
   const second = await stoodPage(context, "second");
   assert.equal(await textOf(second, "Reload Edit"), "second words, an edit of a standing tiddler", "R2: a second tab reads the edit from the vessel");
   assert.equal(await textOf(second, "Reload Gone"), null, "R3: a second tab finds the title gone");
@@ -114,7 +114,7 @@ test("R4: the tab ends with no pagehide; another tab of this browser reads the w
   await crashed;
   const second = await stoodPage(context, "second");
   await second.waitForFunction((t) => (window as unknown as PageHouse).$tw.wiki.tiddlerExists(t), "Reload Crash", { timeout: LIMIT })
-    .catch(() => { throw new Error("R4: the second tab never read the write the ended tab left"); });
+    .catch(() => { throw new Error("R4: the second tab never read the write the ended tab left (waits on the forges arm's keeper of the page's own words)"); });
   await pageRested(second);
   assert.equal(await textOf(second, "Reload Crash"), "typed, then the tab ended", "R4: the second tab reads the write");
   const third = await stoodPage(context, "third");
