@@ -93,6 +93,17 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     expect(plain(after.text)).toEqual(plain(before.text));
   });
 
+  test.each(["MOVE", "COPY"] as const)("a page of one shared bag names no person's id in another on %s, and keeps the credit an author wrote", async (verb) => {
+    const source = "lar:///ha.ka.ba/bags/old-book", targetBag = "lar:///ha.ka.ba/bags/fresh-book";
+    const r = await rig([TWO], source);
+    const target = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), targetBag);
+    r.composite.addLayer({ bagId: targetBag, store: target, writable: true });
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "Camden Benares", modifier: "81b0e2c8ae58" } }, hand);
+    await r.run({ title: TWO, "to-bag": targetBag }, verb);
+    const fields = (await target.get(TWO))!.tiddler;
+    expect(fields).toMatchObject({ text: "words", creator: "Camden Benares" });
+    expect(fields).not.toHaveProperty("modifier");
+  });
   test("daemon owned layers keep writer names between them", async () => {
     const source = "lar:///ha.ka.ba/wikis/daemon/working";
     const targetBag = "lar:///ha.ka.ba/wikis/daemon/personal";

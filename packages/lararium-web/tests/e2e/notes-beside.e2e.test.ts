@@ -51,7 +51,7 @@ afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 type Tw = { $tw: any; lares: any; herm: any };
 const CANON = "lar:///ha.ka.ba/lares/api/pono/local-first", AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", SECTION = `${CANON}#/head`, WORDS = "the walk's own note";
 const shot = async (page: Page, name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-${name}.png` }); };
-const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && ($tw.lares.wikis?.unkept().length ?? 0) === 0; }, undefined, { timeout: LIMIT });
+const landed = (page: Page): Promise<unknown> => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.unkept().length === 0 && ($tw.lares.wikis?.unkept().length ?? 0) === 0; }, undefined, { timeout: LIMIT });
 
 test("N0–N11 a note rests as a badge beside the words, outlives a reload, refuses two sections, and shows itself when the sentence changes", async () => {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1100 } }));

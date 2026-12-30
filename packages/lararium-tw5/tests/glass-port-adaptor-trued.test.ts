@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { GlassPortOptions } from "../src/glass-port-adaptor.js";
-import { ROAD_ALERT, refusedDeleteAlertTitle, refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 type Store = Awaited<ReturnType<typeof bootTestWiki>>;
@@ -34,13 +33,13 @@ const plugin = (title: string, shadows: Record<string, string>) => ({ title, typ
   text: JSON.stringify({ tiddlers: Object.fromEntries(Object.entries(shadows).map(([shadow, text]) => [shadow, { title: shadow, text }])) }) });
 
 describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
-  /** A page whose own copy of "Page" landed, with the hand that speaks the house's refusals. */
+  /** A page whose own copy of "Page" landed, and each reason the house gave for keeping its wiki shut. */
   const paged = async (fields: Record<string, string> = { text: "base" }) => {
-    const store = await bootTestWiki(), page = port(store, "p"), words = standRefusedWords(store.$tw as never);
-    page.adaptor.onRefused(words.keep);
+    const store = await bootTestWiki(), page = port(store, "p"), shut: string[] = [];
+    page.adaptor.onShut((reason) => { shut.push(reason); });
     page.snapshot([{ title: "Page", fields, bag: "working" }]);
     await turn();
-    return { store, page };
+    return { store, page, shut };
   };
   const reset = { type: "port:reset", reason: "island-restarted" }, refused = { type: "port:reset", reason: "too-many-ports" };
 
@@ -62,34 +61,13 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(page.opens()).toBe(4);
   });
 
-  it("a road the house shut says so in one alert, whose button asks again; the alert goes as the wiki opens", async () => {
-    const { store, page } = await paged(), alert = () => store.wiki.getTiddler(ROAD_ALERT)?.fields as Record<string, unknown> | undefined;
+  it("a road the house shut says why once, and the hand's next edit asks anew", async () => {
+    const { store, page, shut } = await paged();
     page.hear(reset); page.hear(refused);
-    expect(alert()).toMatchObject({ reason: "too-many-ports", wiki: "p" });
-    add(store, { ...alert(), again: "yes" });
-    await turn();
-    expect([page.opens(), alert() !== undefined]).toEqual([3, true]);
-    page.snapshot([]);
-    await turn();
-    expect(alert()).toBeUndefined();
-  });
-
-  it("a refusal stands beside the words in one alert that says why, and goes with the tiddler or once the house keeps a later save; a title gone already raises none", async () => {
-    const store = await bootTestWiki(), words = standRefusedWords(store.$tw as never);
-    const reasons = () => store.wiki.filterTiddlers("[tag[$:/tags/Alert]get[reason]]");
+    expect([shut, page.opens()]).toEqual([["too-many-ports"], 2]);
     add(store, { title: "Page", text: "typed" });
-    words.keep({ title: "Page", reason: "edits-not-granted" }); words.keep({ title: "Page", reason: "receipt-refused" });
-    words.keep({ title: "Gone", reason: "edits-not-granted" });
-    expect([reasons(), store.wiki.getTiddlerText("Page")]).toEqual([["receipt-refused"], "typed"]);
-    expect(store.wiki.getTiddler(refusedWordsAlertTitle("Page"))?.fields).toMatchObject({ "refused-title": "Page", why: "the house could not store it" });
-    words.keep({ title: "Page", reason: "", kept: true });
-    expect(reasons()).toEqual([]);
-    words.keep({ title: "Page", reason: "edits-not-granted", left: "reveal" });
-    expect(store.wiki.tiddlerExists(refusedDeleteAlertTitle("Page"))).toBe(true);
-    store.wiki.deleteTiddler("Page");
     await turn();
-    expect(reasons()).toEqual([]);
-    words.stop();
+    expect([shut, page.opens()]).toEqual([["too-many-ports"], 3]);
   });
 
   it("adaptor-reads-no-landing-as-typing: a reset between a peer's landing and TiddlyWiki's word of it holds no words nobody typed", async () => {

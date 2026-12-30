@@ -198,9 +198,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       lay(entry);
       options.moved?.(entry, "landed");
     }));
-    entry.stops.push(adaptor.onRefused((refused) => {
-      if (refused.shut) { entry.status = "shut"; entry.why = refused.reason; show(entry); }
-    }));
+    entry.stops.push(adaptor.onShut((reason) => { entry.status = "shut"; entry.why = reason; show(entry); }));
     // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`wiki-view.ts`) does not.
     const onChange = (changes: Record<string, { normal?: boolean } | null | undefined>): void => {
       if (beside.get(entry.word) !== entry) return;
