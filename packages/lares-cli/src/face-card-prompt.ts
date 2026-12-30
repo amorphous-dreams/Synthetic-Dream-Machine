@@ -19,7 +19,7 @@ import type { ParsedArgs } from "./parse-args.js";
 const cardReader = () => import("./cold-card-readback.js");
 
 const CARD_NAME = "your face card";
-const PURPOSE = "every face of yours grows from this card; type it back to add a face or to bring one back";
+const PURPOSE = "every face of yours grows from this card; type it back to add a face, or to bring one back by the name you first gave it";
 
 /** How this process reads a face card, whichever act asks: hidden on a terminal, as the whole card or two of its three sheets. A test installs its own. */
 let reader: (verb: string) => Promise<string> = typedCardCode;
@@ -124,9 +124,9 @@ async function showNewCard(args: ParsedArgs, printed: Array<Record<string, strin
 
 /** The ceremony one command seats: persona zero's fresh founding mints a card unless the person brings one (`card=true`). */
 export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Record<string, string>> = []): FaceCardAsk {
-  return async ({ index, stands, root }) => {
+  return async ({ index, stands, name, root }) => {
     held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readOwnFaceCard(verb);
-    return faceForFounding(held, { index, ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
+    return faceForFounding(held, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
   };
 }
 

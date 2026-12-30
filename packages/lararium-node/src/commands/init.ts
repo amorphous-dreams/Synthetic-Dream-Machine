@@ -480,6 +480,8 @@ export interface FoundFaceOptions {
   /** THE FACE'S PRIVATE PET-NAME, sealed in its own record once the face stands (a founding names each face so, persona zero's
    *  road in `runFoundHearth`): a door's `target=` then finds it by name. Absent, the face's sealed name stays as it stood. */
   readonly petname?: string;
+  /** The name its person gives the face, which finds its place on the card (`faceForFounding`); this founding writes it nowhere. Absent, `petname` serves. */
+  readonly called?: string;
 }
 
 /** Whether any face already stands on this place (its plane entry rests in the bootstrap) — a pure read that founds nothing. */
@@ -552,6 +554,8 @@ async function anchoredFoundingResume(ask: FoundingAtomAsk, prior: IdentityAncho
     return await foundingCheckpointNames(ask, home?.handle.doc()?.tiddlers ?? {}, seed, prior.personaGroupId) ? prior.personaGroupId : null;
   } finally { seed.fill(0); }
 }
+
+const nameOnCard = (name: string | undefined): { readonly name?: string } => (name === undefined ? {} : { name });
 
 export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFaceResult> {
   const founded = await foundTheFaceAt(opts);
@@ -644,7 +648,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
   // THE CARD COMES BEFORE THE FACE'S CUSTODY AND ROOT: no card refuses `face-card-missing` with nothing of the face written.
-  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex) }, opts.ward) : null;
+  const card = opts.restoredBy === undefined ? await gatherFaceCard({ index: handleIndex, stands: await personaRootStands(handleIndex), ...nameOnCard(opts.called ?? opts.petname) }, opts.ward) : null;
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;

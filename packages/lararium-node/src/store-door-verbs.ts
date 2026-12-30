@@ -858,7 +858,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     // founding that failed, so the face still takes its pet-name.
     "persona-new": (args) => answer("persona-new", async () => {
       const handleIndex = int(args["handleIndex"]);
-      const founded = await withFaceRoute(str(args["faceRouteRef"]), "persona-new", faceRouteBindDigest("persona-new", args), async () => ({ ...(await runFoundTheFace({ repo, ...opt("handleIndex", handleIndex), ...opt("ward", wardOf(args)) })) }));
+      const founded = await withFaceRoute(str(args["faceRouteRef"]), "persona-new", faceRouteBindDigest("persona-new", args), async () => ({ ...(await runFoundTheFace({ repo, ...opt("handleIndex", handleIndex), ...opt("called", str(args["called"])), ...opt("ward", wardOf(args)) })) }));
       const worn = deps.mountFace?.() ?? null;
       const born = handleIndex ?? 0;
       if (deps.lightFace === undefined || worn === null || born === worn) return founded;

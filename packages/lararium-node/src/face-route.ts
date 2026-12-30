@@ -14,6 +14,7 @@ import { FaceCardMissing, type FaceCardAsk, type FaceFoundingKeys } from "@larar
 import { bindFaceAskCustody, bindFaceCustody, faceStandingCustody, foundFaceCustody, retireFaceAskCustody } from "./custody-seat.js";
 import { loadPersonaGroupRootVerifyingKey, orphanPersonaRootKey } from "./node-vessel-identity.js";
 import { personaGroupDigest } from "./persona-group-file.js";
+import { CustodyLocked } from "./custody-holder.js";
 import type { WardCredential } from "./ward-credential.js";
 
 export type FaceRouteGatherer = (face: { readonly label: string }) => Promise<readonly SlotSpec[]>;
@@ -37,12 +38,17 @@ export function seatFaceCard(ask: FaceCardAsk | null): void { cardAsk = ask; }
 export function faceCardSeated(): boolean { return cardAsk !== null; }
 
 /** One face's keys off its card, or `FaceCardMissing`. The caller zero-fills the root's seed. */
-export async function gatherFaceCard(face: { readonly index: number; readonly stands: boolean }, ward?: WardCredential): Promise<FaceFoundingKeys> {
+export async function gatherFaceCard(face: { readonly index: number; readonly stands: boolean; readonly name?: string }, ward?: WardCredential): Promise<FaceFoundingKeys> {
   const parkedKeys = operationRoute.getStore()?.card;
   if (parkedKeys) return parkedKeys;
   if (cardAsk === null) throw new FaceCardMissing();
-  // The root an earlier run left names the place its face took on the card.
-  const root = face.stands ? await loadPersonaGroupRootVerifyingKey(face.index) ?? await orphanPersonaRootKey(face.index, ward) : null;
+  // The root an earlier run left names the place its face took on the card. A terminal beside a standing vessel holds no key to read it:
+  // the face's name finds the same place, and the vessel refuses a root that differs from the one it keeps.
+  const left = async (): Promise<string | null> => {
+    try { return await loadPersonaGroupRootVerifyingKey(face.index) ?? await orphanPersonaRootKey(face.index, ward); }
+    catch (err) { if (err instanceof CustodyLocked) return null; throw err; }
+  };
+  const root = face.stands ? await left() : null;
   return cardAsk({ ...face, ...(root === null ? {} : { root }) });
 }
 

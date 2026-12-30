@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coldKeyCode, coldKeySeedFromCode, mintColdKey } from "../src/cold-key-card.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
-import { cardServesHere, FACE_PLACES, faceForFounding, faceFromCard, faceInception, type FaceCardKey } from "../src/face-card.js";
+import { cardServesHere, FACE_PLACES, faceForFounding, faceFromCard, faceInception, placeOfName, type FaceCardKey } from "../src/face-card.js";
 import { didFromVerifyingKey } from "../src/lar-did.js";
 import { mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes, recoverySetCommitment, verifyPersonaKelFull, type PersonaKelEvent } from "../src/persona-kel.js";
 import { sealKeySetHash } from "../src/wax-stamp.js";
@@ -63,19 +63,22 @@ describe("face-card — one card brings every face back", () => {
     expect([await cardServesHere(kept, [stranger, third]), await cardServesHere(lost, [stranger, third]), await cardServesHere(lost, [])]).toEqual([true, false, true]);
   });
 
-  it("RED: two devices that each hold one face of a card grow two different next faces, and a stopped founding grows its own again", async () => {
-    const { seed } = await mintColdKey(), first = { personaKelPrefix: faceInception(await faceFromCard(seed, 0)).prefix };
-    const [laptop, phone] = [await faceForFounding(seed, { index: 1 }, [first]), await faceForFounding(seed, { index: 1 }, [first])];
-    expect(laptop.root.verifyingKey).not.toBe(phone.root.verifyingKey);
-    expect((await faceForFounding(seed, { index: 1, root: phone.root.verifyingKey }, [first])).name).toBe(phone.name);
-    expect(await cardServesHere(seed, [{ signerDid: didFromVerifyingKey(phone.root.verifyingKey) }])).toBe(true);
-    expect((await faceForFounding(seed, { index: 0 }, [])).root.verifyingKey).toBe((await faceFromCard(seed, 0)).root.verifyingKey);
+  it("RED: a person with nothing but the paper brings a later face back by the name they first gave it, on a device that never met it", async () => {
+    const { seed } = await mintColdKey(), at = async (place: number) => ({ personaKelPrefix: faceInception(await faceFromCard(seed, place)).prefix }), first = await at(0);
+    const made = await faceForFounding(seed, { index: 3, name: "garden" }, [first, await at(placeOfName("work"))]);
+    const back = await faceForFounding(seed, { index: 1, name: " garden " }, [first]);
+    expect([back.root.verifyingKey, back.name]).toEqual([made.root.verifyingKey, made.name]);
+    const other = await faceForFounding(seed, { index: 1, name: "work" }, [first]);
+    expect(other.root.verifyingKey, "two devices that give two names grow two faces").not.toBe(made.root.verifyingKey);
+    expect((await faceForFounding(seed, { index: 1, name: "garden", root: other.root.verifyingKey }, [first])).name, "a stopped founding grows its own again").toBe(other.name);
+    expect((await faceForFounding(seed, { index: 0, name: "garden" }, [])).root.verifyingKey, "a card's first face takes place 0 under any name").toBe((await faceFromCard(seed, 0)).root.verifyingKey);
+    await expect(faceForFounding(seed, { index: 1 }, [first])).rejects.toThrow(/face-needs-its-name/);
   });
 
-  it("a draw that lands on a face standing here draws again", async () => {
-    const seed = new Uint8Array(32).fill(9), here = { personaKelPrefix: faceInception(await faceFromCard(seed, 5)).prefix }, real = crypto.getRandomValues.bind(crypto), draws = [0, 5, FACE_PLACES, 7];
-    crypto.getRandomValues = ((into: Uint8Array) => { new DataView(into.buffer).setUint16(0, draws.shift()!); return into; }) as typeof crypto.getRandomValues;
-    try { expect((await faceForFounding(seed, { index: 2 }, [here])).name).toBe((await faceFromCard(seed, 7)).name); } finally { crypto.getRandomValues = real; }
-    expect(draws).toEqual([]);
+  it("two names that meet at one place grow two faces: the later one takes its next place", async () => {
+    const seed = new Uint8Array(32).fill(9), here = { personaKelPrefix: faceInception(await faceFromCard(seed, placeOfName("owl"))).prefix };
+    expect((await faceForFounding(seed, { index: 2, name: "owl" }, [here])).name).toBe((await faceFromCard(seed, placeOfName("owl", 1))).name);
+    const places = Array.from({ length: 500 }, (_, n) => placeOfName(`face-${n}`));
+    expect([Math.min(...places) > 0, Math.max(...places) < FACE_PLACES, new Set(places).size > 400]).toEqual([true, true, true]);
   });
 });
