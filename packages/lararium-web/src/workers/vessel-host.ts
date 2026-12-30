@@ -496,13 +496,17 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   let keeperClient: BrowserKeeperClient | null = null;
   /** The face a person last chose through this host; null until a choice lands here. */
   let chosen: string | null = null;
+  /** The faces whose light this vessel refused: a tab that names none passes them by, so letting a dark face go never lands back on it. */
+  const refusedLight = new Set<string>();
   /**
    * THE FACE A HELLO WEARS where its tab names none and the store holds several (node's dial, `pulama-seat.ts`): the face a person
    * last chose on this device, which this host heard or the keeper's open answered (`KeeperMirror.worn`, the keeper's device-local
    * worn home), where the store still holds that face; else the face the vessel stands lit (or lights) wearing; else the lowest
-   * face the index holds. A remembered face never refuses the hello.
+   * face the index holds. A remembered face never refuses the hello, and one whose
+   * light this vessel refused stands aside while another may open.
    */
-  const rememberedFace = async (faces: readonly string[]): Promise<string | null> => {
+  const rememberedFace = async (held: readonly string[]): Promise<string | null> => {
+    const open = held.filter((f) => !refusedLight.has(f)), faces = open.length > 0 ? open : held;
     if (chosen !== null && faces.includes(chosen)) return chosen;
     const digests = await indexDigests();
     const byDigest = new Map(await Promise.all(faces.map(async (f) => [await faceGroupDigest(f), f] as const)));
@@ -570,7 +574,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       providers: {
         lit: async (face) => {
           if (!litVessel) throw new VesselSessionRefused("signer-unavailable");
-          try { return await litVessel.faceProviders.lit(face); } finally { tellStanding(face); }
+          try { const stands = await litVessel.faceProviders.lit(face); refusedLight.delete(face); return stands; }
+          catch (err) { refusedLight.add(face); throw err; }
+          finally { tellStanding(face); }
         },
         drop: async (face, why) => litVessel?.faceProviders.drop(face, why),
       },

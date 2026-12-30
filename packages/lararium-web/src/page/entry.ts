@@ -90,7 +90,7 @@ const faceWordsOf = (refusal: unknown): string | null =>
       : null;
 /** What a person reads where the house did not stand: a full device by its cure, any other cause in its own words. */
 const whyWords = (why: string): string => noRoom(why) ? "This device has no room left, so the house could not stand here. Free some space, then press Try again." : why;
-const FORGET_PRESS_WORDS = "Forget this tab's face and load again";
+const FORGET_PRESS_WORDS = "Drop this tab's choice of face and load again";
 const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
 /** True while the splash's first button carries the forget press. */
 let forgets = false;
