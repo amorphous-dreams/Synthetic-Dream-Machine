@@ -3564,7 +3564,7 @@ async function prepareNodeBootOn(
         // THE ANCHOR FOLLOWS THE DIAL'S OWN PRESENTATION (session-contract#/the-hands): the session door proves faces at
         // this pin only once the vessel's own face composed there; a refusal leaves no pin, and the vessel's sessions
         // anchor at its own place.
-        dialAnchor.composed(dialPin, dialPresentationNow);
+        dialAnchor.composed(dialPin, dialPresentationNow, personaGroupId);
         standDialSession(dialPresentationNow);
         if (!live()) { disposePresentation(); return; }
         // THE WORN FACE'S OWN HOME DIALS, under its own hive key, and seeks its circle at the far end. The place dials only as a place.

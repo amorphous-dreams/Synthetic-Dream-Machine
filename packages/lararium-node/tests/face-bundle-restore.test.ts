@@ -747,7 +747,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // The production door with its real ports: the face's anchors, its atom record, the place KEL. No dial pin stands, so
     // each session anchors at this vessel's own place.
     const door = nodeSessionDoor({ pin: () => null, sealHome: larSealHome() });
-    const anchor = await door.anchorNow();
+    const anchor = await door.anchorNow("");
     expect(anchor.kind).toBe("place");
     for (const face of [0, 1]) {
       const opened = await door.open({ faceRef: `h${face}`, hand: "cli" });
