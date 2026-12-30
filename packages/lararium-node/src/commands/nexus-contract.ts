@@ -756,11 +756,11 @@ function rolledRostersOrRefuse(home: string): { readonly opened: KahuQuorumSeats
  * charter, and a charter outranks every lower rung of the gradient. The vessel key rides in only as that gradient's
  * floor, so a seal home whose vessel holds no key of its own still anchors on its charter's board.
  */
-async function rollAnchorBoardFor(repo: Repo, sealHome: string, home: string = sealHome): Promise<Pick<ContractCore, "boardUrl" | "handle">> {
+async function rollAnchorBoardFor(repo: Repo, sealHome: string, home: string = sealHome, looks = false): Promise<Pick<ContractCore, "boardUrl" | "handle">> {
   const ownVesselKey = await loadVesselVerifyingKey().catch(() => "");
   const boardIsland  = nodeNexusIsland({ ownVesselKey, sealHome: home });
   const boardUrl     = carriageDocUrl(boardIsland);
-  return { boardUrl, handle: await materializeSharedLarDoc(await quorumBoards(repo, sealHome, home), boardUrl, "board:carriage-contracts") };
+  return { boardUrl, handle: await materializeSharedLarDoc(await quorumBoards(repo, sealHome, home, looks), boardUrl, "board:carriage-contracts") };
 }
 
 /** What the roll's open reads of the head's own roll: no prior roll (a genesis), no anchor owed, or the counted anchor that stands. */
@@ -792,7 +792,7 @@ export async function runNexusRollPriorAnchorCheck(opts: { readonly sealHome: st
   const closed = head.predecessors.length === 1 ? lineage.find((e) => e.epochCid === head.predecessors[0]) : undefined;
   if (!closed || !epochSeats(closed) || opened.sealEpochCid.length === 0 || opened.keys.length < opened.threshold) return { state: "nothing-to-anchor" };
   try {
-    const { handle } = await rollAnchorBoardFor(opts.repo, opts.sealHome, home);
+    const { handle } = await rollAnchorBoardFor(opts.repo, opts.sealHome, home, true);
     for (const a of rollAnchorsFromBoard(handle.doc())) {
       if (a.prevEpochCid === closed.epochCid && a.sealEpochCid === opened.sealEpochCid && await rollAnchorCounts(a, opened)) {
         return { state: "anchored", anchorCid: rollAnchorCid(a) };
