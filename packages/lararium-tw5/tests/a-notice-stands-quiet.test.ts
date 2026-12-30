@@ -74,6 +74,55 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
     expect(sheet).toMatch(/\.lar-notices-board[^{]*\{[^}]*right: 0\.6em;/);
   });
 
+  const ALERTS = "[all[tiddlers]tag[$:/tags/Alert]]";
+  const clear = (): void => { for (const title of [...e.wiki.filterTiddlers(ALERTS), "$:/temp/lares/notices-open", "$:/temp/lares/canon/standing"]) (e.wiki as unknown as { deleteTiddler(t: string): void }).deleteTiddler(title); };
+
+  test("a refused file's notice names the file, the page it belongs to and the bag, over the reason", async () => {
+    clear();
+    e.setTiddler({ title: "$:/temp/lares/alert/refused-file//w/a note.tid", tags: "$:/tags/Alert", component: "lararium", "alert-kind": "refused-file", path: "/w/a note.tid", uri: "lar:///ha.ka.ba/notes/one", bag: "lar:///ha.ka.ba/bags/working", text: "the header holds two titles" });
+    const drawn = surface();
+    await turn();
+    await drawn.press("lar-notices-mark");
+    const said = drawn.html().replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    expect(said).toContain("The house left this file as you saved it: /w/a note.tid");
+    expect(said).toContain("ha.ka.ba/notes/one");
+    expect(said).toContain("ha.ka.ba/bags/working");
+    expect(said).toContain("the header holds two titles");
+    expect(surface(`{{${RAIL}}}`).html()).not.toContain("two titles");
+    clear();
+  });
+
+  test("a hand act's state leaves the core's top rail for the house's own corner, and a waiting ask hides it", async () => {
+    clear();
+    e.setTiddler({ title: "$:/temp/lares/hand/vault rekey", tags: "$:/tags/Alert", component: "hand act", act: "vault rekey", state: "asking", text: "vault rekey: asking" });
+    const html = surface(`{{${RAIL}}}`).html();
+    const [core, hand] = html.split("lar-hand-rail");
+    expect([core!.includes("vault rekey: asking"), hand?.includes("vault rekey: asking")]).toEqual([false, true]);
+    const sheet = e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/hud/style")!;
+    expect(sheet).toMatch(/\.tc-alerts\.lar-ask-rail,\s*\.tc-alerts\.lar-hand-rail \{[^}]*top: auto;[^}]*left: auto;[^}]*right: 0\.6em;[^}]*bottom: 0\.6em;/);
+    expect(sheet).toMatch(/body:has\(\.lar-ask-rail \.ceremony-ask\) \.lar-hand-rail \{ display: none; \}/);
+    clear();
+  });
+
+  test("the notices board and the reload bar stand at the foot of the page, clear of the sidebar's title and the corner mark", () => {
+    const sheet = e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/hud/style")!;
+    for (const box of [".lar-notices-board", ".tc-plugin-reload-warning"]) {
+      const rule = new RegExp(`\\n\\${box} \\{[^}]*\\}`).exec(sheet)![0];
+      expect(rule).toMatch(/top: auto;/);
+      expect(rule).toMatch(/bottom: 0\.6em;/);
+    }
+  });
+
+  test("a far page's own window draws the whole frame with its toolbar and its wiki's question; a page of the face keeps the core's window", () => {
+    const WINDOW = "$:/core/templates/single.tiddler.window";
+    const source = e.wiki.getTiddlerText(WINDOW)!;
+    expect(source).toContain("lar:///ha.ka.ba/lararium/tw5/ui/address-tiddler");
+    expect(source).toContain("lar:///ha.ka.ba/lararium/tw5/ui/far-questions");
+    expect(source).toContain("$:/core/ui/ViewTemplate/body");
+    const shelved = (e.wiki as unknown as { getSubTiddler(plugin: string, title: string): { fields: { text: string } } }).getSubTiddler("$:/core", WINDOW).fields.text;
+    expect(createHash("sha256").update(shelved).digest("hex")).toBe("4cb81efa4f78e458712a1501c412067a94ba6dfc27121adb6f92828a6184e066");
+  });
+
   test("the reload bar says in the house's words what a reload runs, holds the refresh button and offers no save", () => {
     e.setTiddler({ title: "$:/status/RequireReloadDueToPluginChange", text: "yes" });
     const html = surface(`{{$:/core/ui/PageTemplate/pluginreloadwarning}}`).html();

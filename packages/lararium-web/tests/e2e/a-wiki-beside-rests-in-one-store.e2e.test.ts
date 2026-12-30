@@ -9,9 +9,10 @@
  *   V3  an edit the house refuses rests in a draft of the far page under an alert, and a line another tab wrote leaves both tabs;
  *   V4  a search lists the far page under "In other wikis", and Recent leaves it out;
  *   V5  a delete inside the wiki beside asks with that wiki's name, and yes takes the page;
- *   V6  a far page in its own window reads its words;
+ *   V6  a far page in its own window reads its words, wears its toolbar, and asks its delete question there;
  *   V6b a far page renamed with Relink ticked turns the link that a second far page holds;
- *   V7  a notice draws on the corner's quiet mark and over no part of the river;
+ *   V7  a notice draws on the corner's quiet mark; the board and the reload bar cover no river, no sidebar title and no mark;
+ *   V7b a waiting release, an unacceptable one and a refused file draw on the board in the house's dress;
  *   N1  two hands write at one place: the later save stands, the other hand's line rests in a kept copy, the corner counts the save on its
  *       way and the person's line stays put;
  *   N2  a save the far wiki refuses rests as a draft under a far-write notice;
@@ -114,6 +115,15 @@ const campWrite = async (page: Page, fields: Record<string, string>): Promise<vo
   await pageRested(page);
 };
 const show = (page: Page, title: string) => page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, title);
+/** Which of these the box of `selector` covers: the river, the sidebar's title, the corner's notice mark. */
+const covers = (page: Page, selector: string) => page.evaluate((s) => {
+  const box = document.querySelector(s)!.getBoundingClientRect();
+  const meets = (other: string): boolean => [...document.querySelectorAll(other)].some((at) => {
+    const r = at.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.left < box.right && box.left < r.right && r.top < box.bottom && box.top < r.bottom;
+  });
+  return [".tc-story-river .tc-tiddler-frame", ".tc-sidebar-header .tc-site-title", ".lar-notices-mark"].filter(meets);
+}, selector);
 const far = (page: Page) => page.locator(`.lar-address-tiddler[data-lar-address="${AT}"]`);
 const writes = (page: Page) => page.evaluate(() => (window as unknown as Tw).__saves);
 
@@ -227,9 +237,20 @@ step("V6 a far page in its own window reads its words", async () => {
     one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.rootWidget.dispatchEvent({ type: "tm-open-window", param: "lar://lararium/#Gate", tiddlerTitle: "lar://lararium/#Gate", paramObject: {} }); })]);
   hear(popup, "window");
   await popup.locator("body", { hasText: "a gate" }).waitFor();
+  const controls = popup.locator(`.lar-address-tiddler[data-lar-address="lar://lararium/#Gate"] .tc-tiddler-controls`);
+  await controls.locator('button[class*="Buttons%2Fedit"]').first().waitFor();
   await shot(popup, "look-far-window");
-  // The core's one-page window draws the view's body alone, with no toolbar, so no press inside it asks a question.
-  assert.equal(await popup.locator("button").count(), 0);
+  // The delete button stands on the edit frame; its question draws in this window, inside that wiki's scope.
+  await controls.locator('button[class*="Buttons%2Fedit"]').first().click();
+  await popup.locator('button[class*="Buttons%2Fdelete"]').first().click();
+  const asked = popup.locator(".lar-far-question");
+  await asked.locator(".tc-confirm-message").waitFor();
+  await shot(popup, "look-far-window-question");
+  await asked.locator(".tc-confirm-decline").click();
+  await asked.waitFor({ state: "detached" });
+  await popup.locator('button[class*="Buttons%2Fcancel"]').first().click();
+  await controls.locator('button[class*="Buttons%2Fedit"]').first().waitFor();
+  assert.equal(await campText(one, "Gate"), "a gate", "the page stands");
   await popup.close();
   await campWrite(one, { title: "Gate", text: "a gate, read" });
   await pageRested(one);
@@ -267,6 +288,7 @@ step("V7 a notice draws on the corner's mark and over no part of the river", asy
   const at = await board.boundingBox(), river = await one.locator(".tc-story-river").boundingBox();
   assert.ok(at && river && at.x > river.x + river.width / 2, `the board stands in the corner, clear of the river's top left (${JSON.stringify([at, river])})`);
   await shot(one, "look-notices-board");
+  assert.deepEqual(await covers(one, ".lar-notices-board"), [], "the board covers no page, no sidebar title and no mark");
   await board.locator(".walk-act").click();
   await one.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/temp/walk/pressed") === "yes");
   await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.deleteTiddler("$:/temp/lares/alert/still-stands/walk"); $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/status/RequireReloadDueToPluginChange", text: "yes" })); });
@@ -275,12 +297,34 @@ step("V7 a notice draws on the corner's mark and over no part of the river", asy
   const barAt = await bar.boundingBox();
   assert.ok(barAt && barAt.x > 700 && barAt.width < 700, `the reload bar stands in the corner (${JSON.stringify(barAt)})`);
   await shot(one, "look-reload-bar");
+  assert.deepEqual(await covers(one, ".tc-plugin-reload-warning"), [], "the bar covers no page, no sidebar title and no mark");
   assert.equal(await bar.locator('button[aria-label="refresh"]').count(), 1, "the bar holds the refresh button");
   assert.deepEqual([await bar.locator(".lar-reload-rested").isVisible(), await bar.locator(".lar-reload-owed").isVisible()], [true, false], "a clean page says its words rest");
   await one.evaluate(() => { document.body.classList.add("tc-dirty"); });
   assert.deepEqual([await bar.locator(".lar-reload-rested").isVisible(), await bar.locator(".lar-reload-owed").isVisible()], [false, true], "a dirty page says its words wait");
   await one.evaluate(() => { document.body.classList.remove("tc-dirty"); });
   await one.evaluate(() => { (window as unknown as Tw).$tw.wiki.deleteTiddler("$:/status/RequireReloadDueToPluginChange"); });
+});
+
+step("V7b a release, an unacceptable release and a refused file wear the house's dress on the board", async () => {
+  const RELEASE = "$:/temp/lares/alert/release-waiting/walk", STANDING = "$:/temp/lares/canon/standing", FILE = "$:/temp/lares/alert/refused-file//walk/notes/soup.tid";
+  const held = await one.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields["release-stop"] ?? "", STANDING);
+  assert.equal(held, "", "this scratch face follows no Nexus, so no reason of the vessel's own stands");
+  await one.evaluate(([release, standing, file]) => {
+    const { $tw } = window as unknown as Tw, add = (fields: Record<string, unknown>) => $tw.wiki.addTiddler(new $tw.Tiddler(fields));
+    add({ title: release, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), text: `''The Nexus you follow released a newer house canon.'' An accept goes forward only.\n\n<$button message="tm-lares-accept-release" param="walk">Accept this release</$button>` });
+    add({ title: standing!, "release-stop": "Release walk follows another line than the one this browser accepted, so it takes no press here." });
+    add({ title: file, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), "alert-kind": "refused-file", path: "/walk/notes/soup.tid", uri: "lar:///ha.ka.ba/notes/soup", bag: "lar:///ha.ka.ba/bags/working", text: "the header holds two titles" });
+  }, [RELEASE, STANDING, FILE] as const);
+  const board = await noticesBoard(one);
+  await board.locator('.lar-notice[data-lar-alert-kind="release-waiting"] button', { hasText: "Accept this release" }).waitFor();
+  await board.locator('.lar-notice[data-lar-alert-kind="release-stop"]', { hasText: "takes no press here" }).waitFor();
+  assert.equal(await board.locator('.lar-notice[data-lar-alert-kind="release-stop"] button').count(), 0);
+  await board.locator('.lar-notice[data-lar-alert-kind="refused-file"]', { hasText: "/walk/notes/soup.tid" }).waitFor();
+  assert.equal(await one.locator(".tc-alerts .tc-alert").count(), 0, "the core's rail draws none of them");
+  await shot(one, "look-release-and-file");
+  await one.evaluate((titles) => { const { $tw } = window as unknown as Tw; for (const title of titles) $tw.wiki.deleteTiddler(title); }, [RELEASE, STANDING, FILE]);
+  await board.locator('.lar-notice[data-lar-alert-kind="release-waiting"]').waitFor({ state: "detached" });
 });
 
 const LOG = "lar://lararium/#Log";
@@ -336,6 +380,7 @@ step("N1 two hands write at one place: the person's line stays on the page while
     console.log(`[view-walk] the corner counts ${JSON.stringify(counted)}; the board reads ${JSON.stringify(await waits.innerText())}`);
     assert.match(await waits.innerText(), /the wiki lararium/, "the wait board names it");
     await shot(one, "look-far-wait");
+    assert.match(counted, /^\S\s*1$/, `one save counts one wait (${JSON.stringify(counted)})`);
     await mark.click();
     await waits.waitFor({ state: "detached" });
     await campWrite(two, { title: "Log", text: `first line\n${THEIRS}\nlast line` });
@@ -463,6 +508,8 @@ step("N5 Change the passphrase raises the ceremony ask on the tab that pressed",
   await button.click();
   await rose;
   await shot(one, "look-rekey-ask");
+  assert.deepEqual(await covers(one, ".lar-ask-rail .ceremony-ask"), [], "the ask covers no page, no sidebar title and no mark");
+  assert.equal(await one.locator(".lar-hand-rail .tc-alert:visible").count(), 0, "the state rail rests while the ask stands");
   await one.waitForFunction(() => ["landed", "refused", "declined"].includes((window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/hand/vault rekey")?.fields.state));
   console.log(`[view-walk] rekey: ${await one.evaluate(() => { const f = (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/hand/vault rekey").fields; return `${f.state} ${f.code ?? ""} ${f.text}`; })}`);
   await shot(one, "look-rekey-end");
