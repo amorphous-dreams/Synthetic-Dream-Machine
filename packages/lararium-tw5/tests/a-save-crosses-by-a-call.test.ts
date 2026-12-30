@@ -114,16 +114,40 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect(camp.says("Soup")).toBe("cooked anew");
   });
 
-  /*
-   * AN OPEN FAULT, HELD BY NAME. The delete card says which reading it stands on, never which layer that reading showed. Once the copy both
-   * hands saw has left, the second delete takes the shared page beneath it, which neither meant. `test.fails` turns red the day the card
-   * learns the layer: drop the mark.
-   */
-  test.fails("RED: two hands delete the one copy both show, and the second takes no page from the layer beneath", async () => {
-    await camp.seat("personal", [{ title: "Soup", text: "on top" }]); await camp.rest();
-    const began = { fields: {}, heads: camp.composite.storeForBag(personalBag)!.headsNow!()! };
-    await say(leaveCall(SOUP, began, undefined, "t1")); await camp.rest();
-    await say(leaveCall(SOUP, began, undefined, "t2")).catch(() => {}); await camp.rest();
+  /** A copy of Soup above the shared one, and the heads its own layer stands at. */
+  const onTop = async () => { await camp.seat("personal", [{ title: "Soup", text: "on top\ntwo" }]); await camp.rest(); return top(); };
+  const top = () => ({ fields: {}, heads: camp.composite.storeForBag(personalBag)!.headsNow!()! });
+
+  test("two hands delete the one copy both show: the second takes nothing from the layer beneath, and says which page stays", async () => {
+    const began = await onTop();
+    expect(await say(leaveCall(SOUP, began, undefined, "t1"))).toMatchObject({ decision: "removed", shows: workingBag }); await camp.rest();
+    expect(await say(leaveCall(SOUP, began, undefined, "t2"))).toMatchObject({ decision: "absent", left: personalBag, shows: workingBag }); await camp.rest();
+    expect([camp.held("personal", "Soup"), camp.held("working", "Soup")]).toEqual([null, "one\ntwo\nthree"]);
+    expect(await say(leaveCall(SOUP, read(), undefined, "t3")), "a delete that read the page beneath takes it").toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(camp.held("working", "Soup")).toBeNull();
+  });
+
+  test("a delete of a copy above, sent again after its answer went astray, takes nothing from the layer beneath", async () => {
+    await onTop();
+    const leave = leaveCall(SOUP, undefined, undefined, "r1");
+    expect(await say(leave)).toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(await say(leave)).toMatchObject({ already: "once:r1" }); await camp.rest();
+    expect(camp.held("working", "Soup")).toBe("one\ntwo\nthree");
+  });
+
+  test("a delete of a copy above names the edit its hand never read there, and stands on that hand's own save there", async () => {
+    const began = await onTop();
+    camp.type("Soup", { text: "on top, newer\ntwo" }); await camp.rest();
+    expect(camp.held("personal", "Soup"), "the edit rests where its page lives").toBe("on top, newer\ntwo");
+    const gone = await say(leaveCall(SOUP, began, undefined, "n1")); await camp.rest();
+    expect(gone["covered"], "the answer names the edit it covered").toBeDefined();
+    expect(camp.held("personal", "Soup")).toBe("(kapae)");
+  });
+
+  test("a delete follows its hand's own save into the layer that took it", async () => {
+    const began = await onTop();
+    expect(await say(saveCall({ address: SOUP, once: "s1", fields: { text: "on top\ntwo, mine" }, began }))).toMatchObject({ decision: "put", bag: personalBag }); await camp.rest();
+    expect(await say(leaveCall(SOUP, { after: "s1" }, undefined, "s2"))).toMatchObject({ decision: "removed" }); await camp.rest();
     expect([camp.held("personal", "Soup"), camp.held("working", "Soup")]).toEqual([null, "one\ntwo\nthree"]);
   });
 
