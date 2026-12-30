@@ -223,7 +223,7 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
     raised = next;
     const key = next.slice(CANON_WAITING_ALERT_PREFIX.length);
     const text = outcome?.key === key ? outcome.text : canonWaitingText(canon, offer!, seams.peer);
-    tw.wiki.addTiddler(new tw.Tiddler({ title: next, tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "canon-waiting", modified: new Date(), floor: key, standing: canon.floor ?? "",
+    tw.wiki.addTiddler(new tw.Tiddler({ title: next, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), floor: key, standing: canon.floor ?? "",
       "takes-canon": offer?.canon ?? "", "takes-build": offer?.build?.build ?? "", offers: seams.peer ?? "", text }));
   };
   /** The latest ask alone writes: an answer that a later ask overtook says nothing. */
