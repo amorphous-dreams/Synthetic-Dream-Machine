@@ -13,11 +13,15 @@
  *
  * NOTHING BUT THE HISTORY ANSWERS: no saved heads, no clock, no earlier reading. Two devices that hold one history read one answer.
  *
+ * TWO HANDS ON ONE LINE leave a clash, and the document shows one side of it. A delete that saw the shown side saw nothing of the other: each
+ * side no delete saw comes back in its own hand's reading of the page (`Stretch.unseenSides`).
+ *
  * ONLY A FORK GETS DECODED. A change that everything else came before or after (`forks`) crossed nothing, so a delete there saw every word.
  * The change metadata tells those apart with no op read; a history one hand wrote alone decodes nothing.
  */
 import { decodeChange, getBackend, getChangesMetaSince, getChangesSince, getHeads, getObjectId, inspectChange } from "@automerge/automerge";
 import type { LarDoc } from "../base-doc.js";
+import { STAMP_FIELDS } from "../field-form.js";
 import { ownEntry } from "../stored-value.js";
 import type { LarTiddlerRecord } from "../tiddler-store.js";
 
@@ -30,12 +34,16 @@ interface Drop { /** The page rests under a mark, words and all. */ readonly mar
 export interface UnseenWords { /** The words still rest, beneath a mark. */ readonly marked: boolean; readonly title: string; readonly page: string; readonly record: LarTiddlerRecord; readonly actor: string;
   /** The page as each edit beside the deletes left it, the newest reading aside: what a device that heard fewer of them read. */ readonly earlier: () => readonly LarTiddlerRecord[] }
 
+/** Whether any hand left a mark on `page` at `heads`: two hands may each open the page's `meta`, and the document shows only one of them. */
+function markedAt(doc: LarDoc, page: string, heads: readonly string[]): boolean {
+  const backend = getBackend(doc), at = heads as string[];
+  return backend.getAll(page, "meta", at).some(([kind, meta]) => kind === "map" && backend.getAll(meta as string, "deleted", at).some(([, value]) => value === true));
+}
+
 /** One page's record at `heads`, asked by its own object: a mark any hand left there reads deleted. Costs what the record weighs. */
 export function recordAt(doc: LarDoc, page: string, heads: readonly string[]): LarTiddlerRecord {
-  const backend = getBackend(doc), at = heads as string[];
-  const record = backend.materialize(page, at) as LarTiddlerRecord;
-  const marked = backend.getAll(page, "meta", at).some(([kind, meta]) => kind === "map" && backend.getAll(meta as string, "deleted", at).some(([, value]) => value === true));
-  return marked ? { ...record, meta: { ...(record.meta ?? {}), deleted: true } } : record;
+  const record = getBackend(doc).materialize(page, heads as string[]) as LarTiddlerRecord;
+  return markedAt(doc, page, heads) ? { ...record, meta: { ...(record.meta ?? {}), deleted: true } } : record;
 }
 
 /** The stretches of `history` (in causal order) where changes stand beside each other, each from the last change before it to the first after. */
@@ -70,8 +78,10 @@ function dropsIn(changes: readonly Decoded[], tiddlers: string): Drop[] {
  */
 function marksIn(doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] {
   const backend = getBackend(doc), now = getHeads(doc) as string[];
-  return changes.flatMap(({ hash, deps, ops }) => ops.flatMap((op) => {
+  return changes.flatMap(({ hash, deps, actor, startOp, ops }) => ops.flatMap((op, n) => {
     if (op.key !== "deleted" || op.value !== true) return [];
+    // Another hand's mark may hold the page down while this one stands lifted, and what its hand wrote after lifting it saw no delete.
+    if (!backend.getAll(op.obj, "deleted", now).some((value) => value[2] === `${startOp + n}@${actor}`)) return [];
     let path: readonly unknown[] | undefined;
     try { path = backend.objInfo(op.obj, [hash]).path; } catch { return []; }
     if (path?.length !== 3 || path[0] !== "tiddlers" || path[2] !== "meta") return [];
@@ -143,6 +153,21 @@ class Stretch {
     return edits.find(({ hash }) => saw.some((past) => !past.has(hash)))?.actor;
   }
 
+  /**
+   * The hands no delete saw whose words stand in a clash (`clashing`, op ids), each at its last edit of the page, with that hand's edits before it.
+   * Automerge shows one side of a clash; where the shown side is the one a delete let go, these words show nowhere.
+   */
+  unseenSides(objects: readonly string[], took: readonly Drop[], out: ReadonlySet<string>, clashing: readonly string[]): { readonly hash: string; readonly actor: string; readonly before: readonly string[] }[] {
+    const past = (hashes: readonly string[]): Set<string> => Stretch.walk(hashes, (hash) => this.parents.get(hash) ?? []);
+    const saw = past(took.flatMap(({ deps }) => deps)), unseen = this.edits(objects, out).filter(({ hash }) => !saw.has(hash));
+    const wrote = ({ actor, startOp, ops }: Decoded): boolean => clashing.some((id) => { const at = id.indexOf("@"), n = Number(id.slice(0, at)); return id.slice(at + 1) === actor && n >= startOp && n < startOp + ops.length; });
+    const loud = new Set(unseen.filter(wrote).map(({ hash }) => hash));
+    if (loud.size === 0) return [];
+    const pasts = new Map(unseen.map(({ hash }) => [hash, past([hash])]));
+    return unseen.filter(({ hash }) => !unseen.some((other) => other.hash !== hash && pasts.get(other.hash)!.has(hash)) && [...loud].some((one) => pasts.get(hash)!.has(one)))
+      .map(({ hash, actor }) => ({ hash, actor, before: unseen.flatMap((edit) => edit.hash !== hash && pasts.get(hash)!.has(edit.hash) ? [edit.hash] : []) }));
+  }
+
   /** The change of each edit of a page beside the deletes. */
   editsOf(objects: readonly string[], out: ReadonlySet<string>): readonly string[] { return this.edits(objects, out).map(({ hash }) => hash); }
 }
@@ -152,6 +177,22 @@ function objectsOf(doc: LarDoc, obj: string, heads: string[]): string[] {
   const backend = getBackend(doc), keys = backend.keys(obj, heads);
   return [obj, ...keys.flatMap((key) => backend.getAll(obj, key, heads).flatMap(([kind, value]) =>
     kind === "map" || kind === "table" ? objectsOf(doc, value as string, heads) : kind === "list" || kind === "text" ? [value as string] : []))];
+}
+
+/** The ops standing beside each other at one place of a page's fields at `heads`, the stamps aside: `counter@actor`, each side alike. */
+function clashingOps(doc: LarDoc, page: string, heads: string[]): string[] {
+  const backend = getBackend(doc), out: string[] = [];
+  const read = (obj: string, at: string | number): void => {
+    const values = backend.getAll(obj, at, heads);
+    if (values.length > 1) out.push(...values.map((value) => String(value[2] ?? value[1])));
+    for (const [kind, value] of values) if (kind === "map" || kind === "list") walk(value as string, kind);
+  };
+  const walk = (obj: string, kind: "map" | "list"): void => {
+    if (kind === "map") for (const key of backend.keys(obj, heads)) read(obj, key);
+    else for (let at = 0, length = backend.length(obj, heads); at < length; at++) read(obj, at);
+  };
+  for (const [kind, fields] of backend.getAll(page, "tiddler", heads)) if (kind === "map") for (const key of backend.keys(fields as string, heads)) if (!STAMP_FIELDS.has(key)) read(fields as string, key);
+  return out;
 }
 
 /** Judge each page `drops` took, over the stretch of history that holds everything beside them. */
@@ -165,15 +206,25 @@ function judge(doc: LarDoc, drops: readonly Drop[], stretch: Stretch, wordsOf: (
     if (record?.tiddler === undefined || record.meta?.deleted === true) continue;
     // A field's words stand beside the type that reads them; the rest of its page lost nothing.
     const said = (at: LarTiddlerRecord | undefined, type: unknown = at?.tiddler?.["type"]): string => field === undefined ? wordsOf(at!) : wordsOf({ ...at, tiddler: { ...(type === undefined ? {} : { type }), [field]: at?.tiddler?.[field] ?? "" } } as never);
-    const words = said(record);
-    if (took.some(({ deps }) => said(recordAt(doc, page, deps)) === words)) continue;
-    if (field !== undefined) {
-      const now = recordAt(doc, page, getHeads(doc));
-      if (now?.tiddler === undefined || now.meta?.deleted === true || record.tiddler[field] === undefined || said(now, record.tiddler["type"]) === words) continue;
+    const words = said(record), seen = new Set(took.map(({ deps }) => said(recordAt(doc, page, deps))));
+    const now = field === undefined ? undefined : recordAt(doc, page, getHeads(doc));
+    if (field !== undefined && (now?.tiddler === undefined || now.meta?.deleted === true)) continue;
+    /** Words somebody let go, or words the page still says, came to nobody's loss. */
+    const lost = (read: LarTiddlerRecord, says: string): boolean => !seen.has(says) && (field === undefined || (read.tiddler[field] !== undefined && said(now, read.tiddler["type"]) !== says));
+    const marked = took.some((drop) => drop.marked === true), title = took[0]!.title, objects = objectsOf(doc, page, left.heads), told = new Set([words]);
+    const readings = (hashes: readonly string[], but: ReadonlySet<string>): readonly LarTiddlerRecord[] => hashes.map((hash) => recordAt(doc, page, [hash])).filter((read) => read?.tiddler !== undefined && !but.has(wordsOf(read)));
+    const sides: UnseenWords[] = [], clashing = clashingOps(doc, page, left.heads);
+    if (clashing.length > 0) for (const { hash, actor, before } of stretch.unseenSides(objects, took, left.out, clashing)) {
+      const side = recordAt(doc, page, [hash]);
+      if (side?.tiddler === undefined || side.meta?.deleted === true) continue;
+      const says = said(side);
+      if (told.has(says) || !lost(side, says)) continue;
+      told.add(says);
+      sides.push({ marked, title, page, record: side, actor, earlier: () => readings(before, new Set([wordsOf(side)])) });
     }
-    const objects = objectsOf(doc, page, left.heads);
-    out.push({ marked: took.some((drop) => drop.marked === true), title: took[0]!.title, page, record, actor: stretch.lastHand(objects, took, left.out) ?? page.slice(page.indexOf("@") + 1),
-      earlier: () => stretch.editsOf(objects, left.out).map((hash) => recordAt(doc, page, [hash])).filter((read) => read?.tiddler !== undefined && wordsOf(read) !== wordsOf(record)) });
+    if (lost(record, words)) out.push({ marked, title, page, record, actor: stretch.lastHand(objects, took, left.out) ?? page.slice(page.indexOf("@") + 1),
+      earlier: () => readings(stretch.editsOf(objects, left.out), new Set([wordsOf(record), ...sides.map((side) => wordsOf(side.record))])) });
+    out.push(...sides);
   }
   return out;
 }
@@ -240,7 +291,7 @@ export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record
     if (held === undefined) {
       let path: readonly unknown[] | undefined;
       try { path = backend.objInfo(obj).path; } catch { /* gone */ }
-      held = path !== undefined && (ownEntry(doc.tiddlers, String(path[1])) as { meta?: { deleted?: unknown } } | undefined)?.meta?.deleted !== true;
+      held = path !== undefined && !heldAt(tiddlers, String(path[1]), now).some((page) => markedAt(doc, page, now));
       known.set(obj, held);
     }
     return held;
