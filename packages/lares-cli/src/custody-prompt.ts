@@ -111,7 +111,7 @@ export async function gatherCredentials(verb: string, owner: RouteOwner, opts: {
     const credential = await readCredential(route!, named);
     if (out.length > 0 && credential.kind === "passphrase" && credential.passphrase === "") say("  blank extra passphrase skipped.");
     else out.push(credential);
-    const more = (await promptLine("another pin? only a slot sealed with several pins needs one [y/N]: ")).trim().toLowerCase();
+    const more = (await promptLine("Did you seal this with a second passphrase too? [y/N]: ")).trim().toLowerCase();
     if (!more.startsWith("y")) return out;
   }
 }
