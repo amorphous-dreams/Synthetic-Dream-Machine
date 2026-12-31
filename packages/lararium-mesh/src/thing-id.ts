@@ -2,7 +2,7 @@
  * thing-id: how a thing gets its id, and how a page proves it.
  *
  * An id comes by chance, once, at the making, and no word goes into it. It opens nothing: where a thing's layers stand takes a secret
- * (`layer-address`). So this module reaches no document engine, and a wiki that holds a book checks its own pages (`filters/lar-place`).
+ * (`layer-address`). So this module reaches no document engine, and a wiki that holds a book checks its own pages (`filters/lar-thing`).
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */

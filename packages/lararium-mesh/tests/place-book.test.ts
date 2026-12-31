@@ -8,7 +8,7 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
 import { layerDocUrl, thingLayer, wikiAddressKey } from "../src/layer-address.js";
 import { mintCircle, mintThing, ownCircle, thingId } from "../src/thing-id.js";
-import { comeBook, linksOf, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
+import { comeBook, linksOf, LISTED_BOOK, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { OWNER_PETNAME, WIKI_WORD } from "../src/realm-prefix.js";
@@ -85,7 +85,7 @@ describe("nothing opens unsaid", () => {
     await rename(laptop, camp.id, "beach"); await meet(); for (const r of [phone, laptop]) { expect(marks(r)?.["shareLocks"]).toBe("one two"); expect(links(r)[0]).toMatchObject({ word: "beach" }); expect(links(r)[0]!.fields).not.toHaveProperty("shareLocks"); }
   });
   test("a rename in a shared book adds nothing to its page", async () => {
-    const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${NAMES_BOOK}${mine.id}`, names: "wiki", text: "beach" });
+    const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${LISTED_BOOK}${mine.id}`, names: "wiki", text: "beach" });
   });
   test("a wiki moved from one realm's book to another keeps its page, its id and its layers", async () => {
     const household = await root(), cabin = await root(), id = await make(household, "kitchen", { circle: bens }), [there] = links(household); await save(cabin, there!.fields as unknown as PageToSave);

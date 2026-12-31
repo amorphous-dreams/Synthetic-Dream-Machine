@@ -44,8 +44,15 @@
  */
 /** What opens every thing's id, so no word a person writes reads as one by chance. */
 export const ID_MARK = "id-";
-/** The names book: one page per id (`lar-book`). */
+/** The reader's own names, one page per id (`lar-book`). Every page here saves to that reader's private layer (`lar-kind`), whichever wiki it stands in. */
 export const NAMES_BOOK = "$:/lares/names/";
+/** What a place lists for everybody who reads it, one page per id. A page here saves where the place's other shared pages do. */
+export const LISTED_BOOK = "$:/lares/listed/";
+/** The id a page's title carries on either shelf, or null. */
+const idAt = (title: string): string | null => {
+  const shelf = [NAMES_BOOK, LISTED_BOOK].find((one) => title.startsWith(one)), id = shelf && title.slice(shelf.length);
+  return id && ID.test(id) ? id : null;
+};
 const ID = /^id-[a-z2-7]{26}$/;
 /** Whether a word spells a thing's id. */
 export const spellsId = (word: string): boolean => ID.test(word);
@@ -63,29 +70,29 @@ const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", 
 
 /** One edge, as its book writes it. */
 export interface HolderLink {
-  readonly id: string; readonly names: ThingKind; readonly word: string;
+  readonly title: string; readonly id: string; readonly names: ThingKind; readonly word: string;
   readonly seed?: string; readonly madeAs?: string; readonly circle?: string; readonly joinedTo?: string;
   readonly fields: Page;
 }
 
 const said = (value: unknown): string | undefined => typeof value === "string" && value !== "" ? value : undefined;
 
-/** Every edge of a book, in id order. A page that names a person reads elsewhere. */
+/** Every edge of a book, in id order. A page that names a person reads elsewhere. Where a reader names a thing their place also lists, their own page answers. */
 export function linksOf(book: PlaceBook): readonly HolderLink[] {
-  const links: HolderLink[] = [];
-  for (const title of [...book.titles()].filter((one) => one.startsWith(NAMES_BOOK)).sort()) {
-    const id = title.slice(NAMES_BOOK.length), fields = spellsId(id) ? book.page(title) : null, word = said(fields?.["text"]), names = fields?.["names"];
+  const links = new Map<string, HolderLink>();
+  for (const title of [...book.titles()].filter((one) => idAt(one) !== null).sort((a, b) => (idAt(a)! < idAt(b)! ? -1 : idAt(a)! > idAt(b)! ? 1 : a.startsWith(NAMES_BOOK) ? 1 : -1))) {
+    const id = idAt(title)!, fields = book.page(title), word = said(fields?.["text"]), names = fields?.["names"];
     if (!fields || !word || !KINDS.has(names)) continue;
     const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), circle = said(fields["circle"]), joinedTo = said(fields["joined-to"]);
-    links.push({ id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
+    links.set(id, { title, id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
   }
-  return links;
+  return [...links.values()];
 }
 
 /** The ids a book holds a page for and cannot read as an edge: its word or its kind stands blank or unknown. */
 export function unreadIn(book: PlaceBook): readonly string[] {
   const read = new Set(linksOf(book).map((link) => link.id));
-  return [...book.titles()].filter((title) => title.startsWith(NAMES_BOOK)).map((title) => title.slice(NAMES_BOOK.length)).filter((id) => spellsId(id) && !read.has(id)).sort();
+  return [...new Set([...book.titles()].map(idAt).filter((id): id is string => id !== null && !read.has(id)))].sort();
 }
 
 /**
@@ -142,20 +149,20 @@ export function walk(open: (route: readonly string[]) => PlaceBook | null | unde
   return { route };
 }
 
-const saves = (id: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title: NAMES_BOOK + id });
+const saves = (title: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title });
 
 /** The page that names a thing in its holder's private book, at its making or as a share brings it. */
 export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly circle: string }): PageToSave =>
-  saves(thing.id, {}, { text: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
+  saves(NAMES_BOOK + thing.id, {}, { text: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
 
 /** The page that lists a thing in a book others read: its id, its kind and the word this place offers, and nothing of who holds it. */
 export const listThing = (thing: { readonly id: string; readonly names: ThingKind; readonly word: string }): PageToSave =>
-  saves(thing.id, {}, { text: thing.word, names: thing.names });
+  saves(LISTED_BOOK + thing.id, {}, { text: thing.word, names: thing.names });
 
 /** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
-  return link && saves(link.id, link.fields, { text: word, ...(link.madeAs ? { "made-as": "" } : {}) });
+  return link && saves(link.title, link.fields, { text: word, ...(link.madeAs ? { "made-as": "" } : {}) });
 }
 
 /** One join two devices owe: `from` goes on inside `into`, and `page` says so in the book. */
@@ -175,5 +182,5 @@ export function settleTwins(book: PlaceBook, own: (circle: string) => boolean): 
     wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
   }
   return [...wishes.values()].flatMap(([into, ...rest]) =>
-    rest.map((from) => ({ into: into!.id, from: from.id, page: saves(from.id, from.fields, { "joined-to": into!.id }) })));
+    rest.map((from) => ({ into: into!.id, from: from.id, page: saves(from.title, from.fields, { "joined-to": into!.id }) })));
 }
