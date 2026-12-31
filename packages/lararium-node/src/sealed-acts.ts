@@ -702,11 +702,11 @@ export const SEALED_ACTS = Object.freeze({
 
   // A NAMED REFUSAL ANSWERS, IT DOES NOT THROW: the command prints the refusal's own name (custody#/the-restore),
   // and the door's log carries the act's name and how it ended, never the name of a face or a word of a bundle.
-  "bundle.restore": act({ body: sealedBody, key: bundleKey, circleKey: optional(bundleKey), recovery: optional(digest), as: optional(index), ward: optional(ward), faceRouteRef: optional(text) }, async (a, ctx) => {
+  "bundle.restore": act({ body: sealedBody, key: bundleKey, circleKey: optional(bundleKey), recovery: optional(digest), mark: optional(digest), as: optional(index), ward: optional(ward), faceRouteRef: optional(text) }, async (a, ctx) => {
     try {
       if (!ctx.hosting) throw refuse("no store stands to land a face on: stand the vessel, or run the restore with no vessel standing");
       const hosting = ctx.hosting;
-      const restored = await withFaceRoute(a.faceRouteRef, "bundle.restore", faceRouteBindDigest("bundle.restore", { body: a.body, as: a.as }), () => restoreFaceBundle({ sealedBody: a.body, bundleKey: a.key, withRepo: hosting.withRepo, ...(a.as !== undefined ? { as: a.as } : {}), ...(a.ward ? { ward: a.ward } : {}), ...(a.circleKey && a.recovery ? { card: { circle: a.circleKey, recovery: a.recovery } } : {}) }));
+      const restored = await withFaceRoute(a.faceRouteRef, "bundle.restore", faceRouteBindDigest("bundle.restore", { body: a.body, as: a.as }), () => restoreFaceBundle({ sealedBody: a.body, bundleKey: a.key, withRepo: hosting.withRepo, ...(a.as !== undefined ? { as: a.as } : {}), ...(a.ward ? { ward: a.ward } : {}), ...(a.circleKey && a.recovery ? { card: { circle: a.circleKey, ...(a.mark === undefined ? {} : { mark: a.mark }), recovery: a.recovery } } : {}) }));
       return { ...restored };
     } catch (err) {
       if (err instanceof RestoreRefused) return { refused: err.reason, message: err.message };

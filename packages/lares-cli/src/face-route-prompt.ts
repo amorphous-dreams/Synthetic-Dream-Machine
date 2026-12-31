@@ -49,9 +49,9 @@ export function seatNewFaceRoute(): void { if (!faceRouteSeated()) seatFaceRoute
  * The card keys a founding inside the standing vessel takes, grown in this process: the card itself never crosses. Such a
  * founding completes one that stopped, so the card that stopped run showed answers for it.
  */
-async function cardKeysFor(index: number, called?: string): Promise<{ readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly circleSeed: string; readonly name: string }> {
-  const { root, recovery, circle, name } = await gatherFaceCard({ index, stands: true, ...(called === undefined ? {} : { name: called }) });
-  try { return { rootSeed: hex(root.seed), rootKey: root.verifyingKey, recoveryKey: recovery.verifyingKey, circleSeed: hex(circle.seed), name: name.slice(2) }; }
+async function cardKeysFor(index: number, called?: string): Promise<{ readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly circleSeed: string; readonly name: string; readonly mark?: string }> {
+  const { root, recovery, circle, name, mark } = await gatherFaceCard({ index, stands: true, ...(called === undefined ? {} : { name: called }) });
+  try { return { rootSeed: hex(root.seed), rootKey: root.verifyingKey, recoveryKey: recovery.verifyingKey, circleSeed: hex(circle.seed), name: name.slice(2), ...(mark === undefined ? {} : { mark }) }; }
   finally { root.seed.fill(0); circle.seed.fill(0); }
 }
 

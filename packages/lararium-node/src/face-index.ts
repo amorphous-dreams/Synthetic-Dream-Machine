@@ -33,6 +33,8 @@ const DIGEST = /^[0-9a-f]{64}$/;
 export type FaceIndexEntry =
   | { readonly custodyId: string; readonly group: string | null; readonly ask: string | null }
   | { readonly tombstone: true };
+/** The mark only the person's card reads (`faceCardMark`), in the face's own folder: it leaves with the face. */
+export const CARD_MARK_FILE = "card-mark";
 export interface FaceIndex { readonly faces: readonly FaceIndexEntry[] }
 
 /** An index that reads torn or carries a field the contract does not allow. */
@@ -45,6 +47,16 @@ export const faceIndexPath = (identityDir: string): string => join(identityDir, 
 export const faceDir = (identityDir: string, custodyId: string): string => join(identityDir, FACES_DIR, custodyId);
 export const faceTreePath = (identityDir: string, custodyId: string): string => join(faceDir(identityDir, custodyId), FACE_TREE_FILE);
 export const wardTreePath = (identityDir: string, custodyId: string): string => join(faceDir(identityDir, custodyId), WARD_TREE_FILE);
+
+export const cardMarkPath = (identityDir: string, custodyId: string): string => join(faceDir(identityDir, custodyId), CARD_MARK_FILE);
+/** The card mark of every face here but the one at `except`, locked or open. A face that never grew from a card here keeps none. */
+export function readCardMarksSync(identityDir: string, except?: number): string[] {
+  return readFaceIndexSync(identityDir).faces.flatMap((face, ordinal) => {
+    if (!("custodyId" in face) || ordinal === except) return [];
+    try { return [readFileSync(cardMarkPath(identityDir, face.custodyId), "utf8").trim()]; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; throw error; }
+  });
+}
 
 /** Read the index's bytes strictly: only the contract's fields, in well-formed shapes. `null` reads as no faces. */
 export function decodeFaceIndex(bytes: Uint8Array | null): FaceIndex {

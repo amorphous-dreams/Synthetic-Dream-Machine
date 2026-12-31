@@ -93,6 +93,7 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/face-ward-key.bin`]: "x",
   [`identity/faces/${CUSTODY_ID}/fk-slots.bin`]: "tree",
   [`identity/faces/${CUSTODY_ID}/ward-slots.bin`]: "ward tree",
+  [`identity/faces/${CUSTODY_ID}/card-mark`]: "ab",
   "identity/face-index.json":                    "{}",
   [`identity/faces/${CUSTODY_ID}/.persona-group-root-h0.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/face-proof-key-h0-${"ab".repeat(16)}.bin`]: "x",
@@ -144,7 +145,7 @@ const RULED: Record<string, CustodyClass> = {
   // Each hive's archive and pieces rest under the hive's own seal; the census walks them as one record.
   "hive-files": "hive",
   "gate-root": "hot", "veil-archive": "face-hot", "veil-archive-prev": "face-hot", "veil-archive-aside": "face-hot", "veil-lift": "face-hot", "face-anchor": "face-hot", "face-atom": "face-hot", "face-atom-ask": "face-hot", "promoted": "face-hot", "kapae-local": "face-hot", "face-owner": "face-hot", "face-ward-key": "face-hot",
-  "fk-slots": "floor", "face-index": "floor-plain",
+  "fk-slots": "floor", "face-index": "floor-plain", "card-mark": "floor-plain",
   // A session switch's acts name two faces together, so they rest sealed on this vessel and in no document.
   "switch-acts": "hot", "mailbox": "hot", "hand-store-records": "hot", "enroll-pending": "hot", "grant-pending": "hot", "recovery-contact-set": "face-hot", "admissions": "hot", "anchors": "face-hot",
   "persona-roster": "face-hot", "persona-petnames": "face-hot", "persona-declarations": "face-hot",

@@ -71,7 +71,7 @@ describe("a restore hands the vessel a sealed body and the bundle's own key", ()
     expect(out).toMatchObject({ ok: true, kind: "restore", via: "vessel", face: FACE, prefix: RESTORED.prefix });
     expect(d.acts).toHaveLength(1);
     expect(d.acts[0]!.act).toBe("bundle.restore");
-    expect(Object.keys(d.acts[0]!.args).sort()).toEqual(["as", "body", "circleKey", "key", "recovery"]);
+    expect(Object.keys(d.acts[0]!.args).sort()).toEqual(["as", "body", "circleKey", "key", "mark", "recovery"]);
     expect(d.acts[0]!.args["as"]).toBe(3);
     expect(d.acts[0]!.args["key"]).toBe(hex(bundleKey));
     // The body rides sealed: it opens under the key the act carries, and holds no clear word of the body.
@@ -83,7 +83,7 @@ describe("a restore hands the vessel a sealed body and the bundle's own key", ()
     // With no index named, the act names none: the vessel takes the index the bundle's own roster line named.
     const plain = door(RESTORED);
     await restoreFromBundle({ file, credentials, cardCode, run: plain.run });
-    expect(Object.keys(plain.acts[0]!.args).sort()).toEqual(["body", "circleKey", "key", "recovery"]);
+    expect(Object.keys(plain.acts[0]!.args).sort()).toEqual(["body", "circleKey", "key", "mark", "recovery"]);
   });
 
   it("V2 — no bundle, a malformed file and a route that opens no slot each refuse before any act leaves", async () => {
@@ -137,7 +137,7 @@ describe("one card restores a face through the same act", () => {
     expect(out).toMatchObject({ ok: true, kind: "restore", face: FACE });
     expect(d.acts).toHaveLength(1);
     expect(d.acts[0]!.act).toBe("bundle.restore");
-    expect(Object.keys(d.acts[0]!.args).sort()).toEqual(["as", "body", "circleKey", "key", "recovery"]);
+    expect(Object.keys(d.acts[0]!.args).sort()).toEqual(["as", "body", "circleKey", "key", "mark", "recovery"]);
     expect(d.acts[0]!.args["as"]).toBe(2);
     const said = JSON.stringify(d.acts);
     expect(said).not.toContain(code);

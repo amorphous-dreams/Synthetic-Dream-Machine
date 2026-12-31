@@ -85,8 +85,9 @@ export async function restoreFromBundle(args: {
   } finally { opened.bundleKey.fill(0); card?.circle.fill(0); }
 }
 
-/** The card's two keys, as the act takes them. */
-const cardArgs = (card: RestoreCard): { readonly circleKey: string; readonly recovery: string } => ({ circleKey: hex(card.circle), recovery: card.recovery.replace(/^0x/, "") });
+/** The card's two keys and its mark, as the act takes them. */
+const cardArgs = (card: RestoreCard): { readonly circleKey: string; readonly recovery: string; readonly mark?: string } =>
+  ({ circleKey: hex(card.circle), recovery: card.recovery.replace(/^0x/, ""), ...(card.mark === undefined ? {} : { mark: card.mark }) });
 
 /** A restore's answer, as the act gave it. */
 function landedOf(result: Record<string, unknown>, via: "vessel" | "direct"): RestoreLanded {
