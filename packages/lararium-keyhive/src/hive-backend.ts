@@ -40,8 +40,13 @@
  * Such an address carries its own check (`isOpenGround`, mesh `deterministic-doc`). A private document computes all 32 bytes, from
  * words only its face holds; one that fills 16 by mistake fails that check, out loud, before it rests in the clear.
  *
+ * A HOME KEEPS WHAT ITS CIRCLE OWNS. Each document under a lock this home's own circle bore rests here and gets handed on, opened or
+ * not, so a face's words outlive any one of its devices. A document somebody else's circle bore waits for a reader: a seat on it
+ * takes no room by itself. Letting one of the circle's own go here (`deleteLocal`) lasts until the next start.
+ *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
+import { bareId } from "./bare-id.js";
 import { BackendError, WordsWait, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { isOpenGround } from "@lararium/mesh/deterministic-doc";
@@ -206,8 +211,10 @@ export class HiveBackend implements DocumentBackend {
   #toldAt = "";
   #closed = false;
 
-  constructor(private readonly ports: HiveBackendPorts) {
-    const { hive, rest } = ports;
+  private readonly ports: HiveBackendPorts;
+  constructor(given: HiveBackendPorts) {
+    // A face's record may spell its circle `0x…`; a seat list never does. One spelling from here on, so the two always meet.
+    const ports = this.ports = given.circle === undefined ? given : { ...given, circle: bareId(given.circle) }, { hive, rest } = ports;
     this.#early = new EarlyLocks(hive, () => ports.circle);
     this.#noted = ports.locks.all().then((all) => { for (const [store, lock] of all) this.#join(store, lock); });
     this.#noted.catch((error: unknown) => { ports.fault("locks", error); });
@@ -224,7 +231,7 @@ export class HiveBackend implements DocumentBackend {
         }).catch((error: unknown) => { ports.fault(store, error); });
       },
       none: (peer, lock) => { this.#hasSpoken(peer, lock); },
-      greet: async (peer, again) => { await this.#noted; this.#told.set(peer, new Set()); if (!again) this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
+      greet: async (peer, again) => { await this.#noted; await this.#keep(); this.#told.set(peer, new Set()); if (!again) this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
       fault: ports.fault,
     });
@@ -279,7 +286,7 @@ export class HiveBackend implements DocumentBackend {
   readonly #keepers = new Map<string, readonly string[]>();
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody, and after hearing of a seat elsewhere. */
   async news(): Promise<void> {
-    await this.#gather(); await this.#mend();
+    await this.#gather(); await this.#mend(); await this.#keep();
     const at = `${this.ports.hive.moves}/${this.#claims}`;
     if (this.#toldAt === at) return;
     this.#toldAt = at;
@@ -294,6 +301,19 @@ export class HiveBackend implements DocumentBackend {
     await hive.mend(circle);
   }
   #mendedAt = -1;
+
+  /** Hold each lock this home's own circle bore, whether or not anybody opened a document under it. */
+  async #keep(): Promise<void> {
+    const { hive, circle } = this.ports, at = `${hive.moves}/${this.#claims}`;
+    if (circle === undefined || this.#keptAt === at || !await this.#early.circleKnown()) return;
+    this.#keptAt = at;
+    for (const lock of [...this.#guards.keys()]) {
+      if (this.#kept.has(lock) || isOpenGround(lock) || (await hive.seats(lock).catch(() => null))?.get(circle) !== "admin") continue;
+      this.#kept.add(lock); await this.trade.hold(lock);
+    }
+  }
+  #keptAt = "";
+  readonly #kept = new Set<string>();
 
   async create(records: RecordBatch, options: { documentId?: DocumentAddress } = {}): Promise<DocumentAddress> {
     this.#standing("create");
@@ -605,16 +625,26 @@ export class HiveBackend implements DocumentBackend {
     return counts;
   }
 
+  /**
+   * What a peer has yet to hear: the key events, then the claims on the locks they prove. THE CLAIMS GET LISTED FIRST AND THE EVENTS READ
+   * AFTER, so a lock born meanwhile waits whole for the next telling; a claim that came ahead of its events would find no seat and fall.
+   * Nothing pauses between marking and answering, so two tellings to one peer leave in the order they marked.
+   */
   async #newsFor(peer: string): Promise<Uint8Array | null> {
     if (this.ports.aside?.(peer)) return null;
-    const told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
-    const fresh = (await this.ports.hive.eventsFor(peer)).map((event) => kinded(EVENT, event)).filter((news) => { const mark = sha256HexBytesSync(news); return !told.has(mark) && told.add(mark); });
+    const claims: string[] = [];
     // A claim goes to whoever holds a seat on its lock, a relay too: the address says nothing to somebody without the words behind it.
-    for (const [store, locks] of this.#locks) for (const lock of locks) {
-      if (told.has(`${store}/${lock}`) || !(await this.#shares(peer, lock))) continue;
-      told.add(`${store}/${lock}`); fresh.push(kinded(CLAIM, hexToBytes(store + lock)));
+    for (const [store, lock] of [...this.#locks].flatMap(([at, locks]) => [...locks].map((one) => [at, one] as const))) {
+      if (this.#told.get(peer)?.has(`${store}/${lock}`) || !(await this.#shares(peer, lock))) continue;
+      claims.push(`${store}/${lock}`);
       if (this.#beside.has(peer)) await this.carry(store);
     }
+    const events = await this.ports.hive.eventsFor(peer), told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
+    const unheard = (mark: string): boolean => !told.has(mark) && !!told.add(mark);
+    const fresh = [
+      ...events.map((event) => kinded(EVENT, event)).filter((news) => unheard(sha256HexBytesSync(news))),
+      ...claims.filter(unheard).map((claim) => kinded(CLAIM, hexToBytes(claim.replace("/", "")))),
+    ];
     return fresh.length > 0 ? newsOf(fresh) : null;
   }
   async #hearNews(peer: string, news: readonly Uint8Array[]): Promise<void> {
