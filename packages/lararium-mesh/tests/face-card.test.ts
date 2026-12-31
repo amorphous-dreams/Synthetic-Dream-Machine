@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coldKeyCode, coldKeySeedFromCode, mintColdKey } from "../src/cold-key-card.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
-import { cardServesHere, FACE_PLACES, faceForFounding, faceFromCard, faceInception, placeOfName, type FaceCardKey } from "../src/face-card.js";
+import { cardServesHere, FACE_PLACES, faceForFounding, faceFromCard, faceInception, faceWords, placeOfName, type FaceCardKey } from "../src/face-card.js";
 import { didFromVerifyingKey } from "../src/lar-did.js";
 import { mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes, recoverySetCommitment, verifyPersonaKelFull, type PersonaKelEvent } from "../src/persona-kel.js";
 import { sealKeySetHash } from "../src/wax-stamp.js";
@@ -81,4 +81,13 @@ describe("face-card — one card brings every face back", () => {
     const places = Array.from({ length: 500 }, (_, n) => placeOfName(`face-${n}`));
     expect([Math.min(...places) > 0, Math.max(...places) < FACE_PLACES, new Set(places).size > 400]).toEqual([true, true, true]);
   });
+});
+
+it("a face's three words follow its card and its name alone, and another name, another card or a place already taken reads other words", async () => {
+  const seed = new Uint8Array(32).fill(9), of = async (name: string, from = seed, here: { personaKelPrefix: string }[] = []) => faceWords(await faceForFounding(from, { index: 1, name }, here));
+  const words = await of("garden");
+  expect(words).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+  expect(await of("garden")).toBe(words);
+  const taken = [{ personaKelPrefix: faceInception(await faceForFounding(seed, { index: 1, name: "garden" }, [])).prefix }];
+  expect(new Set([words, await of("gardn"), await of("garden", new Uint8Array(32).fill(8)), await of("garden", seed, taken)]).size).toBe(4);
 });

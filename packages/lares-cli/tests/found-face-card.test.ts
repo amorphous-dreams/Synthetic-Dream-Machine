@@ -12,7 +12,7 @@ import { setFaceCardPrompt } from "../src/face-card-prompt.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { listPersonaRosterLines, recoveryContactOffer, seatFaceCard } from "@lararium/node";
 import { coldKeyCode, openCardSheets } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, faceInception, findFaceOnCard } from "@lararium/mesh/face-card";
+import { faceForFounding, faceFromCard, faceInception, faceWords, findFaceOnCard } from "@lararium/mesh/face-card";
 
 
 const saved: Record<string, string | undefined> = {};
@@ -87,6 +87,23 @@ describe("one card grows every face a founding names", () => {
     setFaceCardPrompt(async () => { typed.push("own"); return typed.length === 6 ? coldKeyCode(new Uint8Array(32).fill(9)) : coldKeyCode(seed); });
     expect(await add(), wire.join("")).toBe(0);
     expect(await findFaceOnCard(seed, { verifyingKey: (await listPersonaRosterLines())[1]!.verifyingKey })).not.toBeNull();
+  });
+  test("RED a person who sees other words than their paper holds turns the face back, and nothing lands; CONTROL: a yes lands it", async () => {
+    expect(await cmdFound(found({ hearth: true }))).toBe(0);
+    const card = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ sheet1?: string; sheet2?: string }> } }).data.cards.find((c) => c.sheet1)!;
+    const seed = openCardSheets([card.sheet1!, card.sheet2!]), asked: string[] = [];
+    const add = (): Promise<number> => cmdPersona({ command: "persona", positional: ["new", "1"], options: { name: "veil-two" }, flags: { json: true } });
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
+    setFaceCardPrompt(async () => coldKeyCode(seed), async (question) => { asked.push(question); return false; });
+    outputs.length = 0; wire.length = 0;
+    expect(await add()).not.toBe(0);
+    const said = [...outputs, ...wire].join("\n");
+    expect(said).toContain("face-words-declined");
+    expect(said).toContain(faceWords(await faceForFounding(seed, { index: 1, name: "veil-two" }, [])));
+    expect([asked.length, (await listPersonaRosterLines()).length]).toEqual([1, 1]);
+    setFaceCardPrompt(async () => coldKeyCode(seed), async () => true);
+    expect(await add(), wire.join("")).toBe(0);
+    expect(await listPersonaRosterLines()).toHaveLength(2);
   });
   test("founding prints three face sheets without the whole face card", async () => {
     expect(await cmdFound({ ...found({ hearth: true }), flags: { hearth: true } })).toBe(0);

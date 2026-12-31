@@ -1655,7 +1655,6 @@
   "tests/kernel-breath.test.ts": 0.1,
   "tests/kernel-teardown-answers.test.ts": 0,
   "tests/kernel-teardown-drain.test.ts": 0,
-  "tests/kernel-teardown-order.test.ts": 0,
   "tests/kupono-readers.test.ts": 0,
   "tests/lar-kind.test.ts": 0.6,
   "tests/lar-root-services.test.ts": 6.4,

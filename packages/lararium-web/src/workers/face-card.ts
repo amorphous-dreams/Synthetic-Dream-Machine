@@ -8,8 +8,8 @@
  * finished reads as true a card as the kept one, and a face grown from it would leave with that paper.
  */
 import { coldKeyCardLines, mintColdKey } from "@lararium/mesh/cold-key-card";
-import { cardServesHere, faceForFounding, faceFromCard, type FaceCardAsk, type FaceStandingHere } from "@lararium/mesh/face-card";
-import { askCard, PlaceCardRefused, sameSeed, type CardDoor } from "./place-card.js";
+import { cardServesHere, faceForFounding, faceFromCard, faceWords, type FaceCardAsk, type FaceStandingHere } from "@lararium/mesh/face-card";
+import { askCard, askWords, PlaceCardRefused, sameSeed, type CardDoor } from "./place-card.js";
 
 const NEW_CARD = "This is your face card: every face of yours grows from it. Write its three code records on paper and keep the paper "
   + "away from this device. It brings a face back when a device goes missing, and a new face asks for it. "
@@ -23,6 +23,10 @@ const KEPT_CARD = "You typed a card other than the one shown. Does a phone, a la
 const YOUR_CARD = "Type the three code records of your face card (dashes and spaces optional): this face grows from the card your first face grew from. "
   + "A name you gave a face before, on any device, brings that same face back; a new name grows a new one, so write each name on the paper. "
   + "If another device of yours still holds a face by this name, decline and join from there.";
+const FACE_WORDS = "This face has three words of its own, grown from your card and its name. Making it new? Write the name and the words on your card's paper: "
+  + "they find this face again, even after you rename it. Bringing it back? Your paper shows these same words. If it shows others, you typed the name "
+  + "another way, and a new, empty face would stand here: decline, and nothing lands. This browser cannot tell the two apart; your paper can. "
+  + "Then type the three words below.";
 
 /** The face card's ceremony over one session's ceremony door. `standing` answers each face this browser holds. */
 export function ceremonyFaceCard(door: CardDoor, standing: () => Promise<readonly FaceStandingHere[]>): FaceCardAsk {
@@ -46,7 +50,14 @@ export function ceremonyFaceCard(door: CardDoor, standing: () => Promise<readonl
     if (index > 0 || stands) {
       const typed = await askCard(door, { act: "read your face card", serves: YOUR_CARD, lines: [], name: "your face card", declined: "Found the face again with the card in hand.", unread: "Found the face again with the card in hand.",
         another: "as a card that grew none of your faces here", accepts: async (seed) => cardServesHere(seed, await standing()) });
-      try { return await faceForFounding(typed, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, await standing()); } finally { typed.fill(0); }
+      try {
+        const face = await faceForFounding(typed, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, await standing());
+        if (index > 0 && root === undefined) {
+          try { await askWords(door, { act: `make the face ${name}`, serves: FACE_WORDS, lines: [`face: ${name}`, `words: ${faceWords(face)}`], words: faceWords(face), declined: "Make the face again with the name on your paper." }); }
+          catch (err) { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); throw err; }
+        }
+        return face;
+      } finally { typed.fill(0); }
     }
     for (;;) {
       const kept = await newOrKept();

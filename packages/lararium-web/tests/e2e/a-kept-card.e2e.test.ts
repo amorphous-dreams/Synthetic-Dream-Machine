@@ -19,7 +19,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody, blankPaper, type FacePaper } from "../../../lararium-node/probes/browser-test-custody.js";
-import { motionsRest } from "./walk-waits.js";
+import { motionsRest, reportsWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const SHOTS = process.env["LAR_FACED_SHOTS"];
@@ -37,20 +37,18 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
 
 type Tw = { $tw: any; lares: any };
-// clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
-const FOREVER = { timeout: 0 };
-const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, FOREVER)
+const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined)
   .then(() => page.evaluate(() => (window as unknown as Tw).lares.painted));
-const signs = (page: Page): Promise<string> => page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/status/UserName", ""), undefined, FOREVER).then((h) => h.jsonValue() as Promise<string>);
+const signs = (page: Page): Promise<string> => page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/status/UserName", "")).then((h) => h.jsonValue() as Promise<string>);
 const writes = async (page: Page, title: string, text: string): Promise<void> => {
   await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getCreationFields(), { title: t, text: x }, $tw.wiki.getModificationFields())); }, [title, text]);
-  await page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, FOREVER);
+  await page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0);
 };
 const reads = (page: Page, title: string) => page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? null, title);
 
 /** A clean browser whose person founds `name` with `paper` in hand. */
 async function device(label: string, name: string, paper: FacePaper): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1200, height: 900 } }));
   await armTestCustody(context, label, paper);
   const page = await context.newPage();
   await page.goto(baseUrl);
@@ -60,7 +58,7 @@ async function device(label: string, name: string, paper: FacePaper): Promise<{ 
 }
 /** The person makes a face named `name`; the page loads again wearing it. */
 async function makes(page: Page, name: string): Promise<void> {
-  await Promise.all([page.waitForEvent("load", FOREVER), page.evaluate((n) => (window as unknown as Tw).lares.foundFace(n), name)]);
+  await Promise.all([page.waitForEvent("load"), page.evaluate((n) => (window as unknown as Tw).lares.foundFace(n), name)]);
   await stood(page);
 }
 
@@ -93,6 +91,7 @@ test("C1 · C2 · C3 · C4 · C5 a card kept from a lost laptop stands the same 
   await makes(clean.page, "garden");
   assert.equal(await signs(clean.page), second, "the second face stands again, found by the name its person first gave it");
   assert.match(paper.heard.slice(askedBefore).join("\n"), /brings that same face back/, "and the ceremony said so");
+  assert.match(paper.heard.slice(askedBefore).join("\n"), /three words of its own/, "and it asked for the face's own words, from the paper");
   await clean.context.close();
 
   const stranger = await device("kept-card-stranger", "ana", blankPaper());

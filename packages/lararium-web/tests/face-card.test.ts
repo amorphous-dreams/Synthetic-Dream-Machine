@@ -4,15 +4,20 @@
  */
 import { expect, test } from "vitest";
 import { coldKeyCardLines, coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, faceInception, findFaceOnCard } from "@lararium/mesh/face-card";
+import { faceForFounding, faceFromCard, faceInception, faceWords, findFaceOnCard } from "@lararium/mesh/face-card";
 import type { CeremonyAskSpec } from "../src/workers/ceremony-door.js";
 import { ceremonyFaceCard } from "../src/workers/face-card.js";
+
+/** The three words a ceremony shows for a face, or null where it shows none. */
+const wordsShown = (spec: CeremonyAskSpec): string | null => (spec.card ?? []).map((line) => /^words: (.+)$/.exec(line)?.[1]).find((w) => w !== undefined) ?? null;
 
 test("the first face shows a card and reads it back; the next face grows from that same typed card, with none shown", async () => {
   const asks: CeremonyAskSpec[] = [];
   let paper = "";
   const ask = ceremonyFaceCard({ ask: async (spec) => {
     asks.push(spec);
+    const own = wordsShown(spec);
+    if (own !== null) return { kind: "passphrase", passphrase: own };
     if ((spec.card ?? []).length > 0) paper = spec.card!.filter((line) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(line)).join("-");
     return { kind: "passphrase", passphrase: paper };
   } }, async () => []);
@@ -22,13 +27,15 @@ test("the first face shows a card and reads it back; the next face grows from th
   expect(first.root.verifyingKey).toBe((await faceFromCard(seed, 0)).root.verifyingKey);
   expect(await findFaceOnCard(seed, { verifyingKey: next.root.verifyingKey })).toMatchObject({ name: next.name });
   expect(next.name).not.toBe(first.name);
-  expect(asks.map((a) => (a.card ?? []).length > 0)).toEqual([true, false]);
+  expect(asks.map((a) => (a.card ?? []).length > 0)).toEqual([true, false, true]);
 });
 
 test("RED a later face turns away the paper of a try that never finished, says so, and takes the kept card; CONTROL: a face grown at another number answers for its card", async () => {
   const words: string[] = [], papers: string[] = [];
   const typed: string[] = [];
   const ask = ceremonyFaceCard({ ask: async (spec) => {
+    const own = wordsShown(spec);
+    if (own !== null) return { kind: "passphrase", passphrase: own };
     words.push(spec.words ?? "");
     if ((spec.card ?? []).length > 0) { papers.push(spec.card!.filter((line) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(line)).join("-")); return { kind: "passphrase", passphrase: papers.at(-1)! }; }
     return { kind: "passphrase", passphrase: typed.shift()! };
@@ -78,4 +85,22 @@ test("a card typed by mistake grows nothing: declining the second question shows
 
 test("a person who declines the new card founds nothing", async () => {
   await expect(typing(null).ask({ index: 0, stands: false })).rejects.toThrow(/card-declined/);
+});
+
+test("RED a name typed another way shows other words than the paper holds, and turning it back lands nothing; CONTROL: the right name shows the paper's words, typed with spaces", async () => {
+  const onPaper = faceWords(await faceForFounding(KEPT, { index: 1, name: "garden" }, []));
+  const make = async (name: string) => {
+    const shown: string[] = [];
+    const ask = ceremonyFaceCard({ ask: async (spec) => {
+      const own = wordsShown(spec);
+      if (own === null) return { kind: "passphrase", passphrase: spell(KEPT) };
+      shown.push(own);
+      return own === onPaper ? { kind: "passphrase", passphrase: onPaper.replaceAll("-", " ").toUpperCase() } : null;
+    } }, async () => []);
+    return { face: await ask({ index: 1, stands: false, name }).catch((err: Error) => err.message), shown };
+  };
+  const wrong = await make("gardn"), right = await make("garden");
+  expect(wrong.shown).toHaveLength(1);
+  expect(wrong.face).toMatch(/^face-words-declined/);
+  expect(right.face).toMatchObject({ name: (await faceForFounding(KEPT, { index: 1, name: "garden" }, [])).name });
 });
