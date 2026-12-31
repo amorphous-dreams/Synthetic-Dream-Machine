@@ -136,8 +136,8 @@ async function sayFaceWords(args: ParsedArgs, name: string, face: FaceFromCard):
   out.write(`\n  ${name}: ${words}\n  Write this name and its three words on your face card's paper. They find this face again, even after you rename it.\n`);
   if (minted) return;
   out.write("  If you had this face before, your paper shows these same words. Other words mean you typed the name another way, and a new, empty face would stand here.\n  Does another device of yours still hold this face? Then answer no, and join from that device: a face brought back beside it writes apart from it, and neither hears the other.\n");
-  const { locked } = await standingFaces();
-  if (locked > 0) out.write(`  ${locked} face(s) of this house rest locked, so nobody can tell whether one of them already is this face. Unlock them first if you are unsure.\n`);
+  // One sentence for every house: it never tells whether a locked face rests here.
+  out.write("  This house compares only faces that stand open. Where one you keep locked could hold this same face, open it first.\n");
   if (await answers("  Go on with this face?")) return;
   for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
   throw new FaceCardUnread("face-words-declined: you turned this face back; nothing was written. Run it again with the name on your paper");
