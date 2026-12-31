@@ -14,11 +14,8 @@ export type {
 } from "./capability-provider.js";
 
 export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
-export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
+export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
 export { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
-export { registerBagsDurably, daemonBagDocLedger, planeBagDocLedger } from "./bag-doc-ledger.js";
-export type { DurableRegistration } from "./bag-doc-ledger.js";
-export type { BagDocLedger } from "./bag-doc-ledger.js";
 export { packPersonaCrossing, applyPersonaCrossing } from "./persona-crossing.js";
 export type { PersonaCrossingBundle, CrossingContent, CrossingPlaintext } from "./persona-crossing.js";
 export { runFaceJoin, gateFaceJoin } from "./face-join.js";
@@ -83,7 +80,6 @@ export { makeFaceIntentDoor, requestFaceJoin, faceJoinNonce, makeFaceIntentReade
 export { makeSeatSummons, foundingHearthOf, standingOfReading, standingOwnSummons, ownSummonsOf } from "./face-seat-summons.js";
 export type { SeatSummonsPorts, SeatSummonsAnswer } from "./face-seat-summons.js";
 export type { FaceIntentDoorPorts, FaceIntentAdmissionPorts, AuthorityAcquisition, FaceVowSeat, ShoreVowInput } from "./face-intent-door.js";
-export { archiveIsOf, requireArchiveOf } from "./archive-is-of.js";
 export type { GrantPlane, FaceJoinOperationInput } from "./face-join-operation.js";
 export type {
   FoundingCeremonyInput, FoundingCeremonyResult,

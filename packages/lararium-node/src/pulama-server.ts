@@ -34,11 +34,6 @@
  *                  that one ordinal in its own memory (never on disk) and hands it back in the standing of every session
  *                  it serves after, so a vessel that restarts wears the face again. An ordinal outside the session's lit set
  *                  refuses `outside-the-lei`. The lock forgets it, as a restart does: a fresh light remembers no wear.
- *   `face.recard`  THE VESSEL SPENDS A RECARD GRANT: it names a lit face by ordinal and nothing beside it, and the pūlama
- *                  answers true once, where the hand door's `recard` proved that face's own route (`grantRecard`) and the face
- *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
- *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
- *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
  *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
  *                  stands. The pūlama checks the body names the face's own root, writes the seed in, seals the body under the
  *                  grant's bundle key, and answers the whole bundle (base64) once; the grant spends with the answer. The

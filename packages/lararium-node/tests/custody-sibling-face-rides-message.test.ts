@@ -231,31 +231,15 @@ test("R9 SERVED BUT DARK: the census names each face its custody serves that sta
   ]);
 });
 
-// An unlock replays the lit set and the stale face refuses again: the note that sends a person there cures nothing.
-test("R9 A STALE FACE'S CLEARING LINE NAMES THE RECARD: a face dark for want of a prekey secret reads its recard, at the pūlama's hand door first where custody rests there; never the unlock", () => {
-  const cause = "Error: face 0xabc refused: FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
-  const [lent] = servedDark([{ ordinal: 2, cause }], [0, 2], true);
-  expect(lent!.note).toContain("tools/lares-container.sh pulama recard 2");
-  expect(lent!.note).toContain("lares vault recard face=2");
-  expect(lent!.note.indexOf("pulama recard 2")).toBeLessThan(lent!.note.indexOf("lares vault recard face=2"));
-  expect(lent!.note).not.toContain("pulama light");
-  const [own] = servedDark([{ ordinal: 2, cause }], [0, 2]);
-  expect(own!.note).toContain("lares vault recard face=2");
-  expect(own!.note).not.toContain("pulama recard");
-  expect(own!.note).not.toContain("pulama light");
-});
-
 test("R9 THE DOOR AND THE CENSUS SAY ONE LINE: the session door's dark line for a face reads the census's own note, live from the refused lights; a face with no refused light reads none", () => {
   const cause = "face 0xabc refused: FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
   let refused: Array<{ ordinal: number; cause: string }> = [];
-  for (const pulama of [true, false]) {
-    const line = doorDarkLine(() => refused, pulama);
-    refused = [];
-    expect(line(2)).toBeNull();
-    refused = [{ ordinal: 2, cause }];
-    expect(line(2)).toBe(servedDark(refused, [2], pulama)[0]!.note);
-    expect(line(1)).toBeNull();
-  }
+  const line = doorDarkLine(() => refused);
+  refused = [];
+  expect(line(2)).toBeNull();
+  refused = [{ ordinal: 2, cause }];
+  expect(line(2)).toBe(servedDark(refused, [2])[0]!.note);
+  expect(line(1)).toBeNull();
 });
 
 test("F4 A WEAR TAKES NO LOSS WORD: a wear frame carrying any loss word refuses bad-custody-frame from every seat, and nothing composes", async () => {
@@ -275,12 +259,12 @@ test("F5 CONTROL: a wear moves the mount whatever the peer reads (a seat wears o
 
 test("R9 A REFUSED FACE THAT HOLDS CLOSING NAMES ITSELF: the census and the door read one line for it, naming the saves that hold it and the lock that drives its close again", () => {
   const cause = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
-  const [record] = servedDark([], [0, 2], true, [{ ordinal: 2, cause }]);
+  const [record] = servedDark([], [0, 2], [{ ordinal: 2, cause }]);
   expect(record).toMatchObject({ face: 2, cause });
   expect(record!.note).toContain("closing here");
   expect(record!.note).toContain("lares vault lock face=2");
-  expect(servedDark([], [0], true, [{ ordinal: 2, cause }]), "a face the custody does not serve reads nowhere").toEqual([]);
-  const line = doorDarkLine(() => [], true, () => [{ ordinal: 2, cause }]);
+  expect(servedDark([], [0], [{ ordinal: 2, cause }]), "a face the custody does not serve reads nowhere").toEqual([]);
+  const line = doorDarkLine(() => [], () => [{ ordinal: 2, cause }]);
   expect(line(2)).toBe(record!.note);
   expect(line(1)).toBeNull();
 });

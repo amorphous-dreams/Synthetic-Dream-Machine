@@ -8,8 +8,7 @@
  *   - Peer DID = hex-encoded Identifier bytes (matches Keyhive.idString)
  *   - Access "read" / "admin" passes through verbatim
  *
- * The bag URL ↔ DocumentId mapping lives in memory here; `registerBagsDurably` (bag-doc-ledger.ts)
- * persists it through a `BagDocLedger`, so it survives a daemon restart.
+ * The bag URL ↔ DocumentId mapping lives in memory here, and leaves with the stand.
  *
  * Caveats (pre-alpha):
  *   - No security audit; not for adversarial multi-peer use
@@ -107,23 +106,10 @@ export class PrekeySecretAbsent extends Error {
 }
 
 /**
- * Content a RECARD's stand cannot open in a bag it reminted: keyhive found no key (`Key not found`), and this stand replaced
- * the bag's recorded Document because it held no hand in it (`remintBag`), so the seal most likely belongs to the Document that
- * left, whose key agreement rested only in an Archive nobody kept. Only a key-not-found fault on a bag reminted under a recard
- * takes this name; a tamper or any other decrypt fault keeps its own. The refusal names the bag and nothing secret.
- */
-export class SealedUnderLostDocument extends Error {
-  override readonly name = "SealedUnderLostDocument";
-  constructor(readonly bag: string, cause?: unknown) {
-    super(`content of ${bag} sealed under the Document this recard replaced stays unreadable to this face (Key not found): the stand that holds that Document's Archive never kept it; it shares it anew (\`lares bag share <bag> read=<this face>\` there)`, { cause });
-  }
-}
-
-/**
  * Content sealed to a key this face holds none of FOR NOW (keyhive's `Key not found`). keyhive answers it for several causes it
  * does not tell apart: a key update that has not arrived by sync yet (an unknown PCS key), key agreement not yet initialized here,
  * a removal that rolled the key past this face, or a prekey whose secret rested only in an Archive nobody kept (a face whose Archive fell
- * behind its cards; a recard does not bring that secret back). So the name claims no permanent loss. The message keeps keyhive's
+ * behind its cards). So the name claims no permanent loss. The message keeps keyhive's
  * own words and names the bag, nothing secret.
  */
 export class ContentKeyNotHeld extends Error {
@@ -193,11 +179,6 @@ export class KeyhiveProvider implements CapabilityProvider {
   /** The one contact card this stand mints (see `contactCard`): the mint itself, in flight or settled; null until
    *  the first ask. */
   private standCard: Promise<Uint8Array> | null = null;
-  /** Each bag whose Document this stand replaced UNDER A RECARD (`markRecard`, then `remintBag`): a key-not-found seal on it
-   *  names the lost Document. Empty on every other stand. */
-  private readonly remintedBags = new Set<string>();
-  /** Whether this stand runs a recard (`markRecard`). */
-  private recarding = false;
   /** CIV-2b — islands whose events already sit in keyhive memory: the self slice seeded eagerly at boot,
    *  every island this vessel minted/adopted live, plus any foreign island a first-access materialized.
    *  A resident island's lazy-load noops. */
@@ -357,9 +338,6 @@ export class KeyhiveProvider implements CapabilityProvider {
     }
   }
 
-  /** Mark this stand a RECARD (`lares vault recard face=N`): each bag it reminted from here on names its lost Document. */
-  markRecard(): void { this.recarding = true; }
-
   /** The Archive of this stand WITH its card's prekey inside: mints the stand's card first when none stands yet. */
   async exportArchiveAfterTheCard(): Promise<Uint8Array> {
     await this.contactCard();
@@ -409,15 +387,6 @@ export class KeyhiveProvider implements CapabilityProvider {
     const self = bytesToHex(kh.whoami.toBytes());
     const members = await doc.cgkaMembers();
     return members.some((id) => bytesToHex(id.toBytes()) === self);
-  }
-
-  /** Mint a fresh document for `bagUrl`, replacing whatever mapping stood (see `holdsHand`). */
-  async remintBag(bagUrl: string): Promise<{ docId: string }> {
-    const prior = this.bagToDocId.get(bagUrl);
-    if (prior) { this.bagToDocId.delete(bagUrl); this.docIdToBag.delete(prior); }
-    const minted = await this.registerBag(bagUrl);
-    if (prior && this.recarding) this.remintedBags.add(bagUrl);
-    return minted;
   }
 
   /**
@@ -584,8 +553,6 @@ export class KeyhiveProvider implements CapabilityProvider {
       // agreement this stand never joined holds no key at all: keyhive answers it as no document.
       const said = String(error instanceof Error ? error.message : error);
       if (!said.includes(KEY_NOT_FOUND) && await this.requireKh().getDocument(docId)) throw error;
-      // A BAG A RECARD REMINTED names its lost Document: the seal most likely belongs to the Document that left.
-      if (this.remintedBags.has(bagUrl)) throw new SealedUnderLostDocument(bagUrl, error);
       throw new ContentKeyNotHeld(bagUrl, error);
     }
   }

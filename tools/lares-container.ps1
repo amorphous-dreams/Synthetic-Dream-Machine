@@ -1802,12 +1802,6 @@ switch ($verb) {
         if ($rest.Count -ne 1) { Die 'pulama admit names no face: it admits the image alone; `pulama light <N>…` lights a face, `pulama lock <N>…` darkens one' }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'admit'))
       }
-      'recard' {
-        # recard proves a stale face's OWN route (its light on the vessel refused FaceHoldsNoPrekeySecret) on a real terminal inside
-        # the pūlama, which holds its key; one grant rests, and `lares vault recard face=N` at the vessel spends it and arms the light.
-        if ($rest.Count -ne 2 -or $rest[1] -notmatch '^[0-9]+$') { Die 'pulama recard takes one face ordinal (a number)' }
-        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'recard', $rest[1]))
-      }
       'backup' {
         # backup carries face N off the house under its OWN route, typed once on this terminal inside the pūlama: the keeper opens
         # the face root there and binds the bundle under that same route, the vessel cuts the body with the root left out, and the
@@ -1833,7 +1827,7 @@ switch ($verb) {
         if ($rest.Count -ne 2 -or $rest[1] -cnotmatch '^sha256:[0-9a-f]{64}$') { Die 'pulama unadmit takes one image digest (sha256:<64 hex>)' }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'unadmit', $rest[1]))
       }
-      default { Die 'pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera' }
+      default { Die 'pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera' }
     }
   }
   'logs'  { Compose (@('logs') + $rest + @('lares')) }

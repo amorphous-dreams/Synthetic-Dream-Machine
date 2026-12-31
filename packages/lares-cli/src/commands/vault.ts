@@ -1,5 +1,5 @@
 /**
- * `lares vault {status,lock,bind,unbind,backup,restore,recard}` — the vessel key custody door.
+ * `lares vault {status,lock,bind,unbind,backup,restore}` — the vessel key custody door.
  *
  * The vessel key seals the vessel's private entries. The pūlama's dial opens it on the standing vessel (`lares wear`), and
  * `lock` drops it;
@@ -22,7 +22,6 @@ import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
 import { gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
 import { backupLines, cutBundleAtPulama } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
-import { RecardUsage, vaultRecard } from "../vault-recard.js";
 import { readFaceCardCode } from "../face-card-prompt.js";
 import { restoreFromBundle, restoreFromCard, restoreLines } from "../vault-restore.js";
 import { sealedActVia } from "../sealed-act-door.js";
@@ -74,7 +73,6 @@ export async function cmdVault(given: ParsedArgs): Promise<number> {
       case "unbind":     return await vaultUnbind(args);
       case "backup":     return await vaultBackup(args, daemonUp);
       case "restore":    return await vaultRestore(args, daemonUp);
-      case "recard":     return await vaultRecard(args);
       default:
         console.error(`lares vault: unknown sub-verb "${tableCovers(v)}"`);
         return usage(args, sub);
@@ -88,7 +86,7 @@ export async function cmdVault(given: ParsedArgs): Promise<number> {
       emit(args, { ok: false, error: { code: err.name, message: named }, human: () => console.error(`lares vault ${sub}: ${named}`) });
       return 1;
     }
-    const code = err instanceof UsageError || err instanceof RecardUsage ? "usage" : "error";
+    const code = err instanceof UsageError ? "usage" : "error";
     emit(args, { ok: false, error: { code, message: msg }, human: () => console.error(`lares vault ${sub}: ${msg}`) });
     return exitFor(code);
   }

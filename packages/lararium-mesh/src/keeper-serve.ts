@@ -37,11 +37,6 @@
  *                  refuses `outside-the-lei`. The lock forgets it, as a restart does: a fresh light remembers no wear,
  *                  unless a worn home stands beside it (`wornHome`: the browser keeper's device-local record), which
  *                  the wear writes and the standing reads where memory holds none.
- *   `face.recard`  THE VESSEL SPENDS A RECARD GRANT: it names a lit face by ordinal and nothing beside it, and the pūlama
- *                  answers true once, where the hand door's `recard` proved that face's own route (`grantRecard`) and the face
- *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
- *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
- *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
  *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
  *                  stands. The pūlama checks the body names the face's own root, writes the seed in, seals the body under the
  *                  grant's bundle key, and answers the whole bundle (base64) once; the grant spends with the answer. The
@@ -194,12 +189,6 @@ export interface KeeperServer {
   /** The face the vessel's wear door last named here (`face.worn`), else the face the worn home keeps; none past a lock with no home. */
   worn?(): number | undefined;
   /**
-   * REST ONE RECARD GRANT for the face at `ordinal`, once the hand door proved that face's own route: a vessel holding it lit spends
-   * it once (`face.recard`). Memory alone; the lock forgets every grant, and a second grant for one face stands as the one.
-   * Answers the custody id the grant names, or null where no face stands at that ordinal.
-   */
-  grantRecard?(ordinal: number): string | null;
-  /**
    * REST ONE BACKUP GRANT for the face at `ordinal`, once the hand door proved that face's own route and opened its root: the
    * bundle key, the slot tree bound over that same route, and the root's seed. A vessel holding the face lit spends it once
    * (`face.backup-seal`). Memory alone; the lock zero-fills and forgets every grant, and a second grant
@@ -265,8 +254,6 @@ export function serveKeeper(a: {
   /** The face a vessel's wear door last wore, by ordinal: memory alone, forgotten at the lock. */
   let worn: number | undefined;
   const wornNow = (): number | undefined => worn ?? a.wornHome?.read();
-  /** THE RECARD GRANTS the hand door rested, by custody id: each spends once (`face.recard`); memory alone, forgotten at the lock. */
-  const recardGrants = new Set<string>();
   /** THE BACKUP GRANTS the hand door rested, by custody id: each spends once (`face.backup-seal`); memory alone, zero-filled at the lock. */
   const backupGrants = new Map<string, KeeperBackupGrant>();
   const forgetBackup = (custodyId: string): void => {
@@ -523,20 +510,6 @@ export function serveKeeper(a: {
         });
         return out;
       }
-      case "face.recard": {
-        const ordinal = args["ordinal"];
-        if (Object.keys(args).some((k) => k !== "ordinal") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0) {
-          throw new PulamaRefused("pulama-frame-malformed", "a recard names the face by its ordinal, a whole number from 0, and nothing beside it");
-        }
-        const found = await holder.faceStanding({ ordinal: ordinal as number });
-        if (found === null) return false;
-        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
-        // THE GRANT SPENDS ONCE, and only while the face stands lit here and open to this session: a closing face reads shut.
-        if (!recardGrants.has(found.custodyId) || !found.unlocked || closedTo(s, found.custodyId)) return false;
-        recardGrants.delete(found.custodyId);
-        log(`recard: ${faceWho(found.ordinal)}'s grant spent by a vessel; it arms that face's next light`);
-        return true;
-      }
       case "face.backup-seal": {
         const ordinal = args["ordinal"];
         if (Object.keys(args).some((k) => k !== "ordinal" && k !== "body") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0 || typeof args["body"] !== "string") {
@@ -755,7 +728,6 @@ export function serveKeeper(a: {
     async lock() {
       for (const s of [...live]) end(s);
       worn = undefined;
-      recardGrants.clear();
       for (const custodyId of [...backupGrants.keys()]) forgetBackup(custodyId);
       closings.clear();
       litLives.clear();
@@ -834,13 +806,6 @@ export function serveKeeper(a: {
           : `face ${faceWho(c.ordinal)}: no session still owes its close; close it again to lock it, or force it by hand` })),
     sessions: () => live.size,
     worn: () => wornNow(),
-    grantRecard(ordinal) {
-      const custodyId = holder.faceIds()[ordinal] ?? null;
-      if (custodyId === null) return null;
-      recardGrants.add(custodyId);
-      log(`recard: ${faceWho(ordinal)}'s own route proved at the hand; one grant stands for a vessel that holds it lit`);
-      return custodyId;
-    },
     grantBackup(ordinal, grant) {
       const custodyId = holder.faceIds()[ordinal] ?? null;
       if (custodyId === null) return null;

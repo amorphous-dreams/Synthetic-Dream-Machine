@@ -396,7 +396,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
           return [];
         }
         // A REFUSAL IS NO CLOSE: no seat stood to drain under, so the life goes dark at once and its host side comes down
-        // keeping its waiting saves. A refused light replays no lit set: the next custody event, close or recard lights it.
+        // keeping its waiting saves. A refused light replays no lit set: the next custody event or close lights it.
         const out: Array<() => void> = [];
         for (const visit of life.visits.values()) {
           if (visit.answered) continue;

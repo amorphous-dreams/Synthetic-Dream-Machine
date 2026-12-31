@@ -238,7 +238,6 @@ import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
 import { canonSourceStandsInCheckout, hearthCustodyGroup, seatHouseCanonFromCheckout, standKahuCanon, type KahuCanonDocs } from "./kahu-realm.js";
-import { armedLight, recardArms } from "./recard-arms.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
@@ -824,9 +823,6 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   replayLight: () => Promise<void>;
   /** Settles once the worn face's pool and every workspace watch ran their catch-up (`armed`): a founding's pour landed. */
   poolSettled: () => Promise<PourOutcome>;
-  /** Arm face `ordinal`'s next light as a recard (`face-recard`): one use, consumed by that light whether it stands or refuses. */
-  armRecard: (ordinal: number) => void;
-  disarmRecard: (ordinal: number) => boolean;
   /** Hear the mounted face close at its custody's word (a pūlama's close, a forced lock): the vessel stands again. Returns the unsubscribe. */
   onMountClosed: (listener: () => void) => () => void;
   /** The bare atom key of the lit sibling a verified presenter names (its place session stands), or undefined. */
@@ -1060,8 +1056,6 @@ interface NodeBootPrep {
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   replayLight: () => Promise<void>;
   poolSettled: () => Promise<PourOutcome>;
-  armRecard: (ordinal: number) => void;
-  disarmRecard: (ordinal: number) => boolean;
   onMountClosed: (listener: () => void) => () => void;
   siblingFaceOf: (presenter: string) => string | undefined;
   daemonVm:         () => DaemonVmCore;
@@ -1292,9 +1286,6 @@ async function prepareNodeBootOn(
   /** The group of the face lit beside the seat at `ordinal`, or null. */
   const siblingAt = (ordinal: number): string | null => [...siblings].find(([, held]) => held.ordinal === ordinal)?.[0] ?? null;
   const siblingSeated = (group: string): boolean => siblings.get(group)?.session?.cell.session() != null;
-  /** THE FACES WHOSE NEXT LIGHT RECARDS (`lares vault recard face=N`, the custody door arms it): one use, taken the moment that
-   *  light starts, and cleared at the face's drop, its hold before a lock, or a whole close (`recard-arms`). */
-  const recardArmed = recardArms();
   /** EACH LIT SIBLING'S PROVEN PLANES (sibling-plane-mount): its intents and persona planes file under its own face while it stands
    *  lit, under none once dark, and leave whole at its close; only a proof under its own log and KEL mounts them. */
   const siblingPlanes = siblingPlaneMounts();
@@ -2500,7 +2491,6 @@ async function prepareNodeBootOn(
    * island told, the host side down), the moment a custody holder may lock the key; the island's ack is not waited on.
    */
   const dropFace = async (ordinal: number): Promise<string | null> => {
-    recardArmed.clear(ordinal);
     const said = await sealForLock(ordinal);
     await faceLife.close(ordinal, "the lock door closes it", { hold: true });
     return said;
@@ -4084,7 +4074,7 @@ async function prepareNodeBootOn(
      * Each step reads `live()` (the actor still waits on this light); work cut short after the island took the face hands its
      * atom key back, so the close drops that entry.
      */
-    lightSlow = (ordinal, opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
+    lightSlow = async (ordinal, opening, live) => {
       // A face that joined since this vessel woke names its planes in the boot record alone.
       faceBootTiddlers = readBootTiddlers(bootstrapPath) ?? {};
       bootstrap = { ...bootstrap, personaPlanes: bootFacePlanes(faceBootTiddlers, null).personaPlanes };
@@ -4098,12 +4088,10 @@ async function prepareNodeBootOn(
       try {
         if (!live()) throw new Error(`face ${faceWho(ordinal)} closed while it lit`);
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
-        // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
-        // carries it, so no reopen recards again.
         // The entry stands before the island asks: the edge board ring reads this face's fleet off it.
         faceEntries.set(ordinal, entry);
         markHat(entry);
-        await daemonVm.lightFace(recard ? { ...entry, recard: true } : entry);
+        await daemonVm.lightFace(entry);
       } catch (error) { if (faceEntries.get(ordinal) === entry) faceEntries.delete(ordinal); void restHat(ordinal).catch(() => {}); dropSiblingPlanes(entry.personaGroupId); throw error; }
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
       if (!live()) return lit;
@@ -4138,8 +4126,8 @@ async function prepareNodeBootOn(
       while (live() && litInOpen !== islandOpens) { litInOpen = islandOpens; await daemonVm.lightFace(entry).catch(release); }
       if (live()) { composedFaceWords.forget(entry.atom.key); standHat(entry); }
       return lit;
-    });
-    // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
+    };
+    // The answer rides back to a caller that must know it (a held or refused light reads as no light).
     lightFace = async (ordinal) => {
       const answer = await faceLife.light(ordinal);
       if (answer === "refused") console.warn(`[lit-set] face ${faceWho(ordinal)} did not light`);
@@ -4285,7 +4273,7 @@ async function prepareNodeBootOn(
         },
         daemonAuth: daemonAuthNow(joinedFaces),
         // THE ISLAND'S OPEN REFUSED A FACE ITS MANIFEST CARRIED: the face read lit here before the island opened, so its actor
-        // hears the refusal for the life that stood at THIS open (`composeRefusalHearing`; the recard guard and the door read it).
+        // hears the refusal for the life that stood at THIS open (`composeRefusalHearing`; the door reads it).
         onFaceRefused: ((hear) => (atomKey: string, reason: string) => { composedFaceWords.heard(atomKey, false, reason); hear(atomKey, reason); })(composeRefusalHearing(composedManifest, faceLife)),
         // THE ISLAND LIGHTS EACH COMPOSED FACE AFTER ITS EA and says so by name: that face's hat wakes on this word.
         onFaceLit: (atomKey: string) => composedFaceWords.heard(atomKey, true),
@@ -6229,22 +6217,19 @@ async function prepareNodeBootOn(
     // closes strict: a face whose saves did not seal rejects, and its key stays open.
     closeFaces: async (reason, options) => {
       standsDown = options?.stop === true;
-      recardArmed.clearAll();
       const strict = options?.strict === true, waits = strict ? await sealForLock(null) : null;
       return { ...await faceLife.closeAll(reason, { hold: true, ...(strict ? { strict } : {}), ...(options?.stop === true ? { stop: true } : {}) }), ...(waits === null ? {} : { waits }) };
     },
     sealForLock,
     releaseFace,
     releaseFaces: () => { endLockHold(null); for (const ordinal of faceLife.ordinals()) releaseFace(ordinal); },
-    holdFace: (ordinal) => { recardArmed.clear(ordinal); return faceLife.hold(ordinal); },
+    holdFace: (ordinal) => faceLife.hold(ordinal),
     // Every face reads, none skipped: each past CLOSED takes its hold, and one standing lit answers no.
-    holdFaces: () => { recardArmed.clearAll(); return faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal)).every(Boolean); },
+    holdFaces: () => faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal)).every(Boolean),
     refusedLights: () => faceLife.refusedLights(),
     refusedCloses: () => faceLife.refusedCloses(),
     replayLight: () => replayLightNow(),
     poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); return pourOutcome(); },
-    armRecard: (ordinal) => { recardArmed.arm(ordinal); },
-    disarmRecard: (ordinal) => { const left = recardArmed.armed(ordinal); recardArmed.clear(ordinal); return left; },
     onMountClosed: (listener) => { mountClosedListeners.add(listener); return () => { mountClosedListeners.delete(listener); }; },
     siblingFaceOf: (presenter) => { const key = bareFaceKey(presenter); return siblingOfFace(key) !== null ? key : undefined; },
     daemonVm:         () => daemonVm,
@@ -6393,7 +6378,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, sealForLock: p.sealForLock, mountOrdinal: p.mountOrdinal, waits: p.waits, wornOrdinal: p.wornOrdinal, wornBeside: p.wornBeside, wornCarries: p.wornCarries, wearsInPlace: p.wearsInPlace, seatWorn: p.seatWorn, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, sealForLock: p.sealForLock, mountOrdinal: p.mountOrdinal, waits: p.waits, wornOrdinal: p.wornOrdinal, wornBeside: p.wornBeside, wornCarries: p.wornCarries, wearsInPlace: p.wearsInPlace, seatWorn: p.seatWorn, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),

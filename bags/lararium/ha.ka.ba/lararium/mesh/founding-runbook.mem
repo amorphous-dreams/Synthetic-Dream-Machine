@@ -524,7 +524,7 @@ Read back per face: each face's memories through `/mcp`, its own personal layers
 
 !! 11c · Remove an earlier custody's veil-archive records by hand
 
-A vessel writes no veil-archive record: each face's hive rests its own sealed archive. A record an earlier custody left rests orphaned: no code opens, rewrites or removes it, and the face stands from its seed until `lares vault recard face=N` re-mints its veil. Removing them stays the operator's hand act, taken once every face stands lit again under its own card. No custody tree commits these records, so removing them moves no other record.
+A vessel writes no veil-archive record: each face's hive rests its own sealed archive. A record an earlier custody left rests orphaned: no code opens, rewrites or removes it, and the face lights without it; nobody needs to run anything first. Removing them stays the operator's hand act, taken once every face stands lit again under its own card. No custody tree commits these records, so removing them moves no other record.
 
 ''Do'', on a node vessel (host path `$LARES_HOUSE/hearth/identity/`, `/lar/hearth/identity/` inside the container): remove, in `faces/<custodyId>/` and in the identity root itself, every file named `veil-archive-g<64 hex>.bin`, `veil-archive-g<64 hex>.bin.prev`, `veil-archive-g<64 hex>.bin.mismatch-<16 hex>`, and any `.s-sealing` sidecar beside one of them:
 
@@ -599,6 +599,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F1BCkuVq5xCqTrrB30G9djunvpMB-Spm3VMcJocEaU8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hxstv_6S4XHBhPnsckwQErLqxgSABofpp5XHkiZhVZw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
