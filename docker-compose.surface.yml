@@ -290,7 +290,7 @@ services:
       HOME: /home/forge
       LARES_FORGE_HOME: /home/forge
       LAR_ROOT: /lar
-      SSH_AUTH_SOCK: /ssh-agent
+      SSH_AUTH_SOCK: /lar/run/ssh/agent.sock
       # Pushes use the forge's login-key-aware ssh shim.
       GIT_SSH_COMMAND: /app/tools/forge-ssh.sh
       GIT_SSH_VARIANT: ssh
@@ -375,9 +375,13 @@ services:
         source: ${HOME}/.ssh
         target: /home/forge/.ssh
         read_only: true
+      # THE LOGIN AGENT'S FOLDER, never its socket: the folder always stands, so the forge starts with no login; the socket comes and
+      # goes inside it (tools/house-agent.sh), and a key that loads later reaches the running forge. Pushes wait for it, nothing else.
       - type: bind
-        source: ${SSH_AUTH_SOCK:-/tmp/lares-ssh-agent.sock}
-        target: /ssh-agent
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/ssh
+        target: /lar/run/ssh
+        read_only: true
+        bind: { create_host_path: false }
       - type: volume
         source: lares-rendezvous
         target: /tmp/lares-${LARES_UID:-1000}

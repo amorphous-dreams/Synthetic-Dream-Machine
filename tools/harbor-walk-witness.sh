@@ -84,7 +84,7 @@ new_scratch() {
   export LARES_HOUSE="$SCRATCH_HOUSE" LARES_WORKSPACE="$SCRATCH_WORKSPACE"
   scratch seat house="$SCRATCH_HOUSE" port="$PORT" project="$PROJECT" workspace="$SCRATCH_WORKSPACE" >/dev/null
   printf 'LARES_IMAGE=%s\nLARES_FORGE_IMAGE=%s\n' "$IMAGE" "$FORGE_ID" >> "$SCRATCH_HOME/.lares/lares-surface.env"
-  export HOME="$SCRATCH_HOME" SSH_AUTH_SOCK="$SCRATCH_HOME/.ssh-agent-stand-in"
+  export HOME="$SCRATCH_HOME"
 }
 
 

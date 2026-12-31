@@ -22,6 +22,7 @@ export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=file://$PWD/tools/t
 declare -A HELD_OUT=(
   [civic-witness]="stands containerized vessels — run it directly"
   [harbor-walk-witness]="stands a docker vessel"
+  [forge-key-witness]="stands throwaway containers off the forge's image, which no CI runner holds — run it directly"
   [crossing-witness]="stands a docker-compose crossing matrix"
   [herm-mesh-witness]="stands the docker-compose relay mesh"
   [herm-mesh-roll-witness]="stands the docker-compose relay mesh and rolls A's charter between its joins"
