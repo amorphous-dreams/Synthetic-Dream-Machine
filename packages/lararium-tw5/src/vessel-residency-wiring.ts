@@ -31,7 +31,7 @@ import {
   BagStowage,
   DEFAULT_HOT_CAP,
 } from "@lararium/mesh/bag-residency";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { reasonOf, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedReads, leavesState } from "./wiki-granted-verbs.js";
@@ -122,8 +122,6 @@ export interface VesselResidencyConfig {
 
 /** One verb, run in the herm's island under a no-face grant that reads and never writes. */
 export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, unknown>>;
-
-const NOT_HERE_YET = "not-here-yet: ";
 
 /** What the wiring asks of the daemon. A vessel that answers the bindings itself lays its own `resolveBinding` and `onWikiSeatsMoved` here. */
 export type WiredDaemon = Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved" | "onEvictRequest" | "onResidencyOp" | "onWikiAlert" | "onGrantedVerb">;
@@ -308,8 +306,7 @@ export function makeVesselResidency(
         wikiUrl,
         catalogUrl:   catalogHandle.url,
         ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
-        // The binding crosses a port as one line, so a wiki whose seat still travels says so by the word that leads it.
-      }).catch((err: unknown) => { const line = err instanceof Error ? err.message : String(err); if (line.startsWith(NOT_HERE_YET)) return line.slice(NOT_HERE_YET.length); throw err; });
+      }).catch((err: unknown) => { if (reasonOf(err) === "not-here-yet") return (err instanceof Error ? err.message : String(err)).replace(/^not-here-yet: /, ""); throw err; });
       if (typeof built === "string") return { ok: false, cause: "not-here-yet", detail: built };
       const { spec } = built;
       const named = spec.grants.wikiUrl;

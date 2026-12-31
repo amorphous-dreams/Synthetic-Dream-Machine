@@ -533,12 +533,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     const offExit = worker.onExit?.((why) => h(new Error(why)));
     return () => { offError(); offExit?.(); };
   };
-  function settleAsk(requestId: string, value: unknown, error?: string): void {
+  function settleAsk(requestId: string, value: unknown, error?: string, reason?: string): void {
     const p = _pending.get(requestId);
     if (!p) return;
     _pending.delete(requestId);
     reportWaits();
-    if (error) p.reject(new Error(error));
+    if (error) p.reject(reason === undefined ? new Error(error) : Object.assign(new Error(error), { reason }));
     else p.resolve(value);
   }
 
@@ -642,7 +642,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
     if (raw.type === "daemon:resolve-binding-result") {
       const msg = raw as DaemonMsg_ResolveBindingResult;
-      if (msg.error) settleAsk(msg.requestId, undefined, msg.error);
+      if (msg.error) settleAsk(msg.requestId, undefined, msg.error, msg.reason);
       // An absent working url reads as the faceless floor's answer: it stands no wiki working layer (`no-face`).
       else if (msg.standing || msg.personalUrl) {
         settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.userId ? { userId: msg.userId } : {}), ...(msg.hat ? { hat: msg.hat } : {}) });

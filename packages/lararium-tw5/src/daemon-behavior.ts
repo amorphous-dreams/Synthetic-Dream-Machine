@@ -16,6 +16,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-behavior
  */
 
+import { reasonOf } from "@lararium/mesh/verb-refusal";
 import { makeDelegationBook } from "./delegation-book.js";
 import { seatRepoReach, turnRepoReach } from "@lararium/mesh/repo-wear";
 import { type WikiGrant } from "@lararium/mesh/island-protocol";
@@ -201,7 +202,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         ...(r.hat ? { hat: r.hat } : {}),
       })))
       .catch((err: unknown) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, error: err instanceof Error ? err.message : String(err),
+        requestId: msg.requestId, error: err instanceof Error ? err.message : String(err), ...(reasonOf(err) ? { reason: reasonOf(err)! } : {}),
       })));
   };
 

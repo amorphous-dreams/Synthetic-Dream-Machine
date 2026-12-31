@@ -22,3 +22,12 @@ export function isVerbRefusal(err: unknown): err is VerbRefusal {
   const e = err as { name?: unknown; reason?: unknown };
   return e.name === "VerbRefusal" && typeof e.reason === "string";
 }
+
+/**
+ * The reason any refusal names, whatever class or realm it comes from, or null where none does. A refusal that crosses a port
+ * carries it as a field of its own (`reason` beside `error`), so nobody reads it out of the sentence.
+ */
+export function reasonOf(err: unknown): string | null {
+  const reason = typeof err === "object" && err !== null ? (err as { reason?: unknown }).reason : null;
+  return typeof reason === "string" && reason !== "" ? reason : null;
+}
