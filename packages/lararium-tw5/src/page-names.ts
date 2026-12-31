@@ -49,7 +49,7 @@ function realmsHere(wiki: PageNamesWiki, book: SlotBook<string>): RealmWord[] {
 export function placeHere(address: string, wiki: PageNamesWiki): { readonly word: string; readonly title: string } | null {
   const said = address.trim(), book = wikisHere(wiki);
   const runs = (word: string): string => { const read = readSlot(word, book); return read.found === "one" ? read.thing : word; };
-  if (WIKI_WORD.test(said)) return { word: runs(said), title: "" };
+  if (WIKI_WORD.test(said.toLowerCase())) return { word: runs(said.toLowerCase()), title: "" };
   const read = readQualifiedLar(said);
   if (!read.ok) return null;
   const { owner, slug } = read.lar;
@@ -71,8 +71,8 @@ export const wikiNameHere = (word: string, wiki: PageNamesWiki): string => wordF
  * The crossing's rule leaves a realm that wears its wiki's own name (`garden:lar:///`), so this one cuts that realm itself.
  */
 export function addressSaved(address: string, wiki: PageNamesWiki): string {
-  const realm = /^([a-z][a-z0-9-]*):lar:\/\/[^/]*(?=\/)/.exec(address);
-  if (realm !== null && placeHere(address, wiki)?.word === realm[1]) return `lar://${realm[1]}${address.slice(realm[0].length)}`;
+  const realm = /^([A-Za-z][A-Za-z0-9-]*):lar:\/\/[^/]*(?=\/)/.exec(address), named = realm?.[1]?.toLowerCase();
+  if (realm !== null && placeHere(address, wiki)?.word === named) return `lar://${named}${address.slice(realm[0].length)}`;
   return addressesLeaving(address, (island) => {
     const [owner, word] = island.split(":") as [string, string | undefined];
     return placeHere(word === undefined ? `lar://${owner}/` : `${owner}:lar://${word}/`, wiki)?.word ?? null;

@@ -44,6 +44,8 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     expect(save(`[[the soup|lar://camp/#Soup]] <$link to="lar://camp/#Soup"/> <$lar-wiki address="lar://camp/"/>`)).toBe(`[[the soup|lar://${RUNS}/#Soup]] <$link to="lar://${RUNS}/#Soup"/> <$lar-wiki address="lar://${RUNS}/"/>`);
     // A realm wearing its wiki's own name saves as the wiki too.
     expect(save("[[garden:lar:///#Bed]] {{garden:lar:///#Bed}}")).toBe("[[lar://garden/#Bed]] {{lar://garden/#Bed}}");
+    // A capital names the same wiki, the same realm, and a bare word in a widget's address.
+    expect(save(`[[lar://Camp/#Soup]] {{Kitchen:lar:///#Soup}} {{Garden:lar:///#Bed}} [[lar://Garden/#Bed]]`)).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://garden/#Bed}} [[lar://garden/#Bed]]`);
     const stands = "[[lar://garden/#Bed]] [[lar://nowhere/#Bed]] [[lar:///ha.ka.ba/bed]] [[attic:lar:///ha.ka.ba/bed]] `lar://camp/#Soup`";
     expect(save(stands)).toBe(stands);
     expect(alerts()).toEqual([]);

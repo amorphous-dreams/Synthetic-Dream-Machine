@@ -79,17 +79,18 @@ export interface CrossingEvent {
 export type SpaceOf = (island: string) => string | null;
 
 /** The place an address names, up to its first slash. A session form (`alias:grant@host`) carries a colon the last part refuses, so it matches nowhere. */
-const NAMES_A_PLACE = /(?<![\w:/.-])(?:([a-z][a-z0-9-]*):)?lar:\/\/((?:[a-z0-9-]+@)?[a-z0-9-]*)(?=\/)/g;
+const NAMES_A_PLACE = /(?<![\w:/.-])(?:([A-Za-z][A-Za-z0-9-]*):)?lar:\/\/((?:[A-Za-z0-9-]+@)?[A-Za-z0-9-]*)(?=\/)/g;
 /**
  * A PET NAME STAYS HOME (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username): each address in words that
  * leave speaks the wiki's own word where the writer wrote a name out of their book, so it opens there and tells nobody what they call it.
  * The writer's copy keeps their word. An address the book reaches nowhere crosses as written, and so does one that leads to the
- * reader's private wiki (`default`), since that word would open the far reader's own.
+ * reader's private wiki (`default`), since that word would open the far reader's own. A capital names the same place, so the book
+ * hears small letters.
  */
 export const addressesLeaving = (words: string, spaceOf: SpaceOf): string => words.replace(NAMES_A_PLACE, (whole: string, owner: string | undefined, word: string) => {
   const wiki = word || owner;
   if (wiki === undefined) return whole;
-  const space = spaceOf(owner === undefined ? wiki : `${owner}:${wiki}`);
+  const space = spaceOf((owner === undefined ? wiki : `${owner}:${wiki}`).toLowerCase());
   return space === null || space === "default" || space === (owner ?? wiki) ? whole : `lar://${space}`;
 });
 
