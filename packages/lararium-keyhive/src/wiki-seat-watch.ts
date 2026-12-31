@@ -5,9 +5,13 @@
  * an event that may move a seat (a share landed, a membership act, a ledger change, a lift, a minted layer) it reads those
  * wikis again without minting, and names to the vessel the ones that read otherwise. An event that moves nothing names none.
  *
+ * A WIKI REFUSED BECAUSE ITS SEAT STILL TRAVELS (`not-here-yet`) counts as answered: it reads again on each event, and gets named
+ * the moment a layer stands for it. Whoever asked for it in vain waits on that word.
+ *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/source/wiki-seat-watch
  */
 import type { SlotBindings } from "@lararium/tw5";
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 
 export interface WikiSeatWatch {
   /** Run one binding answer for `slug` and keep what it named. */
@@ -21,6 +25,9 @@ export interface WikiSeatWatch {
   /** Resolves once no reading runs. */
   settled(): Promise<void>;
 }
+
+/** What the watch keeps for a wiki that waits on its seat. */
+const WAITS = "waits";
 
 const spell = (b: SlotBindings): string => JSON.stringify([b.personalUrl, b.workingUrl, b.writeSlot ?? null, b.userId ?? null]);
 
@@ -46,7 +53,7 @@ export function watchWikiSeats(ports: {
         const before = answered.get(slug);
         if (before === undefined) continue;
         try {
-          const now = spell(await ports.read(slug));
+          const read = await ports.read(slug), now = before === WAITS && !read.workingUrl ? WAITS : spell(read);
           // An answer that landed meanwhile holds the newer word, and its own check follows it.
           if (answering.has(slug)) { owed.add(slug); continue; }
           if (answered.get(slug) !== before || now === before) continue;
@@ -74,6 +81,9 @@ export function watchWikiSeats(ports: {
         const out = await bind();
         answered.set(slug, spell(out));
         return out;
+      } catch (error) {
+        if (error instanceof WorkingLayerRefusal && error.reason === "not-here-yet") answered.set(slug, WAITS);
+        throw error;
       } finally {
         const others = answering.get(slug)! - 1;
         if (others > 0) answering.set(slug, others); else answering.delete(slug);

@@ -21,6 +21,7 @@ function fixture() {
   let failIngest = false;
   let failLift = false;
   let skipLift = 0;
+  let unshared = false, inLift: (() => Promise<void> | void) | undefined;
   let arrival: Promise<unknown> | undefined;
   let refuse = false;
   const logs: string[] = [];
@@ -40,7 +41,7 @@ function fixture() {
       return refuse ? { ok: false, reason: "refused" } : { ok: true };
     },
     ingest: async () => { ingests++; if (failIngest) throw new Error("ingest"); known = true; },
-    lift: async () => { lifts++; if (failLift) throw new Error("lift"); return { skipped: skipLift, ...(arrival ? { arrivals: [arrival] } : {}) }; },
+    lift: async () => { lifts++; if (failLift) throw new Error("lift"); await inLift?.(); return { skipped: skipLift, ...(unshared ? { unshared: ["w"] } : {}), ...(arrival ? { arrivals: [arrival] } : {}) }; },
     log: (message) => { logs.push(message); },
   });
   return {
@@ -52,6 +53,8 @@ function fixture() {
     failIngest: (value: boolean) => { failIngest = value; },
     failLift: (value: boolean) => { failLift = value; },
     skipLift: (count: number) => { skipLift = count; },
+    waitsOnShare: (value: boolean) => { unshared = value; skipLift = value ? 1 : 0; },
+    inLift: (act: (() => Promise<void> | void) | undefined) => { inLift = act; },
     arrival: (p: Promise<unknown> | undefined) => { arrival = p; },
     refuse: () => { refuse = true; },
     counts: () => ({ ingests, lifts, verifies }),
@@ -133,6 +136,20 @@ describe("a causal face seat", () => {
     arrive();                                         // the silent document answers
     await new Promise((r) => setImmediate(r)); await f.seat.settled();
     expect(f.counts().lifts, "the arrival alone drew the second pass").toBe(2);
+  });
+  test("RED: words that wait on a share lift at the next seat's move, one that lands inside the lift included; a face with none waiting does no work", async () => {
+    const f = fixture(); f.standingArrives(); f.arrive(); f.waitsOnShare(true);
+    const quiet = async (): Promise<void> => { await new Promise((r) => setImmediate(r)); await f.seat.settled(); await new Promise((r) => setImmediate(r)); };
+    await f.seat.run(); await quiet();
+    expect(f.counts().lifts).toBe(1);
+    let once = true;
+    f.inLift(() => { if (once) { once = false; f.seat.seatsMoved(); } });
+    f.seat.seatsMoved(); await quiet();
+    expect(f.counts().lifts, "the move, and the one that landed inside its lift").toBe(3);
+    f.inLift(undefined); f.waitsOnShare(false);
+    f.seat.seatsMoved(); await quiet();
+    f.seat.seatsMoved(); await quiet();
+    expect(f.counts().lifts, "nothing waits any more").toBe(4);
   });
   test("R2 a grant waits unjudged while its founder's standing reads unknown", async () => {
     const f = fixture(); f.arrive();

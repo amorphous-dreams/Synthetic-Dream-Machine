@@ -1,6 +1,7 @@
 /** wiki-seat-watch — an event names the wikis whose bindings moved, once, and an event that moves nothing names none. */
 import { describe, expect, test } from "vitest";
 import type { SlotBindings } from "@lararium/tw5";
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 
 function rig() {
@@ -27,6 +28,22 @@ describe("the seat watch", () => {
     await r.watch.settled();
     expect(r.posts).toEqual([{ slugs: ["garden"], left: [] }]);
     expect(r.reads() - before).toBeLessThanOrEqual(4);
+  });
+
+  test("RED: a wiki refused while its seat still travels gets named once the seat lands, and never before; another fault is remembered by nobody", async () => {
+    const r = rig();
+    await expect(r.watch.answer("garden", async () => { throw new WorkingLayerRefusal("not-here-yet", "on its way"); })).rejects.toMatchObject({ reason: "not-here-yet" });
+    await expect(r.watch.answer("notes", async () => { throw new Error("the store fell"); })).rejects.toThrow("the store fell");
+    r.stands["garden"] = { personalUrl: "p", workingUrl: null };   // a read mints nothing, so a wiki still on its way reads with no layer
+    r.watch.moved();
+    await r.watch.settled();
+    expect(r.posts).toEqual([]);
+    r.stands["garden"] = { personalUrl: "p", workingUrl: "hers" };
+    r.watch.moved();
+    await r.watch.settled();
+    r.watch.moved();
+    await r.watch.settled();
+    expect(r.posts).toEqual([{ slugs: ["garden"], left: [] }]);
   });
 
   test("an act that moves a seat in steps names only where it ended, and still reads after it threw", async () => {
