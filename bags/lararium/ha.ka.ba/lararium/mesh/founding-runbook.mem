@@ -495,13 +495,11 @@ A share's landing may outrun the verb's local wait; the verb then reads its own 
 
 ```sh
 lares nexus release floor.json cut=true                                      # cuts the manifest from the checkout; lands nothing
-lares down                                                                # the seat signs with the vessel stopped
-lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json   # signs with every seat this vault holds; on this hearth it answers `ok — 1 of 1 seats`
-lares up                                                                  # stand again, wearing the steward
+lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json   # the standing vessel signs with every seat this vault holds; on this hearth it answers `ok — 1 of 1 seats`
 lares nexus release floor.json approval=approval.json                   # the release lands on the publication board
 ```
 
-''Stop, sign, start.'' `nexus approve open` and `nexus approve sign` open the seat's key from the sealed custody on their own road, and a standing vessel holds that custody: with the vessel up they refuse (`A sealed act rides the vessel's custody door … Stop the vessel to run it alone`). So the cut runs on the standing vessel, the vessel stops, each seat signs, the vessel stands again, and the release lands with the approval. The manifest file and the approval file rest on disk across the stop.
+''The house signs while it stands.'' The seat's key rests sealed in the custody the running vessel holds, and nothing outside that vessel opens it: `nexus approve open` and `nexus approve sign` ask the vessel, on a person's hand at a terminal. A stopped house refuses both, since its key rests unopened. The manifest file and the approval file rest on disk between the acts.
 
 ''One seat signs at `open`; a further seat signs into a second file.'' `approve open` signs with every seat the vault holds. The rite's hearth holds the one chair its charter counts, so `open` completes the approval alone (`ok — 1 of 1 seats`) and no `sign` runs there: a `sign` in the same vault refuses `every seat this vessel holds already signed this approval, or it holds none`. Where a charter counts more chairs than one vault holds, carry `approval.json` to each further seat's vault and sign into a NEW file: `lares nexus approve sign approval.json confirm-statement='ni:///sha-256;<digest>' out=approval-2.json` (the statement digest whole, as `approve open` printed it, quoted, since the `;` ends an unquoted shell word). The door never writes over the partial it read (`out= names the partial you carried … name another file`), so the carried file stays as it came if the write fails; the release then names the last file written (`approval=approval-2.json`).
 
@@ -607,6 +605,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5TJ0pOA-8SAbld30Nr-4APhOcqkiBAE-d_popE7Nz_s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h2wabWgnezGEMiDC1A8rvyPN-eQqcNBaAPE2ut--gPA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

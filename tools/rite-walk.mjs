@@ -172,7 +172,11 @@ export async function riteWalk(opts, say = console.log) {
   const home = join(minted, "home");
   mkdirSync(home, { recursive: true });
   process.env.HOME = home;
-  if (!opts.from) cpSync(join(CHECKOUT, "bags"), join(minted, "bags"), { recursive: true });
+  if (!opts.from) {
+    cpSync(join(CHECKOUT, "bags"), join(minted, "bags"), { recursive: true });
+    cpSync(join(CHECKOUT, "pnpm-workspace.yaml"), join(minted, "pnpm-workspace.yaml"));   // the mark a release cut knows a checkout by
+    for (const args of [["init", "-q"], ["add", "bags", "pnpm-workspace.yaml"]]) execFileSync("git", ["-C", minted, ...args]);   // a cut lists canon as git tracks it
+  }
 
   const ctx = await hands(minted, state, boxHome);
   const first = opts.from ? bound.findIndex((s) => s.id === opts.from) : 0;
