@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
-import { beginLayer } from "../src/begin-layer.js";
+import { beginLayer, openOwnLayer, ownRoot } from "../src/begin-layer.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 
@@ -37,6 +37,19 @@ describe("a device finds its herm", () => {
   test("a start that died before any layer rested leaves nothing to mend", async () => {
     const disk = new MemoryBackend(), repo = openRepo({ backend: disk }); await beginLayer(repo, addresses(secret(5))[0]!); await repo.flush();
     const next = await start(disk, secret(5)); expect(next.layers.map((l) => l.url)).toEqual(addresses(secret(5))); expect(next.layers.map(words)).toEqual([{}, {}, {}]);
+  });
+  test("a layer that rested once and went missing says so, and nothing empty stands in its place", async () => {
+    const own = secret(5), url = addresses(own)[0]!, disk = new MemoryBackend(), repo = openRepo({ backend: disk });
+    const first = ownRoot(null, false, () => own); await put(await openOwnLayer(repo, url, "working", first), "note", "bring wood"); await repo.flush();
+    const root = { ...first, stood: ["working"] };
+    expect(words(await openOwnLayer(openRepo({ backend: disk }), url, "working", root))).toEqual({ note: "bring wood" });
+    const emptied = openRepo({ backend: new MemoryBackend() });
+    await expect(openOwnLayer(emptied, url, "working", root)).rejects.toMatchObject({ reason: "own-layer-gone" });
+    expect(words(await openOwnLayer(emptied, addresses(own)[1]!, "personal", root)), "a layer this device never held begins").toEqual({});
+  });
+  test("a store whose secret went missing draws no other", () => {
+    expect(() => ownRoot(null, true, () => secret(6))).toThrow(expect.objectContaining({ reason: "own-secret-gone" }));
+    const kept = { secret: secret(5), stood: ["working"] }; expect(ownRoot(kept, true, () => secret(6))).toBe(kept);
   });
   test("another device, and one that lost its secret, stand another herm", () => { for (const url of addresses(secret(6))) expect(addresses(secret(5))).not.toContain(url); });
 });

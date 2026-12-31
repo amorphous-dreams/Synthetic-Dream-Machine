@@ -33,6 +33,29 @@ export const beganShared = (doc: Doc<LarDoc> | undefined): boolean => doc !== un
 export const beginLayer = (repo: Pick<Repo, "import">, url: AutomergeUrl = freshDocUrl()): Promise<DocHandle<LarDoc>> =>
   repo.import<LarDoc>(save(blank()), { docId: documentIdOfUrl(url) as DocumentId });
 
+/** What a device keeps beside its own key: the secret its layers compute from, and which of them came to rest here once. */
+export interface OwnRoot { readonly secret: Uint8Array; readonly stood: readonly string[] }
+
+/**
+ * The device's root: the one it kept, or a drawn one where nothing rests here yet. A STORE WITH NO ROOT REFUSES: a second secret would
+ * stand an empty herm over words that still rest.
+ */
+export function ownRoot(kept: OwnRoot | null, storeHolds: boolean, draw: () => Uint8Array): OwnRoot {
+  if (kept) return kept;
+  if (storeHolds) throw new VerbRefusal("own-secret-gone", "this device's store holds words, and the secret that finds them is missing; nothing was made in its place");
+  return { secret: draw(), stood: [] };
+}
+
+/**
+ * Open one of the device's own layers. A computed address alone reads a first start and a lost layer alike, so the root says which came
+ * to rest: one that did only opens, and its loss refuses by name; any other begins. The caller adds a layer to `stood` once it rests.
+ */
+export async function openOwnLayer(repo: Pick<Repo, "import" | "find">, url: AutomergeUrl, layer: string, root: OwnRoot): Promise<DocHandle<LarDoc>> {
+  if (!root.stood.includes(layer)) return beginLayer(repo, url);
+  try { return await repo.find<LarDoc>(url); }
+  catch (cause) { throw Object.assign(new VerbRefusal("own-layer-gone", `this device's ${layer} layer rested here once and does not open; nothing was begun in its place`), { cause }); }
+}
+
 /**
  * Take every word of `from` into `into`, and leave `from` as it stands. Answers whether a word moved, so a late word joins by the same
  * act. Page lists that began apart refuse, since the join would hide one whole list.
