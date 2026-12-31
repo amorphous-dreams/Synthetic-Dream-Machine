@@ -166,10 +166,14 @@ describe("a house over a seed with canon's titles, its doors and no other page",
     const family = pages.filter((p) => p.title === PAGE || p.title.startsWith(`${PAGE}#`)).map((p) => p.cid);
     expect(family.length).toBeGreaterThan(0);
     const singly: string[] = [], packs: string[][] = [];
-    // The peer reads each page out of the canon's own git, as a house does: the seed ships no page body. It reads them all before its
-    // door opens, since house and peer share this thread.
+    // The peer reads each page as a house does: out of the canon's own git, else out of the whole seed, which ships the pages whose words
+    // the canon files left behind since the floor's cut (a thin checkout holds no history to find them in). It reads them all before
+    // its door opens, since house and peer share this thread.
     const repo = fileURLToPath(new URL("../../../../", import.meta.url)), canon = houseCanonGit({ casDir: join(at.root, "no-shelf"), genesisDir: GENESIS, checkouts: [repo] });
-    const peerHolds = new Map(pages.map((p) => [p.cid, canon.bodyOf(p.cid)] as const));
+    const peerHolds = new Map(pages.map((p) => {
+      const inSeed = join(GENESIS, "cas", p.cid);
+      return [p.cid, canon.bodyOf(p.cid) ?? (existsSync(inSeed) ? new Uint8Array(readFileSync(inSeed)) : undefined)] as const;
+    }));
     expect(family.filter((cid) => !peerHolds.get(cid)), "CONTROL: the peer holds the page this house lacks").toEqual([]);
     let answers = false, opens = (): void => {};
     const stood = new Promise<void>((r) => { opens = r; });
