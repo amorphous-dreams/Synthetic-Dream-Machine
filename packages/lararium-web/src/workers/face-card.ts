@@ -18,7 +18,7 @@ const NEW_CARD = "This is your face card: every face of yours grows from it. Wri
   + "If a face of yours already grew from a card you keep, discard this new one and type yours instead: your own face comes back.";
 const KEPT_CARD = "You typed a card other than the one shown. Does a phone, a laptop or another browser of yours still hold this face? Then decline this "
   + "and the new card, and join from that device: a face brought back beside it writes apart from it, and neither hears the other. If no device "
-  + "holds it any more, type your kept card once more: your first face stands here again. Then bring each other face back by making a face here with the name you first gave it. The card opens no page written "
+  + "holds it any more, type your kept card once more: your first face stands here again, whatever name you just typed, so give it the name your paper shows first. Then bring each other face back by making a face here with the name you first gave it. The card opens no page written "
   + "before; a backup file opens at a terminal (lares vault restore). Never type a place card here.";
 const YOUR_CARD = "Type the three code records of your face card (dashes and spaces optional): this face grows from the card your first face grew from. "
   + "A name you gave a face before, on any device, brings that same face back; a new name grows a new one, so write each name on the paper. "

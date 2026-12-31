@@ -105,6 +105,15 @@ describe("one card grows every face a founding names", () => {
     expect(await add(), wire.join("")).toBe(0);
     expect(await listPersonaRosterLines()).toHaveLength(2);
   });
+  test("RED a kept card at a first founding says which face it brings back, before a person types it; a new card never says it", async () => {
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
+    const seed = new Uint8Array(32).fill(7), heard: string[] = [];
+    setFaceCardPrompt(async () => { heard.push(wire.join("")); return coldKeyCode(seed); });
+    expect(await cmdFound({ ...found({ hearth: true, card: true }), flags: { hearth: true, card: true } }), wire.join("")).toBe(0);
+    expect(heard[0]).toMatch(/brings back the FIRST face .*whatever name you give now/);
+    expect((await listPersonaRosterLines())[0]!.verifyingKey, "the card's first place").toBe((await faceFromCard(seed, 0)).root.verifyingKey);
+  });
+
   test("founding prints three face sheets without the whole face card", async () => {
     expect(await cmdFound({ ...found({ hearth: true }), flags: { hearth: true } })).toBe(0);
     const printed = wire.join("");
@@ -113,9 +122,11 @@ describe("one card grows every face a founding names", () => {
   });
 
   test("whole-card=true prints the whole face card", async () => {
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
     expect(await cmdFound({ ...found({ hearth: true, "whole-card": true }), flags: { hearth: true, "whole-card": true } })).toBe(0);
     const printed = wire.join("");
     expect(printed).toContain("── cold-key card · your face card ──");
+    expect(wire.join(""), "a new card brings no face back").not.toContain("brings back the FIRST face");
     expect(printed).not.toContain("── recovery sheet");
   });
 

@@ -145,6 +145,7 @@ async function sayFaceWords(args: ParsedArgs, name: string, face: FaceFromCard):
 export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Record<string, string>> = []): FaceCardAsk {
   return async ({ index, stands, name, root }) => {
     if (held === null) minted = index === 0 && !stands && args.flags["card"] !== true;
+    if (held === null && index === 0 && !stands && !minted) process.stderr.write("  This card brings back the FIRST face you ever made with it, whatever name you give now. If your paper shows another name first, stop here (Ctrl-C) and use that one; then bring each other face back by its own first name.\n");
     held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readOwnFaceCard(verb);
     const face = await faceForFounding(held, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
     if (index > 0 && root === undefined) await sayFaceWords(args, name ?? "", face);
