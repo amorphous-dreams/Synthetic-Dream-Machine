@@ -53,7 +53,7 @@ export interface FaceSeatPorts {
    *  boundary, immediately before Keyhive mutates, and refuses with `IngestOvertaken` when it does not. */
   readonly ingest: (record: FaceGrantRecord, admit: () => boolean) => Promise<void>;
   /** Lifts the floor under the face; answers how many records a silent floor document held back, so the next pass tries again, and one promise per old document that wakes a pass at its next word. */
-  readonly lift: () => Promise<void | { readonly skipped: number; /** One promise per skipped document, settling when it arrives (a read peers never answered) or rests (a flush storage never confirmed): that wakes the seat. */ readonly arrivals?: readonly Promise<unknown>[]; readonly lateWords?: readonly Promise<unknown>[] }>;
+  readonly lift: () => Promise<void | { readonly skipped: number; /** One promise per skipped document, settling when it arrives (a read peers never answered) or rests (a flush storage never confirmed): that wakes the seat. */ readonly arrivals?: readonly Promise<unknown>[]; readonly lateWords?: readonly Promise<unknown>[]; /** Records that wait on another person's share: `seatsMoved` wakes them. */ readonly unshared?: readonly string[] }>;
   readonly log: (message: string) => void;
 }
 
@@ -146,15 +146,20 @@ export function makeFaceSeat(ports: FaceSeatPorts) {
   const seated = () => ports.knowsAgent(ports.group);
   // A late word that lands while a lift runs opens the latch once that lift ends: two lifts never run at once.
   let lifting = false, wordsOwed = false;
+  // Whether the last lift left words waiting on a share, and whether a seat moved while a lift ran, since that lift may have asked too early.
+  let awaitsShare = false, movedMeanwhile = false;
   const lateWord = (): void => { if (lifting) { wordsOwed = true; return; } lifted = false; wake(); };
   const lift = async () => {
     if (lifted || lifting) return;
     lifted = lifting = true;
+    movedMeanwhile = false;
     try {
       const result = await ports.lift();
+      awaitsShare = (result?.unshared?.length ?? 0) > 0;
+      if (awaitsShare && movedMeanwhile) wordsOwed = true;
       for (const word of result?.lateWords ?? []) void word.then(lateWord, () => {});
       // A floor record the lift skipped (its document silent) has not moved: the latch stays open, so a later pass lifts it.
-      if (result && result.skipped > 0) { lifted = false; ports.log(`face lift skipped ${result.skipped} floor record(s) its document held back; the document's arrival wakes the next pass`); for (const arrival of result.arrivals ?? []) void arrival.then(() => wake(), () => {}); }
+      if (result && result.skipped > 0) { lifted = false; ports.log(`face lift left ${result.skipped} floor record(s) waiting; what each waits for wakes the next pass`); for (const arrival of result.arrivals ?? []) void arrival.then(() => wake(), () => {}); }
     } catch (error) {
       lifted = false;
       ports.log(`face lift faulted: ${String(error)}`);
@@ -254,5 +259,7 @@ export function makeFaceSeat(ports: FaceSeatPorts) {
   // A change during an in-flight read queues a pass too: that read's standing precedes the change, and the grant
   // stands unmarked as waiting until the pass ends. A seat with no pass running and no pending proof does no work.
   const daemonChanged = (_title: string) => { proofVersion++; if (waitingOnProof || active) wake(); };
-  return { seated, daemonChanged, settled: async () => { if (active) await active; }, wake, run };
+  /** A seat moved in the hive: words that wait on a share lift now, and a face with none waiting does no work. */
+  const seatsMoved = (): void => { if (lifting) movedMeanwhile = true; else if (awaitsShare) lateWord(); };
+  return { seated, daemonChanged, seatsMoved, settled: async () => { if (active) await active; }, wake, run };
 }

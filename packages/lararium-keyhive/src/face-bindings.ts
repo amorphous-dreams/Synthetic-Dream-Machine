@@ -428,7 +428,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     // mounted wiki again with no other event.
     if (daemonAuth.atom && hiveDoor && ctx.faceCatalogUrl) {
       const hive = await doorOf(daemonAuth.atom.key);
-      ports.onStop(hive.onSeatsMoved(() => seatWatch?.moved()));
+      ports.onStop(hive.onSeatsMoved(() => { seatWatch?.moved(); faceSeat?.seatsMoved(); }));
     }
     // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
     if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && daemonAuth.atom && hiveDoor && ctx.catalogUrl)) return null;
@@ -466,7 +466,7 @@ export function faceBindings(ports: FaceBindingPorts) {
         const arrivals = lifted.skippedDocs.map(({ url, waits }) => waits === "arrival" ? waitHandle(ctx.repo, url)
           : ctx.repo.find<LarDoc>(url as never).then((handle) => ctx.repo.flush([handle.documentId])));
         // A floor document that still stands may take a word from an island not yet moved: that word wakes the pass that carries it.
-        return { skipped: lifted.skipped.length, arrivals, lateWords: lifted.waiting.map((wait) => lateWords(ctx.repo as unknown as LiftRepo, wait)) };
+        return { skipped: lifted.skipped.length, ...(lifted.unshared ? { unshared: lifted.unshared } : {}), arrivals, lateWords: lifted.waiting.map((wait) => lateWords(ctx.repo as unknown as LiftRepo, wait)) };
       },
       log: (message) => console.log(`[daemon] ${message}`),
     });

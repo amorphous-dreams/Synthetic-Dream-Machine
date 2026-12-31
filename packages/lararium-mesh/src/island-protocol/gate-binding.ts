@@ -94,6 +94,8 @@ export interface DaemonMsg_ResolveBindingResult {
   /** The answer for an unworn hat's own daemon wiki (`hatWikiId`): its canon, folders and hearth name. */
   hat?: HatLayers;
   error?: string;
+  /** The refusal's own name beside its sentence, where it has one (`reasonOf`). */
+  reason?: string;
 }
 
 /**
@@ -141,6 +143,7 @@ export function mkDaemonResolveBindingResult(opts: {
   standing?:    true;
   hat?:         HatLayers;
   error?:       string;
+  reason?:      string;
 }): DaemonMsg_ResolveBindingResult {
   const msg: DaemonMsg_ResolveBindingResult = {
     type: "daemon:resolve-binding-result",
@@ -153,5 +156,6 @@ export function mkDaemonResolveBindingResult(opts: {
   if (opts.standing    !== undefined) msg.standing    = opts.standing;
   if (opts.hat         !== undefined) msg.hat         = opts.hat;
   if (opts.error       !== undefined) msg.error       = opts.error;
+  if (opts.reason      !== undefined) msg.reason      = opts.reason;
   return msg;
 }

@@ -3,8 +3,8 @@
 // in a FRESH node process with a fresh wasm instance, and reads what the load spends.
 //
 // ── WHY A GRID ───────────────────────────────────────────────────────────────────────────────────
-// The vendored engine carries two patches (third-party/automerge/README.md): 0001 releases a split slab's capacity, 0002
-// reserves each loaded change's true op span. The house cures its OOM at its own layers too (compaction at rest, plain
+// The vendored engine carries three patches (third-party/automerge/README.md): 0001 releases a split slab's capacity, 0002
+// reserves each loaded change's true op span, 0003 loads joined changes in small bites. The house cures its OOM at its own layers too (compaction at rest, plain
 // appends, the 64-chunk repo load). This tool answers which layer carries which load, cell by cell, from one harness:
 // engines (a package dir or an `npm pack` tarball) x repo builds (the stock automerge-repo, or it with a patch applied in a
 // scratch copy, never in the workspace) x fixtures (a `<doc>/{snapshot,incremental}/` dir, the Repo's own storage layout).
