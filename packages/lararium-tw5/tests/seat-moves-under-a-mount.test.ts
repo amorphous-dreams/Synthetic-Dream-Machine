@@ -20,11 +20,11 @@ const HERM = { workingUrl: url("herm-working"), personalUrl: url("herm-personal"
 type Seat = { workingUrl: string | null; writeSlot?: "personal" };
 const PRIVATE: Seat = { workingUrl: url("shared"), writeSlot: "personal" }, SHARED: Seat = { workingUrl: url("shared") };
 
-function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, movesInMint?: Seat) {
+function vessel(first: Seat | "waits", script: Parameters<typeof islandRig>[0] = {}, movesInMint?: Seat) {
   const rig = islandRig(script), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
   // The daemon's answers, as its own resolver gives them: each ask names every layer. `asks` counts them.
   const asks: string[] = [];
-  let seat = first;
+  let seat: Seat | "waits" = first;
   let granted!: GrantedVerbRoad;
   let moved!: (slugs: readonly string[], left: readonly string[]) => void, restarted!: () => void;
   const daemon = {
@@ -33,6 +33,7 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
       if (slug === "herm") throw new Error("this rig stands no herm");
       const answer = seat;
       asks.push(slug);
+      if (answer === "waits") throw new Error(`not-here-yet: another person shared "${slug}" with this face`);
       // The seat moves while the daemon still mints the caps, so its word overtakes its answer.
       if (movesInMint) { seat = movesInMint; movesInMint = undefined; moved([WIKI], []); }
       return { personalUrl: url("personal"), ...answer };
@@ -50,6 +51,25 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
     counted: (): boolean => { expect(residency.tier(WIKI)).toBe(pool.has(WIKI) ? "wela" : "anu"); return pool.has(WIKI); } };
 }
 afterEach(() => { vi.restoreAllMocks(); });
+
+describe("a shared wiki whose right to read is still on its way", () => {
+  test("RED: answers `not-here-yet` to whoever asks, and stands by itself once the seat lands", async () => {
+    const v = vessel("waits");
+    expect(await v.wake()).toMatchObject({ ok: false, cause: "not-here-yet", detail: expect.stringContaining("another person shared") });
+    expect([v.pool.has(WIKI), v.residency.has(WIKI)], "a refused wiki takes no place").toEqual([false, false]);
+    v.seatMoves(SHARED);
+    await expect.poll(() => v.pool.has(WIKI)).toBe(true);
+    expect(v.pool.keptSpec(WIKI)?.grants.workingUrl).toBe(SHARED.workingUrl);
+    expect(v.counted()).toBe(true);
+  });
+
+  test("CONTROL: a seat that lands on a wiki nobody asked for opens nothing", async () => {
+    const v = vessel(SHARED);
+    v.seatMoves(SHARED);
+    await turns();
+    expect([v.pool.has(WIKI), v.asks]).toEqual([false, []]);
+  });
+});
 
 describe("the herm waits on no daemon", () => {
   // `joined`: a daemon that arrived and still boots, so it answers no binding yet.

@@ -123,6 +123,8 @@ export interface VesselResidencyConfig {
 /** One verb, run in the herm's island under a no-face grant that reads and never writes. */
 export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, unknown>>;
 
+const NOT_HERE_YET = "not-here-yet: ";
+
 /** What the wiring asks of the daemon. A vessel that answers the bindings itself lays its own `resolveBinding` and `onWikiSeatsMoved` here. */
 export type WiredDaemon = Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved" | "onEvictRequest" | "onResidencyOp" | "onWikiAlert" | "onGrantedVerb">;
 
@@ -297,7 +299,7 @@ export function makeVesselResidency(
         if (refused !== null) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a ${refused} document` };
       }
       const faceCanon = hat === null && slug === DAEMON_WIKI_SLUG ? config.wornCanon?.() ?? null : null;
-      const { spec } = await buildWikiMountSpec(binding, {
+      const built = await buildWikiMountSpec(binding, {
         ...(faceCanon ? { faceCanon } : {}),
         activeWikiId: wikiId,
         recipe:       derived.recipe,
@@ -306,7 +308,10 @@ export function makeVesselResidency(
         wikiUrl,
         catalogUrl:   catalogHandle.url,
         ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
-      });
+        // The binding crosses a port as one line, so a wiki whose seat still travels says so by the word that leads it.
+      }).catch((err: unknown) => { const line = err instanceof Error ? err.message : String(err); if (line.startsWith(NOT_HERE_YET)) return line.slice(NOT_HERE_YET.length); throw err; });
+      if (typeof built === "string") return { ok: false, cause: "not-here-yet", detail: built };
+      const { spec } = built;
       const named = spec.grants.wikiUrl;
       if (hat !== null && named && config.wikiDocRefused?.(named)) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a document this vessel keeps for itself` };
       return { ok: true, spec };
@@ -346,9 +351,10 @@ export function makeVesselResidency(
       const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
       for (const id of ids(left)) void wikiActivation.wikiLeft(id).then(() => pool.has(id) ? false : residency.cool(id, "reclaimed")).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
       for (const slug of left) unkept.delete(slug);
-      const known = ids(slugs);
-      for (const slug of slugs) if (!known.some((id) => slugFromUri(id) === slug)) unkept.add(slug);
-      void wikiActivation.seatsMoved(known);
+      const known = ids(slugs), unknown = slugs.filter((slug) => !known.some((id) => slugFromUri(id) === slug));
+      for (const slug of unknown) unkept.add(slug);
+      // One the pool keeps nothing of opens where somebody asked for it before its seat came.
+      void wikiActivation.seatsMoved([...known, ...unknown]);
       if (slugs.includes(HERM_WIKI_SLUG)) void standHerm();
     });
     // A MOVE MAY OUTRUN THE ANSWER IT MOVES: the daemon island names it before the pool keeps the wiki's first spec. The slug
