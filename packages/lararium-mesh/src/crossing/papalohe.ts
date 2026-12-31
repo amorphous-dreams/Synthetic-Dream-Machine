@@ -28,9 +28,10 @@
  * wiki): causes cross, derivations stay (lar:///ha.ka.ba/memory/forge/causes-cross-derivations-stay).
  *
  * The word names a SPACE by its recipe name (`default` the worn face's wiki, `forge` the forge's) and reads through the ONE island
- * book, whose labels rest as records in each wiki (`@lararium/mesh` `islandBookOfRecords`), never as a realm. A leaf: it imports
- * nothing.
+ * book, whose labels rest as records in each wiki (`@lararium/mesh` `islandBookOfRecords`), never as a realm. It imports the
+ * address grammar's word shapes alone (`realm-prefix`, a leaf).
  */
+import { HANDLE_SOURCE, OWNER_SOURCE, WIKI_WORD_SOURCE } from "../realm-prefix.js";
 
 /** The event a verb leg fires at wiki scope; the island kernel's consumer posts it across the island boundary. */
 export const VERSE_EVENT = "tm-verse-event";
@@ -42,7 +43,7 @@ export const ARRIVAL_LISTENABLE = "papalohe-arrived";
 export const FROM_SPACE = "from-space";
 /** The verb the far wiki answers with. */
 export const CROSS_VERB = "tiddler-put";
-/** The segment every papalohe msg title carries (`papalohe-wires.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
+/** The segment every papalohe msg title carries (`papalohe-wires.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this module loads no wires). */
 const MSG_SEGMENT = "/msg/";
 /** The suffix an arrival's receipt rests under, beside the origin's msg: `<msg title>/crossed`. */
 export const RECEIPT_SUFFIX = "/crossed";
@@ -78,8 +79,9 @@ export interface CrossingEvent {
 /** The island book's read: the space (recipe) an island word reaches on this vessel, or null where it reaches none. */
 export type SpaceOf = (island: string) => string | null;
 
-/** The place an address names, up to its first slash. A session form (`alias:grant@host`) carries a colon the last part refuses, so it matches nowhere. */
-const NAMES_A_PLACE = /(?<![\w:/.-])(?:([A-Za-z][A-Za-z0-9-]*):)?lar:\/\/((?:[A-Za-z0-9-]+@)?[A-Za-z0-9-]*)(?=\/)/g;
+/** The place an address names, up to its first slash. A session form (`alias:grant@host`) carries a colon the last part refuses, so it matches nowhere.
+ *  Each name reads by the address grammar's own shapes, so no letter that grammar takes slips past here. */
+const NAMES_A_PLACE = new RegExp(`(?<![\\w:/.-])(?:(${OWNER_SOURCE}):)?lar://((?:${HANDLE_SOURCE}@)?(?:${WIKI_WORD_SOURCE})?)(?=/)`, "gi");
 /**
  * A PET NAME STAYS HOME (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username): each address in words that
  * leave speaks the wiki's own word where the writer wrote a name out of their book, so it opens there and tells nobody what they call it.

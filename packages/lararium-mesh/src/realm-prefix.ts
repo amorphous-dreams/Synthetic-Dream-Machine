@@ -24,8 +24,10 @@ export const HANDLE_SOURCE = "[a-z0-9][a-z0-9-]{0,62}(?:\\.[a-z0-9][a-z0-9-]{0,6
 /** A handle (the `who` of `<who>@<wiki>`): colon-free; a colon would make the session form's grant. */
 export const HANDLE_WORD = new RegExp(`^${HANDLE_SOURCE}$`);
 
-/** An owner petname: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
-export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
+/** An owner petname as a pattern source: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
+export const OWNER_SOURCE = "[a-z][a-z0-9-]{1,31}";
+/** An owner petname. */
+export const OWNER_PETNAME = new RegExp(`^${OWNER_SOURCE}$`);
 /** A path root: dot-separated terms, each a word or a hyphen-joined compound. */
 const PATH_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 /**
