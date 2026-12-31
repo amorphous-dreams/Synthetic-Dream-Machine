@@ -13,6 +13,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { shortKey } from "@lararium/mesh/name-for";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
@@ -150,7 +151,7 @@ export function makeLeaveWikiReactor(ports: GuestWikiPorts): VerbReactor {
     const said = typeof args["slug"] === "string" ? args["slug"].trim() : "";
     if (!said) throw new VerbRefusal("leave-incomplete", "leave-incomplete: name the wiki (`slug`)");
     const meant = handedSlugsMeant(half.doc(), said), slug = meant[0];
-    if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${meant.length} faces each shared a "${said}"; name one: ${meant.join(", ")}`);
+    if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${meant.length} faces each shared a "${said}"; name one by its id: ${meant.map((id) => `${id} (made by ${shortKey(handedWikiOf(id, entryAt(half, recipeUri("catalog", id)))?.maker ?? "")})`).join(", ")}`);
     if (slug === undefined && storesOf(half, said).length === 0) {
       if (entryAt(half, bagUri(said)) || entryAt(half, recipeUri("catalog", said))) throw new VerbRefusal("own-wiki", `own-wiki: this face made "${said}", so nobody shared it here; \`lares wiki retire ${said}\` takes it down`);
       throw new VerbRefusal("no-such-wiki", `no-such-wiki: no face shared a "${said}" with this one`);

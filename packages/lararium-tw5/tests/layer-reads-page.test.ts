@@ -55,14 +55,14 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     } finally { said = null; }
   });
 
-  test("a bag the wiki stacks and nothing here holds stands absent, by its maker's word; a house bag at rest stays unsaid", async () => {
+  test("a bag the wiki stacks and nothing here holds stands absent and unnamed; a house bag at rest stays unsaid", async () => {
     const lore = bagUri(handedSlugOf("a-maker", "lore")), [...ids] = r.opts.composite.layerIds, order = [...ids].reverse();
     expect(await page({ title: "lar:///" })).not.toContain("absent");
     r.opts.composite.markUnreached([...order, lore, bagUri("lararium")], [lore, bagUri("lararium")]);
     try {
       const drawn = await page({ title: "lar:///" });
       expect(drawn.split("\n").filter((line) => line.includes("absent"))).toEqual([
-        "  absent       lore  (this wiki reads from it, and it stands nowhere here; whoever made it can share it)"]);
+        "  absent       a bag nobody shared with you  (this wiki reads from it, and it stands nowhere here; whoever made it can share it)"]);
       for (const surface of ["mcp", "tw5"]) expect(await page({ title: "lar:///" }, surface), surface).toBe(drawn);
     } finally { r.opts.composite.markUnreached(order, []); }
     expect(await page({ title: "lar:///" })).not.toContain("absent");

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crossingAsk } from "../src/crossing/papalohe.js";
 import { islandBookOfRecords, islandLabelTitle } from "../src/island.js";
 
-const CAMP = "camp-0a1b2c3d4e", TITLE = "lar:///shrine.spirit.jo/msg/inbox/1";
+const CAMP = "rcampcampcampcampcampcampaa", TITLE = "lar:///shrine.spirit.jo/msg/inbox/1";
 const book = islandBookOfRecords([
   { title: islandLabelTitle("by-jo", "camp"), petname: "trip", space: CAMP },
   { title: islandLabelTitle("worn", "default"), petname: "default", space: "default" },

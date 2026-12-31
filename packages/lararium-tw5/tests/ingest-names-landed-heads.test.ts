@@ -75,7 +75,7 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
 });
 
 describe("a face that only reads a wiki pours none of its folder", () => {
-  const WORKING = "lar:///ha.ka.ba/wikis/notes-8a9ef5583c/working";
+  const WORKING = "lar:///ha.ka.ba/wikis/rnotesnotesnotesnotesnotes6/working";
   const wave = (writable: boolean) => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new MemoryTiddlerStore(), writable: true, defaultWritable: true });

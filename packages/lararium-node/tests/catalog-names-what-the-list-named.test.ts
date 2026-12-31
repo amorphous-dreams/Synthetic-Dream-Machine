@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { catalogNames } from "../src/founding-pour.js";
 
-const NOTES = "lar:///ha.ka.ba/bags/notes-8a9ef5583c", QUIET = "lar:///ha.ka.ba/bags/quiet-b8517e9de1";
+const NOTES = "lar:///ha.ka.ba/bags/rnotesnotesnotesnotesnotes6", QUIET = "lar:///ha.ka.ba/bags/rquietquietquietquietquiet7";
 function catalog(...titles: string[]) {
   const listeners = new Set<() => void>(), tiddlers: Record<string, unknown> = Object.fromEntries(titles.map((t) => [t, {}]));
   return { listeners, doc: () => ({ tiddlers: tiddlers as LarDoc["tiddlers"] }), on: (_: "change", f: () => void) => listeners.add(f), off: (_: "change", f: () => void) => listeners.delete(f),

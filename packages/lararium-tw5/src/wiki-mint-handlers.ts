@@ -5,7 +5,7 @@ import { catalogViewOf } from "@lararium/mesh/catalog-view";
 import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
-import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { roomIdShaped, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
 import { handedSlugsMeant } from "@lararium/mesh/left-wiki";
@@ -37,6 +37,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     if (!WIKI_WORD.test(slug)) {
       throw new Error(`invalid slug: "${slug}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
     }
+    if (roomIdShaped(slug)) throw new Error(`invalid slug: "${slug}" wears the shape of a wiki's own id, which no name may take; pick another word`);
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one
     // capability in it. The catalog entry and the cap rest on the canon bag; the answer names the stack and the canon bag apart.

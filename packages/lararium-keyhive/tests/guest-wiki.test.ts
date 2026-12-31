@@ -152,7 +152,7 @@ test("W6 a word nobody shared, a wiki of the face's own, a word two makers used 
   await expect(h.leave({ slug: "shed" })).rejects.toThrow(/^own-wiki:/);
   await expect(h.leave({})).rejects.toThrow(/^leave-incomplete:/);
   await h.land();
-  await expect(h.leave({ slug: "garden" })).rejects.toThrow(/^address-word-shared:.*garden-.*garden-/);
+  await expect(h.leave({ slug: "garden" })).rejects.toThrow(/^address-word-shared:.*r[a-z2-7]{26} \(made by \S+\), r[a-z2-7]{26} \(made by \S+\)$/);
   expect(await h.leave({ slug: GARDEN }), "the slug names one").toMatchObject({ slug: GARDEN, status: "left" });
   await expect(makeLeaveWikiReactor({ ...h.ports, half: async () => null })({ slug: "garden" }, {} as VerbContext)).rejects.toThrow(/^no-face:/);
 });

@@ -81,7 +81,7 @@ Testimony: the door checks; this slot grants nothing.
 <$lar.line text=```  ${ [<layer.reads>] }$ ${ [function[layer.of],[bag]] }$${ [<layer.lands>] }$${ [<layer.says>] }$```/>
 </$let></$list>
 <$list filter="[<answer>jsonindexes[absent]]" variable="at"><$let entry={{{ [<answer>jsonextract[absent],<at>] }}}>
-<$lar.line text=```  absent       ${ [function[layer.of],[word]] }$  (this wiki reads from it, and it stands nowhere here; whoever made it can share it)```/>
+<$lar.line text=```  absent       ${ [function[layer.of],[word]] ~[[a bag nobody shared with you]] }$  (this wiki reads from it, and it stands nowhere here; whoever made it can share it)```/>
 </$let></$list>
 </$list>
 <$list filter="[<answer>jsonextract[catalog]]" variable="catalog"><$let live={{{ [<answer>jsonextract[activation]] }}} grains={{{ [<answer>jsonextract[residency]] }}}>
@@ -164,6 +164,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nx7DmhqNDSgU400OgOERrr8vFAWpOXoWsf0dk91FKEE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BMBWAD7BAdnlg5NgLBOEDs6877P2IbU7ii05_sgqAwo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

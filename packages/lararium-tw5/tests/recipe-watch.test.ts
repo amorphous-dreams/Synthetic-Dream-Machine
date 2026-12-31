@@ -193,7 +193,7 @@ describe("recipe-watch", () => {
     stop?.();
   });
 
-  test("RED: a bag a shared wiki stacks and nobody shared with this reader shows by its maker's word; it leaves the screen once the bag arrives, and the reader's own bag of that word never mounts", async () => {
+  test("RED: a bag a shared wiki stacks and nobody shared with this reader shows, and its word stays unsaid; it leaves the screen once the bag arrives, and the reader's own bag of that word never mounts", async () => {
     const MARA = "0x" + "a1".repeat(32), HANDED = bagUri(handedSlugOf(MARA, "cooking")), OWN = bagUri("cooking");
     const h = harness({ stack: [WIKI_BAG] });
     h.catalog.set(OWN, rec(OWN, { text: "automerge:lib-1" }));
@@ -202,7 +202,8 @@ describe("recipe-watch", () => {
     const shown = async () => (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
     await vi.waitFor(async () => expect(await shown()).toHaveLength(1));
     const alert = (await h.tempStore.get((await shown())[0]!))!;
-    expect(String(alert.tiddler.text)).toContain('a bag named "cooking"');
+    expect(String(alert.tiddler.text)).toContain("a bag nobody shared with you");
+    expect(String(alert.tiddler.text), "the reader never learns its word").not.toContain("cooking");
     expect(alert.tiddler.tags).toBe("$:/tags/Alert");
     expect([h.composite.hasBag(OWN), h.composite.hasBag(HANDED)]).toEqual([false, false]);
     h.registerDoc("automerge:maras", fakeHandle("automerge:maras", { soup: rec("soup", { text: "Mara's" }) }));
@@ -219,7 +220,7 @@ describe("recipe-watch", () => {
       expect(await startRecipeWatch({ ...h.ctx, resolvedMount: true, recipe: { wikiSlug: SLUG, libraryBags } } as never)).toBeUndefined();
       const shown = (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
       expect(shown).toHaveLength(libraryBags[0] === HANDED ? 1 : 0);
-      if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain('the person who made "cooking" shares it');
+      if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain("until the person who shared this wiki shares that bag too");
     }
   });
 

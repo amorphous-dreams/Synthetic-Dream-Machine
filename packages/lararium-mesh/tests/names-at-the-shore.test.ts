@@ -14,8 +14,8 @@ describe("one rule reads every slot", () => {
     expect(readSlot(MARA, book([{ thing: "jo", petname: MARA, handle: MARA }], {}))).toEqual({ found: "none" });
   });
 
-  it("a publisher's handle never answers for a shared wiki's id, and a reader's own wiki of that look still opens", () => {
-    expect(readSlot("camp-0a1b2c3d4e", book([{ thing: "trap", handle: "camp-0a1b2c3d4e" }], {}))).toEqual({ found: "none" });
+  it("a publisher's handle never answers for a shared wiki's id, and a plain name with ten digits stays a name", () => {
+    expect(readSlot("rcampcampcampcampcampcampaa", book([{ thing: "trap", handle: "rcampcampcampcampcampcampaa" }], {}))).toEqual({ found: "none" });
     expect(readSlot("mum-5551234567", book([{ thing: "calls", petname: "mum-5551234567" }], {}))).toMatchObject({ found: "one", thing: "calls" });
   });
 
@@ -55,8 +55,8 @@ describe("one rule reads every slot", () => {
       expect(readSlot(shown!.word, slot)).toEqual({ found: "one", thing, by: shown!.by });
     }
     // Another thing's pet name covers this handle, so the id stands in.
-    const covered = book([{ thing: "mine", petname: "camp" }, { thing: "theirs", handle: "camp" }], { "camp-0a1b2c3d4e": "theirs" });
-    expect(wordFor("theirs", covered)).toEqual({ word: "camp-0a1b2c3d4e", by: "id" });
+    const covered = book([{ thing: "mine", petname: "camp" }, { thing: "theirs", handle: "camp" }], { "rcampcampcampcampcampcampaa": "theirs" });
+    expect(wordFor("theirs", covered)).toEqual({ word: "rcampcampcampcampcampcampaa", by: "id" });
     expect(wordFor("nobody", covered)).toBeNull();
   });
 });

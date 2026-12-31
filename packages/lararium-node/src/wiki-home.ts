@@ -11,7 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { roomIdShaped, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
@@ -55,7 +55,7 @@ function wordsMadeBy(root: string, face: { readonly petname: string }): string[]
 
 /** The face of this house that made the wiki a computed slug names, by its folder, with the word it made it under; null where none did. */
 export function madeHere(root: string, slug: string): { readonly folder: string; readonly word: string } | null {
-  if (!/-[0-9a-f]{10}$/.test(slug)) return null;
+  if (!roomIdShaped(slug)) return null;
   for (const face of readFaceLabelsHere(root)) {
     const word = wordsMadeBy(root, face).find((one) => handedSlugOf(face.relation, one) === slug);
     if (word !== undefined) return { folder: face.petname.normalize("NFC"), word };
