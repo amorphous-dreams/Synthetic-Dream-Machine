@@ -18,7 +18,7 @@ vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstra
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => { seam.writes.push("floor-pins"); } }));
 vi.mock("../src/vessel-paths.js", () => ({ larBootstrapPath: () => seam.bootstrapPath, larSealHome: () => `${seam.bootstrapPath}.seal` }));
 vi.mock("../src/carried-set.js", () => ({ importCarriedCharter: () => { seam.writes.push("charter"); }, readCarriedCharters: () => new Map(), primaryNexusAid: () => null }));
-vi.mock("../src/identity-anchors.js", () => ({ listAnchoredPersonas: async () => seam.standing.map((_, index) => index), loadIdentityAnchors: async (index = 0) => seam.standing[index] ?? null }));
+vi.mock("../src/identity-anchors.js", () => ({ listFaceOrdinals: () => seam.standing.map((_, index) => index), listAnchoredPersonas: async () => seam.standing.map((_, index) => index), loadIdentityAnchors: async (index = 0) => seam.standing[index] ?? null }));
 vi.mock("../src/face-key-custody.js", () => ({ nodeFaceKeyCustody: {}, nodeVesselFaceKeyCustody: {} }));
 vi.mock("../src/node-vessel-identity.js", () => ({ vesselFloorKeyDoor: async () => ({}) }));
 vi.mock("../src/face-provisional.js", () => ({ FaceProvisional: class extends Error {}, refuseWhileProvisional: async () => {} }));

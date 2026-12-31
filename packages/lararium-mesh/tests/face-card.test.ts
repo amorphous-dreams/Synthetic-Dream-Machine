@@ -77,17 +77,16 @@ describe("face-card — one card brings every face back", () => {
 
   it("two names that meet at one place grow two faces: the later one takes its next place", async () => {
     const seed = new Uint8Array(32).fill(9), here = { personaKelPrefix: faceInception(await faceFromCard(seed, placeOfName("owl"))).prefix };
-    expect((await faceForFounding(seed, { index: 2, name: "owl" }, [here])).name).toBe((await faceFromCard(seed, placeOfName("owl", 1))).name);
+    await expect(faceForFounding(seed, { index: 2, name: "owl" }, [here])).rejects.toThrow(/face-name-grew-one.*"owl"/);
     const places = Array.from({ length: 500 }, (_, n) => placeOfName(`face-${n}`));
     expect([Math.min(...places) > 0, Math.max(...places) < FACE_PLACES, new Set(places).size > 400]).toEqual([true, true, true]);
   });
 });
 
-it("a face's three words follow its card and its name alone, and another name, another card or a place already taken reads other words", async () => {
-  const seed = new Uint8Array(32).fill(9), of = async (name: string, from = seed, here: { personaKelPrefix: string }[] = []) => faceWords(await faceForFounding(from, { index: 1, name }, here));
+it("a face's three words follow its card and its name alone, and another name or another card reads other words", async () => {
+  const seed = new Uint8Array(32).fill(9), of = async (name: string, from = seed) => faceWords(await faceForFounding(from, { index: 1, name }, []));
   const words = await of("garden");
   expect(words).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
   expect(await of("garden")).toBe(words);
-  const taken = [{ personaKelPrefix: faceInception(await faceForFounding(seed, { index: 1, name: "garden" }, [])).prefix }];
-  expect(new Set([words, await of("gardn"), await of("garden", new Uint8Array(32).fill(8)), await of("garden", seed, taken)]).size).toBe(4);
+  expect(new Set([words, await of("gardn"), await of("garden", new Uint8Array(32).fill(8))]).size).toBe(3);
 });
