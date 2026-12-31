@@ -359,7 +359,7 @@ export class BagStowage {
   /** Count of UNPINNED wela (live) grains of a type. Pinned grains are exempt from
    *  cooling and do NOT count against the cap (preserves pre-collapse semantics where
    *  `_hot` excluded pinned). The per-type cap bounds this number. */
-  private residentCount(grainType: string): number {
+  residentCount(grainType: string): number {
     let n = 0;
     for (const s of this._bags.values())
       if (!s.pinned && s.temperature === "wela" && s.grainType === grainType) n++;

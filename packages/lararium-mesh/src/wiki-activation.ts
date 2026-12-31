@@ -31,7 +31,7 @@ export interface ActivationResidency {
   /** Take a grain out of the cap's count; a pinned or already cold one stays as it reads. */
   cool(url: string, cause?: "reclaimed"): Promise<boolean>;
   /** How many grains of a type take a place in its cap now: held ones take none. */
-  residentCount(grainType?: string): number;
+  residentCount(grainType: string): number;
 }
 
 /** The pool surface the cap reads (VesselIslandPoolCore): liveness + spec knowledge,
