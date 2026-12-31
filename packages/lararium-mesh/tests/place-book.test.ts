@@ -60,6 +60,11 @@ describe("nothing opens unsaid", () => {
     for (const told of [home, mine.seed, "my camp"]) expect(JSON.stringify(household.doc())).not.toContain(told);
     const id = ids(household, "camp")[0]!; expect(opens(livingLink(links(private_), id))).toEqual(opens(mine)); expect(opens(links(household)[0]!)).toEqual(later); expect(opens(livingLink(links(await root()), id), ben)).toEqual(later);
   });
+  test("what a share brings rests beside a private page's fields, through a rename and on every device", async () => {
+    const { phone, laptop, meet } = await two(), store = new AutomergeDocStore(phone), page = nameThing({ ...camp, names: "wiki", word: "camp" }), marks = (r: Root) => plainRecordOrNull(ownEntry(r.doc()!.tiddlers, page.title))?.meta as Record<string, unknown> | undefined;
+    await store.put({ tiddler: page as never, meta: { authority: "hand", shareLocks: "one two" } } as never, { kind: "local" } as never); await meet();
+    await rename(laptop, camp.id, "beach"); await meet(); for (const r of [phone, laptop]) { expect(marks(r)?.["shareLocks"]).toBe("one two"); expect(links(r)[0]).toMatchObject({ word: "beach" }); expect(links(r)[0]!.fields).not.toHaveProperty("shareLocks"); }
+  });
   test("a rename in a shared book adds nothing to its page", async () => {
     const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${NAMES_BOOK}${mine.id}`, names: "wiki", text: "beach" });
   });
