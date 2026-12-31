@@ -48,7 +48,7 @@ export interface NexusClientDialConfig {
   readonly hearth:     string;
   readonly nexus:      string;
   /** The vessel's hives: darkening a home closes its dial first. */
-  readonly hives:      { darken(key: string): Promise<void> };
+  readonly hives:      { darken(key: string, after?: Promise<void>): Promise<void> };
   /** The homes to dial at once, the place's first where it holds a contract. */
   readonly homes:      readonly NexusHome[];
   /** The audience the dial names — the daemon bag, the gate's armed audience, where none is named. */

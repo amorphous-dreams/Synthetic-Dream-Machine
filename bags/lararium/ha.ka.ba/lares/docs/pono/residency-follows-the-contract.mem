@@ -71,6 +71,7 @@ A face that holds no writer's seat in a wiki's working layer reads canon (from t
 ''One home for each face, one link for each home.'' The vessel's one Repo stands over several hives: the place's own, and one for each lit face (`standVesselHives`). Each keeps its own archive, pieces and notes, and a face's archive opens only while that face stands open.
 
 * ''Each home dials for itself'' (`homeDials`, `packages/lararium-mesh/src/home-dials.ts`). A home dials its gate under its own hive's key, and one link proves one key (`packages/lararium-mesh/src/proven-wire.ts`). So a peer that meets two faces of this vessel reads two unrelated keys, and neither link names the other (`packages/lararium-node/tests/nexus-client-dial.test.ts`, `packages/lararium-browser/tests/browser-home-dials.test.ts`).
+* ''A face that leaves reads as leaving at once.'' Its home answers nobody as lit while its dial still hangs up, so a light right behind it waits for the closing and stands a fresh home, even where the far house died without a goodbye (`packages/lararium-node/tests/a-face-leaves-a-silent-house.test.ts`).
 * ''The place dials as the place.'' Its link carries no face's chain (`packages/lararium-browser/tests/browser-home-dials-place.test.ts`).
 * ''A seek names a digest.'' A link asks for its circle's peers under a digest and never under the circle's name (`packages/lararium-mesh/tests/gate-link-seek.test.ts`).
 * ''A canon offer names its face by an offer key'' at that Nexus alone, derived from the atom seed and the Nexus, beside no field but the sealed five (`kind`, `nexus`, `bag`, `offerer`, `records`). So an offer links no face across Nexuses; the steward's list, show and promote read the offerer by that key (`packages/lararium-mesh/tests/canon-offer-veil.test.ts`).
@@ -174,6 +175,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lLDu01R4N_vlMxGpOoCsXrpEFPODgANUhuRk6CqjBGk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;haxoMJuQmuiVnmsZ55iPAgdbK_pdvEy5tg63mSNh0mU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
