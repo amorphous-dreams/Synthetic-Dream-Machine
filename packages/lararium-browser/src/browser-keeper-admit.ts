@@ -120,6 +120,14 @@ export async function unadmitImage(idbName: string, image: string): Promise<Admi
   return images.length === standing.images.length ? standing : writeAdmittedRoots(idbName, { ...standing, images });
 }
 
+/** End the admission of each build a person took, or founded on, that `stays` no longer answers for: code that left this browser asks for
+ *  its passphrase again if it ever comes back. What a hand or an invite admitted stays until a hand ends it. */
+export async function endLeftImages(idbName: string, stays: (image: string) => Promise<boolean>): Promise<AdmittedRoots> {
+  const standing = await readAdmittedRoots(idbName), left = new Set<string>();
+  for (const { image, act } of standing.images) if ((act === "accept" || act === "founding") && !await stays(image)) left.add(image);
+  return left.size === 0 ? standing : writeAdmittedRoots(idbName, { ...standing, images: standing.images.filter((a) => !left.has(a.image)) });
+}
+
 /** Admit the floor pin `pin` by `act`, seated in the stack (`stackFloor`). A pin already standing keeps the act that admitted it. */
 export async function admitFloor(idbName: string, pin: FloorRoot, act: AdmitAct): Promise<AdmittedRoots> {
   if (!isFloorNexus(pin.nexus) || !isFloorManifest(pin.manifest)) throw new Error(`[browser-keeper-admit] ${JSON.stringify(pin)} names no floor pin (a Nexus AID or null, a manifest sha256)`);

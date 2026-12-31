@@ -481,6 +481,12 @@ describe("the browser keeper worker", () => {
     expect(took.admitted.images.filter((i) => i.act === "accept"), "the one build, by the accept's own act").toEqual([{ image: BUILD, act: "accept" }]);
     expect(await refusal(first.act("bundle.admit", [build, BUILD])), "the pass spent").toBe("hand-pass-unknown");
 
+    // A BUILD THAT LEFT THIS BROWSER loses its admission at the next take; one whose files still rest here keeps it.
+    const LEAVES = "ef".repeat(32), NEWER = "ab".repeat(31) + "77";
+    const accepted = async (image: string): Promise<string[]> => (await first.act<{ admitted: { images: Array<{ image: string; act: string }> } }>("bundle.admit", [await passFor(buildTakeAct(image)), image])).admitted.images.filter((i) => i.act === "accept").map((i) => i.image).sort();
+    expect(await accepted(LEAVES), "read whole at its own take").toEqual([BUILD, LEAVES].sort());
+    expect(await accepted(NEWER), "gone by the next one").toEqual([BUILD, NEWER].sort());
+
     // A NEWER VESSEL'S OPEN lets the older vessel's passes go, and no door spends another's pass.
     const held = await first.act<HandPass>("hand.prove", [await ticketFor(first, "shore remove", ROUTE.passphrase)]);
     const second = dial(keeper, idbName);

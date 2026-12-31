@@ -195,7 +195,9 @@ export async function refuseSharedTreeFaceRecords(idbName: string): Promise<void
 export class BrowserCustodyRefused extends Error {
   override readonly name = "BrowserCustodyRefused";
   constructor(readonly reading: BrowserCustodyRefusalReading, readonly idbName: string, readonly record?: string, detail?: string) {
-    super(`[browser-custody] ${reading} — "${idbName}"${record ? ` record ${record}` : ""}: ${SAYS[reading]}${detail ? ` (${detail})` : ""}`);
+    // A KEEPER THAT REFUSED THIS VESSEL serves no key however often the person unlocks: its own words name the cure, never the lock.
+    const refused = reading === "sealed-locked" ? keeperSeatOf(idbName)?.refusal() : null;
+    super(`[browser-custody] ${reading} — "${idbName}"${record ? ` record ${record}` : ""}: ${refused ? `the keeper refused this vessel: ${refused}` : SAYS[reading]}${detail ? ` (${detail})` : ""}`);
   }
   /** THE NAME A CALLER READS, one across platforms: a sealed keystore this page holds no unlock for refuses `vessel-locked`,
    *  the name a node vessel's verb door and the CLI's direct holder answer; every other reading names itself. */
