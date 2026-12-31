@@ -154,7 +154,7 @@ export function makeFaceSeat(ports: FaceSeatPorts) {
       const result = await ports.lift();
       for (const word of result?.lateWords ?? []) void word.then(lateWord, () => {});
       // A floor record the lift skipped (its document silent) has not moved: the latch stays open, so a later pass lifts it.
-      if (result && result.skipped > 0) { lifted = false; ports.log(`face lift skipped ${result.skipped} floor record(s) its document held back; the document's arrival wakes the next pass`); for (const arrival of result.arrivals ?? []) void arrival.then(() => wake(), () => {}); }
+      if (result && result.skipped > 0) { lifted = false; ports.log(`face lift left ${result.skipped} floor record(s) waiting; what each waits for wakes the next pass`); for (const arrival of result.arrivals ?? []) void arrival.then(() => wake(), () => {}); }
     } catch (error) {
       lifted = false;
       ports.log(`face lift faulted: ${String(error)}`);

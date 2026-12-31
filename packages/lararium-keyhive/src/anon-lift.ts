@@ -51,6 +51,7 @@
  *
  * DAM: every document write here lands through mesh's `landRecords` door; the daemon bag and the floor registry take theirs through their own stores.
  */
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { floorLiftedTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
 import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
@@ -152,6 +153,8 @@ export interface WaitingDoc { readonly url: string; readonly heads: readonly str
 export interface LiftResult {
   readonly moved: readonly string[]; readonly finished: readonly string[]; readonly skipped: readonly string[]; readonly skippedDocs: readonly SkippedDoc[];
   readonly waiting: readonly WaitingDoc[];
+  /** The skipped records that wait on another person's share: a seat's move wakes the pass that carries them. */
+  readonly unshared?: readonly string[];
   /** Per wiki (or per binding entry), the floor titles the face already held otherwise: they stay at the floor, named, never overwritten. */
   readonly kept?: readonly { readonly slug: string; readonly titles: readonly string[] }[];
 }
@@ -317,7 +320,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   const kept: { slug: string; titles: string[] }[] = [];
   const entries = await args.daemonStore.entries();
 
-  const waiting: WaitingDoc[] = [];
+  const waiting: WaitingDoc[] = [], unshared: string[] = [];
   /** Say how one floor document ended its look, and hold its next word. */
   const ended = (end: FloorEnd, key: string, url: string, slug: string): void => {
     if (end.end === "moving") {
@@ -403,7 +406,13 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       if (!named || named.kind !== "working" || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       if (working.keeps?.(named.slug) === true) continue;
       try { await carryFloor(working.floor, title, floorUrl, await working.workingLayer(named.slug), named.slug, title.slice(FLOOR_SLOT_ROOT.length)); }
-      catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
+      catch (error) {
+        // A SHARED WIKI WHOSE RIGHT TO READ STILL TRAVELS holds back its own words alone. No document's arrival ends that wait, so the
+        // record goes unnamed in `skippedDocs`: the seat's own move wakes the next pass.
+        if (error instanceof WorkingLayerRefusal && error.reason === "not-here-yet") { console.warn(`[anon-lift] ${named.slug}: ${error.message}; the floor keeps its words until then`); skipped.push(title); unshared.push(title); continue; }
+        if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; }
+        throw error;
+      }
     }
   }
   // THE FLOOR'S PERSONAL LAYER: each entry this vessel minted carries into the face's own personal
@@ -477,7 +486,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       ended(end, title, oldUrl, slug);
     } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
   }
-  return { moved, finished, skipped, skippedDocs, waiting, ...(kept.length > 0 ? { kept } : {}) };
+  return { moved, finished, skipped, skippedDocs, waiting, ...(unshared.length > 0 ? { unshared } : {}), ...(kept.length > 0 ? { kept } : {}) };
 }
 
 /** The floor's own binding entry leaves once its document moved under a face (an entry already gone answers nothing). */

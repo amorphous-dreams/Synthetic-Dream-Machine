@@ -129,6 +129,8 @@ export function faceBindings(ports: FaceBindingPorts) {
   // capability), so a binding never delegates to an agent the veil cannot name.
   let slotDocs: SlotDocResolver | null = null;
   let faceSeat: ReturnType<typeof makeFaceSeat> | null = null;
+  /** Whether the last lift left floor words waiting on another person's share. */
+  let liftHeld = false;
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
   const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...ports.siblings()].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   /** The address of a face's own working layer of a wiki, computed from its private name. */
@@ -428,7 +430,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     // mounted wiki again with no other event.
     if (daemonAuth.atom && hiveDoor && ctx.faceCatalogUrl) {
       const hive = await doorOf(daemonAuth.atom.key);
-      ports.onStop(hive.onSeatsMoved(() => seatWatch?.moved()));
+      ports.onStop(hive.onSeatsMoved(() => { seatWatch?.moved(); if (liftHeld) faceSeat?.wake(); }));
     }
     // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
     if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && daemonAuth.atom && hiveDoor && ctx.catalogUrl)) return null;
@@ -461,6 +463,7 @@ export function faceBindings(ports: FaceBindingPorts) {
         // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
         if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
         if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
+        liftHeld = lifted.unshared !== undefined;
         // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`waitHandle`); a
         // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
         const arrivals = lifted.skippedDocs.map(({ url, waits }) => waits === "arrival" ? waitHandle(ctx.repo, url)

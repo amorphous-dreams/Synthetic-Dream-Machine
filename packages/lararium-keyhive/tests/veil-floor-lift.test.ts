@@ -30,6 +30,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { lateWords } from "../src/anon-lift.js";
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 
 const VERIFYING_KEY = "ab".repeat(32);
 
@@ -52,8 +53,8 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
     announceFloor: (slug, kind, documentId) => { order.push(`announce:${slug}:${kind}:${documentId}`); } });
   const lifted: string[] = [];
   // The same vessel once a face's seat lands.
-  const faced = (stand = "stand-one") => makeSlotDocResolver({ ...base, stand, personaGroupId: group.groupId, faceSeated: async () => true,
-    faceLayer: ownFaceLayer(), workingLayer: ownLayer(),
+  const faced = (stand = "stand-one", workingLayer = ownLayer()) => makeSlotDocResolver({ ...base, stand, personaGroupId: group.groupId, faceSeated: async () => true,
+    faceLayer: ownFaceLayer(), workingLayer,
     announceLifted: (slug: string, documentId: string) => { lifted.push(`${slug}:${documentId}`); },
     workingLayerDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:working-layer") });
   // The same vessel with a face pinned (its join landed) and not yet seated (no seat grant read): leaf-fleet.
@@ -322,6 +323,26 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect((await faced.liftFloor()).moved, "the first face lifts nothing of the second's").toEqual([]);
     expect(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "personal"))), "the second face's floor entry stands").toBe(theirs.personalUrl);
     expect(await h.read(under.personalUrl, "Their Words"), "and its words never reach the first face's layer").toBeNull();
+    await h.done();
+  });
+
+  test("RED: a shared wiki whose right to read still travels keeps its own floor words and holds no other wiki's; the next pass after it lands lifts them", async () => {
+    const h = await house();
+    const pinned = h.pinned(), garden = (await pinned.bindings(h.fingerprint, h.trace, "garden")).workingUrl!, orchard = (await pinned.slotDoc("orchard", "working"))!.url;
+    await h.write(garden, "Note", "mine, for her garden");
+    await h.write(orchard, "Pear", "ripe");
+    const own = ownLayer();
+    let landed = false;
+    const faced = h.faced("stand-one", async (slug) => { if (slug === "garden" && !landed) throw new WorkingLayerRefusal("not-here-yet", "on its way"); return own(slug); });
+    const first = await faced.liftFloor();
+    expect(await h.read((await faced.slotDoc("orchard", "working"))!.url, "Pear")).toBe("ripe");
+    expect(first.skipped).toEqual([floorSlotTitle("garden", "working")]);
+    expect(first.unshared, "the lift says a share wakes it").toEqual(first.skipped);
+    expect(first.skippedDocs, "no document's arrival wakes it, so none gets named").toEqual([]);
+    expect(await h.read(garden, "Note"), "the floor keeps the words").toBe("mine, for her garden");
+    landed = true;
+    expect(await faced.liftFloor()).toMatchObject({ skipped: [] });
+    expect(await h.read((await faced.slotDoc("garden", "working"))!.url, "Note")).toBe("mine, for her garden");
     await h.done();
   });
 
