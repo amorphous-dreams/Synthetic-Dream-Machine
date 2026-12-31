@@ -129,13 +129,18 @@ test("P6 the vessel closed this wiki: a later save counts as one no storage took
 });
 
 test("P7 the house stands again: what waited in the page rests, and so does what comes after, close upon close", async () => {
+  // Another tab of this face takes the wiki's one hand while this page waits, and hands it on once it leaves.
+  const { $tw } = island.context.tw5 as any, elsewhere = (): boolean => $tw.lares.handElsewhere === true;
+  expect(elsewhere(), "a page that waits holds no hand").toBe(true);
   save("Typed while the house was away", "still here");
   key = await again();
+  await until("the hand comes back", () => !elsewhere());
   await until("the word that waited rests", () => rests(working, "Typed while the house was away") === "still here");
   save("Typed once it stood", "and here");
   expect(await island.context.titlesRested?.(["Typed once it stood"])).toMatchObject({ rested: true });
   expect(rests(working, "Typed once it stood")).toBe("and here");
   expect(island.context.owedTitles?.()).toEqual([]);
+  expect((await navigator.locks.query()).held?.filter(({ name }) => name?.startsWith("lares:page-hand/")).length).toBe(1);
   save("Last words", "said as the house closed again");
   expect(await pool.closeSession("tab-2")).toEqual([{ wikiId: key, acked: true, settled: true }]);
   expect(rests(working, "Last words")).toBe("said as the house closed again");

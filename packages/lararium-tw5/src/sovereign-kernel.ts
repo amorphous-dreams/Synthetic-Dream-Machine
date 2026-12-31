@@ -192,6 +192,8 @@ export function runSovereignKernel(
   let _bodies: BodyDoor | null = null;
   /** Gives this wiki's one hand back (`IslandHostShore.soleHand`). */
   let _giveHandBack: (() => void) | null = null;
+  /** Asks for it, once the engine stands and again at each vessel this island joins. */
+  let _askHand: (() => void) | null = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
@@ -250,7 +252,7 @@ export function runSovereignKernel(
   // Inversion of control: signal the vessel that this worker's message handler
   // is registered (browser also waits on WASM top-level await). The vessel MUST
   // NOT send a manifest until it receives this "ready" signal. Node omits it.
-  host.onVesselJoined?.(() => _adaptor?.vesselJoined());
+  host.onVesselJoined?.(() => { _adaptor?.vesselJoined(); if (!_giveHandBack) _askHand?.(); });
   host.ready?.();
 
   // ── Manifest (OTP init) ───────────────────────────────────────────────────
@@ -731,9 +733,12 @@ export function runSovereignKernel(
     tick("behavior");
     const $tw = _ctx.tw5.$tw;
     if (host.soleHand) {
-      let here = true;
-      const giveBack = host.soleHand(() => { if (here) takeHand($tw); });
-      _giveHandBack = () => { here = false; leaveHand($tw); giveBack(); };
+      _askHand = () => {
+        let here = true;
+        const giveBack = host.soleHand!(() => { if (here) takeHand($tw); });
+        _giveHandBack = () => { here = false; leaveHand($tw); giveBack(); };
+      };
+      _askHand();
     } else readStanding($tw);
     let eaSent = (): void => {};
     _ctx.eaSent = new Promise<void>((resolve) => { eaSent = resolve; });
@@ -777,12 +782,10 @@ export function runSovereignKernel(
       })));
       if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {
-      if (!stays) {
-        receipt?.close();
-        // The next hand reads what stands, so this one leaves once its own words rest.
-        _giveHandBack?.();
-        _giveHandBack = null;
-      }
+      if (!stays) receipt?.close();
+      // The next hand reads what stands, so this one leaves once its own words rest. A page that waits for a vessel holds none.
+      _giveHandBack?.();
+      _giveHandBack = null;
     }
     if (!stays) {
       _adaptor = null;
