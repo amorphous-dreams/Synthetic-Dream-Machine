@@ -256,6 +256,18 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     return shown;
   };
 
+  test("a link and the switcher open the one wiki an address means, by name, by id and by realm", async () => {
+    const { tw, wikis, paint, story } = await page(), RUNS = "camp-af8a364899";
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
+    const ask = (address: string): string => { let said = ""; tw.lares.serviceDoor.ask("route", { action: "open", address }, (status: string) => { said = status; }); return said; };
+    for (const address of ["lar://camp/#Room%205", `lar://${RUNS}/#Room%205`, "kitchen:lar:///#Room%205"]) expect(ask(address), address).toBe("ok");
+    expect(story(tw.wiki).filter((title) => title.includes("Room%205"))).toEqual([`lar://${RUNS}/#Room%205`]);
+    expect(wikis.wordOf("lar://camp/")).toBe(RUNS);
+    expect(wikis.wordOf("camp")).toBe(RUNS);
+    paint(`<$lar-wiki address="kitchen:lar:///"/>`);
+    expect(wikis.list().map((one: { word: string }) => one.word)).toEqual([RUNS]);
+  });
+
   test("one page embedded by name, by id and by realm draws three times from one store", async () => {
     const { tw, roads, wikis, paint } = await page(), RUNS = "camp-af8a364899";
     const says = (fields: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", ...fields })); };

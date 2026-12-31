@@ -13,6 +13,9 @@ module-type: startup
  * `creator[Tita]`, `field:modifier[Tita]`), by the doors' own rule (`typed-names.ts`); it asks a hand, so a page of that title
  * changes nothing there. Prose, code, a tag and a plain title stand as typed.
  *
+ * A WIKI'S OR A REALM'S NAME IN AN ADDRESS (`[[lar://camp/#Soup]]`, `{{kitchen:lar:///#Soup}}`) turns into the word that wiki runs
+ * by, by the page's own names (`page-names.ts`): the pet name stays home, and the link draws it. A filter's address stands as typed.
+ *
  * WHAT STANDS AS TYPED. A name the book lacks; a target the draft's own wiki holds a page or a shadow at; a `$:/` page; a page of
  * another type. A name several ids wear turns into the one that signs a page of the draft's own wiki; where none or two do, it stays, and an
  * alert shows each as `name (abcd)`; the editor's name list puts one. A page never takes two ids of one name: whoever reads it could join them.
@@ -27,6 +30,8 @@ module-type: startup
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { bookOf, type BookWiki } from "../filters/lar-book.js";
+import { namesPlace } from "../beside-scope.js";
+import { addressSaved } from "../page-names.js";
 import { namesTurned } from "../typed-names.js";
 
 interface Saved { readonly fields: Readonly<Record<string, unknown>> }
@@ -53,6 +58,8 @@ const WIKITEXT = ["", "text/vnd.tiddlywiki", CARRIER_TYPE];
 const ALERT = "$:/temp/lares/alert/pen/";
 /** The attributes that name a page, by widget. */
 const NAMES: Readonly<Record<string, readonly string[]>> = { link: ["to"], transclude: ["$tiddler", "tiddler"], tiddler: ["tiddler"] };
+/** The attributes that hold an address, by widget. */
+const PLACES: Readonly<Record<string, readonly string[]>> = { ...NAMES, "lar-wiki": ["address"] };
 const KEYS_OF = "\\import [[lar:///ha.ka.ba/lararium/functions/who]]\n<$text text={{{ [function[lar.who.keys],<name>] +[join[ ]] }}}/>";
 
 /** Every key the book answers for `name`, by the one rule (`lar.who.keys`). */
@@ -92,6 +99,17 @@ function editsOf(wiki: PenWiki, source: string, tree: Node[], names: ReadonlySet
       const at = source.slice(from, to).indexOf(filter);
       if (at >= 0) edits.set(from + at, { start: from + at, end: from + at + filter.length, text: turned });
     }
+    for (const attribute of PLACES[node.type ?? ""] ?? []) {
+      const held = node.attributes?.[attribute], address = held?.type === "string" ? held.value ?? "" : "";
+      const turned = address.includes("lar://") && namesPlace(address) ? addressSaved(address, $tw.wiki) : address;
+      const marked = held?.start !== undefined, from = marked ? held.start : node.start, to = marked ? held!.end : node.end;
+      if (turned === address || from === undefined || to === undefined) continue;
+      const span = source.slice(from, to), at = marked ? span.lastIndexOf(address) : span.indexOf(address);
+      if (at < 0) continue;
+      const label = node.type === "link" && source.slice(node.start!, node.start! + 2) === "[[" ? node.children?.[0]?.text : undefined;
+      if (label === address && from !== node.start! + 2) edits.set(node.start!, { start: node.start!, end: node.end!, text: `[[${turned}]]` });
+      else edits.set(from + at, { start: from + at, end: from + at + address.length, text: turned });
+    }
     for (const attribute of NAMES[node.type ?? ""] ?? []) {
       const held = node.attributes?.[attribute], name = held?.type === "string" ? held.value ?? "" : "";
       if (!names.has(name) || wiki.tiddlerExists(name) || wiki.isShadowTiddler(name)) continue;
@@ -126,7 +144,7 @@ export function startup(): void {
     if (!draft || title.startsWith("$:/") || !WIKITEXT.includes(type)) return next;
     $tw.wiki.deleteTiddler(ALERT + title);
     const names = new Set(bookOf($tw.wiki).map((entry) => entry.name).filter((word) => text.includes(word)));
-    if (names.size === 0) return next;
+    if (names.size === 0 && !text.includes("lar://")) return next;
     const wiki = [$tw.wiki, ...($tw.lares?.wikis?.list() ?? []).map((one) => one.wiki)].find((one) => one.getTiddler(String(draft.fields["title"])) === draft) ?? $tw.wiki;
     const two = new Map<string, string[]>();
     const saved = editsOf(wiki, text, wiki.parseText(type || "text/vnd.tiddlywiki", text).tree, names, two)

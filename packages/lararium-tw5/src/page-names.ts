@@ -12,6 +12,7 @@
  * DAM: no clock, no state, no write.
  */
 import { readRealm, startingWord } from "@lararium/mesh/address-fold";
+import { addressesLeaving } from "@lararium/mesh/crossing/papalohe";
 import type { RealmWord } from "@lararium/mesh/island";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { readSlot, wordFor, type SlotBook } from "@lararium/mesh/names-at-the-shore";
@@ -64,3 +65,15 @@ export function placeHere(address: string, wiki: PageNamesWiki): { readonly word
 
 /** The name this reader sees for a running word. */
 export const wikiNameHere = (word: string, wiki: PageNamesWiki): string => wordFor(word, wikisHere(wiki))?.word ?? word;
+
+/** An address with the reader's own names turned into the word its wiki runs by; one the page reaches nowhere stands as typed. */
+export const addressSaved = (address: string, wiki: PageNamesWiki): string => addressesLeaving(address, (island) => {
+  const [owner, word] = island.split(":") as [string, string | undefined];
+  return placeHere(word === undefined ? `lar://${owner}/` : `${owner}:lar://${word}/`, wiki)?.word ?? null;
+});
+
+/** An address as this reader names its wiki: the running word drawn as the name they know it by. */
+export function addressShown(address: string, wiki: PageNamesWiki): string {
+  const at = /^lar:\/\/([a-z0-9-]+)\//.exec(address);
+  return at === null ? address : `lar://${wikiNameHere(at[1]!, wiki)}/${address.slice(at[0].length)}`;
+}
