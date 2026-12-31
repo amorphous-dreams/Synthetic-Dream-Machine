@@ -8,11 +8,12 @@ export const ROUTE = "this face keeps its own fire";
 
 type Told<T extends VesselToPage["t"]> = Extract<VesselToPage, { t: T }>;
 
-/** Answer the ask that stands at `port`'s far end with `route`, as the ceremony document would. */
-export function answerAt(port: MessagePort, route: string): void {
+/** Answer the ask that stands at `port`'s far end with `route`, as the ceremony document would; `called` hears what the ask calls its face. */
+export function answerAt(port: MessagePort, route: string, called: Array<string | undefined> = []): void {
   port.onmessage = (e: MessageEvent) => {
-    const ask = e.data as { t: string; askId: string };
+    const ask = e.data as { t: string; askId: string; called?: string };
     if (ask.t !== "ask") return;
+    called.push(ask.called);
     const bytes = new TextEncoder().encode(route).buffer as ArrayBuffer;
     port.postMessage({ t: "answer", askId: ask.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
   };
@@ -20,19 +21,19 @@ export function answerAt(port: MessagePort, route: string): void {
 
 /** One tab: it hears every message, and its ceremony answers each ask with `route` down a fresh channel (null leaves asks standing). */
 export function tab(route: string | null) {
-  const heard: VesselToPage[] = [];
+  const heard: VesselToPage[] = [], called: Array<string | undefined> = [];
   let receive: ((msg: PageToVessel) => void) | null = null;
   const scope: VesselScope = {
     postMessage(msg) {
       heard.push(msg);
       if (msg.t !== "ask" || route === null) return;
       const channel = new MessageChannel();
-      answerAt(channel.port2, route);
+      answerAt(channel.port2, route, called);
       queueMicrotask(() => receive?.({ t: "ceremony:port", askId: msg.askId, port: channel.port1 }));
     },
   };
   const all = <T extends VesselToPage["t"]>(t: T): Told<T>[] => heard.filter((m): m is Told<T> => m.t === t);
-  return { heard, scope, all, bind: (r: (msg: PageToVessel) => void) => { receive = r; }, asks: () => all("ask"), admitted: () => stoodIn({ heard }) };
+  return { heard, called, scope, all, bind: (r: (msg: PageToVessel) => void) => { receive = r; }, asks: () => all("ask"), admitted: () => stoodIn({ heard }) };
 }
 
 export const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", workerScriptUrl: "about:blank" } as unknown as VesselBoot);

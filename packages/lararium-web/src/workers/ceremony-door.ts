@@ -37,6 +37,8 @@ export interface CeremonyAskSpec {
   /** The PersonaGroup the ask speaks for; null names this browser itself. Required: an ask with none refuses `ask-face-absent`. */
   readonly face: string | null;
   readonly passkeys?: readonly CeremonyPasskey[];
+  /** What the window calls that face (`CeremonyAsk.called`). */
+  readonly called?: string;
   /** A card ask's printed card: it rides the ceremony's brokered port alone, never the page's word. */
   readonly card?: readonly string[];
 }
@@ -145,6 +147,7 @@ export function standCeremonyDoor(post: (msg: DoorToPage) => void, keeper: () =>
       const words = spec.words ?? "";
       const digest = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, spec.kind, spec.act]))));
       const ask: CeremonyAsk = { t: "ask", askId, kind: spec.kind, act: spec.act, digest, face, routes: routesFor(spec.kind, passkeys), passkeys, words,
+        ...(spec.called ? { called: spec.called } : {}),
         ...(spec.kind === "card" && spec.card ? { card: [...spec.card] } : {}) };
       return new Promise<Credential | KeeperRoute | null>((resolve, reject) => {
         pending.set(askId, { ask, resolve, reject, port: null });

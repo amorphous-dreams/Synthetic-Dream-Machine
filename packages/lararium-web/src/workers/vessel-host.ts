@@ -213,13 +213,16 @@ export function standVesselHost(env: VesselHostEnv = {}) {
 
   const wordsOf = (question: CustodyAsk | HouseAsk | { readonly kind: "clear" }): string =>
     question.kind === "unlock" ? `attempt ${String(question.attempt)} of ${String(question.of)}${question.notes.length ? ` — ${question.notes.join("; ")}` : ""}${question.warning ? ` — ${question.warning}` : ""}` : "";
-  /** One unlock, ward or hand ask through a session's ceremony door. Where it names a face the index holds, its words lead with
-   *  that face's short form (`face h<N>`, its ordinal here): the ceremony paints that and never the PersonaGroup. A first bind
-   *  and a clear keep their words. */
+  /** One ask through a session's ceremony door. Where it names a face the index holds, the window calls that face by its pet name
+   *  once the session stands admitted and the face lit, and by its short form (`face h<N>`, its ordinal here) until then: a boot
+   *  window tells nobody at the glass whose faces rest locked here. No ask paints the PersonaGroup. */
   const askNamed = async (conn: Conn, spec: Parameters<Conn["door"]["ask"]>[0]) => {
-    if (!spec.face || (spec.kind !== "unlock" && spec.kind !== "ward" && spec.kind !== "hand")) return conn.door.ask(spec);
+    if (!spec.face) return conn.door.ask(spec);
     const at = (await indexDigests()).indexOf(await faceGroupDigest(spec.face));
-    return conn.door.ask(at < 0 ? spec : { ...spec, words: spec.words ? `face h${String(at)} — ${spec.words}` : `face h${String(at)}` });
+    if (at < 0) return conn.door.ask(spec);
+    const open = conn.session?.admission === "admitted" && litVessel?.litFaces().includes(spec.face) === true;
+    const name = open ? await (await makeBrowserPersonaPetnameStore(idbName)).get(at) : undefined;
+    return conn.door.ask({ ...spec, called: name ?? `face h${String(at)}` });
   };
   /** A custody ask through one session's ceremony door: the ceremony offers a passkey route beside the passphrase wherever a passkey pin stands. */
   const askCustodyOf = (conn: Conn, act: string) => async (question: HouseAsk | CustodyAsk | { readonly kind: "clear" }): Promise<CustodyAnswer> => {

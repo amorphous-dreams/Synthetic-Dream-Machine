@@ -22,7 +22,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { bindFirstFaceSlot, faceCustodyHeld, fleetJoinRecords, idbDelete, idbPut, openVesselIdb } from "@lararium/browser";
+import { bindFirstFaceSlot, faceCustodyHeld, fleetJoinRecords, idbDelete, idbPut, makeBrowserPersonaPetnameStore, openVesselIdb } from "@lararium/browser";
 import { fleetJoinOffer, type FleetJoinRequest } from "@lararium/mesh/fleet-join";
 import { answerTo } from "../../lararium-browser/tests/fleet-join.fixture.js";
 import { chain, pair } from "../../lararium-mesh/tests/face-proof-fixture.js";
@@ -36,7 +36,7 @@ describe("the host reads each session's face from its hello", () => {
     const t = hostOver(idbName, fakeVessel(log))({ face });
     await until("an ask", () => t.asks().length > 0);
     expect(t.asks()[0], "the session's first ask names the face its hello named").toMatchObject({ kind: "unlock", face });
-    expect((t.asks()[0] as { words?: string }).words, "the words lead with the face's short form, its index ordinal here").toMatch(/^face h0 — attempt 1 of /);
+    expect((t.asks()[0] as { words?: string }).words, "the page's own word names no face").toMatch(/^attempt 1 of /);
     // barrier: the face's provider lit, the far side of the admission
     await until("the face lit", () => log.includes(`lit ${face}`));
     expect(t.heard.some((m) => m.t === "ended"), "the face's own unlock admitted the session").toBe(false);
@@ -56,6 +56,19 @@ describe("the host reads each session's face from its hello", () => {
     await until("the vessel status", () => stoodIn(none));
     expect(none.asks().filter((a) => a.face !== null), "CONTROL: a hello with no face over no face asks no face").toEqual([]);
     expect(drawn(none as never), "CONTROL: a faceless vessel opens the page on the wiki it mounted").toEqual(["w"]);
+  });
+
+  test("HF1b RED a window calls a locked face by its place and an open face by its pet name", async () => {
+    const idbName = `host-named-${crypto.randomUUID()}`, face = await boundFace(idbName);
+    await (await makeBrowserPersonaPetnameStore(idbName)).set(0, "gecko — of the wall");
+    let ward: ((act: string) => Promise<unknown>) | undefined;
+    const light = fakeVessel([]);
+    const t = hostOver(idbName, (o: { idbName: string; face?: string | null; askWardRoute: typeof ward }) => { ward = o.askWardRoute; return light(o); })({ face });
+    await until("the face stands", () => stoodIn(t));
+    expect(t.called, "the boot's window meets a locked face").toEqual(["face h0"]);
+    await ward!("a small act");
+    expect(t.called.at(-1), "the same face, open: its own name, whatever marks it holds").toBe("gecko — of the wall");
+    expect(JSON.stringify(t.heard), "the page's messages carry no pet name").not.toContain("gecko");
   });
 
   test("HF2 RED the face's first admitted session lights its provider, and its last drops it", async () => {
