@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vitest";
 import { standVesselHives, type HiveRests, type HomeLit } from "@lararium/keyhive/vessel-hives";
 import { homeDials } from "@lararium/mesh/home-dials";
 import { wireKey } from "@lararium/mesh/proven-wire";
-import { wsDialSocket } from "@lararium/mesh/ws-dial-socket";
+import { wsDialSocket } from "@lararium/mesh/ws-dial-socket-door";
 import { faceGateRig } from "../../lararium-mesh/tests/gate-dial-fixture.js";
 
 const rests = (): HiveRests => {
