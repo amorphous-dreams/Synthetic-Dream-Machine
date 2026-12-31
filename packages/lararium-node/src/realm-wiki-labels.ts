@@ -32,13 +32,17 @@ export function realmWikiOwner(projections: string, slug: string): string | null
  *  root names the shelves, read at each call, and the pet names they carry stay on this device. */
 export const houseRealmLabels = (): readonly RealmWord[] => houseWords(larHouseRoot());
 
-/** Every word one house root names: each says whether its wiki serves as the realm's starting place, and what names the realm wore. */
+/**
+ * Every word one house root names: each says whether its wiki serves as the realm's starting place, and what names the realm wore.
+ * A realm a person calls `Galley` answers as `galley`, the letters an address reads a name in; its label keeps the name as given.
+ */
 export function houseWords(root: string): readonly RealmWord[] {
   const labels = readRealmLabels(root);
   const words: readonly RealmWord[] = [...handedWords(root), ...realmWikiLabels(root)];
   return words.map((word) => {
     const label = word.maker === true ? undefined : labels.find((l) => l.petName === word.owner);
-    if (label === undefined) return word;
-    return { ...word, ...(startingPlaceOf(label) === word.slug ? { starts: true as const } : {}), ...(label.wore !== undefined ? { wore: label.wore } : {}) };
+    const owner = word.owner.toLowerCase();
+    if (label === undefined) return { ...word, owner };
+    return { ...word, owner, ...(startingPlaceOf(label) === word.slug ? { starts: true as const } : {}), ...(label.wore !== undefined ? { wore: label.wore } : {}) };
   });
 }

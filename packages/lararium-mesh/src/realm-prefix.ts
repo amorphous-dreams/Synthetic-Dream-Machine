@@ -84,6 +84,12 @@ export type QualifiedRead = { readonly ok: true; readonly lar: QualifiedLar } | 
 const SCHEME = "lar://";
 const PIN = /@sha256:[0-9a-f]{64}$/;
 
+/**
+ * A NAME READS WITHOUT ITS CAPITALS, as `names-at-the-shore` compares it: `Kitchen` and `kitchen` name one realm, one person, one
+ * wiki, and the address reads back in small letters. A session form's alias, a path and a fragment read as written.
+ */
+const asNamed = (word: string): string => word.toLowerCase();
+
 /** Read a word as a qualified lar URI, or name why it reads as none. */
 export function readQualifiedLar(word: string | null | undefined): QualifiedRead {
   const raw = String(word ?? "").trim();
@@ -95,7 +101,7 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
   if (at > 0) {
     const prefix = raw.slice(0, at);
     if (!prefix.endsWith(":")) return { ok: false, refusal: "not-lar" };
-    const name = prefix.slice(0, -1);
+    const name = asNamed(prefix.slice(0, -1));
     if (name.includes(":")) return { ok: false, refusal: "stacked-prefix" };
     if (name === "lar") return { ok: false, refusal: "owner-lar" };
     if (!OWNER_PETNAME.test(name)) return { ok: false, refusal: "owner-malformed" };
@@ -112,11 +118,11 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
   if (authority.length > 0) {
     // THE FIRST "@" ENDS THE USERINFO (RFC 3986 §3.2.1); a ":" inside it divides who from grant. The host word stands after it.
     const atSign = authority.indexOf("@");
-    const space = atSign >= 0 ? authority.slice(atSign + 1) : authority;
+    const space = asNamed(atSign >= 0 ? authority.slice(atSign + 1) : authority);
     if (atSign >= 0) {
       const userinfo = authority.slice(0, atSign);
       const colon = userinfo.indexOf(":");
-      who = colon >= 0 ? userinfo.slice(0, colon) : userinfo;
+      who = colon >= 0 ? userinfo.slice(0, colon) : asNamed(userinfo);
       grant = colon >= 0 ? userinfo.slice(colon + 1) : null;
       if (who.length === 0 || (grant !== null && grant.length === 0)) return { ok: false, refusal: "who-malformed" };
       // A session form's alias reads as written; a plain who reads as a handle, or as none.

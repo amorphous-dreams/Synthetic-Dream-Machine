@@ -61,7 +61,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     for (const bad of ["lar:///ha.ka.ba/shrine/spirit/cold-reader", "lar:///ha.ka.ba/shrine/spirit/cold-reader#/kulana", "lar:///ha.ka.ba/memory/x/y"]) expect(S.streamPartsOf(bad), bad).toBeNull();
     expect(S.streamRefOf(FORGE_OWN)).toMatchObject({ pet: "cold-reader", title: OWN, island: "forge", address: FORGE_OWN });
     expect(S.streamRefOf(OWN)).toMatchObject({ title: OWN, island: null });
-    for (const bad of ["forge:" + OWN, "lar://forge/ha.ka.ba/memory/wake/x", "lar://Forge/ha.ka.ba/shrine/spirit/cold-reader/x", ""]) expect(S.streamRefOf(bad), bad).toBeNull();
+    for (const bad of ["forge:" + OWN, "lar://forge/ha.ka.ba/memory/wake/x", "lar://For+ge/ha.ka.ba/shrine/spirit/cold-reader/x", ""]) expect(S.streamRefOf(bad), bad).toBeNull();
     expect(S.streamAddressOf(OWN, null)).toBe(OWN);
     expect(S.streamAddressOf(OWN, "forge")).toBe(FORGE_OWN);
     // A reader binds an island to the space it runs through the book its label records hold; an island it binds none for reads out of reach.

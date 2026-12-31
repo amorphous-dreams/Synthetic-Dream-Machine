@@ -32,7 +32,7 @@ describe("readQualifiedLar", () => {
     ["kahu:forge:lar://notes/ha.ka.ba/x", "stacked-prefix"],
     ["lar://notes.kahu/ha.ka.ba/x", "dotted-slug"],
     ["kahu:lar://notes.kahu/ha.ka.ba/x", "dotted-slug"],
-    ["Kahu:lar://notes/ha.ka.ba/x", "owner-malformed"],
+    ["Ka_hu:lar://notes/ha.ka.ba/x", "owner-malformed"],
     ["k:lar://notes/ha.ka.ba/x", "owner-malformed"],
     ["lar://notes/ha..ba/x", "no-bearing-root"],
     ["lar:///.ka.ba/x", "no-bearing-root"],

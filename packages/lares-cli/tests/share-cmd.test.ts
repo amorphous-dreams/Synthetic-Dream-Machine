@@ -158,6 +158,16 @@ describe("the share door", () => {
     }
   });
 
+  test("RED: SH5d — a door that cannot read who stands here says so, never that the name names nobody", async () => {
+    const f = fake();
+    const shut: ShareDoors = { ...f.doors, faces: async () => { throw new Error("CustodyLocked: stand the vessel and unlock it"); } };
+    expect(await cmdShare("bag", shut)(args(["notes"], { read: "Ana" }))).toBe(2);
+    expect(f.err.join("\n")).toMatch(/could not read who stands here, so "Ana" names nobody yet: CustodyLocked: stand the vessel/);
+    expect(f.err.join("\n")).not.toMatch(/no face here/);
+    expect(f.file()).toBeNull();
+    expect(await cmdShare("bag", shut)(args(["notes"], { read: "*" })), "everybody needs no list").toBe(0);
+  });
+
   test("SH5c — a word the file already holds stays, passes again, and leaves by its own name", async () => {
     const file = serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} not-here-yet`, write: "" }]);
     const again = fake({ file });
