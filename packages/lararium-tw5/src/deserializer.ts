@@ -69,7 +69,7 @@ const SOH_CODE_PARAM_RE = new RegExp(`^<<\\^[^>\\n]*?\\bcode=\\s*\`&#x(${frameHe
 import { parseTaploFields } from "./toml-ast.js";
 import { CARRIER_TYPE, CARRIER_TYPES, isCarrierType } from "@lararium/mesh/carrier-type";
 import { HANDLE_ONLY_FIELDS } from "@lararium/mesh/content-handle";
-import { formOf, parseDate, parseTitleList, stringifyDate } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, formOf, parseDate, parseTitleList, stringifyDate } from "@lararium/mesh/field-form";
 
 import { getGrammar, resetGrammar } from "./grammar-cache.js";
 export type { GrammarRules } from "./meme-ast/types.js";
@@ -637,8 +637,6 @@ interface SlotStructure {
   readonly postamble: string;
 }
 
-/** The fields a write's own moment stamps; a fence holding nothing else says nothing a hand wrote. */
-export const STAMPS: readonly string[] = ["created", "creator", "modified", "modifier"];
 
 /**
  * A SECTION'S WORDS AS ITS FILE READS THEM: a `toml meta` fence heading them holds the section's own fields, never its text, so a
@@ -647,7 +645,7 @@ export const STAMPS: readonly string[] = ["created", "creator", "modified", "mod
  */
 export function sectionWords(bodyText: string): { readonly text: string; readonly fields: TiddlerFields } {
   const first = extractSlotStructure(bodyText);
-  const said = (fields: TiddlerFields): [string, unknown][] => Object.entries(fields).filter(([name]) => name !== "title" && !STAMPS.includes(name));
+  const said = (fields: TiddlerFields): [string, unknown][] => Object.entries(fields).filter(([name]) => name !== "title" && !STAMP_FIELDS.has(name));
   let text = first.text + first.postamble;
   for (let next = extractSlotStructure(text); Object.keys(next.fields).length > 0 && said(next.fields).length === 0; next = extractSlotStructure(text)) text = next.text + next.postamble;
   return { text, fields: Object.fromEntries(said(first.fields)) as TiddlerFields };

@@ -251,7 +251,7 @@ import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, w
 import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
-import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
+import { islandBaseDoor, islandIngestSubmit, mirrorFiles, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { armHatFolders, FOLDER_ASKS_SEAT, namedFolders, type HatFolderWatch } from "./hat-folder-watch.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
@@ -2402,6 +2402,11 @@ async function prepareNodeBootOn(
   //    mechanism here). onEvict commands the pool via the forward `vmManager` ref. ──
   let vmManager!: VesselIslandPool;        // set in makePool
   let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis };  // set in makePool — the activation-on-reference cap
+  /**
+   * A NEW WIKI OWES NO AGREEMENT: whatever a retired wiki of its name agreed with the files at `dir` leaves. That wiki's island
+   * can still write one while it goes down, so it leaves first. The clearing runs ahead of any wake queued behind that leaving.
+   */
+  const bornClean = (id: string, dir: string): Promise<void> => wikiActivation.wikiLeft(id).then(() => { openSyncedTree().leavePaths(dir); });
   const promoteActs = promoteActGate();
   // The kapae emergency alone carries the brake (a refused prepare closes the standing island). A hand's verb reloads under a routine
   // reason: a refused prepare there leaves the island running and names the failure.
@@ -2761,8 +2766,12 @@ async function prepareNodeBootOn(
         const beside = keyId === null ? undefined : [...hatKeyIds].find(([, one]) => one === keyId)?.[0];
         const folder = keyId === null ? hats.worn()?.folder ?? null : beside === undefined ? null : hatFolderOf(beside)?.folder ?? null;
         if (folder === null) return;
-        try { settleOwnWiki(larHouseRoot(), slug, { folder }); }
-        catch (err) { console.warn(`[realms] ${slug}: its label names no founder (${err instanceof Error ? err.message : String(err)})`); }
+        try {
+          settleOwnWiki(larHouseRoot(), slug, { folder });
+          // A folder that already holds files founds its wiki through the pour, which clears before it mints.
+          const shelf = wikiHomeOf(larHouseRoot(), slug, folder)?.shelf("wikis") ?? null, dir = shelf === null ? null : join(shelf, slug);
+          if (dir !== null && mirrorFiles(dir).length === 0) void bornClean(id, dir).catch((err: unknown) => console.warn(`[realms] ${slug}: a retired wiki's agreements stay (${err instanceof Error ? err.message : String(err)})`));
+        } catch (err) { console.warn(`[realms] ${slug}: its label names no founder (${err instanceof Error ? err.message : String(err)})`); }
       },
       onWikiCooled: (id) => console.log(`[residency] cooled wiki ${id} (island unmounted)`),
       onBagCooled:  (id) => console.log(`[residency] cooled bag ${id} (compact-then-drop reserved for repo#358)`),
@@ -5737,8 +5746,8 @@ async function prepareNodeBootOn(
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
-              // A folder that arrives while the house stands begins its wiki: no agreement at its path stands older than the folder.
-              if (arrives) openSyncedTree().leavePaths(leaf.dir);
+              // A folder that arrives while the house stands begins its wiki.
+              if (arrives) { await bornClean(leaf.slug, leaf.dir); if (downed) return; }
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
             } catch (e) {

@@ -37,7 +37,8 @@ module-type: startup
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { frameShape } from "@lararium/memetic-frame";
-import { STAMPS, deserializeCarrier, splitBodyTiddler, uncuttable } from "../deserializer.js";
+import { STAMP_FIELDS } from "@lararium/mesh/field-form";
+import { deserializeCarrier, splitBodyTiddler, uncuttable } from "../deserializer.js";
 import { KILO_POINTER } from "../kilo-place.js";
 import type { KiloPass } from "./kilo.js";
 
@@ -78,7 +79,7 @@ export function startup(): void {
       const stands = wiki.getTiddler(at)?.fields ?? (renamed ? wiki.getTiddler(left)?.fields : undefined);
       const moves = stands !== undefined && stands["title"] !== at;
       // A section that says what stands takes no write. One that differs leaves naming its own beginning, and the merge weighs it.
-      const said = stands === undefined ? child : Object.fromEntries(Object.entries(child).filter(([name, value]) => !STAMPS.includes(name) && (name !== "type" || value !== CARRIER_TYPE)));
+      const said = stands === undefined ? child : Object.fromEntries(Object.entries(child).filter(([name, value]) => !STAMP_FIELDS.has(name) && (name !== "type" || value !== CARRIER_TYPE)));
       if (stands !== undefined && !moves && Object.entries(new $tw.Tiddler(said).fields).every(([name, value]) => String(stands[name]) === String(value))) continue;
       wiki.addTiddler(new $tw.Tiddler(stands ?? {}, said, { title: at }, moves && typeof stands["uri-path"] === "string" && at.startsWith("lar:///") ? { "uri-path": at.slice("lar:///".length) } : {}));
       if (moves) wiki.deleteTiddler(left);
