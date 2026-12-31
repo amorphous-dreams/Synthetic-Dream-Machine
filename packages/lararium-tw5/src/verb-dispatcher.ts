@@ -49,7 +49,7 @@ import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
@@ -65,7 +65,7 @@ import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandOfGrant } from "./wiki-grant.js";
 import { dryDepthOf } from "./modules/mu.js";
-import { surfaceOf } from "./affordance-read.js";
+import { surfaceOf, takesLines } from "./affordance-read.js";
 import { projectOntoSurface } from "./verb-surface.js";
 
 export interface VerbContext {
@@ -549,6 +549,23 @@ function actAddressOf(verb: string, reach: AddressReach): { readonly word: strin
   return { word, space, spoken: verb };
 }
 
+/**
+ * AN ACT WHOSE OBJECT STANDS AS A WIKI (`takes/wiki`) hears the wiki its caller named, read where every address folds and by the same
+ * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`.
+ */
+async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReach): Promise<CallPlan> {
+  const named = takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === "wiki" && typeof plan.params[line.name] === "string").map((line) => line.name);
+  if (named.length === 0) return plan;
+  const reach: AddressReach = { ...asked, leaving: false };
+  const params: Record<string, unknown> = { ...plan.params };
+  for (const name of named) {
+    const word = String(params[name]), heard = wikiNamed(word, await reachAskingWho(reach, (asking) => wikiNamed(word, asking)));
+    if ("refusal" in heard) throw new CallRefusal(heard.refusal.reason, heard.refusal.detail);
+    params[name] = heard.space;
+  }
+  return { ...plan, params };
+}
+
 /** The mark a call an act sent wears in place of a call of its own; nothing runs it. */
 const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error("call-nested"));
 
@@ -672,7 +689,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
       for (let n = words.length; n > 0; n--) {
         const spelled = words.slice(0, n).join(" ");
         let plan: ReturnType<typeof planCall>;
-        try { plan = visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)); }
+        try { plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach); }
         catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
         return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };
       }
@@ -707,7 +724,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
   }
   try {
-    const plan = visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
+    const plan = await wikisNamed(visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), reader, reach), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
     const rested = rests === undefined ? plan.params : rests(plan.params, reach);
     return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null, visits: folded.visit !== undefined };
   }
