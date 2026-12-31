@@ -61,7 +61,7 @@ async function cmdRename(args: ParsedArgs, doors: RealmDoors): Promise<number> {
     return refuseUsage(args, "realm rename", helpLines("realm rename"), rest.length > 0 ? `unknown word "${rest[0]}"` : "name the realm and its new pet name: `lares realm rename <current pet> to=<new pet>`");
   }
   const projections = doors.projections();
-  const r = nameRealm(projections, to, { from: current, faceNames: houseFaceNames(projections) });
+  const r = nameRealm(projections, to, { from: current, faceNames: houseFaceNames(projections), asks: !args.flags["yes"] });
   const move = r.did === "renamed" ? await settleOrDefer(doors, r.label.realms[0]?.slug ?? r.label.bags[0] ?? "") : null;
   emit(args, {
     ok: true,
@@ -84,7 +84,7 @@ async function cmdMove(args: ParsedArgs, doors: RealmDoors): Promise<number> {
     return refuseUsage(args, "realm move", helpLines("realm move"), rest.length > 0 ? `unknown word "${rest[0]}"` : "name the wiki and its realm: `lares realm move <wiki slug> to=<realm pet>`");
   }
   const projections = doors.projections();
-  const r = moveWikiToRealm(projections, slug, to, { faceNames: houseFaceNames(projections) });
+  const r = moveWikiToRealm(projections, slug, to, { faceNames: houseFaceNames(projections), asks: !args.flags["yes"] });
   const label = r.label;
   const move = await settleOrDefer(doors, slug);
   const dir = realmPlacement(projections).wikisBase(slug);

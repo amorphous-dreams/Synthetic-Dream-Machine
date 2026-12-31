@@ -32,11 +32,12 @@ A move places a wiki and its canon bag under a local realm label, minting the de
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ slug · to
+!! takes ~ slug · to · yes
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/name needs/required seat/1 as/<slug> ~ the wiki slug`>>
 <<has entity=`arg` name=`to` params=`takes/name needs/required ~ the destination realm pet name`>>
+<<has entity=`arg` name=`yes` params=`takes/flag needs/optional ~ take a name another realm wore before`>>
 ```
 
 <<~/ahu>>
@@ -55,7 +56,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · realm-slug-malformed · realm-slug-private · realm-unnamed · realm-name-empty · realm-name-separator · realm-name-colon · realm-name-nul · realm-name-leading-dot · realm-name-collision · realm-name-face
+!! refuses ~ usage · realm-slug-malformed · realm-slug-private · realm-unnamed · realm-name-empty · realm-name-separator · realm-name-colon · realm-name-nul · realm-name-leading-dot · realm-name-collision · realm-name-face · realm-name-worn-before
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.wiki.moves slug/works to/Garden]] ~ name the required arguments`>>
@@ -69,6 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`realm-name-leading-dot` params=`cure/[[realm.wiki.moves slug/works to/Garden]] ~ choose a name without a leading dot`>>
 <<has entity=`refusal` name=`realm-name-collision` params=`cure/[[realm.wiki.moves slug/works to/Garden]] ~ choose a name apart from other realm names`>>
 <<has entity=`refusal` name=`realm-name-face` params=`cure/[[realm.wiki.moves slug/works to/Garden]] ~ choose a name apart from face names`>>
+<<has entity=`refusal` name=`realm-name-worn-before` params=`cure/[[realm.wiki.moves slug/works to/Garden yes/true]] ~ choose another name, or take the word and the old links that spell it`>>
 ```
 
 <<~/ahu>>
@@ -108,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EXgUHISwDcNN5aulCh73MXnWN6i4zzKfrdJaRSq8owo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OkUJTnvEUYTXBFSla1uzjKKrLKxp9LlQScwNnEBHIVg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

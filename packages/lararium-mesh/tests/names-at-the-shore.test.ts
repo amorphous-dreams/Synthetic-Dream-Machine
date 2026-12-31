@@ -37,7 +37,10 @@ describe("one rule reads every slot", () => {
   it("a word somebody wore before gets told to whoever gives it anew, and to a page that opens it", () => {
     const reused = book([{ thing: "old", petname: "kitchen", wore: ["cooking"] }, { thing: "new", petname: "cooking" }], {});
     expect(onceWore("cooking", reused)).toEqual(["old"]);
-    expect(onceWore("cooking-club", slots.realm)).toEqual([]);
+    // THE DOOR ASKS BEFORE THE WORD GETS TAKEN, while it still opens the one that wore it.
+    const free = book([{ thing: "old", petname: "kitchen", wore: ["cooking"] }], {});
+    expect([onceWore("cooking", free), onceWore("kitchen", free)]).toEqual([["old"], []]);
+    expect(onceWore("cooking-club", slots.realm)).toEqual(["food"]);
     expect(onceWore("soup", reused)).toEqual([]);
   });
 

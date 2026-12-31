@@ -99,7 +99,7 @@ export function onceWore<T>(word: string | null | undefined, book: SlotBook<T>):
   const n = name(word), now = readSlot(word, book);
   if (n === "") return [];
   const wore = book.things.filter((one) => (one.wore ?? []).some((earlier) => name(earlier) === n)).map((one) => one.thing);
-  return [...new Set(wore)].filter((thing) => !(now.found === "one" && now.thing === thing));
+  return [...new Set(wore)].filter((thing) => !(now.found === "one" && now.by !== "earlier" && now.thing === thing));
 }
 
 /** The word this reader sees for a thing, and the mark it came from. Null where neither a name nor an id reads back to it. */
