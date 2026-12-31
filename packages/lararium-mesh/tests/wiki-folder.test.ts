@@ -24,10 +24,10 @@ test("a rename in the book leaves the folder on its wiki and says which word it 
   const mine = opened(), first = stands(read("garden", null, bookOf(mine))), turned = renameThing(bookOf(mine, ...first.pages), first.id, "orchard")!;
   expect(stands(read("garden", first.mark, bookOf(mine, turned)))).toMatchObject({ id: first.id, pages: [], wears: "orchard" });
 });
-test("a book that lost the page takes it back from the mark, so the wiki keeps its id and opens", () => {
+test("where the book holds no page for a marked folder, the folder keeps its wiki, nothing gets written, and the offered pages list it once more", () => {
   const first = stands(read("garden", null, bookOf(opened()))), fresh = opened(), got = stands(read("garden", first.mark, bookOf(fresh)));
-  expect(got.id).toBe(first.id); expect(got.pages.map((page) => page["names"])).toEqual(["circle", "wiki"]);
-  expect(wikiByWord(bookOf(fresh, ...got.pages), { own: () => new Uint8Array(32).fill(1), circle: () => null }, "garden")).toMatchObject({ id: first.id });
+  expect([got.id, got.pages]).toEqual([first.id, []]); expect(got.offers!.map((page) => page["names"]), "the old circle comes along, or its wiki would never open").toEqual(["circle", "wiki"]);
+  expect(wikiByWord(bookOf(fresh, ...got.offers!), { own: () => new Uint8Array(32).fill(1), circle: () => null }, "garden")).toMatchObject({ id: first.id });
 });
 test("a book that has not come makes nothing, marked or not", () => {
   const { mark } = stands(read("garden", null, bookOf(opened())));

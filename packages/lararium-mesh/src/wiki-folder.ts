@@ -5,7 +5,9 @@
  * beside the house's own labels, outside every mirror and share, and never in the folder, since a copied folder would then claim the wiki
  * twice. A folder with no mark (laid by hand, or its mark lost) reads as its name does in the book, and makes a wiki where the book holds none.
  *
- * A mark carries what the wiki's page carries, no secret among it, so a book that lost the page takes it back and the id stands.
+ * A mark carries what the wiki's page carries, no secret among it. Where the book holds no page for a marked wiki, the folder still leads to
+ * it and the pages that would list it come back as an offer. The page may lie on its way here under another word, or a person may have put
+ * the wiki away, and the book cannot tell which; so a person says yes before either page gets written.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
@@ -17,11 +19,11 @@ import { houseWiki, makeWiki, type WikiShut } from "./wiki-by-word.js";
 export interface FolderMark { readonly id: string; readonly seed: string; readonly circle: string; readonly circleSeed: string }
 
 /**
- * What a folder leads to. `pages` go into the book before anything opens; `mark` rests beside the folder; `wears` names the word the folder
+ * What a folder leads to. `pages` go into the book before anything opens; `offers` wait for a person's yes, as the note above says; `mark` rests beside the folder; `wears` names the word the folder
  * should carry, where a rename turned it. A folder that opens nothing says why, and `split` names a wiki another folder already holds.
  */
 export type FolderWiki =
-  | { readonly id: string; readonly pages: readonly PageToSave[]; readonly mark: FolderMark | null; readonly wears: string }
+  | { readonly id: string; readonly pages: readonly PageToSave[]; readonly offers?: readonly PageToSave[]; readonly mark: FolderMark | null; readonly wears: string }
   | { readonly shut: WikiShut | "split"; readonly ids: readonly string[] };
 
 /** The mark a wiki's page in the book gives, or null where the page or its holder's circle proves nothing. */
@@ -42,7 +44,7 @@ export function folderWiki({ word, mark, book, held }: { readonly word: string; 
     const page = livingLink(linksOf(come), mark.id);
     if (page) return split(page.id) ?? { id: page.id, pages: [], mark: markOf(come, page.id) ?? mark, wears: page.word };
     const circle = linksOf(come).some((link) => link.id === mark.circle) ? [] : [nameThing({ id: mark.circle, seed: mark.circleSeed, circle: "own", word: "mine", names: "circle" })];
-    return split(mark.id) ?? { id: mark.id, pages: [...circle, nameThing({ id: mark.id, seed: mark.seed, circle: mark.circle, word, names: "wiki" })], mark, wears: word };
+    return split(mark.id) ?? { id: mark.id, pages: [], offers: [...circle, nameThing({ id: mark.id, seed: mark.seed, circle: mark.circle, word, names: "wiki" })], mark, wears: word };
   }
   const made = makeWiki(come, word);
   if ("shut" in made) return made;
