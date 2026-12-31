@@ -63,6 +63,7 @@ import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, m
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { addressesLeaving, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
 import { islandOfGrant } from "./wiki-grant.js";
 import { makersNamed } from "./shared-wikis.js";
 import type { RealmWord } from "@lararium/mesh/island";
@@ -139,6 +140,12 @@ async function signedHome(ctx: Pick<VerbContext, "signsAs">, recipe: unknown): P
   const id = isPlaceWiki(wiki) ? null : await ctx.signsAs?.(wiki) ?? null;
   if (id === null && !isPlaceWiki(wiki)) return (title) => title;
   return (title) => `lar://${id === null ? "" : `${id}@`}${wiki === DAEMON_WIKI_SLUG ? "" : wiki}/${title.slice("lar:///".length)}`;
+}
+
+/** A letter's words as they leave: each address in them speaks by the one rule every crossing takes (`addressesLeaving`). Its title, and the address it goes to, stand as the door wrote them. */
+function lettersLeaving(args: Readonly<Record<string, unknown>>, spaceOf: SpaceOf): Record<string, unknown> {
+  const fields = Object.entries((args["fields"] ?? {}) as Record<string, unknown>);
+  return { ...args, fields: Object.fromEntries(fields.map(([k, v]) => [k, typeof v === "string" && k !== "msg-to" && k !== "to" ? addressesLeaving(v, spaceOf) : v])) };
 }
 
 /**
@@ -531,7 +538,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
           const face = dest.visit, dark = dest.dark === true, target = dest.params["target"], wiki = dest.params["recipe"], realm = Object.keys(reach.faces ?? {})[0] ?? null;
           runCtx = { ...ctx, messageLeave: { to: dest.params["title"], home: realm === null ? null : await signedHome(ctx, plan.params["recipe"]), address: (title) => addressOf(title, typeof wiki === "string" && wiki !== "" ? wiki : "default", reach, face) ?? `${face}:${title}`, send: async (putArgs) => {
             const answer = await source.leave!({ ctx, verb: "tiddler-put", face, ordinal: typeof target === "string" && /^h\d+$/.test(target) ? Number(target.slice(1)) : null,
-              dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken });
+              dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: lettersLeaving(putArgs, reach.book.spaceOf), address: spoken });
             return leftAnswer({ means: "leave", toAddress: null, input: { verb: "tiddler-put", face, ordinal: null, dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken } }, answer);
           } } };
         }

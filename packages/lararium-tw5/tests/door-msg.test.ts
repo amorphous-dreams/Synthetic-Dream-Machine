@@ -11,6 +11,7 @@ import { owedOf, readerOf } from "../src/shrine-hearing.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig, idOf, speaks } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
@@ -181,6 +182,21 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     await r.seatCanon(garden, "lar:///engine.msg.lands");
     await r.call("lar://garden/engine.msg.lands", { stream: "skein", to: "other:lar:///ha.ka.ba/shrine/spirit/tern", note: "from garden" }, { ...speaks("mara"), cap: everywhere });
     expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe(`lar://${userIdOf(sha256HexSync("mara"), "garden")}@garden/ha.ka.ba/shrine/spirit/skein`);
+  });
+
+  test("a letter to another face speaks each address by the wiki's own word, never by the name its writer keeps", async () => {
+    const left: Record<string, any>[] = [];
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], source: {
+      faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { other: 1 }, dark: [] }),
+      leave: async (input) => { left.push(input); return { status: "landed", id: "one" }; },
+    } });
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    r.wiki.addTiddler({ title: islandLabelTitle("worn", "garden"), owner: "worn", slug: "garden", petname: "shed", space: "garden" });
+    const by: By = { ...speaks("mara"), cap: everywhere }, to = "other:lar:///ha.ka.ba/shrine/spirit/tern";
+    await msg({ stream: "skein", to, note: "look at lar://shed/ha.ka.ba/beds\nand lar://nowhere/x", about: "lar://shed/ha.ka.ba/beds" }, by);
+    const { fields } = left[0]!["args"];
+    expect(fields).toMatchObject({ text: "look at lar://garden/ha.ka.ba/beds\nand lar://nowhere/x", about: "lar://garden/ha.ka.ba/beds" });
+    expect(JSON.stringify(left[0]!["args"]), "RED: the writer's own name for a wiki stays home").not.toMatch(/shed/);
   });
 
   test("an answer finds the face behind the id a letter carries, and says so where that face rests locked", async () => {
