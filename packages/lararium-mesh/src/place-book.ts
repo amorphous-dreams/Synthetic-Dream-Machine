@@ -89,6 +89,14 @@ export function unreadIn(book: PlaceBook): readonly string[] {
 }
 
 /**
+ * A holder's own book, or null where it has not come. A DEVICE THAT JUST JOINED holds the private layer blank before its pages travel, and
+ * a blank book reads like one that lists nothing: a person would hear "no such name" for a wiki they own, and make it twice. Whoever
+ * founds a private book writes their own circle's page first, so a book without one waits. No mark and no clock says so.
+ */
+export const comeBook = (book: PlaceBook | null | undefined, own: (link: HolderLink) => boolean): PlaceBook | null =>
+  book && linksOf(book).some((link) => link.names === "circle" && own(link)) ? book : null;
+
+/**
  * The thing an id leads to: itself, or the one that goes on for it, however many joins lie between. A join to an id this book lacks
  * leads nowhere, so its thing reads as itself. Joins that run in a ring read as the id that sorts first there, alike on every device.
  */
