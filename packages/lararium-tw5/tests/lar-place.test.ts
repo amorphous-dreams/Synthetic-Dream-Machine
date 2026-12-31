@@ -1,0 +1,45 @@
+/**
+ * lar-place: a wiki reads its own book of things, with no house beside it.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import { describe, expect, test } from "vitest";
+import { comeBook, listThing, nameThing, renameThing, type PlaceBook } from "@lararium/mesh/place-book";
+import { mintCircle, mintThing, ownCircle } from "@lararium/mesh/thing-id";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+
+describe.skipIf(!!wikiSkip)(`a wiki reads its own book of things${skipNote}`, () => {
+  const own = mintCircle("own"), garden = mintThing(own.id), realm = mintThing(own.id);
+  const ownPage = nameThing({ ...own, word: "mine", names: "circle" });
+  const rig = async (pages: ReadonlyArray<Readonly<Record<string, string>>>) => {
+    const { $tw } = await bootTestWiki({ tiddlers: pages.map((page) => ({ ...page })) as never }) as unknown as { $tw: { wiki: { filterTiddlers(filter: string): string[]; addTiddler(page: unknown): void; allTitles(): string[]; getTiddler(title: string): { fields: Record<string, unknown> } | undefined } } };
+    return { wiki: $tw.wiki, ask: (filter: string) => $tw.wiki.filterTiddlers(filter) };
+  };
+
+  test("a word answers its id by kind, and a rename moves the word alone", async () => {
+    const { wiki, ask } = await rig([ownPage, nameThing({ ...garden, word: "Garden", names: "wiki" }), nameThing({ ...realm, word: "garden", names: "realm" })]);
+    expect([ask("[[garden]lar.place[wiki]]"), ask("[[garden]lar.place[]]"), ask("[[garden]lar.place[realm]]")]).toEqual([[garden.id], [garden.id], [realm.id]]);
+    expect(ask("[[garden]lar.place:why[wiki]]")).toEqual([]);
+    const book: PlaceBook = { titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields };
+    wiki.addTiddler(renameThing(book, garden.id, "orchard"));
+    expect([ask("[[orchard]lar.place[wiki]]"), ask("[[garden]lar.place:why[wiki]]"), ask(`[[${garden.id}]lar.place[wiki]]`)]).toEqual([[garden.id], ["no-such-name"], [garden.id]]);
+  });
+
+  test("a book on its way says so, and a word it already holds answers", async () => {
+    const { wiki, ask } = await rig([]);
+    expect([ask("[[garden]lar.place[wiki]]"), ask("[[garden]lar.place:why[wiki]]")]).toEqual([[], ["not-here-yet"]]);
+    wiki.addTiddler(nameThing({ ...garden, word: "garden", names: "wiki" }));
+    expect([ask("[[garden]lar.place[wiki]]"), ask("[[shed]lar.place:why[wiki]]")]).toEqual([[garden.id], ["not-here-yet"]]);
+    wiki.addTiddler(ownPage);
+    expect(ask("[[shed]lar.place:why[wiki]]")).toEqual(["no-such-name"]);
+    expect(comeBook({ titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields }, ownCircle)).not.toBeNull();
+  });
+
+  test("two things under one word answer both, and a page nobody can read stops the walk", async () => {
+    const other = mintThing(own.id), { wiki, ask } = await rig([ownPage, nameThing({ ...garden, word: "garden", names: "wiki" }), listThing({ id: other.id, word: "garden", names: "wiki" })]);
+    expect(ask("[[garden]lar.place[wiki]]").sort()).toEqual([garden.id, other.id].sort());
+    expect(ask("[[garden]lar.place:why[wiki]]")).toEqual(["several"]);
+    wiki.addTiddler({ title: `$:/lares/names/${realm.id}`, text: "shed", names: "nobody-knows" });
+    expect(ask("[[shed]lar.place:why[wiki]]")).toEqual(["unread-page"]);
+  });
+});
