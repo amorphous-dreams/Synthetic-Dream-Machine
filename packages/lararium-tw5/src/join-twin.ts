@@ -7,6 +7,9 @@
  * THE LAYERS JOIN BEFORE THE CATALOG LETS GO, so an act cut short leaves two entries and no lost word, and its next run ends it. Run again
  * it changes nothing; a word that reaches the other's layers late, or an entry a slow device writes back, joins by the same act.
  *
+ * THE CANON THAT WENT OUT SAYS WHERE IT WENT (`joined-to`, on the entry each left canon keeps), so a chain of turns never stands the wiki
+ * again, no list calls it put away, and a late word in it still finds the way.
+ *
  * A canon the other left beneath a rotation keeps its own document and its place under the canon that stands, as it had there: pouring an
  * earlier page over a later one would let either win.
  *
@@ -15,33 +18,40 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/begin-layer
  */
-import type { DocHandle } from "@automerge/automerge-repo";
-import { bagStackFromRec } from "./bag-stack-from-rec.js";
-import type { LarDoc } from "./base-doc.js";
-import { joinLayer } from "./begin-layer.js";
-import { bagUri, recipeUri } from "./lar-uris.js";
-import { landRecords, movedFields } from "./stored-record.js";
-import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
+import type { DocHandle } from "@lararium/mesh/automerge";
+import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { joinLayer } from "@lararium/mesh/begin-layer";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
+import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
+import { JOINED_TO, retiredCanonEntry } from "./canon-home.js";
+import { ownEntry, plainField, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 
 export type TwinLayer = "canon" | "working" | "personal";
 export interface TwinPorts {
   readonly catalog: DocHandle<LarDoc>;
-  /** A wiki's layer as this device holds it: null where none rests here. With `begin`, one that never stood begins. */
-  layer(id: string, kind: TwinLayer, begin?: true): Promise<DocHandle<LarDoc> | null>;
+  /** Where a wiki's own layer stands, by its id. A canon that turned stands where the catalog says. */
+  address(id: string, kind: TwinLayer): string;
+  /** The layer at an address as this device holds it: null where none rests here. With `begin`, one that never stood begins. */
+  open(url: string, begin?: true): Promise<DocHandle<LarDoc> | null>;
   /** Whether anybody beside its holder reads that wiki. */
   shared(id: string): boolean | Promise<boolean>;
 }
 
 /** Join the wiki `from` into `into`. Answers what it did; `shared` where other readers keep the two apart. */
-export async function joinTwin({ catalog, layer, shared }: TwinPorts, { into, from }: { readonly into: string; readonly from: string }): Promise<"joined" | "stood" | "shared"> {
+export async function joinTwin({ catalog, address, open, shared }: TwinPorts, { into, from }: { readonly into: string; readonly from: string }): Promise<"joined" | "stood" | "shared"> {
   if (into === from) return "stood";
   if (await shared(from) || await shared(into)) return "shared";
-  let moved = false;
-  for (const kind of ["canon", "working", "personal"] as const) {
-    const out = await layer(from, kind);
-    if (out) moved = await joinLayer((await layer(into, kind, true))!, out) || moved;
-  }
   const at = (title: string): StoredLarRecord | undefined => { const held = ownEntry(catalog.doc()?.tiddlers, title) as StoredLarRecord | undefined; return held === undefined || storedDeleted(held) ? undefined : held; };
+  const field = (title: string, name: string): string | null => { const said = plainField(at(title), name); return typeof said === "string" && said !== "" ? said : null; };
+  const canonOf = (id: string): string => field(bagUri(id), "text") ?? address(id, "canon");
+  const gone = Object.keys(catalog.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(`${bagUri(from)}/canon/`) && field(title, JOINED_TO)).flatMap((title) => field(title, "text") ?? []);
+  // Once the camp left the list, the canons it says it left name where its words may still arrive; its first address may lie beneath a turn.
+  const canons = new Set([...(field(bagUri(from), "text") || gone.length === 0 ? [canonOf(from)] : []), ...gone]);
+  let moved = false;
+  const pour = async (out: string, on: string): Promise<void> => { const words = await open(out); if (words) moved = await joinLayer((await open(on, true))!, words) || moved; };
+  for (const canon of canons) await pour(canon, canonOf(into));
+  for (const kind of ["working", "personal"] as const) await pour(address(from, kind), address(into, kind));
   const titles = [bagUri(from), recipeUri("catalog", from)], left = titles.filter((title) => at(title) !== undefined);
   if (left.length === 0) return moved ? "joined" : "stood";
   const theirs = at(recipeUri("catalog", from)), title = recipeUri("catalog", into), ours = at(title);
@@ -54,6 +64,7 @@ export async function joinTwin({ catalog, layer, shared }: TwinPorts, { into, fr
     }
   }
   if (!ours || !at(bagUri(into))) return "joined";   // the standing wiki's own entries have not come: theirs wait, so no wiki leaves the list
-  await landRecords(catalog, {}, left, moves);
+  const last = retiredCanonEntry(catalog.doc(), bagUri(from), canonOf(from), null, "join-twin"), [[filed, record]] = Object.entries(last) as [[string, StoredLarRecord]], plain = plainRecordOrNull(record)!;
+  await landRecords(catalog, { [filed]: storedRecord({ ...plain, tiddler: { ...plain.tiddler, [JOINED_TO]: into } }) }, left, moves);
   return "joined";
 }
