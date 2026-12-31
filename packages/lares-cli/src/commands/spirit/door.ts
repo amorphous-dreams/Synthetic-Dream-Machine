@@ -37,14 +37,24 @@ export function homeArgs(args: ParsedArgs, verb: string, value: Record<string, u
   return value;
 }
 
+/** A put's title as a caller speaks it, its wiki in the address; null where that wiki's space spells no one word there. */
+function spokenTitle({ recipe, title }: Record<string, unknown>): string | null {
+  if (recipe === "default") return String(title);
+  return typeof recipe === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(recipe) && String(title).startsWith("lar:///") ? `lar://${recipe}/${String(title).slice("lar:///".length)}` : null;
+}
+/** The put card's own words for what a breath hands the reactor (`TIDDLER_CALL_SEATS` folds them back). */
+const SPOKEN: Readonly<Record<string, string>> = { tagsAdd: "tag-add", tagsRemove: "tag-remove", cut: "cut-slot" };
 /**
- * A WRITE FOR ANOTHER FACE GOES BY THE FRONT DOOR: `call` alone reads whose wiki an address names, and leaves the words there (or owed,
- * while that face stands locked). A bare `tiddler-put` takes the whole address for a title and lands on the worn face.
+ * WORDS GO BY THE FRONT DOOR: `call` alone reads whose wiki an address names, leaves the words there (or owed, while that face stands
+ * locked), and turns a private name in a link into the word others can open. A bare `tiddler-put` takes a face's address for a title
+ * and rests a private name as typed, so it carries a breath's marks alone: fields and tags of a record on the worn face.
  */
 export function homePlan(args: ParsedArgs, verb: string, value: Record<string, unknown>): DoorPlan {
   const homed = homeArgs(args, verb, value);
-  if (verb !== "tiddler-put" || homed === value) return { verb, args: homed };
-  const { recipe: _here, ...params } = homed;
+  const title = spokenTitle(homed);
+  if (verb !== "tiddler-put" || title === null || (homed === value && typeof value["text"] !== "string")) return { verb, args: homed };
+  const { recipe: _here, ...said } = homed;
+  const params = Object.fromEntries(Object.entries({ ...said, title }).map(([name, held]) => [SPOKEN[name] ?? name, held]));
   return { verb: "call", args: { verb: "lar:///engine.record.puts", surface: "cli", params } };
 }
 
@@ -53,6 +63,8 @@ export async function door(args: ParsedArgs, label: string, verb: string, verbAr
   const ran = await runDoor(args, `spirit ${label}`, homePlan(args, verb, verbArgs), { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit, ran.house);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
+  const turned = (ran.output["turned"] as { words?: unknown } | undefined)?.words;
+  if (typeof turned === "string") console.error(`spirit ${label}: ${turned}`);
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
   return homeReceipt(ran.output);
