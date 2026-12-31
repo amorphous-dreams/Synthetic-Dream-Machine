@@ -529,6 +529,16 @@ export class VesselIslandPoolCore {
   /** THE WAITS A PERSON MAY END (sol-deep A11): each island whose mount or teardown stands waiting on its own word, with the
    *  supervisor's abort for that wait. An island wedged alive gives no word, so only the person's `endIsland` ends these. */
   private readonly _islandWaits = new Map<string, { readonly waitsOn: string; readonly abort: (why: Error) => void }>();
+  /** WHAT A WAKING ISLAND STILL LACKS: each document it asked for that no linked device holds now, by its ask. The mount waits on,
+   *  since a device may bring the words later; whoever asks meanwhile hears so at once (`onLack`). */
+  private readonly _lacks = new Map<string, Map<string, string>>();
+  private readonly _lackListeners = new Set<(wikiId: string) => void>();
+  /** Hear a waking wiki lack a document: at once where it lacks one already, else when it next does. Answers the stop. */
+  onLack(wikiId: string, hear: (slot: string) => void): () => void {
+    const say = (of: string): void => { const slot = of === wikiId ? [...this._lacks.get(wikiId)?.values() ?? []][0] : undefined; if (slot !== undefined) hear(slot); };
+    this._lackListeners.add(say); say(wikiId);
+    return () => { this._lackListeners.delete(say); };
+  }
   /** Hear each move of the waits above or of the calls parked on an island: the wait board's road re-reads on it. */
   private readonly _waitsListeners = new Set<() => void>();
   private _waitsMoved(): void { for (const l of [...this._waitsListeners]) { try { l(); } catch (err) { console.error("[vessel-pool] a waits listener failed", err); } } }
@@ -1198,6 +1208,7 @@ export class VesselIslandPoolCore {
       } finally {
         this._wakes.delete(wake);
         this._islandWaits.delete(wikiId);
+        this._lacks.delete(wikiId);
         this._waitsMoved();
       }
     } catch (err) {
@@ -1632,6 +1643,8 @@ export class VesselIslandPoolCore {
   private _wireWorkerListeners(
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
+    /** Each slot this island asked for, until its question ends. */
+    const asked = new Map<string, string>();
     const slots = this._mainRepo ? slotSourceAnswers({ findWithProgress: ((url: AutomergeUrl) => (this._slotGrants.get(worker)?.docs?.repoOf(url) ?? this._mainRepo!).findWithProgress(url)) as Repo["findWithProgress"] }, {
       privateSource: url => {
         const grants = this._slotGrants.get(worker)?.grants;
@@ -1644,14 +1657,22 @@ export class VesselIslandPoolCore {
         // its grants never list them; the share verdict judges their bytes (`wiki-island-reach`), and this answers how each stands.
         return held.view ? held.view.fetch(url).ok : true;
       },
-      post: answer => worker.post(answer),
+      post: answer => {
+        const slot = asked.get(answer.askId), lacks = this._lacks.get(wikiId) ?? new Map<string, string>();
+        if (answer.verdict !== "pending") { lacks.delete(answer.askId); asked.delete(answer.askId); }
+        else if (slot !== undefined && this._islandWaits.has(wikiId)) {
+          this._lacks.set(wikiId, lacks.set(answer.askId, slot));
+          for (const hear of [...this._lackListeners]) hear(wikiId);
+        }
+        worker.post(answer);
+      },
     }) : null;
     worker.onExit?.(() => slots?.close());
     worker.onError(() => slots?.close());
 
     worker.listen((raw: unknown) => {
       if (!isIslandToVesselMsg(raw)) return;
-      if (raw.type === "slot:ask") { slots?.ask(raw as SlotAsk); return; }
+      if (raw.type === "slot:ask") { const ask = raw as SlotAsk; asked.set(ask.askId, ask.slot); slots?.ask(ask); return; }
       if (isPortKind(raw.type)) {
         const msg = raw as PortIslandToVesselMsg;
         const holder = this._portDoor.holderOf(wikiId, msg.portId);

@@ -56,7 +56,7 @@ function rig(layer: { url: string | null } = { url: url() }) {
   let settling: Promise<void> = Promise.resolve();
   const pool = {
     has: (id: string) => up.has(id), knowsSpec: (id: string) => specs.has(id), keptSpec: (id: string) => specs.get(id) ?? null, keptWikis: () => [...specs.keys()],
-    onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
+    onSpecKept: () => () => {}, onPortsHeld: () => () => {}, onLack: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
     replaceSpec: async (id: string, spec: { grants: { workingUrl?: string } }) => { specs.set(id, spec); said.push(`${id} ${spec.grants.workingUrl ? "holds its layer" : "holds none"}`); },
     ensureWiki: async (id: string) => { if (!up.has(id)) { up.add(id); said.push(`${id} up`); } }, unmountWiki: async (id: string) => { up.delete(id); },
     forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async (id: string) => { ran.push(id); return {}; },
