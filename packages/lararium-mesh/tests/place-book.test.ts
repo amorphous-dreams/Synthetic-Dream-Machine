@@ -7,7 +7,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
 import { layerDocUrl, mintCircle, mintThing, ownCircle, thingId, thingLayer, wikiAddressKey } from "../src/layer-address.js";
-import { linksOf, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
+import { comeBook, linksOf, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { OWNER_PETNAME, WIKI_WORD } from "../src/realm-prefix.js";
@@ -40,6 +40,21 @@ describe("a thing outlives its documents", () => {
     const before = await root(), id = await make(before, "garden"), page = links(before)[0]!.fields; expect(JSON.stringify(page)).not.toContain("automerge:");
     const after = await root(); await save(after, page as unknown as PageToSave); expect(ids(after, "garden")).toEqual([id]);
     const at = (fill: number) => layerDocUrl(wikiAddressKey(new Uint8Array(32).fill(fill), id), "canon"); expect(at(1)).toBe(at(1)); expect(at(1)).not.toBe(at(2));
+  });
+});
+describe("a book that has not come says so", () => {
+  test("a device that just joined waits for its book, and hears no miss from a blank one", async () => {
+    const { phone, laptop, meet } = await two(), circle = mintCircle("own"), garden = mintThing(circle.id);
+    const asks = (r: Root, word: string) => walk(([, ...on]) => on.length ? null : comeBook(bookOf(r.doc()), ownCircle), garden.id, [{ names: "wiki", word }]);
+    await save(phone, nameThing({ ...circle, word: "mine", names: "circle" })); await save(phone, nameThing({ ...garden, word: "garden", names: "wiki" }));
+    expect(walk(() => bookOf(laptop.doc()), garden.id, [{ names: "wiki", word: "garden" }]), "CONTROL: read bare, a blank book misses").toMatchObject({ stopped: "no-such-name" });
+    expect(asks(laptop, "garden"), "the joined device waits").toMatchObject({ stopped: "not-here-yet" });
+    await save(laptop, nameThing({ ...mintThing(bens), word: "camp", names: "wiki" })); await save(laptop, nameThing({ ...mintCircle("shared"), word: "Ben and me", names: "circle" }));
+    expect(asks(laptop, "garden"), "a thing and a circle shared here first bring no book of its own").toMatchObject({ stopped: "not-here-yet" });
+    await meet();
+    expect(asks(laptop, "garden"), "the book came").toMatchObject({ route: [garden.id, garden.id] });
+    expect(asks(laptop, "shed"), "and a miss reads as a miss").toMatchObject({ stopped: "no-such-name" });
+    expect(comeBook(null, ownCircle)).toBeNull();
   });
 });
 describe("nothing opens unsaid", () => {
