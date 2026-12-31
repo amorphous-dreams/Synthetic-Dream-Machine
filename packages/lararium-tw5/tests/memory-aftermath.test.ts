@@ -60,9 +60,11 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().entries[0]!.reasons.join(" ")).toContain("proved lane landing required");
   });
   test("a spirit's session address answers the familiar yes as its seated pet does", () => {
-    const f = fixture("ash", false);
-    f.yes("lar://residue-pass:writer@bench18/residue.burns.landed");
-    expect(f.preview().entries[0]!.decision).toBe("burn");
+    for (const [by, decision] of [["lar://residue-pass:writer@bench18/residue.burns.landed", "burn"], ["lar://ferry@bench_18/residue.burns.landed", "burn"], ["lar://bench_18/residue.burns.landed", "review"], ["lar:///residue.burns.landed", "review"]] as const) {
+      const f = fixture("ash", false);
+      f.yes(by);
+      expect(f.preview().entries[0]!.decision, by).toBe(decision);
+    }
   });
   test("a familiar signs as its pet alone; its shrine, never a seat record or a `#`, tells it from a face", () => {
     for (const [by, decision] of [["ferry", "burn"], ["ferry#1", "review"], ["skiff", "review"], ["mara", "review"]] as const) {

@@ -3,7 +3,13 @@
  * the wiki VM packed, the vessel and the CLI built, and the host's launch hands as source (Node strips its types, so its imports
  * name `.ts`). No clock, no state. `shrine-pin` hands these names on. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
+import { WIKI_WORD_SOURCE } from "./realm-prefix.ts";
 import { SPIRIT_PREFIX } from "./spirit-stack.ts";
+
+/** A stream's address as a pattern source, its wiki read by the address grammar's own word. Groups: 1 the wiki, 2 the shrine's pet. */
+const STREAM_SOURCE = `lar://(?:(${WIKI_WORD_SOURCE}))?/ha\\.ka\\.ba/shrine/spirit/([a-z0-9][a-z0-9-]{0,62})(?:#/intent|(?:/[a-z0-9][a-z0-9._-]*)+)`;
+/** A stream's address, whole. */
+export const STREAM_ADDRESS = new RegExp(`^${STREAM_SOURCE}$`);
 
 /**
  * THE ONE LINE, as a pattern (wake.burns.into-the-stream): `wakeLineOf` writes it FROM THE STREAM TIDDLER the summons landed, and
@@ -14,7 +20,7 @@ import { SPIRIT_PREFIX } from "./spirit-stack.ts";
  * otherwise. No pin, no grant, no recipe rides the line. Groups: 1 pet, 2 the stream address, 3 its island (absent: hostless),
  * 4 its shrine's pet. The line names no face: the body reaches the face the house wears.
  */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z0-9][a-z0-9_-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
+export const WAKE_LINE = new RegExp(`^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(${STREAM_SOURCE})$`);
 /** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
 export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
 
