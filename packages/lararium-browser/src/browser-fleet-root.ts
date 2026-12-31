@@ -338,7 +338,7 @@ export function browserFleetRootDoor(vessel: {
       const face = await held(personaGroup);
       // The request reads its nonce before the person is asked anything: a paste that names none never opens the ceremony.
       if (typeof (request as { nonce?: unknown } | null)?.nonce !== "string") throw new BrowserFleetRootRefused("request-malformed", "the request names no nonce.");
-      const ward = await vessel.askWard(`answer a fleet join for face ${personaGroup.slice(0, 10)}…`);
+      const ward = await vessel.askWard("let another device join this face");
       const extraDocs = vessel.extraDocs ? await vessel.extraDocs() : [];
       return browserFleetJoinAnswer({
         face, request, ward, idbName,

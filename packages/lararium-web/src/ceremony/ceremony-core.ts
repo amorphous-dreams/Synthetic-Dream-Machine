@@ -44,13 +44,13 @@ export function askIdOf(hash: string): string | null {
 }
 
 /**
- * The words the card's face line paints. An ask that names a face reads the short form its words lead with (`face h<N>`, the
- * vessel's host writes it), else "a face of this browser": the line never paints the PersonaGroup. An ask that names none reads
- * this browser, or the new face a first bind words.
+ * The words the card's face line paints. An ask that names a face reads what the vessel's host calls it (`called`: an open face's
+ * pet name, a locked face's short form `face h<N>`), else "a face of this browser": the line never paints the PersonaGroup. An ask
+ * that names none reads this browser, or the new face a first bind words.
  */
-export function faceLineWords(ask: Pick<CeremonyAsk, "kind" | "face" | "words">): string {
+export function faceLineWords(ask: Pick<CeremonyAsk, "kind" | "face" | "words" | "called">): string {
   if (!ask.face) return ask.kind === "bind-first" && ask.words ? "your new face" : "this browser";
-  return /^face h\d+(?= |$)/.exec(ask.words)?.[0] ?? "a face of this browser";
+  return ask.called || "a face of this browser";
 }
 
 /** The reset ask id the page's navigation names (`#reset=<id>`), or null: the ceremony then stands as a reset ceremony. */

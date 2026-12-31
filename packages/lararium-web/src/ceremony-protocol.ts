@@ -81,6 +81,9 @@ export interface CeremonyAsk {
   readonly words: string;
   /** A card ask's printed card (its fields, its three code records, its confirm phrase). Absent on every other ask. */
   readonly card?: readonly string[];
+  /** What the window calls the face the ask names: its pet name where that face stands open to this session, its short form (`face h<N>`)
+   *  while it rests locked. It rides the ceremony's brokered port alone, never the page's word. */
+  readonly called?: string;
 }
 
 /** The ceremony's answer. Every byte rides a transferred ArrayBuffer, so it detaches from the ceremony's heap as it leaves. */
