@@ -26,6 +26,7 @@ import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { sameRevision } from "../packages/lararium-tw5/src/raise/raise-revision.ts";
+import { keyState } from "./forge-key.mjs";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
@@ -801,6 +802,8 @@ export async function originHeadOf(git, mirror, branch) {
  * whether it carries a commit of its own. Null where the bench names no cut (a bench cut before this ref, or a host checkout).
  */
 export const BENCH_CUT_REF = "refs/worktree/cut";
+/** A bench head remains owed while its push waits for a login key. */
+export const OWED_REF = "refs/worktree/owed";
 export async function cutOf(git, bench) {
   try { return (await git(["-C", bench, "rev-parse", "--verify", "-q", `${BENCH_CUT_REF}^{commit}`])).trim() || null; } catch { return null; }
 }
@@ -814,7 +817,7 @@ const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge
  * why }`. A bench whose branch names no pet, or whose push the origin refuses, readies nothing and says why; uncommitted work stays
  * on the bench (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready, aside, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+export async function benchReadies({ bench, branch }, { git, ready, aside, key = keyState, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
@@ -827,8 +830,14 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
     await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
     if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
   }
-  try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
-  catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
+  try {
+    await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]);
+    try { await git(["-C", bench, "update-ref", "-d", OWED_REF]); } catch { /* no owed mark is an ordinary landed push */ }
+  }
+  catch (error) {
+    if (["none", "empty"].includes(await key())) await git(["-C", bench, "update-ref", OWED_REF, head]);
+    return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` };
+  }
   const seat = await seatOf(bench, git);
   const setAside = asideWhyOf(await aside(seat, branch), head);
   if (setAside) return { pushed: true, readied: false, why: setAside };

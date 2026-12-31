@@ -23,7 +23,7 @@ import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF, OWED_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
 import { sideKeeper } from "./talos-side.mjs";
 import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
@@ -919,13 +919,23 @@ export function pushedReadying({
  * never waits on the hearing: a hearing held by a restand's paced reads (or by any wait of its own) leaves a push the pushed record
  * woke readying on this very sweep. A refusal of either names itself and leaves the other's word standing.
  */
-export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => console.log(`forge: ${line}`) }) {
+export function forgeSweep({ reap, hear, readyPushed, pushOwed: pushOwedWork, key = keyState, attend, say = (line) => console.log(`forge: ${line}`) }) {
   const settle = (work) => Promise.resolve().then(work).catch((error) => say(`the sweep's hand refused: ${String(error?.message ?? error)}`));
   return async () => {
     await reap();
-    await Promise.all([settle(hear), settle(readyPushed)]);
+    await Promise.all([settle(hear), settle(readyPushed), ...(pushOwedWork ? [settle(async () => { if (await key() === "ready") await pushOwedWork(); })] : [])]);
     attend();
   };
+}
+
+/** Retry only owed heads after a key appears; claimed or live benches remain in their body's hands. */
+export async function pushOwed({ mirrors = mirrorsHear, benches = async (mirror) => worktreesOf((await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout), live = (bench) => claimed.has(bench) || readBench(bench).body, readies = readiesHere, say = (line) => console.log(`forge: ${line}`), git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout } = {}) {
+  for (const { mirror } of await mirrors()) for (const { bench, branch } of await benches(mirror)) {
+    if (claimed.has(bench) || await live(bench)) continue;
+    try { await git(["-C", bench, "rev-parse", "--verify", "-q", `${OWED_REF}^{commit}`]); } catch { continue; }
+    const result = await readies({ bench, branch });
+    say(`${branch}: ${result.why}`);
+  }
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
@@ -1249,7 +1259,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); void side.wake(); } });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, pushOwed: () => pushOwed(), attend: () => { void pin.attend(); void ci.wake(); void side.wake(); } });
     const ci = ciKeeper({
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),

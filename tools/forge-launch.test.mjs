@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok, rejects } from "node:assert";
-import { answer } from "./forge-launch.mjs";
+import { answer, pushOwed, claimBench } from "./forge-launch.mjs";
 
 test("the forge opens no port: no HTTP server stands in its source, and the summons road names no forge address", () => {
   const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
@@ -19,6 +19,35 @@ import { execFileSync } from "node:child_process";
 
 const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
+test("pushOwed retries only an unclaimed, non-live bench that holds the owed ref", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = await mkdtemp(join(tmpdir(), "owed-launch-"));
+  const claimed = join(root, "claimed");
+  await (await import("node:fs/promises")).mkdir(claimed);
+  claimBench(claimed);
+  const entries = [{ bench: "/b/owed", branch: "bench/p/owed.push" }, { bench: "/b/ordinary", branch: "bench/p/no.mark" }, { bench: claimed, branch: "bench/p/claimed" }, { bench: "/b/live", branch: "bench/p/live" }];
+  const called = [];
+  try {
+    await pushOwed({
+      mirrors: async () => [{ mirror: "/m" }], benches: async () => entries,
+      live: async bench => bench === "/b/live", git: async args => { if (args[1] !== "/b/owed") throw Error("no owed ref"); return "abc\n"; },
+      readies: async item => { called.push(item); return { why: "readied" }; }, say: () => {},
+    });
+    deepStrictEqual(called, [{ bench: "/b/owed", branch: "bench/p/owed.push" }]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+test("forgeSweep runs owed pushes beside its other work only when the key reads ready", async () => {
+  const { forgeSweep } = await import("./forge-launch.mjs");
+  const seen = [];
+  const sweep = key => forgeSweep({ reap: async () => {}, hear: async () => seen.push("hear"), readyPushed: async () => seen.push("walk"), pushOwed: async () => seen.push("owed"), key: async () => key, attend: () => {} });
+  await sweep("none")();
+  deepStrictEqual(seen, ["hear", "walk"]);
+  seen.length = 0;
+  await sweep("ready")();
+  deepStrictEqual(seen.sort(), ["hear", "owed", "walk"]);
+});
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";

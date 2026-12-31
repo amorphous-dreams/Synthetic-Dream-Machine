@@ -22,6 +22,27 @@ test('the decision table ranks work, a living seat and an unlanded head above cl
   assert.equal(decide({ dirty: false, live: false, closed: true, landed: true, readable: false })[0], 'kept');
 });
 
+test('RED a clean bench whose branch left origin stays while its owed ref stands; without the ref it reaps', async () => {
+  const removed = [];
+  let owed = true;
+  const git = (args, where) => {
+    if (args[1] === 'list') return 'worktree /m\0HEAD trunk\0\0worktree /b/owed\0HEAD abc\0branch refs/heads/bench/p/owed.push\0\0';
+    if (args[0] === 'status') return '';
+    if (args[0] === 'rev-parse') { if (args.some(arg => String(arg).startsWith('refs/worktree/owed'))) { if (owed) return 'abc\n'; throw Error('no owed ref'); } throw Error('no cut'); }
+    if (args[0] === 'merge-base') throw Error('not landed');
+    if (args[0] === 'for-each-ref') return 'refs/remotes/origin/bench/p/owed.push [gone]';
+    if (args[1] === 'remove') removed.push(args[3]);
+    if (args[0] === 'rev-list') return 'trunk';
+    return '';
+  };
+  const sweep = () => reap({ house: () => memoryWiki([]), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, starts: 0 }), held: () => false, edges: () => [], crest: () => [], out: () => {} });
+  await sweep();
+  assert.deepEqual(removed, []);
+  owed = false;
+  await sweep();
+  assert.deepEqual(removed, ['/b/owed']);
+});
+
 test('generated output and submodule pointers never read as work; a tracked source edit does', () => {
   const z = (...entries) => entries.join('\0') + '\0';
   assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', '?? genesis/cas/abc')), false);
