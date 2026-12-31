@@ -19,7 +19,6 @@ import { floorRegistryOf, type FloorRegistry } from "@lararium/mesh/floor-regist
 import { DocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { DAEMON_WIKI_SLUG, hatOfWikiId, hatSlugOf, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -84,8 +83,6 @@ export interface FaceBindingPorts {
   readonly seatsMoved: (slugs: readonly string[], left: readonly string[]) => void;
   /** What ends with this stand. */
   readonly onStop: (stop: () => void) => void;
-  /** The binding answers across a port, so the working layer's bytes cross with its name. */
-  readonly crosses?: true;
 }
 
 const ownSlots = (bound: SlotBindings, slug: string): string[] => bound.personalUrl !== null ? [wikiSlotUri(slug, "personal")] : [];
@@ -385,7 +382,7 @@ export function faceBindings(ports: FaceBindingPorts) {
       // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
       ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
       ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
-      // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
+      // THE WORKING LAYER names itself before it materializes, so its first save finds its bag mapped.
       announceWorking: (slug: string, url: string) => announced(slug, "working", url),
       daemonStore: ctx.composite,
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
@@ -554,13 +551,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     // A wiki's working bag rides its realm's Document (the working layer adopted it).
     // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the working layer writes there.
     ports.owns(daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey, ownSlots(bindings, wikiSlug), wikiSlug);
-    // A WIKI'S WORKING DOCUMENT STANDS AT A DERIVED ADDRESS (its realm working layer), stood here after this island asked the
-    // vessel for it, and the vessel answered `unavailable`. Its bytes cross with its name (`stood-document`), so the vessel
-    // holds the document before its mount reads it.
-    if (bindings.workingUrl && ports.crosses) {
-      const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`);
-      return { ...bindings, workingDoc: stoodDocumentBytes(stood) };
-    }
+    // The name crosses alone: the working layer rests in the vessel's own store before its address leaves the resolver (`slot-doc-resolver`).
     return bindings;
   };
   // THE COMPOSITION ROOTS EVERY BINDING, never the keyhive's readiness. The manifest's daemonAuth names what this vessel composed

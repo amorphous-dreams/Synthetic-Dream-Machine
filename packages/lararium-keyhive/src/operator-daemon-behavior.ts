@@ -308,7 +308,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   let seatsPost: IslandContext["post"] | null = null;
   const bindings = faceBindings({
-    auth: daemonAuth, siblings: () => litSiblings, hiveDoor, slotNotices, dyadReading, crosses: true,
+    auth: daemonAuth, siblings: () => litSiblings, hiveDoor, slotNotices, dyadReading,
     owns: (key, bags) => ownsNow(bareKey(key), bags),
     custody: (ctx) => standCustody(ctx as IslandContext),
     layersStand: (ctx) => attachOf(ctx as IslandContext).stood,

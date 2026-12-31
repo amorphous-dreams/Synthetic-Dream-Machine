@@ -85,13 +85,6 @@ export interface DaemonMsg_ResolveBindingResult {
   requestId: string;
   personalUrl?: string;
   workingUrl?: string;
-  /**
-   * THE STOOD WORKING DOCUMENT, carried with its name (cabal-realm#/the-working-layer): the bytes of the realm working layer the island
-   * stood at its DERIVED address. The island asked the vessel for that address before standing it, and the vessel answered
-   * `unavailable`; the vessel lands these bytes at `workingUrl` (`landBindingDocuments`) before the mount reads it, so the
-   * name never reaches the vessel ahead of the document it names.
-   */
-  workingDoc?: Uint8Array;
   /** The face holds no writer's seat in the wiki's working layer: its saves land in its own `personal` slot. */
   writeSlot?: "personal";
   /** Whom the seated face signs as in this wiki (`userIdOf`). Absent: it signs nobody. */
@@ -143,7 +136,6 @@ export function mkDaemonResolveBindingResult(opts: {
   requestId:    string;
   personalUrl?: string;
   workingUrl?:  string;
-  workingDoc?:  Uint8Array;
   writeSlot?:   "personal";
   userId?:      string;
   standing?:    true;
@@ -156,7 +148,6 @@ export function mkDaemonResolveBindingResult(opts: {
   };
   if (opts.personalUrl !== undefined) msg.personalUrl = opts.personalUrl;
   if (opts.workingUrl  !== undefined) msg.workingUrl  = opts.workingUrl;
-  if (opts.workingDoc  !== undefined) msg.workingDoc  = opts.workingDoc;
   if (opts.writeSlot   !== undefined) msg.writeSlot   = opts.writeSlot;
   if (opts.userId      !== undefined) msg.userId      = opts.userId;
   if (opts.standing    !== undefined) msg.standing    = opts.standing;

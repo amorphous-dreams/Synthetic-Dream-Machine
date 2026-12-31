@@ -111,7 +111,7 @@ export interface DaemonBehaviorOptions {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-  ) => Promise<SlotBindings & { workingDoc?: Uint8Array }>;
+  ) => Promise<SlotBindings>;
   /**
    * Sovereign-worker data-plane: register the residency / wiki / where / resolve
    * reactors into the worker's VerbDispatcher, in-worker, over the IslandContext.
@@ -196,8 +196,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
       .then((r) => post(mkDaemonResolveBindingResult({
         requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(!r.personalUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
-        // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
-        ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
         ...(r.userId ? { userId: r.userId } : {}),
         ...(r.hat ? { hat: r.hat } : {}),

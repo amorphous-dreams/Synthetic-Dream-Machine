@@ -65,7 +65,7 @@ No naked payloads, and no version counter: a vessel and its islands run one buil
 
 ''GP-2 — Plain-object payloads only.'' No class instances, functions, or DOM. An `event` payload carries only `string | number | boolean` values; a relayed DOM event carries an explicit allowlist of `number | boolean` fields; relayed text rides its own message under one named field and one bound (`DOM_INPUT_MAX_CHARS`). All engine-side class wrappers stay Worker-local. The manifest transfers the `docsPort`, and a daemon island's manifest transfers its `hivePort` beside it.
 
-''GP-3 — a changeset never rides an envelope; documents ride the document port.'' No message carries a changeset. One whole saved document may ride beside a binding answer (`stood-document`), and the vessel lands it at its url before anything reads it. The vessel transfers each island one document port (`docsPort`) with the manifest — `postMessage(msg, [docsPort])`, transferred and never cloned — and the island boots its own Repo over it. What crosses that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas. The port's law and its `docs:*` messages rest at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>.
+''GP-3 — a changeset never rides an envelope; documents ride the document port.'' No message carries a changeset or a saved document. The vessel transfers each island one document port (`docsPort`) with the manifest — `postMessage(msg, [docsPort])`, transferred and never cloned — and the island boots its own Repo over it. What crosses that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas. The port's law and its `docs:*` messages rest at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>.
 
 ''GP-4 — Key material stays in-thread.'' No `CryptoKey` and no raw key bytes appear on this protocol surface. A proof or a verdict crosses (`daemon:verify-request`, `daemon:verify-result`); a key does not.
 
@@ -131,6 +131,6 @@ The browser page draws with its own engine over its own document, fed by the rec
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7Ps-bDahpKsVaw-TSa-cPSncQRME7J3g2JRosyypZFA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UCeEXedePOoBh3b4F4don7BOxl-gBrUhqoWPQxDaRNA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
