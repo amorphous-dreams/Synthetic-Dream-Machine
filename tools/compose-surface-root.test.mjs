@@ -306,8 +306,12 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
   for (const block of [vessel, forge]) assert.match(block, /source: lares-rendezvous\s+target: \/tmp\/lares-\$\{LARES_UID:-1000\}\n/);
   assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
   assert.match(forge, /target: \/checkout\s+read_only: true/);
-  for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
+  for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/lar/run/ssh"]) assert.ok(forge.includes(`target: ${target}`), target);
   for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:"]) assert.ok(forge.includes(option), option);
+  // A bind of the socket itself stops the forge at its next start once a login ends (tools/forge-key-witness.sh shows the fall).
+  assert.match(forge, /source: \$\{LARES_HOUSE:\?[^}]*\}\/run\/ssh\s+target: \/lar\/run\/ssh\s+read_only: true/);
+  assert.match(forge, /SSH_AUTH_SOCK: \/lar\/run\/ssh\/agent\.sock\n/);
+  assert.doesNotMatch(text, /\$\{SSH_AUTH_SOCK/, "no compose line reads the login's own socket");
 });
 
 // THE DOOR HOLDS SOCKETS, NEVER SCRATCH (kīnā door-tmp-never-clears): the shared volume narrows to the rendezvous dir and

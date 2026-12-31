@@ -1749,6 +1749,7 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(done.calls, /up -d --wait (--no-deps )?lares/m, "the vessel never raises under up forge");
     assert.doesNotMatch(done.calls, / stop lares| rm -f lares/, "no down path runs");
     assert.match(done.stderr, /up forge: the forge raises alone; the vessel stands untouched/);
+    assert.match(done.stderr, /no login key yet: fetch and benches go on, pushes and landings wait/);
   });
 
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
