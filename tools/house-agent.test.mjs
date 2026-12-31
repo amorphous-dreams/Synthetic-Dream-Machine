@@ -8,6 +8,13 @@ import { test } from "node:test";
 const SCRIPT = new URL("./house-agent.sh", import.meta.url).pathname;
 const run = (args, env = {}) => spawnSync("bash", [SCRIPT, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
 
+/** Turn after turn until the thing itself stands or left. An agent that ended first fails the test by name. */
+const turn = () => new Promise((r) => setImmediate(r));
+const listens = async (sock, agent) => {
+  while (!(await stat(sock).then((at) => at.isSocket(), () => false))) { assert.equal(agent?.exitCode ?? null, null, "ssh-agent ended before its socket stood"); await turn(); }
+};
+const gone = async (pid) => { for (;;) { try { process.kill(pid, 0); } catch { return; } await turn(); } };
+
 test("house agent keeps one socket, repairs a stale socket, refuses unsafe inputs, and reports key state", async (t) => {
   const house = await mkdtemp(join(tmpdir(), "house-agent-"));
   const sock = join(house, "run/ssh/agent.sock");
@@ -28,24 +35,20 @@ test("house agent keeps one socket, repairs a stale socket, refuses unsafe input
     const p = spawn("ssh-agent", ["-D", "-a", sock], { stdio: "ignore" }); agents.push(p);
     return p;
   };
-  const waitSocket = async () => {
-    for (let i = 0; i < 100; i++) { try { if ((await stat(sock)).isSocket()) return; } catch {} await new Promise((r) => setTimeout(r, 10)); }
-    assert.fail("ssh-agent did not create its socket");
-  };
   assert.equal((await stat(join(house, "run")).catch(() => null)), null, "start without a socket");
   let r = run(["status", `house=${house}`]); assert.match(r.stdout, /no login key yet/);
   assert.equal((await stat(join(house, "run")).catch(() => null)), null, "a look makes nothing");
-  r = ensure(); assert.equal(r.status, 0, r.stderr); await waitSocket();
+  r = ensure(); assert.equal(r.status, 0, r.stderr); assert.ok((await stat(sock)).isSocket());
   const startedPid = houseAgentPids()[0]; assert.ok(startedPid, "ensure starts a real ssh-agent");
   daemonPids.add(startedPid);
   const first = await stat(sock);
   r = ensure(); assert.equal(r.status, 0, r.stderr); assert.equal((await stat(sock)).ino, first.ino, "ensure preserves the live socket");
-  process.kill(startedPid, "SIGTERM"); await new Promise((r) => setTimeout(r, 30));
-  r = ensure(); assert.equal(r.status, 0, r.stderr); await waitSocket();
+  process.kill(startedPid, "SIGTERM"); await gone(startedPid);
+  r = ensure(); assert.equal(r.status, 0, r.stderr); assert.ok((await stat(sock)).isSocket());
   const replacementPid = houseAgentPids()[0]; assert.ok(replacementPid); daemonPids.add(replacementPid);
   assert.notEqual(replacementPid, startedPid, "ensure starts a replacement agent");
   assert.equal(run(["status", `house=${house}`]).status, 0);
-  process.kill(replacementPid, "SIGTERM"); await new Promise((r) => setTimeout(r, 30));
+  process.kill(replacementPid, "SIGTERM"); await gone(replacementPid);
   await rm(sock, { force: true }); await writeFile(sock, "keep me");
   r = ensure(); assert.notEqual(r.status, 0); assert.equal(await (await import("node:fs/promises")).readFile(sock, "utf8"), "keep me");
   assert.notEqual(run(["ensure"]).status, 0, "house is required");
@@ -55,7 +58,7 @@ test("house agent keeps one socket, repairs a stale socket, refuses unsafe input
   r = run(["env", `house=${house}`]); assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout.trim(), `export SSH_AUTH_SOCK='${sock}'`);
   for (const pid of houseAgentPids()) daemonPids.add(pid);
   r = run(["status", `house=${house}`]); assert.match(r.stdout + r.stderr, /no login key yet/);
-  const p = startAgent(); await waitSocket();
+  const p = startAgent(); await listens(sock, p);
   r = run(["status", `house=${house}`]); assert.match(r.stdout + r.stderr, /no login key yet/);
   const key = join(house, "k"); assert.equal(spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]).status, 0);
   assert.equal(spawnSync("ssh-add", [key], { env: { ...process.env, SSH_AUTH_SOCK: sock }, stdio: "ignore" }).status, 0);
@@ -69,7 +72,7 @@ test("ensure refuses a silent agent without removing its socket", async (t) => {
   await mkdir(join(house, "run/ssh"), { recursive: true });
   const agent = spawn("ssh-agent", ["-D", "-a", sock], { stdio: "ignore" });
   t.after(async () => { try { process.kill(agent.pid, "SIGTERM"); } catch {} await rm(house, { recursive: true, force: true }); });
-  for (let i = 0; i < 100; i++) { try { if ((await stat(sock)).isSocket()) break; } catch {} await new Promise((r) => setTimeout(r, 10)); }
+  await listens(sock, agent);
   const before = await stat(sock);
   const bin = join(house, "bin"); await mkdir(bin);
   const silent = join(bin, "ssh-add"); await writeFile(silent, "#!/bin/sh\nsleep 30\n"); await (await import("node:fs/promises")).chmod(silent, 0o755);
