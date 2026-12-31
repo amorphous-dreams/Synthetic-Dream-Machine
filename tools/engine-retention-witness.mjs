@@ -8,13 +8,15 @@
 // on a stock load and stayed at 54 MB on the patched engine. `third-party/automerge/` carries that engine with the one line
 // that cures it (`third-party/automerge/README.md`).
 //
-// FOUR READINGS, each through the engine `@automerge/automerge` resolves to from `packages/lararium-mesh`:
+// FIVE READINGS, each through the engine `@automerge/automerge` resolves to from `packages/lararium-mesh`:
 //   pin        — the override names the vendored tarball, its sha256 matches `SHA256SUMS`, and the resolved engine's
 //                wasm matches `WASM_SHA256` beside it;
 //   retention  — a document of 4,000 records x 2 KB, saved and loaded, takes 50 overwrites; wasm memory may grow by no
 //                more than the bound below (the stock engine grows by hundreds of MB here);
 //   gap        — a saved K=20000, M=1000 stale-base document loads below 512 MiB in a fresh process;
 //                gap-synth.mjs generates the fixture, which the witness checks by digest before loading;
+//   bites      — one document's changes, joined as a store hands them over, load with little climb in a fresh process
+//                (`tools/engine-bites.mjs`; patch 0003, without which the climb reads several times the bound);
 //   bytes      — a fixed op sequence under fixed actors and a zero clock (fresh edits, then edits into a loaded document)
 //                yields change and save bytes whose sha256 matches the stock engine's, so swapping back to the stock
 //                package stays a plain swap with no format edge.
@@ -102,6 +104,17 @@ function readGap(entry) {
   else say(`[engine-retention] ${line}`);
 }
 
+// Patch 0003: the changes a store hands over load in runs of about a megabyte.
+function readBites(entry) {
+  const run = spawnSync(process.execPath, [join(REPO, "tools/engine-bites.mjs"), entry], { encoding: "utf8" });
+  if (run.status !== 0) throw new Error(`driver failed (${run.status ?? run.signal}): ${run.stderr.trim()}`);
+  const load = JSON.parse(run.stdout), climb = load.peak - load.before, bound = 256;
+  if (load.same !== true) problems.push("bites: the loaded document differs from the one that wrote its changes");
+  const line = `bites: ${load.mb} MB of joined changes: wasm ${load.before} -> ${load.peak} MB (+${climb}, bound ${bound})`;
+  if (!(load.peak > 0) || !(climb <= bound)) problems.push(line);
+  else say(`[engine-retention] ${line}`);
+}
+
 function fixedSequence(A) {
   const ACTOR = "a11ce0000000000000000000000000a1";
   const LOADER = "b0b000000000000000000000000000b2";
@@ -145,7 +158,9 @@ for (const [name, read] of [["bytes", readBytes], ["retention", readRetention]])
   try { read(A); } catch (err) { problems.push(`${name}: the engine threw ${err?.message ?? err}`); }
 }
 
-try { readGap(entry); } catch (err) { problems.push(`gap: ${err?.message ?? err}`); }
+for (const [name, read] of [["gap", readGap], ["bites", readBites]]) {
+  try { read(entry); } catch (err) { problems.push(`${name}: ${err?.message ?? err}`); }
+}
 
 if (problems.length > 0) {
   for (const p of problems) say(`  ✗ ${p}`);

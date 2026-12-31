@@ -1,0 +1,155 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: local <local@localhost>
+Date: Thu, 31 Dec 2026 12:00:00 -0800
+Subject: [PATCH] js: load many chunks in small bites when changes may be
+ missing
+
+`load` hands every byte to wasm at once, and the load holds each change of
+that run expanded until the last one lands. Wasm memory never shrinks, so
+the peak stays for the life of the process. With `allowMissingChanges`,
+concatenated chunks now load in runs of about a megabyte, cut on chunk
+boundaries. Signed streams, a strict load, and bytes that do not walk
+cleanly to their end load whole, as before.
+---
+ javascript/src/implementation.ts | 55 +++++++++++++++++++++++++++++++-
+ javascript/test/load_bites.ts    | 48 ++++++++++++++++++++++++++++
+ 2 files changed, 102 insertions(+), 1 deletion(-)
+ create mode 100644 javascript/test/load_bites.ts
+
+diff --git a/javascript/src/implementation.ts b/javascript/src/implementation.ts
+index c89c35a..1fa5950 100644
+--- a/javascript/src/implementation.ts
++++ b/javascript/src/implementation.ts
+@@ -916,6 +916,52 @@ export function emptyChange<T>(
+   return progressDocument(doc, "emptyChange", before)
+ }
+ 
++const LOAD_BITE = 1024 * 1024
++const SIGNATURES_CHUNK = 4
++
++/**
++ * Cut concatenated chunks into runs of about a megabyte, on chunk boundaries.
++ *
++ * Loading a run holds every change of that run expanded at once, and wasm
++ * memory never shrinks again, so one large run costs its peak for the life of
++ * the page. Bytes that do not walk cleanly to their end, and bytes that carry
++ * signatures, come back whole: the load then reads exactly what it was given.
++ */
++function loadBites(data: Uint8Array): Uint8Array[] {
++  if (data.length <= LOAD_BITE) return [data]
++  const bites: Uint8Array[] = []
++  let start = 0
++  let at = 0
++  while (at < data.length) {
++    // magic (4 bytes), checksum (4), type (1), then the body's length as LEB128
++    const magic =
++      data[at] === 0x85 &&
++      data[at + 1] === 0x6f &&
++      data[at + 2] === 0x4a &&
++      data[at + 3] === 0x83
++    if (!magic || data[at + 8] >= SIGNATURES_CHUNK) return [data]
++    let next = at + 9
++    let length = 0
++    let scale = 1
++    let byte: number
++    do {
++      if (next >= data.length || scale > 2 ** 42) return [data]
++      byte = data[next++]
++      length += (byte & 0x7f) * scale
++      scale *= 128
++    } while (byte & 0x80)
++    next += length
++    if (next > data.length) return [data]
++    if (at > start && next - start > LOAD_BITE) {
++      bites.push(data.subarray(start, at))
++      start = at
++    }
++    at = next
++  }
++  bites.push(data.subarray(start))
++  return bites
++}
++
+ /**
+  * Load an automerge document from a compressed document produce by {@link save}
+  *
+@@ -945,7 +991,13 @@ export function load<T>(
+   const allowMissingDeps = opts.allowMissingChanges || false
+   const convertImmutableStringsToText =
+     opts.convertImmutableStringsToText || false
+-  const handle = ApiHandler.load(data, {
++  const plain =
++    allowMissingDeps &&
++    !unchecked &&
++    !convertImmutableStringsToText &&
++    !opts.attested
++  const [first, ...rest] = plain ? loadBites(data) : [data]
++  const handle = ApiHandler.load(first, {
+     actor,
+     unchecked,
+     allowMissingDeps,
+@@ -953,6 +1005,7 @@ export function load<T>(
+     attested: opts.attested,
+     author: opts.author,
+   })
++  for (const bite of rest) handle.loadIncremental(bite)
+   handle.enableFreeze(!!opts.freeze)
+   registerDatatypes(handle)
+   const doc = handle.materialize("/", undefined, {
+diff --git a/javascript/test/load_bites.ts b/javascript/test/load_bites.ts
+new file mode 100644
+index 0000000..5b63813
+--- /dev/null
++++ b/javascript/test/load_bites.ts
+@@ -0,0 +1,48 @@
++import { default as assert } from "assert"
++import * as Automerge from "../src/entrypoints/fullfat_node.js"
++
++type Notes = { notes: Record<string, string> }
++
++const joined = (chunks: Uint8Array[]): Uint8Array =>
++  new Uint8Array(Buffer.concat(chunks))
++
++describe("loading many chunks with allowMissingChanges", () => {
++  // Incompressible words, so the chunks weigh about 3 MB together.
++  let seed = 7
++  const words = (): Uint8Array =>
++    Uint8Array.from({ length: 100_000 }, () => (seed = (seed * 48271) % 2147483647) & 0xff)
++  let doc = Automerge.init<{ notes: Record<string, Uint8Array> }>()
++  doc = Automerge.change(doc, d => {
++    d.notes = {}
++  })
++  for (let i = 0; i < 30; i++) {
++    doc = Automerge.change(doc, d => {
++      d.notes[`n${i}`] = words()
++    })
++  }
++  const chunks = Automerge.getAllChanges(doc) as Uint8Array[]
++  const load = (data: Uint8Array) =>
++    Automerge.load<Notes>(data, { allowMissingChanges: true })
++
++  it("reads the same document as one change at a time", () => {
++    const loaded = load(joined(chunks))
++    assert.ok(joined(chunks).length > 2 * 1024 * 1024)
++    assert.deepEqual(Automerge.getHeads(loaded), Automerge.getHeads(doc))
++    assert.deepEqual(loaded.notes, doc.notes)
++  })
++
++  it("keeps changes whose parent arrives in a later bite", () => {
++    const loaded = load(joined([...chunks].reverse()))
++    assert.deepEqual(Automerge.getHeads(loaded), Automerge.getHeads(doc))
++  })
++
++  it("names the change a stream lacks", () => {
++    const loaded = load(joined(chunks.filter((_, i) => i !== 20)))
++    assert.equal(Automerge.getMissingDeps(loaded, []).length, 1)
++  })
++
++  it("still refuses missing changes when nobody allowed them", () => {
++    const lacking = joined(chunks.filter((_, i) => i !== 20))
++    assert.throws(() => Automerge.load(lacking))
++  })
++})
+-- 
+2.43.0
+
