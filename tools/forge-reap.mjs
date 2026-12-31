@@ -11,7 +11,7 @@ import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
-import { BENCH_CUT_REF } from "./talos-land.mjs";
+import { BENCH_CUT_REF, OWED_REF } from "./talos-land.mjs";
 import { surfaceValue } from "./host-house.mjs";
 import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
@@ -313,7 +313,9 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         // never for a push alone.
         const handCut = cut === null && !body.closed;
         let landed = false;
-        if (!dirty && !body.live && tree.HEAD && !(handCut && onTrunkChain(tree.HEAD))) {
+        let owed = false;
+        try { owed = git(['rev-parse', '--verify', '-q', `${OWED_REF}^{commit}`], tree.worktree).trim() !== ''; } catch { /* no owed ref */ }
+        if (!owed && !dirty && !body.live && tree.HEAD && !(handCut && onTrunkChain(tree.HEAD))) {
           const name = fact.branch ? fact.branch.replace(/^refs\/heads\//, '') : null;
           const trunk = landingTargets(tree.branch);
           for (const target of [...trunk, ...(name && !handCut ? [`origin/${name}`] : [])]) {
