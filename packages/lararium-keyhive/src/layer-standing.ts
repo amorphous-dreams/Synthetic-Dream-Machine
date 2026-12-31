@@ -10,6 +10,11 @@
  * A WIKI THIS FACE MADE STANDS ON ITS OWN LAYER, empty or not (`madeItsOwn`): two makers may choose one word, and a guest's words
  * never land in another maker's wiki because its own holds none yet.
  *
+ * A WIKI ANOTHER PERSON HANDED OVER NEVER OPENS EMPTY. The catalog may arrive before the seat does. An empty layer of the guest's own
+ * would read as Ana's garden with nothing in it, and one line written there would keep it in front for good. So it refuses
+ * `not-here-yet` until the seat lands. Words already saved there still open, and so does a wiki whose share ended. A house wiki stays each
+ * face's own room, shared or not.
+ *
  * NOTHING GETS HIDDEN UNSEEN. Where the face's own layer holds words, it stands, and each share under the same name reads in
  * `aside`. Two shares under one name with no own words refuse `working-layer-two-realms`: a tie never picks.
  *
@@ -19,6 +24,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { handedWikisOf, wordUnder } from "@lararium/mesh/handed-wiki";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { isEndedShare } from "@lararium/mesh/left-wiki";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -55,6 +61,9 @@ export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "
 export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
   const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
+  if (shared.length === 0 && !mine.ended && sharedWikiStores(catalog, slug).size > 0 && handedWikisOf(catalog).some((one) => one.slug === slug) && !await begun(mine.url)) {
+    throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
+  }
   if (shared.length === 0 || madeItsOwn(catalog ?? undefined, slug) || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {
     throw new WorkingLayerRefusal("working-layer-two-realms", `${shared.length} shared layers reach this face under the name "${slug}"; leave one before the wiki opens on another's words`);
