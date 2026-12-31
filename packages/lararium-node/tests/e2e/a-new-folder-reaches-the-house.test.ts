@@ -1,5 +1,5 @@
 /**
- * a-new-folder-reaches-the-house: ANA LAYS WIKI FOLDERS ON DISK WHILE HER HOUSE STANDS, on one real vessel, with no restart and no wear.
+ * a-new-folder-reaches-the-house: ANA LAYS WIKI FOLDERS ON DISK WHILE HER HOUSE STANDS, on one real vessel, with one restart (N12).
  *
  *   N1 RED: two files laid at once in a new folder both read as pages of one new wiki, and a file added later arrives as well
  *   N2 RED: a folder in a realm nobody had yet founds that realm's wiki
@@ -11,6 +11,7 @@
  *   N8 RED: a backup laid over a wiki's folder in one breath gets read, and an edit there by hand gets heard
  *   N11 RED: a wiki retired and made again by the act draws its first page to disk, and reads an edit there by hand
  *   N10 a standing wiki's folder that leaves and comes back keeps every agreement its files reached; the control for N7
+ *   N12 RED: a retired wiki's name takes a fresh folder while the house stands down, and the start reads it; a second one with no late agreement controls it
  *   N6 a folder laid for Ben while Ana holds the seat arrives once Ben takes it
  *
  * Canon: lar:///ha.ka.ba/lararium/api/disk-projection
@@ -149,6 +150,23 @@ describe("a wiki folder laid in a standing house", () => {
     expect(await reads("plot", "Bean")).toContain("the bean after the backup");
     expect(await named("plot")).toBe(1);
   });
+
+  test("N12 RED a retired wiki's name takes a fresh folder while the house stands down, and the start reads it", async () => {
+    const fern = (wiki: string): string => join(shelf, wiki, "Fern.tid"), old: Record<string, ReturnType<typeof agreementOn>> = {};
+    for (const wiki of ["glade", "heath"]) {
+      lay(join(shelf, wiki), "Fern", `an old fern of ${wiki}`);
+      await expect.poll(() => { try { return agreementOn(fern(wiki)).bytes; } catch { return ""; } }, LONG).not.toBe("");
+      old[wiki] = agreementOn(fern(wiki));
+      expect(await ask("retire-wiki", { slug: wiki, force: true, count: 1 })).toMatchObject({ status: "retired" });
+      setAsideRetiredWiki(two.root, wiki, basename(dirname(shelf)));
+    }
+    await two.vessel.teardown();
+    writeFileSync(old["glade"]!.file, old["glade"]!.bytes);   // the retired wiki's agreement, landing late
+    for (const wiki of ["glade", "heath"]) lay(join(shelf, wiki), "Fern", `a new fern of ${wiki}`);
+    await two.standAgain();
+    await two.vessel.poolSettled();
+    for (const wiki of ["heath", "glade"]) await expect.poll(() => reads(wiki, "Fern"), LONG).toContain(`a new fern of ${wiki}`);
+  }, 300_000);
 
   test("N6 a folder laid for a face beside the seat arrives once that face takes the seat", async () => {
     const his = join(two.root, "faces", readdirSync(join(two.root, "faces")).find((f) => f.includes("ben"))!, "wikis");
