@@ -91,6 +91,12 @@ export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
   "lar:///realm.offer.shows": OFFER_SHOWS_SEAT,
 });
 
+/** Whom an id names beside its wiki, asked of the house that placed this call. */
+const whoPast = (past: PastThisWiki) => async (id: string, wiki: string): Promise<string | null> => {
+  const { name } = await past(WHO_SIGNS, { id, wiki });
+  return typeof name === "string" ? name : null;
+};
+
 /**
  * THE CENSUS THE VESSEL TOOK, as this island walks it: a visit asks each wiki through the vessel (`past`), which opens it from the seat its
  * card names, so no second engine of any wiki stands here. The asker's own wikis read by the words its own book holds.
@@ -98,7 +104,8 @@ export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
 async function directoryOfCards({ asker, wikis, locked = [], unread = [], reach = {} }: WikiGrantCards, opts: TiddlerVerbOptions, ctx: VerbContext, past: PastThisWiki | null): Promise<WikiDirectory<VisitedEngine>> {
   const book = await addressBookFor(opts, ctx);
   return {
-    asker, locked, unread, reach,
+    asker, locked, unread,
+    reach: { ...reach, visits: reach.visits === undefined || past === null ? reach.visits : { ...reach.visits, askWho: whoPast(past) } },
     // The vessel opened each wiki under its face's own reach, and that wiki's island refuses once the reach turns.
     stands: () => true,
     wikis: wikis.map(({ opens, ...card }) => {
@@ -354,7 +361,7 @@ export async function serveGranted(
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
     ...(asked?.visits ? { visits: () => ({ ...asked.visits!, ...(past === null ? {} : {
-      askWho: async (id: string, wiki: string) => { const { name } = await past(WHO_SIGNS, { id, wiki }); return typeof name === "string" ? name : null; },
+      askWho: whoPast(past),
     }) }) } : {}),
     ...(past === null ? {} : {
       // THE HERM READS EVERY COMMAND: its cards cross once and stand here until they move (`kept-packs`).

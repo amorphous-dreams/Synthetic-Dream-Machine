@@ -48,7 +48,7 @@ import { IslandVerbRefused } from "@lararium/mesh/island-verb-ask";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { DyadReader } from "@lararium/keyhive/dyad-reader";
-import { LEAVE_FOR_FACE, effectiveRecipeOf, makeCatalogAccessor, type DaemonVmCore, type IslandContext, type LeaveInput, type VerbTable, type WiredDaemon } from "@lararium/tw5";
+import { LEAVE_FOR_FACE, effectiveRecipeOf, makeCatalogAccessor, reachSent, type DaemonVmCore, type IslandContext, type LeaveInput, type VerbTable, type WiredDaemon } from "@lararium/tw5";
 
 import { browserCidShore, workerHouseOrigin } from "./browser-cid-shore.js";
 import { landCasBlobInOpfs, readCasBlobFromOpfs } from "./browser-genesis.js";
@@ -222,7 +222,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
           stands: (face) => face === null || faceAt(face) !== null,
           open: async (face, slug, visited) => ({ recipe: slug ?? "default", ...(visited !== undefined && face !== null ? { target: face } : {}) }),
         });
-        return { asker, locked, unread, reach, wikis: await Promise.all(wikis.map(async ({ open, ...card }) =>
+        return { asker, locked, unread, reach: reachSent(reach), wikis: await Promise.all(wikis.map(async ({ open, ...card }) =>
           ({ ...card, opens: Object.fromEntries(await Promise.all(card.faces.map(async (face) => [face, (await open(face))!] as const))) }))) };
       },
       place: at.place, wake: at.wake, rest: at.rest, leave: (input) => vota!.leave(ctx)(input),

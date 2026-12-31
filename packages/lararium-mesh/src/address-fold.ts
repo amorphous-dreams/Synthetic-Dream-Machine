@@ -191,7 +191,7 @@ function whoBook(wiki: string, ctx: AddressFoldContext): SlotBook<string> {
  * runs, each id it met beside its wiki gets asked one at a time, and it runs again until it meets none unheard. What comes back reads
  * those answers. The ids a person signs by never cross as a list. A reach with nobody to ask passes as given.
  */
-export async function reachAskingWho(reach: AddressReach, folds: (reach: AddressReach) => unknown): Promise<AddressReach> {
+export async function reachAskingWho<R extends Pick<AddressFoldContext, "visits">>(reach: R, folds: (reach: R) => unknown): Promise<R> {
   const visits = reach.visits, ask = visits?.askWho;
   if (visits === undefined || ask === undefined) return reach;
   const heard = new Map<string, string | null>();
@@ -202,7 +202,7 @@ export async function reachAskingWho(reach: AddressReach, folds: (reach: Address
       if (!heard.has(key)) owed.set(key, [id, wiki]);
       return heard.get(key) ?? null;
     };
-    const asked: AddressReach = { ...reach, visits: { ...visits, whoOf } };
+    const asked: R = { ...reach, visits: { ...visits, whoOf } };
     try { folds(asked); } catch { /* the caller's own fold speaks each refusal */ }
     if (owed.size === 0) return asked;
     for (const [key, [id, wiki]] of owed) heard.set(key, await ask(id, wiki));

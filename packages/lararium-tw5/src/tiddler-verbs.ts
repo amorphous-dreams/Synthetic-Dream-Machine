@@ -150,7 +150,7 @@ import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf,
 import { idsNamed } from "./filters/lar-who.js";
 import { bookOf, type BookWiki } from "./filters/lar-book.js";
 import { referencesTurned, type ReferenceAsks } from "./references-turned.js";
-import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
+import { noWikis, notAWiki, seatFor, wikiAsked, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { collectEvents } from "./meme-ast/scanner.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
@@ -1018,7 +1018,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   checkFilter(here, visit.body);
   const asks = new Map<ReachedWiki<VisitedEngine>, string>();
   for (const title of visit.head === "" ? [] : here.filterTiddlers(visit.head)) {
-    const named = wikiNamed(title, directory);
+    const named = await wikiAsked(title, directory);
     if (named === null) throw notAWiki(title, directory);
     if (!asks.has(named.wiki)) asks.set(named.wiki, seatFor(named.wiki, named.seat === null ? visit.seats : [named.seat]));
   }

@@ -3,6 +3,7 @@
  * lists every wiki the lit faces reach and answers each one's records under their own addresses. Real engines, real recipes, real
  * Automerge documents: two faces (mara asks, engineer stands lit beside her), their daemon wikis, and named wikis over one shelf.
  */
+import { reachSent } from "../src/wiki-directory.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -293,5 +294,19 @@ describe.skipIf(wikiSkip)(`a visit in the visited wiki's own island${skipNote}`,
     expect(asked).toEqual([{ verb: "wiki-visited", recipe: "default", target: undefined }, { verb: "wiki-visited", recipe: "default", target: 0 }]);
     expect(out["titles"]).toEqual(["Boat undefined", "mara:lar:///#Boat%200"]);
     expect(out["visited"]).toMatchObject({ asked: 2, failed: [] });
+  });
+
+  test("a face named by its id beside a wiki: the names a census hands over cross whole, and the island asks whose id it meets", async () => {
+    const h = await house([PRIVATE]), serve = await island(h, "notes"), asked: Record<string, unknown>[] = [], id = "0a1b2c3d4e5f";
+    const reach = reachSent({ visits: { self: 1, lit: { mara: 0 }, dark: [], whoOf: () => "mara" } });
+    expect(structuredClone(reach)).toEqual({ visits: { self: 1, lit: { mara: 0 }, dark: [] } });
+    const cards = { asker: "engineer", reach, wikis: [
+      { realm: "yard", slug: "yard", place: "lar://yard/", faces: ["engineer", "mara"], opens: { engineer: { recipe: "yard" }, mara: { recipe: "yard", target: 0 } } },
+    ] };
+    await serve("wiki-filter", { recipe: "notes", filter: `[[lar://${id}@yard/]] :visit[search[boat]]` }, { cards, call: "c1" }, async ({ verb, args }) => {
+      asked.push(verb === "who-signs" ? { verb, id: args["id"], wiki: args["wiki"] } : { verb, target: args["target"] });
+      return verb === "who-signs" ? { name: "mara" } : { withheld: 0, found: [] };
+    });
+    expect(asked).toEqual([{ verb: "who-signs", id, wiki: "yard" }, { verb: "wiki-visited", target: 0 }]);
   });
 });

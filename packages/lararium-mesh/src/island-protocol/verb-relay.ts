@@ -6,6 +6,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-verb-relay
  */
 
+import type { AddressFoldContext, FaceVisits } from "../address-fold.js";
 import type { Hand } from "../session-contract.js";
 import type { CapabilityVerifyResult } from "../capability.js";
 import type { KahuReachFacts } from "../kahu-canon-reach.js";
@@ -106,7 +107,7 @@ export interface WikiGrantAsked {
   /** The name the vessel gave a whole call while it runs: under it alone the island asks for a verb it does not hold (`wiki:call-ask`). */
   readonly call?: string;
   /** The faces beside the asker, as an address names them. */
-  readonly visits?: Pick<import("../address-fold.js").FaceVisits, "self" | "lit" | "dark">;
+  readonly visits?: Pick<FaceVisits, "self" | "lit" | "dark">;
 }
 /** One wiki as its card tells it (`wiki-directory`). */
 export interface WikiGrantCard {
@@ -119,7 +120,8 @@ export interface WikiGrantCard {
 export interface WikiGrantCards {
   readonly asker: string; readonly wikis: readonly WikiGrantCard[]; readonly locked?: readonly string[];
   readonly unread?: readonly { readonly wiki: string; readonly reason: string }[];
-  readonly reach?: import("../address-fold.js").AddressFoldContext;
+  /** What this census folds a name over. It crosses to a wiki's own thread, and no function crosses, so an id gets asked for there (`askWho`). */
+  readonly reach?: Omit<AddressFoldContext, "visits"> & { readonly visits?: (Pick<FaceVisits, "self" | "lit" | "dark"> & { readonly whoOf?: never; readonly askWho?: never }) | undefined };
 }
 
 /**

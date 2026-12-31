@@ -264,7 +264,7 @@ export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanon
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
 export { recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
-export type { ReachedWiki, WikiDirectory } from "./wiki-directory.js";
+export { reachSent, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {
   composeCoreVessel,
