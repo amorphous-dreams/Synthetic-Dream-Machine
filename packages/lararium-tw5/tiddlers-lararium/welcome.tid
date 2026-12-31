@@ -4,6 +4,20 @@ role: the house landing: the page a wiki opens on where it names no landing of i
 tags: $:/tags/lares/Landing
 type: text/vnd.tiddlywiki
 
+<%if [[$:/temp/lares/faces/reading]is[tiddler]] %><%if [prefix[$:/temp/lares/faces/face/]count[]match[0]] %>
+
+<div class="lar-first-door">
+
+{{lar:///ha.ka.ba/lararium/tw5/ui/page-face}}
+
+!! Bring a face from another browser
+
+Another browser or device of yours still opens the face? [[Join it from there|lar:///ha.ka.ba/lararium/tw5/ui/page-join]], and no card needs typing.
+
+</div>
+
+<%endif%><%endif%>
+
 ! Welcome to the Lararium
 
 A lararium node keeps a place: its records rest in bags, the wikis compose those bags, and the page you read mirrors one wiki through a port onto its vessel.
