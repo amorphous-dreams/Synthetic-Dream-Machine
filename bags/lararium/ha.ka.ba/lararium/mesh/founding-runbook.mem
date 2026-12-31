@@ -130,7 +130,7 @@ lares nexus seal show
 # No tree names a path; commit what one names, then read again.
 # `hearth/` holds no founded hearth (absent, or `pulama/` alone); the sensoriums, faces, realms and config stand.
 # `config/` holds none of the three names, and `down` already removed `standing-report.*`. Write every pet name and public Handle down before this line (`lares persona list` in the standing house, ahead of step 2). Old labels left here refuse a rerun that names the same faces in another order, and a new name that differs from an old one by case alone; an old `last-worn-face` picks which face the house wears first.
-# The act reads the route ONCE (a passphrase, typed twice), prints its papers in this order, each read back (below): the PLACE card; the papers every face grows from, as three recovery sheets of which any two open it (or one whole face card where the line carries `whole-card=true`, #/threshold-attest-recovery); and the CHAIR card. By default a person writes two cards and three sheets. It then says `Your house stands`, names each face beside the first, the papers to keep safe and the house's id (`foundedWords`). Its last lines name the one line to type next: `lares up` once the keeper opened the keys, `lares pulama light` where it did not. The founding stands either way, and `json=true` carries every id.
+# The act reads the route ONCE (a passphrase, typed twice), prints its papers in this order, each read back (below): the PLACE card; the papers every face grows from, as three recovery sheets of which any two open it (or one whole face card where the line carries `whole-card=true`, #/threshold-attest-recovery); and the CHAIR card. By default a person writes two cards and three sheets. Each `faces=` face then shows its name and three words of its own: write both beside the face's papers, since they find that face again. The act then says `Your house stands`, names each face beside the first, the papers to keep safe and the house's id (`foundedWords`). Its last lines name the one line to type next: `lares up` once the keeper opened the keys, `lares pulama light` where it did not. The founding stands either way, and `json=true` carries every id.
 # The terminal's scrollback holds no card line.
 # The vessel composes over the lit keeper and asks no route; face 0 mounts and its pool pours (`opened h0`). Then `up` runs `lares wear pour=true`: each lit face wears settled once, face 0 last, and prints `pour: h<N> "<pet>" poured whole: … leaf(s), … carrier(s) landed; labelled <relation>`, its label written off the pet-name the founding sealed (the keeper's container binds config read-only, so the founding's own label writes land nowhere), and the last line reads `pour: the vessel rests on h0`. A face whose pour did not land whole names itself and each leaf's reason, and `lares wear N pour=true` pours it again; `up` stands either way. Where the keeper stands dark, `up` names `lares pulama light admit=true`, then `up` again.
 # `vessel census` names what stands lit, worn and owed; `vessel read` reports the live node; `persona list` marks index zero active; `nexus seal show` reads SEED with one seated key. Each face's `$LARES_HOUSE/faces/<pet name>/wikis/daemon` stands, and no private path rests in a mirrored bag (#/pre-rite). From the intended AI harness, one MCP `get` with `title` naming an existing face memory tiddler under `lar:///ha.ka.ba/memory/` and `aperture=beat` (one bounded answer; follow no cursor) names the answering face by ordinal and pet-name: compare it with the intended seat. An empty answer or a house-down projection fallback leaves that contact unproved, and neither a public Herm read nor container health vouches for it.
@@ -248,6 +248,10 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 # Press "open the first passphrase ceremony", type a new passphrase twice, and press "answer". Nobody can recover it.
 
 ''See'': the Faces tab in the control panel lists the face as worn.
+
+''A later face in the same browser'' starts at the same button and shows no new face card: it asks for the three code records of the one already on paper. Then it shows the face's name and three words of its own. Write both on the card's paper, type the three words, and press "answer".
+
+''A face back from its paper'', where no device holds it any more: make a face under the name first given to it, typed as the paper shows it. In a browser that holds no face, a new card shows first: type the kept card in its place, and once more when the window asks. Bring each other face back as a later face. Its three words must match the paper; where they differ, the name went in another way, so decline and type it again. Declining lands nothing. Where a device still holds the face, join from that device instead.
 
 ''Join a face you already hold to another browser.'' A names the browser that wears the face, B the new one. Both use the control panel, Info, Join.
 
@@ -595,6 +599,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3YDR-oOZWkD0P_cCkhLD7eBg6jJveyEO0PmB8Zaembw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kjfgcIeBz_Jyglp3cBjxCxqbbYuWYRhCYQontJYN0mI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
