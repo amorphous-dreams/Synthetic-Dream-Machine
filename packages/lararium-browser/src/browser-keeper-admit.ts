@@ -41,7 +41,8 @@ import { readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
 export const ADMITTED_ROOTS_RECORD = "admitted-roots";
 
 /** The act that admitted a root. */
-/** `accept`: a floor accept the person proved at the glass, whose pass admits the pin it landed (`floor.admit`). */
+/** `accept`: an accept the person proved at the glass. A floor's pass admits the pin it landed (`floor.admit`), a build's the image it
+ *  names (`bundle.admit`). */
 export type AdmitAct = "founding" | "hand" | "invite" | "accept";
 /** One admitted image and the act that admitted it. */
 export interface AdmittedImage { readonly image: string; readonly act: AdmitAct }

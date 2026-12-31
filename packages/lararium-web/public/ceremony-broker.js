@@ -31,6 +31,7 @@ const BUILT = /*built-lines*/{}/*built-lines*/;
 const BUILD_PREFIX = "lares-build-";
 const BUILD_MARK = "/lares-build-whole";
 const BUILD_LINES = "/lares-build-lines";
+const BUILD_LEFT = "/lares-build-left";
 const STANDING_CACHE = "lares-standing";
 const STANDING_AT = "/lares-standing";
 const SEED_CACHE = "lares-seed";
@@ -141,8 +142,25 @@ const ownPath = (pathname) => pathname === "/index.html" ? "/" : pathname;
 const belongsToBuild = (pathname) => pathname === "/" || pathname === "/ceremony.html" || pathname === "/ceremony-broker.js"
   || pathname === "/bundle-closure.json" || pathname.startsWith("/assets/");
 
+/** The builds the person moved off: a tab that still runs one asks for its code here. */
+const leftBuildOf = async (path) => {
+  try {
+    for (const name of await self.caches.keys()) {
+      if (!name.startsWith(BUILD_PREFIX)) continue;
+      const cache = await self.caches.open(name);
+      if (!(await cache.match(BUILD_LEFT)) || !(await cache.match(BUILD_MARK))) continue;
+      const held = await cache.match(BUILD_LINES);
+      const lines = held && JSON.parse(await held.text());
+      if (lines && typeof lines === "object" && Object.hasOwn(lines, path)) return { cache, lines };
+    }
+  } catch { /* an unreadable left build answers nothing */ }
+  return null;
+};
+
 const keptFile = async (path) => {
-  const build = await standingBuild();
+  const stands = await standingBuild();
+  // A DOCUMENT COMES FROM THE STANDING BUILD ALONE; a code file, named by its own bytes, may come from one a tab still runs.
+  const build = stands && !Object.hasOwn(stands.lines, path) && path.startsWith("/assets/") ? await leftBuildOf(path) : stands;
   const line = build && Object.hasOwn(build.lines, path) ? build.lines[path] : null;
   if (!line || typeof line.sha256 !== "string") return null;
   const held = await build.cache.match(path);

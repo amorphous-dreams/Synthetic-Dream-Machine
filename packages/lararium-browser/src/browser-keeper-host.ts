@@ -56,7 +56,8 @@ import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree, seatWardWorkerSpawn } from "./browser-ward.js";
 import type { WardWorkerSpawn } from "./page-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
-import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import type { ServedBundle } from "./browser-bundle-closure.js";
+import { buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
 import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
 import { PulamaRefused } from "@lararium/mesh/keeper-wire";
 import type { Credential } from "@lararium/mesh/keyslot-door";
@@ -190,7 +191,9 @@ export interface KeeperHandStatus {
   readonly roots?: AdmittedRoots;
 }
 
-export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /** How a ward act's worker starts, where this scope offers no `Worker`. */ readonly spawnWard?: WardWorkerSpawn } = {}): {
+export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /** How a ward act's worker starts, where this scope offers no `Worker`. */ readonly spawnWard?: WardWorkerSpawn;
+  /** Read one kept build by its image, every file re-hashed on this thread; absent where this scope keeps none. */
+  readonly readBuild?: (image: string) => Promise<ServedBundle> } = {}): {
   serve(port: KeeperActPort, report?: KeeperDoorReport): void;
   stores(): readonly string[];
   /** THE HAND DOOR (the page's own, never a vessel's): `status` reads the keeper; `lock` with face ordinals closes each in two
@@ -268,6 +271,18 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
       const roots = await admitFloor(idbName, { nexus, manifest }, "accept");
       holdRoots(idbName, k, roots);
       return { reading: "admitted", nexus, floor: manifest, act: spent.act, admitted: roots };
+    },
+    // CODE THAT WILL HOLD THE KEYS: the person's pass names this one build, and the keeper reads the kept bytes itself, so no digest a
+    // page or a vessel names admits anything alone. Nothing moves the page to that build before this answers.
+    "bundle.admit": async (idbName, door, [pass, image], k) => {
+      if (!isImageDigest(image)) throw new PulamaRefused("pulama-frame-malformed", "bundle.admit names the build's image (its closure record's sha256)");
+      const spent = spendPass(idbName, door, pass, (painted) => painted === buildTakeAct(image));
+      if (!browserCustodyUnlocked(idbName)) throw new PulamaRefused("pulama-locked", "the place rests locked: an admission writes under the place tree");
+      const read = await opts.readBuild?.(image);
+      if (!read?.ok || read.image !== image) throw new PulamaRefused("pulama-image-unverified", `the keeper read no whole build ${image.slice(0, 12)}…${read && !read.ok ? ` (${read.why})` : ""}`);
+      const roots = await admitImage(idbName, image, "accept");
+      holdRoots(idbName, k, roots);
+      return { reading: "admitted", image, act: spent.act, admitted: roots };
     },
   };
   /** An act's arguments with every ticket opened to its route; a ticket's other fields (a passkey's salt) ride beside it. */

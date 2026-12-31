@@ -17,6 +17,8 @@
  *             new vessel mints for the next want. A claiming tab the lock reaches first withdraws its claim and leads.
  *             CONTROL: while the owner's lock stands held, no follower leads.
  *
+ *   FT6 RED   A LEADER WITH NO VESSEL STEPS ASIDE: the next tab in the queue leads, and the one aside asks again only by the person.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { expect, test } from "vitest";
@@ -177,4 +179,25 @@ test("FT6 RED a new broker takes the page over while a claim waits: the tab clai
   claimer.hand({ t: "vessel:port", tabSession: "tab-b" }, [new MessageChannel().port1]);
   claimer.renew();
   expect([claimer.posted.length, owner.posted]).toEqual([2, []]);
+});
+
+test("FT6 RED a leader that steps aside hands the store to the next tab, and leads again only once asked", async () => {
+  const lockName = `floor-tab:${crypto.randomUUID()}`;
+  const a = tabOf(lockName, "tab-a");
+  await settle(() => a.leads.length > 0);
+  const b = tabOf(lockName, "tab-b");
+  await settle(() => b.posted.length > 0);
+  b.tab.stepAside();
+  expect(b.tab.role(), "CONTROL: a waiting tab holds nothing to let go").toBe("claiming");
+  a.tab.stepAside();
+  await settle(() => b.leads.length > 0);
+  expect([a.tab.role(), b.tab.role()]).toEqual(["aside", "owner"]);
+  a.hand({ t: "vessel:want", claimId: "w", tabSession: "tab-c" } as never);
+  expect(a.mints, "a tab aside mints nothing").toEqual([]);
+  b.tab.stepAside();
+  await settle(() => false);
+  expect([a.leads.length, b.leads.length], "two failing tabs never pass the lead back and forth").toEqual([1, 1]);
+  a.tab.ask();
+  await settle(() => a.leads.length > 1);
+  expect(a.tab.role()).toBe("owner");
 });

@@ -52,12 +52,12 @@ import { foundingHello, makeFoundingDoor, takeStashedFounding, type FoundingAct 
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase } from "../genesis-anchor.js";
 import { keepMountedFloor, nextMountOf, readMountedFloor } from "./canon-standing.js";
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
-import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
+import { BUILD_TAKEN, clearLeftBuilds, holdOwnCode, keepPeerBuild, keepSeed, ownCodeLeft, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
 import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
 import { keptFloorCarriage } from "./floor-carriage.js";
 import { servePageWards } from "@lararium/browser/page-ward";
 import { pageLifeOf } from "../page-life.js";
-import { standVesselPort, turnTabFace, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
+import { standVesselPort, turnTabFace, vesselWorkerOfPort, WORKER_FAILED, type VesselAsk, type VesselPort } from "../vessel-port.js";
 import type { VesselStatus } from "../vessel-protocol.js";
 // `?worker&url`: Vite builds each worker through its worker pipeline and yields the built file's URL. A URL handed on
 // indirectly would inline as a `data:` URI, where the worker's own dynamic imports cannot resolve.
@@ -166,6 +166,24 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   /** The founding act this tab carried across its reload, until a vessel stands on it (a boot retry carries it again). */
   let founding: FoundingAct | null = null;
   const tabStorage = (): Storage | null => { try { return sessionStorage; } catch { return null; } };
+  /** This tab's own code, by the path its build names it under. */
+  const ownCode = new URL(import.meta.url).pathname;
+  holdOwnCode(navigator.locks, ownCode);
+  const taken = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(BUILD_TAKEN);
+  /** What the page says of its own words: which still wait to rest, and when one does. Null until the page hands it over. */
+  let words: { unkept(): readonly string[]; onRested(hear: () => void): () => void; /** Say that this tab turns later. */ waits(): void } | null = null;
+  let turning = false;
+  /** ONE BROWSER RUNS ONE BUILD: a tab on a build the person moved off loads the standing one, once each of its words rests. */
+  const turnOnceRested = async (): Promise<void> => {
+    if (turning || !words || !await ownCodeLeft(ownCode) || turning || !words) return;
+    turning = true;
+    const page = words;
+    const turn = (): boolean => { if (page.unkept().length > 0) return false; env.location.reload(); return true; };
+    if (turn()) return;
+    page.waits();
+    const stop = page.onRested(() => { if (turn()) stop(); });
+  };
+  taken?.addEventListener("message", () => { void turnOnceRested(); });
   let endedAs: { stage: EndStage; why: string; refusal?: string } | null = null;
   let settle!: (stood: StoodVessel) => void;
   const stood = new Promise<StoodVessel>((resolve) => { settle = resolve; });
@@ -237,6 +255,15 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     return worker;
   };
 
+  /** What this session's keystore last read. A clear one seals no key, so no build waits on its keeper's word. */
+  let custody: VesselStatus["custody"];
+  /** The person's passphrase, proved at the keeper, admits the waiting build (`build take`). */
+  const admitBuild = async (): Promise<string | null> => {
+    if (custody === "clear") return null;
+    if (!stoodAs) throw new Error("no vessel stands in this tab, so nothing here asks for your passphrase");
+    return (await stoodAs.vessel.verb(["build", "take"], defaultReadFace(env.location)) as { image: string }).image;
+  };
+
   /** The vessel this tab leads or follows, and the files' hold it keeps for a worker it built itself. */
   let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null; readonly releaseFiles: (() => Promise<void>) | null } | null = null;
   /** The reset stood this tab down: nothing boots here again before the page loads afresh. */
@@ -283,6 +310,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       onPortMessage: (binding, islandKey, msg) => emit({ kind: "port-message", binding, islandKey, msg }),
       onStatus: (next) => {
         status = next;
+        if (next.custody !== undefined) custody = next.custody;
         // Each status says one part, and the face comes before the vessel that wears it.
         if (next.face !== undefined) worn = next.face;
         emit({ kind: "status", status: next });
@@ -311,8 +339,19 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       ...(founding ? foundingHello(founding) : {}),
     });
     const outcome = await Promise.race([reported.then((v) => ({ kind: "stood" as const, v })), stopped.then((e) => ({ kind: "ended" as const, e }))]);
-    // A leader whose vessel refused to open keeps the lead (no other tab could open the store either); `again` retries.
-    if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why, outcome.e.refusal); return; }
+    // A leader whose vessel REFUSED to open keeps the lead (no other tab could open the store either); `again` retries. One whose
+    // vessel thread failed ends that thread, lets the files go and steps aside, so the next tab in the queue leads.
+    if (outcome.kind === "ended") {
+      if (!port && outcome.e.refusal === WORKER_FAILED && leading?.vessel === vessel) {
+        const failed = leading;
+        leading = null;
+        failed.stopLife(); failed.vessel.terminate(); failed.letGo?.();
+        floorTab?.stepAside();
+      }
+      end(outcome.e.stage, outcome.e.why, outcome.e.refusal);
+      void turnOnceRested();
+      return;
+    }
     openedYet = true;
     takeover = false;
     endedAs = null;
@@ -323,15 +362,17 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     // THE VESSEL KEEPS ITS OWN CODE (`kept-build.ts`): the build it runs stands in this browser, and its next waking asks no peer
     // for it. A newer build the seeding peer serves rests beside it and WAITS; the person's accept alone takes it (`takeBuild`).
     const hearBuild = (reading: BuildReading): void => { build = reading; emit({ kind: "build", build: reading }); };
+    const cleared = clearLeftBuilds(navigator.locks);
+    void turnOnceRested();
     if (!port && boot.peerAnswers) {
-      void keepPeerBuild().then(async (kept) => {
+      void cleared.then(keepPeerBuild).then(async (kept) => {
         if ("why" in kept) { note("kept-build", "warn", `this vessel kept no build from its seeding peer this load: ${kept.why}`); hearBuild(await readBuilds()); return; }
         if (kept.waiting) note("kept-build", "info", `a newer build ${kept.waiting.build.slice(0, 12)} waits beside this vessel's own (${kept.waiting.verified ? "verified whole" : "unverified"}): it takes over by the person's accept alone`);
         else note("kept-build", "info", `this vessel keeps its own code (build ${String(kept.standing).slice(0, 12)}): it starts from it with no peer in reach`);
         hearBuild(kept);
       });
       if (boot.seed) void keepSeed(boot.seed.seedCid);
-    } else void readBuilds().then(hearBuild);
+    } else void cleared.then(readBuilds).then(hearBuild);
     // The page alone may ask `navigator.storage.persist()`, so the boot asks it and reports the floor's reading.
     void requestDurableStorage().then((reading) => { storage = { persistence: reading.persistence, floor: storageFloorReport(reading), reason: reading.reason }; emit({ kind: "storage", storage }); }).catch(() => { /* an unreadable storage surface reports nothing */ });
     env.window.addEventListener("online", () => vessel.reconnect());
@@ -340,6 +381,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   let floorTab: ReturnType<typeof standFloorTab> | null = null;
+  /** The latest run's boot: a tab that asks for the store later stands on what that run read. */
+  let bootNow: Boot;
   /** `followed`: this tab rode another tab's vessel. `takeover`: the floor then fell to it, and its own vessel has yet to stand. */
   let followed = false;
   let takeover = false;
@@ -381,11 +424,13 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       else if (floor && !floorAnchor) note("floor-card", "warn", "the floor card carries no weight alone: it files only against the place AID");
     } else note("crossing", "info", "PURE LOCAL BOOT: no node vessel dialled");
     const boot: Boot = { relayUrl, floor, floorAnchor, peerAnswers: served.kind === "served", seed: served.kind === "held" ? null : { genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid } };
+    bootNow = boot;
     const broker = await ceremonyBroker;
     if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
     if (floorTab) {
       if (floorTab.role() === "owner") await lead(boot);
       else if (floorTab.role() === "follower") env.location.reload();
+      else floorTab.ask();
       return;
     }
     floorTab = standFloorTab({
@@ -402,8 +447,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       pageLife: pageLifeOf(env.window, env.document),
       // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle, so a port asked
       // meanwhile answers from the vessel that stands then.
-      lead: () => { takeover = followed; void lead(boot); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
-      follow: (port) => { followed = true; void lead(boot, port); },
+      lead: () => { takeover = followed; void lead(bootNow); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
+      follow: (port) => { followed = true; void lead(bootNow, port); },
+      waits: () => { const phase = "waiting for another open tab to share its house"; phases.push(phase); emit({ kind: "phase", phase }); },
     });
   };
   void run();
@@ -416,12 +462,15 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     /** THE PERSON'S ACCEPT TAKES THE WAITING BUILD (`kept-build.ts`): the pointer moves, and the next load runs it. The caller
      *  reloads. A build that waits unverified, or none, answers `why` and moves nothing. */
     async takeBuild(): Promise<{ readonly taken: string } | { readonly why: string }> {
-      const taken = await takeWaitingBuild();
+      const answer = await takeWaitingBuild(admitBuild);
       const reading = await readBuilds();
       build = reading;
       emit({ kind: "build", build: reading });
-      return taken;
+      if ("taken" in answer) taken?.postMessage(answer.taken);
+      return answer;
     },
+    /** The page hands over the reading of its own words, so an accept in another tab turns this one once they rest. */
+    turnsWith(reading: NonNullable<typeof words>): void { words = reading; void turnOnceRested(); },
     /** End a relay probe that has not answered: the boot goes on with no house dialled. */
     bootLocal(): void { pressLocal(); },
     /**
