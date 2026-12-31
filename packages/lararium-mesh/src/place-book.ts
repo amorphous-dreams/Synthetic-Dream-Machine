@@ -12,18 +12,21 @@
  * WHOSE BOOK DECIDES WHAT A WORD MEANS. In my own book a word serves as my pet name; in a place's book it serves as the handle that
  * place offers. One kind of edge carries both, and the walk asks the one book it stands in, never another on its behalf.
  *
+ * GATHERING OPENS NOTHING. A realm's book lists things, and the circle on each page says whose key opens it. So a wiki may move from one
+ * realm's book to another with its page as it stands.
+ *
  * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
  *
  * An edge's page also carries:
- *   seed       the chance its id digests, beside the circle it stands in: a page that no longer gives its id back opens nothing
+ *   circle     the id of the circle whose key opens this thing: the holder's own, or one that others join. It names a circle and nobody
+ *              in it. The key never rests on a page, so a page that reaches a reader without the key reads "not here yet"
+ *   seed       the chance its id digests beside that circle: a page that no longer gives its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
- *   room       the id of the circle this thing stands in, where it differs from the holder's own. It names a room and nobody in it; the
- *              key comes with the share and never rests on a page, so a page poured back without its share reads "not here yet"
  *   joined-to  the id that goes on for this one; the older id goes on leading there
  *
  * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` lets the id that sorts first
  * go on, so every device settles alike whoever hears first, and no clock decides. A renamed thing wears its word by
- * choice, and a room shared with somebody serves another circle: neither joins.
+ * choice, and a thing of another circle serves other people: neither joins.
  *
  * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
  * name nobody wrote.
@@ -50,13 +53,13 @@ export interface PlaceBook { titles(): Iterable<string>; page(title: string): Pa
 export type PageToSave = Readonly<Record<string, string>> & { readonly title: string };
 
 /** What an edge names. */
-export type ThingKind = "realm" | "wiki" | "bag";
-const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag"]);
+export type ThingKind = "realm" | "wiki" | "bag" | "circle";
+const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", "circle"]);
 
 /** One edge, as its book writes it. */
 export interface HolderLink {
   readonly id: string; readonly names: ThingKind; readonly word: string;
-  readonly seed?: string; readonly madeAs?: string; readonly room?: string; readonly joinedTo?: string;
+  readonly seed?: string; readonly madeAs?: string; readonly circle?: string; readonly joinedTo?: string;
   readonly fields: Page;
 }
 
@@ -68,8 +71,8 @@ export function linksOf(book: PlaceBook): readonly HolderLink[] {
   for (const title of [...book.titles()].filter((one) => one.startsWith(NAMES_BOOK)).sort()) {
     const id = title.slice(NAMES_BOOK.length), fields = spellsId(id) ? book.page(title) : null, word = said(fields?.["text"]), names = fields?.["names"];
     if (!fields || !word || !KINDS.has(names)) continue;
-    const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), room = said(fields["room"]), joinedTo = said(fields["joined-to"]);
-    links.push({ id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(room ? { room } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
+    const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), circle = said(fields["circle"]), joinedTo = said(fields["joined-to"]);
+    links.push({ id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
   }
   return links;
 }
@@ -96,7 +99,7 @@ export const readWord = (links: readonly HolderLink[], names: ThingKind, word: s
 
 /** One step of a walk: what it asks for, and the word or the id an address holds there. */
 export interface Step { readonly names: ThingKind; readonly word: string }
-/** Where a walk lands: every id it stood at, from its start on, so whoever opens the last one knows whose circle it stands in. */
+/** Where a walk lands: every id it stood at, from its start on, so whoever reads on knows which book named each one. */
 export type Walked =
   | { readonly route: readonly string[] }
   | { readonly stopped: "no-such-name" | "not-here-yet" | "several"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
@@ -120,8 +123,8 @@ export function walk(open: (route: readonly string[]) => PlaceBook | null | unde
 const saves = (id: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title: NAMES_BOOK + id });
 
 /** The page that names a thing at its making. */
-export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly room?: string }): PageToSave =>
-  saves(thing.id, {}, { text: thing.word, names: thing.names, seed: thing.seed, "made-as": thing.word, ...(thing.room ? { room: thing.room } : {}) });
+export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly circle: string }): PageToSave =>
+  saves(thing.id, {}, { text: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
 
 /** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
@@ -134,14 +137,15 @@ export interface TwinJoin { readonly into: string; readonly from: string; readon
 
 /**
  * Settle each word one holder made on two devices apart. The id that sorts first goes on; the caller saves each page and joins each
- * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`.
+ * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`. `own` says which
+ * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one key opens both.
  */
-export function settleTwins(book: PlaceBook): readonly TwinJoin[] {
+export function settleTwins(book: PlaceBook, own: (circle: string) => boolean): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();
   const links = linksOf(book);
   for (const link of links) {
-    if (livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs) continue;
-    const wish = JSON.stringify([link.names, fold(link.madeAs), link.room ?? null]);
+    if (link.names === "circle" || link.circle === undefined || livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs) continue;
+    const wish = JSON.stringify([link.names, fold(link.madeAs), own(link.circle) || link.circle]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
   }
   return [...wishes.values()].flatMap(([into, ...rest]) =>
