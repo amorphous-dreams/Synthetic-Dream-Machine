@@ -17,7 +17,12 @@
  *
  * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
  *
- * An edge's page also carries:
+ * A SHARED BOOK LISTS, AND MY OWN BOOK VOUCHES. A page in a book that others read holds an id, a kind and a word (`listThing`), and nothing
+ * else: a circle's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
+ * rest on a page of their private book, a share brings it beside the key, and a reader opens by that page alone (`livingLink` over
+ * their own book), never by the one they walked across. So an editor of a shared book turns no circle.
+ *
+ * A page of a private book also carries:
  *   circle     the id of the circle whose key opens this thing: the holder's own, or one that others join. It names a circle and nobody
  *              in it. The key never rests on a page, so a page that reaches a reader without the key reads "not here yet"
  *   seed       the chance its id digests beside that circle: a page that no longer gives its id back opens nothing
@@ -122,14 +127,18 @@ export function walk(open: (route: readonly string[]) => PlaceBook | null | unde
 
 const saves = (id: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title: NAMES_BOOK + id });
 
-/** The page that names a thing at its making. */
+/** The page that names a thing in its holder's private book, at its making or as a share brings it. */
 export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly circle: string }): PageToSave =>
   saves(thing.id, {}, { text: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
+
+/** The page that lists a thing in a book others read: its id, its kind and the word this place offers, and nothing of who holds it. */
+export const listThing = (thing: { readonly id: string; readonly names: ThingKind; readonly word: string }): PageToSave =>
+  saves(thing.id, {}, { text: thing.word, names: thing.names });
 
 /** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
-  return link && saves(link.id, link.fields, { text: word, "made-as": "" });
+  return link && saves(link.id, link.fields, { text: word, ...(link.madeAs ? { "made-as": "" } : {}) });
 }
 
 /** One join two devices owe: `from` goes on inside `into`, and `page` says so in the book. */
