@@ -75,10 +75,10 @@ describe.skipIf(wikiSkip)(`the switcher as a person sees it${skipNote}`, () => {
   test("RED: a wiki another face handed over shows its word, and its button still names the slug it runs under", async () => {
     const e = await bootTestWiki(), body = DAEMON_UI_TIDDLERS.find((t) => (t["text"] ?? "").includes("lares-switcher-entry"))!;
     e.setTiddler(body as Record<string, string>);
-    await makeSwitcherStateReactor(e)({ wikis: "notes notes-0123456789", names: { "notes-0123456789": "steward-notes" }, recipeSlug: "notes-0123456789" }, CTX);
+    await makeSwitcherStateReactor(e)({ wikis: "notes rnotesnotesnotesnotesnotes4", names: { "rnotesnotesnotesnotesnotes4": "steward-notes" }, recipeSlug: "rnotesnotesnotesnotesnotes4" }, CTX);
     const html = e.wiki.renderTiddler("text/html", body["title"]!);
     const shown = [...html.matchAll(/data-lares-wiki="([^"]*)"[^>]*>([^<]*)</g)].map((hit) => [hit[1], hit[2]!.trim()]);
-    expect(shown).toEqual([["notes", "notes"], ["notes-0123456789", "steward-notes"]]);
+    expect(shown).toEqual([["notes", "notes"], ["rnotesnotesnotesnotesnotes4", "steward-notes"]]);
     expect(html).toMatch(/Recipe —\s*steward-notes/);
     await makeSwitcherStateReactor(e)({ wikis: "notes" }, CTX);
     expect(e.wiki.renderTiddler("text/html", body["title"]!), "with no wiki on the surface the heading says none").toContain("(none)");

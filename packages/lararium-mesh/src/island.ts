@@ -57,9 +57,13 @@ export interface HandedWiki { readonly slug: string; readonly word: string; read
 /** A wiki's key: its maker's relation and the word at its making. No renaming, no key turn and no restore moves it. */
 const wikiKeyOf = (maker: string, word: string): string => islandKeyOf({ kind: "face", id: maker }, word);
 
-/** The word a vessel runs a handed wiki under: its own word, then the head of its key, alike on every device. */
-const KEY_HEAD = 10;
-export const handedSlugOf = (maker: string, word: string): string => `${word.slice(0, 63 - 1 - KEY_HEAD)}-${wikiKeyOf(maker, word).slice(0, KEY_HEAD)}`;
+const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
+/** The id a vessel runs a handed wiki under (`roomIdShaped`): the first 130 bits of its key, alike on every device. */
+export function handedSlugOf(maker: string, word: string): string {
+  let bits = BigInt(`0x${wikiKeyOf(maker, word).slice(0, 33)}`) >> 2n, id = "";
+  for (let i = 0; i < 26; i++, bits >>= 5n) id = BASE32[Number(bits & 31n)]! + id;
+  return `r${id}`;
+}
 
 /**
  * An island as one reader holds it: the petname it calls the island by, the space it runs to reach it, and, where a group stands

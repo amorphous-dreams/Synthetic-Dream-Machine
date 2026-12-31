@@ -47,7 +47,7 @@ const run = (positional: string[], options: Record<string, string> = {}): Promis
 
 describe("lares realm", () => {
   test("a wiki a sibling face shares reads as standing, by the word its maker chose, though this face runs it under a computed slug", () => {
-    expect(heldWords([{ slug: "elyncia" }, { slug: "notes-0123456789", word: "notes", maker: "x" }, null])).toEqual(["elyncia", "notes-0123456789", "notes"]);
+    expect(heldWords([{ slug: "elyncia" }, { slug: "rnotesnotesnotesnotesnotes4", word: "notes", maker: "x" }, null])).toEqual(["elyncia", "rnotesnotesnotesnotesnotes4", "notes"]);
   });
 
   test("RC6 list names a label whose slug the catalog holds no entry for as `(no wiki stands here)`; a catalogued slug draws no note", async () => {

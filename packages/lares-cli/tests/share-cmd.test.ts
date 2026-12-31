@@ -226,10 +226,10 @@ describe("the share door", () => {
   });
 
   test("RED: a wiki that stacks another bag says which bag stays home, for whom, and the line that shares it", async () => {
-    const f = fake({ file: "", applied: { granted: 1, pending: 0, stayHome: [{ slug: "notes", bag: "cooking", grantee: 2 }, { slug: "notes", bag: "tools-0123456789", grantee: 2, lent: true }] } });
+    const f = fake({ file: "", applied: { granted: 1, pending: 0, stayHome: [{ slug: "notes", bag: "cooking", grantee: 2 }, { slug: "notes", bag: "rtoolstoolstoolstoolstools5", grantee: 2, lent: true }] } });
     expect(await cmdShare("wiki", f.doors)(args(["notes"], { read: "h2" }))).toBe(0);
     expect(f.out.join("\n")).toMatch(/stays home: "notes" also reads from the bag "cooking", which .*referee.* cannot read; to share it too: lares bag share cooking read='h2'/);
-    expect(f.out.join("\n")).toMatch(/another face shared with its owner \(tools-0123456789\)/);
+    expect(f.out.join("\n")).toMatch(/another face shared with its owner \(rtoolstoolstoolstoolstools5\)/);
   });
 
   test("RED: SH17 — a line that seats somebody new says they read the past too; a line that seats nobody says nothing", async () => {

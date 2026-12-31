@@ -11,7 +11,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { addressOf, foldAddressParams } from "../src/address-fold.js";
-import { handedBagsMeant, handedSlugOf, handedWikisOf, stackedUnder, wikiEntryUnder, wordUnder, type HandedWiki } from "../src/handed-wiki.js";
+import { roomIdShaped } from "../src/realm-prefix.js";
+import { handedBagsMeant, handedSlugOf, handedWikisOf, stackedUnder, wikiEntryUnder, type HandedWiki } from "../src/handed-wiki.js";
 import { seatHouseCanon } from "../src/house-canon.js";
 import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle, type RealmWord } from "../src/island.js";
 import { bagUri, recipeUri } from "../src/lar-uris.js";
@@ -31,8 +32,9 @@ const PAGE = "ha.ka.ba/page", mara = given(MARA), bram = given(BRAM);
 seatHouseCanon(["sdm"]);
 
 describe("a handed wiki rests under a slug its key computes, and the word lives at the shore", () => {
-  it("HW1 — the slug reads the maker and the word alone", () => {
-    expect(mara.slug).toMatch(/^notes-[0-9a-f]{10}$/);
+  it("HW1 — the slug reads the maker and the word alone, and says neither", () => {
+    expect(roomIdShaped(mara.slug)).toBe(true);
+    expect(mara.slug, "this spelling rests in stored records, so it holds still").toBe("r4izcfrvnrrgn5jobmjxp3nrpxf");
     expect(new Set([mara.slug, bram.slug, given(MARA, "garden").slug]).size).toBe(3);
     expect(WIKI_WORD.test(handedSlugOf(MARA, "n".repeat(63)))).toBe(true);
   });
@@ -80,7 +82,7 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
   });
 
   it("HW7 — a stacked bag of the maker's goes under its computed slug; a house bag, the public board and a bag the maker holds by a hand-over stay as they stand", () => {
-    const lent = handedSlugOf(BRAM, "tools"), odd = "garden-0123456789", left = handedSlugOf(BRAM, "seeds");
+    const lent = handedSlugOf(BRAM, "tools"), odd = `garden-${"a".repeat(20)}`, left = handedSlugOf(BRAM, "seeds");
     const catalog = { tiddlers: {
       [bagUri("cooking")]: { tiddler: { title: bagUri("cooking"), text: "automerge:maras" }, meta: {} },
       [bagUri(odd)]: { tiddler: { title: bagUri(odd), text: "automerge:odd" }, meta: {} },
@@ -88,12 +90,11 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
     } } as never;
     const said = (word: string) => stackedUnder(catalog, MARA)(bagUri(word));
     expect(said("cooking")).toBe(bagUri(handedSlugOf(MARA, "cooking")));
-    expect(said(odd), "her own word may end as a computed slug does").toBe(bagUri(handedSlugOf(MARA, odd)));
+    expect(said(odd), "her own long word stays a word").toBe(bagUri(handedSlugOf(MARA, odd)));
     for (const word of ["lararium", "sdm", "crossroads", "floor", "tw5-docs", lent, left]) expect(said(word), word).toBe(bagUri(word));
     const stack = [bagUri("lararium"), bagUri("cooking"), bagUri("feast")].join(" "), feast = handedSlugOf(MARA, "feast");
     const handed = wikiEntryUnder({ tiddler: { title: recipeUri("catalog", "feast"), "bag-stack": stack }, meta: {} } as never, "feast", feast, stackedUnder(catalog, MARA));
     expect(handed.tiddler["bag-stack"]).toBe([bagUri("lararium"), bagUri(handedSlugOf(MARA, "cooking")), bagUri(feast)].join(" "));
-    expect([wordUnder(handedSlugOf(MARA, "cooking")), wordUnder("cooking")]).toEqual(["cooking", "cooking"]);
     expect([handedWikisOf(catalog), handedBagsMeant(catalog, "tools"), handedBagsMeant(catalog, "cooking")], "a bag shared alone lists as no wiki, and answers to its word").toEqual([[], [bagUri(lent)], []]);
   });
 });

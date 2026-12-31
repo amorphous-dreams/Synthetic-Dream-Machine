@@ -19,6 +19,12 @@
 export const WIKI_WORD_SOURCE = "[a-z0-9][a-z0-9_-]{0,62}";
 /** A wiki word: the authority's host slot, a wiki's slug, a label's petname. A dot would blur the host into DNS web2. */
 export const WIKI_WORD = new RegExp(`^${WIKI_WORD_SOURCE}$`);
+/**
+ * A ROOM'S ID: `r`, then twenty-six letters of small base32, 130 bits. It says no word and no maker, so no rename touches it, and
+ * nobody matches one on purpose. It opens on a letter and reads as a wiki word, so every slot of an address takes it. No name a
+ * person gives may wear this shape.
+ */
+export const roomIdShaped = (word: string): boolean => /^r[a-z2-7]{26}$/.test(word);
 /** A handle as a pattern source: one lowercase word, a pet name or a key-id, so it may open on a digit; dots may join its parts, since the userinfo never enters the host. */
 export const HANDLE_SOURCE = "[a-z0-9][a-z0-9-]{0,62}(?:\\.[a-z0-9][a-z0-9-]{0,62})*";
 /** A handle (the `who` of `<who>@<wiki>`): colon-free; a colon would make the session form's grant. */

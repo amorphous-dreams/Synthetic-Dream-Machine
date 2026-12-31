@@ -21,7 +21,7 @@ import type { LarDoc } from "./base-doc.js";
 import { handedSlugOf, type HandedWiki } from "./island.js";
 import { isHouseCanonBag, PUBLIC_BOARD_SLUGS } from "./house-canon.js";
 import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, LIBRARY_DOC_URI, recipeUri, wikiUri } from "./lar-uris.js";
-import { WIKI_WORD } from "./realm-prefix.js";
+import { roomIdShaped, WIKI_WORD } from "./realm-prefix.js";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { namesTw5Docs } from "./tw5-docs-name.js";
@@ -34,9 +34,6 @@ export function wikiEntryTitle(title: string, from: string, to: string): string 
   if (title === bagUri(from)) return bagUri(to);
   return title === recipeUri("catalog", from) ? recipeUri("catalog", to) : title;
 }
-
-/** How a computed slug ends (`handedSlugOf`). */
-const COMPUTED = /-[0-9a-f]{10}$/;
 
 /** The slug a bag's address names, or null where it names no bag of a word. */
 const bagWordOf = (uri: string): string | null => { const slug = uri.startsWith(bagUri("")) ? uri.slice(bagUri("").length) : ""; return WIKI_WORD.test(slug) ? slug : null; };
@@ -61,7 +58,7 @@ export function stackedUnder(catalog: LarDoc | null | undefined, maker: string, 
     if (slug === null) return uri;
     const held = ownEntry(catalog?.tiddlers, uri) as StoredLarRecord | undefined, stands = held !== undefined && !storedDeleted(held);
     // A bag another face shared, whose share ended or which its reader left, stands in no entry: its slug alone still says it came computed.
-    const computed = stands ? typeof (plainRecordOrNull(held)?.meta as { shareMaker?: unknown } | undefined)?.shareMaker === "string" : COMPUTED.test(slug) || ofRealm(uri);
+    const computed = stands ? typeof (plainRecordOrNull(held)?.meta as { shareMaker?: unknown } | undefined)?.shareMaker === "string" : roomIdShaped(slug) || ofRealm(uri);
     return computed ? uri : bagUri(handedSlugOf(maker, slug));
   };
 }
@@ -85,9 +82,6 @@ export function wikiEntryUnder(entry: LarTiddlerRecord, from: string, to: string
 export function wasHanded(held: StoredLarRecord | undefined): boolean {
   return typeof (held ? (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded : undefined) === "string";
 }
-
-/** The word a slug shows where no entry says it: a computed slug's own word, as far as the slug kept it, else the slug. */
-export const wordUnder = (slug: string): string => slug.replace(COMPUTED, "");
 
 /** The bag another face handed over that one catalog entry names, a wiki's canon or a bag shared alone; null where none did. */
 export function handedBagOf(uri: string, entry: StoredLarRecord | LarTiddlerRecord | null | undefined): HandedWiki | null {

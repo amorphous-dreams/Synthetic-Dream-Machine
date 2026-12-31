@@ -22,6 +22,7 @@
  *
  * Pure: no disk, no document, no clock, no import, so it rides in a TiddlyWiki module as it stands.
  */
+import { roomIdShaped } from "./realm-prefix.js";
 
 /** Which mark answered. */
 export type Mark = "here" | "id" | "petname" | "handle" | "beside" | "earlier";
@@ -56,17 +57,15 @@ export type SlotReading<T> =
   | { readonly found: "not-yet" }
   | { readonly found: "none" };
 
-/** A person's id, or a whole key: no name may wear this shape. */
+/** A person's id, or a whole key: no name may wear this shape, nor a room's id (`roomIdShaped`). */
 const KEY_SHAPE = /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/;
-/** A shared wiki's computed id, `<word>-<ten hex>`. A reader may own a wiki whose plain name looks so (`mum-5551234567`). */
-const SLUG_SHAPE = /^.+-[0-9a-f]{10}$/;
 
 const said = (word: string | null | undefined): string => String(word ?? "").trim().normalize("NFC");
 /** A name as it compares: `Kitchen` and `kitchen` name one thing. An id compares as it stands. */
 const name = (word: string | null | undefined): string => said(word).toLowerCase();
 
 /** Whether a word wears the shape of a person's id or a key, so no name may answer for it. */
-export const keyShaped = (word: string | null | undefined): boolean => KEY_SHAPE.test(name(word));
+export const keyShaped = (word: string | null | undefined): boolean => KEY_SHAPE.test(name(word)) || roomIdShaped(name(word));
 
 /** What a slot's word names. */
 export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>): SlotReading<T> {
@@ -79,7 +78,7 @@ export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>):
   const n = name(w);
   const rungs: readonly (readonly [Mark, (one: Named<T>) => boolean])[] = [
     ["petname", (one) => name(one.petname) === n],
-    ["handle", (one) => !SLUG_SHAPE.test(n) && name(one.handle) === n],
+    ["handle", (one) => name(one.handle) === n],
     ["beside", (one) => name(one.beside) === n],
     ["earlier", (one) => (one.wore ?? []).some((earlier) => name(earlier) === n)],
   ];
