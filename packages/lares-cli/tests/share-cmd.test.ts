@@ -106,8 +106,7 @@ describe("the share door", () => {
   });
 
   test("SH3 — --list reads the one resolver and names a word no face carries", async () => {
-    const f = fake();
-    await cmdShare("bag", f.doors)(args(["notes"], { read: "nobody-here h2" }));
+    const f = fake({ file: serializeShareFile([{ slug: "notes", kind: "bag", read: `nobody-here ${REFEREE}`, write: "" }]) });
     const lines = shareListLines(parseShareFile(f.file()!), FACES);
     expect(lines[0]).toMatch(/^bag notes: read the referee@daemon/);
     expect(lines.join("\n")).toMatch(/"nobody-here" names no face here/);
@@ -138,6 +137,35 @@ describe("the share door", () => {
     expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "[tag[x]]" }))).toBe(2);
     expect(f.file()).toBeNull();
     expect(() => faceKeysOf("h9", FACES)).toThrow(/h9 names no face/);
+  });
+
+  test("RED: SH5 — the door reads a name as an address does: capitals and accents find the person", () => {
+    const here: ShareFace[] = [{ handleIndex: 0, petname: "Ana", key: HUMAN }, { handleIndex: 1, petname: "Jos\u00e9", key: ENGINEER }];
+    expect(faceKeysOf("ana Jose\u0301", here)).toBe(faceKeysOf("h0 h1", here));
+    const twins: ShareFace[] = [...here, { handleIndex: 2, petname: "ana", key: REFEREE }];
+    expect(() => faceKeysOf("ANA", twins)).toThrow(/several faces here \(h0 Ana, h2 ana\); say which by its hN/);
+    expect(() => faceKeysOf("ana", [{ handleIndex: 0, petname: "Ana", key: null }])).toThrow(/wear it once/);
+  });
+
+  test("RED: SH5b — a name nobody here wears refuses at the door, says who stands here, and writes nothing", async () => {
+    for (const option of ["read", "write", "read-remove"]) {
+      const file = serializeShareFile([{ slug: "notes", kind: "bag", read: ENGINEER, write: "" }]);
+      const f = fake({ file });
+      expect(await cmdShare("bag", f.doors)(args(["notes"], { [option]: "Kia" })), option).toBe(2);
+      expect(f.err.join("\n")).toMatch(/"Kia" names no face here; here stand joshua-fontany, joshua-fontany-engineer, .*The share stands as it stood/);
+      expect(f.file()).toBe(file);
+      expect(f.verbs).toEqual([]);
+    }
+  });
+
+  test("SH5c — a word the file already holds stays, passes again, and leaves by its own name", async () => {
+    const file = serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} not-here-yet`, write: "" }]);
+    const again = fake({ file });
+    expect(await cmdShare("bag", again.doors)(args(["notes"], { read: "not-here-yet h2" }))).toBe(0);
+    expect(again.file()).toContain("not-here-yet");
+    const gone = fake({ file });
+    expect(await cmdShare("bag", gone.doors)(args(["notes"], { "read-remove": "not-here-yet" }))).toBe(0);
+    expect(gone.file()).not.toContain("not-here-yet");
   });
 
   test("SH6 — an entry of the other kind refuses and writes nothing; --remove unshares it, then the other kind shares", async () => {
