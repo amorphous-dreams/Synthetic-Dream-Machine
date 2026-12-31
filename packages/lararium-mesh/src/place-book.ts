@@ -82,6 +82,12 @@ export function linksOf(book: PlaceBook): readonly HolderLink[] {
   return links;
 }
 
+/** The ids a book holds a page for and cannot read as an edge: its word or its kind stands blank or unknown. */
+export function unreadIn(book: PlaceBook): readonly string[] {
+  const read = new Set(linksOf(book).map((link) => link.id));
+  return [...book.titles()].filter((title) => title.startsWith(NAMES_BOOK)).map((title) => title.slice(NAMES_BOOK.length)).filter((id) => spellsId(id) && !read.has(id)).sort();
+}
+
 /**
  * The thing an id leads to: itself, or the one that goes on for it, however many joins lie between. A join to an id this book lacks
  * leads nowhere, so its thing reads as itself. Joins that run in a ring read as the id that sorts first there, alike on every device.
@@ -107,11 +113,12 @@ export interface Step { readonly names: ThingKind; readonly word: string }
 /** Where a walk lands: every id it stood at, from its start on, so whoever reads on knows which book named each one. */
 export type Walked =
   | { readonly route: readonly string[] }
-  | { readonly stopped: "no-such-name" | "not-here-yet" | "several"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
+  | { readonly stopped: "no-such-name" | "not-here-yet" | "several" | "unread-page"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
 
 /**
  * Walk from one place, a step at a time. `open` answers the book at the end of a route, or null where it does not rest here. A miss ends
- * the walk, and no other book answers for it. An id points by itself; where the book knows it joined another thing, the walk follows.
+ * the walk, and no other book answers for it. A miss in a book that holds pages it cannot read says so and names them, since the word may
+ * rest on one, and a person told "no such name" would make the thing twice. An id points by itself; where the book knows it joined another thing, the walk follows.
  */
 export function walk(open: (route: readonly string[]) => PlaceBook | null | undefined, start: string, steps: readonly Step[]): Walked {
   let route: readonly string[] = [start];
@@ -119,6 +126,8 @@ export function walk(open: (route: readonly string[]) => PlaceBook | null | unde
     const book = open(route), links = book ? linksOf(book) : [];
     if (!book && !spellsId(word)) return { stopped: "not-here-yet", step, route, ids: [] };
     const ids = spellsId(word) ? [livingLink(links, word)?.id ?? word] : readWord(links, names, word).map((link) => link.id);
+    const unread = book && ids.length === 0 ? unreadIn(book) : [];
+    if (unread.length > 0) return { stopped: "unread-page", step, route, ids: unread };
     if (ids.length !== 1) return { stopped: ids.length ? "several" : "no-such-name", step, route, ids };
     route = [...route, ids[0]!];
   }

@@ -168,6 +168,16 @@ describe("one walk reads every book", () => {
   test("a word my book holds never answers for the place I asked", async () => {
     const w = await world(); await make(w.mine, "cellar"); expect(w.go("garden", "cellar")).toEqual({ stopped: "no-such-name", step: 1, route: [w.start, w.garden], ids: [] });
   });
+  test("a page the book holds and cannot read gets named, so nobody hears that no such name stands", async () => {
+    const w = await world(), place = await make(w.realm, "camp"), go = (word: string) => w.go("garden", word);
+    for (const torn of [{ names: "wiki" }, { names: "tent", text: "pond" }, { text: "pond" }]) {
+      const id = mintThing(home).id; await save(w.realm, { title: "$:/lares/names/" + id, ...torn } as never);
+      expect(go("pond")).toMatchObject({ stopped: "unread-page", step: 1, ids: [id] });
+      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", text: "mended" } as never); expect(go("pond")).toMatchObject({ stopped: "no-such-name" });
+      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", text: "old" } as never);
+    }
+    await save(w.realm, { title: "$:/lares/names/" + mintThing(home).id } as never); expect(go("camp"), "a word the book reads still opens").toMatchObject({ route: [w.start, w.garden, place] });
+  });
   test("a book that has not come says so, and names the place to ask for", async () => {
     const w = await world(); w.held.delete(w.garden); expect(w.go("garden", "kitchen")).toEqual({ stopped: "not-here-yet", step: 1, route: [w.start, w.garden], ids: [] });
   });
