@@ -455,7 +455,7 @@ export function faceBindings(ports: FaceBindingPorts) {
       founderStanding: async (key) => requireDyadReader(dyadReading, "the grant founder")(edge.personaRootDid, key),
       verify: verifyFaceGrantRecord,
       // The hive rests what it hears before it answers, so a grant's events outlive this island with no second store.
-      ingest: async (record, admit) => { if (!admit()) throw new IngestOvertaken(); await hive.hear(record.capEvents.map(base64ToBytes)); },
+      ingest: async (record, admit) => { await hive.hear(record.capEvents.map(base64ToBytes), () => { if (!admit()) throw new IngestOvertaken(); }); },
       // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
       // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
       lift: async () => {

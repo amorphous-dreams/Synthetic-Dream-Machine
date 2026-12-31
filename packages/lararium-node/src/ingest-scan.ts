@@ -1473,7 +1473,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
   };
 }
 
-/** The verb and args one wave sends: INGEST daemon-side, or `wiki-act` wrapping it where the wave runs IN a wiki's island. */
+/** The verb and args one wave sends THROUGH THE DAEMON'S DOOR, as the terminal does: INGEST itself, or `wiki-act` carrying it on to a wiki's island. */
 export function ingestWaveVerb(opts: SubmitIngestOpts, stage: CarrierStage = inlineStage): { readonly verb: string; readonly args: Record<string, unknown> } {
   const actionArgs = ingestWaveArgs(opts, stage);
   return opts.wiki !== undefined
@@ -1481,20 +1481,19 @@ export function ingestWaveVerb(opts: SubmitIngestOpts, stage: CarrierStage = inl
     : { verb: "INGEST", args: actionArgs };
 }
 
-/** The vessel's own road to its daemon island: one verb placed, its output awaited (`askIslandVerb`), a refusal thrown. */
+/** The vessel's own road to one island: one verb placed, its output awaited (`askIslandVerb`), a refusal thrown. */
 export type IslandVerbAsk = (verb: string, args: Record<string, unknown>, requestId: string) => Promise<Record<string, unknown>>;
 
 /**
- * THE VESSEL'S SUBMIT PORT: each wave rides the daemon island's INGEST verb on the vessel's own channel, and its answer reads
+ * THE VESSEL'S SUBMIT PORT: `ask` already stands at the island the wave lands in, so INGEST travels bare to every wiki, and its answer reads
  * as the settle's result: a done outcome carries the verb's summary, a refusal (or an ask its composition abandoned) reads as
  * an error in the island's own words.
  */
 export function islandIngestSubmit(ask: IslandVerbAsk, stage: CarrierStage = inlineStage): IngestSubmit {
   return async (opts) => {
-    const { verb, args } = ingestWaveVerb(opts, stage);
     const requestId = newRequestId();
     try {
-      const output = await ask(verb, args, requestId);
+      const output = await ask("INGEST", ingestWaveArgs(opts, stage), requestId);
       return { status: "done", requestId, results: { [VERB_RESULT_KEY]: { ok: true, output } } };
     } catch (e) {
       const reason = e instanceof IslandVerbRefused ? e.reason : null;
@@ -1714,7 +1713,7 @@ interface WaveFolder {
   readonly dir: string;
   readonly bag: string;
   readonly site: (file: string, tree: SyncedTree) => FileSiting;
-  /** The wiki whose island takes the wave (`wiki-act`); absent: the daemon island. */
+  /** The wiki whose island takes the wave; absent: the daemon island. */
   readonly wiki?: string;
   /** How the log names the folder. */
   readonly label: string;
@@ -2017,7 +2016,7 @@ export interface WorkspaceIngestOptions {
   readonly slug: string;
   /** The layer the folder mirrors, where it holds no working layer: a realm bag leaf (`realms/<pet>/bags/<slug>`) names the wiki's canon bag. */
   readonly bag?: string;
-  /** The submit port: in the vessel, the wiki's own island (`wiki-act` carrying the INGEST). */
+  /** The submit port: in the vessel, the wiki's own island. */
   readonly submit: IngestSubmit;
   /** A5: where the synced tree holds no base (after a re-found), the base read from the workspace's git HEAD (`poolHeads`). */
   readonly heads?: BaseFromGit;
