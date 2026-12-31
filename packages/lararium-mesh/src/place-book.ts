@@ -5,7 +5,7 @@
  *   edge    one page of a book, titled by a thing's id, with the holder's word in its text and what it names in `names`
  *   walk    open the book, find the word, hop to the thing it names
  *
- * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThingId`), and holds no word. Each layer's address
+ * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThing`), and holds no word. Each layer's address
  * computes from a circle's key, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
  * on disk in plain text, a founding pours it back, and the same id then leads to documents of the house that stands.
  *
@@ -14,15 +14,16 @@
  *
  * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
  *
- * An edge's page may carry more:
- *   made-as    the word at its making, never turned: two edges made as one word tell of one wish, made on two devices apart
+ * An edge's page also carries:
+ *   seed       the chance its id digests, beside the circle it stands in: a page that no longer gives its id back opens nothing
+ *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   room       the id of the circle this thing stands in, where it differs from the holder's own. It names a room and nobody in it; the
  *              key comes with the share and never rests on a page, so a page poured back without its share reads "not here yet"
- *   joined-to  the id whose bag took this one in; the older id goes on leading there
+ *   joined-to  the id that goes on for this one; the older id goes on leading there
  *
  * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` lets the id that sorts first
- * go on, so every device settles alike whoever hears first, and no clock decides. A thing renamed onto a word began as something else,
- * and a room shared with somebody serves another circle: neither joins.
+ * go on, so every device settles alike whoever hears first, and no clock decides. A renamed thing wears its word by
+ * choice, and a room shared with somebody serves another circle: neither joins.
  *
  * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
  * name nobody wrote.
@@ -55,7 +56,7 @@ const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag"])
 /** One edge, as its book writes it. */
 export interface HolderLink {
   readonly id: string; readonly names: ThingKind; readonly word: string;
-  readonly madeAs?: string; readonly room?: string; readonly joinedTo?: string;
+  readonly seed?: string; readonly madeAs?: string; readonly room?: string; readonly joinedTo?: string;
   readonly fields: Page;
 }
 
@@ -67,22 +68,31 @@ export function linksOf(book: PlaceBook): readonly HolderLink[] {
   for (const title of [...book.titles()].filter((one) => one.startsWith(NAMES_BOOK)).sort()) {
     const id = title.slice(NAMES_BOOK.length), fields = spellsId(id) ? book.page(title) : null, word = said(fields?.["text"]), names = fields?.["names"];
     if (!fields || !word || !KINDS.has(names)) continue;
-    const madeAs = said(fields["made-as"]), room = said(fields["room"]), joinedTo = said(fields["joined-to"]);
-    links.push({ id, names: names as ThingKind, word, ...(madeAs ? { madeAs } : {}), ...(room ? { room } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
+    const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), room = said(fields["room"]), joinedTo = said(fields["joined-to"]);
+    links.push({ id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(room ? { room } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
   }
   return links;
 }
 
-/** The thing an id leads to: itself, or the one that took it in, however many joins lie between. A join always leads to a smaller id. */
+/**
+ * The thing an id leads to: itself, or the one that goes on for it, however many joins lie between. A join to an id this book lacks
+ * leads nowhere, so its thing reads as itself. Joins that run in a ring read as the id that sorts first there, alike on every device.
+ */
 export function livingLink(links: readonly HolderLink[], id: string): HolderLink | null {
-  const link = links.find((l) => l.id === id);
-  if (!link) return null;
-  return link.joinedTo !== undefined && link.joinedTo < id ? livingLink(links, link.joinedTo) : link;
+  const held = (one: string | undefined): HolderLink | undefined => links.find((l) => l.id === one);
+  const path: HolderLink[] = [];
+  for (let at = held(id); at; at = held(at.joinedTo)) {
+    const met = path.indexOf(at);
+    if (met >= 0) return path.slice(met).reduce((first, l) => (l.id < first.id ? l : first));
+    path.push(at);
+  }
+  return path.at(-1) ?? null;
 }
 
-/** Every thing of one kind this holder calls `word`: one as a rule, more where two things wear it, none where nothing does. */
+const fold = (word: string): string => word.toLowerCase();
+/** Every living thing of one kind this holder calls `word`, whatever its capitals: one as a rule, more where two things wear it, none where nothing does. */
 export const readWord = (links: readonly HolderLink[], names: ThingKind, word: string): readonly HolderLink[] =>
-  links.filter((l) => l.joinedTo === undefined && l.names === names && l.word === word);
+  links.filter((l) => l.names === names && fold(l.word) === fold(word) && livingLink(links, l.id) === l);
 
 /** One step of a walk: what it asks for, and the word or the id an address holds there. */
 export interface Step { readonly names: ThingKind; readonly word: string }
@@ -110,13 +120,13 @@ export function walk(open: (route: readonly string[]) => PlaceBook | null | unde
 const saves = (id: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title: NAMES_BOOK + id });
 
 /** The page that names a thing at its making. */
-export const nameThing = (thing: { readonly id: string; readonly names: ThingKind; readonly word: string; readonly room?: string }): PageToSave =>
-  saves(thing.id, {}, { text: thing.word, names: thing.names, "made-as": thing.word, ...(thing.room ? { room: thing.room } : {}) });
+export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly room?: string }): PageToSave =>
+  saves(thing.id, {}, { text: thing.word, names: thing.names, seed: thing.seed, "made-as": thing.word, ...(thing.room ? { room: thing.room } : {}) });
 
 /** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
-  return link && saves(link.id, link.fields, { text: word });
+  return link && saves(link.id, link.fields, { text: word, "made-as": "" });
 }
 
 /** One join two devices owe: `from` goes on inside `into`, and `page` says so in the book. */
@@ -128,9 +138,10 @@ export interface TwinJoin { readonly into: string; readonly from: string; readon
  */
 export function settleTwins(book: PlaceBook): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();
-  for (const link of linksOf(book)) {
-    if (link.joinedTo !== undefined || link.madeAs === undefined || link.word !== link.madeAs) continue;
-    const wish = JSON.stringify([link.names, link.madeAs, link.room ?? null]);
+  const links = linksOf(book);
+  for (const link of links) {
+    if (livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs) continue;
+    const wish = JSON.stringify([link.names, fold(link.madeAs), link.room ?? null]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
   }
   return [...wishes.values()].flatMap(([into, ...rest]) =>
