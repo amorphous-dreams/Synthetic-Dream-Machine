@@ -14,8 +14,8 @@
  */
 import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
 import { wikiLayers, type WikiLayers } from "./layer-address.js";
-import { comeBook, linksOf, livingLink, walk, type PlaceBook } from "./place-book.js";
-import { ownCircle, pageShut } from "./thing-id.js";
+import { comeBook, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import { mintCircle, mintThing, ownCircle, pageShut } from "./thing-id.js";
 
 /** Why a word opens no wiki. The first two may heal by themselves; the rest want a person. */
 export type WikiShut = "not-here-yet" | "no-such-name" | "several" | "unread-page" | "page-disagrees";
@@ -41,4 +41,29 @@ export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word
   if (page === null || why !== null) return shut(why ?? "not-here-yet", page ? [page.id] : []);
   const circle = page.circle!, mine = links.some((link) => link.id === circle && link.names === "circle" && ownCircle(link)), secret = mine ? secrets.own() : secrets.circle(circle);
   return secret ? { id: page.id, circle, layers: wikiLayers(secret, page.id, followed) } : shut("not-here-yet", [page.id]);
+}
+
+/**
+ * The page that opens a book: its holder's own circle, or null where the book already holds one. Whoever founds a house asks this once the
+ * private folder on its disk has poured, so a book that comes back keeps the circle it had. A device that joins never asks: its book travels.
+ */
+export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
+  comeBook(book, ownCircle) !== null ? null : nameThing({ ...mintCircle("own"), word, names: "circle" });
+
+/** What a making answers: the page to save for a fresh wiki, the wiki the word already names, or why nothing gets made. */
+export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | { readonly shut: WikiShut; readonly ids: readonly string[] };
+/**
+ * Make a wiki under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
+ * its own page waited on the disk, and one word would lead to two wikis. A word the book already holds answers the wiki it names.
+ */
+export function makeWiki(book: PlaceBook | null, word: string): WikiMaking {
+  if (word === DAEMON_WIKI_SLUG) return { id: DAEMON_WIKI_SLUG, page: null };
+  const held = book && comeBook(book, ownCircle);
+  if (!held) return { shut: "not-here-yet", ids: [] };
+  const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
+  if (!("stopped" in got)) return { id: got.route.at(-1)!, page: null };
+  if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
+  // Two devices that each opened a book apart hold two circles of one holder, and one private name opens both: the first by id serves.
+  const own = linksOf(held).find((link) => link.names === "circle" && ownCircle(link))!, thing = mintThing(own.id);
+  return { id: thing.id, page: nameThing({ ...thing, word, names: "wiki" }) };
 }

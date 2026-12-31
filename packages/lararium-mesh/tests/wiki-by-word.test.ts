@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 import { canonDocUrl, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 import { listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { mintCircle, mintThing } from "../src/thing-id.js";
-import { wikiByWord } from "../src/wiki-by-word.js";
+import { makeWiki, openBook, wikiByWord } from "../src/wiki-by-word.js";
 
 const key = (fill: number) => new Uint8Array(32).fill(fill), home = mintCircle("own"), bens = mintCircle("shared");
 const secrets = { own: () => key(1), circle: (id: string) => (id === bens.id ? key(9) : null) };
@@ -52,4 +52,24 @@ test("every secret a reading takes leaves wiped", () => {
   const taken: Uint8Array[] = [], watch = (k: Uint8Array) => { taken.push(k); return k; };
   wikiByWord(bookOf(mine, page), { own: () => watch(key(1)), circle: () => watch(key(9)) }, "garden"); wikiByWord(null, { own: () => watch(key(1)), circle: () => null }, "daemon");
   expect(taken).toHaveLength(2); expect(taken.every((k) => k.every((byte) => byte === 0))).toBe(true);
+});
+
+test("a founding brings the book first: each folder finds the id it had, whatever keys the new house holds", () => {
+  const disk = [mine, page], back = bookOf(...disk), secret = { own: () => key(5), circle: () => null };
+  expect(openBook(back, "mine"), "a book that came back keeps its circle").toBeNull(); expect(makeWiki(back, "garden")).toEqual({ id: garden.id, page: null });
+  expect(wikiByWord(back, secret, "garden")).toEqual({ id: garden.id, circle: home.id, layers: at(5, garden.id) });
+});
+test("a folder that pours ahead of its book makes nothing, so one word never leads to two wikis", () => {
+  for (const book of [null, bookOf(), bookOf(ours)]) expect(makeWiki(book, "garden")).toEqual({ shut: "not-here-yet", ids: [] });
+  expect(makeWiki(bookOf(mine, page), "garden")).toEqual({ id: garden.id, page: null });
+});
+test("a house whose disk holds no book opens one, and each folder takes a fresh id once", () => {
+  const first = openBook(bookOf(), "mine")!, made = makeWiki(bookOf(first), "garden"); if (!("page" in made) || !made.page) throw new Error("no page made");
+  const book = bookOf(first, made.page); expect(makeWiki(book, "Garden"), "its capitals change nothing").toEqual({ id: made.id, page: null });
+  expect(wikiByWord(book, secrets, "garden")).toMatchObject({ id: made.id, layers: at(1, made.id) }); expect(openBook(book, "mine")).toBeNull();
+});
+test("a word two wikis wear, or an unread page, makes nothing; the daemon wiki takes no page", () => {
+  const other = mintThing(home.id), twin = nameThing({ ...other, word: "garden", names: "wiki" });
+  expect(makeWiki(bookOf(mine, page, twin), "garden")).toMatchObject({ shut: "several" }); expect(makeWiki(bookOf(mine, { ...page, names: "nobody-knows" }), "shed")).toMatchObject({ shut: "unread-page" });
+  expect(makeWiki(null, "daemon")).toEqual({ id: "daemon", page: null });
 });
