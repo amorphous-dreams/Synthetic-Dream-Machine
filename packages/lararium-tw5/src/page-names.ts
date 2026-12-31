@@ -16,7 +16,7 @@ import { addressesLeaving } from "@lararium/mesh/crossing/papalohe";
 import type { RealmWord } from "@lararium/mesh/island";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { readSlot, wordFor, type SlotBook } from "@lararium/mesh/names-at-the-shore";
-import { qualifiedLarText, readQualifiedLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { qualifiedLarText, readQualifiedLar, WIKI_WORD, WIKI_WORD_SOURCE } from "@lararium/mesh/realm-prefix";
 import { placeOfAddress, SWITCHER_STATE_TITLE } from "./beside-scope.js";
 
 /** The store the vessel paints its word into. */
@@ -79,8 +79,9 @@ export function addressSaved(address: string, wiki: PageNamesWiki): string {
   });
 }
 
+const IN_A_WIKI = new RegExp(`^lar://(${WIKI_WORD_SOURCE})/`);
 /** An address as this reader names its wiki: the running word drawn as the name they know it by. */
 export function addressShown(address: string, wiki: PageNamesWiki): string {
-  const at = /^lar:\/\/([a-z0-9-]+)\//.exec(address);
+  const at = IN_A_WIKI.exec(address);
   return at === null ? address : `lar://${wikiNameHere(at[1]!, wiki)}/${address.slice(at[0].length)}`;
 }
