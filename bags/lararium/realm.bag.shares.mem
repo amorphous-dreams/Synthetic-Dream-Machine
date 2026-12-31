@@ -20,6 +20,8 @@ A share entry says who reads and who writes a bag, by face PET-NAME as a title l
 
 The entry writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ENTRY PER SLUG: a wiki entry standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.
 
+A share opens the whole past: whoever joins can read every page the bag ever held, deleted ones and older wordings too, and the door says so to the person who shares. To share only what stands now, copy the pages into a new bag under a word never used before.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -114,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xu6zvI0lhkn3tEzRz84nNSGDh3_1k8ZJyrT1XyKhhnk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;njwti1X89QLH0T_kg2aiAo9KoDKI2p2yQq7s432jFMY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

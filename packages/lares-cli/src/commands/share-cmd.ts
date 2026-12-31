@@ -108,6 +108,12 @@ export function retractedFaces(prior: ShareEntry, entry: ShareEntry, faces: read
   return before.read.filter((i) => i !== owner && (!after.read.includes(i) || (before.write.includes(i) && !after.write.includes(i))));
 }
 
+/** The faces an entry newly reads for: none of them read under the entry that stood before, and the owner never counts. */
+export const newReaders = (prior: ShareEntry | undefined, entry: ShareEntry, faces: readonly ShareFace[]): number[] => {
+  const before = prior ? resolveShare({ bag: shareEntryBag(prior), entries: [prior], faces }).read : [];
+  return retractedFaces(entry, { ...entry, read: "", write: "" }, faces).filter((i) => !before.includes(i));
+};
+
 /** The resolver's answer for one entry, each face by pet name (`the referee@daemon`). */
 function resolvedOf(entry: ShareEntry, faces: readonly ShareFace[]): { read: string; write: string; waiting: readonly string[] } {
   const label = (i: number): string => shareWho(faces, i);
@@ -218,6 +224,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const resolved = resolvedOf(entry, faces);
     const echo = `share: ${kind} ${slug} reads for ${resolved.read}, writes for ${resolved.write}; ${unchanged ? "unchanged in" : "written to"} config/${SHARE_CONFIG_FILE}`;
     if (retract.length === 0) doors.out(echo);
+    // A SHARE OPENS THE WHOLE PAST: a document carries every word it ever held, so whoever joins reads what left before them.
+    const joined = newReaders(prior, entry, faces).map((i) => shareWho(faces, i));
+    if (joined.length > 0) doors.out(`  ${joined.join(", ")} can read everything this ${kind} ever held, deleted pages and older wordings too. To share only what stands now, copy the pages into a new ${kind} under a word never used before, and share that one.`);
     if (set === null) {
       if (retract.length > 0) doors.out(echo);
       doors.out("  no vessel stands: the next boot reconciles the file into the vessel state, the file winning");
