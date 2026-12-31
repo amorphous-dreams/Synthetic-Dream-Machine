@@ -55,6 +55,8 @@ export interface FaceVisits {
    * anywhere else, it would tell the members of one wiki which face of another belongs to the same person. A shut face's id reads as unknown.
    */
   readonly whoOf?: ((id: string, wiki: string) => string | null) | undefined;
+  /** The same question put to whoever holds the faces, where this reader does not (a wiki's own thread): `reachAskingWho` hears it. */
+  readonly askWho?: ((id: string, wiki: string) => Promise<string | null>) | undefined;
 }
 
 /** What a fold may know beyond the book: the caller's own face and the faces beside it. */
@@ -169,6 +171,29 @@ function whoBook(wiki: string, ctx: AddressFoldContext): SlotBook<string> {
     things: facesOf(ctx).map((name) => ({ thing: name, petname: name })),
     holds: (id) => { const name = keyShaped(id) ? ctx.visits?.whoOf?.(id, wiki) ?? null : null; return name !== null && open.includes(name) ? name : null; },
   };
+}
+
+/**
+ * AN ID GETS ASKED ABOUT WHERE THE FACES STAND. A fold answers at once, and a wiki's own thread holds no face to answer from. So `folds`
+ * runs, each id it met beside its wiki gets asked one at a time, and it runs again until it meets none unheard. What comes back reads
+ * those answers. The ids a person signs by never cross as a list. A reach with nobody to ask passes as given.
+ */
+export async function reachAskingWho(reach: AddressReach, folds: (reach: AddressReach) => unknown): Promise<AddressReach> {
+  const visits = reach.visits, ask = visits?.askWho;
+  if (visits === undefined || ask === undefined) return reach;
+  const heard = new Map<string, string | null>();
+  for (;;) {
+    const owed = new Map<string, readonly [string, string]>();
+    const whoOf = (id: string, wiki: string): string | null => {
+      const key = `${id}@${wiki}`;
+      if (!heard.has(key)) owed.set(key, [id, wiki]);
+      return heard.get(key) ?? null;
+    };
+    const asked: AddressReach = { ...reach, visits: { ...visits, whoOf } };
+    try { folds(asked); } catch { /* the caller's own fold speaks each refusal */ }
+    if (owed.size === 0) return asked;
+    for (const [key, [id, wiki]] of owed) heard.set(key, await ask(id, wiki));
+  }
 }
 
 /**

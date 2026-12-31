@@ -49,7 +49,7 @@ import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
@@ -584,6 +584,9 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
   let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook(ctx) : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
+  reach = await reachAskingWho(reach, (asking) => {
+    for (const said of [params["title"], params["to"], verb]) if (typeof said === "string") foldAddressParams({ title: said }, asking.book, { ...asking, leaving: true, whole: true });
+  });
   const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
   // AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN: the word folds to its hostless bearing here, before anything routes by it.
   const acted = actAddressOf(verb, reach);

@@ -78,6 +78,8 @@ const PAST_A_CALL: ReadonlySet<string> = new Set(["wiki-carriers", "wiki-visited
 
 /** The verb that leaves a record for another face, which the house alone can vow. */
 export const LEAVE_FOR_FACE = "leave-for-face";
+/** A wiki's thread asks which open face signs by one id in one wiki (`{ id, wiki }` -> `{ name }`). The call's own seat alone answers it. */
+export const WHO_SIGNS = "who-signs";
 
 /** THE SEATS WHOSE VERBS THE HOUSE ANSWERS, whatever wiki a call begins in. */
 export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze({
@@ -352,7 +354,9 @@ export async function serveGranted(
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
-    ...(asked?.visits ? { visits: () => asked.visits! } : {}),
+    ...(asked?.visits ? { visits: () => ({ ...asked.visits!, ...(past === null ? {} : {
+      askWho: async (id: string, wiki: string) => { const { name } = await past(WHO_SIGNS, { id, wiki }); return typeof name === "string" ? name : null; },
+    }) }) } : {}),
     ...(past === null ? {} : {
       // THE HERM READS EVERY COMMAND: its cards cross once and stand here until they move (`kept-packs`).
       wikis: {
