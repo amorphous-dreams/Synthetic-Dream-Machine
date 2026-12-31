@@ -1,0 +1,55 @@
+/**
+ * wiki-by-word: a word opens a wiki by the reader's own book, and nothing ever opens by the word alone.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import { expect, test } from "vitest";
+import { canonDocUrl, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
+import { listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
+import { mintCircle, mintThing } from "../src/thing-id.js";
+import { wikiByWord } from "../src/wiki-by-word.js";
+
+const key = (fill: number) => new Uint8Array(32).fill(fill), home = mintCircle("own"), bens = mintCircle("shared");
+const secrets = { own: () => key(1), circle: (id: string) => (id === bens.id ? key(9) : null) };
+const mine = nameThing({ ...home, word: "mine", names: "circle" }), ours = nameThing({ ...bens, word: "Ben and me", names: "circle" });
+const bookOf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
+const garden = mintThing(home.id), page = nameThing({ ...garden, word: "garden", names: "wiki" });
+const at = (secret: number, id: string) => { const k = wikiAddressKey(key(secret), id); return { canon: canonDocUrl(k), working: layerDocUrl(k, "working"), personal: layerDocUrl(k, "personal") }; };
+
+test("a word opens the wiki its page names, at an address the word never touched", () => {
+  const got = wikiByWord(bookOf(mine, page), secrets, "garden");
+  expect(got).toEqual({ id: garden.id, circle: home.id, layers: at(1, garden.id) }); expect(got).not.toMatchObject({ layers: at(1, "garden") });
+  expect(wikiByWord(bookOf(mine, page), secrets, garden.id), "its id opens the same").toEqual(got);
+});
+test("a rename moves the word, and the wiki stands where it stood", () => {
+  const book = bookOf(mine, page), turned = bookOf(mine, renameThing(book, garden.id, "orchard")!);
+  expect(wikiByWord(turned, secrets, "orchard")).toEqual(wikiByWord(book, secrets, "garden")); expect(wikiByWord(turned, secrets, "garden")).toEqual({ shut: "no-such-name", ids: [] });
+});
+test("a book that is late, blank or lacks its owner's page waits, and gives no address", () => {
+  for (const book of [null, bookOf(), bookOf(ours)]) expect(wikiByWord(book, secrets, "garden")).toEqual({ shut: "not-here-yet", ids: [] });
+});
+test("two under one word, an unread page and a page that proves nothing each say so, and give no address", () => {
+  const other = mintThing(home.id), twin = nameThing({ ...other, word: "garden", names: "wiki" });
+  expect(wikiByWord(bookOf(mine, page, twin), secrets, "garden")).toEqual({ shut: "several", ids: [garden.id, other.id].sort() });
+  expect(wikiByWord(bookOf(mine, { ...page, names: "nobody-knows" }), secrets, "garden")).toEqual({ shut: "unread-page", ids: [garden.id] });
+  expect(wikiByWord(bookOf(mine, { ...page, seed: other.seed }), secrets, "garden")).toEqual({ shut: "page-disagrees", ids: [garden.id] });
+  expect(wikiByWord(bookOf(mine, listThing({ id: garden.id, word: "garden", names: "wiki" })), secrets, "garden"), "a list vouches for nothing").toEqual({ shut: "not-here-yet", ids: [garden.id] });
+});
+test("a wiki of a circle opens by that circle's secret, never by mine, and waits where the secret has not come", () => {
+  const camp = mintThing(bens.id), book = bookOf(mine, ours, nameThing({ ...camp, word: "camp", names: "wiki" }));
+  expect(wikiByWord(book, secrets, "camp")).toEqual({ id: camp.id, circle: bens.id, layers: at(9, camp.id) });
+  expect(wikiByWord(book, { ...secrets, circle: () => null }, "camp")).toEqual({ shut: "not-here-yet", ids: [camp.id] });
+});
+test("a wiki made again under a retired word stands somewhere fresh", () => {
+  const again = mintThing(home.id), got = wikiByWord(bookOf(mine, nameThing({ ...again, word: "garden", names: "wiki" })), secrets, "garden");
+  expect(got).toEqual({ id: again.id, circle: home.id, layers: at(1, again.id) }); expect(at(1, again.id).canon).not.toBe(at(1, garden.id).canon);
+});
+test("the daemon wiki holds the book, so it opens with none, from the private name alone", () => {
+  for (const book of [null, bookOf(mine, page)]) expect(wikiByWord(book, secrets, "daemon")).toEqual({ id: "daemon", circle: null, layers: at(1, "daemon") });
+  expect(wikiByWord(null, { ...secrets, own: () => null }, "daemon")).toEqual({ shut: "not-here-yet", ids: [] });
+});
+test("every secret a reading takes leaves wiped", () => {
+  const taken: Uint8Array[] = [], watch = (k: Uint8Array) => { taken.push(k); return k; };
+  wikiByWord(bookOf(mine, page), { own: () => watch(key(1)), circle: () => watch(key(9)) }, "garden"); wikiByWord(null, { own: () => watch(key(1)), circle: () => null }, "daemon");
+  expect(taken).toHaveLength(2); expect(taken.every((k) => k.every((byte) => byte === 0))).toBe(true);
+});

@@ -23,7 +23,7 @@ import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type Binar
 import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
-import { thingId } from "./thing-id.js";
+import { pageShut } from "./thing-id.js";
 
 const KEY_BYTES = 32;
 export class LayerAddressRefused extends Error { override readonly name = "LayerAddressRefused"; }
@@ -92,10 +92,10 @@ export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-
  * written there would reach the wrong circle. Which book lists the page never enters, so a realm may gather a wiki or let it go.
  */
 export function thingLayer(secretOf: (circle: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null, layer: string): ThingLayer {
-  if (page === null || (page.seed === undefined && page.circle === undefined)) return { shut: "not-here-yet" };
-  if (page.seed === undefined || page.circle === undefined || thingId(page.seed, page.circle) !== page.id) return { shut: "page-disagrees" };
-  const secret = secretOf(page.circle);
-  return secret ? { url: layerDocUrl(wikiAddressKey(secret, page.id), layer) } : { shut: "not-here-yet" };
+  const shut = pageShut(page);
+  if (shut !== null) return { shut };
+  const secret = secretOf(page!.circle!);
+  return secret ? { url: layerDocUrl(wikiAddressKey(secret, page!.id), layer) } : { shut: "not-here-yet" };
 }
 
 /** The url of a fresh private document, chosen before anyone writes there. */
