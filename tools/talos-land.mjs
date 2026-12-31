@@ -828,7 +828,10 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, key =
     const seat = await seatOf(bench, git);
     const trunk = await trunkHand(seat);
     await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
-    if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
+    if (await holds(git, bench, head, `origin/${trunk}`)) {
+      try { await git(["-C", bench, "update-ref", "-d", OWED_REF]); } catch { /* an ordinary no-commit bench has no owed mark */ }
+      return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
+    }
   }
   try {
     await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]);

@@ -1075,6 +1075,28 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
+test("the shore refreshes key state before each pass: land waits for ready while launch remains admitted", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  let key = "empty", refreshes = 0;
+  const asks = [
+    { title: "land", asked: "1", kind: "land" },
+    { title: "launch", asked: "1", kind: "launch" },
+  ];
+  const acted = [];
+  const keeper = shoreKeeper({
+    records: async () => asks,
+    select: (ask) => ask,
+    refresh: async () => { if (++refreshes === 2) key = "ready"; },
+    admits: (ask) => ask.kind !== "land" || key === "ready" || key === "unset",
+    act: async (ask) => { acted.push(ask.kind); },
+    sweep: async () => {}, say: () => {},
+  });
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch"], "the empty key leaves only the landing untaken");
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch", "land"], "the next pass refreshes first and takes the landing");
+});
+
 test("an ask that lands with no file event answers at the door's return: the return runs the keeper's reconcile", async (t) => {
   const { shoreKeeper, doorKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
