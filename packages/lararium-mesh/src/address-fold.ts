@@ -143,6 +143,19 @@ export function ownNamed(slug: string, owner: string | null, ctx: AddressFoldCon
   const start = startOf(realm.thing, ctx);
   return start === null ? null : { owner: realm.thing, slug: start.slug };
 }
+/**
+ * WHERE A WORD LEADS, the one answer for a word that opens a wiki and a word that leaves with a page: the wiki that wears it, else
+ * the starting place of the realm that does. `word` reads `<wiki>` or `<realm>:<wiki>`; a null space says nothing here wears it.
+ */
+export function placeAt(word: string, book: IslandBook, ctx: AddressFoldContext): { readonly word: string; readonly space: string | null } {
+  const space = book.spaceOf(word), cut = word.indexOf(":");
+  const starting = space === null ? ownNamed(word.slice(cut + 1), cut < 0 ? null : word.slice(0, cut), ctx) : null;
+  if (starting === null) return { word, space };
+  const place = `${starting.owner}:${starting.slug}`;
+  return { word: place, space: book.spaceOf(place) };
+}
+/** The running word an address leaves a wiki with, for a reader's own word (`placeAt`). */
+export const runsAt = (reach: AddressReach) => (word: string): string | null => placeAt(word, reach.book, reach).space;
 /** What a word names in the realm slot. */
 export const readRealm = (word: string | null, ctx: AddressFoldContext): SlotReading<string> => readSlot(word, realmBook(ctx));
 /** What a word names in the who slot beside one wiki. */
@@ -320,9 +333,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     // The worn face's own seat folds away: its names are the ones the book already reads.
     const island = `${who === null || seat !== null ? "" : `${who}@`}${slug}`;
     word = owner === null ? island : `${owner}:${island}`;
-    space = daemonWord ? (face === null ? null : ctx.faces?.[face]) ?? DOOR_SPACE : book.spaceOf(word);
-    const starting = space === null && (who === null || seat !== null) ? ownNamed(slug, owner, ctx) : null;
-    if (starting !== null) { word = `${starting.owner}:${starting.slug}`; space = book.spaceOf(word); }
+    if (daemonWord) space = (face === null ? null : ctx.faces?.[face]) ?? DOOR_SPACE;
+    else ({ word, space } = placeAt(word, book, ctx));
   }
   if (space === null) {
     const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, ctx) : null;
