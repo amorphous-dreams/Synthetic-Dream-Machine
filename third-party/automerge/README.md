@@ -5,9 +5,10 @@ points `@automerge/automerge` at the tarball here, so every package that names t
 
 ## What it carries
 
-The published `@automerge/automerge` package at the upstream tag `js/automerge-3.6.0`, rebuilt with two patches:
-`0001-hexane-release-the-pre-split-capacity-when-splitting.patch` and
-`0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch`.
+The published `@automerge/automerge` package at the upstream tag `js/automerge-3.6.0`, rebuilt with three patches:
+`0001-hexane-release-the-pre-split-capacity-when-splitting.patch`,
+`0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch` and
+`0003-js-load-many-chunks-in-small-bites-when-changes-may-.patch`.
 
 A loaded document's value column starts as one oversize slab. The engine splits that slab on each edit with
 `split_off` + `truncate`, and `truncate` keeps the allocation, so every edit leaves a short slab still owning a
@@ -31,14 +32,29 @@ Measured on the house's daemon working document (5,605 changes, 1,454 actors, 91
 at 3,039 MiB of wasm memory and peaks at 154 MiB on this build. A sweep over the vessel replica's 93 documents read the
 same heads, `save()` bytes, change bytes and view on both builds.
 
-The rebuilt package differs from the published one only in the wasm bytes (and the base64 copies of them) and in the
-`JS_GIT_HEAD` string the build stamps (`8b27b76bb1dfa93418c07227a65735844596704a`, the second patch commit on top of the tag).
-Every JavaScript and type file reads the same. The published tarball also carries a stray `dist/mjs/index.d.ts` that a
+### 0003: a store's changes load in small bites
+
+A store hands `load` every change of a document joined into one run, and the load holds each of them expanded until the last one
+lands. Wasm memory never shrinks, so that peak stays for the life of the process. With `allowMissingChanges`, `load` now cuts the
+run on chunk boundaries into pieces of about a megabyte. A signed stream, a strict load, and bytes that do not walk cleanly to
+their end load whole, as upstream reads them.
+
+Measured in a real house, restarted twice over one wiki of 916 canon files: 498 MB of engine memory over all its threads before, 177 after.
+Measured on 12.3 MB of text changes (1,061 of them, two branches): 2,720 MB of wasm memory in one run, 341 in bites, with the same
+heads and the same content. Changes that arrive before their parents still wait for them, so a run in reverse order saves nothing.
+Words that arrive into a standing document (`loadIncremental`) still cost their old peak: 5.2 MB in one call read 1,949 MB even when cut
+the same way, so that cost sits past the load, and nobody has named it. Devices here hand words over in waves of about 256 KB.
+Two readings differ from upstream: `save()` may order the same changes differently, and one damaged change costs its own piece and
+what hangs on it, where upstream hands back an empty document. Both name no error, so ask `getMissingDeps`.
+
+The rebuilt package differs from the published one only in `load`, in the wasm bytes (and the base64 copies of them) and in the
+`JS_GIT_HEAD` string the build stamps (`764c97856ff89743b36246068b3c3254ba7b38ab`, the third patch commit on top of the tag).
+Every other JavaScript and type file reads the same. The published tarball also carries a stray `dist/mjs/index.d.ts` that a
 clean build does not emit; the package's `types` entry names `dist/index.d.ts`, which both carry.
 
 `tools/engine-retention-witness.sh` holds the pin: it checks the tarball against `SHA256SUMS`, reads the
 resolved engine's wasm against `WASM_SHA256`, reads that a loaded
-document's wasm memory holds steady across overwrites, and reads that a fixed op sequence yields the stock engine's
+document's wasm memory holds steady across overwrites, reads that joined changes load with little climb, and reads that a fixed op sequence yields the stock engine's
 change and save bytes, so swapping back to the published package changes no stored byte.
 
 ## Files
@@ -62,13 +78,15 @@ GIT_COMMITTER_DATE="Mon, 23 Nov 2026 04:37:04 -0800" git -c user.name=local -c u
   am --committer-date-is-author-date <repo>/third-party/automerge/0001-hexane-release-the-pre-split-capacity-when-splitting.patch
 GIT_COMMITTER_DATE="Thu, 17 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
   am --committer-date-is-author-date <repo>/third-party/automerge/0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch
+GIT_COMMITTER_DATE="Thu, 31 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
+  am --committer-date-is-author-date <repo>/third-party/automerge/0003-js-load-many-chunks-in-small-bites-when-changes-may-.patch
 cp <repo>/third-party/automerge/Cargo.lock rust/Cargo.lock
 cd javascript && npm install
 RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$RUSTUP_HOME=/rustup --remap-path-prefix=$PWD/..=/build" \
   WASM_TOOLCHAIN=nightly-2026-11-23 npm run build && npm pack
 ```
 
-The fixed committer dates reproduce the patch commits `abfd91bf` and `8b27b76b`, so the stamped `JS_GIT_HEAD` matches. A different
+The fixed committer dates reproduce the patch commits `abfd91bf`, `8b27b76b` and `764c9785`, so the stamped `JS_GIT_HEAD` matches. A different
 nightly can emit different wasm bytes; the witness's byte and retention readings say whether such a build still holds.
 
 ### Clean-runner rebuild

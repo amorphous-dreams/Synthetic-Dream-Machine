@@ -12,6 +12,8 @@ GIT_COMMITTER_DATE="Mon, 23 Nov 2026 04:37:04 -0800" git -c user.name=local -c u
   am --committer-date-is-author-date "$V/0001-hexane-release-the-pre-split-capacity-when-splitting.patch"
 GIT_COMMITTER_DATE="Thu, 17 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
   am --committer-date-is-author-date "$V/0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch"
+GIT_COMMITTER_DATE="Thu, 31 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
+  am --committer-date-is-author-date "$V/0003-js-load-many-chunks-in-small-bites-when-changes-may-.patch"
 cp "$V/Cargo.lock" rust/Cargo.lock
 cd javascript
 # upstream carries no javascript/package-lock.json, so `npm ci` refuses; install resolves the devDependency ranges
@@ -19,6 +21,7 @@ npm install --no-audit --no-fund
 # javascript/scripts/build.mjs prepends $RUSTFLAGS to its own flags, so the remaps reach the wasm build
 RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$RUSTUP_HOME=/rustup --remap-path-prefix=$W/automerge=/build" \
   WASM_TOOLCHAIN=nightly-2026-11-23 npm run build
+npx ts-mocha --loader=ts-node/esm --experimental-specifier-resolution=node --type-check test/load_bites.ts
 npm pack --pack-destination "$W/out"
 cd "$W/out"
 tgz=$(ls ./*.tgz); mkdir x && tar -xzf "$tgz" -C x
@@ -35,6 +38,6 @@ rc=0
 [ "$home_leak" = 0 ] || rc=1
 [ "$got_tgz" = "$want_tgz" ] || { echo "MISMATCH tgz"; rc=1; }
 [ "$got_wasm" = "$want_wasm" ] || { echo "MISMATCH wasm"; rc=1; }
-[ "$head" = 8b27b76bb1dfa93418c07227a65735844596704a ] || { echo "MISMATCH JS_GIT_HEAD"; rc=1; }
+[ "$head" = 764c97856ff89743b36246068b3c3254ba7b38ab ] || { echo "MISMATCH JS_GIT_HEAD"; rc=1; }
 [ $rc = 0 ] && echo "REPRODUCED"
 exit $rc
