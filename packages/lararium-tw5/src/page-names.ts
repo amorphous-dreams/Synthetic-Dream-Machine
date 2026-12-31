@@ -12,12 +12,12 @@
  * DAM: no clock, no state, no write.
  */
 import { readRealm, startingWord } from "@lararium/mesh/address-fold";
-import { addressesLeaving } from "@lararium/mesh/crossing/papalohe";
 import type { RealmWord } from "@lararium/mesh/island";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { readSlot, wordFor, type SlotBook } from "@lararium/mesh/names-at-the-shore";
 import { qualifiedLarText, readQualifiedLar, WIKI_WORD, WIKI_WORD_SOURCE } from "@lararium/mesh/realm-prefix";
 import { placeOfAddress, SWITCHER_STATE_TITLE } from "./beside-scope.js";
+import { addressBy } from "./references-turned.js";
 
 /** The store the vessel paints its word into. */
 export interface PageNamesWiki { getTiddler(title: string): { readonly fields: Readonly<Record<string, unknown>> } | undefined }
@@ -66,17 +66,13 @@ export function placeHere(address: string, wiki: PageNamesWiki): { readonly word
 /** The name this reader sees for a running word. */
 export const wikiNameHere = (word: string, wiki: PageNamesWiki): string => wordFor(word, wikisHere(wiki))?.word ?? word;
 
-/**
- * An address with the reader's own names turned into the word its wiki runs by; one the page reaches nowhere stands as typed.
- * The crossing's rule leaves a realm that wears its wiki's own name (`garden:lar:///`), so this one cuts that realm itself.
- */
+/** An address with the reader's own names turned into the word its wiki runs by (`addressBy`), by the page's own names. */
 export function addressSaved(address: string, wiki: PageNamesWiki): string {
-  const realm = /^([A-Za-z][A-Za-z0-9-]*):lar:\/\/[^/]*(?=\/)/.exec(address), named = realm?.[1]?.toLowerCase();
-  if (realm !== null && placeHere(address, wiki)?.word === named) return `lar://${named}${address.slice(realm[0].length)}`;
-  return addressesLeaving(address, (island) => {
+  const placeOf = (place: string): string | null => placeHere(place, wiki)?.word ?? null;
+  return addressBy(address, (island) => {
     const [owner, word] = island.split(":") as [string, string | undefined];
-    return placeHere(word === undefined ? `lar://${owner}/` : `${owner}:lar://${word}/`, wiki)?.word ?? null;
-  });
+    return placeOf(word === undefined ? `lar://${owner}/` : `${owner}:lar://${word}/`);
+  }, placeOf);
 }
 
 const IN_A_WIKI = new RegExp(`^lar://(${WIKI_WORD_SOURCE})/`);

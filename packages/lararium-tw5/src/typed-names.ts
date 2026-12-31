@@ -46,7 +46,7 @@ export function namesTurned(params: Readonly<Record<string, unknown>>, keysOf: K
 }
 
 /** The fields a write says: an object, or its JSON as a terminal spells it. A read's list of field names says none. */
-function fieldsSaid(fields: unknown): Record<string, unknown> | null {
+export function fieldsSaid(fields: unknown): Record<string, unknown> | null {
   let said = fields;
   if (typeof said === "string") { if (!said.trimStart().startsWith("{")) return null; try { said = JSON.parse(said); } catch { return null; } }
   return typeof said === "object" && said !== null && !Array.isArray(said) ? said as Record<string, unknown> : null;

@@ -148,6 +148,8 @@ import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach, type Reach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { idsNamed } from "./filters/lar-who.js";
+import { bookOf, type BookWiki } from "./filters/lar-book.js";
+import { referencesTurned, type ReferenceAsks } from "./references-turned.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { collectEvents } from "./meme-ast/scanner.js";
@@ -4248,6 +4250,16 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
       if (!wiki || opts.wearsBook?.(ctx) === false) return [];
       return idsNamed(name, wiki);
+    },
+    // A PUT'S WORDS TURN BY THE PEN'S OWN RULE (`references-turned.ts`), read by the daemon engine's parser and the speaking face's book.
+    // A page of that very name keeps its link; only the daemon wiki's pages read from here, so a put elsewhere leaves a bare name as typed.
+    referencesOf: (ctx, address) => (text, type, elsewhere) => {
+      const wiki = opts.tw5?.$tw.wiki as unknown as (BookWiki & Parameters<typeof idsNamed>[1] & { parseText: ReferenceAsks["parse"]; tiddlerExists(title: string): boolean; isShadowTiddler(title: string): boolean }) | undefined;
+      if (!wiki) return { text, moved: [], two: new Map() };
+      return referencesTurned(text, type, opts.wearsBook?.(ctx) === false ? [] : bookOf(wiki).map((entry) => entry.name), {
+        parse: (as, words) => wiki.parseText(as, words), address, ids: (name) => idsNamed(name, wiki),
+        stands: (title) => elsewhere || wiki.tiddlerExists(title) || wiki.isShadowTiddler(title),
+      });
     },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.leave === undefined ? {} : { leave: opts.leave }),
