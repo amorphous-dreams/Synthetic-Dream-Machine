@@ -98,7 +98,7 @@ export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-
  * that one. So whoever left can still compute where the thing rests, and opens nothing written since.
  *
  * NOTHING OPENS UNSAID. An id with no page here, a page that only lists it, or a circle whose secret this reader lacks, reads "not here yet": any other secret would show
- * an empty layer under somebody else's word. A page whose circle or seed no longer gives its id back opens nothing, since the next words
+ * an empty layer under somebody else's word. A page whose circle and seed fail to give its id back opens nothing, since the next words
  * written there would reach the wrong circle. Which book lists the page never enters, so a realm may gather a wiki or let it go.
  */
 export function thingLayer(secretOf: (circle: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null, layer: string): ThingLayer {
