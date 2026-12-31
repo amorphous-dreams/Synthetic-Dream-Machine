@@ -119,6 +119,14 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
     expect(r.text("Reader")).toBe(words(TO));
   });
 
+  test("RED a rename here leaves the same path in another realm or wiki alone", async () => {
+    const far = `See elyncia:${FROM} and lar://notes/${FROM.slice("lar:///".length)}, `;
+    await r.seat(DAEMON, { title: FROM, text: "moves" }, { title: "Far", text: `${far}then ${FROM}.` }, { title: "Only far", text: far });
+    expect(await r.rename({ title: FROM, to: TO })).toMatchObject({ decision: "renamed", relinked: ["Far"] });
+    expect(r.text("Far")).toBe(`${far}then ${TO}.`);
+    expect(r.text("Only far")).toBe(far);
+  });
+
   test("links carried alone move no section: the root still stands", async () => {
     await r.family("a");
     (r.wiki as unknown as { relinkTiddler(from: string, to: string): void }).relinkTiddler(MEME, TO);

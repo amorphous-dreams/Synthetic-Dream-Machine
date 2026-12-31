@@ -310,7 +310,7 @@ const pourEngineer = async (ctx) => {
   return (await engineerReads(ctx)) ? { ok: true, answer: `the engineer's wear poured its daemon memory, which reads ${ENGINEER_WORD}` }
     : { ok: false, answer: `the engineer's word ${ENGINEER_WORD}, written before the re-found, never reached its daemon wiki at the engineer's wear` };
 };
-const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
+const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "Next, type:");
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
  *  its sealed pet-name, and rests on face 0, so no `persona new` walks a face the founding sealed. */
 const POURED = "pour: the vessel rests on h0";
@@ -330,11 +330,14 @@ const STAND = "''Stand.'' Walk #/found with";
 const SC = "staged-custody";
 const MEMORY_LINE = "the rite walk wrote this stage meme through the seat";
 
+/** The re-founding has one walk, the runbook's #/found, so the rite names it in prose and these steps bind that prose. */
+const REFOUND = "Then walk #/found whole", POURS = "Its `lares up` pours each face the founding sealed";
+
 export const STEPS = Object.freeze([
   { id: "image", prose: "stamps the image at that head", unreached: "image" },
 
   // Stand.
-  { id: "found", prose: STAND, via: SC, expect: "the hearth stands", run: found },
+  { id: "found", prose: STAND, via: SC, expect: "Next, type:", run: found },
   { id: "up", prose: STAND, via: SC, needs: ["found"], expect: "phase → live, then the unlock", run: up },
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
   { id: "unlock-all", prose: STAND, via: SC, needs: ["up"], expect: "wears 1", run: wear(1, true) },
@@ -443,13 +446,13 @@ export const STEPS = Object.freeze([
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
   { id: "hold-wear-steward", fence: "lares wear 0", via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
-  { id: "down-to-refound", fence: "lares down", nth: 1, needs: ["up-to-release"], expect: "the vessel stops", run: down },
-  { id: "reset", fence: "lares reset", unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
-  { id: "refound", fence: FOUND, via: SC, needs: ["reset"], expect: "the hearth stands", run: found },
-  { id: "up-refounded", fence: "lares up", nth: 1, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
-  { id: "pour-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["up-refounded"], expect: "wears 0", run: wear(0) },
-  { id: "pour-wear-engineer", fence: "lares wear 1", via: SC, needs: ["up-refounded"], run: pourEngineer },
-  { id: "pour-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["up-refounded"], expect: "wears 2", run: wear(2) },
+  { id: "down-to-refound", prose: REFOUND, needs: ["up-to-release"], expect: "the vessel stops", run: down },
+  { id: "reset", prose: REFOUND, unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
+  { id: "refound", prose: REFOUND, via: SC, needs: ["reset"], expect: "Next, type:", run: found },
+  { id: "up-refounded", prose: POURS, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
+  { id: "pour-wear-steward", prose: POURS, via: SC, needs: ["up-refounded"], expect: "wears 0", run: wear(0) },
+  { id: "pour-wear-engineer", prose: POURS, via: SC, needs: ["up-refounded"], run: pourEngineer },
+  { id: "pour-wear-referee", prose: POURS, via: SC, needs: ["up-refounded"], expect: "wears 2", run: wear(2) },
 
   // The read-backs.
   { id: "read-back", prose: "Read back per face", via: SC, needs: ["pour-wear-referee", "two-face-put"], expect: "each face reads its own personal layer of the shared wiki",

@@ -33,7 +33,7 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   const joined = bindSteps(LIVE);
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
-  assert.ok(commands.length >= 21, `the probe read ${commands.length} fence commands; the rite carries more`);
+  assert.ok(commands.length >= 14, `the probe read ${commands.length} fence commands; the rite carries more`);
   assert.equal(joined.bound.filter((s) => s.fence !== undefined).length, commands.length);
   const slot = riteSlot(LIVE);
   for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
