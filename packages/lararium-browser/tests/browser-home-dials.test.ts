@@ -36,7 +36,10 @@ test("each lit home dials under its own key, and a darkened face's dial closes a
   expect([one.gateEnd.peer, two.gateEnd.peer]).toEqual([one.home.hive.id, two.home.hive.id]);
   expect(one.gateEnd.peer).not.toBe(two.gateEnd.peer);
 
-  await dials.darken("face-66");
+  const leaving = dials.darken("face-66");
+  // A face lit again right behind its close asks here first: the home on its way out never answers as lit, or it would go dark under the new light.
+  expect(hives.face("face-66"), "a home whose dial still hangs up reads as lit").toBeNull();
+  await leaving;
   await one.gateEnd.ended;
   expect([one.channel.state, one.dial.state.state, dials.dial("face-66"), hives.face("face-66")]).toEqual(["closed", "disconnected", null, null]);
   expect([two.channel.state, two.dial.state.state]).toEqual(["open", "connected"]);

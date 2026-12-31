@@ -31,7 +31,7 @@ export interface HomeDials {
   /** Stand a home's dial, uncalled. A home that holds one answers it; no gate answers null. */
   stand(home: string, dialled: HomeDialled): GateDial | null;
   dial(home: string): GateDial | null;
-  /** Close a home's dial, then darken the home. */
+  /** Darken a home once its dial has hung up. The home reads as leaving from the call on, so a light behind it waits for a fresh one. */
   darken(home: string): Promise<void>;
   /** Each dial presents anew. */
   represent(): void;
@@ -40,7 +40,7 @@ export interface HomeDials {
   close(): Promise<void>;
 }
 
-export function homeDials(hives: { darken(key: string): Promise<void> }, gate: HomeGate | null): HomeDials {
+export function homeDials(hives: { darken(key: string, after?: Promise<void>): Promise<void> }, gate: HomeGate | null): HomeDials {
   const standing = new Map<string, GateDial>();
   const drop = async (home: string): Promise<void> => {
     const dial = standing.get(home);
@@ -58,7 +58,7 @@ export function homeDials(hives: { darken(key: string): Promise<void> }, gate: H
       return dial;
     },
     dial: (home) => standing.get(home) ?? null,
-    async darken(home) { await drop(home); await hives.darken(home); },
+    async darken(home) { const hung = drop(home); await Promise.all([hung, hives.darken(home, hung)]); },
     represent() { for (const dial of standing.values()) dial.represent(dial.presentation); },
     wake(options) { for (const dial of standing.values()) dial.wake(options); },
     async close() { await Promise.all([...standing.keys()].map(drop)); },
