@@ -43,6 +43,8 @@ export interface TwoFaces {
   /** The same house stood again over the same store, by the same process; `vessel` names the new one. */
   standAgain(): Promise<void>;
   close(): Promise<void>;
+  /** The hearth clears as a re-founding clears it (the faces, realms and share file stay), and the same two people found again. */
+  refound(): Promise<void>;
 }
 
 export async function standTwoFaces(): Promise<TwoFaces> {
@@ -97,7 +99,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
 
     mkdirSync(STORAGE, { recursive: true });
     cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
-    release = (await holdLarRoot(ROOT, async () => {
+    const foundIt = async (): Promise<void> => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       for (const [handleIndex, petname] of [[0, "ana"], [1, "ben"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
@@ -113,7 +115,15 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       await wear(1);
       expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
-    })).release;
+    };
+    release = (await holdLarRoot(ROOT, foundIt)).release;
+    const refound = async (): Promise<void> => {
+      await front?.close(); await vessel.teardown(); seatCustody(null);
+      for (const gone of ["hearth", "genesis", "config/last-worn-face", "config/face-labels", "run", "lock"]) rmSync(join(ROOT, gone), { recursive: true, force: true });
+      mkdirSync(STORAGE, { recursive: true });
+      cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
+      await foundIt();
+    };
   const openKeys = async (): Promise<void> => {
     await custody.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
     await custody.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
@@ -121,7 +131,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
   return {
     get vessel() { return vessel; }, root: ROOT, call, place, wear, seat, openKeys,
     dropKey: async (face) => { if (face === undefined) await custody.lock(); else await custody.lockFace((await custody.faceStanding({ ordinal: face }))!.custodyId); },
-    standAgain: stand,
+    standAgain: stand, refound,
     close: async () => { try { await front?.close(); await vessel?.teardown(); } finally { release(); rmSync(ROOT, { recursive: true, force: true }); } },
   };
 }

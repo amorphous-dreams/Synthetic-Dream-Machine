@@ -629,7 +629,7 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
   test("CONTROL SA17 — a sibling face reaching a household realm wiki stands in its owner's one document: at the landing, at a replay, and on a second device that heard the share apart", async () => {
     const owner = half({ [NOTES]: "automerge:ours" }), first = half({}), second = half({});
     const land = async (sibling: ReturnType<typeof half>) => applyShares({
-      entries: async () => householdShareEntries([], ["notes"], () => "owner"), salt: "salt",
+      entries: async () => householdShareEntries([], ["notes"], () => "owner", []), salt: "salt",
       faces: [
         { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => owner },
         { handleIndex: 1, key: "sibling", petname: "the sibling", group: "g1", catalog: async () => sibling },

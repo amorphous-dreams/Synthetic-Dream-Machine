@@ -454,7 +454,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
       ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
-      entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner()), faces,
+      entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner(), faces), faces,
       salt: auth.placeVerifyingKey,
       log: (line) => console.log(line),
       flag: {
