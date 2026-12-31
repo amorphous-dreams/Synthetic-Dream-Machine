@@ -183,13 +183,13 @@ The pūlama serves every face it holds lit and names each face still dark; each 
 
 Keep a recovery route for the persona root and for the seed charter. The CLI prints one-time recovery material at the acts that mint it. Write each card onto its intended medium and move it to the holder and place chosen in section 3. Never treat a displayed secret as a backup until the human has copied it and checked that copy.
 
-''Do'': inspect the vault and the seal, rehearse the card, then cut persona zero's backup bundle.
+''Do'': inspect the vault and the seal, rehearse the card, then cut each face's backup bundle.
 
 ```sh
 tools/lares-container.sh vault status
 tools/lares-container.sh nexus seal show
 tools/lares-container.sh nexus seal cold rehearse
-tools/lares-container.sh pulama backup 0   # face 0's own route, read at the pūlama; a scratch root with no pūlama cuts `vault backup face=0 out=/lar/config/face-0.bundle`
+tools/lares-container.sh pulama backup 0   # face 0's own route, read at the pūlama; then 1, 2 and on, one line per face. A bundle an earlier house left at config/face-0.bundle stops the cut: move it aside first; a scratch root with no pūlama cuts `vault backup face=0 out=/lar/config/face-0.bundle`
 ```
 
 The seed's seat holds its own key, sealed on the node, and its NEXT key rests on the card alone. Rehearse the card before the paper leaves the room: `nexus seal cold rehearse` asks for one or more cards on the terminal (a blank line skips a chair), reads each against the digests the head committed, names the chair each would roll, and moves nothing. A card that answers no digest refuses by its place in the typing and never by a byte of its code. The charter grows or rolls only by the roll its card arms (`nexus seal rotate`, which asks each card back the same way); the quorum rite (`nexus rite quorum`) refuses on a hearth, `hearth-bound`, since a re-seat would mint another AID and orphan every relation bound to the first (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/nexus-scale`>>).
@@ -198,7 +198,7 @@ The seed's seat holds its own key, sealed on the node, and its NEXT key rests on
 
 A fresh hearth can restore zero during founding: `lares found hearth=true restore=<file>` restores the bundle as face 0 instead of minting a new zero, and reads the bundle's own route, then the face's card, on the terminal before anything mints. To restore beside a newly founded zero, found first (`found hearth=true`), then run `vault restore <file> as=<N>` at a free index on the standing vessel. A standing face never gets overwritten. Every restore from a file asks for the face's card, or any two of its sheets (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>).
 
-The credential prompts need the attached terminal. The vessel key seals each face's anchors where they rest, each hive rests one sealed archive under a key grown from its own seed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records`>>), and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, faces, realms, library and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
+The credential prompts need the attached terminal. The vessel key seals each face's anchors where they rest, each hive rests one sealed archive under a key grown from its own seed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records`>>), and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, faces, realms and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
 
 ''See'': `vault status` reports held slots, names each sealed record, and reads the serving tree among the records that rest bare by law; `nexus seal show` names the one seat and the head; the rehearsal names the chair the card would roll; the backup prints which bags and content addresses the bundle holds.
 
@@ -239,9 +239,9 @@ Household HTTPS uses a DNS-01 wildcard certificate for a Kahu-held domain and on
 
 ''See'': on that device, at home, the household name opens the vessel's page over `https` with no certificate warning. Away from home the household name answers nothing, by design.
 
-▢ ''OWED — household HTTPS integration.'' The optional Compose profile supplies a terminator and split-horizon resolver. The operator still needs DNS-01 issuance and renewal, LAN binding and DHCP wiring, and a verified trusted origin on a household device. Carriers: `harbor.mem`, `secure-context.mem`.
+▢ ''OWED — household HTTPS integration.'' The optional Compose profile supplies a terminator and split-horizon resolver. The operator still needs DNS-01 issuance and renewal, LAN binding and DHCP wiring, and a verified trusted origin on a household device. Carriers: `lar:///ha.ka.ba/lararium/mesh/harbor`, `lar:///ha.ka.ba/lararium/mesh/secure-context`.
 
-''See'': the carriers describe the required DNS-01 wildcard, resolver, and terminator boundary; the road still tracks the integration.
+''See'': the carriers describe the required DNS-01 wildcard, resolver, and terminator boundary; the integration itself stays owed.
 
 ''Proves'': the operator can distinguish the required design from a finished household service.
 
@@ -279,7 +279,7 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 
 ''Bounds.'' On 31 December one of the arms pressed the first face and the join, each from the welcome page of a clean browser. The later face, the kept card and a join taken up again after B closed come from the page's own code and words, and no hand has walked them from this list. No outside hand has walked any of it. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
 
-▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `secure-context.mem`, and `persona-circle.mem`.
+▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `lar:///ha.ka.ba/lararium/mesh/secure-context`, `lar:///ha.ka.ba/lares/api/pono/persona-circle`.
 
 ''See'': no supported command sequence can yet show a household phone leaf online.
 
@@ -357,9 +357,9 @@ tools/lares-container.sh nexus admit-take /workspace/admit-bundle.json
 
 A further family member may ride as a user leaf under an operator's Nexus. That path still needs the same secure browser origin and per-device key property. It does not turn the family member into a second operator or transfer an operator seed.
 
-▢ ''OWED — hosted phone-browser admission.'' The CLI supplies host and walker invite verbs. The complete phone-browser path still needs trusted HTTPS, on-device key minting, admission, and a verified live leaf. Carriers: `membership-doctrine.mem`.
+▢ ''OWED — hosted phone-browser admission.'' The CLI supplies host and walker invite verbs. The complete phone-browser path still needs trusted HTTPS, on-device key minting, admission, and a verified live leaf. Carriers: `lar:///ha.ka.ba/lararium/mesh/membership-doctrine`.
 
-''See'': membership doctrine describes the user relation; the road tracks browser and foreign-leaf work still ahead.
+''See'': membership doctrine describes the user relation; the browser and foreign-leaf work stays ahead.
 
 ''Proves'': the runbook distinguishes hosted family membership from operator-to-operator carriage.
 
@@ -371,7 +371,7 @@ A further family member may ride as a user leaf under an operator's Nexus. That 
 
 Keep house-root and `/workspace` backups distinct. The house-root backup holds vessel homes and custody; the workspace holds the editable corpus. Keep the custody passphrase or paper pin away from both. Renew the DNS-01 certificate through the operator-owned renewal route when that path lands. Keep the host shim and its hooks on the host; keep vessel code in the image.
 
-A live vessel may continue with its local corpus while household HTTPS, browser leaves, or user admission remain owed. The road carries these build steps and the two-household live check. The sensorium runbook carries a separate later walk.
+A live vessel may continue with its local corpus while household HTTPS, browser leaves, or user admission remain owed. The sensorium runbook carries a separate later walk.
 
 ''Do'': record backup owners and locations; `lar:///ha.ka.ba/lararium/mesh/harbor` holds the host work still open, and #/second-operator the two-household walk.
 
@@ -611,6 +611,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ujcHi5NLqe0zQoKsK7Y4GI-V_KCwQ78L2YxjdIbrosA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AwZCUhUQXMAsIxHRKTJRVCyYZx8zZr1O_Fe27-M2ch8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
