@@ -1,0 +1,44 @@
+/**
+ * wiki-by-word: where the wiki a person names stands, by their own book.
+ *
+ *   word  ->  the thing it names in this reader's private book  ->  its circle's secret  ->  its layers
+ *
+ * THE WORD NEVER FEEDS AN ADDRESS. Where the book has not come, holds no such word, holds two, or carries a page that proves nothing,
+ * the answer says which, and no address comes with it: one computed from the bare word would open an empty wiki beside the real one.
+ *
+ * ONE WIKI NEEDS NO BOOK: the daemon wiki, whose private layer holds the book itself. It stands at its fixed role under the face's
+ * private name, so a device that holds that name alone finds the book, and through it every other wiki.
+ *
+ * Pure: no document, no disk, no clock. Each secret arrives as a fresh copy and leaves wiped (`wikiLayers`).
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
+import { wikiLayers, type WikiLayers } from "./layer-address.js";
+import { comeBook, linksOf, livingLink, walk, type PlaceBook } from "./place-book.js";
+import { ownCircle, pageShut } from "./thing-id.js";
+
+/** Why a word opens no wiki. The first two may heal by themselves; the rest want a person. */
+export type WikiShut = "not-here-yet" | "no-such-name" | "several" | "unread-page" | "page-disagrees";
+export type WikiFound = { readonly id: string; readonly circle: string | null; readonly layers: WikiLayers };
+
+/** The secrets a reader holds: their own private name, and the address secret of each circle they joined. Each answer hands over a fresh copy. */
+export interface AddressSecrets { own(): Uint8Array | null; circle(id: string): Uint8Array | null }
+
+/**
+ * The wiki `word` names, or an id spelled in its place. `book` holds the pages of the reader's own daemon wiki, or null while its layer
+ * has not opened. With `followed`, the canon names the one that follows that document.
+ */
+export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word: string, followed?: string): WikiFound | { readonly shut: WikiShut; readonly ids: readonly string[] } {
+  const shut = (why: WikiShut, ids: readonly string[] = []): { shut: WikiShut; ids: readonly string[] } => ({ shut: why, ids });
+  if (word === DAEMON_WIKI_SLUG) {
+    const own = secrets.own();
+    return own ? { id: DAEMON_WIKI_SLUG, circle: null, layers: wikiLayers(own, DAEMON_WIKI_SLUG, followed) } : shut("not-here-yet");
+  }
+  if (book === null) return shut("not-here-yet");
+  const got = walk(() => book, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
+  if ("stopped" in got) return shut(got.stopped === "no-such-name" && comeBook(book, ownCircle) === null ? "not-here-yet" : got.stopped, got.ids);
+  const links = linksOf(book), page = livingLink(links, got.route.at(-1)!), why = pageShut(page);
+  if (page === null || why !== null) return shut(why ?? "not-here-yet", page ? [page.id] : []);
+  const circle = page.circle!, mine = links.some((link) => link.id === circle && link.names === "circle" && ownCircle(link)), secret = mine ? secrets.own() : secrets.circle(circle);
+  return secret ? { id: page.id, circle, layers: wikiLayers(secret, page.id, followed) } : shut("not-here-yet", [page.id]);
+}

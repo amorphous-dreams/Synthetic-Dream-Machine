@@ -34,3 +34,11 @@ export const mintCircle = (sort: CircleSort): ReturnType<typeof mintThing> => mi
  * private name. Its id names nobody, and two devices that each began one apart both stand, since one private name opens both.
  */
 export const ownCircle = (page: { readonly id: string; readonly seed?: string }): boolean => page.seed !== undefined && thingId(page.seed, "own") === page.id;
+
+/**
+ * Why a page in the reader's private book opens nothing, or null where its circle and seed give its id back. No page, or one that only
+ * lists the thing, reads `not-here-yet` and may heal by a share; a page that gives another id wants a person's eye.
+ */
+export const pageShut = (page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null): "not-here-yet" | "page-disagrees" | null =>
+  page === null || (page.seed === undefined && page.circle === undefined) ? "not-here-yet"
+    : page.seed === undefined || page.circle === undefined || thingId(page.seed, page.circle) !== page.id ? "page-disagrees" : null;
