@@ -27,8 +27,10 @@ export interface ReceiptCapability {
   begin(): ReceiptHold;
   /** The joint verdict of every act still out, or null when none waits. */
   held(): Promise<boolean> | null;
-  /** The titles whose act met a refusal and no later act has rested. */
+  /** The titles whose act met a refusal and no later act or save has rested. */
   unrested(): string[];
+  /** A later save of this title rests, so an act's refusal over it says nothing more. */
+  rested?(title: string): void;
   /** Resolves once no act waits. */
   idle(): Promise<void>;
   /** Resolves once these bags' documents rest, and throws the reason where they do not. */
@@ -88,6 +90,7 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
     },
     held: () => waiting.size === 0 ? null : Promise.all(waiting.keys()).then((verdicts) => verdicts.every(Boolean)),
     unrested: () => [...unrested],
+    rested: (title) => { unrested.delete(title); },
     async idle() { while (waiting.size > 0) await Promise.all(waiting.keys()); },
     ack,
     holds: (slot) => deps.handles().has(slot),

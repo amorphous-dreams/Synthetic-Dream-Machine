@@ -120,6 +120,7 @@ test("J1 a second person's face joins by invitation in a second tab, beside the 
   await paste(two, "the welcome", welcome);
   say("-- the welcome lands");
   await Promise.all([two.waitForEvent("load"), press(two, "Come in")]);
+  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getCreationFields(), { title: "Written meanwhile", text: "a gecko wrote on" })); });
   await stood(two);
   assert.equal(await worn(two), kiwi);
   await pane(two, "Join");
@@ -136,11 +137,19 @@ test("J2 the joined face reads a page of the shared herm, writes on in it, and t
   assert.equal(await words(one, "daemon", "Kiwi's own"), null, "CONTROL: a face's own wiki stays its own");
 });
 
+test("J2b the first tab saves on in its own wiki after the join, with no line that says otherwise", async () => {
+  await one.waitForFunction(() => !(window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/page/wiki"), undefined, FOREVER);
+  await write(one, "daemon", "Written after", "a gecko writes still");
+  const alerts = await one.evaluate(() => { const { $tw } = window as unknown as Tw; return ($tw.wiki as unknown as { filterTiddlers(f: string): string[] }).filterTiddlers("[prefix[$:/temp/lares/alert/]!prefix[$:/temp/lares/alert/peer]]"); });
+  assert.deepEqual(alerts.filter((title) => /page\/(wiki|vessel)|unsaved/.test(title)), []);
+});
+
 test("J3 both tabs load again, each under its own face, and every word stands", async () => {
   await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
   assert.deepEqual([await worn(one), await worn(two)], [gecko, kiwi]);
   await reads(one, SHARED, "gecko begins\nkiwi goes on"); await reads(two, SHARED, "gecko begins\nkiwi goes on");
   assert.deepEqual([await words(one, "daemon", "Gecko's own"), await words(one, "daemon", "Kiwi's own")], ["a gecko wrote this", null]);
   assert.deepEqual([await words(two, "daemon", "Kiwi's own"), await words(two, "daemon", "Gecko's own")], ["a kiwi wrote this", null]);
+  assert.deepEqual([await words(one, "daemon", "Written meanwhile"), await words(one, "daemon", "Written after")], ["a gecko wrote on", "a gecko writes still"]);
   await write(two, "herm", SHARED, "gecko begins\nkiwi goes on\nand again"); await reads(one, SHARED, "gecko begins\nkiwi goes on\nand again");
 });

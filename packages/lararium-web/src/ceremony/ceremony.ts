@@ -67,7 +67,7 @@ export function paint(ask: CeremonyAsk, port: MessagePort): void {
   const pass = $("ceremony-pass") as HTMLInputElement;
   const again = $("ceremony-again") as HTMLInputElement;
   pass.autocomplete = ask.kind === "bind-first" ? "new-password" : ask.kind === "card" ? "off" : "current-password";
-  pass.placeholder = ask.kind === "card" ? "the three code records" : "";
+  pass.placeholder = ask.kind === "card" ? "what your paper says" : "";
   again.required = ask.kind === "bind-first";
   again.hidden = ask.kind !== "bind-first";
   const passkey = $("ceremony-passkey") as HTMLButtonElement;

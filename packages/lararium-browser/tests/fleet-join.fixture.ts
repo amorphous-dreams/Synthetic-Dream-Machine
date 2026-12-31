@@ -20,7 +20,7 @@ export async function answerTo(s: { group: string; root: Pair; face: Chain }, re
   const carriage = { gatePin: pinAt(nexus), canon: { "lar:///ha.ka.ba/bags/lararium": "automerge:canon-lares" } };
   const body = {
     nonce: request.nonce, atomKey: request.atomKey, personaGroup: group,
-    edge: { kind: "device-admit", personaGroupId: group, deviceEdge: "synthetic", hearthTrueName: nexus },
+    edge: { kind: "device-admit", personaGroupId: group, deviceEdge: "synthetic", hearthTrueName: nexus, personaKelPrefix: "persona-of-the-fixture" },
     carriage,
     reach: { syncUrl: "ws://hearth.synthetic:7777/ws", islandKind: "anchor", islandScope: nexus },
     // The dial the answer carries: the hearth's charter, the face's admit committing to this carriage, its floor pins.

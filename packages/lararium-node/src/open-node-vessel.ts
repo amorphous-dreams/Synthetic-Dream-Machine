@@ -2440,7 +2440,7 @@ async function prepareNodeBootOn(
     if (wiki !== "daemon") { await restartWikiIsland(wiki); return; }
     if (!promoteActs.after(["promote-commit", "promote-drop", "promote-orphan"], restartDaemonDeferred)) restartDaemonDeferred();
   };
-  let mailbox!: DurableMailbox;            // set in makePool — the durable park/drain lane (node-only capability)
+  let mailbox!: DurableMailbox;            // set in makePool: where a notice waits for its wiki
   let lightFace: (ordinal: number) => Promise<LightAnswer | void> = async () => {};
   /** THE LIT SET: a sibling face's relation, read off its own proved log once the boot proves the faces; null before. */
   let siblingRelationOf: (group: string) => Promise<string | null> = async () => null;
@@ -2679,10 +2679,7 @@ async function prepareNodeBootOn(
   // The ONE residency collector + pool-wiring, composed through the SHARED factory (both vessels
   // call it). Node advertises the FULL grant (concurrent multi-wiki + held wikis besides
   // the daemon bag) and supplies its vessel-specific hooks: it NARRATES a cool (browser stays silent),
-  // stamps the alert `kind`, and PARKS an undeliverable alert in the durable mailbox (a dropped
-  // verb stays observable, never nowhere — the Akka /deadLetters lesson; browser has no mailbox,
-  // so it warns + drops best-effort). getPool reads vmManager lazily (the forward-ref pattern);
-  // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
+  // parks a notice whose wiki sleeps; the alert hook reads the forward-declared mailbox at delivery time (long after boot).
   // The stowage cools by the realm's rolls — the same reading the CAS sweep wakes on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
@@ -2769,7 +2766,6 @@ async function prepareNodeBootOn(
       },
       onWikiCooled: (id) => console.log(`[residency] cooled wiki ${id} (island unmounted)`),
       onBagCooled:  (id) => console.log(`[residency] cooled bag ${id} (compact-then-drop reserved for repo#358)`),
-      alertArgs:    (kind) => ({ kind: kind ?? "" }),
       onUndeliverableAlert: (wikiId, verbOpts) => { void mailbox.park(wikiId, verbOpts).catch((e: unknown) => { console.log(`[mailbox] ${wikiId} parks nothing: ${e instanceof Error ? e.message : String(e)}`); }); },
     },
   );
@@ -5237,14 +5233,8 @@ async function prepareNodeBootOn(
     // substrate-agnostic); this vessel supplies only its live-delivery path. Assigned to the
     // forward-declared ref so the shared residency wiring's undeliverable-alert hook parks here.
     mailbox = makeDurableMailbox(
-      // Delivery activates on reference: a drain to a cold grain re-mounts it first
-      // (on `ea` the grain is already live → a cheap no-op; this covers a drain raced
-      // ahead of the breath). A grain that cannot activate rejects → stays parked.
-      async (wikiId, v) => {
-        const activation = await wikiActivation.ensureActive(wikiId);
-        if (!activation.ok) throw new Error(`[mailbox] ${wikiId} ${activation.cause}: ${activation.detail} — kept parked`);
-        return vmManager.placeWikiVerb(wikiId, v);
-      },
+      // A drain follows that wiki's own first breath, so its island stands; one that ended meanwhile rejects, and the verb stays parked.
+      (wikiId, v) => vmManager.placeWikiVerb(wikiId, v),
       (line) => console.log(line),
       // The worn face's wikis run under bare words, so a waiting note names its face as an unworn face's wiki always does.
       (wikiId) => { const key = wornAtomKey(); return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
@@ -5441,8 +5431,7 @@ async function prepareNodeBootOn(
     // Wire the pool through the SHARED residency factory: resolveWikiSpec (the UNKNOWN-grain
     // branch of the true multi-wiki swap) + the activation-on-reference cap (node's full grant)
     // + the sovereign-worker residency binding (daemon evict routes THROUGH the ONE collector) +
-    // wiki-alert delivery (the resolver-as-activator single-flight orchestration; node's hook
-    // parks an undeliverable alert durably). The pool keys a slot by its BARE
+    // wiki-alert delivery to the live island (node's hook parks a notice whose wiki sleeps). The pool keys a slot by its BARE
     // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`, which adds the worn face's name), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
@@ -5740,7 +5729,7 @@ async function prepareNodeBootOn(
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
           const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : leaf.slug;
-          const mintLeaf = async (leaf: WikiLeaf): Promise<void> => {
+          const mintLeaf = async (leaf: WikiLeaf, arrives = false): Promise<void> => {
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
             if (runsAs(leaf) !== leaf.slug) return;
@@ -5748,6 +5737,8 @@ async function prepareNodeBootOn(
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
+              // A folder that arrives while the house stands begins its wiki: no agreement at its path stands older than the folder.
+              if (arrives) openSyncedTree().leavePaths(leaf.dir);
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
             } catch (e) {
@@ -5853,7 +5844,7 @@ async function prepareNodeBootOn(
             const list = await askDaemon("list-wikis", {}) as { wikis?: ReadonlyArray<{ slug?: unknown }> } | null;
             // The list as it reads now: a wiki retired since the last look has left it, and its name stands free.
             if (Array.isArray(list?.wikis)) { listed.clear(); for (const w of list.wikis) if (typeof w.slug === "string") listed.add(w.slug); }
-            await mintLeaf(leaf);
+            await mintLeaf(leaf, true);
             if (downed || isNamed(leaf)) return;
             const outside = outsideOf(leaf);
             if (outside !== null) { says(outside, outside.outside!); return; }

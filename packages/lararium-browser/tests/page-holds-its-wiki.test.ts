@@ -10,6 +10,7 @@
  *   P4 a write to the wiki's canon bag or the floor lands nowhere: the vessel's view refuses it
  *   P5 the session closes in good order: the page's last save, made in the same breath, stands in the vessel
  *   P6 a save made once the vessel closed this wiki waits, named as waiting: nothing reads it as kept
+ *   P7 a vessel that stands again takes that same page back: what waited rests, and so does what comes after
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
@@ -47,7 +48,7 @@ const until = async (what: string, holds: () => boolean): Promise<void> => {
   throw new Error(`never: ${what}`);
 };
 
-let island: PageIsland, working: Awaited<ReturnType<typeof stand>>["working"], canon: typeof working, pool: BrowserVesselIslandPool, key: string;
+let island: PageIsland, working: Awaited<ReturnType<typeof stand>>["working"], canon: typeof working, pool: BrowserVesselIslandPool, key: string, again: () => Promise<string>;
 async function stand() {
   serveCas();
   const seed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json"))) as LarDoc;
@@ -77,9 +78,16 @@ async function stand() {
   const { port1, port2 } = new MessageChannel();
   const mounting = pool.mountSurface({ sessionId: "tab-1", generation: 0, surfaceId: "page", recipe: verdict.recipe, body: pageIslandBody(port1, repo) });
   const island = await standPageIsland({ port: port2 });
-  return { island, key: await mounting, working, canon, pool };
+  /** The house stands again: this page joins the next session's far half. */
+  const again = async (): Promise<string> => {
+    const { port1, port2 } = new MessageChannel();
+    const next = pool.mountSurface({ sessionId: "tab-2", generation: 0, surfaceId: "page", recipe: verdict.recipe, body: pageIslandBody(port1, repo) });
+    await island.rejoin(port2);
+    return await next;
+  };
+  return { island, key: await mounting, working, canon, pool, again };
 }
-beforeAll(async () => { ({ island, key, working, canon, pool } = await stand()); });
+beforeAll(async () => { ({ island, key, working, canon, pool, again } = await stand()); });
 
 const save = (title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(title), { title, text })); };
 const rests = (doc: typeof working, title: string): string | undefined => { const record = doc.doc()?.tiddlers?.[title]; return record ? String(plainRecord(record as never).tiddler["text"] ?? "") : undefined; };
@@ -118,4 +126,22 @@ test("P6 the vessel closed this wiki: a later save counts as one no storage took
   $tw.wiki.deleteTiddler("Said to a closed house");
   await island.context.titlesRested?.(["Said to a closed house"]);
   expect(island.context.owedTitles?.()).toEqual(["Said to a closed house"]);
+});
+
+test("P7 the house stands again: what waited in the page rests, and so does what comes after, close upon close", async () => {
+  // Another tab of this face takes the wiki's one hand while this page waits, and hands it on once it leaves.
+  const { $tw } = island.context.tw5 as any, elsewhere = (): boolean => $tw.lares.handElsewhere === true;
+  expect(elsewhere(), "a page that waits holds no hand").toBe(true);
+  save("Typed while the house was away", "still here");
+  key = await again();
+  await until("the hand comes back", () => !elsewhere());
+  await until("the word that waited rests", () => rests(working, "Typed while the house was away") === "still here");
+  save("Typed once it stood", "and here");
+  expect(await island.context.titlesRested?.(["Typed once it stood"])).toMatchObject({ rested: true });
+  expect(rests(working, "Typed once it stood")).toBe("and here");
+  expect(island.context.owedTitles?.()).toEqual([]);
+  expect((await navigator.locks.query()).held?.filter(({ name }) => name?.startsWith("lares:page-hand/")).length).toBe(1);
+  save("Last words", "said as the house closed again");
+  expect(await pool.closeSession("tab-2")).toEqual([{ wikiId: key, acked: true, settled: true }]);
+  expect(rests(working, "Last words")).toBe("said as the house closed again");
 });

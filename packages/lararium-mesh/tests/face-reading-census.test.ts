@@ -106,6 +106,7 @@ describe("the face-reading census", () => {
       "lararium-node/src/boot-planes.ts": "names a face's documents to that face's own home as it lights; it mounts and proves nothing",
       "lararium-node/src/open-node-vessel.ts": "each entry is read only to PROVE it (provenPlanes) before registration; the selves plane, bag list and registration read the proven map",
       "lararium-browser/src/open-browser-vessel.ts": "each entry is read only to PROVE it before registration; the bag list and the mount read the proven map",
+      "lararium-browser/src/browser-face-making.ts": "names a new face's own plane on the record its founding writes; it mounts and proves nothing",
       "lararium-node/src/vessel-private.ts": "walks the family only to class each face's plane ids for the share guard to WITHHOLD (lane ralias)",
     },
     bootFacePlanes: {

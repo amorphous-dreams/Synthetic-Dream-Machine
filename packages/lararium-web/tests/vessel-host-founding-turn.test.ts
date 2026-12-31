@@ -98,9 +98,9 @@ describe("the vessel tells the founding tab which face it made", () => {
     await nameFaces(idbName, [first]);
     const log: string[] = [], base = fakeVessel(log);
     const open = async (o: { idbName: string; face?: string | null }) => ({ ...(await base(o)),
-      makeFace: async (name: string, doors: { faceCard: (at: { index: number; stands: boolean }) => Promise<unknown> }) => {
+      makeFace: async (name: string, doors: { faceCard: (at: { index: number; stands: boolean; name?: string }) => Promise<unknown> }) => {
         log.push(`asks ${name}`);
-        if (name === "newt") await doors.faceCard({ index: 1, stands: false });
+        if (name === "newt") await doors.faceCard({ index: 1, stands: false, name });
         log.push(`makes ${name}`); await nameFaces(o.idbName, [first, made]); return made;
       } });
     const sit = hostOver(idbName, open);

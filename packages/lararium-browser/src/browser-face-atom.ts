@@ -80,18 +80,17 @@ export const faceAddressSecretRecord = (personaGroup: string): string => {
 };
 
 /**
- * THE FACE'S ADDRESS SECRET MINTS AT ITS FOUNDING, beside its atom, under the same slot tree: 32 random bytes where none
- * stands; a record already standing keeps its bytes. No read mints one, and a joined browser lands the bytes its answer
- * carried (`browser-fleet-join`).
+ * THE FACE'S ADDRESS SECRET RESTS AT ITS FOUNDING, beside its atom, under the same slot tree: the private name its card grows, so
+ * each device that grows this face from the card computes one set of addresses. A record already standing keeps its bytes, and a
+ * joined browser lands the bytes its answer carried (`browser-fleet-join`).
  */
-export async function mintBrowserFaceAddressSecret(idbName: string, personaGroup: string): Promise<void> {
+export async function keepBrowserFaceAddressSecret(idbName: string, personaGroup: string, secret: Uint8Array): Promise<void> {
   const record = faceAddressSecretRecord(personaGroup);
   await withCustodyRecords(idbName, async (records) => {
     const held = await records.read(record);
     if (held instanceof Uint8Array && held.length === 32) return;
     if (held !== undefined) throw new Error("[browser-face-atom] the face's address secret record reads malformed");
-    const fresh = crypto.getRandomValues(new Uint8Array(32));
-    try { await records.write(record, Uint8Array.from(fresh)); } finally { fresh.fill(0); }
+    await records.write(record, Uint8Array.from(secret));
   });
 }
 

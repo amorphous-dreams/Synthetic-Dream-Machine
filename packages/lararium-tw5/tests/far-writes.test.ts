@@ -427,6 +427,20 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
       refuse(UNCALLED); await tick();
       expect([calls.length, says(SECTION), drafts()]).toEqual([3, undefined, []]);
     });
+    test("a section inside a section waits for the section that calls it, though the page landed long before", async () => {
+      const { calls, answers, write, says, drafts } = await page();
+      await write(PAGE, { text: "stands" });
+      answers.push(UNCALLED); await write(`${SECTION}/deep`, { text: "Deeper." });
+      expect([calls.length, says(`${SECTION}/deep`)]).toEqual([2, expect.stringContaining("waits for its page")]);
+      await write(SECTION, { text: "calls it" }); await tick();
+      expect(calls.map(({ params }) => params["text"])).toEqual(["stands", "Deeper.", "calls it", "Deeper."]);
+      expect([says(`${SECTION}/deep`), drafts()]).toEqual([undefined, []]);
+    });
+    test("two sections turned away keep still until somebody's words land, and neither wakes the other for nothing", async () => {
+      const { calls, answers, write, says } = await page();
+      answers.push(UNCALLED, UNCALLED); await write(SECTION, { text: "one" }); await write(`${PAGE}#/other`, { text: "two" }); await tick();
+      expect([calls.length, says(SECTION) !== undefined, says(`${PAGE}#/other`) !== undefined]).toEqual([2, true, true]);
+    });
     test("a page turned down leaves it waiting, and a page that never calls it leaves it waiting again", async () => {
       const { calls, answers, write, says, drafts } = await page();
       answers.push(UNCALLED); await write(SECTION, { text: "Beside the page." });

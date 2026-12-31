@@ -331,7 +331,7 @@ function routeCredentials(slots: readonly SlotSpec[]): Credential[] {
 
 async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesisDir: string; handleIndex: number; petname: string }): Promise<number> {
   seatFaceCardPrompt("lares found", args);
-  const face = await ownedStore(at.storageDir, await vesselPlace(), (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex }));
+  const face = await ownedStore(at.storageDir, await vesselPlace(), (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex, called: at.petname }));
   const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
   emit(args, {
     ok: true,

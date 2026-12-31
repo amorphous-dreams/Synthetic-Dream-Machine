@@ -38,6 +38,8 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-chain · lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings
  * (the working address: the fleet-join door delivers the face address secret).
  */
+import type { FaceStandingHere } from "./face-card.js";
+import { verifyingKeyFromDid } from "./lar-did.js";
 import { x25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { admitCarriageCommit, readAdmitCarriage, type AdmitCarriage, type CarriageEntry, type PresentedLineageAct } from "./carriage-registry.js";
@@ -95,6 +97,21 @@ export const FLEET_JOIN_REFUSALS = [
   "request-scope-household-absent", // the request asks no certificate at the hearth's Nexus for the face's admitted key
   "no-address-secret",         // the face holds no address secret for the answer to seal
 ] as const;
+
+/**
+ * WHETHER THIS FACE ALREADY STANDS HERE, FOUNDED APART. One card founds a circle of its own on each device it gets typed at, and every
+ * such circle computes the same address for each page. A join beside it would hold one page in two homes: words saved in the older
+ * reach nobody, and the joined face shows none of them. So a join reads the faces here first, by the root its offer names and by
+ * the prefix its answer pins, and refuses `face-founded-here` with nothing written.
+ */
+export function faceFoundedApart(standing: readonly (FaceStandingHere & { readonly personaGroupId?: string })[], coming: { readonly personaGroupId: string; readonly rootKey?: string; readonly personaKelPrefix?: string }): boolean {
+  return standing.some((here) => here.personaGroupId !== coming.personaGroupId
+    && ((coming.rootKey !== undefined && here.signerDid !== undefined && verifyingKeyFromDid(here.signerDid as never) === coming.rootKey) || (coming.personaKelPrefix !== undefined && here.personaKelPrefix === coming.personaKelPrefix)));
+}
+/** What a person hears then, wherever they stand: `here` names the place. */
+export const faceFoundedApartWords = (here: string): string => `this face already stands ${here}, founded from its card apart from your other device. Joining now would split its pages between two homes, `
+  + "so nothing changed, and the words written on each device stay safe there. Copy the pages you need from one device to the other, and go on with this face on that one.";
+
 export type FleetJoinRefusalName = (typeof FLEET_JOIN_REFUSALS)[number];
 export interface FleetJoinRefusal { readonly refusal: FleetJoinRefusalName; readonly cause?: FaceProofRefusal }
 

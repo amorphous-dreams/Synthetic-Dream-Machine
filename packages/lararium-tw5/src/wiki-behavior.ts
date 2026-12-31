@@ -12,6 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/wiki-behavior
  */
 
+import { HOUSE_SAYS_PREFIX, REBOOT_ALERT_TITLE } from "./record-port-projection.js";
 import { inCallScope } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
 import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_CallAnswer, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
@@ -43,7 +44,7 @@ import { makeGrantAsker, needsGrant, serveGranted, type GrantAsker } from "./wik
  *  alert, not a pile. Volatile (temp) → self-clearing on reboot, which is exactly
  *  what applies the pending change; the operator may also dismiss it (TW5's close
  *  button deletes the tiddler). */
-export const REBOOT_ALERT_TITLE = "$:/temp/lares/alert/reboot-pending";
+export { REBOOT_ALERT_TITLE };
 
 /**
  * The title an alert stands at. A kind holds ONE coalescing alert; a KEY names one instance of a kind
@@ -51,7 +52,7 @@ export const REBOOT_ALERT_TITLE = "$:/temp/lares/alert/reboot-pending";
  */
 export function systemAlertTitle(kind: string, key?: string): string {
   if (kind === "reboot-pending") return REBOOT_ALERT_TITLE;
-  return key ? `$:/temp/lares/alert/${kind}/${key}` : `$:/temp/lares/alert/${kind}`;
+  return key ? `${HOUSE_SAYS_PREFIX}${kind}/${key}` : `${HOUSE_SAYS_PREFIX}${kind}`;
 }
 
 /**

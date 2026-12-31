@@ -12,7 +12,7 @@ import { setFaceCardPrompt } from "../src/face-card-prompt.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { listPersonaRosterLines, recoveryContactOffer, seatFaceCard } from "@lararium/node";
 import { coldKeyCode, openCardSheets } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, faceInception } from "@lararium/mesh/face-card";
+import { faceForFounding, faceFromCard, faceInception, faceWords, findFaceOnCard } from "@lararium/mesh/face-card";
 
 
 const saved: Record<string, string | undefined> = {};
@@ -55,10 +55,11 @@ describe("one card grows every face a founding names", () => {
     expect([cards[0]!.sheet1, cards[0]!.sheet2, cards[0]!.sheet3].every((sheet) => typeof sheet === "string" && sheet.length > 0)).toBe(true);
     const seed = openCardSheets([cards[0]!.sheet1, cards[0]!.sheet2]);
     const roster = await listPersonaRosterLines();
-    expect(roster.map((l) => l.verifyingKey)).toEqual([(await faceFromCard(seed, 0)).root.verifyingKey, (await faceFromCard(seed, 1)).root.verifyingKey]);
+    const second = await findFaceOnCard(seed, { verifyingKey: roster[1]!.verifyingKey });
+    expect([roster.length, roster[0]!.verifyingKey, second === null]).toEqual([2, (await faceFromCard(seed, 0)).root.verifyingKey, false]);
 
     // THE CARD SIGNS THE FIRST RECOVERY CONTACTS. Another person's card refuses by name; the face's own card enrols.
-    const { prefix } = faceInception(await faceFromCard(seed, 1));
+    const { prefix } = faceInception(second!);
     const offers = (await Promise.all([1, 2, 3].map(() => recoveryContactOffer(prefix)))).map((o) => o.offer);
     const enrol = (): Promise<number> => cmdPersona({ command: "persona", positional: ["recovery-contact", "enrol", "1", ...offers], options: {}, flags: { json: true } });
     setFaceCardPrompt(async () => coldKeyCode(new Uint8Array(32).fill(9)));
@@ -85,7 +86,24 @@ describe("one card grows every face a founding names", () => {
     expect(await listPersonaRosterLines(), "the stray card grew no face").toHaveLength(1);
     setFaceCardPrompt(async () => { typed.push("own"); return typed.length === 6 ? coldKeyCode(new Uint8Array(32).fill(9)) : coldKeyCode(seed); });
     expect(await add(), wire.join("")).toBe(0);
-    expect((await listPersonaRosterLines()).map((l) => l.verifyingKey)[1]).toBe((await faceFromCard(seed, 1)).root.verifyingKey);
+    expect(await findFaceOnCard(seed, { verifyingKey: (await listPersonaRosterLines())[1]!.verifyingKey })).not.toBeNull();
+  });
+  test("RED a person who sees other words than their paper holds turns the face back, and nothing lands; CONTROL: a yes lands it", async () => {
+    expect(await cmdFound(found({ hearth: true }))).toBe(0);
+    const card = (JSON.parse(wire.join("").trim().split("\n").at(-1)!) as { data: { cards: Array<{ sheet1?: string; sheet2?: string }> } }).data.cards.find((c) => c.sheet1)!;
+    const seed = openCardSheets([card.sheet1!, card.sheet2!]), asked: string[] = [];
+    const add = (): Promise<number> => cmdPersona({ command: "persona", positional: ["new", "1"], options: { name: "veil-two" }, flags: { json: true } });
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
+    setFaceCardPrompt(async () => coldKeyCode(seed), async (question) => { asked.push(question); return false; });
+    outputs.length = 0; wire.length = 0;
+    expect(await add()).not.toBe(0);
+    const said = [...outputs, ...wire].join("\n");
+    expect(said).toContain("face-words-declined");
+    expect(said).toContain(faceWords(await faceForFounding(seed, { index: 1, name: "veil-two" }, [])));
+    expect([asked.length, (await listPersonaRosterLines()).length]).toEqual([1, 1]);
+    setFaceCardPrompt(async () => coldKeyCode(seed), async () => true);
+    expect(await add(), wire.join("")).toBe(0);
+    expect(await listPersonaRosterLines()).toHaveLength(2);
   });
   test("founding prints three face sheets without the whole face card", async () => {
     expect(await cmdFound({ ...found({ hearth: true }), flags: { hearth: true } })).toBe(0);

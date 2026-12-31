@@ -95,6 +95,8 @@ export interface VesselStatus {
   /** True while this session's face stands lit and the vessel wears another; false once the vessel wears this session's face. */
   readonly unworn?: boolean;
   readonly floor?: VesselFloor;
+  /** Another tab's act stood the vessel again and this session's face lights in it: the page joins its own wiki there once more. */
+  readonly stoodAgain?: true;
   /** Every fleet join that waits in this browser, whole each time: read before any unlock, and again as one moves. */
   readonly joins?: readonly WaitingFleetJoin[];
   readonly seedRest?: SeedRest;
@@ -267,7 +269,7 @@ export const VESSEL_PROTOCOL_TABLE = {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, wearNext: 0, unworn: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, wearNext: 0, unworn: 0, floor: 0, stoodAgain: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [
@@ -300,7 +302,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-3bd7fb9bf8e3613e2f111b02f8d32440067353a86046c18aa64990ae8fa6835c";
+export const VESSEL_PROTOCOL = "sha256-a80e116fd0cc41f5bdd7ea4e140f641c9b5e8af660d870a5bb5492af37f752d5";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

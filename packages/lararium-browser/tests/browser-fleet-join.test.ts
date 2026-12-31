@@ -22,9 +22,11 @@ import {
   type FleetJoinOffer,
   type FleetJoinRequest,
 } from "@lararium/mesh/fleet-join";
+import { carriedAdmitOfFleetJoin } from "@lararium/keyhive";
+import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { DOMAIN_ROOT } from "@lararium/mesh/domains";
 import { vesselFaceTagFields, vesselFaceTagHolds } from "@lararium/mesh/vessel-face-tag";
-import { generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet, idbKeys, FLEET_JOIN_STORE } from "../src/browser-vessel-identity.js";
+import { generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet, idbKeys, idbPut, FLEET_JOIN_STORE } from "../src/browser-vessel-identity.js";
 import { readKeystoreRecord } from "../src/browser-custody.js";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import {
@@ -223,6 +225,24 @@ describe("the browser's fleet join", () => {
       expect(Array.from((await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)) as Uint8Array)).toEqual(Array.from(SECRET));
     } finally { db.close(); }
     expect(await pendingOf(s.idbName)).not.toHaveProperty("landed");
+  });
+
+  test("B8 RED — a face this browser founded from the same card refuses the join at its offer and at its answer, and nothing of the join rests", async () => {
+    const s = await stage(), ALONE = "0xb7f1c2a9d4e60383";
+    const stands = async (face: Record<string, string> | null): Promise<void> => { const db = await openVesselIdb(s.idbName); try { await idbPut(db, "bootstrap", "social-bootstrap", face === null ? {} : { personaGroupId: ALONE, ...face }); } finally { db.close(); } };
+    await stands({ signerDid: didFromVerifyingKey(s.root.key) });
+    await expect(browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD })).rejects.toThrow(/face-founded-here.*stay safe/);
+    expect(await pendingOf(s.idbName)).toBeUndefined();
+    await stands({ signerDid: didFromVerifyingKey((await pair("another card")).key) });   // CONTROL: another card's face stands in nobody's way
+    const answer = await answerTo(s, await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD }));
+    // The face's key turned since: its root differs, and its log's prefix still names it.
+    const { personaKelPrefix } = carriedAdmitOfFleetJoin(answer as never) as { personaKelPrefix: string };
+    await stands({ personaKelPrefix });
+    await expect(browserFleetJoinLand({ answer, idbName: s.idbName })).rejects.toThrow(/face-founded-here/);
+    expect(await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)).toBeUndefined();
+    await stands(null);
+    await browserFleetJoinLand({ answer, idbName: s.idbName });
+    expect(await pendingOf(s.idbName)).toHaveProperty("landed");
   });
 
   test("B7 — two requests at once keep one pending join", async () => {

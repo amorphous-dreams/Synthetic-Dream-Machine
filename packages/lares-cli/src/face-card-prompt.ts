@@ -9,21 +9,23 @@
  */
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { ColdKeyCardError, coldKeyCode, coldKeySeedFromCode, mintColdKey, openCardSheets } from "@lararium/mesh/cold-key-card";
-import { cardServesHere, faceFromCard, findFaceOnCard, type FaceCardAsk, type FaceFromCard } from "@lararium/mesh/face-card";
+import { cardServesHere, faceForFounding, faceWords, findFaceOnCard, type FaceCardAsk, type FaceFromCard, type FaceStandingHere } from "@lararium/mesh/face-card";
 import { faceCardSeated, listAnchoredPersonas, listFaceOrdinals, loadIdentityAnchors, seatFaceCard } from "@lararium/node";
 import { promptSecret } from "./prompt-secret.js";
-import { requireTty } from "./custody-prompt.js";
+import { askYesNo, requireTty } from "./custody-prompt.js";
 import type { ParsedArgs } from "./parse-args.js";
 
 // The card reader loads at the ask: a test's setup file loads the founding's module graph before that test's own mocks.
 const cardReader = () => import("./cold-card-readback.js");
 
 const CARD_NAME = "your face card";
-const PURPOSE = "every face of yours grows from this card; type it back to add a face or to bring one back";
+const PURPOSE = "every face of yours grows from this card; type it back to add a face, or to bring one back by the name you first gave it";
 
 /** How this process reads a face card, whichever act asks: hidden on a terminal, as the whole card or two of its three sheets. A test installs its own. */
 let reader: (verb: string) => Promise<string> = typedCardCode;
-export function setFaceCardPrompt(read: (verb: string) => Promise<string>): void { reader = read; }
+export function setFaceCardPrompt(read: (verb: string) => Promise<string>, says: (question: string) => Promise<boolean> = async () => true): void { reader = read; answers = says; }
+/** How a person answers whether a face's words match their paper. */
+let answers: (question: string) => Promise<boolean> = askYesNo;
 export const readFaceCardCode = (verb: string): Promise<string> => reader(verb);
 
 async function typedCardCode(verb: string): Promise<string> {
@@ -54,11 +56,10 @@ export async function readFaceCard(verb: string): Promise<Uint8Array> {
   }
 }
 
-/** The log prefix of each face this house can read, and how many rest locked: a locked face keeps its prefix shut with it. */
-async function standingFaces(): Promise<{ readonly prefixes: readonly string[]; readonly locked: number }> {
-  const read = await listAnchoredPersonas(), prefixes: string[] = [];
-  for (const index of read) { const prefix = (await loadIdentityAnchors(index))?.personaKelPrefix; if (prefix) prefixes.push(prefix); }
-  return { prefixes, locked: listFaceOrdinals().filter((index) => !read.includes(index)).length };
+/** Each face this house can read, and how many rest locked: a locked face keeps its anchors shut with it. */
+async function standingFaces(): Promise<{ readonly faces: readonly FaceStandingHere[]; readonly locked: number }> {
+  const read = await listAnchoredPersonas(), faces = (await Promise.all(read.map((index) => loadIdentityAnchors(index)))).filter((face) => face !== null);
+  return { faces, locked: listFaceOrdinals().filter((index) => !read.includes(index)).length };
 }
 
 /**
@@ -67,11 +68,11 @@ async function standingFaces(): Promise<{ readonly prefixes: readonly string[]; 
  * person hears so before the card serves. The caller zero-fills the seed.
  */
 async function readOwnFaceCard(verb: string): Promise<Uint8Array> {
-  const { prefixes, locked } = await standingFaces();
-  if (prefixes.length === 0 && locked > 0) process.stderr.write("  Every face of this house rests locked, so nobody can check this card against them. Type the card your other faces grew from.\n");
+  const { faces, locked } = await standingFaces();
+  if (faces.length === 0 && locked > 0) process.stderr.write("  Every face of this house rests locked, so nobody can check this card against them. Type the card your other faces grew from.\n");
   for (let tries = 1; ; tries++) {
     const seed = await readFaceCard(verb);
-    if (await cardServesHere(seed, prefixes)) return seed;
+    if (await cardServesHere(seed, faces)) return seed;
     seed.fill(0);
     if (tries >= ATTEMPT_BUDGET) throw new FaceCardUnread("card-another-face: this card grew none of the faces standing here; nothing was written");
     process.stderr.write(`  This card grew none of the faces standing here. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back", ATTEMPT_BUDGET)}\n`);
@@ -90,12 +91,15 @@ export async function withFaceOnCard<T>(verb: string, prefix: string, act: (face
 
 /** The card this command holds, minted or typed once and serving each face the command founds. */
 let held: Uint8Array | null = null;
+/** Whether this command minted the card it holds, so no face can have grown from it before. */
+let minted = false;
 /** Whether this module seated the ceremony, rather than a harness. */
 let seated = false;
 /** End the command's card: the seed zero-fills and the ceremony this module seated leaves. */
 export function dropFaceCard(): void {
   held?.fill(0);
   held = null;
+  minted = false;
   afterEarlierRun = false;
   if (seated) { seatFaceCard(null); seated = false; }
 }
@@ -123,11 +127,28 @@ async function showNewCard(args: ParsedArgs, printed: Array<Record<string, strin
   } finally { cold.seed.fill(0); }
 }
 
+/**
+ * Show a later face's own words before any key of it lands. A card minted in this command grew no face before, so the words only get
+ * written down; a card typed here may bring a face back, and only the person's paper can say which.
+ */
+async function sayFaceWords(args: ParsedArgs, name: string, face: FaceFromCard): Promise<void> {
+  const words = faceWords(face), out = args.flags["json"] === true ? process.stderr : process.stdout;
+  out.write(`\n  ${name}: ${words}\n  Write this name and its three words on your face card's paper. They find this face again, even after you rename it.\n`);
+  if (minted) return;
+  out.write("  If you had this face before, your paper shows these same words. Other words mean you typed the name another way, and a new, empty face would stand here.\n");
+  if (await answers("  Go on with this face?")) return;
+  for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+  throw new FaceCardUnread("face-words-declined: you turned this face back; nothing was written. Run it again with the name on your paper");
+}
+
 /** The ceremony one command seats: persona zero's fresh founding mints a card unless the person brings one (`card=true`). */
 export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Record<string, string>> = []): FaceCardAsk {
-  return async ({ index, stands }) => {
+  return async ({ index, stands, name, root }) => {
+    if (held === null) minted = index === 0 && !stands && args.flags["card"] !== true;
     held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readOwnFaceCard(verb);
-    return faceFromCard(held, index);
+    const face = await faceForFounding(held, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
+    if (index > 0 && root === undefined) await sayFaceWords(args, name ?? "", face);
+    return face;
   };
 }
 

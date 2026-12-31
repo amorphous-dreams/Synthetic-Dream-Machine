@@ -54,7 +54,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ answer-absent · answer-unread · join-absent · record-other · secret-other · charter-refused · admit-refused · bootstrap-torn · refused
+!! refuses ~ answer-absent · answer-unread · join-absent · record-other · secret-other · charter-refused · admit-refused · bootstrap-torn · face-founded-here · refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`answer-absent` params=`cure/[[face.fleet.lands answer/answer.json]] ~ name the answer file`>>
@@ -65,6 +65,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`charter-refused` params=`~ the seed charter refused`>>
 <<has entity=`refusal` name=`admit-refused` params=`~ the admit refused`>>
 <<has entity=`refusal` name=`bootstrap-torn` params=`~ the bootstrap reads torn; nothing written over it`>>
+<<has entity=`refusal` name=`face-founded-here` params=`~ the face already stands here, founded from its card apart from the other device; nothing changed, and both devices keep their words`>>
 <<has entity=`refusal` name=`refused` params=`~ the land refused by name (FleetJoinRefused, a store door refusal, or StoreHeld); the line names the code`>>
 ```
 
@@ -106,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NTQFnCDKWNPVM6HaktV7AouoDw0UxzN4mF_Z1s1MOjM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSC0GDQM6EGLhdAhB-yWXwi0X0ICveiBICE6tbSuZ8k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

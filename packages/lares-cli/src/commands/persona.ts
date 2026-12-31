@@ -390,7 +390,7 @@ export function setRecoveryContactCardPrompt(read: () => Promise<string>): void 
  * entry) completes under the route the face ALREADY binds, asked once through the ward door. Only a face not yet founded binds a
  * new route. Undefined where no vessel stands (the founding asks in this process) or no route rides.
  */
-export async function routeForPersonaNew(index: number, standing: VesselStanding): Promise<string | undefined> {
+export async function routeForPersonaNew(index: number, standing: VesselStanding, name?: string): Promise<string | undefined> {
   if (standing.reading !== "vessel") return undefined;
   if (index === 0 && faceStands()) return undefined;
   // THE VESSEL NEVER SEES A NEW FACE'S ROUTE: a face that stands no custody yet founds at the pūlama, from the person's route on
@@ -414,9 +414,9 @@ export async function routeForPersonaNew(index: number, standing: VesselStanding
     let group: string | null = null;
     try { group = (await readPersonaRoots()).roots.find((r) => r.handleIndex === index)?.group ?? null; } catch { group = null; }
     if (group !== null && compartmentStands(group)) return undefined;
-    return await handExistingFaceRouteToVessel(index, "persona-new", { handleIndex: index });
+    return await handExistingFaceRouteToVessel(index, "persona-new", { handleIndex: index }, name);
   }
-  return await handFaceRouteToVessel(`h${index}`, "persona-new", { handleIndex: index });
+  return await handFaceRouteToVessel(`h${index}`, "persona-new", { handleIndex: index }, name);
 }
 
 async function personaNew(args: ParsedArgs): Promise<number> {
@@ -467,10 +467,10 @@ async function mintPersona(args: ParsedArgs): Promise<number> {
     throw new UsageError("no face stands on this place yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");
   }
   // A face that founds INSIDE a standing vessel takes its route over the custody door first (the route rides that frame alone).
-  const faceRouteRef = await routeForPersonaNew(index, standing);
+  const faceRouteRef = await routeForPersonaNew(index, standing, name);
   // THE EARLY READING GOES STALE ACROSS THE PROMPT above: the door probes AGAIN, so an unlock or lock started in another
   // shell meanwhile refuses by name instead of parking.
-  const founded = (await storeVerb("persona-new", { handleIndex: index, ...(faceRouteRef ? { faceRouteRef } : {}) })).output as unknown as FoundFaceResult & { readonly lit?: boolean; readonly lightRefused?: string };
+  const founded = (await storeVerb("persona-new", { handleIndex: index, called: name, ...(faceRouteRef ? { faceRouteRef } : {}) })).output as unknown as FoundFaceResult & { readonly lit?: boolean; readonly lightRefused?: string };
 
   // The founding act above is the ONE door that mints a persona root; this reads the root it stood (or the one
   // already standing), never mints one. Then set the PRIVATE pet-name; renameOwnPersona keeps its own guard.
