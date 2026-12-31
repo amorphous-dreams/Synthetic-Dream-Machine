@@ -291,6 +291,9 @@ services:
       LARES_FORGE_HOME: /home/forge
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
+      # Pushes use the forge's login-key-aware ssh shim.
+      GIT_SSH_COMMAND: /app/tools/forge-ssh.sh
+      GIT_SSH_VARIANT: ssh
       PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     # THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the door volume, the lock, its benches and ONE projection, the
     # forge realm whole (its wikis, its bare mirrors under repos/ kept out of the realm's git, later its scripts). No library. No hearth, sensoriums, config, workspace or other
