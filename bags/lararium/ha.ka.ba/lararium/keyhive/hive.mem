@@ -33,19 +33,20 @@ A vessel hands in a seed and a place where one sealed archive rests. The hive an
 # ''A new seat opens earlier words'', as far as the hand that seats it holds their keys.
 # ''A torn bundle refuses whole.'' `hear` takes events in any order, twice or late; one event it cannot read refuses the bundle, and the sender offers again.
 # ''No document holds a key event.'' They rest in the archive and cross between peers through `eventsFor` and `hear`.
+# ''A home keeps what its circle owns'' (`hive-backend.ts`). Each document under a lock the circle bore rests on every device of the face and gets handed on, whether or not anybody there ever opened it. So the words outlive any one device. A document another circle bore takes no room here until a person opens it; a seat on it alone fetches nothing.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
 
 * Founding, a seat off the card, and a lost device: `packages/lararium-keyhive/src/circle-founding.ts`.
-* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/joining-hive`>>
-* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/vessel-hives`>>
-* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/ceremony-core`>>
+* `packages/lararium-keyhive/src/joining-hive.ts` ~ a device that joins
+* `packages/lararium-keyhive/src/vessel-hives.ts` ~ every home one vessel stands
+* `packages/lararium-keyhive/src/ceremony-core.ts` ~ the ceremonies that begin a face
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N90_2s0uQrqWjSkNhFXWGc1s29-xGaqpM0ICgw3mv4o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;put0PR6S8kF4pYYPwIRcQFP3nOc14kW8Ox--gpkXD4A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

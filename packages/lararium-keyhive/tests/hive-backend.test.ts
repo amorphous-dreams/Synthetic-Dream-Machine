@@ -65,8 +65,10 @@ const reads = async (doc: DocHandle<Note>, wanted: Record<string, string>): Prom
 
 async function household(): Promise<{ laptop: Vessel; phone: Vessel; relay: Vessel; root: Hive; circle: string }> {
   let circle = "";
+  // A face's record spells its circle `0x…`; a seat list never does.
+  const spelled = (): string => circle && `0x${circle}`;
   const root = await Hive.open({ seed: async () => new Uint8Array(32).fill(90), rest: { read: async () => null, swap: async () => {} } });
-  const [laptop, phone, relay] = await Promise.all([new Vessel(91, () => circle).stand(), new Vessel(92, () => circle).stand(), new Vessel(93).stand()]);
+  const [laptop, phone, relay] = await Promise.all([new Vessel(91, spelled).stand(), new Vessel(92, spelled).stand(), new Vessel(93).stand()]);
   const all = [root, laptop!.hive, phone!.hive, relay!.hive];
   for (const x of all) for (const y of all) if (x !== y) await x.meet(await y.card());
   circle = await root.circleBorn(laptop!.hive.id);
@@ -452,6 +454,47 @@ test("a device seated by one sibling opens and writes the document another sibli
   await tablet.stand();
   await reads(await tablet.repo.find<Note>(garden.url), { salt: "from the phone", rope: "from the tablet" });
   expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
+});
+
+test("one device goes for good: another that never opened its document, and restarted since, hands every word to a third", async () => {
+  const { laptop, phone, circle } = await household();
+  const garden = await laptop.repo.create<Note>({ words: { seed: "from the laptop" } }); await laptop.repo.flush();
+  const near = wire(laptop, phone); await near.open(); await near.settle();
+  await write(laptop, garden, "leaf", "later still"); await near.settle(); near.cut();
+  await phone.stand();   // the laptop never comes back, and nobody on the phone ever opened the garden
+  const tablet = await new Vessel(95, () => circle).stand();
+  await phone.hive.meet(await tablet.hive.card()); await tablet.hive.meet(await phone.hive.card());
+  await phone.hive.seat(circle, tablet.hive.id, "edit"); await tablet.hive.hear(await phone.hive.eventsFor(tablet.hive.id)); await tablet.stand();
+  const far = wire(phone, tablet); await far.open(); await far.settle(); far.cut();
+  await reads(await tablet.repo.find<Note>(garden.url), { seed: "from the laptop", leaf: "later still" });
+  expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
+});
+
+test("a document born while a telling gathers its key events reaches the peer all the same", async () => {
+  const { laptop, phone } = await household(), near = wire(laptop, phone); await near.open(); await near.settle();
+  const eventsFor = laptop.hive.eventsFor.bind(laptop.hive), noted = laptop.locks.length;
+  let late: Promise<unknown> | null = null;
+  laptop.hive.eventsFor = async (who) => {
+    const read = await eventsFor(who);
+    if (late === null) { late = laptop.repo.create<Note>({ words: { n: "born late" } }); while (laptop.locks.length < noted + 2) await new Promise((r) => setImmediate(r)); }
+    return read;
+  };
+  const first = await laptop.repo.create<Note>({ words: { n: "first" } }); await late; await laptop.repo.flush(); await near.settle();
+  expect(first.url).toBeTruthy();
+  expect(new Set(phone.locks.map(([, lock]) => lock))).toEqual(new Set(laptop.locks.map(([, lock]) => lock)));
+  for (const [, lock] of laptop.locks) expect(phone.pieces.get(lock)?.size).toBe(laptop.pieces.get(lock)?.size);
+});
+
+test("a stranger's document takes no room here until somebody opens it, though a seat on it arrived", async () => {
+  const { laptop } = await household(), ben = await new Vessel(97).stand();
+  const book = await ben.repo.create<Note>({ words: { long: "ben's own" } }); await ben.repo.flush();
+  const store = [...ben.pieces.keys()][0]!;
+  await ben.hive.meet(await laptop.hive.card()); await laptop.hive.meet(await ben.hive.card());
+  await ben.hive.seat(store, laptop.hive.id, "read"); await laptop.hive.hear(await ben.hive.eventsFor(laptop.hive.id));
+  const road = wire(ben, laptop); await road.open(); await road.settle();
+  expect(laptop.locks.map(([at]) => at), "the laptop heard of the book").toContain(store);
+  expect(laptop.pieces.get(store)?.size ?? 0).toBe(0);
+  await reads(await laptop.repo.find<Note>(book.url), { long: "ben's own" });
 });
 
 test("a word sealed under a fresh key while a sibling seats a newcomer opens there too, whoever meets whom first", async () => {
