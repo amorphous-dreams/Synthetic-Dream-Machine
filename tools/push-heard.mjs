@@ -11,7 +11,8 @@
  *   <pre-push lines> | node tools/push-heard.mjs remote=<url> pid=<the push's pid>
  */
 import { execFile } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { NODE_FORGE, isBenchBranch, pushedTitleOf, repoNameOf } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -78,11 +79,20 @@ export const originHeads = (remote) => async (branches) => {
   return new Map(stdout.split("\n").filter(Boolean).map((line) => { const [sha, ref] = line.split(/\s+/); return [ref.slice("refs/heads/".length), sha]; }));
 };
 
-/** The door's put, through the `lares` on PATH (or `LARES_BIN`), into the forge wiki. */
+/**
+ * THE HOUSE A PUSH SPEAKS TO: the one this machine stands, since the push went to the real origin. A shell that ran tests names a
+ * scratch house under the temp dir, and its outbox would swallow the word; a root anywhere else speaks as named. Pure.
+ */
+export const houseEnv = (env = process.env, { temp = tmpdir(), stands = existsSync } = {}) => {
+  const root = (env.LAR_ROOT ?? "").trim();
+  return root === temp || root.startsWith(`${temp}/`) ? { ...env, LAR_ROOT: stands("/lar/run") ? "/lar" : "" } : env;
+};
+
+/** The door's put, through the `lares` on PATH, into the forge wiki. `LARES_BIN` names a door by hand, which speaks to the root named with it. */
 export const putInForge = (env = process.env) => (title, fields) => {
   const bin = (env.LARES_BIN ?? "").trim();
   const args = ["put", `title=${wikiTitle("forge", title)}`, `fields=${JSON.stringify(fields)}`];
-  return bin ? exec(process.execPath, [bin, ...args]) : exec("lares", args);
+  return bin ? exec(process.execPath, [bin, ...args], { env }) : exec("lares", args, { env: houseEnv(env) });
 };
 
 if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -5,7 +5,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { benchPushesOf, hearPush, pushedFieldsOf, pushEnds } from "./push-heard.mjs";
+import { benchPushesOf, hearPush, houseEnv, pushedFieldsOf, pushEnds } from "./push-heard.mjs";
 import { asksMoved } from "./forge-launch.mjs";
 import { NODE_FORGE, pushedTitleOf, repoNameOf } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
@@ -84,4 +84,13 @@ test("a bench push through the pre-push hook lays the record once origin holds t
     equal(argv[1], `title=${wikiTitle("forge", pushedTitleOf(seat))}`);
     deepStrictEqual(JSON.parse(argv[2].slice("fields=".length)), pushedFieldsOf(seat, [{ branch: "bench/vulcan/heard", head }]));
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a push from a test shell speaks to the house this machine stands, never to the scratch house the shell names", () => {
+  const root = (LAR_ROOT, inForge = false) => houseEnv(LAR_ROOT === undefined ? {} : { LAR_ROOT }, { temp: "/tmp", stands: () => inForge }).LAR_ROOT;
+  equal(root("/tmp/wore-test"), "", "the host's own house");
+  equal(root("/tmp/wore-test", true), "/lar", "the forge's own house");
+  equal(root("/home/somebody/house"), "/home/somebody/house", "a house named elsewhere hears its own push");
+  equal(root("/tmpfoo/house"), "/tmpfoo/house");
+  equal(root(undefined), undefined);
 });
