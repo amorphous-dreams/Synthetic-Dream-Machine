@@ -163,7 +163,7 @@ export async function takeWaitingBuild(admit: () => Promise<string | null>): Pro
     const admitted = await admit();
     // The person agreed to one build: another that came to wait meanwhile asks for a yes of its own.
     if (admitted !== null && admitted !== await imageOf(`${KEPT_BUILD_PREFIX}${before.waiting.build}`)) return { why: "another build waits than the one admitted" };
-    // THE MARK LANDS BEFORE THE POINTER MOVES: a break between the two leaves the older build standing, never waiting as a newer one.
+    // THE MARK LANDS BEFORE THE POINTER MOVES: a break between the two leaves the standing build on its feet, and no left build ever waits as an offer.
     if (before.standing !== null) await (await caches.open(`${KEPT_BUILD_PREFIX}${before.standing}`)).put(KEPT_BUILD_LEFT, new Response("left"));
     await (await caches.open(STANDING_CACHE)).put(STANDING_AT, new Response(`${KEPT_BUILD_PREFIX}${before.waiting.build}`));
     return { taken: before.waiting.build };
