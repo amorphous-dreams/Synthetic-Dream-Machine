@@ -366,6 +366,15 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(foldAddressParams({ title: `kitchen:lar:///${STREAM}` }, book, { realms }).refusal?.reason).toBe("address-out-of-reach");
   });
 
+  test("a realm's own name in the wiki slot opens its starting place, where no wiki wears the word", () => {
+    const realms = [{ owner: "kitchen", slug: "cooking", starts: true as const, wore: ["galley"] }, { owner: "kitchen", slug: "notes" }];
+    const book = islandBookOfRecords(["cooking", "notes"].map((slug) => ({ title: islandLabelTitle("worn", slug), petname: slug, space: slug })), { realms });
+    const at = (title: string) => foldAddressParams({ title }, book, { realms, faces: { mara: "default" } });
+    for (const place of ["kitchen:lar://kitchen/", "lar://kitchen/", "galley:lar://kitchen/", "kitchen:lar://cooking/"]) expect(at(`${place}${STREAM}`).params?.["recipe"], place).toBe("cooking");
+    expect(at(`kitchen:lar://notes/${STREAM}`).params?.["recipe"]).toBe("notes");
+    expect(at(`lar://mara/${STREAM}`).refusal?.reason).toBe("address-out-of-reach");
+  });
+
   test("a who belongs in an ask: whatever seat a call names, the printed address names the realm, carries no who@, and reads the same record", () => {
     const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: [] } };
     for (const [asked, printed] of [[`lar://ilo-face@default/${STREAM}`, `ilo-face:${HOSTLESS}`], [`lar://mara-face@default/${STREAM}`, HOSTLESS], [`lar://mara-face@forge/${STREAM}`, `forge:${HOSTLESS}`]] as const) {
