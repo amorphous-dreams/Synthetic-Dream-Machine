@@ -20,10 +20,10 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { base32Encode, hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
+import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
-import { ID_MARK } from "./place-book.js";
+import { thingId } from "./thing-id.js";
 
 const KEY_BYTES = 32;
 export class LayerAddressRefused extends Error { override readonly name = "LayerAddressRefused"; }
@@ -61,31 +61,6 @@ export const labelDerived = (url: AutomergeUrl, label: string): void => { derive
 /** A fresh private document's id: 32 random bytes, so no store reads it as open ground and nobody else computes it. */
 export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
-
-/**
- * A thing's id (`place-book`): the digest of the circle whose secret finds it and a chance seed. The page carries both, so a page and its
- * id vouch for each other, in whatever book it rests. No secret goes in, so an id outlives a founding that begins another.
- */
-export const thingId = (seed: string, circle: string): string =>
-  ID_MARK + base32Encode(sha256BytesSync(utf8Bytes(JSON.stringify([`${LAYER_ADDRESS_INFO}/thing`, circle, seed]))).slice(0, 16));
-
-/** A fresh thing: its seed by chance, once, at its making. */
-export function mintThing(circle: string, random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): { readonly id: string; readonly seed: string; readonly circle: string } {
-  const seed = base32Encode(random.getRandomValues(new Uint8Array(16)));
-  return { id: thingId(seed, circle), seed, circle };
-}
-
-/**
- * A circle goes by an id made the same way, where one of these words stands in for the circle: `own` for a holder's own circle, `shared`
- * for one that others join. Neither word spells an id, so a circle never reads as a thing of some circle.
- */
-export type CircleSort = "own" | "shared";
-export const mintCircle = (sort: CircleSort): ReturnType<typeof mintThing> => mintThing(sort);
-/**
- * Whether a page names a holder's own circle. Asked of the holder's private book alone: a circle that book names opens by the holder's
- * private name. Its id names nobody, and two devices that each began one apart both stand, since one private name opens both.
- */
-export const ownCircle = (page: { readonly id: string; readonly seed?: string }): boolean => page.seed !== undefined && thingId(page.seed, "own") === page.id;
 
 /** Where a thing's layer stands, or why it opens nothing. `not-here-yet` may heal by a share; `page-disagrees` wants a person's eye. */
 export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-here-yet" | "page-disagrees" };

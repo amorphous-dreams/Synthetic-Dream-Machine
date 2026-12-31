@@ -10,7 +10,8 @@
  */
 import { expect, test } from "vitest";
 import type { Hive, Sealed } from "../src/hive.js";
-import { mintCircle, mintThing, thingLayer } from "../../lararium-mesh/src/layer-address.js";
+import { thingLayer } from "../../lararium-mesh/src/layer-address.js";
+import { mintCircle, mintThing } from "../../lararium-mesh/src/thing-id.js";
 import { deviceHive, said, wordRead } from "./hive-fixture.js";
 
 type Page = Parameters<typeof thingLayer>[1];
