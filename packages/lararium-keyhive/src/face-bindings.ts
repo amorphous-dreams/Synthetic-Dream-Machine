@@ -11,7 +11,7 @@
  */
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
-import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { wikiLayers } from "@lararium/mesh/layer-address";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { onStoresNamed } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -135,10 +135,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
   const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...ports.siblings()].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   /** The address of a face's own working layer of a wiki, computed from its private name. */
-  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "personal" = "working"): string => {
-    const secret = meshHexToBytes(secretHex);
-    try { return layerDocUrl(wikiAddressKey(secret, slug), layer); } finally { secret.fill(0); }
-  };
+  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "personal" = "working"): string => wikiLayers(meshHexToBytes(secretHex), slug)[layer];
   /** One lit face's own door to its hive at the vessel. */
   const doorOf = (key: string): Promise<HiveDoor> => {
     if (!hiveDoor) throw new WorkingLayerRefusal("hive-unreached", "this island reaches no hive, so no layer of that face reads");

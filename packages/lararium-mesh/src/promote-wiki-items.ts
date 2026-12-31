@@ -2,7 +2,7 @@ import { parseAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo"
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { ownEntry, plainEntries } from "./stored-value.js";
 import { isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
-import { layerDocUrl, wikiAddressKey } from "./layer-address.js";
+import { wikiLayers } from "./layer-address.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
 import { promoteDigest } from "./promote.js";
 import { stringifyList } from "./field-form.js";
@@ -19,8 +19,8 @@ export function promotableOf(title: string, record: { readonly tiddler: Readonly
 async function ownLayers(wiki: string, addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
   const secret = await addressSecret();
   if (secret === null) return new Map();
-  try { return new Map((["personal", "working"] as const).map((kind) => [wikiSlotUri(wiki, kind), layerDocUrl(wikiAddressKey(secret, wiki), kind)])); }
-  finally { secret.fill(0); }
+  const at = wikiLayers(secret, wiki);
+  return new Map((["personal", "working"] as const).map((kind) => [wikiSlotUri(wiki, kind), at[kind]]));
 }
 
 /**
