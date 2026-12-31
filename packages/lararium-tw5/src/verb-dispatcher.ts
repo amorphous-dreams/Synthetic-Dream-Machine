@@ -550,7 +550,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         }
       }
       const seat = table.seatOf(plan.address), puts = seat !== undefined && seatVerbOf(seat, reactorArgs(plan.params, seat)) === "tiddler-put";
-      const recipe = plan.params["recipe"], rest = puts ? wordsAtRest(source, ctx, reach, plan.params, typeof recipe === "string" && recipe !== "" && recipe !== "default" && recipe !== DAEMON_WIKI_SLUG) : { params: plan.params };
+      const recipe = plan.params["recipe"], elsewhere = typeof recipe === "string" && recipe !== "" && recipe !== "default" && recipe !== DAEMON_WIKI_SLUG;
+      const rest = puts ? wordsAtRest(source, ctx, reach, plan.params, elsewhere) : actWordsAtRest(reader, plan, (params) => wordsAtRest(source, ctx, reach, params, elsewhere));
       if (rest.params !== plan.params) plan = { ...plan, params: rest.params };
       const settled = await runPlan(table, plan, runCtx, reach?.realms), ran = "turned" in rest ? { ...settled, turned: rest.turned } : settled;
       // A VISIT SAYS WHOSE FACE IT READ: the vessel's door hands the answer to that face's actor by this mark, so one that lost it goes nowhere.
@@ -621,6 +622,18 @@ function wordsAtRest(source: CallSource, ctx: VerbContext, reach: AddressReach |
   if (said.length === 0) return { params };
   const next = typeof params["text"] === "string" ? { ...params, text: rests } : { ...params, fields: { ...fields, text: rests } };
   return { params: next, turned: { words: said.join("; ") } };
+}
+
+/** An act's words as they rest: each param its card marks `rests/page` holds the text of a page the act lands, so it takes the put's own rule. */
+function actWordsAtRest(reader: CallReader, plan: CallPlan, rest: (params: Readonly<Record<string, unknown>>) => ReturnType<typeof wordsAtRest>): ReturnType<typeof wordsAtRest> {
+  let params = plan.params;
+  const said: string[] = [];
+  for (const { name } of takesLines(reader.textOf, plan.carrier).filter((line) => line.params["rests"] === "page")) {
+    const heard = rest({ title: params["title"], text: params[name] });
+    if (heard.turned !== undefined) said.push(heard.turned.words);
+    if (heard.params["text"] !== params[name]) params = { ...params, [name]: heard.params["text"] };
+  }
+  return said.length === 0 ? { params } : { params, turned: { words: said.join("; ") } };
 }
 
 /** What a call means, before anything runs: an answer already whole (a bind), a record to leave for another face, or a plan to run. */

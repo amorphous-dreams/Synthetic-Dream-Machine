@@ -51,7 +51,7 @@ The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` it
 <<has entity=`arg` name=`to` params=`takes/address needs/required ~ the pet and the bearing its stream takes, <pet>/<ha.ka.ba>; a pet alone lists its bearings`>>
 <<has entity=`arg` name=`work` params=`takes/word ~ read (the lanai, the wiki alone) or change (the forge, on its own bench)`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the mind: a short name, a full claude- or gpt- name, or mine for a helper of the caller's own`>>
-<<has entity=`arg` name=`note` params=`takes/words ~ orders, whole and multi-line, joining the page beneath the words it holds`>>
+<<has entity=`arg` name=`note` params=`takes/words rests/page ~ orders, whole and multi-line, joining the page beneath the words it holds`>>
 <<has entity=`arg` name=`repo` params=`takes/word ~ rare: another repository the bench grows from`>>
 <<has entity=`arg` name=`stream` params=`takes/word ~ the caller's own pet, signing the wake where no summons names a stream`>>
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the caller's own stream, <pet>@<stream address>; the door fills it`>>
@@ -179,6 +179,6 @@ Each lands nothing, and each names the harm it stops.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4qrN0XMhqQXbyQ5WOnH6u06Lp49N6gAPqYpDF8CJbsw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PCcCL8CTYTzrdBZ_-gRF_ZHsPpamgm20i3kKjv3Fm_4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
