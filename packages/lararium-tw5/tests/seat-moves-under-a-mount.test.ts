@@ -33,7 +33,7 @@ function vessel(first: Seat | "waits", script: Parameters<typeof islandRig>[0] =
       if (slug === "herm") throw new Error("this rig stands no herm");
       const answer = seat;
       asks.push(slug);
-      if (answer === "waits") throw new Error(`not-here-yet: another person shared "${slug}" with this face`);
+      if (answer === "waits") throw Object.assign(new Error(`another person shared "${slug}" with this face`), { reason: "not-here-yet" });
       // The seat moves while the daemon still mints the caps, so its word overtakes its answer.
       if (movesInMint) { seat = movesInMint; movesInMint = undefined; moved([WIKI], []); }
       return { personalUrl: url("personal"), ...answer };

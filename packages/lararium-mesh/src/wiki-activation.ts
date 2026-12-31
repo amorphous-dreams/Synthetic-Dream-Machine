@@ -139,9 +139,8 @@ export function makeWikiActivationCap(
   /** Hears a wiki stand that an earlier reference found nowhere: what waited for it on this vessel lands now. */
   onceStands?: (wikiId: string) => void,
 ): WikiActivationCap {
-  const soughtInVain = new Set<string>();
-  /** The wikis somebody asked for while the right to read them had not reached this device. */
-  const awaited = new Set<string>();
+  /** Each wiki somebody asked for in vain, by what it lacked then: a wiki by that name, or the right to read it here. */
+  const soughtInVain = new Map<string, "no-such-bag" | "not-here-yet">();
   // ONE TURN PER WIKI: the reading that teaches a wiki its spec, the one that moves it and the one that opens it never
   // interleave, so a spec read before a seat moved never lands over the one read after.
   const turns = new Map<string, Promise<unknown>>();
@@ -219,8 +218,7 @@ export function makeWikiActivationCap(
     const work = turn(wikiId, async (): Promise<WikiActivationResult> => {
       if (pool.keptSpec(wikiId)) return { ok: true };
       const resolved = resolveSpec ? await resolveSpec(wikiId) : { ok: false as const, cause: "no-such-bag" as const, detail: wikiId };
-      if (!resolved.ok) { if (resolved.cause === "no-such-bag") soughtInVain.add(wikiId); if (resolved.cause === "not-here-yet") awaited.add(wikiId); return resolved; }
-      awaited.delete(wikiId);
+      if (!resolved.ok) { if (resolved.cause === "no-such-bag" || resolved.cause === "not-here-yet") soughtInVain.set(wikiId, resolved.cause); return resolved; }
       pool.registerSpec(wikiId, resolved.spec);   // teach it (no mount) — now knowsSpec
       if (soughtInVain.delete(wikiId)) onceStands?.(wikiId);
       return { ok: true };
@@ -248,14 +246,14 @@ export function makeWikiActivationCap(
   return {
     grant,
     ensureActive,
-    async seatsMoved(wikiIds: readonly string[] = [...pool.keptWikis(), ...awaited]): Promise<void> {
+    async seatsMoved(wikiIds: readonly string[] = [...pool.keptWikis(), ...[...soughtInVain].flatMap(([id, lacked]) => lacked === "not-here-yet" ? [id] : [])]): Promise<void> {
       if (!rebindSpec) return;
-      await Promise.all(wikiIds.map((wikiId) => (awaited.has(wikiId) ? ensureActive(wikiId, { now: true }) : turn(wikiId, async () => {
+      await Promise.all(wikiIds.map((wikiId) => (soughtInVain.get(wikiId) === "not-here-yet" ? ensureActive(wikiId, { now: true }) : turn(wikiId, async () => {
         const kept = pool.keptSpec(wikiId);
         if (kept) await replace(wikiId, await rebindSpec(wikiId, kept));
       })).catch((err: unknown) => moveFailed(wikiId, err))));
     },
-    wikiLeft: (wikiId: string): Promise<void> => { awaited.delete(wikiId); return turn(wikiId, () => pool.forgetSpec(wikiId)); },
+    wikiLeft: (wikiId: string): Promise<void> => turn(wikiId, () => pool.forgetSpec(wikiId)),
     async hold(wikiId: string, holder: string): Promise<WikiHoldResult> {
       const before = full(wikiId, holder);
       if (before) return before;
