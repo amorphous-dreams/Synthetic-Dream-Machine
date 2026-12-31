@@ -17,7 +17,7 @@
  * that entry first through its own kind's door (`remove=true`).
  *
  * A line names faces by PET-NAME as a title list (`a b [[c d]]`), by `hN`, or `*` for every face; the door writes each face's KEY,
- * so a face named again keeps its shares. A word no face wears waits as it stands. The entry writes through
+ * so a face named again keeps its shares. A word no face here wears refuses and names who stands here. The entry writes through
  * to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in,
  * the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it
  * (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose
@@ -32,7 +32,7 @@
  */
 import {
   assertShareKindFree,
-  faceKeyOf,
+  faceNamedHere,
   keyedShareEntry,
   parseShareFile,
   parseShareFilter,
@@ -52,15 +52,21 @@ import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@larar
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, demotedLine, formerFace, landShares, layShareEntry, shareFileText, sharedWord, shareWho, type ShareDoors } from "../share-doors.js";
 
-/** Turn each `hN` and each pet-name a line types into that face's key; a word no face here wears stands as written, and waits. */
-export function faceKeysOf(filter: string, faces: readonly ShareFace[]): string {
+/**
+ * Turn each `hN` and each pet-name a line types into that face's key. A word no face here wears refuses and names who stands here:
+ * left to wait, it would hand the share to whoever takes that word next. A word in `standing` (the entry holds it already) passes as it stands.
+ */
+export function faceKeysOf(filter: string, faces: readonly ShareFace[], standing: readonly string[] = []): string {
   const parsed = parseShareFilter(filter);
+  const refuse = (why: string): never => { throw new ShareConfigRefusal("share-filter-unsupported", why); };
   const names = parsed.names.map((n) => {
+    if (standing.includes(n)) return n;
     const m = /^h(0|[1-9]\d*)$/.exec(n);
-    const face = faces.find((f) => (m ? f.handleIndex === Number(m[1]) : f.petname === n));
-    if (m && !face) throw new ShareConfigRefusal("share-filter-unsupported", `${n} names no face here`);
-    if (face && face.key === null) throw new ShareConfigRefusal("share-filter-unsupported", `${n} names a face whose key does not read here; wear it once (\`lares wear ${face.handleIndex}\`), then share again`);
-    return faceKeyOf(n, faces) ?? face?.key ?? n;
+    const got = m ? null : faceNamedHere(n, faces);
+    if (got?.found === "several") return refuse(`"${n}" names several faces here (${got.things.map((f) => `h${f.handleIndex} ${f.petname}`).join(", ")}); say which by its hN`);
+    const face = m ? faces.find((f) => f.handleIndex === Number(m[1])) : got?.found === "one" ? got.thing : undefined;
+    if (!face) return refuse(`${m ? n : `"${n}"`} names no face here${faces.length > 0 ? `; here stand ${faces.map((f) => f.petname ?? `h${f.handleIndex}`).join(", ")}` : ""}. The share stands as it stood`);
+    return face.key ?? refuse(`${n} names a face whose key does not read here; wear it once (\`lares wear ${face.handleIndex}\`), then share again`);
   });
   return shareFilterOf(parsed.all, names);
 }
@@ -187,8 +193,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry`); return 2; }
     let read: string, write: string;
     try {
-      read = shareDelta(prior?.read ?? "", faceKeysOf(args.options["read"] ?? "", faces), faceKeysOf(args.options["read-remove"] ?? "", faces));
-      write = shareDelta(prior?.write ?? "", faceKeysOf(args.options["write"] ?? "", faces), faceKeysOf(args.options["write-remove"] ?? "", faces));
+      const keysOf = (option: string, standing: string): string => faceKeysOf(args.options[option] ?? "", faces, parseShareFilter(standing).names);
+      read = shareDelta(prior?.read ?? "", keysOf("read", prior?.read ?? ""), keysOf("read-remove", prior?.read ?? ""));
+      write = shareDelta(prior?.write ?? "", keysOf("write", prior?.write ?? ""), keysOf("write-remove", prior?.write ?? ""));
     } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     const note = args.options["note"] ?? prior?.note;
     const workspace = kind === "wiki" ? args.options["workspace"] ?? prior?.workspace : undefined;

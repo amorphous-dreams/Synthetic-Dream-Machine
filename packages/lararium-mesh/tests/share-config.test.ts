@@ -112,6 +112,13 @@ describe("the share config", () => {
     expect(faceKeyOf("joshua-fontany", [{ handleIndex: 0, key: null, petname: "joshua-fontany" }])).toBeNull();
   });
 
+  test("RED: SC7b — the file reads a name as an address does, before a founding and after", () => {
+    const former = "3d3d3d3d-0000-4000-8000-000000000003";
+    expect(faceKeyOf("Joshua-Fontany", FACES)).toBe("key-human");
+    expect(faceKeyOf(former, FACES, () => ({ petname: "Joshua-Fontany", handleIndex: 0 }))).toBe("key-human");
+    expect(faceKeyOf("joshua", FACES), "a part of a name names nobody").toBeNull();
+  });
+
   test("SC8 — a key a former house left reads as the face its label names, where the word and the handle both agree", () => {
     const old = "3d3d3d3d-0000-4000-8000-000000000003";
     const at = (handleIndex: number) => faceKeyOf(old, FACES, () => ({ petname: "joshua-fontany", handleIndex }));

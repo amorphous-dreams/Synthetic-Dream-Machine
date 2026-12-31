@@ -10,7 +10,8 @@
  *
  * A PET-NAME TURNS INTO A KEY AT THE DOOR (`keyedShareEntry`), once: a person types a word at the terminal or in the file, the door
  * writes the key of the face that wears it, and every later reading weighs keys alone. So a face named again keeps its shares, and
- * another face that takes up that word gains none. A word no face wears stands as a word and waits.
+ * another face that takes up that word gains none. A word no face wears waits in the FILE alone, where a founding reads it before the
+ * faces stand; a line typed at the door asks instead (`share-cmd`), since the next face to take that word may belong to somebody else.
  *
  * THE FILE SPEAKS THE WORD BESIDE EACH KEY (`faces`, `shareFileNames`): a founding gives each face a new key and clears its
  * label, so the word a person called a face by carries its shares across. While a key's own face stands, the key decides and the
@@ -40,6 +41,7 @@ import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
 import { WIKI_WORD } from "./realm-prefix.js";
+import { readSlot, type SlotReading } from "./names-at-the-shore.js";
 
 /** The prefix every share entry titles under. */
 export const SHARE_CONFIG_PREFIX = "$:/config/lares/share/";
@@ -89,6 +91,10 @@ export function shareFileNames(text: string | null): FormerFaceOf {
   return (key) => names.get(key) ?? null;
 }
 
+/** Which face a typed word names here, by the one rule an address reads a name by (`names-at-the-shore`): capitals and accents typed another way name the same person. */
+export const faceNamedHere = (word: string, faces: readonly ShareFace[]): SlotReading<ShareFace> =>
+  readSlot(word, { here: null, things: faces.map((face) => ({ thing: face, petname: face.petname })), holds: (id) => faces.find((f) => f.key === id) ?? null, idOf: (face) => face.key });
+
 /**
  * THE KEY OF THE FACE A WORD NAMES: a key a face here carries stands for itself, and a pet-name names the one face that wears it.
  * A re-founding gives each face a new key: a key no face carries whose label names the same word at the same handle left by this
@@ -97,8 +103,9 @@ export function shareFileNames(text: string | null): FormerFaceOf {
 export function faceKeyOf(word: string, faces: readonly ShareFace[], former: FormerFaceOf = () => null): string | null {
   if (faces.some((f) => f.key === word)) return word;
   const left = isFaceLabelRelation(word) ? former(word) : { petname: word, handleIndex: null };
-  const wearing = left === null ? [] : faces.filter((f) => f.key !== null && f.petname === left.petname && (left.handleIndex === null || left.handleIndex === f.handleIndex));
-  return wearing.length === 1 ? wearing[0]!.key : null;
+  if (left === null) return null;
+  const got = faceNamedHere(left.petname, faces.filter((f) => f.key !== null && (left.handleIndex === null || left.handleIndex === f.handleIndex)));
+  return got.found === "one" ? got.thing.key : null;
 }
 
 /** An entry with each word that names a face turned into that face's key; a word no face wears stays and waits. The same entry, untouched, where nothing turns. */
