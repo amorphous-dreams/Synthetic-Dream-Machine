@@ -6,6 +6,9 @@
  *   S1b  CONTROL: the road back from there. She gives the first face its own name again, and the second comes back.
  *   S2   she types the name she gave later: other words than her paper holds, a no lands nothing, the first name lands the face
  *   S3   a second device that never held the face makes one by the same name: the same keys grow. Does anything name the other device?
+ *   S3b  the laptop then offers its own garden: the join refuses, both devices' words stay, and no request rests
+ *   S3c  the same offer while the garden made here rests locked: does the join still refuse?
+ *   S4   she renamed a face, and gives its first name to a new one: the paper then holds one name twice, with two sets of words
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its ward acts ask the suite's person (seat-harness#/the-ward).
@@ -18,9 +21,10 @@ import { join } from "node:path";
 import { cmdFound } from "../src/commands/found.js";
 import { cmdPersona } from "../src/commands/persona.js";
 import { setFaceCardPrompt } from "../src/face-card-prompt.js";
-import { listPersonaRosterLines, seatFaceCard } from "@lararium/node";
+import { listPersonaRosterLines, runFleetJoinRequest, seatedCustody, seatFaceCard } from "@lararium/node";
 import { coldKeyCode } from "@lararium/mesh/cold-key-card";
-import { faceForFounding, faceWords } from "@lararium/mesh/face-card";
+import { faceForFounding, faceInception, faceWords } from "@lararium/mesh/face-card";
+import { composeFleetJoinOffer } from "@lararium/mesh/fleet-join";
 
 const CARD = new Uint8Array(32).fill(23);
 /** What Ana's paper holds: each face by the name she first gave it, its three words and its root. */
@@ -104,5 +108,40 @@ describe("a person with the paper and a clean device", () => {
     expect((await roots())[1], "CONTROL: the laptop's own garden, key for key").toBe(garden.root);
     // The browser says this at the same step ("If another device of yours still holds a face by this name, decline and join from there").
     expect(all(), "she reads her paper's own words, says yes, and founds the laptop's face apart from it").toMatch(/another device|other device|join/i);
+  });
+
+  /** What the laptop offers a joining device for its own garden: the same root off the same card, a group of its own. */
+  const laptopsGarden = async (name = "garden") => composeFleetJoinOffer({ personaGroup: "0xb7f1c2a9d4e60383", rootKey: (await onPaper(1, name)).root, scopes: [] });
+  const joining = async (name?: string): Promise<string> => runFleetJoinRequest({ offer: await laptopsGarden(name) }).then(() => "a request stands", (err: Error) => err.message);
+
+  test("S3b the laptop's garden meets the one made here: the join refuses, and says the words on each device stay", async () => {
+    expect(await first("ana"), all()).toBe(0);
+    expect(await face(1, "garden"), all()).toBe(0);
+    expect(await joining()).toMatch(/face-founded-here.*stay safe.*Copy the pages/);
+    expect(await joining("work"), "CONTROL: a face this device never made joins").toBe("a request stands");
+  });
+
+  test("S3c the garden made here rests locked: the join refuses, or says it could not compare", async () => {
+    expect(await first("ana"), all()).toBe(0);
+    expect(await face(1, "garden"), all()).toBe(0);
+    await seatedCustody()!.lockFace((await seatedCustody()!.faceStanding({ ordinal: 1 }))!.custodyId);
+    expect((await listPersonaRosterLines()).length, "CONTROL: the garden stands here, locked").toBe(1);
+    heard.length = 0;
+    const answer = await joining();
+    expect(`${answer}\n${all()}`).toMatch(/face-founded-here|locked/);
+  });
+
+  test("S4 a new face takes the first name of one she renamed: she hears that her paper holds that name already", async () => {
+    const garden = await onPaper(1, "garden"), old = await faceForFounding(CARD, { index: 1, name: "garden" }, []);
+    const second = faceWords(await faceForFounding(CARD, { index: 2, name: "garden" }, [{ personaKelPrefix: faceInception(old).prefix }]));
+    expect(await first("ana"), all()).toBe(0);
+    expect(await face(1, "garden"), all()).toBe(0);
+    expect(await face(1, "orchard"), all()).toBe(0);
+    heard.length = 0;
+    expect(await face(2, "garden"), all()).toBe(0);
+    expect(all(), "CONTROL: two faces, one name, two sets of words").toContain(`garden: ${second}`);
+    expect(second).not.toBe(garden.words);
+    // With the card alone, "garden" reads the first garden's words. The second one answers only while the first already stands here.
+    expect(all(), "the paper now holds garden twice, and the second comes back only after the first").toMatch(/already|twice|another face|orchard/i);
   });
 });
