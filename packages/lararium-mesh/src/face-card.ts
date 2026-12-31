@@ -151,9 +151,15 @@ export class FaceNameMissing extends Error {
   constructor() { super("face-needs-its-name: a later face takes its place on the card from the name its person gives it, and none came; nothing landed"); }
 }
 
-/** The place a name takes, from 1 up. Each further `turn` names the next place to try where another face already stands. */
-export function placeOfName(name: string, turn = 0): number {
-  const mac = hmac(sha256, utf8Bytes(FACE_CARD_INFO), utf8Bytes(`place/${turn}/${name.trim().normalize("NFC")}`));
+/** The face this name grows already stands here, renamed or not: one name grows one face, so the paper never holds a name twice. */
+export class FaceNameGrewOne extends Error {
+  override readonly name = "FaceNameGrewOne";
+  constructor(name: string) { super(`face-name-grew-one: a face here already grew from the name "${name}", even if it wears another name now; nothing landed. Give the new face another first name and write that one on your paper; you can rename it later`); }
+}
+
+/** The one place a name takes, from 1 up. */
+export function placeOfName(name: string): number {
+  const mac = hmac(sha256, utf8Bytes(FACE_CARD_INFO), utf8Bytes(`place/${name.trim().normalize("NFC")}`));
   return 1 + new DataView(mac.buffer, mac.byteOffset, 4).getUint32(0, false) % (FACE_PLACES - 1);
 }
 
@@ -167,17 +173,16 @@ const FACE_WORDS_DOMAIN = "lararium/face-words";
 
 /**
  * The face a founding grows off the card. A founding that stopped after its root landed grows that same face again, by the root it
- * left (`root`). The first face takes place 0; each later one takes its name's place, past any face `standing` here.
+ * left (`root`). The first face takes place 0; each later one takes its name's place, and refuses where a face `standing` here
+ * already took it: with the card alone that name must find one face.
  */
 export async function faceForFounding(cardSeed: Uint8Array, { index, name, root }: { readonly index: number; readonly name?: string; readonly root?: string }, standing: readonly FaceStandingHere[]): Promise<FaceFromCard> {
   const left = root === undefined ? null : await findFaceOnCard(cardSeed, { verifyingKey: root });
   if (left !== null) return left;
   if (index === 0) return faceFromCard(cardSeed, 0);
   if (name === undefined || name.trim() === "") throw new FaceNameMissing();
-  for (let turn = 0; ; turn++) {
-    const face = await faceFromCard(cardSeed, placeOfName(name, turn));
-    const { prefix } = faceInception(face);
-    if (!standing.some((here) => here.personaKelPrefix === prefix)) return face;
-    for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
-  }
+  const face = await faceFromCard(cardSeed, placeOfName(name)), { prefix } = faceInception(face);
+  if (!standing.some((here) => here.personaKelPrefix === prefix)) return face;
+  for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
+  throw new FaceNameGrewOne(name);
 }

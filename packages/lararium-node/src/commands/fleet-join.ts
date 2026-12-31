@@ -79,7 +79,7 @@ import {
   readFaceJoinRecord, readPendingFleetJoin,
 } from "../fleet-join-custody.js";
 import { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey } from "../node-vessel-identity.js";
-import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
+import { listAnchoredPersonas, listFaceOrdinals, loadIdentityAnchors } from "../identity-anchors.js";
 import { standFaceAtom } from "../face-atom-store.js";
 import { keepNodeVeilLift } from "../node-veil-lift.js";
 import { ensureFaceCustodyOfGroup } from "../face-route.js";
@@ -107,9 +107,11 @@ export class FleetJoinRefused extends Error {
 }
 
 /** Refuse a join whose face this vessel already founded by itself (`faceFoundedApart`), before anything of the join gets written. A face
- *  that rests locked keeps its anchors shut, so nothing here compares against it. */
+ *  that rests locked keeps its anchors shut, so nothing here compares against it, and the person hears so. */
 async function refuseFaceFoundedApart(coming: Parameters<typeof faceFoundedApart>[1]): Promise<void> {
-  const standing = (await Promise.all((await listAnchoredPersonas()).map((index) => loadIdentityAnchors(index)))).filter((face) => face !== null);
+  const read = await listAnchoredPersonas(), locked = listFaceOrdinals().filter((index) => !read.includes(index)).length;
+  if (locked > 0) console.error(`[lares fleet join] ${locked} face(s) of this house rest locked, so this join compares against none of them. If one of them grew from the same card and name as the face you join, unlock it and join again: the join then refuses in time`);
+  const standing = (await Promise.all(read.map((index) => loadIdentityAnchors(index)))).filter((face) => face !== null);
   if (faceFoundedApart(standing, coming)) throw new FleetJoinRefused("face-founded-here", faceFoundedApartWords("on this device"));
 }
 
