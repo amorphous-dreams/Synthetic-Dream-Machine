@@ -62,17 +62,36 @@ export const labelDerived = (url: AutomergeUrl, label: string): void => { derive
 export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
 
-/** A thing's id, by chance, once, at its making (`place-book`). Each layer's address computes from a circle's key and this id, so the id outlives every document. */
-export const mintThingId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): string => ID_MARK + base32Encode(random.getRandomValues(new Uint8Array(16)));
+/**
+ * A thing's id (`place-book`): the digest of the circle it stands in and a chance seed. The page carries the seed, so a page and its id
+ * vouch for each other. No key goes in, so an id outlives a founding that turns the key. `circle` stays out for a thing of my own.
+ */
+export const thingId = (seed: string, circle = ""): string =>
+  ID_MARK + base32Encode(sha256BytesSync(utf8Bytes(JSON.stringify([`${LAYER_ADDRESS_INFO}/thing`, circle, seed]))).slice(0, 16));
+
+/** A fresh thing: its seed by chance, once, at its making. */
+export function mintThing(circle?: string, random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): { readonly id: string; readonly seed: string } {
+  const seed = base32Encode(random.getRandomValues(new Uint8Array(16)));
+  return { id: thingId(seed, circle), seed };
+}
+
+/** Where a thing's layer stands, or why it opens nothing. `not-here-yet` may heal by a share; `page-disagrees` wants a person's eye. */
+export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-here-yet" | "page-disagrees" };
 
 /**
- * One layer of a thing a book names, or null: not here yet. `keyOf` answers the key of the circle a thing stands in: this holder's own
- * where the edge names no room, else that room's, which only its share brings. A room whose key has not come never opens under
- * another key, since that would show an empty layer of the holder's own under somebody else's word.
+ * One layer of a thing, by its page in a book. `holder` names the place whose book holds that page, and stays out for my own book. The
+ * thing stands in the page's room, else in its holder's circle, and `keyOf` answers that circle's key, which only its share brings.
+ *
+ * NOTHING OPENS UNSAID. An id with no page here, or a circle whose key has not come, reads "not here yet": any other key would show an
+ * empty layer under somebody else's word. A page whose room or seed no longer gives its id back opens nothing, since the next words
+ * written there would reach the wrong circle; so a page copied into another place's book opens nothing either.
  */
-export function thingLayerUrl(keyOf: (room: string | undefined) => Uint8Array | null, thing: { readonly id: string; readonly room?: string }, layer: string): AutomergeUrl | null {
-  const key = keyOf(thing.room);
-  return key && layerDocUrl(wikiAddressKey(key, thing.id), layer);
+export function thingLayer(keyOf: (circle: string | undefined) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly room?: string } | null, layer: string, holder?: string): ThingLayer {
+  if (page === null) return { shut: "not-here-yet" };
+  const circle = page.room ?? holder;
+  if (page.seed === undefined || thingId(page.seed, circle) !== page.id) return { shut: "page-disagrees" };
+  const key = keyOf(circle);
+  return key ? { url: layerDocUrl(wikiAddressKey(key, page.id), layer) } : { shut: "not-here-yet" };
 }
 
 /** The url of a fresh private document, chosen before anyone writes there. */
