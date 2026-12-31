@@ -106,7 +106,7 @@ async function spokenBy(args: Record<string, unknown>, ctx: VerbContext): Promis
  */
 export function restsWhereAddressed(params: Readonly<Record<string, unknown>>, reach: AddressReach): Readonly<Record<string, unknown>> {
   const to = textArg(params, "to");
-  if (to === null || !isPlaceAddress(to) && !/^[a-z0-9-]+:lar:\/\/\//.test(to)) return params;
+  if (to === null || !isPlaceAddress(to) && !/^[a-z0-9-]+:lar:\/\/\//i.test(to)) return params;
   const folded = foldAddressParams({ title: to }, reach.book, reach);
   if (folded.refusal !== undefined || folded.visit !== undefined) return params;
   const read = folded.params, there = read["recipe"], here = textArg(params, "recipe") ?? "default";
@@ -123,7 +123,7 @@ export function restsWhereAddressed(params: Readonly<Record<string, unknown>>, r
 function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {
   const from = textArg(args, "from");
   if (from === null) return null;
-  if (!/^(?:[a-z0-9-]+:)?lar:\/\/[^\s]*$/.test(from)) {
+  if (!/^(?:[a-z0-9-]+:)?lar:\/\/[^\s]*$/i.test(from)) {
     throw new CallRefusal("from-malformed", `"${from}" reads no sender address: from names the stream the msg leaves, a lar: address (lar://<space>/ha.ka.ba/shrine/spirit/<pet>/<bearing>)`, cureCall("msg", { stream, from: "<lar: address>", note: "<words>" }));
   }
   return from;

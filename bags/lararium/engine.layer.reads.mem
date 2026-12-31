@@ -65,7 +65,7 @@ Testimony: the door checks; this slot grants nothing.
 \function layer.doc() [<entry>jsonget[automergeUrl]!match[null]] ~[<entry>jsonget[canon]match[floor]then[(canon read through the floor: no live document on this face, which holds no Kahu reach)]] ~[[(no doc)]]
 \function layer.stack() [<entry>jsonget[composition]addprefix[  composition: ]]
 \function layer.differs() [<entry>jsonget[defaultDiffers]match[true]then[ (default differs)]]
-\function layer.maker() [<entry>jsonget[maker]!match[null]split[]first[8]join[]] ~[[its maker]]
+\function layer.maker() [<entry>jsonget[by]] ~[<entry>jsonget[maker]!match[null]split[]first[8]join[]] ~[[its maker]]
 \function layer.kind() [<entry>jsonget[ended]match[true]then[ (]addsuffix<layer.maker>addsuffix[ ended the share; your own words stay)]] ~[<entry>jsonget[handed]match[true]then[ (shared by ]addsuffix<layer.maker>addsuffix[)]] ~[<entry>jsonget[kind]addprefix[ (]addsuffix[)]]
 \function layer.word() [<entry>jsonget[word]] ~[<entry>jsonget[slug]]
 \function layer.live(key) [<live>jsonget<key>] ~[[?]]
@@ -164,6 +164,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nx7DmhqNDSgU400OgOERrr8vFAWpOXoWsf0dk91FKEE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XjZBLn-DvrYkD8IR8WW8ZmVt19zmFUui9d_6CYhUfFo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

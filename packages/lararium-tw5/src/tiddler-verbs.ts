@@ -410,7 +410,7 @@ export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args:
   }
   // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
   const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
-  if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim()))) return args;
+  if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//i.test(title.trim()))) return args;
   const reach = await reachAskingWho({ ...await doorReach(opts, ctx), whole }, (asking) => {
     for (const said of [title, args["to"]]) if (typeof said === "string") foldAddressParams({ title: said }, asking.book, asking);
   });

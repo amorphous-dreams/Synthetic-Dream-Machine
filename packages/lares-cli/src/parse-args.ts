@@ -46,7 +46,7 @@ export const CALL_VERBS = ["get", "put", "delete", "rename", "msg", "watch"] as 
  * AN ADDRESS AS A LINE'S HEAD: `lar:///<t1.t2.t3>` reads here, `lar://<wiki>/<t1.t2.t3>` names the wiki the act runs in, and a realm
  * may lead (`<realm>:lar://<wiki>/…`). The vessel's one fold reads what the address means; this shape only tells a call from a command.
  */
-const ADDRESS_HEAD = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?lar:\/\/[^/\s]*\//;
+const ADDRESS_HEAD = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?lar:\/\/[^/\s]*\//i;
 
 /** True where a word reads as an address that heads a call. */
 export const isAddressWord = (word: string | null | undefined): boolean => typeof word === "string" && ADDRESS_HEAD.test(word);

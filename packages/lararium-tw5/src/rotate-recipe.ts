@@ -12,14 +12,13 @@ import { type LarDoc, emptyLarDoc } from "@lararium/mesh/base-doc";
 import { mkDaemonResidencyOp, mkDaemonWikiAlert } from "@lararium/mesh/island-protocol";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
-import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { isVeilBagEntry } from "@lararium/mesh/catalog-view";
 import { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
+import { makersAlone } from "./shared-wikis.js";
 import { stringArg, makeRequestId } from "./handler-args.js";
 
 export interface RotateRecipeOptions {
@@ -62,8 +61,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     const recipeRec = await opts.catalog.recordOf(recipeTitle);
     if (!recipeRec) throw new Error(`recipe not found for "${slug}" — run \`lares wiki init ${slug}\` first`);
 
-    // A wiki another face shared follows its maker's canon, and its maker alone begins the next one.
-    if (wasHanded(recipeRec as never)) throw new VerbRefusal("not-the-owner", `not-the-owner: another face shared "${handedWikiOf(slug, recipeRec as never)?.word ?? slug}", and its maker alone rotates it; nothing moved`);
+    makersAlone(slug, recipeRec, "begins its next canon");
 
     // Wiki oracle lives in the catalog registry — accessor read (recipe above stays
     // composite, it lives in the lararium bag, a real load layer).

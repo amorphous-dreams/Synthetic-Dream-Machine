@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { makeWikiRenderReactor } from "../src/index.js";
+import { makersNamed } from "../src/shared-wikis.js";
 import { callRig, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -60,6 +61,16 @@ describe.skipIf(wikiSkip)(`a guest leaves a shared wiki, drawn${skipNote}`, () =
     expect(await lines({ list: true }, "mcp")).toEqual(["wikis this face left (0):", "  (none)"]);
     answer = { refuses: true };
     await expect(r.on("cli", LEAVES, { slug: "mine" })).rejects.toThrow("own-wiki");
+  });
+
+  test("RED: a maker this house knows reads by name on both lists, with the address a person types", async () => {
+    const words = [{ owner: "ben", slug: "garden", space: "garden-x1", maker: true as const }, { owner: "kitchen", slug: "garden", space: "garden-x1" }];
+    const named = makersNamed({ left: [{ slug: "garden-x1", word: "garden", maker: MAKER }, { slug: "shed-x2", word: "shed", maker: MAKER }] }, words);
+    answer = named;
+    expect(await lines({ list: "true" })).toEqual(["wikis this face left (2):", "  garden (shared by ben)  as lar://ben@garden/", "  shed (shared by k7Qm2xPz)  as lar://shed-x2/"]);
+    expect(makersNamed({ catalog: { wikis: [{ slug: "garden-x1", word: "garden", maker: MAKER }, { slug: "mine" }], more: 1 } }, words)).toEqual({ catalog: { wikis: [{ slug: "garden-x1", word: "garden", maker: MAKER, by: "ben", at: "lar://ben@garden/" }, { slug: "mine" }], more: 1 } });
+    const other = { titles: ["x"] };
+    expect(makersNamed(other, words), "an answer that lists no wiki passes untouched").toBe(other);
   });
 
   test("the wiki list says who shared a wiki, and who ended one that stands on this face's own words", async () => {

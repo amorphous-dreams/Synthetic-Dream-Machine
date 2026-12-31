@@ -275,7 +275,7 @@ export function floorSettledLine(title: string, r: FloorSettle): string {
 /** The settle door's words with the wiki its title names read off it: `lar://lararium/…` follows that recipe's mount, a hostless title the daemon's. */
 export async function foldedSettle(options: Readonly<Record<string, unknown>>, bind: typeof boundParams = boundParams): Promise<Readonly<Record<string, unknown>>> {
   const title = options["title"];
-  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:/.test(title.trim())) return options;
+  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:/i.test(title.trim())) return options;
   const bound = await bind(["vessel", "floor"], { step: "status", title });
   if (bound === null) throw new FloorRefused("address-out-of-reach", `address-out-of-reach: title=${title} names no wiki this house reaches`);
   const { recipe: _recipe, ...rest } = options;

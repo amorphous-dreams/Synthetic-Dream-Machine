@@ -247,7 +247,7 @@ const PATH_PARAMS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** A call head with its realm and wiki set aside (`forge:lar://notes/x.y.z` reads `lar:///x.y.z`): the act itself, whichever wiki it runs in. */
-const hostlessHead = (head: string): string => (isAddressWord(head) ? head.replace(/^(?:[a-z0-9-]+:)?lar:\/\/[^/]*\//, "lar:///") : head);
+const hostlessHead = (head: string): string => (isAddressWord(head) ? head.replace(/^(?:[a-z0-9-]+:)?lar:\/\/[^/]*\//i, "lar:///") : head);
 
 /** A URL's scheme (`https:`, `lar:`): a value that carries one names no host path. */
 const URL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
