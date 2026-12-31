@@ -239,7 +239,10 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       if (floorDoc || !mint) return floorDoc;
       throw new WorkingSlotRefusal("no-face", `"${slug}" rests its working layer under a face, and this vessel wears none`);
     }
-    const { url, owner } = await args.workingLayer(slug);
+    // A READ NAMES ONLY WHAT STANDS, so another person's wiki still on its way reads as none; a mount hears why (`not-here-yet`).
+    const held = await args.workingLayer(slug).catch((error: unknown) => { if (!mint && error instanceof WorkingLayerRefusal && error.reason === "not-here-yet") return null; throw error; });
+    if (held === null) return null;
+    const { url, owner } = held;
     if (!mint && !stood.has(url) && !((await args.workingLayerRests?.(url)) ?? true)) return null;
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);

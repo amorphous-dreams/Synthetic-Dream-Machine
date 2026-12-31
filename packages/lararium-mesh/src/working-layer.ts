@@ -52,6 +52,8 @@ export type WorkingLayerRefusalReason =
   | "working-layer-face-private"
   /** A face that holds a seat in two realms for one wiki: no realm mounts for it until a person settles which. */
   | "working-layer-two-realms"
+  /** Another person's wiki the catalog names already, while no seat on it has reached this device. */
+  | "not-here-yet"
   /** A slug whose canon stands in the canon source rests its ONE workspace folder beside that source: it takes no workspace. */
   | "working-layer-checkout-sourced"
   /** The vessel's ledger already binds the slug to another face's realm: ONE working layer stands for a wiki on a vessel. */
