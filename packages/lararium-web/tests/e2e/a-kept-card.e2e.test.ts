@@ -46,6 +46,23 @@ const writes = async (page: Page, title: string, text: string): Promise<void> =>
 };
 const reads = (page: Page, title: string) => page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? null, title);
 
+/** The relation each face here pins, as the vessel names its label among this origin's private files. */
+const relations = (page: Page): Promise<string[]> => page.evaluate(async () => {
+  const found = new Set<string>(), uuid = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+  const walk = async (dir: any, path: string): Promise<void> => {
+    for await (const [name, at] of dir.entries()) {
+      if (at.kind === "directory") await walk(at, `${path}/${name}`);
+      else if (path.includes("face-labels")) for (const m of name.match(uuid) ?? []) found.add(m);
+    }
+  };
+  await walk(await navigator.storage.getDirectory(), "");
+  return [...found].sort();
+});
+/** The label lands behind the page's first paint, so the walk waits for the one it asks about. */
+const pinned = async (page: Page, faces: number): Promise<string[]> => {
+  for (;;) { const got = await relations(page); if (got.length >= faces) return got; await page.evaluate(() => new Promise((next) => requestAnimationFrame(next))); }
+};
+
 /** A clean browser whose person founds `name` with `paper` in hand. */
 async function device(label: string, name: string, paper: FacePaper): Promise<{ context: BrowserContext; page: Page }> {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1200, height: 900 } }));
@@ -68,10 +85,14 @@ test("C1 · C2 · C3 · C4 · C5 a card kept from a lost laptop stands the same 
   const signed = await signs(laptop.page);
   assert.match(signed, /^[0-9a-f]{12}$/, "the face signs its pages by its own word");
   assert.match(paper.card, /^[0-9a-f-]+$/, "CONTROL: the person wrote the card down");
+  const relation = await pinned(laptop.page, 1);
+  assert.equal(relation.length, 1, "setup: one face here, and one relation");
   await writes(laptop.page, "Grandmother's stew", "Two onions, and patience.");
   await makes(laptop.page, "garden");
   const second = await signs(laptop.page);
   assert.notEqual(second, signed, "CONTROL: a second face signs by a word of its own");
+  const both = await pinned(laptop.page, 2);
+  assert.equal(both.length, 2, "CONTROL: and pins a relation of its own");
   await laptop.context.close();
 
   const heardBefore = paper.heard.length;
@@ -80,6 +101,7 @@ test("C1 · C2 · C3 · C4 · C5 a card kept from a lost laptop stands the same 
   assert.match(heard, /still hold this face\?/, "the ceremony asks whether another device still holds the face");
   assert.match(heard, /opens no page written before/, "and says the card brings no page back");
   assert.equal(await signs(clean.page), signed, "the same face stands: it signs by the word the laptop signed by");
+  assert.deepEqual(await pinned(clean.page, 1), relation, "and by the relation it wore, so a share that names it still finds it");
   assert.equal(await reads(clean.page, "Grandmother's stew"), null, "the laptop's page stands nowhere on this device, as the ceremony said");
   await writes(clean.page, "A new start", "Salt first.");
   if (SHOTS) { await motionsRest(clean.page); await clean.page.screenshot({ path: `${SHOTS}/a-kept-card.png` }); }
@@ -90,11 +112,13 @@ test("C1 · C2 · C3 · C4 · C5 a card kept from a lost laptop stands the same 
   const askedBefore = paper.heard.length;
   await makes(clean.page, "garden");
   assert.equal(await signs(clean.page), second, "the second face stands again, found by the name its person first gave it");
+  assert.deepEqual(await pinned(clean.page, 2), both, "and by the relation it wore");
   assert.match(paper.heard.slice(askedBefore).join("\n"), /brings that same face back/, "and the ceremony said so");
   assert.match(paper.heard.slice(askedBefore).join("\n"), /three words of its own/, "and it asked for the face's own words, from the paper");
   await clean.context.close();
 
   const stranger = await device("kept-card-stranger", "ana", blankPaper());
   assert.notEqual(await signs(stranger.page), signed, "CONTROL: a card of its own stands another face, under the same pet name");
+  assert.notDeepEqual(await pinned(stranger.page, 1), relation, "CONTROL: nor does it pin the same relation");
   await stranger.context.close();
 });
