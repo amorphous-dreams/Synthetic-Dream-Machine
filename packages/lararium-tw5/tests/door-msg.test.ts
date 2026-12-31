@@ -9,6 +9,8 @@ import { STREAM_STAGE } from "../src/msg-log.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
 import { owedOf, readerOf } from "../src/shrine-hearing.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
+import { userIdOf } from "@lararium/mesh/user-id";
+import { sha256HexSync } from "@lararium/mesh/crypto";
 import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig, idOf, speaks } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
@@ -132,6 +134,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
 
   test("a letter to another face leaves one whole record, waits for a locked face, and carries its refusal", async () => {
     const left: Record<string, any>[] = [];
+    const by: By = { ...speaks("mara"), cap: everywhere }, say = (params: Record<string, unknown>): Promise<Answer> => msg(params, by), me = `lar://${idOf("mara")}@/`;
     let outcome: any = { status: "landed", id: "one" };
     r = await callRig({ cards: ["lar:///engine.msg.lands"], source: {
       faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { other: 1 }, dark: ["quiet"] }),
@@ -139,26 +142,29 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     } });
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
     const to = "other:lar:///ha.ka.ba/shrine/spirit/tern";
-    const answer = await msg({ stream: "skein", to, note: "whole\nwords" });
+    const answer = await say({ stream: "skein", to, note: "whole\nwords" });
     expect(answer).toMatchObject({ landed: true, face: "other" });
     expect(answer["title"]).toMatch(/^other:lar:\/\/\//);
-    expect(left[0]).toMatchObject({ verb: "tiddler-put", face: "other", args: { create: true, fields: { text: "whole\nwords", "msg-from": "mara:lar:///ha.ka.ba/shrine/spirit/skein" } } });
+    expect(left[0]).toMatchObject({ verb: "tiddler-put", face: "other", args: { create: true, fields: { text: "whole\nwords", "msg-from": `${me}ha.ka.ba/shrine/spirit/skein` } } });
     expect(r.stands(left[0]!["args"]["title"])).toBe(false);
     const firstTitle = left[0]!["args"]["title"];
-    await msg({ stream: "skein", to, note: "whole\nwords" });
+    await say({ stream: "skein", to, note: "whole\nwords" });
     expect(left[1]!["args"]["title"]).toBe(firstTitle);
     const own = "lar:///ha.ka.ba/memory/example";
     await r.put({ title: own, text: "sender's record", create: true });
-    await msg({ stream: "skein", to, note: "an answer", about: own, "caused-by": own });
-    expect(left.at(-1)!["args"]["fields"]).toMatchObject({ about: `mara:${own}`, "caused-by": `mara:${own}` });
+    await say({ stream: "skein", to, note: "an answer", about: own, "caused-by": own });
+    expect(left.at(-1)!["args"]["fields"]).toMatchObject({ about: own.replace("lar:///", me), "caused-by": own.replace("lar:///", me) });
+    expect(JSON.stringify(left.map(({ args }) => args)), "RED: the name a person gave their own face stays home").not.toMatch(/mara/);
+    await msg({ stream: "skein", to, note: "unsigned" });
+    expect(left.at(-1)!["args"]["fields"]["msg-from"], "a letter nobody signs still leaves").toBe("lar:///ha.ka.ba/shrine/spirit/skein");
     const count = left.length;
-    await msg({ stream: "skein", to, note: "preview", mu: "_0" });
+    await say({ stream: "skein", to, note: "preview", mu: "_0" });
     expect(left.length).toBe(count);
     outcome = { status: "owed", id: "two" };
-    expect(await msg({ stream: "skein", to: to.replace("other:", "quiet:"), note: "waiting" })).toMatchObject({ owed: true });
+    expect(await say({ stream: "skein", to: to.replace("other:", "quiet:"), note: "waiting" })).toMatchObject({ owed: true });
     outcome = { status: "refused", reason: "no-seat", detail: "other has no seat" };
-    await expect(msg({ stream: "skein", to, note: "refuse" })).rejects.toMatchObject({ reason: "no-seat" });
-    await expect(msg({ stream: "skein", title: `other:${firstTitle}`, mu: "00" })).rejects.toMatchObject({ reason: "msg-withdraw-cross-face" });
+    await expect(say({ stream: "skein", to, note: "refuse" })).rejects.toMatchObject({ reason: "no-seat" });
+    await expect(say({ stream: "skein", title: `other:${firstTitle}`, mu: "00" })).rejects.toMatchObject({ reason: "msg-withdraw-cross-face" });
   });
 
   test("a message names a face by its seat in a named wiki", async () => {
@@ -173,8 +179,8 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect(answer["title"]).toContain("garden/");
     expect(garden.stands(left[0]!["args"]["title"])).toBe(false);
     await r.seatCanon(garden, "lar:///engine.msg.lands");
-    await r.call("lar://garden/engine.msg.lands", { stream: "skein", to: "other:lar:///ha.ka.ba/shrine/spirit/tern", note: "from garden" });
-    expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe("mara:lar://garden/ha.ka.ba/shrine/spirit/skein");
+    await r.call("lar://garden/engine.msg.lands", { stream: "skein", to: "other:lar:///ha.ka.ba/shrine/spirit/tern", note: "from garden" }, { ...speaks("mara"), cap: everywhere });
+    expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe(`lar://${userIdOf(sha256HexSync("mara"), "garden")}@garden/ha.ka.ba/shrine/spirit/skein`);
   });
 
   test("a session answers to the name its title wears: the entry keeps the stream's own address", async () => {

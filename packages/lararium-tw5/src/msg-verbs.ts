@@ -336,14 +336,14 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   let causedBy = canonicalCauses(listArg(args["causedBy"]));
   const sender = senderOf(args, stream);
   const localFrom = sender ?? shrineOfPet(stream);
-  const homeAddress = (ref: string): string => `${ctx.messageLeave!.fromRealm}:lar://${ctx.messageLeave!.fromWiki === "default" ? "" : ctx.messageLeave!.fromWiki}/${ref.slice("lar:///".length)}`;
-  const from = ctx.messageLeave?.fromRealm && localFrom.startsWith("lar:///") && stream !== PERSON ? homeAddress(localFrom) : localFrom;
+  const home = ctx.messageLeave?.home ?? null;
+  const from = home !== null && localFrom.startsWith("lar:///") && stream !== PERSON ? home(localFrom) : localFrom;
   const { recipe, wiki } = await readerViewOf(opts, args, ctx, "msg");
   // A pointer to a record in the sender's wiki must still name that wiki from the receiving face.
-  if (ctx.messageLeave?.fromRealm) {
+  if (home !== null) {
     const qualify = (ref: string): string => {
       const title = ref.replace(/@(?:heads:|sha256-).*$/, "");
-      return title.startsWith("lar:///") && wiki.getTiddler(title) ? homeAddress(ref) : ref;
+      return title.startsWith("lar:///") && wiki.getTiddler(title) ? home(ref) : ref;
     };
     causedBy = canonicalCauses(causedBy.map(qualify));
     if (about !== null) about = qualify(about);
