@@ -4,7 +4,6 @@ type: text/vnd.tiddlywiki
 
 \procedure lar.who.key() ^[0-9a-f]{12}$
 \function lar.who.book() [addprefix[$:/lares/names/]]
-\function lar.who(word) [<word>regexp<lar.who.key>function[lar.who.book]get[text]!is[blank]] ~[<word>!regexp<lar.who.key>] ~[<word>regexp<lar.who.key>search-replace::regexp[^(.{8}).*$],[$1]]
-<!-- Announced Handle cards may join between the private book and the fallback once their reader stands. -->
+\function lar.who(word) [<word>lar.who.name[]]
 <!-- A name back to its key: a key answers itself, a name two people share answers both keys, and a name the book lacks answers nothing. -->
-\function lar.who.keys(name) [<name>regexp<lar.who.key>] :else[all[tiddlers]prefix[$:/lares/names/]field:text<name>removeprefix[$:/lares/names/]regexp<lar.who.key>]
+\function lar.who.keys(name) [<name>lar.who.ids[]]

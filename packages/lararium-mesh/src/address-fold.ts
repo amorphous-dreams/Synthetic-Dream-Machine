@@ -131,6 +131,16 @@ const facesOf = (ctx: AddressFoldContext): string[] => [...Object.keys(ctx.faces
 
 /** The word a realm's blank wiki slot reads as. */
 export const startingWord = (owner: string, ctx: AddressFoldContext): string => startOf(owner, ctx)?.slug ?? owner;
+/**
+ * THE STARTING PLACE WEARS ITS REALM'S OWN NAME, so a realm's name in the wiki slot opens it. Null where the word names no such realm.
+ * A wiki that wears the word itself answers ahead of this.
+ */
+export function ownNamed(slug: string, owner: string | null, ctx: AddressFoldContext): { readonly owner: string; readonly slug: string } | null {
+  const realm = readRealm(slug, ctx);
+  if (realm.found !== "one" || (owner !== null && realm.thing !== owner) || (ctx.realms ?? []).some((word) => word.owner === realm.thing && word.slug === slug)) return null;
+  const start = startOf(realm.thing, ctx);
+  return start === null ? null : { owner: realm.thing, slug: start.slug };
+}
 /** What a word names in the realm slot. */
 export const readRealm = (word: string | null, ctx: AddressFoldContext): SlotReading<string> => readSlot(word, realmBook(ctx));
 /** What a word names in the who slot beside one wiki. */
@@ -286,6 +296,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const island = `${who === null || seat !== null ? "" : `${who}@`}${slug}`;
     word = owner === null ? island : `${owner}:${island}`;
     space = daemonWord ? (face === null ? null : ctx.faces?.[face]) ?? DOOR_SPACE : book.spaceOf(word);
+    const starting = space === null && (who === null || seat !== null) ? ownNamed(slug, owner, ctx) : null;
+    if (starting !== null) { word = `${starting.owner}:${starting.slug}`; space = book.spaceOf(word); }
   }
   if (space === null) {
     const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, ctx) : null;

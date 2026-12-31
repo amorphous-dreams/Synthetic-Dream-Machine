@@ -147,6 +147,7 @@ import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheld
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach, type Reach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
+import { idsNamed } from "./filters/lar-who.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { collectEvents } from "./meme-ast/scanner.js";
@@ -4244,7 +4245,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     keysOf: (ctx) => (name) => {
       const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
       if (!wiki || opts.wearsBook?.(ctx) === false) return [];
-      return wiki.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]").filter((title) => wiki.getTiddlerText(title) === name).map((title) => title.slice("$:/lares/names/".length)).filter((key) => /^[0-9a-f]{12}$/.test(key)).sort();
+      return idsNamed(name, wiki);
     },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.leave === undefined ? {} : { leave: opts.leave }),

@@ -91,6 +91,17 @@ export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>):
   return missing;
 }
 
+/**
+ * The other things that wore a word before. A door that gives a name asks this first, since a reused word turns every old link that
+ * spells it; a page that opens a reused word says it from here.
+ */
+export function onceWore<T>(word: string | null | undefined, book: SlotBook<T>): readonly T[] {
+  const n = name(word), now = readSlot(word, book);
+  if (n === "") return [];
+  const wore = book.things.filter((one) => (one.wore ?? []).some((earlier) => name(earlier) === n)).map((one) => one.thing);
+  return [...new Set(wore)].filter((thing) => !(now.found === "one" && now.thing === thing));
+}
+
 /** The word this reader sees for a thing, and the mark it came from. Null where neither a name nor an id reads back to it. */
 export function wordFor<T>(thing: T, book: SlotBook<T>): { readonly word: string; readonly by: Mark } | null {
   const mine = book.things.filter((one) => one.thing === thing);

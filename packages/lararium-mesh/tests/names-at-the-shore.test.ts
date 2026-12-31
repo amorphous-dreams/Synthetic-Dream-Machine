@@ -1,25 +1,7 @@
 /** One table of cases for the three slots of an address: blank, id, handle, pet name, and what each refuses to guess. */
 import { describe, expect, it } from "vitest";
-import { readSlot, wordFor, type Named, type SlotBook } from "../src/names-at-the-shore.js";
-
-const book = (things: readonly Named<string>[], ids: Readonly<Record<string, string>>, more: Partial<SlotBook<string>> = {}): SlotBook<string> => ({
-  here: things[0]?.thing ?? null, things,
-  holds: (id) => ids[id] ?? null,
-  idOf: (thing) => Object.keys(ids).find((id) => ids[id] === thing) ?? null,
-  ...more,
-});
-const MARA = "a1b2c3d4e5f6", JO = "0123456789ab";
-
-const slots = {
-  realm: book([{ thing: "home", petname: "home" }, { thing: "food", petname: "kitchen", handle: "cooking", wore: ["cooking-club"] }], { "home-1111111111": "home", "food-af8a364899": "food" }),
-  who: book([{ thing: "mara", petname: "mum", handle: "mara" }, { thing: "jo", handle: "jo" }], { [MARA]: "mara", [JO]: "jo" }),
-  wiki: book([{ thing: "notes", petname: "notes" }, { thing: "camp", petname: "trip", handle: "camp", beside: "jo-camp" }], { "camp-0a1b2c3d4e": "camp", "notes-2222222222": "notes" }),
-};
-const cases: readonly [keyof typeof slots, string, string, string][] = [
-  ["realm", "", "home", "here"], ["realm", "food-af8a364899", "food", "id"], ["realm", "cooking", "food", "handle"], ["realm", "kitchen", "food", "petname"], ["realm", "cooking-club", "food", "earlier"],
-  ["who", "", "mara", "here"], ["who", JO, "jo", "id"], ["who", "jo", "jo", "handle"], ["who", "mum", "mara", "petname"],
-  ["wiki", "", "notes", "here"], ["wiki", "camp-0a1b2c3d4e", "camp", "id"], ["wiki", "camp", "camp", "handle"], ["wiki", "trip", "camp", "petname"], ["wiki", "jo-camp", "camp", "beside"],
-];
+import { onceWore, readSlot, wordFor } from "../src/names-at-the-shore.js";
+import { book, cases, JO, MARA, slots } from "./names-at-the-shore.cases.js";
 
 describe("one rule reads every slot", () => {
   it.each(cases)("%s: %j names %s by its %s", (slot, word, thing, by) => {
@@ -50,6 +32,13 @@ describe("one rule reads every slot", () => {
 
   it("a word something wears now wins over one worn before", () => {
     expect(readSlot("camp", book([{ thing: "old", petname: "trip", wore: ["camp"] }, { thing: "new", petname: "camp" }], {}))).toMatchObject({ thing: "new", by: "petname" });
+  });
+
+  it("a word somebody wore before gets told to whoever gives it anew, and to a page that opens it", () => {
+    const reused = book([{ thing: "old", petname: "kitchen", wore: ["cooking"] }, { thing: "new", petname: "cooking" }], {});
+    expect(onceWore("cooking", reused)).toEqual(["old"]);
+    expect(onceWore("cooking-club", slots.realm)).toEqual([]);
+    expect(onceWore("soup", reused)).toEqual([]);
   });
 
   it("unknown and not here yet stay two answers", () => {

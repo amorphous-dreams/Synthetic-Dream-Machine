@@ -9,7 +9,7 @@
  * the filter door walks them (`tiddler-verbs.ts`).
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
+import { ownNamed, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
 import { readSlot } from "@lararium/mesh/names-at-the-shore";
 import { WIKI_CARD_TAG, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
 import { stringifyList } from "@lararium/mesh/field-form";
@@ -95,8 +95,9 @@ export function wikiNamed<E>(title: string, { wikis, asker: own, reach }: Pick<W
   const owner = realm.found === "one" ? realm.thing : read.lar.owner, who = named.found === "one" ? named.thing : read.lar.who;
   const seat = who ?? (owner !== null && wikis.some((w) => w.slug === DAEMON_SLUG && w.realm === owner) ? owner : null);
   const daemonOf = (face: string | null) => pick(DAEMON_SLUG, (w) => face === null || w.realm === face);
+  const within = (w: ReachedWiki<E>): boolean => owner === null || w.realm === owner || w.faces.includes(owner);
   const wiki = slug === "default" || (slug === null && (owner === null || seat === owner)) ? daemonOf(seat ?? own)
-    : pick(slug ?? startingWord(owner!, reach), (w) => owner === null || w.realm === owner || w.faces.includes(owner));
+    : pick(slug ?? startingWord(owner!, reach), within) ?? pick(slug === null ? "" : ownNamed(slug, owner, reach)?.slug ?? "", within);
   return wiki === undefined || (seat !== null && !wiki.faces.includes(seat)) ? null : { wiki, seat };
 }
 
