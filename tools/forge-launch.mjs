@@ -14,6 +14,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node
 import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord } from "./summon-launch.mjs";
+import { keyState } from "./forge-key.mjs";
 import { streamAddressOf, wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { asksBody } from "../packages/lararium-tw5/src/breath/breath-asks.ts";
 import { STOOD_FIELD, answerFields, endFields, residueUnset } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
@@ -1195,7 +1196,7 @@ export function watchDoor(socket, hear, { watchFn = watch, exists = existsSync, 
 if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--healthcheck") {
     const result = await readiness();
-    console.log(JSON.stringify(result));
+    console.log(JSON.stringify({ ...result, loginKey: await keyState() }));
     process.exitCode = result.ok ? 0 : 1;
   } else {
     // THE FORGE RUNS ONE PINNED TREE (tools/forge-pin.mjs): a boot through the image's /app links (the checkout) cuts the pin at the
