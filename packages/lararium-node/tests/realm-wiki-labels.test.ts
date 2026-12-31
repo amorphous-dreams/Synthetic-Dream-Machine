@@ -51,4 +51,18 @@ describe("the labels name the wikis the fold reaches", () => {
     expect(opens(`cooking:lar://bread/${page}`)).toBe("address-out-of-reach");
     expect(opens(`kitchen:lar:///${page}`)).toEqual(starts);
   });
+
+  test("RED: RW4 a realm named with capitals opens in any letters, and one named past an address's letters still opens by the names it wore", () => {
+    const opens = (title: string): unknown => {
+      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking"], []), { realms: houseWords(p) }), { realms: houseWords(p) });
+      return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
+    };
+    const starts = ["cooking", "lar:///ha.ka.ba/soup"];
+    ensureRealmLabel(p, "cooking");
+    nameRealm(p, "Galley", { from: "cooking" });
+    for (const said of ["Galley", "galley", "cooking"]) expect(opens(`${said}:lar:///ha.ka.ba/soup`), said).toEqual(starts);
+    expect(realmWikiOwner(p, "cooking"), "the label keeps the name as given").toBe("Galley");
+    nameRealm(p, "Ana's Kitchen", { from: "Galley" });
+    for (const said of ["galley", "cooking"]) expect(opens(`${said}:lar:///ha.ka.ba/soup`), said).toEqual(starts);
+  });
 });

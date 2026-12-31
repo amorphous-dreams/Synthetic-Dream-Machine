@@ -399,7 +399,8 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   }
   // A word whose running slug the house names binds first, so it never falls to the reader's own wiki of that word.
   for (const { owner, slug, space } of [...opts.realms ?? []].sort((a, b) => Number(a.space === undefined) - Number(b.space === undefined))) {
-    if (!LABEL_OWNER.test(owner) || !WIKI_WORD.test(slug) || byLabel.has(`${owner}:${slug}`)) continue;
+    // A realm called `Ana's Kitchen` spells no address prefix, and the names it wore still lead to its wikis through this word.
+    if (owner === "" || !WIKI_WORD.test(slug) || byLabel.has(`${owner}:${slug}`)) continue;
     const reaching = islands.filter((i) => i.space === (space ?? claims.get(slug)?.space ?? slug) && !i.petname.includes("@"));
     const island = reaching.find((i) => i.petname === slug) ?? reaching[0];
     if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);

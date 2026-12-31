@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;BFcPYoDoepzzzlzU6X2rjm6hNOicZ6elrG73E5QCYRM"
+source-check: "ni:///sha-256;CIdMLwjyuJgtbLZOaTJG7leyMUrE4wv2XsVea_st5oI"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -479,7 +479,7 @@ publisher suggests, or a **pet name** out of the reader's own book. One rule rea
 `names-at-the-shore`), the same file on a node, in a browser and inside a wiki. The first that answers wins:
 1. **Blank** ~ here and now.
 2. **Id** ~ the one thing that id names. A word shaped like a key never falls through to a name, so nobody takes a person's address by wearing their characters.
-3. **Pet name** ~ the reader's own word. Names compare without capitals.
+3. **Pet name** ~ the reader's own word. Names compare without capitals: a processor MUST read `Kitchen:lar://Ben@Notes/…` as `kitchen:lar://ben@notes/…`, and it writes the small letters back. A path, a fragment and a session form's alias keep their letters as written.
 4. **Handle** ~ the publisher's word, where one thing alone wears it.
 5. **The long word** ~ `<maker>-<wiki>`.
 6. **An earlier pet name** ~ where nothing answers to it now, so a link outlives a rename.

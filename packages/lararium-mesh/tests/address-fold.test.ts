@@ -74,8 +74,8 @@ describe("an absolute title reads in the space its island word binds", () => {
 
   test("no authority-bearing title lands as a literal title: a root outside the grammar, a malformed slug refuse", () => {
     expect(refusal({ title: "lar://forge/not_a_root" })).toBe("address-malformed");
-    expect(refusal({ title: "lar://Forge/ha.ka.ba/x" })).toBe("address-malformed");
-    expect(refusal({ title: "Kahu:lar://notes/ha.ka.ba/x" }), "RED: a prefix outside the petname grammar").toBe("address-malformed");
+    expect(refusal({ title: "lar://For+ge/ha.ka.ba/x" })).toBe("address-malformed");
+    expect(refusal({ title: "Ka_hu:lar://notes/ha.ka.ba/x" }), "RED: a prefix outside the petname grammar").toBe("address-malformed");
     expect(refusal({ title: "lar://forge/ha..ka/x" })).toBe("address-malformed");
   });
 
@@ -147,7 +147,9 @@ describe("one name law: the wiki word", () => {
     expect(HANDLE_WORD.test("mara..x")).toBe(false);
     expect(foldAddressParams({ title: `lar://mara.example@kwln/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "kwln" } });
     expect(refusal({ title: `lar://stranger.example@kwln/${STREAM}` }, book)).toBe("address-out-of-reach");
-    expect(refusal({ title: `lar://Mara.Example@kwln/${STREAM}` }, book)).toBe("address-malformed");
+    expect(foldAddressParams({ title: `lar://Mara.Example@KWLN/${STREAM}` }, book), "RED: a name reads without its capitals").toEqual({ params: { title: HOSTLESS, recipe: "kwln" } });
+    expect(readQualifiedLar("Kitchen:lar://Mara@Notes/x.y.z/Tall#Room"), "a path and a fragment keep theirs").toMatchObject({ ok: true, lar: { owner: "kitchen", who: "mara", slug: "notes", path: "x.y.z/Tall", fragment: "Room" } });
+    expect(readQualifiedLar("lar://Mara:Operator@notes/x.y.z"), "a session form reads as written").toMatchObject({ ok: true, lar: { who: "Mara", grant: "Operator" } });
     expect(refusal({ title: `lar://mara.example@my.wiki/${STREAM}` }, book)).toBe("address-never-stands");
   });
 
