@@ -183,6 +183,22 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe(`lar://${userIdOf(sha256HexSync("mara"), "garden")}@garden/ha.ka.ba/shrine/spirit/skein`);
   });
 
+  test("an answer finds the face behind the id a letter carries, and says so where that face rests locked", async () => {
+    const left: Record<string, any>[] = [], lit = new Set(["mara"]);
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], source: {
+      faceRealms: () => ({ other: "default" }), leave: async (input) => { left.push(input); return { status: "landed", id: "one" }; },
+      visits: () => ({ self: 1, lit: lit.has("mara") ? { mara: 0 } : {}, dark: lit.has("mara") ? [] : ["mara"], whoOf: (id, wiki) => (lit.has("mara") && id === userIdOf(sha256HexSync("mara"), wiki) ? "mara" : null) }),
+    } });
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    for (const from of [`lar://${idOf("mara")}@/`, `lar://${idOf("mara")}@daemon/`]) {
+      await msg({ stream: "tern", to: `${from}ha.ka.ba/shrine/spirit/skein`, note: `back to ${from}` }, { ...speaks("other"), cap: everywhere });
+      expect(left.at(-1)).toMatchObject({ face: "mara", args: { fields: { "msg-to": shrine("skein"), "msg-from": `lar://${idOf("other")}@/ha.ka.ba/shrine/spirit/tern` } } });
+    }
+    lit.clear();
+    await expect(msg({ stream: "tern", to: `lar://${idOf("mara")}@/ha.ka.ba/shrine/spirit/skein`, note: "to a locked face" })).rejects.toMatchObject({ reason: "address-who-unknown" });
+    expect(left).toHaveLength(2);
+  });
+
   test("a session answers to the name its title wears: the entry keeps the stream's own address", async () => {
     for (const to of ["owl:familiar/watch.house.waits", "lar://owl:familiar@hearth/watch.house.waits"]) {
       const { title } = await msg({ stream: "skein", to, note: `to ${to}` });

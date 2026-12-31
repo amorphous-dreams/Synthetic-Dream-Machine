@@ -524,6 +524,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       if (plan.address === "lar:///engine.msg.lands" && reach && typeof plan.params["to"] === "string") {
         const spoken = String(plan.params["to"]);
         const dest = foldAddressParams({ title: spoken }, reach.book, { ...reach, leaving: true });
+        // An id reads only while its face stands open here, so an answer to a locked one says so before anything reads the address as a plain title.
+        if (dest.refusal?.reason === "address-who-unknown") throw new CallRefusal(dest.refusal.reason, `${dest.refusal.detail.replace(/^title=/, "to=")}. A face that rests locked answers to its pet name alone. Nothing landed`);
         if (dest.refusal === undefined && dest.visit !== undefined && typeof dest.params["title"] === "string") {
           if (!source.leave) throw new CallRefusal("msg-face-unreached", `the house cannot leave a message for ${dest.visit} on this road; nothing landed`);
           const face = dest.visit, dark = dest.dark === true, target = dest.params["target"], wiki = dest.params["recipe"], realm = Object.keys(reach.faces ?? {})[0] ?? null;
