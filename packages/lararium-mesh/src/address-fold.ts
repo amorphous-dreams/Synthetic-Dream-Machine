@@ -16,7 +16,7 @@
  * THE PREFIX NAMES THE REALM, WHO@ NAMES THE SEAT (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat): in
  * `<realm>:lar://<who>@<wiki>/<path>` the prefix says which realm and never an asker, and who says whose seat and names the ask uses.
  * The worn face's own who folds away; another lit face's seat with its `default` wiki folds to the standing visit (`target=h<N>`); a dark
- * face's refuses `face-not-open`; a who this house holds no face for refuses `address-who-unknown`, or `address-not-here-yet`
+ * face's refuses `face-not-open`; a who nobody here answers to refuses `address-who-unknown`, or `address-not-here-yet`
  * while a face lit here still waits for its log or its name. Naming a seat grants none.
  *
  * A LOCAL NAME RIDES THE FRAGMENT (lar:///ha.ka.ba/memory/rulings/local-names-ride-the-fragment): on a wiki's empty path the
@@ -34,7 +34,8 @@
  */
 import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
-import type { IslandBook } from "./island.js";
+import type { IslandBook, RealmWord } from "./island.js";
+import { keyShaped, readSlot, type SlotBook, type SlotReading } from "./names-at-the-shore.js";
 import { titleFragment, wikiTitle } from "./wiki-title.js";
 import { isPlaceWiki } from "./wiki-recipe.js";
 import { faceWho } from "./face-who.js";
@@ -49,8 +50,11 @@ export interface FaceVisits {
   readonly dark: readonly string[];
   /** Each lit face whose pet name has not reached this house yet; a name nobody here knows may prove to belong to one of them. */
   readonly arriving?: readonly number[] | undefined;
-  /** The pet name a lit face's key-id answers to (`<key-id>@daemon`), one asked at a time: no list joins names to keys. */
-  readonly keyed?: ((keyId: string) => string | null) | undefined;
+  /**
+   * The pet name of the open face that signs by `id` in `wiki`, one asked at a time. AN ID READS BESIDE ITS OWN WIKI ALONE: answered
+   * anywhere else, it would tell the members of one wiki which face of another belongs to the same person. A shut face's id reads as unknown.
+   */
+  readonly whoOf?: ((id: string, wiki: string) => string | null) | undefined;
 }
 
 /** What a fold may know beyond the book: the caller's own face and the faces beside it. */
@@ -62,7 +66,9 @@ export interface AddressFoldContext {
   /** A call that may leave a record for another face (a put): a dark face's realm then folds to `{ visit, dark }` and leaves the refusal to the caller, which asks whether the verb leaves or reads. */
   readonly leaving?: boolean | undefined;
   /** The realms the house's labels name (`config/realm-labels`): a label names a wiki and seats no one, so a refusal for a labelled wiki says the vessel stands none. */
-  readonly realms?: ReadonlyArray<{ readonly owner: string; readonly slug: string }> | undefined;
+  readonly realms?: ReadonlyArray<RealmWord> | undefined;
+  /** The space the reader stands in; the door's own where none is named. */
+  readonly here?: string | undefined;
   /** The call's card answers a wiki named whole with the words this call carries (a survey of its layers, a span rendered in it), so a bare `lar://<wiki>/` picks the wiki and `lar:///` picks here. */
   readonly whole?: boolean | undefined;
 }
@@ -114,6 +120,47 @@ export type AddressFold = { readonly params: Record<string, unknown>; readonly v
 
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";
 
+const runs = (word: RealmWord): string => word.space ?? word.slug;
+/** The word that names a realm's starting place: the one its label marks, else the wiki of the realm's own name. */
+function startOf(owner: string, ctx: AddressFoldContext): RealmWord | null {
+  const words = (ctx.realms ?? []).filter((word) => word.owner === owner && word.maker !== true);
+  return words.find((word) => word.starts === true) ?? words.find((word) => word.slug === owner) ?? null;
+}
+/** The names of the faces this ask may speak of. */
+const facesOf = (ctx: AddressFoldContext): string[] => [...Object.keys(ctx.faces ?? {}), ...Object.keys(ctx.visits?.lit ?? {}), ...ctx.visits?.dark ?? []];
+
+/** The word a realm's blank wiki slot reads as. */
+export const startingWord = (owner: string, ctx: AddressFoldContext): string => startOf(owner, ctx)?.slug ?? owner;
+/** What a word names in the realm slot. */
+export const readRealm = (word: string | null, ctx: AddressFoldContext): SlotReading<string> => readSlot(word, realmBook(ctx));
+/** What a word names in the who slot beside one wiki. */
+export const readWho = (word: string | null, wiki: string, ctx: AddressFoldContext): SlotReading<string> => readSlot(word, whoBook(wiki === DOOR_SPACE ? DAEMON_WORD : wiki, ctx));
+
+/** The realm slot's book: the labelled realms, and each face as the realm it stands. A realm's id reads as its starting place's. */
+function realmBook(ctx: AddressFoldContext): SlotBook<string> {
+  const realms = [...new Set((ctx.realms ?? []).filter((word) => word.maker !== true).map((word) => word.owner))];
+  const idOf = (owner: string): string | null => { const start = startOf(owner, ctx); return start === null ? null : runs(start); };
+  return {
+    here: null, idOf,
+    things: [
+      ...realms.map((owner) => ({ thing: owner, petname: owner, wore: (ctx.realms ?? []).flatMap((word) => (word.owner === owner ? word.wore ?? [] : [])) })),
+      ...facesOf(ctx).filter((name) => !realms.includes(name)).map((name) => ({ thing: name, petname: name })),
+    ],
+    // A bare slug spells a word, which the rungs below read; only a computed one spells an id.
+    holds: (id) => realms.find((owner) => { const start = startOf(owner, ctx); return start !== null && runs(start) !== start.slug && runs(start) === id; }) ?? null,
+  };
+}
+
+/** The who slot's book beside one wiki: the faces by name, and an open face by the id it signs that wiki's pages with. */
+function whoBook(wiki: string, ctx: AddressFoldContext): SlotBook<string> {
+  const open = [...Object.keys(ctx.faces ?? {}), ...Object.keys(ctx.visits?.lit ?? {})];
+  return {
+    here: null, idOf: () => null,
+    things: facesOf(ctx).map((name) => ({ thing: name, petname: name })),
+    holds: (id) => { const name = keyShaped(id) ? ctx.visits?.whoOf?.(id, wiki) ?? null : null; return name !== null && open.includes(name) ? name : null; },
+  };
+}
+
 /**
  * Fold `title` into the hostless title and the space the island book binds its word to; every other param passes as given.
  * Hostless titles, titles outside the scheme (`Room 4`, `$:/config/x`) and session forms pass untouched.
@@ -139,9 +186,17 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     return { params: { ...params } };
   }
   const { grant, slug, root, fragment } = read.lar;
-  // EVERY FACE WEARS A PET NAME (lar:///ha.ka.ba/memory/rulings/a-face-reads-who-at-daemon). A machine may ask by key-id; past here only the pet name rides.
-  const petOf = (word: string | null): string | null => (word === null ? null : ctx.visits?.keyed?.(word) ?? word);
-  const owner = petOf(read.lar.owner), who = petOf(read.lar.who);
+  // THE ONE RULE READS EACH SLOT (`names-at-the-shore`); past here only the reader's own names ride.
+  const standing = slug ?? (blank(params["recipe"]) ? ctx.here ?? DOOR_SPACE : String(params["recipe"]));
+  const seatRead = readWho(read.lar.who, standing, ctx);
+  const who = seatRead.found === "one" ? seatRead.thing : read.lar.who;
+  const realmRead = readRealm(read.lar.owner, ctx);
+  const bound = (word: string): boolean => book.spaceOf(`${word}:${slug ?? word}`) !== null;
+  // A word the book itself binds stands ahead of a name some realm wore before.
+  const owner = realmRead.found === "one" && !(realmRead.by === "earlier" && bound(read.lar.owner!)) ? realmRead.thing : read.lar.owner;
+  if (realmRead.found === "several" && !bound(read.lar.owner!)) {
+    return { refusal: { reason: "address-word-shared", detail: `title=${said} names the realm ${owner}, and ${realmRead.things.length} realms wore that name; name one: ${realmRead.things.map((name) => `${name}:lar:///`).join(", ")}` } };
+  }
   // A speaker's session form (`alias:grant@…`) names a turn's speaker, never an island.
   if (grant !== null) return { params: { ...params } };
   const whole = root === "";
@@ -161,7 +216,10 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // A NAME THAT MAY STILL BE ON ITS WAY: a face lit here whose log or name has not come yet could be the one this address means.
   const waits = ctx.visits?.arriving ?? [];
   const notYet = (name: string): AddressFold | null => waits.length === 0 ? null : { refusal: { reason: "address-not-here-yet", detail: `title=${said} names ${name}, and nothing here answers to that name yet; ${waits.map((ordinal) => faceWho(ordinal)).join(", ")}, lit here, still ${waits.length === 1 ? "waits" : "wait"} for a log and a name from another device of the same person, and this address answers by itself once they arrive` } };
-  const unknownSeat: AddressFold = (who === null ? null : notYet(who)) ?? { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
+  // ONE ANSWER FOR A STRANGER AND FOR A LOCKED FACE THE READER'S BOOK DOES NOT NAME, so asking tells nobody which stands here.
+  const unsaved = ctx.leaving === true ? "; the words were not saved" : "";
+  const unknownSeat: AddressFold = (who === null ? null : notYet(who)) ?? { refusal: { reason: "address-who-unknown", detail: `title=${said} names ${who}, and nobody answers to that name here${unsaved}; drop ${who}@, or say a name your own book holds` } };
+  if (seat === null && who !== null && ctx.visits !== undefined && keyShaped(who)) return unknownSeat;
   if (seat === null && who !== null && slug !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) return unknownSeat;
   // A face named by the prefix (its realm) or by who@ (its seat); the worn face folds away, so its own name beside the other reads as none.
   const face = seat ?? owner;
@@ -213,12 +271,14 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const faceSpace = ctx.faces?.[owner];
     if (faceSpace !== undefined) { space = faceSpace; word = owner; }
     else {
-      word = `${owner}:${owner}`;
+      // THE LABEL SAYS WHERE A REALM STARTS, so a rename moves no page and a wiki that shares the realm's name takes no blank from it.
+      const start = startingWord(owner, ctx);
+      word = `${owner}:${start}`;
       space = book.spaceOf(word);
       if (space === null) {
-        const labelled = labelledRefusal(said, owner, owner, ctx);
+        const labelled = labelledRefusal(said, owner, start, ctx);
         if (labelled !== null) return labelled;
-        return notYet(owner) ?? { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); name the wiki: ${owner}:lar://<wiki>/…` } };
+        return notYet(owner) ?? { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and nothing here answers to that name${unsaved} (a typing slip mints no realm); name the wiki: ${owner}:lar://<wiki>/…` } };
       }
     }
   } else {
@@ -287,7 +347,7 @@ export const DAEMON_WORD = "daemon";
 const DOOR_SPACE = "default";
 
 /** Where an answer's reader stands and what it can reach: the island book, each face's daemon space, and the reader's own space. */
-export interface AddressReach extends AddressFoldContext { readonly book: IslandBook; readonly here?: string }
+export interface AddressReach extends AddressFoldContext { readonly book: IslandBook }
 
 /** The pet name a visit's target reads as: another lit face's, null where no lit face bears that ordinal; undefined where the word names no visit. */
 export function faceOfVisit(target: unknown, reach: AddressReach): string | null | undefined {
@@ -303,11 +363,12 @@ interface WikiWord { readonly owner: string | null; readonly slug: string | null
 function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
   const face = Object.entries(reach.faces ?? {}).find(([, held]) => held === space)?.[0];
   if (face !== undefined) return [{ owner: face, slug: null }];
+  const started = (reach.realms ?? []).filter((word) => word.maker !== true && runs(word) === space && startOf(word.owner, reach) === word).map((word) => ({ owner: word.owner, slug: null }));
   const word = reach.book.wordOf(space);
-  if (word === null) return [];
+  if (word === null) return started;
   // A realm's own wiki, by the realm's name or by the wiki's word alone, reads blank under its owner first (`herm:lar:///…`).
   const own = word.owner === word.slug || (word.owner === null && reach.book.spaceOf(`${word.slug}:${word.slug}`) === space);
-  return own ? [{ owner: word.slug, slug: null }, word] : [word];
+  return [...started, ...(own ? [{ owner: word.slug, slug: null }] : []), word];
 }
 
 /**

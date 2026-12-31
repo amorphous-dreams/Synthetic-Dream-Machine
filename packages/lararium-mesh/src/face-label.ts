@@ -123,8 +123,7 @@ export function faceLabelRelationOfFile(name: string): string | null {
 }
 
 /** A lit face as a daemon island knows it: its ordinal and relation. */
-/** A lit face as its island holds it; `keyId` the short id of its key, where the island reads one. */
-export interface LitFaceOrdinal { readonly handleIndex: number; readonly relation: string | null; readonly keyId?: string }
+export interface LitFaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
 
 /** The space a face's daemon wiki answers to. */
 const DAEMON_SPACE = "default";
@@ -137,7 +136,7 @@ const DAEMON_SPACE = "default";
  * knows no relation, and only where the label carries that same ordinal. Where the island cannot tell which face calls (`caller`
  * null), nothing maps. A lit face no label names yet stands in `arriving`: its log or its name still travels here from another device. The node reads its shelf off disk, the browser off its origin-private file system; both decide here.
  */
-export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonly caller: LitFaceOrdinal | null; readonly others: readonly LitFaceOrdinal[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[]; readonly arriving?: readonly number[]; readonly keyed?: (keyId: string) => string | null } {
+export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonly caller: LitFaceOrdinal | null; readonly others: readonly LitFaceOrdinal[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[]; readonly arriving?: readonly number[] } {
   const own: Record<string, string> = {};
   const lit: Record<string, number> = {};
   const dark: string[] = [], arriving: number[] = [];
@@ -157,7 +156,5 @@ export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonl
   for (const label of shelf) {
     if (label.petname !== mine && !(label.petname in lit) && !dark.includes(label.petname)) dark.push(label.petname);
   }
-  const all = [faces.caller, ...faces.others];
-  const keyed = (keyId: string): string | null => { const face = all.find((f) => f.keyId === keyId); return face === undefined ? null : petnameOf(face); };
-  return { own, self: faces.caller.handleIndex, lit, dark, ...(arriving.length > 0 ? { arriving } : {}), ...(all.some((f) => f.keyId !== undefined) ? { keyed } : {}) };
+  return { own, self: faces.caller.handleIndex, lit, dark, ...(arriving.length > 0 ? { arriving } : {}) };
 }

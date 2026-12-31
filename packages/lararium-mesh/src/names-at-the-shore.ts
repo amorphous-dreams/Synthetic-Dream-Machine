@@ -65,6 +65,9 @@ const said = (word: string | null | undefined): string => String(word ?? "").tri
 /** A name as it compares: `Kitchen` and `kitchen` name one thing. An id compares as it stands. */
 const name = (word: string | null | undefined): string => said(word).toLowerCase();
 
+/** Whether a word wears the shape of a person's id or a key, so no name may answer for it. */
+export const keyShaped = (word: string | null | undefined): boolean => KEY_SHAPE.test(name(word));
+
 /** What a slot's word names. */
 export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>): SlotReading<T> {
   const w = said(word);
@@ -72,7 +75,7 @@ export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>):
   const held = book.holds(w);
   if (held !== null) return { found: "one", thing: held, by: "id" };
   const missing: SlotReading<T> = { found: book.arriving === true ? "not-yet" : "none" };
-  if (KEY_SHAPE.test(name(w))) return missing;
+  if (keyShaped(w)) return missing;
   const n = name(w);
   const rungs: readonly (readonly [Mark, (one: Named<T>) => boolean])[] = [
     ["petname", (one) => name(one.petname) === n],
