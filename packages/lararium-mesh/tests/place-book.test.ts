@@ -122,6 +122,18 @@ describe("a word rests on the holder's page", () => {
     await rename(phone, id, "yard"); await save(laptop, { ...links(laptop)[0]!.fields, "face-reach": "vessel-only" } as unknown as PageToSave); await meet();
     for (const r of [phone, laptop]) { expect(ids(r, "yard")).toEqual([id]); expect(links(r)[0]!.fields["face-reach"]).toBe("vessel-only"); }
   });
+  test("two words given one thing apart: every device shows the same whole word, and the store holds the other for a person", async () => {
+    for (const list of [nameThing, listThing]) {
+      const { phone, laptop, meet } = await two(), thing = mintThing(home); await save(phone, list({ ...thing, word: "camp", names: "wiki" })); await meet();
+      await rename(phone, thing.id, "beach"); await rename(laptop, thing.id, "shore"); await meet();
+      const [link] = links(phone), other = link!.word === "beach" ? "shore" : "beach"; expect(["beach", "shore"]).toContain(link!.word); expect(links(laptop)[0]!.word).toBe(link!.word);
+      for (const r of [phone, laptop]) {
+        expect(new AutomergeDocStore(r).parallelDrafts(link!.title).map((draft) => draft.tiddler["text"]).sort()).toEqual(["beach", "shore"]);
+        expect(ids(r, other), "the word that rests beneath answers nobody").toEqual([]); expect(links(r)).toHaveLength(1);
+      }
+      await rename(phone, thing.id, other); await meet(); for (const r of [phone, laptop]) { expect(ids(r, other)).toEqual([thing.id]); expect(new AutomergeDocStore(r).parallelDrafts(link!.title)).toEqual([]); }
+    }
+  });
 });
 describe("two devices make one word apart", () => {
   test("both settle on the id that sorts first, whoever hears first, and the other leads to it", async () => {
