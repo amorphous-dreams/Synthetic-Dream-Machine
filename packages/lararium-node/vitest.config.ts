@@ -27,6 +27,7 @@ export const THRASHERS = [
 
 /** The suites the serial project takes. Kept complete by the reader that imports {@link THRASHERS}. */
 export const heavy = [
+  "tests/a-face-leaves-a-silent-house.test.ts",
   "tests/face-labels-kept.test.ts", // stands a nested island
   "tests/nexus-home.test.ts", // binds a listener
   "tests/a-forged-register-entry.test.ts", // binds a listener
