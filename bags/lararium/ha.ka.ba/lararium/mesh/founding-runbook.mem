@@ -120,7 +120,7 @@ lares shore flush                                        # D  each open wiki wri
 ls "$LARES_HOUSE/run/outbox"                             # E  writes no wiki took yet
 ```
 
-''See'': D names every wiki B named and ends each line `0 unwritten`; a wiki it leaves out rests closed, so read it by C and run D again. A page put into a closed wiki reaches its file only once that wiki opens. A write E lists stays through the founding and pours into the new house under the pet name that wrote it: read each before you go on.
+''See'': D names every wiki B named and ends each line `0 unwritten`; a wiki it leaves out rests closed, so read it by C and run D again. Where C never answers, that wiki's words rest on another device alone: stop the line (Ctrl-C) and write the wiki's name on the paper. A page put into a closed wiki reaches its file only once that wiki opens. A write E lists stays through the founding and pours into the new house under the pet name that wrote it: read each before you go on.
 
 ```sh
 tools/lares-container.sh build                           # 1  the image at the landed head (#/pre-rite)
@@ -514,13 +514,9 @@ The cut reads the checkout's tracked carriers through the one assembly the build
 ```sh
 lares wear 2 && lares wiki hold notes                      # the referee's wake: its own personal layer of `notes` reaches `faces/<pet name>/<realm>/wikis/notes/personal`, and no page of the working layer moves
 lares wear 0 && lares wiki hold notes                      # a seated writer's wake: the working layer's pages reach `wikis/notes`, the one folder the pour reads back
-lares down && lares reset
-lares found hearth=true name='joshua-fontany' chair='dreamnet-kahu-0' faces='joshua-fontany-engineer,joshua-fontany-referee'
-lares up                                                                  # each face the founding sealed pours and names itself, no route asked
-lares wear 0                                         # the steward's wear pours what its root and its realms hold: each working layer it writes, each realm's canon (the house laws among them)
-lares wear 1                                         # the engineer's wear pours its daemon memory and its `personal` layers
-lares wear 2                                         # the referee's wear pours its own
 ```
+
+Then walk #/found whole, from its part before the house rests through step 9, with the three names above on its founding line: one walk serves every re-founding, so no line here stands the house down or clears it. Its `lares up` pours each face the founding sealed. Afterwards `lares wear 0`, `lares wear 1` and `lares wear 2` each read back a face whose pour already landed.
 
 ''A seated writer holds before the down.'' The re-found pours what disk holds, and only a seated writer's wear writes a working layer's one folder: a face seated `read` (the referee here) designates no working mirror, so its hold wakes the wiki for its own `personal` layer alone. Each face that put a page into a wiki it never woke wakes it once, and a face that holds a writer's seat on each shared working layer (its owner, or a face the share entry seats `write`) holds last; the disk then carries the working layer's pages, and a down taken after a reader's hold alone leaves none of them on disk and names no omission for that.
 
@@ -611,6 +607,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AwZCUhUQXMAsIxHRKTJRVCyYZx8zZr1O_Fe27-M2ch8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ao5f5bibaIHjFeQ8M46s3Yh6zkeycrEufUzvQ0zLYE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
