@@ -41,13 +41,22 @@ export interface FaceFromCard {
   readonly circle:   FaceCardKey;
   /** The private name, `0x` + 64 hex. */
   readonly name:     string;
+  /** What a house keeps to know this face again by its card alone (`faceCardMark`). */
+  readonly mark:     string;
 }
+
+/**
+ * A MARK ONLY THE CARD READS: a keyed digest of the face's root, under the card's own seed. A house keeps it in clear beside a face, so
+ * it reads there while the face rests locked. Whoever types the card already holds the seed of every face on it, so the house may
+ * answer them plainly. To anybody else it reads as noise, even beside the face's public key, so no copy of a disk proves a face by it.
+ */
+const faceCardMark = (cardSeed: Uint8Array, rootKey: string): string => hex(hmac(sha256, cardSeed, utf8Bytes(`${FACE_CARD_INFO}/mark/${rootKey}`)));
 
 /**
  * What a face's founding takes: the root it holds, the public half of the recovery key its log commits, the seed of the key that
  * founds its circle, and the private name. The founding zero-fills both seeds once they have served.
  */
-export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string }; readonly circle: { readonly seed: Uint8Array }; readonly name: FaceFromCard["name"] }
+export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string }; readonly circle: { readonly seed: Uint8Array }; readonly mark?: string; readonly name: FaceFromCard["name"] }
 
 /**
  * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.
@@ -91,7 +100,7 @@ export async function faceFromCard(cardSeed: Uint8Array, face: number, generatio
   };
   const [root, recovery, circle, name] = [await grow(USE.root, turn), await grow(USE.recovery, turn), await grow(USE.circle, turn), await grow(USE.name, 0)];
   name.seed.fill(0);
-  return { root, recovery, circle, name: `0x${name.verifyingKey}` };
+  return { root, recovery, circle, name: `0x${name.verifyingKey}`, mark: faceCardMark(cardSeed, root.verifyingKey) };
 }
 
 /** The inception a founding mints from these keys: the root operates, and the recovery key stands committed by digest. */
@@ -154,7 +163,7 @@ export class FaceNameMissing extends Error {
 /** The face this name grows already stands here, renamed or not: one name grows one face, so the paper never holds a name twice. */
 export class FaceNameGrewOne extends Error {
   override readonly name = "FaceNameGrewOne";
-  constructor(name: string) { super(`face-name-grew-one: a face here already grew from the name "${name}", even if it wears another name now; nothing landed. Give the new face another first name and write that one on your paper; you can rename it later`); }
+  constructor(name: string) { super(`face-name-grew-one: a face here already grew from the name "${name}", even if it wears another name now or rests locked; nothing landed. To bring that face back, open it. Give the new face another first name and write that one on your paper; you can rename it later`); }
 }
 
 /** The one place a name takes, from 1 up. */
@@ -174,15 +183,16 @@ const FACE_WORDS_DOMAIN = "lararium/face-words";
 /**
  * The face a founding grows off the card. A founding that stopped after its root landed grows that same face again, by the root it
  * left (`root`). The first face takes place 0; each later one takes its name's place, and refuses where a face `standing` here
- * already took it: with the card alone that name must find one face.
+ * already took it, or where one of the `marks` this house keeps names it, a locked face among them: with the card alone that name
+ * must find one face.
  */
-export async function faceForFounding(cardSeed: Uint8Array, { index, name, root }: { readonly index: number; readonly name?: string; readonly root?: string }, standing: readonly FaceStandingHere[]): Promise<FaceFromCard> {
+export async function faceForFounding(cardSeed: Uint8Array, { index, name, root }: { readonly index: number; readonly name?: string; readonly root?: string }, standing: readonly FaceStandingHere[], marks: readonly string[] = []): Promise<FaceFromCard> {
   const left = root === undefined ? null : await findFaceOnCard(cardSeed, { verifyingKey: root });
   if (left !== null) return left;
   if (index === 0) return faceFromCard(cardSeed, 0);
   if (name === undefined || name.trim() === "") throw new FaceNameMissing();
   const face = await faceFromCard(cardSeed, placeOfName(name)), { prefix } = faceInception(face);
-  if (!standing.some((here) => here.personaKelPrefix === prefix)) return face;
+  if (!marks.includes(face.mark) && !standing.some((here) => here.personaKelPrefix === prefix)) return face;
   for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0);
   throw new FaceNameGrewOne(name);
 }

@@ -181,7 +181,7 @@ export { openDaemonVm } from "./open-daemon-vm.js";
 export { FLOOR_SHADOW_FILE, floorShadowFileStore, readFloorShadowFile, readFloorShadowFileTold, type FloorShadowRead } from "./floor-shadow-file.js";
 export { seedFloorOf, followImageSeed, seedFollower, seedFollowLine, type SeedFollowArgs, type SeedFollowState } from "./seed-follow.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
-export { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, listFaceOrdinals, veilArchivePath, veilArchiveFile, type IdentityAnchors } from "./identity-anchors.js";
+export { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, listCardMarks, listFaceOrdinals, veilArchivePath, veilArchiveFile, type IdentityAnchors } from "./identity-anchors.js";
 
 export type { DaemonVmOptions } from "./open-daemon-vm.js";
 export type { NodeVesselOptions, NodeVesselResult, NodeHermResult, NodeFloor, SovereignReaders, NodeOpenPhase } from "./open-node-vessel.js";

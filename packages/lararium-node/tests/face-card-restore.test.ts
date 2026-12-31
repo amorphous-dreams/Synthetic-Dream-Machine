@@ -13,6 +13,9 @@
  *
  * Scratch roots, synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
  */
+import { listCardMarks } from "../src/identity-anchors.js";
+import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
+import { findFaceOnCard } from "@lararium/mesh/face-card";
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
@@ -151,6 +154,8 @@ describe("one card re-lands a face's lineage and root, and opens nothing sealed 
 
     const restored = await restoreFaceFromCard({ code: a.code, face: named(a, 0), as: 1, withRepo });
     expect(restored.face).toEqual({ handleIndex: 1, verifyingKey: face.rootKey });
+    const grown = await findFaceOnCard(coldKeySeedFromCode(a.code), { verifyingKey: face.rootKey });
+    expect(listCardMarks(0), "the restored face keeps the mark its card reads, so a later name grows no second face over it").toEqual([grown!.mark]);
     expect(restored.prefix).toBe(face.prefix);
     expect(restored.resumed).toBe(false);
     expect(restored.recoveryContactSet).toBe("none");

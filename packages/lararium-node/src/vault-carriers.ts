@@ -85,7 +85,7 @@ import { custodyRootPath } from "./custody-root.js";
 import { VEIL_ARCHIVE_ASIDE_FILE, VEIL_ARCHIVE_FILE, VEIL_ARCHIVE_PREV_FILE } from "./identity-anchors.js";
 import { FACE_ATOM_GROUP_FILE, FACE_ATOM_ASK_FILE } from "./face-atom-store.js";
 import { VEIL_LIFT_GROUP_FILE } from "./node-veil-lift.js";
-import { FACES_DIR, FACE_INDEX_FILE, WARD_TREE_FILE } from "./face-index.js";
+import { CARD_MARK_FILE, FACES_DIR, FACE_INDEX_FILE, WARD_TREE_FILE } from "./face-index.js";
 import { FACE_ANCHOR_GROUP_FILE } from "./face-anchor-store.js";
 import { PROMOTED_FILE, KAPAE_FILE } from "./promoted-store.js";
 import { larDataDir, larIdentityDir, larSealHome } from "./vessel-paths.js";
@@ -351,6 +351,9 @@ function buildTable(): readonly CarrierSpec[] {
     id({ record: "face-index", target: tgt(["F"]), match: file(FACE_INDEX_FILE), custody: "floor-plain", keyClass: null,
          writer: "face-index",
          bare: "the node names the faces it can unlock before any face opens; the index holds the count of faces, each group's digest, each founding ask's digest and each random directory name, and no other byte" }),
+    carrierLine({ record: "card-mark", target: tgt(["F"]), home: "identity", under: FACES_DIR, match: new RegExp(`^${FACES_DIR}/[0-9a-f]{32}/${escape(CARD_MARK_FILE)}$`),
+          custody: "floor-plain", keyClass: null, writer: "custody-holder (founding)",
+          bare: "the house reads it while the face rests locked, so no key of the face may seal it; it holds a digest keyed by the person's card, noise to anybody without that card" }),
     carrierLine({ record: "charter", target: tgt(["F"]), home: "seal", under: "", match: file("founding-roster.mem"), custody: "floor-plain",
           keyClass: null, writer: "nexus seal",
           bare: "the floor's gate reads the charter before any key opens, and a charter stands public and signed" }),

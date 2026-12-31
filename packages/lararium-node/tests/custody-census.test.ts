@@ -8,7 +8,7 @@ import { carrierTable, CUSTODY_PARTS, type CarrierSpec, type CustodyPart } from 
  */
 const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPart[], lead: boolean]> = [
   ["vessel-key", ["S"], true], ["relay-gate-seed", ["S"], false], ["vessel-kel", ["F"], false], ["vessel-rotating", ["S"], true], ["s-slots", ["D", "S"], true], ["sk-slots", ["S"], true], ["fk-slots", ["D"], false], ["ward-slots", ["D"], false], ["face-index", ["F"], false],
-  ["charter", ["F"], false], ["carried-charter", ["F"], false],
+  ["card-mark", ["F"], false], ["charter", ["F"], false], ["carried-charter", ["F"], false],
   ["carriage-consent", ["F"], false], ["nexus-key-line", ["F"], false], ["carriage-admit", ["F"], false],
   ["hive-files", ["D"], false],
   ["gate-root", ["D"], true], ["veil-archive", ["D"], true], ["veil-archive-prev", ["D"], false], ["veil-archive-aside", ["D"], false], ["veil-lift", ["D"], false], ["face-atom", ["D"], false], ["face-anchor", ["D"], false], ["face-atom-ask", ["D"], false], ["promoted", ["D"], false], ["kapae-local", ["D"], false], ["face-owner", ["D"], false], ["face-ward-key", ["D"], false],

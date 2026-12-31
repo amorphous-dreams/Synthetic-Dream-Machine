@@ -7,7 +7,7 @@
 
 import { CustodyLocked } from "./custody-holder.js";
 import { mkdirSync, statSync } from "node:fs";
-import { faceFilePathSync, readFaceIndexSync } from "./face-index.js";
+import { faceFilePathSync, readCardMarksSync, readFaceIndexSync } from "./face-index.js";
 import { larIdentityDir } from "./vessel-paths.js";
 import { readIdentityAnchors, type AnchorStore, type IdentityAnchors } from "@lararium/mesh/anchor-store";
 import { identityHomeClosure } from "./identity-home-closure.js";
@@ -128,6 +128,7 @@ export function listFaceOrdinals(): number[] {
 }
 
 /** Each standing face's ordinal beside its custody id, off the floor index. */
+export const listCardMarks = (except?: number): string[] => readCardMarksSync(larIdentityDir(), except);
 export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly custodyId: string }> {
   const out: Array<{ ordinal: number; custodyId: string }> = [];
   readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("custodyId" in f) out.push({ ordinal, custodyId: f.custodyId }); });

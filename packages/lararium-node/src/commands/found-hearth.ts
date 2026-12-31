@@ -167,7 +167,7 @@ export async function foundSeedCharter(opts: {
   // root. A root already standing (a restore landed it, or an earlier run) serves as it stands.
   const ward = opts.ward ?? {};
   const card0 = (await listPersonaRosterLines()).some((l) => l.handleIndex === 0) ? null : await gatherFaceCard({ index: 0, stands: await personaRootStands(0) });
-  await ensureFaceCustodyAtHandle(0, "h0", (slots) => { ward.value ??= wardCredentialOfRoute(slots) ?? undefined; });
+  await ensureFaceCustodyAtHandle(0, "h0", (slots) => { ward.value ??= wardCredentialOfRoute(slots) ?? undefined; }, card0?.mark);
   if (card0) {
     try { await landPersonaRoot(0, { signingKey: hex(card0.root.seed), verifyingKey: card0.root.verifyingKey }, ward.value); }
     finally { card0.root.seed.fill(0); }

@@ -397,7 +397,7 @@ export async function restoreFaceBody(args: {
       const rec = canonicalJsonBytes(pending);
       // THE TARGET FACE'S CUSTODY COMES FIRST: its slot and owner binding stand (reserved at the handle index, under the route
       // the face asks for), and the pending record rests under that face's own key.
-      await ensureFaceCustodyAtHandle(target, `h${target}`, (slots) => { ward ??= wardCredentialOfRoute(slots) ?? undefined; });
+      await ensureFaceCustodyAtHandle(target, `h${target}`, (slots) => { ward ??= wardCredentialOfRoute(slots) ?? undefined; }, card.mark);
       try {
         await updateColdCustodyRecord("identity", restorePendingFile(target), (standing) => {
           if (standing !== null) throw new RestoreRefused("restore-pending", "a restore's commit record appeared while this one checked its records. Run the restore again.");

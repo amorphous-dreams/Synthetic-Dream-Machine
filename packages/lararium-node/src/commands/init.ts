@@ -454,7 +454,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
 // ---------------------------------------------------------------------------
 
 /** What a restore takes off the person's card, for the one face it brings back: the recovery key's public half, and the circle key. */
-export interface RestoreCard { readonly recovery: string; readonly circle: Uint8Array }
+export interface RestoreCard { readonly recovery: string; readonly circle: Uint8Array; readonly mark?: string }
 
 export interface FoundFaceOptions {
   /**
@@ -652,7 +652,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;
-  await ensureFaceCustodyOfAsk(foundingAskDigest(foundingAsk), `h${handleIndex}`, handleIndex, (slots) => { born = wardCredentialOfRoute(slots); });
+  await ensureFaceCustodyOfAsk(foundingAskDigest(foundingAsk), `h${handleIndex}`, handleIndex, (slots) => { born = wardCredentialOfRoute(slots); }, card?.mark);
   // A FACE WHOSE CUSTODY ALREADY STOOD (a reserved handle, or a founding that stopped and runs again) gathered no route, so the
   // route the CLI parked for this act seats the ward instead: a retry rides the road a fresh founding rides.
   if (born === null && opts.ward === undefined) {

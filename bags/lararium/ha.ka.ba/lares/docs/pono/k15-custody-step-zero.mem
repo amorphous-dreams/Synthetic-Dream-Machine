@@ -49,6 +49,7 @@ This table covers every `buildTable()` entry in `packages/lararium-node/src/vaul
 | `sk-slots` `:249-251` | floor | ''S conditional, node:'' retire current S-key-to-SK wrapping. No serving record exists today (`:12-14`). A future serving payload gets its own named S key and boot rule before this tree survives. |
 | `fk-slots` `face-custody.ts` | floor | ''D (the face's own tree):'' one tree per face at `faces/<custodyId>/fk-slots.bin`, wrapping that face's random custody key under each human route that face asked for. No S key wraps it and no sibling face's route opens it; the face's records and this tree rest in one directory, so a bundle or a removal moves them together. |
 | `face-index` `face-index.ts` | floor-plain | ''F:'' the one floor record that names the faces a node can unlock before any face opens: the count of faces (tombstones included), each group's digest, each founding ask's digest and each random directory name, and no other byte. It routes and never decides; see #/the-floor-index. |
+| `card-mark` `face-index.ts` | floor-plain | ''F:'' one short file in the face's own folder, holding a digest of that face's first root keyed by its person's card. The house reads it while the face rests locked, so a card grows no second face over a locked one. Whoever types the card already holds every face on it; to anybody else the mark reads as noise. It leaves with the face. |
 | `vessel-card` `:254-256` | retired | A stored Keyhive place ContactCard refuses the boot by name; the public place founding card and KEL remain F. |
 | `charter` `:257-259` | floor-plain | ''F:'' signed public founding charter. |
 | `carried-charter` `:260-262` | floor-plain | ''F:'' signed public carried charter. |
@@ -277,6 +278,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jKzfRBrN2Ph4jRD64LjElTErsdGzFoyeU0E-zV-Btj4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2YowaTLW-iBmcleYGKLTYv7pBDGuCRVm6WmQ6V2ibI8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

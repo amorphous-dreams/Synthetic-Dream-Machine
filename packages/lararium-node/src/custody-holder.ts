@@ -67,7 +67,7 @@ import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { type ServingKey } from "@lararium/mesh/serving-key";
 import { nativeKdf } from "@lararium/mesh/node";
 import { faceCarrierFor, openFaceTree } from "./face-custody.js";
-import { appendFaceEntry, bindFaceAsk, FaceIndexRefused, bindFaceGroup, faceTreePath, findFace, readFaceIndex, retireFaceAsk, wardTreePath } from "./face-index.js";
+import { appendFaceEntry, bindFaceAsk, cardMarkPath, FaceIndexRefused, bindFaceGroup, faceTreePath, findFace, readFaceIndex, retireFaceAsk, wardTreePath } from "./face-index.js";
 import { custodyDerive, custodyRootFromBytes, openCustodyRootCarrier, type CustodyRoot } from "./custody-root.js";
 import { openCustodyNodeKey, unlockCustody } from "./custody-session.js";
 import { carrierTable, sSlotsPath, type CarrierSpec, type CustodyHome, type CustodyHomes, type FaceSelector } from "./vault-carriers.js";
@@ -265,7 +265,7 @@ export interface CustodyHolder {
    * fresh FCK is bound in the face's own slot tree under `slots`, and the face's `face-owner` record seals under it. The
    * founding hands the key straight in; the face stands unlocked.
    */
-  foundFace(args: { readonly ask?: string | null; readonly group?: string | null; readonly ordinal?: number; readonly slots: readonly SlotSpec[] }): Promise<{ readonly ordinal: number; readonly custodyId: string }>;
+  foundFace(args: { readonly ask?: string | null; readonly group?: string | null; readonly ordinal?: number; readonly slots: readonly SlotSpec[]; readonly cardMark?: string }): Promise<{ readonly ordinal: number; readonly custodyId: string }>;
   /** Bind the group's digest to a face founded under its ask: the index entry and the `face-owner` record take it together. */
   bindFace(custodyId: string, groupDigest: string): Promise<void>;
   /** Open one face with the presented credentials. Spends one of the boot's attempts for that face on a miss. */
@@ -485,7 +485,7 @@ export function makeCustodyHolder(a: {
     const index = await readFaceIndex(a.io, a.homes.identity);
     return findFace(index, "ordinal" in by ? { ordinal: by.ordinal } : "group" in by ? { group: by.group } : "ask" in by ? { ask: by.ask } : { custodyId: by.custodyId });
   };
-  const doFoundFace = async (args: { ask?: string | null; group?: string | null; ordinal?: number; fillRetired?: boolean; slots: readonly SlotSpec[] }) => {
+  const doFoundFace = async (args: { ask?: string | null; group?: string | null; ordinal?: number; fillRetired?: boolean; slots: readonly SlotSpec[]; cardMark?: string }) => {
     if (!Array.isArray(args.slots) || args.slots.length === 0) {
       throw new Error("[custody-holder] a face founding seals its custody from birth and needs a human route to bind; none was given");
     }
@@ -509,6 +509,7 @@ export function makeCustodyHolder(a: {
           await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId), plaintext: encodeOwner({ custodyId, group: args.group ?? null }) });
           // THE WARD KEY'S PUBLIC HALF lands with the ward: the face's admission carries it, and the ward key itself zeroes below.
           await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: wardKeyCarrier(custodyId), plaintext: await wardKeyBytes(ward) });
+          if (args.cardMark !== undefined) await held.write(cardMarkPath(a.homes.identity, custodyId), new TextEncoder().encode(`${args.cardMark}\n`));
         });
         faces.set(custodyId, { fck, slot: null, ordinal, opening: ++openings });
         return { ordinal, custodyId };
