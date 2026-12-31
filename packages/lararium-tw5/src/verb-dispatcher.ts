@@ -71,8 +71,8 @@ import { surfaceOf, takesLines } from "./affordance-read.js";
 import { projectOntoSurface } from "./verb-surface.js";
 
 export interface VerbContext {
-  /** A message's destination and the receiving face's existing leave door. */
-  readonly messageLeave?: { readonly to: string; readonly fromRealm: string | null; readonly fromWiki: string; readonly address: (title: string) => string; readonly send: (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>> };
+  /** A message's destination and the receiving face's existing leave door. `home` spells an address of the sender's wiki as the reader opens it (`signedHome`). */
+  readonly messageLeave?: { readonly to: string; readonly home: ((title: string) => string) | null; readonly address: (title: string) => string; readonly send: (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>> };
   readonly daemon: CompositeStore;
   readonly invocation: Verb;
   readonly signal?: AbortSignal;
@@ -127,6 +127,19 @@ export const speakerIn = async (ctx: Pick<VerbContext, "signsAs">, recipe: unkno
  * somebody's trail, so a person speaks there from home: a place's words stay on this vessel, where every face belongs to one human.
  */
 export const speaksFrom = (slug: string): string => isPlaceWiki(slug) ? DAEMON_WIKI_SLUG : slug;
+
+/**
+ * HOW A LETTER SPELLS ITS SENDER'S PAGES FOR ANOTHER FACE: by whom that face signs as in the wiki it writes from, never by the pet name a
+ * person here gave it (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). A place's wiki stands once for every
+ * face, so its address names nobody, and a letter nobody signs (a sprite's notice) goes as
+ * written rather than wait. The daemon wiki stays blank after the "@": that face's own (`placelessTitle` keeps it apart from here).
+ */
+async function signedHome(ctx: Pick<VerbContext, "signsAs">, recipe: unknown): Promise<(title: string) => string> {
+  const wiki = typeof recipe === "string" && recipe !== "" && recipe !== "default" ? recipe : DAEMON_WIKI_SLUG;
+  const id = isPlaceWiki(wiki) ? null : await ctx.signsAs?.(wiki) ?? null;
+  if (id === null && !isPlaceWiki(wiki)) return (title) => title;
+  return (title) => `lar://${id === null ? "" : `${id}@`}${wiki === DAEMON_WIKI_SLUG ? "" : wiki}/${title.slice("lar:///".length)}`;
+}
 
 /**
  * WHOM A VERB'S ASKER SIGNS AS, ASKED ONLY WHERE THE VERB SIGNS OR NAMES THEM: a write signs, and a card's page or act may name the speaker. A
@@ -511,10 +524,12 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       if (plan.address === "lar:///engine.msg.lands" && reach && typeof plan.params["to"] === "string") {
         const spoken = String(plan.params["to"]);
         const dest = foldAddressParams({ title: spoken }, reach.book, { ...reach, leaving: true });
+        // An id reads only while its face stands open here, so an answer to a locked one says so before anything reads the address as a plain title.
+        if (dest.refusal?.reason === "address-who-unknown") throw new CallRefusal(dest.refusal.reason, `${dest.refusal.detail.replace(/^title=/, "to=")}. A face that rests locked answers to its pet name alone. Nothing landed`);
         if (dest.refusal === undefined && dest.visit !== undefined && typeof dest.params["title"] === "string") {
           if (!source.leave) throw new CallRefusal("msg-face-unreached", `the house cannot leave a message for ${dest.visit} on this road; nothing landed`);
           const face = dest.visit, dark = dest.dark === true, target = dest.params["target"], wiki = dest.params["recipe"], realm = Object.keys(reach.faces ?? {})[0] ?? null;
-          runCtx = { ...ctx, messageLeave: { to: dest.params["title"], fromRealm: realm, fromWiki: typeof plan.params["recipe"] === "string" ? plan.params["recipe"] : "default", address: (title) => addressOf(title, typeof wiki === "string" && wiki !== "" ? wiki : "default", reach, face) ?? `${face}:${title}`, send: async (putArgs) => {
+          runCtx = { ...ctx, messageLeave: { to: dest.params["title"], home: realm === null ? null : await signedHome(ctx, plan.params["recipe"]), address: (title) => addressOf(title, typeof wiki === "string" && wiki !== "" ? wiki : "default", reach, face) ?? `${face}:${title}`, send: async (putArgs) => {
             const answer = await source.leave!({ ctx, verb: "tiddler-put", face, ordinal: typeof target === "string" && /^h\d+$/.test(target) ? Number(target.slice(1)) : null,
               dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken });
             return leftAnswer({ means: "leave", toAddress: null, input: { verb: "tiddler-put", face, ordinal: null, dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken } }, answer);
