@@ -195,7 +195,7 @@ The credential prompts need the attached terminal. The vessel key seals each fac
 
 !! Recovery cards and the recovery contact signing boundary
 
-One card grows every face: persona zero's founding prints a new face card and reads it back before any key of the face lands, `card=true` types a card the person already keeps in its place, each `faces=` face grows from that same card, and a later `face=<N>` founding asks for it. A face's inception commits the card's recovery key by digest, and no root reaches that key, so a thief of a device's root cannot rotate the face. No card restores a charter. Recovery contacts and paper restore a face's key lineage; only key material restores its private documents (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-policy#/distinct-recovery`>>).
+One card grows every face: persona zero's founding prints a new face card and reads it back before any key of the face lands, `card=true` types a card the person already keeps in its place, each `faces=` face grows from that same card, and a later `face=<N>` founding asks for it. A person's first name for a face picks its place on the card, and each later face shows three words of its own before any key lands: the person writes both on the paper. No device can tell a returning face from a mistyped name, so the words on the paper settle it, and turning the face back lands nothing (`face-words-declined`). A face's inception commits the card's recovery key by digest, and no root reaches that key, so a thief of a device's root cannot rotate the face. No card restores a charter. Recovery contacts and paper restore a face's key lineage; only key material restores its private documents (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-policy#/distinct-recovery`>>).
 
 `lares persona recovery-contact show <index>` reads a face's prefix and set. `lares persona recovery-contact offer prefix=<prefix>` cuts one recovery contact key for that face; the recovery contact keeps its card and hands over its offer. `lares persona recovery-contact enrol <index> threshold=<k> <offer>…` reads the face card, signs the typed first enrolment with the recovery key the inception commits, and lets the face's current key sign beside it. The vessel keeps that set in a sealed `recovery-contact-set` record and refuses a key another face holds. A later recovery contact rotation needs the recovery contact quorum; the bundle's carriage of an enrolled set still stands owed.
 
@@ -572,6 +572,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M_FMabuUE33q5Y6u-X-yaf1WiLqlafrjd_9tU4VPWMw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SR-pCwEroVsOXrgV1SmBppbSoXEB2oXXC0H8clIMVJ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

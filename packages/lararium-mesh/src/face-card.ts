@@ -20,6 +20,7 @@
  *
  * Pure: no I/O, no clock, no log. The caller zero-fills the seed it handed in and every seed it took.
  */
+import { confirmationPhrase } from "./custodian-card.js";
 import * as ed25519 from "@noble/ed25519";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -155,6 +156,14 @@ export function placeOfName(name: string, turn = 0): number {
   const mac = hmac(sha256, utf8Bytes(FACE_CARD_INFO), utf8Bytes(`place/${turn}/${name.trim().normalize("NFC")}`));
   return 1 + new DataView(mac.buffer, mac.byteOffset, 4).getUint32(0, false) % (FACE_PLACES - 1);
 }
+
+/**
+ * THREE WORDS OF A FACE'S OWN, grown from its first root, so one card and one name always read the same words. A device holding only the
+ * paper keeps no record of the faces that stood elsewhere: it cannot tell a returning face from a new one, nor a mistyped name from a
+ * chosen one. The person can, with the words beside the name on their paper. They name a face in public and open nothing.
+ */
+export const faceWords = (face: { readonly root: { readonly verifyingKey: string } }): string => confirmationPhrase(face.root.verifyingKey, FACE_WORDS_DOMAIN);
+const FACE_WORDS_DOMAIN = "lararium/face-words";
 
 /**
  * The face a founding grows off the card. A founding that stopped after its root landed grows that same face again, by the root it

@@ -64,10 +64,11 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     // none. Every other ask takes the published test passphrase.
     const shown = await ceremony.locator("#ceremony-card").textContent() ?? "";
     const code = shown.split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-");
+    const own = /^words: (.+)$/m.exec(shown)?.[1];
     const face = code !== "" && /every face of yours/.test(shown);
     if (face && kept === "") paper.card = code;
     paper.heard.push(await ceremony.locator("#ceremony-label").textContent() ?? "");
-    const typed = (await form.getAttribute("data-kind")) === "card" ? (face ? paper.card : code || paper.card) : TEST_PASSPHRASE;
+    const typed = (await form.getAttribute("data-kind")) === "card" ? own ?? (face ? paper.card : code || paper.card) : TEST_PASSPHRASE;
     for (const field of await form.locator('input[type="password"]:visible').all()) await field.fill(typed);
     await form.locator('button[type="submit"]').click();
   });

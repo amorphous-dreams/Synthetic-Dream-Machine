@@ -84,7 +84,6 @@
   "packages/lararium-tw5/tests/ingest-gate.test.ts",
   "packages/lararium-tw5/tests/ingest-gradient.test.ts",
   "packages/lararium-tw5/tests/island-recipe.test.ts",
-  "packages/lararium-tw5/tests/kernel-teardown-answers.test.ts",
   "packages/lararium-tw5/tests/kernel-teardown-order.test.ts",
   "packages/lararium-tw5/tests/meme-laws-library.test.ts",
   "packages/lararium-tw5/tests/meme-roundtrip.test.ts",

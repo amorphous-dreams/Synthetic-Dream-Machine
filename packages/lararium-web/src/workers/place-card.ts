@@ -68,6 +68,18 @@ export async function askCard(door: CardDoor, o: {
   throw new PlaceCardRefused("card-unread", `${o.name}: ${note}; ${TRIES} attempts never matched, so nothing landed. ${o.unread} ${attemptWarning(0, "read-back", TRIES)}`);
 }
 
+/** Ask for a face's three words back, as a person reads them off their paper, `ATTEMPT_BUDGET` attempts at most. */
+export async function askWords(door: CardDoor, o: { readonly act: string; readonly serves: string; readonly lines: readonly string[]; readonly words: string; readonly declined: string }): Promise<void> {
+  const plain = (text: string): string => text.toLowerCase().split(/[^a-z]+/).filter(Boolean).join("-");
+  for (let tries = 0; tries < TRIES; tries++) {
+    const answer = await door.ask({ kind: "card", act: o.act, face: null, card: o.lines,
+      words: `${o.serves}${tries > 0 ? ` Attempt ${tries + 1} of ${TRIES}: the last one read other words. ${attemptWarning(TRIES - tries, "read-back", TRIES)}` : ""}` });
+    if (answer === null || answer.kind !== "passphrase" || !("passphrase" in answer)) throw new PlaceCardRefused("face-words-declined", `you turned this face back, so nothing landed. ${o.declined}`);
+    if (plain(answer.passphrase) === plain(o.words)) return;
+  }
+  throw new PlaceCardRefused("face-words-unread", `the face's words never matched, so nothing landed. ${o.declined}`);
+}
+
 /** Whether a typed card's seed reads as the one printed. */
 export const sameSeed = (seed: Uint8Array) => (back: Uint8Array): boolean => back.length === seed.length && back.every((b, i) => b === seed[i]);
 const REPRINTS = "Opening this page again prints a new card: discard this one";
