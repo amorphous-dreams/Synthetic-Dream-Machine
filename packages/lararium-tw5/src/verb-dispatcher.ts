@@ -51,7 +51,7 @@ import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
@@ -544,7 +544,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
           const face = dest.visit, dark = dest.dark === true, target = dest.params["target"], wiki = dest.params["recipe"], realm = Object.keys(reach.faces ?? {})[0] ?? null;
           runCtx = { ...ctx, messageLeave: { to: dest.params["title"], home: realm === null ? null : await signedHome(ctx, plan.params["recipe"]), address: (title) => addressOf(title, typeof wiki === "string" && wiki !== "" ? wiki : "default", reach, face) ?? `${face}:${title}`, send: async (putArgs) => {
             const answer = await source.leave!({ ctx, verb: "tiddler-put", face, ordinal: typeof target === "string" && /^h\d+$/.test(target) ? Number(target.slice(1)) : null,
-              dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: lettersLeaving(putArgs, reach.book.spaceOf), address: spoken });
+              dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: lettersLeaving(putArgs, runsAt(reach)), address: spoken });
             return leftAnswer({ means: "leave", toAddress: null, input: { verb: "tiddler-put", face, ordinal: null, dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken } }, answer);
           } } };
         }
@@ -611,7 +611,7 @@ function wordsAtRest(source: CallSource, ctx: VerbContext, reach: AddressReach |
   const fields = fieldsSaid(params["fields"]), text = typeof params["text"] === "string" ? params["text"] : fields?.["text"];
   if (source.referencesOf === undefined || reach === null || typeof text !== "string" || String(params["title"] ?? "").startsWith("$:/") || framesCarrier(text)) return { params };
   const shared = new Set<string>();
-  const spaceOf: SpaceOf = (word) => { const space = reach.book.spaceOf(word); if (space === null && reach.book.choices(word).length > 1) shared.add(word); return space; };
+  const runs = runsAt(reach), spaceOf: SpaceOf = (word) => { const space = runs(word); if (space === null && reach.book.choices(word).length > 1) shared.add(word); return space; };
   const placeOf = (place: string): string | null => { const named = wikiNamed(place, { ...reach, leaving: false }); return "space" in named ? named.space : null; };
   const { text: rests, moved, two } = source.referencesOf(ctx, (address) => addressBy(address, spaceOf, placeOf))(text, typeof fields?.["type"] === "string" ? fields["type"] : "", elsewhere);
   const said = [

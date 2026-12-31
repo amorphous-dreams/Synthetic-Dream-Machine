@@ -11,7 +11,7 @@
  *
  * DAM: no clock, no state, no write.
  */
-import { readRealm, startingWord } from "@lararium/mesh/address-fold";
+import { ownNamed, readRealm, startingWord } from "@lararium/mesh/address-fold";
 import type { RealmWord } from "@lararium/mesh/island";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { readSlot, wordFor, type SlotBook } from "@lararium/mesh/names-at-the-shore";
@@ -54,8 +54,14 @@ export function placeHere(address: string, wiki: PageNamesWiki): { readonly word
   if (!read.ok) return null;
   const { owner, slug } = read.lar;
   const within = (word: string): ReturnType<typeof placeOfAddress> => placeOfAddress(qualifiedLarText({ ...read.lar, owner: null, slug: word }));
-  if (owner === null || owner === HERM_WIKI_SLUG) return slug === null && owner === null ? null : within(runs(slug ?? HERM_WIKI_SLUG));
-  const realms = realmsHere(wiki, book), realm = readRealm(owner, { realms });
+  const realms = realmsHere(wiki, book);
+  if (owner === null || owner === HERM_WIKI_SLUG) {
+    if (slug === null && owner === null) return null;
+    // A realm's own name opens its starting place where no wiki wears the word, as at the doors (`placeAt`).
+    const start = owner === null && slug !== null && readSlot(slug, book).found !== "one" ? ownNamed(slug, null, { realms }) : null;
+    return within(start === null ? runs(slug ?? HERM_WIKI_SLUG) : realms.find((one) => one.owner === start.owner && one.slug === start.slug)?.space ?? runs(start.slug));
+  }
+  const realm = readRealm(owner, { realms });
   if (realm.found !== "one") return null;
   const holds = realms.filter((one) => one.owner === realm.thing), start = startingWord(realm.thing, { realms });
   const word = slug === null ? start : holds.find((one) => one.slug === slug)?.slug ?? (slug === owner || slug === realm.thing ? start : null);

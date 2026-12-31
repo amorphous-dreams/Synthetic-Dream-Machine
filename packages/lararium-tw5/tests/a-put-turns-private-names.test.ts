@@ -19,6 +19,31 @@ const house = async (left?: Array<Record<string, unknown>>) => {
 const WORDS = "[[beds|lar://shed/#Beds]] {{lar://shed/#Beds}} Ask at lar://shed/ and `[[lar://shed/#Beds]]`.";
 const RESTS = "[[beds|lar://garden/#Beds]] {{lar://garden/#Beds}} Ask at lar://shed/ and `[[lar://shed/#Beds]]`.";
 
+/** The realm of the garden wiki goes by "yard" here; the wiki itself wears no such word. */
+const YARD = { realmLabels: () => [{ owner: "yard", slug: "garden", starts: true as const }] };
+
+describe("a realm's own name, which opens its starting place", () => {
+  const renamed = async () => {
+    const garden: Rig = await rig({ as: "garden" }), r = await callRig({ wikis: { garden }, source: YARD } as never);
+    r.wiki.addTiddler({ title: islandLabelTitle("yard", "garden"), owner: "yard", slug: "garden", petname: "garden", space: "garden" });
+    garden.wiki.addTiddler({ title: "lar:///t/bed", text: "Beans here." });
+    return r;
+  };
+  test("a link by that name opens the wiki, and rests with the word the wiki runs by", async () => {
+    const r = await renamed();
+    expect(JSON.stringify(await r.call("get", { title: "lar://yard/t/bed" }, me))).toContain("Beans here.");
+    const put = await r.call("put", { title: "lar:///t/walk", text: "[[beds|lar://yard/t/bed]] by lar://yard/t/bed" }, me) as { turned?: { words: string } };
+    expect(r.wiki.getTiddlerText("lar:///t/walk")).toBe("[[beds|lar://garden/t/bed]] by lar://yard/t/bed");
+    expect(put.turned?.words).toContain("lar://yard/t/bed → lar://garden/t/bed");
+  });
+  test("a wiki that wears the word itself comes first, read and put alike", async () => {
+    const r = await renamed(); r.wiki.addTiddler({ title: islandLabelTitle("worn", "tools"), owner: "worn", slug: "tools", petname: "yard", space: "tools" });
+    expect(JSON.stringify(await r.call("get", { title: "lar://yard/t/bed" }, me).catch((e: Error) => e.message))).not.toContain("Beans here.");
+    await r.call("put", { title: "lar:///t/walk", text: "[[beds|lar://yard/t/bed]]" }, me);
+    expect(r.wiki.getTiddlerText("lar:///t/walk")).toBe("[[beds|lar://tools/t/bed]]");
+  });
+});
+
 describe("a put's private names", () => {
   test("a link and an embed rest with the running word; prose and code stay, and the answer says what moved", async () => {
     const { r } = await house();
