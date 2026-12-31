@@ -282,6 +282,23 @@ step("V6b a rename with Relink ticked turns the link a second far page holds", a
   await campWaits(two, "Shelf", "the shelf holds [[Lantern]]");
 });
 
+step("V6c a realm's address typed in the face's own page saves as the wiki's word, embeds that wiki's page, and opens it", async () => {
+  const words = "[[lararium:lar:///#Gate]] and {{lararium:lar:///#Gate}}";
+  await one.evaluate((text) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "Draft of 'Rooms'", "draft.of": "Rooms", "draft.title": "Rooms", text })); }, words);
+  await show(one, "Draft of 'Rooms'");
+  await one.locator('button[class*="Buttons%2Fsave"]').first().click();
+  await one.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("Rooms") === "[[lar://lararium/#Gate]] and {{lar://lararium/#Gate}}");
+  const rooms = one.locator(`.tc-tiddler-frame[data-tiddler-title="Rooms"]`).first();
+  await rooms.locator(".tc-tiddler-body", { hasText: "a gate, read" }).waitFor();
+  await shot(one, "look-an-address-saved");
+  await rooms.locator(".tc-tiddler-body a", { hasText: "lar://lararium/#Gate" }).first().click();
+  await one.locator(`.lar-address-tiddler[data-lar-address="lar://lararium/#Gate"]`).first().waitFor();
+  const beside = await one.evaluate(() => (window as unknown as Tw).$tw.lares.wikis.list().map((w: { word: string }) => w.word).filter((w: string) => w === "lararium").length);
+  assert.equal(beside, 1, "one wiki stands beside, whichever way the address spelled it");
+  await one.evaluate(() => (window as unknown as Tw).$tw.wiki.deleteTiddler("Rooms"));
+  await pageRested(one);
+});
+
 step("V7 a notice draws on the corner's mark and over no part of the river", async () => {
   await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/temp/lares/alert/far/walk", tags: "$:/tags/Alert", component: "lararium", "alert-kind": "far-stays", modified: new Date(), text: `The page stands. <$button class="walk-act"><$action-setfield $tiddler="$:/temp/walk/pressed" text="yes"/>Hide it</$button>` })); });
   const mark = one.locator(".lar-notices-mark:visible").first();

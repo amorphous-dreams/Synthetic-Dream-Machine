@@ -42,6 +42,8 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     tw.wiki.addTiddler(new tw.Tiddler({ title: SWITCHER, list: `daemon garden ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
     expect(save("[[lar://camp/#Soup]] {{lar://camp/#Soup}} {{kitchen:lar:///ha.ka.ba/soup}}")).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://${RUNS}/ha.ka.ba/soup}}`);
     expect(save(`[[the soup|lar://camp/#Soup]] <$link to="lar://camp/#Soup"/> <$lar-wiki address="lar://camp/"/>`)).toBe(`[[the soup|lar://${RUNS}/#Soup]] <$link to="lar://${RUNS}/#Soup"/> <$lar-wiki address="lar://${RUNS}/"/>`);
+    // A realm wearing its wiki's own name saves as the wiki too.
+    expect(save("[[garden:lar:///#Bed]] {{garden:lar:///#Bed}}")).toBe("[[lar://garden/#Bed]] {{lar://garden/#Bed}}");
     const stands = "[[lar://garden/#Bed]] [[lar://nowhere/#Bed]] [[lar:///ha.ka.ba/bed]] [[attic:lar:///ha.ka.ba/bed]] `lar://camp/#Soup`";
     expect(save(stands)).toBe(stands);
     expect(alerts()).toEqual([]);
