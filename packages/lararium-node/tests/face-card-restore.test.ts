@@ -27,9 +27,14 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { FACE_PLANE, faceRelationOf } from "@lararium/mesh/face-relation";
+import { personaActRecordsOfGroup } from "@lararium/mesh/persona-act-board";
+import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { hex } from "@lararium/mesh/crypto";
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import * as init from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
@@ -40,6 +45,7 @@ import { FACE_PROOF_KEY_FILE } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
 import { RestoreRefused } from "../src/face-bundle-restore.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
+import { homesOf } from "@lararium/keyhive";
 import { hiveDir } from "../src/hive-files.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { loadNodeHandleBook } from "../src/node-circle-store.js";
@@ -49,7 +55,7 @@ import {
 import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { readLocalPersonaKelChain, seatLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
-import { larDataDir, larIdentityDir } from "../src/vessel-paths.js";
+import { larBootstrapPath, larDataDir, larIdentityDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { grownFace, houseCardCode, testFaceCard } from "./support/test-face-card.js";
@@ -58,6 +64,19 @@ import { coldKeyCode } from "@lararium/mesh/cold-key-card";
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
 const withRepo = async <T>(act: Parameters<typeof ownedStore<T>>[2]): Promise<T> => ownedStore(larDataDir(), await vesselPlace(), act);
+
+/** The relation a face's own log pins, read from the record its founding signed. */
+const relationOf = async (index: number): Promise<string | null> => {
+  const group = (await loadIdentityAnchors(index))!.personaGroupId;
+  const url = readSocialBootstrap(larBootstrapPath())[personaScopedBagIds(group).persona]!.text as never;
+  return withRepo(async (repo) => {
+    const seed = (await loadFaceAtomOfGroup(group))!;
+    await homesOf(repo).light(faceAtomKeyFromSeed(seed, group).key, seed, group);   // the log rests sealed to the face's circle
+    const acts = personaActRecordsOfGroup((await repo.find<LarDoc>(url)).doc(), group) as unknown as ReadonlyArray<{ body: Record<string, string> }>;
+    const pins = acts.filter((r) => r.body["act"] === "plane" && r.body["plane"] === FACE_PLANE);
+    return faceRelationOf({ planes: { [FACE_PLANE]: pins.length === 1 ? pins[0]!.body["url"] : undefined } });
+  });
+};
 
 const roots: string[] = [];
 const priorRoot = process.env["LAR_ROOT"];
@@ -87,7 +106,7 @@ afterEach(async () => {
 interface Faces {
   /** The card the person keeps, as they type it. */
   readonly code:  string;
-  readonly keys:  ReadonlyMap<number, { readonly rootKey: string; readonly prefix: string; readonly group: string; readonly atomKey: string; readonly catalog: string }>;
+  readonly keys:  ReadonlyMap<number, { readonly rootKey: string; readonly prefix: string; readonly group: string; readonly atomKey: string; readonly catalog: string; readonly relation: string | null }>;
   readonly vesselKey: string;
 }
 const named = (f: Faces, index: number): FaceNamed => ({ verifyingKey: f.keys.get(index)!.rootKey });
@@ -101,7 +120,7 @@ async function cardOfDestroyedVessel(label: string): Promise<Faces> {
   await foundFace({ genesisDir: join(root, "genesis"), handleIndex: 1 });
   await (await makeNodePersonaPetnameStore()).set(0, "the gardener");
   await (await makeNodePersonaDeclarationStore()).set(0, { handle: "the-gardener-handle" });
-  const keys = new Map<number, { rootKey: string; prefix: string; group: string; atomKey: string; catalog: string }>();
+  const keys = new Map<number, { rootKey: string; prefix: string; group: string; atomKey: string; catalog: string; relation: string | null }>();
   for (const index of [0, 1]) {
     const anchors = (await loadIdentityAnchors(index))!;
     keys.set(index, {
@@ -109,6 +128,7 @@ async function cardOfDestroyedVessel(label: string): Promise<Faces> {
       prefix: anchors.personaKelPrefix!, group: anchors.personaGroupId,
       atomKey: faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key,
       catalog: faceCatalogDocUrl((await readFaceAddressSecret(anchors.personaGroupId))!),
+      relation: await relationOf(index),
     });
   }
   const out: Faces = { code: houseCardCode(), keys, vesselKey: await loadVesselVerifyingKey() };
@@ -172,6 +192,9 @@ describe("one card re-lands a face's lineage and root, and opens nothing sealed 
     expect(anchors.signerDid?.toLowerCase().replace(/^0x/, "")).toBe(face.rootKey);
     expect(anchors.personaGroupId).not.toBe(face.group);
     expect(faceCatalogDocUrl((await readFaceAddressSecret(anchors.personaGroupId))!), "the card alone finds the face's catalog").toBe(face.catalog);
+    expect(face.relation, "setup: the first founding pinned a relation").toMatch(/^[0-9a-f-]{36}$/);
+    expect(await relationOf(1), "the wikis it shared go on answering to their names, which grow from the relation").toBe(face.relation);
+    expect(a.keys.get(1)!.relation, "CONTROL: another face of the same card pins another").not.toBe(face.relation);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(face.atomKey);
     expect(existsSync(join(hiveDir(larDataDir(), atomKey), "archive")), "its archive rests in its own hive").toBe(true);
