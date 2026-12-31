@@ -166,7 +166,7 @@ describe("a wiki folder laid in a standing house", () => {
     await two.standAgain();
     await two.vessel.poolSettled();
     for (const wiki of ["heath", "glade"]) await expect.poll(() => reads(wiki, "Fern"), LONG).toContain(`a new fern of ${wiki}`);
-  }, 300_000);
+  });
 
   test("N6 a folder laid for a face beside the seat arrives once that face takes the seat", async () => {
     const his = join(two.root, "faces", readdirSync(join(two.root, "faces")).find((f) => f.includes("ben"))!, "wikis");

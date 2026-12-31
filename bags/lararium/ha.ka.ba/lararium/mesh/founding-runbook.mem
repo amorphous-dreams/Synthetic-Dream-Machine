@@ -242,7 +242,7 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 ''Found a face in a browser.'' Paper and a pen stand ready.
 
 # On the machine that runs the house, open `http://127.0.0.1:4321/` (`LARES_PORT` moves the number).
-# Open the control panel, then Info, then Face. Type a pet name: 2 to 32 characters, lowercase letters, digits and hyphens, a letter first. Press "Make a face with this name". The page loads again.
+# The welcome page opens with the form that makes a face; it leaves once a face stands. (The control panel, Info, Face holds the same form.) Type a pet name: 2 to 32 characters, lowercase letters, digits and hyphens, a letter first. Press "Make a face with this name". The page loads again.
 # A notice at the top says the window asks for a cold card. Press "open the card ceremony". A new window shows three code records: write them on paper, type them back (never the confirm words), and press "answer".
 # That happens twice, once for this browser's place card and once for the face card. Mark each paper with the card it holds, write the face's name on the face card, and keep both away from this device.
 # Press "open the first passphrase ceremony", type a new passphrase twice, and press "answer". Nobody can recover it.
@@ -263,7 +263,7 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 
 ''See'': B says "You are in", with the pet name. Words written on A arrive later, once both reach a house that carries them.
 
-''Bounds.'' Both lists come from the page's own code, and no outside hand has walked them yet. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
+''Bounds.'' On 31 December one of the arms pressed the first list from the welcome page to a standing face, in a clean browser. The later face, the kept card and the join come from the page's own code, and no hand has walked them in a page from this list. No outside hand has walked any of it. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
 
 ▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `lar:///ha.ka.ba/lares/docs/stable-founding-road` (browser rungs and HARBOR), `secure-context.mem`, and `persona-circle.mem`.
 
@@ -599,6 +599,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kjfgcIeBz_Jyglp3cBjxCxqbbYuWYRhCYQontJYN0mI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9mUfqwY6fVLoS83MbAHr9FiEAP_NtpgAKZQAQRa_VBE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
