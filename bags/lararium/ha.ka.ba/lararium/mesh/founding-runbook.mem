@@ -253,17 +253,17 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 
 ''A face back from its paper'', where no device holds it any more: make a face under the name first given to it, typed as the paper shows it. In a browser that holds no face, a new card shows first: type the kept card in its place, and once more when the window asks. Bring each other face back as a later face. Its three words must match the paper; where they differ, the name went in another way, so decline and type it again. Declining lands nothing. Where a device still holds the face, join from that device instead.
 
-''Join a face you already hold to another browser.'' A names the browser that wears the face, B the new one. Both use the control panel, Info, Join.
+''Join a face you already hold to another browser.'' A names the browser that wears the face, B the new one. A opens the control panel, Info, Join. B holds no face yet, so its welcome page links "Join it from there".
 
 # On A, under "Invite this face onto another browser", press "Make an invitation", then "Copy it". Carry the text to B.
-# On B, paste it into "the invitation", type a pet name, and press "Take this invitation". Choose a passphrase in the window that opens.
+# On B, paste it into "the invitation", type a pet name, and press "Take this invitation". A window asks for a passphrase to lock this browser, then for the passphrase of the face's own ward, then for that second one again. Nobody can recover either.
 # B shows a reply under "What you send back". Press "Copy it" and carry it to A.
-# On A, paste it into "their reply" and press "Make their welcome". A's passphrase signs it. Copy the welcome to B.
-# On B, paste it into "the welcome" and press "Come in". The page loads again and asks for the passphrase chosen on B.
+# On A, paste it into "their reply" and press "Make their welcome". A window asks for A's passphrase, for this act alone, even where A stands unlocked. Copy the welcome to B.
+# On B, paste it into "the welcome" and press "Come in". The page loads again, asks for the passphrase chosen on B, and then shows this browser's place card: write its three code records on paper and type them back.
 
-''See'': B says "You are in", with the pet name. Words written on A arrive later, once both reach a house that carries them.
+''See'': B says "You are in", with the pet name. That line says nothing of pages still on their way: words written on A arrive later, once both reach a house that carries them. A B that closed before the welcome says a join waits there; paste the invitation again to read the reply again.
 
-''Bounds.'' On 31 December one of the arms pressed the first list from the welcome page to a standing face, in a clean browser. The later face, the kept card and the join come from the page's own code, and no hand has walked them in a page from this list. No outside hand has walked any of it. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
+''Bounds.'' On 31 December one of the arms pressed the first face and the join, each from the welcome page of a clean browser. The later face, the kept card and a join taken up again after B closed come from the page's own code and words, and no hand has walked them from this list. No outside hand has walked any of it. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
 
 ▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `lar:///ha.ka.ba/lares/docs/stable-founding-road` (browser rungs and HARBOR), `secure-context.mem`, and `persona-circle.mem`.
 
@@ -599,6 +599,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9mUfqwY6fVLoS83MbAHr9FiEAP_NtpgAKZQAQRa_VBE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F1BCkuVq5xCqTrrB30G9djunvpMB-Spm3VMcJocEaU8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

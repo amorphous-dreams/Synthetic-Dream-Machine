@@ -13,6 +13,7 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
   printf '%s' "$name" | grep -Eq '^[a-z0-9][a-z0-9._-]{0,63}$' || die "workspace=: \"$name\" names no workspace (lower-case letters, digits, '.', '_' and '-')"
   case "$workspace_names" in *" $name "*) die "workspace=: \"$name\" binds once" ;; esac
   real=$(realpath -e -- "$wdir" 2>/dev/null) || die "workspace=$name: $wdir is no directory"
+  case "$real" in /tmp/*) printf 'lares-container: workspace=%s rests under /tmp; a restart can take it and the containers will not start\n' "$name" >&2 ;; esac
   [ -d "$real" ] || die "workspace=$name: $wdir is no directory"
   hearth_real=$(realpath -m -- "$HOUSE/hearth")
   case "$real/" in "$hearth_real/"*) die "workspace=$name refuses $real — it rests inside the hearth ($hearth_real)" ;; esac
