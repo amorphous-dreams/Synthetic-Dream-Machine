@@ -20,9 +20,10 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
+import { base32Encode, hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
+import { ID_MARK } from "./place-book.js";
 
 const KEY_BYTES = 32;
 export class LayerAddressRefused extends Error { override readonly name = "LayerAddressRefused"; }
@@ -75,6 +76,19 @@ export const labelDerived = (url: AutomergeUrl, label: string): void => { derive
 /** A fresh private document's id: 32 random bytes, so no store reads it as open ground and nobody else computes it. */
 export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
+
+/** A thing's id, by chance, once, at its making (`place-book`). Each layer's address computes from a circle's key and this id, so the id outlives every document. */
+export const mintThingId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): string => ID_MARK + base32Encode(random.getRandomValues(new Uint8Array(16)));
+
+/**
+ * One layer of a thing a book names, or null: not here yet. `keyOf` answers the key of the circle a thing stands in: this holder's own
+ * where the edge names no room, else that room's, which only its share brings. A room whose key has not come never opens under
+ * another key, since that would show an empty layer of the holder's own under somebody else's word.
+ */
+export function thingLayerUrl(keyOf: (room: string | undefined) => Uint8Array | null, thing: { readonly id: string; readonly room?: string }, layer: string): AutomergeUrl | null {
+  const key = keyOf(thing.room);
+  return key && layerDocUrl(wikiAddressKey(key, thing.id), layer);
+}
 
 /** The url of a fresh private document, chosen before anyone writes there. */
 export const freshDocUrl = (): AutomergeUrl => stringifyAutomergeUrl({ documentId: mintDocumentId() });
