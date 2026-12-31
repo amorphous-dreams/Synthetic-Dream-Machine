@@ -8,6 +8,7 @@
  * face shows none of what the browser wrote alone. So the join's own doors refuse there (`faceFoundedApart`), and the last tests here say
  * what a join that carries the older home's words over could stand on.
  */
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { afterEach, expect, test } from "vitest";
 import { getConflicts } from "@automerge/automerge";
 import { automergeSave } from "@lararium/mesh/automerge";
@@ -65,7 +66,7 @@ const shut = async (repo: Repo): Promise<void> => { repos.splice(repos.indexOf(r
 
 /** The one layer both devices compute from the card's private name. */
 async function layer() {
-  const key = hexToBytes((await testFaceCard(CARD)).name.replace(/^0x/, "")), url = layerDocUrl(wikiAddressKey(key, "notes"), "working") as AutomergeUrl, docId = parseAutomergeUrl(url).documentId;
+  const key = hexToBytes((await testFaceCard(CARD)).name.replace(/^0x/, "")), url = layerDocUrl(wikiAddressKey(key, DAEMON_WIKI_SLUG), "working") as AutomergeUrl, docId = parseAutomergeUrl(url).documentId;
   return { url, docId, at: addressOfDocument(docId) };
 }
 type Layer = Awaited<ReturnType<typeof layer>>;
@@ -265,7 +266,7 @@ async function standsLayer(vessel: VesselHives, key: string, repo: Repo, one: La
     auth: { atom: { key }, faceAddressSecret: secret }, siblings: () => new Map(), onStop: () => {}, owns: () => {},
     hiveDoor: async (face: string) => ({ holds: (id: string) => vessel.face(face)!.backend.holds(addressOfDocument(id)), begins: (id: string) => vessel.begins(id, face) }) as unknown as HiveDoor,
   } as unknown as FaceBindingPorts);
-  expect(await bindings.layerOfFace({ repo } as unknown as BindingContext, { key, secret, catalogUrl: null })("notes")).toMatchObject({ url: one.url, owner: null });
+  expect(await bindings.layerOfFace({ repo } as unknown as BindingContext, { key, secret, catalogUrl: null })(DAEMON_WIKI_SLUG)).toMatchObject({ url: one.url, owner: null });
 }
 
 test("CONTROL: with the page open in the face founded alone while the joined face takes it over, its words go along and reach the laptop, also after a restart", async () => {

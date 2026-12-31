@@ -39,8 +39,8 @@ export interface LayerStandingPorts {
   /** This face's hive, asked for only where a share stands to be judged. */
   hive(): Promise<Pick<HiveDoor, "id" | "power" | "handed">>;
   readonly catalog: LarDoc | null | undefined;
-  /** The computed address of this face's own layer of a wiki. */
-  own(slug: string): string;
+  /** The computed address of this face's own working layer of the wiki. */
+  readonly own: string;
   /** Whether that layer holds a word on this device. Asked only where a share stands beside it; it reads and begins nothing. */
   begun(url: string): boolean | Promise<boolean>;
 }
@@ -60,7 +60,7 @@ export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "
 /** Read where a face stands in one wiki. It seats nobody and begins no document; its home learns which handed-over locks to trust. */
 export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
   const shared = await sharedLayers({ hive, catalog }, slug);
-  const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
+  const mine: HeldLayer = { url: own, owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
   if (shared.length === 0 && !mine.ended && sharedWikiStores(catalog, slug).size > 0 && handedWikisOf(catalog).some((one) => one.slug === slug) && !await begun(mine.url)) {
     throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
   }

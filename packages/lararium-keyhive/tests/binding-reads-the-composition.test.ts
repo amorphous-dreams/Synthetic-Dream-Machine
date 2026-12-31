@@ -6,6 +6,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { homeOnRepo } from "./face-home-fixture.js";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
@@ -30,7 +32,7 @@ import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 import { Hive } from "../src/hive.js";
 import { nameWikiStore } from "@lararium/mesh/wiki-stores";
-import { ownFaceLayerUrl, ownLayerUrl } from "./own-layer.js";
+import { layBook, ownFaceLayerUrl, ownLayerUrl } from "./own-layer.js";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -134,6 +136,11 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
   };
 }
 
+/** The worn face's book of names rests at its home here, whatever else does. */
+const theBook = addressOfDocument(documentIdOfUrl(ownFaceLayerUrl("daemon", "personal", 0x7a))!);
+/** Lay the worn face's daemon wiki, whose private layer holds its book, and write a page for each word. */
+const named = async (bind: (slug: string) => Promise<unknown>, ...words: string[]) => { await bind("daemon"); return layBook(repo, words, 0x7a); };
+
 /** A browser's vessel (`vessel-bindings`): it answers each binding itself and runs no daemon island; the rig lends its documents alone. */
 async function browserVessel(rig: { port: MessagePort; homes: PortHomes }, secret?: number) {
   const at = await island({ catalogs: true, hivePort: rig.port, ...(secret ? { secret } : {}) });
@@ -205,8 +212,8 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
 
 test("RED a wiki verb run at the browser's vessel says what it moved: a founded wiki to the vessel's own listeners, a moved recipe to the live wiki", async () => {
   let rests = true;
-  const { vessel, told, stand } = await browserVessel(await wornHive(() => rests));
-  await stand();
+  const { vessel, told, stand, bind } = await browserVessel(await wornHive((at) => rests || at === theBook));
+  await stand(); await named(bind);
   rests = false;   // what the wiki verbs begin rests nowhere yet
   const table = new VerbTable(), founded: string[] = [];
   vessel.verbs(table);
@@ -261,6 +268,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("the first ask lays every layer and a second changes nothing in the face's records or documents", async () => {
     const { bind, stand, posts, daemonDoc } = await island();
     await stand();
+    await named(bind, "garden");
     const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), Object.keys(repo.handles).sort()]);
     const first = await bind("garden");
     expect(first.personalUrl && first.workingUrl).toBeTruthy();
@@ -274,7 +282,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
     const rig = await wornHive(), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!, owner = await open(0x72);
     const { bind, stand, hear, ctx } = await place(rig);
-    await stand();
+    await stand(); await named(bind, "orchard");
     const { pool, cap, grants } = vesselOver("orchard", bind, hear);
     expect((await cap.ensureActive("orchard")).ok).toBe(true);
     const own = grants[0]!["workingUrl"], shared = ownLayerUrl("orchard", 0x72);
@@ -301,6 +309,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = await island({ floorKey: "stands", catalogs: true });
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
+    await named(bind, "meadow");
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow")).ok).toBe(true);
     // The face's own layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
@@ -315,8 +324,9 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("the vessel worker answers a wiki's layers itself, with no island standing", async () => {
     const rig = await wornHive(), at = await browserVessel(rig);
     at.vessel.stand();
-    const bound = await at.bind("garden");
-    expect([bound.personalUrl, bound.workingUrl]).toEqual([ownFaceLayerUrl("garden", "personal", 0x7a), ownLayerUrl("garden", 0x7a)]);
+    const { garden } = await named(at.bind, "garden"), bound = await at.bind("garden");
+    expect([bound.personalUrl, bound.workingUrl], "at the wiki's id").toEqual([ownFaceLayerUrl(garden!, "personal", 0x7a), ownLayerUrl(garden!, 0x7a)]);
+    await expect(at.bind("a-word-no-page-holds"), "a word alone opens nothing").rejects.toMatchObject({ reason: "no-such-name" });
     expect(bound.userId, "the wiki's engine hears whom the face signs as").toBe(userIdOf("7a".repeat(32), "garden"));
     expect(await at.vessel.userIds(ceremony.founderEdge.deviceVerifyingKey, ["daemon", "garden", "herm"])).toEqual({ daemon: userIdOf("7a".repeat(32), "daemon"), garden: bound.userId });
     at.vessel.stop(); rig.shut();
@@ -465,9 +475,9 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
 
   test.each(PLACES)("bound at %s, retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async (_at, place) => {
     // The face's hive at the vessel: its home here keeps no layer of the wiki yet, so nobody else can sit on one.
-    const rig = await wornHive(() => false), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!;
+    const rig = await wornHive((at) => at === theBook), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!;
     const { bind, stand, hear, ctx, verbs } = await place(rig);
-    await stand();
+    await stand(); await named(bind, "willow");
     const { pool, cap } = vesselOver("willow", bind, hear);
     expect((await cap.ensureActive("willow")).ok).toBe(true);
     // The face's own mint left the wiki's name in its half of the catalog.

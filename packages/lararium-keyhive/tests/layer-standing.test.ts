@@ -43,7 +43,7 @@ test("a face stands in its own layer with nothing founded; a share stands in onl
   const locks = new Map<string, readonly string[]>(), mine = { url: layerOf(5), owner: null, writes: true };
   let words = false;
   const handed: [string, string[]][] = [];
-  const stands = () => layerStanding({ hive: async () => ({ id: guest.device.id, power: (on, who) => guest.device.power(on, who), handed: async (id, locks) => { handed.push([id, [...locks]]); } }), catalog: catalog.doc(), own: () => mine.url, begun: () => words }, "recipes");
+  const stands = () => layerStanding({ hive: async () => ({ id: guest.device.id, power: (on, who) => guest.device.power(on, who), handed: async (id, locks) => { handed.push([id, [...locks]]); } }), catalog: catalog.doc(), own: mine.url, begun: () => words }, "recipes");
   expect(await stands()).toEqual({ stands: mine, aside: [] });
 
   const share = async (giver: typeof owner, name: number, access: "read" | "write"): Promise<void> => {
@@ -80,7 +80,7 @@ test("RED: a wiki another person handed over never opens empty before its seat l
   const catalog = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), lock = await owner.device.storeBorn(owner.circle);
   const maker = "3c".repeat(32), slug = handedSlugOf(maker, "garden"), own = layerOf(5), url = layerOf(6), mine = { url: own, owner: null, writes: true };
   let words = false;
-  const stands = (of = slug) => layerStanding({ hive: async () => doorTo(guest.device), catalog: catalog.doc(), own: () => own, begun: () => words }, of);
+  const stands = (of = slug) => layerStanding({ hive: async () => doorTo(guest.device), catalog: catalog.doc(), own, begun: () => words }, of);
   const entry = storedRecord(handedEntry(plainRecordOrNull(storedLarRecord(bagUri(slug), { text: "automerge:theirs", kind: "registry" }, "test") as never)!, [lock], maker, "garden")) as never;
   await landRecords(catalog, { [bagUri(slug)]: entry, [recipeUri("catalog", slug)]: entry });
   await nameWikiStore(catalog, slug, url, "test", { owner: owner.circle, locks: [lock] });
@@ -104,5 +104,5 @@ test("a wiki whose share ended opens on the guest's own layer, whatever the cata
   const ended = storedRecord({ ...entry, meta: { ...entry.meta, shareEnded: "yes" } } as never) as never;
   await landRecords(catalog, { [bagUri(slug)]: ended, [recipeUri("catalog", slug)]: ended });
   await nameWikiStore(catalog, slug, layerOf(6), "test", { owner: stranger.circle, locks: [lock] });
-  expect((await layerStanding({ hive: async () => doorTo(guest.device), catalog: catalog.doc(), own: () => own, begun: () => false }, slug)).stands).toMatchObject({ url: own, owner: null, ended: true });
+  expect((await layerStanding({ hive: async () => doorTo(guest.device), catalog: catalog.doc(), own, begun: () => false }, slug)).stands).toMatchObject({ url: own, owner: null, ended: true });
 });

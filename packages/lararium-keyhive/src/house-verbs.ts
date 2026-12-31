@@ -130,7 +130,7 @@ export interface HouseVerbPorts {
 /** Register every verb of `HOUSE_VERBS`, and stand the watches that keep a face's catalog true. */
 export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): void {
   const { ctx, auth, bindings, slotNotices } = ports;
-  const { callingFace, canonHomeAt, wornCanonHome, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
+  const { callingFace, litFaceOf, doorOf, wikiAt, wikiBookAt, wikiCanonHomeAt, wornFaceAt, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
   const register = (verb: HouseVerb, run: VerbReactor): void => {
     registry.register(verb, async (args, vctx) => {
       const answer = await run(args, vctx);
@@ -226,11 +226,14 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
   /** One lit face as a guest of the wikis others shared with it (`guest-wiki`): its own catalog half, its own layers, its own canon home. */
   const guestAt = (who: DaemonAuth | JoinedFaceAuth, half: GuestWikiPorts["half"]): GuestWikiPorts => {
     const secret = who.faceAddressSecret, key = who.atom!.key;
+    // Its catalog reads through the half these acts write, so a wiki another face handed over answers by that entry.
+    const wikiOf = async (slug: string) => (await wikiAt(ctx, { key, secret, catalogUrl: (await half())?.url ?? null }, slug)).layers;
+    const root = wikiBagUri("");
     return {
-      half, ...canonHomeAt(ctx, key, () => secret), moved: (slug) => { ports.left(wikiIdAt(auth, who, slug)); },
+      half, canonHome: { ...wikiCanonHomeAt(ctx, { key, secret, catalogUrl: null }).canonHome,
+        addressOf: async (bag, followed) => (await wikiAt(ctx, { key, secret, catalogUrl: (await half())?.url ?? null }, bag.startsWith(root) ? bag.slice(root.length) : bag, followed)).layers.canon }, moved: (slug) => { ports.left(wikiIdAt(auth, who, slug)); },
       layer: async (slug, kind) => {
-        if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
-        const url = ownLayerUrl(secret, slug, kind);
+        const url = (await wikiOf(slug))[kind];
         return await restsWith(key)(url) ? await findOrThrow(ctx.repo, url, "a guest's own layer of a shared wiki") as DocHandle<LarDoc> : null;
       },
     };
@@ -286,16 +289,16 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       if (typeof lit.handleIndex !== "number" || !ports.stands(bareKey(lit.atom.key))) throw shut(vctx);
       return { lit, catalog: makeCatalogAccessor(ctx.repo, catalogUrl, litFaceOf(ctx, lit.handleIndex).catalogUrl) };
     };
+    /** Where a face's wikis stand and the book that names them; nothing where no face does. */
+    const litWikis = (face: Parameters<typeof wikiAt>[1]) => ({ ...wikiCanonHomeAt(ctx, face), ...wikiBookAt(ctx, face) });
+    const wornWikis = () => { const face = wornFaceAt(ctx); return face === null ? {} : litWikis(face); };
     register("init-wiki",   underFace("init-wiki", async (args, vctx) => {
       // A FACE BESIDE THE SEAT FOUNDS IN ITS OWN CATALOG, over its own layers and its own home, and the seat stays.
       const beside = besideTheSeat(vctx), key = beside?.lit.atom.key ?? null;
       const made = await makeInitWikiReactor({
         ...wikiMintOpts,
         // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
-        ...(beside === null || key === null ? wornCanonHome(ctx) : {
-          catalog: beside.catalog,
-          ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
-        }),
+        ...(beside === null || key === null ? wornWikis() : { catalog: beside.catalog, ...litWikis(litFaceOf(ctx, beside.lit.handleIndex!)) }),
       })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
       // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
       if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ports.post(mkDaemonWikiSeatsMoved([], [], [wikiIdAt(auth, beside?.lit ?? auth, made.slug)]));
@@ -305,21 +308,20 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const askingFace = (vctx: VerbContext) => {
       const beside = besideTheSeat(vctx);
       return { catalog: beside?.catalog ?? catalog, group: beside?.lit.personaGroupId ?? auth.personaGroupId!, key: beside?.lit.atom.key ?? wornKey(),
-        relation: beside ? beside.lit.faceRelation : auth.faceRelation, secret: beside ? beside.lit.faceAddressSecret : auth.faceAddressSecret,
+        relation: beside ? beside.lit.faceRelation : auth.faceRelation, secret: beside ? beside.lit.faceAddressSecret : auth.faceAddressSecret, catalogUrl: beside ? litFaceOf(ctx, beside.lit.handleIndex!).catalogUrl : ctx.faceCatalogUrl ?? null,
         islandOf: (slug: string) => wikiIdAt(auth, beside?.lit ?? auth, slug) };
     };
     // A FACE'S OWN LAYER, never one another face shared: its computed address, only where its home here keeps it.
-    const ownLayerAt = async (secret: string | undefined, key: string, slug: string, kind: ShellLayerKind): Promise<string | null> => {
-      if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
-      const url = ownLayerUrl(secret, slug, kind);
-      return await restsWith(key)(url) ? url : null;
+    const ownLayerAt = async (face: Parameters<typeof wikiAt>[1], slug: string, kind: ShellLayerKind): Promise<string | null> => {
+      const url = (await wikiAt(ctx, face, slug)).layers[kind];
+      return await restsWith(face.key)(url) ? url : null;
     };
     const openShellLayer = async (url: string) => await findOrThrow(ctx.repo, url, "a layer of a wiki its face retires") as DocHandle<LarDoc>;
     // A PAGE ANOTHER DEVICE WROTE BESIDE A RETIRE stands its wiki again (`late-words`).
     if (faceStands) void catalog.handle().then((handle) => {
       const late = watchLateWords({
         catalog: handle,
-        layer: async (slug) => { const url = await ownLayerAt(auth.faceAddressSecret, wornKey(), slug, "working"); return url ? openShellLayer(url) : null; },
+        layer: async (slug) => { const url = await ownLayerAt({ key: wornKey(), secret: auth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }, slug, "working"); return url ? openShellLayer(url) : null; },
         fault: (slug, error) => { console.warn(`[late-words] the retired wiki "${slug}" waits: ${String(error)}`); },
       });
       ports.onStop(late.stop);
@@ -334,7 +336,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         shell: wikiShellPorts({
           face: face.group,
           hive: () => doorOf(face.key),
-          ownLayer: (slug, kind) => ownLayerAt(face.secret, face.key, slug, kind),
+          ownLayer: (slug, kind) => ownLayerAt(face, slug, kind),
           open: openShellLayer,
           shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !face.relation || r.owner === face.relation)).map((r) => `${r.kind}:${r.slug}`),
           released: async (slug) => { ports.left(face.islandOf(slug)); },
@@ -375,7 +377,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       ports.onStop(() => { handle.off("change", join); });
       join();
     }).catch((error: unknown) => { console.warn(`[canon] the catalog opened for no canon chain: ${String(error)}`); });
-    register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ports.post, ...wornCanonHome(ctx) }));
+    register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ports.post, ...wornWikis() }));
     // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
     // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
     // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.
@@ -477,7 +479,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         }
         const sameCircle = (a: string, b: string): boolean => a.replace(/^0x/i, "").toLowerCase() === b.replace(/^0x/i, "").toLowerCase();
         const landed = await landSharedLayer({
-          slug: entry.slug, handedAs: owner.handedAs, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
+          slug: entry.slug, handedAs: owner.handedAs, url: (await wikiAt(ctx, own, entry.slug)).layers.working, owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
           ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
         });
