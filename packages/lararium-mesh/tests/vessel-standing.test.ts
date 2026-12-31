@@ -10,7 +10,7 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  personaSlotCeiling, permitsPersonaSlot, refuseSlot, requiredFoundingMode,
+  personaSlotCeiling, permitsPersonaSlot, refuseSlot,
   DEFAULT_PERSONA_SLOT_CEILING,
 } from "../src/vessel-standing.js";
 import { HANDLE_INDEX_CEILING } from "../src/persona-vault.js";
@@ -26,13 +26,6 @@ describe("the Herm holds no face, and no argument changes that", () => {
   test("its refusal names the CLASS, never the ceiling — so nobody goes looking for a bigger number", () => {
     expect(refuseSlot("herm", 0)).toBe("faceless-by-class");
     expect(refuseSlot("herm", 0, 1_000_000)).toBe("faceless-by-class");
-  });
-
-  test("a herm MUST stand contracted — it cannot self-sign, having no root to sign with", () => {
-    expect(requiredFoundingMode("herm")).toBe("contracted");
-    // a hearth or leaf may do either: a fresh hearth self-stands, an admitted leaf stands contracted
-    expect(requiredFoundingMode("hearth")).toBeNull();
-    expect(requiredFoundingMode("leaf")).toBeNull();
   });
 });
 

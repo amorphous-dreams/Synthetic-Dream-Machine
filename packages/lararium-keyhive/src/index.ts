@@ -7,18 +7,10 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import type { GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 
-export type {
-  CapabilityProvider, CapabilityProviderInitOpts,
-  DelegateArgs, DelegateResult, VerifyArgs, VerifyResult,
-  PeerDID, KeyhiveAccess, EventStoreRef,
-} from "./capability-provider.js";
-
 export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
-export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
+export { ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-wasm.js";
 export { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
-export { packPersonaCrossing, applyPersonaCrossing } from "./persona-crossing.js";
-export type { PersonaCrossingBundle, CrossingContent, CrossingPlaintext } from "./persona-crossing.js";
-export { runFaceJoin, gateFaceJoin } from "./face-join.js";
+export { runFaceJoin, gateFaceJoin, hiveJoinProvider } from "./face-join.js";
 export { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, verifyFaceGrantRecord, FACE_GRANT_PREFIX } from "./face-grant-record.js";
 export type { FaceGrantRecord, UnsignedFaceGrantRecord } from "./face-grant-image.js";
 export type { FaceGrantVerifyContext, FaceGrantVerdict, FounderLineage } from "./face-grant-record.js";
@@ -35,13 +27,8 @@ export type { SeatKeyShore, SeatDutyOutcome, SeatDutyDid } from "./seat-duty-exe
 export { answerFleetSeatDuties } from "./fleet-seat-duties.js";
 export type { FleetSeatFacts, FleetSeatAnswer } from "./fleet-seat-duties.js";
 
-export { InMemoryEventStore, inIslandSlice, inSelfSlice } from "./event-store.js";
-export type { EventStore, EventRecord } from "./event-store.js";
 
-export { DaemonEventStore, capEventTitle } from "./daemon-event-store.js";
-export type { DaemonEventStoreOptions } from "./daemon-event-store.js";
 
-export { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 // THE ONE ROAD a daemon island reads its lease frontier by — its own daemon layer, two verdicts never merged.
 export { readLeaseFrontier, stateLayerOf } from "./lease-frontier.js";
 export type { LeaseFrontier, StateLayerHolder } from "./lease-frontier.js";
@@ -63,7 +50,8 @@ export type { SlotDocResolver, SlotDocResolverArgs, SlotDoc, SlotDocRepo } from 
 
 export {
   foundThePlace, foundTheFace, runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload,
-  replayCapEvents, retireFaceCheckpoint, retireApplyCheckpoint,
+  retireFaceCheckpoint, retireApplyCheckpoint,
+  foundingScopeOf,
 } from "./ceremony-core.js";
 export { sealCheckpoint, openCheckpoint } from "./checkpoint-seal.js";
 export type {
@@ -224,7 +212,7 @@ export { homesBackend, type Home } from "./homes-backend.js";
 export { EarlyLocks } from "./early-locks.js";
 export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed-session.js";
 export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
-export { JoiningCardRefused, mintJoiningHive, openJoiningHive, seatJoiningHive, seatJoiningOn, type JoiningHive } from "./joining-hive.js";
+export { JoiningCardRefused, mintJoiningHive, seatJoiningHive, seatJoiningOn, type JoiningHive } from "./joining-hive.js";
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { sayHandedBags, followHandedBags } from "./handed-bags.js";

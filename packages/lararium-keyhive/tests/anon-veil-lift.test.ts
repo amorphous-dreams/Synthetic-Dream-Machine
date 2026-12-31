@@ -29,19 +29,15 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { plainField } from "@lararium/mesh/stored-value";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ownFaceLayer, ownFaceLayerUrl } from "./own-layer.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
 const MINTED_BY = "0x" + "a".repeat(64);
 
-interface Vessel { repo: Repo; daemon: CompositeStore; kh: KeyhiveProvider; catalogUrl: string; wikiUrl: string; fp: string }
+interface Vessel { repo: Repo; daemon: CompositeStore; catalogUrl: string; wikiUrl: string; fp: string }
 
 async function vessel(): Promise<Vessel> {
-  const kh = new KeyhiveProvider();
-  await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const repo = memoryRepo();
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -51,7 +47,7 @@ async function vessel(): Promise<Vessel> {
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const fp = await computeRecipeFingerprint({ wikiDocId: wikiHandle.url, libraryBagDocIds: [] });
-  return { repo, daemon, kh, catalogUrl: catalogHandle.url, wikiUrl: wikiHandle.url, fp };
+  return { repo, daemon, catalogUrl: catalogHandle.url, wikiUrl: wikiHandle.url, fp };
 }
 
 /** A resolver over the vessel for one face (or none): the same repo, daemon bag and catalog every time. */
@@ -67,9 +63,8 @@ function resolverFor(v: Vessel, face: { seated: () => boolean; fill: number; gro
 
 let faces = 0;
 /** One face of the vessel: its group and the private name its layers compute from. */
-async function newFace(v: Vessel, seated: { on: boolean }) {
-  const group = await v.kh.createGroup();
-  const fill = 0x40 + faces++;
+async function newFace(seated: { on: boolean }) {
+  const fill = 0x40 + faces++, group = { groupId: `0x${fill.toString(16).repeat(32)}` };
   return { face: { seated: () => seated.on, fill, group: group.groupId }, personalUrl: ownFaceLayerUrl("garden", "personal", fill) };
 }
 
@@ -96,7 +91,7 @@ describe("the anon-veil lift on join", () => {
   test("L1 — a word written while anonymous reads in the face's personal layer after the join, at the face's computed address: equal content, the floor binding and the old document gone", async () => {
     const v = await vessel();
     const joined = { on: false };
-    const a = await newFace(v, joined);
+    const a = await newFace(joined);
     const resolver = resolverFor(v, a.face);
     const anon = (await resolver.slotDoc("garden", "personal"))!;
     expect(anon.reach).toBe("vessel-only");
@@ -127,7 +122,7 @@ describe("the anon-veil lift on join", () => {
     await write(v, bound.url, "Draft", "FLOOR-DRAFT");
     // THE FACE LIGHTS: its own atom labels new material and it names the floor's label.
     const joined = { on: true };
-    const a = await newFace(v, joined);
+    const a = await newFace(joined);
     const lit = (named: boolean) => makeSlotDocResolver({
       repo: v.repo as never, daemonStore: v.daemon, catalog, mintedByHex: () => MINTED_BY,
       personaGroupId: a.face.group, faceSeated: async () => true, faceLayer: ownFaceLayer(a.face.fill),
@@ -144,7 +139,7 @@ describe("the anon-veil lift on join", () => {
   test("L2 — a second pass, a replayed join and a second face's join lift nothing twice", async () => {
     const v = await vessel();
     const first = { on: false };
-    const a = await newFace(v, first);
+    const a = await newFace(first);
     const resolver = resolverFor(v, a.face);
     const anon = (await resolver.slotDoc("garden", "personal"))!;
     await write(v, anon.url, "Draft", "once");
@@ -153,7 +148,7 @@ describe("the anon-veil lift on join", () => {
     expect((await resolver.liftFloor()).moved).toEqual([]);                       // a second pass
     expect((await resolverFor(v, a.face).liftFloor()).moved).toEqual([]);         // a replayed join: a fresh resolver over the same stores
     const second = { on: true };
-    const b = await newFace(v, second);
+    const b = await newFace(second);
     expect((await resolverFor(v, b.face).liftFloor()).moved, "the second face finds nothing at the floor").toEqual([]);
     expect(await opens(v, b.personalUrl), "and the second face's layer never began").toBe(false);
     expect(await textOf(v, a.personalUrl, "Draft")).toBe("once");
@@ -164,7 +159,7 @@ describe("the anon-veil lift on join", () => {
     const strangerDoc = await v.repo.create<LarDoc>(emptyLarDoc());
     const key = bindingKey(v);
     await v.daemon.put(mutableLarRecord(key, { text: strangerDoc.url, kind: "personal-binding", fingerprint: v.fp, "face-reach": "vessel-only", "minted-by": "0x" + "9".repeat(64) }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
-    const a = await newFace(v, { on: true });
+    const a = await newFace({ on: true });
     const resolver = resolverFor(v, a.face);
     expect((await resolver.liftFloor()).moved).toEqual([]);
     expect(await opens(v, strangerDoc.url)).toBe(true);
@@ -173,7 +168,7 @@ describe("the anon-veil lift on join", () => {
 
   test("L4 CONTROL — a vessel that never joins keeps its words at the floor, unmoved", async () => {
     const v = await vessel();
-    const a = await newFace(v, { on: false });
+    const a = await newFace({ on: false });
     const resolver = resolverFor(v, a.face);
     const once = (await resolver.slotDoc("garden", "personal"))!;
     await write(v, once.url, "Draft", "stays");
@@ -189,7 +184,7 @@ describe("the anon-veil lift on join", () => {
   test("L5 — a layer the vessel never resolves again still sits under the face after the join", async () => {
     const v = await vessel();
     const joined = { on: false };
-    const a = await newFace(v, joined);
+    const a = await newFace(joined);
     const resolver = resolverFor(v, a.face);
     const anon = (await resolver.slotDoc("garden", "personal"))!;
     await write(v, anon.url, "Draft", "never asked for again");
@@ -201,7 +196,7 @@ describe("the anon-veil lift on join", () => {
   test("L6 — a later stand whose burn faults keeps the old document named, and the next one finishes with no second copy", async () => {
     const v = await vessel();
     const joined = { on: false };
-    const a = await newFace(v, joined);
+    const a = await newFace(joined);
     const anon = (await resolverFor(v, a.face).slotDoc("garden", "personal"))!;
     await write(v, anon.url, "Draft", "survives a crash");
     joined.on = true;

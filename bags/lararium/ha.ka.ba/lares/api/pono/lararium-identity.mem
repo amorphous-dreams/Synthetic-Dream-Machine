@@ -512,7 +512,7 @@ punctured" unprovable), and ''threshold does not touch the encryption-history ga
 rotation/recovery rides ''KERI-style pre-rotation'' + ''Kintsugi-style'' recovery-contact-threshold
 recovery (#/provenance).
 
-''Swap-back stays clean'' — `@daemon` already carries Keyhive cap-events as records, so the
+''Swap-back stays clean'' — a Keyhive document already keeps each store's keys, so the
 delegations doc wears a near-compatible shape; `rotateDocKey` becomes a CGKA Commit and
 callers never change.
 
@@ -577,6 +577,6 @@ The scouts, syntheses and owed work behind these rulings: <<~ loulou uri=`lar://
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pFMLREBMDDXeRgtiX3JLCzV8yR_BheEHkCPxUJwfOYo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t2pjPeZLNapvu7dB9ushxwmWedPKeOUi0f3KVBf3F9s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

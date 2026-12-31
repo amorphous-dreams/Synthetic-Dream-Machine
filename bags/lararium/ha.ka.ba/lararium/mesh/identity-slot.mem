@@ -89,8 +89,8 @@ island's store), and on the browser shore admitting a relay peer at all.
 <<~/ahu>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zm5EncTFGIwBlvJCt7_LRf3C1QrHnf9GFAwcrZ4ZoCQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;569NTu-8cOVvtw1cy8g4AnRxl-463DGG2ctQOLZ_TRk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

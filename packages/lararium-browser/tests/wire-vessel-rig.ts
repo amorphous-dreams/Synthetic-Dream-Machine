@@ -41,24 +41,21 @@ export function admitNaming(hearthGatePubKey: string, hearthCanonDocs: Record<st
 }
 
 /**
- * The result a faked admit ceremony returns: fresh document urls and a card, no ceremony run, and a REAL Archive minted from the
- * admit's own atom seed. Four placeholder bytes refuse in keyhive's decoder, so the fake carries what a real
- * ceremony returns. The provider loads at call time, so a test that mocks `@lararium/keyhive` reads its own module, no cycle.
+ * The result a faked admit ceremony returns: fresh document urls and a card, no ceremony run, and a REAL archive minted from the
+ * admit's own atom seed. Four placeholder bytes refuse in the hive that reads them, so the fake carries what a real
+ * ceremony returns. The hive loads at call time, so a test that mocks `@lararium/keyhive` reads its own module, no cycle.
  */
 export async function fakeAdmitResult(input?: { readonly atomSeed?: Uint8Array; readonly payload?: { readonly deviceEdge?: unknown } }): Promise<Record<string, unknown>> {
   if (!input?.atomSeed) throw new Error("wire-vessel-rig: fakeAdmitResult mints the Archive from the admit's atomSeed; pass the admit input");
-  const { KeyhiveProvider, InMemoryEventStore } = await import("@lararium/keyhive");
-  const provider = new KeyhiveProvider();
-  await provider.init({ seed: Uint8Array.from(input.atomSeed), eventStore: new InMemoryEventStore() });
-  const archive = await provider.exportArchiveAfterTheCard();
-  await provider.dispose();
+  const { Hive, memoryRest } = await import("@lararium/keyhive/hive"), rest = memoryRest(), seed = input.atomSeed;
+  await (await Hive.open({ seed: async () => Uint8Array.from(seed), rest })).close();
   return {
     // The complete edge the ceremony returns; the faked ceremony carries the payload's own.
     ...(input?.payload?.deviceEdge ? { deviceEdge: input.payload.deviceEdge } : {}),
     identitiesUrl: generateAutomergeUrl(), circlesUrl: generateAutomergeUrl(), sessionsUrl: generateAutomergeUrl(), intentsUrl: generateAutomergeUrl(),
     daemonUrl: generateAutomergeUrl(), personaUrl: generateAutomergeUrl(), personaBagId: "persona-wire-rig",
     contactCardB64: btoa("wire rig"), hearthDaemonUrl: null,
-    archive,
+    archive: rest.held(),
   };
 }
 

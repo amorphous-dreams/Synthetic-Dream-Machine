@@ -96,8 +96,7 @@ export const SYSTEM_BAGS: ReadonlySet<string> = new Set([FLOOR_BAG, LARARIUM_BAG
 
 /** Build a wiki's CANON BAG URI from a slug (`bags/{slug}`) — the published,
  *  promotion-target content plane, read-only from the wiki. MUST agree with the
- *  doc consts (DAEMON_BAG_ID etc), which the daemon's composite mount and its
- *  event-store put both key on. */
+ *  doc consts (DAEMON_BAG_ID etc), which the daemon's composite mount keys on. */
 export function wikiBagUri(slug: string): SlotUri {
   return bagUri(slug) as SlotUri;
 }

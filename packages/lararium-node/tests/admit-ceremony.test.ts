@@ -17,7 +17,8 @@
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
-import { runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload, KeyhiveProvider, InMemoryEventStore } from "@lararium/keyhive";
+import { runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload, seatFromCard } from "@lararium/keyhive";
+import { Hive, memoryRest } from "@lararium/keyhive/hive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
 import { seedDaemonDoc as seedDaemon } from "@lararium/mesh/social-seed";
@@ -29,7 +30,6 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { edgeFrontierRecords, frontierSnapshots } from "@lararium/mesh/edge-frontier-board";
 import { readFleetFrontier, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
-import { tiddlerText } from "@lararium/mesh/base-doc";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -83,7 +83,7 @@ async function found() {
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+    binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:       "",
     nexusPubkey:          verifyingKey,
   });
@@ -142,20 +142,16 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
 
     // ── THE ADMIT HANDS OUT THE JOINEE'S ARCHIVE, AND A SECOND ADMIT OVER A KEPT ARCHIVE RESTORES FROM IT. The
     //    archive behind the card: it restores the joinee's own individual. Handed back in as `archiveBytes` with a
-    //    sentinel only the kept archive holds, the next archive still knows that sentinel.
-    const kept = new KeyhiveProvider();
-    await kept.init({ seed: JOINEE_ATOM, eventStore: new InMemoryEventStore(), archiveBytes: applied.archive });
-    const marker = await kept.createSentinelDoc("lar:///t.witness/kept-by-the-joinee-archive");
+    //    store only the kept archive holds, the next archive still knows that store.
+    const joineeOn = (archive: Uint8Array) => { const rest = memoryRest(archive); return Hive.open({ seed: async () => JOINEE_ATOM.slice(), rest }).then((hive) => ({ hive, rest })); };
+    const kept = await joineeOn(applied.archive), marker = await kept.hive.storeBorn();
+    await kept.hive.close();
     const anotherRepo = await openVessel();
     const again = await runApplyAdmitPayload({ lightHome: homeOnRepo(anotherRepo), repo: anotherRepo, daemonHandle: seedDaemonDoc(anotherRepo), ...memorySecretHome(anotherRepo), atomSeed: JOINEE_ATOM,
-      vesselDisplayName: "Ichi", payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: await kept.exportArchive(),
+      vesselDisplayName: "Ichi", payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: kept.rest.held()!,
     });
-    const restored = new KeyhiveProvider();
-    await restored.init({ seed: JOINEE_ATOM, eventStore: new InMemoryEventStore(), archiveBytes: again.archive });
-    expect(await restored.knowsAgent(marker.agentIdHex), "the admit kept what the standing archive held").toBe(true);
-    const fresh = new KeyhiveProvider();
-    await fresh.init({ seed: JOINEE_ATOM, eventStore: new InMemoryEventStore(), archiveBytes: applied.archive });
-    expect(await fresh.knowsAgent(marker.agentIdHex), "control: the first archive never held it").toBe(false);
+    expect(await (await joineeOn(again.archive)).hive.knows(marker), "the admit kept what the standing archive held").toBe(true);
+    expect(await (await joineeOn(applied.archive)).hive.knows(marker), "control: the first archive never held it").toBe(false);
 
     // ── BOUND. The joinee pins the FOUNDER's signer — the whole difference between joining a group and
     //    declaring one. A vessel cannot mint this for itself; that is what makes it an admission.
@@ -171,42 +167,31 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     expect(applied.personaUrl).toBe(founder.f.personaUrl);
   });
 
-  test("payload capEvents land in the daemon doc as cap-events — ready for boot hydration into the keyhive", async () => {
-    // The daemon packs these (packPersonaCrossing) to admit the vessel into the KEYHIVE PersonaGroup so it
-    // can decrypt content shared through the catalog registry. Here dummy blobs prove the joinee-side WRITE
-    // lands them in the store format boot's hydrateFromEventStore reads even when keyhive REFUSES to read
-    // them — the read may fail, the record may not (the typed-ingest path is proven in lararium-keyhive's
-    // cap-event-absorption).
-    const founder = await found();
-    const joineeKey = await pubOf(JOINEE_ATOM);
+  test("the seat a payload carries lands in the archive the admit hands back; CONTROL: without it the joinee knows no circle", async () => {
+    const founder = await found(), joineeKey = await pubOf(JOINEE_ATOM), circle = founder.f.circle!, group = founder.f.personaGroupId;
     const base = await runDeviceAdmitEdge({
-      signerSeed:             FOUNDER_SEED, edgeFrontier: await frontierFromFoundingSeed(FOUNDER_SEED),
-      joineeVerifyingKey:     joineeKey,
-      personaKelPrefix:       founder.f.personaKelPrefix,
-      personaKelChain:        await founderPersonaKelChain(founder),
-      hearthTrueName:         "bafyHearth",
-      personaGroupId:   founder.f.personaGroupId,
-      meshCabalDocIdHex:      founder.f.meshCabalDocIdHex,
+      signerSeed: FOUNDER_SEED, edgeFrontier: await frontierFromFoundingSeed(FOUNDER_SEED), joineeVerifyingKey: joineeKey,
+      personaKelPrefix: founder.f.personaKelPrefix, personaKelChain: await founderPersonaKelChain(founder), hearthTrueName: "bafyHearth",
+      personaGroupId: group, meshCabalDocIdHex: founder.f.meshCabalDocIdHex,
       syncUrl: null, islandDocUrl: null, hearthDaemonUrl: founder.f.daemonUrl, personaUrl: founder.f.personaUrl,
       personaActs: await founderAndJoineeActs({ face: founder.f, signerSeed: FOUNDER_SEED, founderAtomSeed: founder.f.atomSeed, joineeKey, chain: await founderPersonaKelChain(founder) }),
     } as Parameters<typeof runDeviceAdmitEdge>[0]);
-    const capEvents = ["bWVtYmVyc2hpcC1vcC0x", "bWVtYmVyc2hpcC1vcC0y"];   // base64 blobs
-    const payload = { ...base, capEvents };
-
-    const joineeRepo = await openVessel();
-    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_ATOM,
-      vesselDisplayName: "Ichi", payload, nexusPubkey: await pubOf(JOINEE_SEED),
-    });
-
-    const handle = await joineeRepo.find(applied.secretUrl as AutomergeUrl);
-    const doc = await handle.doc() as { tiddlers: Record<string, unknown> };
-    const capTiddlers = Object.keys(doc.tiddlers).filter((t) => t.includes("/cap/"));
-    // The crossing's own events, PLUS the ones the joinee's keyhive fires standing itself (its card mint) —
-    // the admit path writes its event store to the daemon doc the same way the founding path does, so a
-    // boot replays this vessel's whole lattice rather than the crossing alone.
-    const texts = capTiddlers.map((t) => tiddlerText(doc.tiddlers[t] as never));
-    for (const ev of capEvents) expect(texts, "a crossing event never reached the doc").toContain(ev);
-    expect(capTiddlers.length).toBeGreaterThanOrEqual(capEvents.length);
+    // The joining device draws its card first; the face's own card seats it, and its waiting archive opens the seat.
+    const waiting = memoryRest(), joining = await Hive.open({ seed: async () => JOINEE_ATOM.slice(), rest: waiting }), card = await joining.card();
+    await joining.close();
+    const { events } = await seatFromCard(new Uint8Array(32).fill(0xc1), { key: circle.key, archive: Buffer.from(circle.archive, "base64"), missed: [] }, group, card);
+    const admit = async (capEvents: readonly string[] | undefined): Promise<Hive> => {
+      const repo = await openVessel();
+      const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), atomSeed: JOINEE_ATOM,
+        vesselDisplayName: "Ichi", payload: { ...base, ...(capEvents ? { capEvents } : {}) } as typeof base, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: waiting.held()!,
+      });
+      const doc = (await repo.find(applied.secretUrl as AutomergeUrl)).doc() as unknown as LarDoc;
+      expect(Object.keys(doc.tiddlers).filter((t) => t.includes("/cap/")), "no document keeps a second copy of a key event").toEqual([]);
+      return Hive.open({ seed: async () => JOINEE_ATOM.slice(), rest: memoryRest(applied.archive) });
+    };
+    const seated = await admit(events.map((e) => Buffer.from(e).toString("base64")));
+    expect((await seated.seats(group)).get(seated.id)).toBe("edit");
+    expect(await (await admit(undefined)).knows(group)).toBe(false);
   });
 
   test("the ceremony is DETERMINISTIC — the same seeds yield the same binding, every run", async () => {

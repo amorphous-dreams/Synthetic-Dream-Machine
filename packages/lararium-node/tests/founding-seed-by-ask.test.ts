@@ -39,7 +39,7 @@ describe("a founding seed follows its ask", () => {
       const hearthTrueName = hearthAid();
       if (!hearthTrueName) throw new Error("the test charter names no hearth");
       const ask: FoundingAtomAsk = {
-        hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null,
+        hearthTrueName, 
         handleIndex: 0,
       };
       // The first act stops after sealing the seed and before a group exists.

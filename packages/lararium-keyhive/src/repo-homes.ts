@@ -164,7 +164,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     let home: LitHome, wire: LinkHome["key"];
     try {
       const rest = await rests(key);
-      if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
+      if (archive) { try { await seatHiveArchive(rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
       wire = await wireOf(seed);
       home = await hives.light(key, { seed, circle: group, rests: rest, acts: acts(group), ...(aside ? { aside } : {}) });
     } finally { held.fill(0); }

@@ -123,7 +123,7 @@ Operator, 2026-10-28: the old shapes and shape gates are design-time crud that t
 
 !! What stays, and why
 
-* ''The CLI unknown-command list and the keyhive cabal names (road `W20`).'' The unknown-command refusal is generic and tests with a nonsense control; no named cabal guard remains outside the held modules (`ceremony-core.ts`, `keyhive-provider.ts`, `boot-daemon-keyhive.ts`, K15).
+* ''The CLI unknown-command list and the keyhive cabal names (road `W20`).'' The unknown-command refusal is generic and tests with a nonsense control; no named cabal guard remains outside the held modules (`ceremony-core.ts`, K15).
 * ''Bundle four stands unbuilt'' for a fresh crew. Four designs, each with where its ruling lives and its first reading:
 ** ''`G6` outside the two vessel files'' (the road's `G6`, #/after-the-seat; the evergreen sweep's rulings at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/evergreen-sweep-2026`>>). Stale prose, back-compat wording and tolerant readers in `nexus-seal-seed.ts`, `seed-wrap-prf.ts`, `ingest-core.ts`, `lar-uris.ts` and `mesh-palace.ts`; `open-node-vessel.ts` and `open-browser-vessel.ts` wait for K15. Instrument: `node tools/evergreen-boundary.mjs` and its EXCEPTIONS (each names its owner). Check each file against the live lanes before editing.
 ** ''Road (iv) surfaces its impact set as information, ruled 2026-10-27'' (the road's `G20`, #/stride-2-floor). On a quorum-membership change, derive from the board records which admits and offices leaned on a departed signer and surface that impact set for review as information. Nothing cascades; a quorum revokes by name on the deny board. Canon: `lamplighters.mem` near line 205 and `kahu.mem` lines 431 to 437. First read: the board readers, the seat-change and roll path, where a departed signer is known, and where a reviewer reads the set (a CLI command, a verb or a field on an existing status). Size it before building; write a lane brief if it passes a bundle.
@@ -132,13 +132,12 @@ Operator, 2026-10-28: the old shapes and shape gates are design-time crud that t
 * ''Also left.'' `G8` pack-PIN recursion and the `assertBodyIndexTier` caller (it arrives with the cad body-index writer); the K15-held `W20` names; the parallel-draft alert (hands room); the `kahu.mem` and `lamplighters.mem` sweep on `G19` (needs the operator's cadence-share intent); the `harness-image-law` and flush-bench instruments stay as built.
 * ''Held out of bundle five, each for its owner.''
 ** The staged-only e2e vectors read SKIPPED outside staged mode, never green (PR #113): 43 test bodies under `describe.skipIf(!stagedTarget)`, and `tools/e2e-harness-law.test.mjs` reads red on the vacuous guard. Its scanner's gaps stay owed: a guard after a first statement, a multi-line `if`, `test.each` forms.
-** `ingest-tolerant.ts` stays: it skips a torn cap event, a live fault, and names no retired shape.
 ** The one-shot corpus tools (`quote-named-params.mjs`, `quote-positionals.mjs`, `ranks-to-scale.mjs`, `photocopies-to-has.mjs`, `render-verify.mjs`, `bounded-reach-consistency.mjs`, `mesh-found-lararium.sh`) have no workflow caller, and none reads confirmed dead: `ranks-to-scale.mjs` still meets one `<<~ranks` carrier (`agent-worldline.mem`), `carrier-files.test.ts` names `photocopies-to-has.mjs`, and the quote, render and bounded-reach tools serve as repair or design instruments. Each burns after a reader confirms its target gone.
 ** Two narration finds sit in the hands spine's files: `open-browser-vessel.ts` (`W26 slice 5`) and `open-node-vessel.ts` (`Slice 2`). The ceiling counts them until that owner touches the lines.
 ** The rowless bullets of the road's `#/after-the-seat` (the boot order's four reds, wikis-first writes, the browser shore's worn face plane, fleet gathering's batch, the SES or Compartment realm gate, operator power over a browser vessel, observer-local hardening's bound, the bag-tier reader, the declared tier's share gate, the in-VM startup module) take ids in the next porch bundle.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ITI0XcbBYNUEobIGOZkdERUC3IbAmS5nGCGx0znxg8c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;js-yxe4llrNB5PjlpGq5ttnuPsbEgeO6Z04duj0Mi_c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

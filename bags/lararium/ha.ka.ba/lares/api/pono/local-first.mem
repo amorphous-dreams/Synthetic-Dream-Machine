@@ -20,7 +20,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/local-first"
 The seven ideals from Kleppmann et al. (Ink & Switch, 2019) define the design target.
 Keyhive (convergent capabilities + BeeKEM) and Beelay (RIBLT sync + sedimentree) form
 the prior-art stack this carrier measures against, the closest to satisfying all seven
-simultaneously as read 2026-05-02. The house binds Keyhive behind `KeyhiveProvider`
+simultaneously as read 2026-05-02. The house binds Keyhive behind `Hive`
 (`packages/lararium-keyhive`) and runs no Beelay; it syncs through
 `@automerge/automerge-repo` over WebSocket.
 
@@ -59,7 +59,7 @@ A device holds first-class standing; the cloud serves as an optional relay.
 with no e2e witness. A second device mints its OWN key and joins by a signed
 device-delegation edge (`lares fleet join` carries the internal `device-admit` edge from `runDeviceAdmitEdge`,
 `packages/lararium-keyhive/src/ceremony-core.ts`), and its boot proves that edge at the
-Binding Gate (`packages/lararium-keyhive/src/boot-daemon-keyhive.ts`). The e2e set carries
+Binding Gate (`packages/lararium-keyhive/src/face-identity-gate.ts`). The e2e set carries
 the witness: two vessels of one operator sync a bag both ways
 (`tests/e2e/meme-two-vessel-bag.test.ts`), and two devices of one PersonaGroup sync
 through a herm that reads none of it (`tests/e2e/leaf-sibling-sync.test.ts`). The browser
@@ -309,6 +309,6 @@ transparent to the meme layer — so Beelay would slot in beneath it, where
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2lt_j789fqqrHtxRviVsTwW13fWkH-PAsMixo7h_yk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3PTEM-3tt7QjS2l5yAoHcecvpe4xDMt78IHRoKkUuj4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

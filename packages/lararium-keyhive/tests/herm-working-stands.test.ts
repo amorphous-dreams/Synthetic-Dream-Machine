@@ -39,19 +39,15 @@ import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "cd".repeat(32);
 /** The herm wiki's slug, the work floor's judge (`HERM_WIKI_SLUG`). */
 const HERM = "herm";
 
 async function house(opts: { floorKey?: FloorKeyRefusal | null; writes?: boolean } = {}) {
-  const kh = new KeyhiveProvider();
-  await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: noopStore });
-  const group = await kh.createGroup();
+  const group = { groupId: `0x${"5a".repeat(32)}` };
   const repo = memoryRepo();
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -80,7 +76,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; writes?: boolean
   const faceless = makeSlotDocResolver({ ...base, faceSeated: async () => false });
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
-  const done = async () => { await kh.dispose(); await repo.shutdown(); };
+  const done = async () => { await repo.shutdown(); };
   return { stood, base, facedArgs, catalogUrl: catalogHandle.url, repo, daemon, faced, faceless, trace, fingerprint, order, done };
 }
 

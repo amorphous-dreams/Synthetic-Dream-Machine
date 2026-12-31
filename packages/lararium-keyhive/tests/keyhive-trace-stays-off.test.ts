@@ -3,8 +3,8 @@
  *
  * `setPanicHook` installs two things at once: the Rust panic translator, and a global trace dispatcher
  * at TRACE level that prints every step of Keyhive's work to the console (document ids, digests,
- * signature bytes). Around an offline act those lines bury the one answer a person asked for. So the
- * provider installs the hook only where `LAR_KEYHIVE_TRACE` asks.
+ * signature bytes). Around an offline act those lines bury the one answer a person asked for. So a
+ * hive installs the hook only where `LAR_KEYHIVE_TRACE` asks.
  *
  * This file reads a process where NOBODY asked. `keyhive-trace-on-request.test.ts` holds the control:
  * the same probe, in a process where a person did, reads the trace.

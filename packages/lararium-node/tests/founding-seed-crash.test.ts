@@ -90,7 +90,7 @@ async function rig() {
     await seatSeedCharter();
     const hearthTrueName = hearthAid();
     if (!hearthTrueName) throw new Error("the charter names no hearth");
-    return { root, genesisDir, ask: { hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, mount: true, handleIndex: 0 } as FoundingAtomAsk };
+    return { root, genesisDir, ask: { hearthTrueName, mount: true, handleIndex: 0 } as FoundingAtomAsk };
   });
 }
 

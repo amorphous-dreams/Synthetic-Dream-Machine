@@ -6,13 +6,14 @@
  * baked in the gate, no standing deposited by opening a door. The founding path runs unguarded otherwise — a
  * reversed argument or a re-added eviction reaches the operator's own hearth before anything catches it.
  *
- * Real Keyhive, no mocks: the sentinel stands as a real Document, each dweller as an independent provider
+ * Real Keyhive, no mocks: the sentinel stands as a real Document, each dweller as an independent device
  * introduced by contact card, the liveness reading as a real residency tier.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/cabal-realm
  */
 import { describe, test, expect } from "vitest";
-import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
+import type { Hive } from "../src/hive.js";
+import { deviceHive } from "./hive-fixture.js";
 import * as ceremony from "../src/cabal-realm-ceremony.js";
 import {
   foundCabalRealm, foundCabalRealmWithGlamour, openDwelling, dwellersHolding, cabalRealmLiveness,
@@ -28,19 +29,10 @@ const WRITER    = "founder-vessel";
 const FOUNDED_AT = 1_700_000_000_000;
 
 /** A founder vessel holding the realm's sentinel. Each test stands its own, so no state crosses. */
-async function founderVessel(fill = 0x11): Promise<KeyhiveProvider> {
-  const p = new KeyhiveProvider();
-  await p.init({ seed: new Uint8Array(32).fill(fill), eventStore: new InMemoryEventStore() });
-  return p;
-}
+const founderVessel = (fill = 0x11): Promise<Hive> => deviceHive(fill);
 
 /** An independent vessel, introduced to `host` by contact card — the precondition every ceremony assumes. */
-async function knownParty(host: KeyhiveProvider, fill: number): Promise<string> {
-  const party = new KeyhiveProvider();
-  await party.init({ seed: new Uint8Array(32).fill(fill), eventStore: new InMemoryEventStore() });
-  const { id } = await host.receiveContactCard(await party.contactCard());
-  return id;
-}
+const knownParty = async (host: Hive, fill: number): Promise<string> => host.meet(await (await deviceHive(fill)).card());
 
 describe("founding mints a NAME and warms nothing", () => {
   test("★ the realm is born COLD — founding registers the substrate unfed, and the lease sits at genesis ★", async () => {

@@ -289,7 +289,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // ── Vessel-admission path = the UPGRADE event (a fresh vessel joins a PersonaGroup) ──
     // The joinee's vessel key (above) is the DELEGATE; the payload carries the pinned signer +
     // the root→joinee edge (the founder's PersonaGroup root signed it). The joinee writes that
-    // binding into its OWN daemon doc and boots through its Binding Gate — no Beelay, no cap events.
+    // binding into its OWN daemon doc and boots through its Binding Gate.
     const payload = opts.admitPayload;
     // The admit supplies the binding; the joinee's selected face atom supplies its own Keyhive card.
     if (payload.kind !== DEVICE_ADMIT_KIND) {
@@ -322,8 +322,8 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       await repo.flush();
       atomicWriteFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)));
     }
-    // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
-    // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
+    // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and
+    // its checkpoint rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
     const secret = await standVesselSecretHome(repo);
     const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
       repo,
@@ -590,7 +590,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     if (!daemonUrl) throw new Error("[lares persona new] the bootstrap names no daemon doc");
     await retireFaceCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
     const hearthTrueName = hearthAid();
-    if (hearthTrueName) await retirePendingFoundingSeed({ hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex });
+    if (hearthTrueName) await retirePendingFoundingSeed({ hearthTrueName, handleIndex });
     await opts.repo.flush();
     return { alreadyStood: true, personaGroupId: priorAnchors.personaGroupId, personaKelPrefix: "", signerDid: "", faceRelation: null };
   }
@@ -633,7 +633,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // The pending record keeps an interrupted ask. A completed group's atom stays with that group; only an
   // authenticated checkpoint can recover a seed after the ask record moves into a group record.
   const foundingAsk: FoundingAtomAsk = {
-    hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex,
+    hearthTrueName, handleIndex,
   };
   // THE FACE'S CUSTODY STANDS BEFORE ITS ROOT: the root, like every private record of this face, rests under the face's own key,
   // at the ordinal that is its handle index. The face asks the route it binds (never the vessel's).
@@ -689,7 +689,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
-    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card ? card.recovery.verifyingKey : opts.restoredBy!.recovery, circleSeed: card ? card.circle.seed : opts.restoredBy!.circle },
+    binding: { signerSeed, recoveryVerifyingKey: card ? card.recovery.verifyingKey : opts.restoredBy!.recovery, circleSeed: card ? card.circle.seed : opts.restoredBy!.circle },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.

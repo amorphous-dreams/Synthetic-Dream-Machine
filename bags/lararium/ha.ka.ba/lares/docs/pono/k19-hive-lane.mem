@@ -26,7 +26,7 @@ Every face-acting verb rides a session of its face (the hands spine). The daemon
 
 !! The ground, measured
 
-* ''One verifier per provider.'' `verifierFactory` in `operator-daemon-behavior` boots `bootDaemonKeyhive` from each face's entry of `manifest.daemonAuth` (one atom, one device edge, one KEL pin, one anchor) and wraps it in `faceOwnerVerifier`. `presenterFor` refuses a verb that names a PersonaGroup the vessel holds no joined face for.
+* ''One verifier per provider.'' `verifierFactory` in `operator-daemon-behavior` builds from `face-identity-gate` over each face's entry of `manifest.daemonAuth` (one atom, one device edge, one KEL pin, one anchor) and wraps it in `faceOwnerVerifier`. `presenterFor` refuses a verb that names a PersonaGroup the vessel holds no joined face for.
 * ''The session names the presenter.'' The node's session door answers the face's atom as the presenter (`uds-session-door`), and the dispatcher hands it to the verifier as the capability's presenter.
 * ''Isolation holds.'' `two-hives-one-process.probe.test.ts` reads two Keyhive hives in one process apart. The daemon event store scopes its cap events by face, so a second hive over it never replays the first's events.
 
@@ -37,7 +37,7 @@ Every face-acting verb rides a session of its face (the hands spine). The daemon
 !! What stands
 
 * ''Carried first commits'': `restoreFaceBody` refuses `addressSecret: null` from a sealed bundle and the card path names its paper door; the act-faulted reply guards its ledger read; the vault-carriers comment reads the bundle carrying the secret; a red pins the browser opener's anchor choice and that a node never takes the private-nexus branch.
-* ''The providers'': `daemonAuth.joinedFaces` carries one entry per unlocked joined face. The daemon boots each through the full `bootDaemonKeyhive` gate over a per-face cap-event scope (face A's cap events never replay into face B's hive, either way) and a per-face bag-document ledger (it rests on the PersonaGroup's own plane, worn or lit alike, so a bag holds one document for the whole fleet; each of the face's bags grants to the group, and a vessel the fleet has yet to seat waits and leaves the ledger as it stands; the vessel ground's ledger stays in the daemon document, its title carrying a digest of the group). It routes each verify by the presenter's bare atom key. An unknown presenter refuses "no provider for face <key>"; the place key gets no grant; `presenterFor` accepts the joined faces' groups. No union verifier stands, and a boot that fails after `init` disposes its provider.
+* ''The providers'': `daemonAuth.joinedFaces` carries one entry per unlocked joined face. The daemon boots each through the full `face-identity-gate` over a hive of its own (`vessel-hives`; face A's key events never reach face B's hive, either way) and a per-face bag-document ledger (it rests on the PersonaGroup's own plane, worn or lit alike, so a bag holds one document for the whole fleet; each of the face's bags grants to the group, and a vessel the fleet has yet to seat waits and leaves the ledger as it stands; the vessel ground's ledger stays in the daemon document, its title carrying a digest of the group). It routes each verify by the presenter's bare atom key. An unknown presenter refuses "no provider for face <key>"; the place key gets no grant; `presenterFor` accepts the joined faces' groups. No union verifier stands.
 * ''Lock and unlock ride causal messages.'' A sibling's lock posts `daemon:face-drop` and its unlock posts `daemon:face-lit` through the custody door, and neither recomposes the island or reads a clock. The island answers each with `daemon:face-settled`, so `lightFace` and `dropFace` resolve only once the island has changed (a fault or shutdown with an ask pending rejects it). A drop waits for the verifies in flight against that provider before it disposes. A refused sibling at boot skips by name and leaves the mounted and healthy faces serving. The node's lock closes the key even where the provider drop refused, and logs it. A locked mounted face that reopens recomposes.
 * ''A sibling presents as itself'': a place claim naming a held sibling group presents that sibling's atom, and a sibling's house-canon admin verify refuses before its provider answers, since a sibling holds no Kahu hand.
 * ''The census'': the dyad-reader census reads the face parameter and both Binding Gate consults; the seed census counts the joined face's boot place check.
@@ -70,6 +70,6 @@ Every face-acting verb rides a session of its face (the hands spine). The daemon
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Ch52NYdtcXZ0H9gKcywzi8d8q-9r5c7f5deO-zwP_Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JIMOXYy7ae-tTya2LZ_TRuVyOPB-Yh8VGh7wE15m5D8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

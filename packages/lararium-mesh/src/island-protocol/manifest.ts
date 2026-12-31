@@ -123,10 +123,8 @@ export interface IslandMsg_Manifest {
   /** THIS HEARTH'S SHORT NAME under the worn face (`hearthName`): the drafts this island stands carry it. Absent where no face stands lit. */
   hearth?: string;
   /**
-   * DAEMON-ISLAND ONLY — operator authn/z material for in-worker keyhive boot
-   * (isomorphic-vessel epic, Stage 1). The daemon worker's `onEa` calls
-   * `bootDaemonKeyhive` with this + its daemon CompositeStore (the cap-event
-   * EventStore backing). Populated ONLY by openDaemonVm / openBrowserDaemonVm;
+   * DAEMON-ISLAND ONLY — what the island's identity gate reads to clear each lit face
+   * (`face-identity-gate`). Populated ONLY by openDaemonVm / openBrowserDaemonVm;
    * wiki manifests leave it absent. NO FACE'S SEED CROSSES (lar:///ha.ka.ba/memory/rulings/the-vessel-holds-a-faces-keys):
    * the island learns each lit face's public key, and asks the vessel to sign by named act (`named-act`) over its hive's port.
    */
@@ -148,9 +146,9 @@ export interface IslandMsg_Manifest {
      *  (cabal-realm#/the-working-layer). It names addresses and signs nothing, and crosses the worker boundary only with a face lit. */
     faceAddressSecret?:    string;
     /** THE VESSEL'S SECRET HOME, read from main-thread custody at the manifest's build (`secret-home-store`): the document
-     *  group-secret seals, dyads and Keyhive cap events rest in. Only its url crosses; the island reaches it by its own sync
+     *  group-secret seals and dyads rest in. Only its url crosses; the island reaches it by its own sync
      *  (the vessel shares it with its own islands alone) and asks the vessel's rest before each secret act. Absent: every
-     *  Keyhive secret write refuses `secret-home-unavailable`. */
+     *  secret write refuses `secret-home-unavailable`. */
     secretUrl?:            string;
     /** The FACE's pins, present only when a face stands. A place founded and never lit carries NONE of
      *  them, and that names the WAKING FLOOR rather than a fault — canon has a vessel boot permissionlessly

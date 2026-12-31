@@ -11,20 +11,15 @@ import { describe, expect, test } from "vitest";
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { InMemoryEventStore, KeyhiveProvider, runFaceJoinOperation, verifyFaceGrantRecord } from "../src/index.js";
+import { runFaceJoinOperation, verifyFaceGrantRecord } from "../src/index.js";
+import { hiveJoinProvider } from "../src/face-join.js";
+import { deviceHive, deviceInCircle, seedOf } from "./hive-fixture.js";
 import type { FaceJoinContext } from "../src/index.js";
 import { testFaceCard } from "./test-face-card.js";
 import { operationSealOf } from "../src/face-operation-record.js";
 
-const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const ROOT = seedOf(200);
 const HEARTH = "bafkreift7cvcpxxqusdb4lkxsxnt3mzv5uip6tpytinrh7ibgrvu7ceqwa";
-
-async function provider(fill: number): Promise<KeyhiveProvider> {
-  const p = new KeyhiveProvider();
-  await p.init({ seed: seedOf(fill), eventStore: new InMemoryEventStore() });
-  return p;
-}
 
 function memoryStore() {
   const records = new Map<string, LarTiddlerRecord>();
@@ -51,12 +46,10 @@ async function founderLineage() {
 }
 
 async function stand() {
-  const founder = await provider(7);
-  const joinee = await provider(106);
-  const group = await founder.createGroup();
+  const { hive, circle: group } = await deviceInCircle(7), founder = hiveJoinProvider(hive), joinee = await deviceHive(106);
   const founderEdge = await buildDeviceDelegation({ personaRootSeed: ROOT, atomSeed: seedOf(7), hearthTrueName: HEARTH, boundEpoch: 0 });
   const joineeEdge = await buildDeviceDelegation({ personaRootSeed: ROOT, atomSeed: seedOf(106), hearthTrueName: HEARTH, boundEpoch: 0 });
-  const card = Buffer.from(await joinee.contactCard()).toString("base64");
+  const card = Buffer.from(await joinee.card()).toString("base64");
   const summons = (force: boolean) => ({ kind: "face-join" as const, contactCard: card, deviceEdge: joineeEdge, ...(force ? { force: true } : {}) });
   const ctx: FaceJoinContext = { personaRootDid: founderEdge.personaRootDid, hearthTrueName: HEARTH, personaGroupId: group.groupId, dyad: () => "clear", leaseEpoch: 0 };
   const founderProof = { personaKel: await founderLineage(), dyad: (_key: string) => "clear" as const };

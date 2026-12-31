@@ -30,7 +30,7 @@ describe("atom admit re-entry", () => {
     const founderRepo = repo();
     const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
-      placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+      placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder", binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed });
     const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(vesselSeed)), "board:persona-kel");
     const chain = personaKelChainForPrefix(board.doc(), face.personaKelPrefix);

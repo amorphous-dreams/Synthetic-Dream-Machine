@@ -40,7 +40,7 @@ vi.mock("../src/face-provisional.js", () => ({ FaceProvisional: class extends Er
 vi.mock("../src/commands/device-admit.js", () => ({ runDeviceAdmit: async () => ({}) }));
 vi.mock("../src/commands/init.js", () => ({ runInit: async () => { seam.writes.push("init"); } }));
 vi.mock("../src/fleet-join-custody.js", () => ({
-  readPendingFleetJoin: async () => ({ offer: {}, request: {}, sealSecret: "00".repeat(32), archive: "kept-archive" }),
+  readPendingFleetJoin: async () => ({ offer: {}, request: {}, sealSecret: "00".repeat(32), archive: Buffer.from("kept-archive").toString("base64") }),
   readFaceJoinRecord: async () => null,
   readFaceAddressSecret: async () => null,
   landFaceAddressSecret: async () => { seam.writes.push("secret"); },
@@ -48,8 +48,8 @@ vi.mock("../src/fleet-join-custody.js", () => ({
   clearPendingFleetJoin: async () => { seam.writes.push("clear"); return true; },
 }));
 vi.mock("@noble/ed25519", () => ({}));
-// The landing opens the archive that waited with the join (`openJoiningHive`) and starts the hive on it.
-vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit" }), openJoiningHive: (_seed: Uint8Array, archive: string) => new TextEncoder().encode(`opened:${archive}`) }));
+// The landing starts the hive on the archive that waited with the join.
+vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit" }) }));
 // The veil-lift link a landing keeps (node-veil-lift), signed over the atom the join minted.
 vi.mock("../src/node-veil-lift.js", () => ({ keepNodeVeilLift: async () => { seam.writes.push("veil-lift"); } }));
 vi.mock("../src/face-atom-store.js", () => ({ standFaceAtom: async () => new Uint8Array(32) }));

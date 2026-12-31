@@ -1,0 +1,51 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: one face's keys on one vessel, and every beginning that rides them: a founding, a join, a return from the card"
+source-file = "packages/lararium-keyhive/src/hive.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/hive"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/hive"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! hive ~ one face's keys on one vessel
+
+A vessel hands in a seed and a place where one sealed archive rests. The hive answers who holds which seat, seals words, opens them, and trades key events with peers. Every road that begins or restores a face runs on it, on node and browser alike.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/laws`>>
+
+!! The laws
+
+# ''A card precedes a seat.'' A hive meets a device's contact card first, and only then seats that device.
+# ''An archive restores, and it rests sealed.'' One archive holds the whole, under a key grown from the hive's own seed. A ceremony hands it on sealed; nobody carries it in clear, and no event log stands beside it.
+# ''An act that moves a key answers only once its archive rests.''
+# ''The card's cold key founds a face's circle, and then it closes.'' It holds `admin`; each device holds `edit`. So a stolen device ends nobody's seat.
+# ''The card alone ends a seat.'' It wakes from the paper and the circle's kept file (`circle-founding`). One card typed into two devices that cannot hear each other lands one outcome once they meet.
+# ''No seed crosses.'' A join carries a card one way and sealed news the other; the root signs and never travels.
+# ''A new seat opens earlier words'', as far as the hand that seats it holds their keys.
+# ''A torn bundle refuses whole.'' `hear` takes events in any order, twice or late; one event it cannot read refuses the bundle, and the sender offers again.
+# ''No document holds a key event.'' They rest in the archive and cross between peers through `eventsFor` and `hear`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+* Founding, a seat off the card, and a lost device: `packages/lararium-keyhive/src/circle-founding.ts`.
+* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/joining-hive`>>
+* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/vessel-hives`>>
+* <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/ceremony-core`>>
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N90_2s0uQrqWjSkNhFXWGc1s29-xGaqpM0ICgw3mv4o`>>
+
+<<^ code=`&#x0004;` to=`?`>>

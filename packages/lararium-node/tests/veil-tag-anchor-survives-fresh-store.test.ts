@@ -22,7 +22,7 @@ async function lightAFace(repo: Repo, verifyingKey: string, atomSeed: Uint8Array
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     atomSeed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Repave Shrine",
-    binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   return faceAtomKeyFromSeed(atomSeed, face.personaGroupId).key;
 }

@@ -31,12 +31,6 @@
  *     appear in two groups. Canon's own words: "the deck stays one deck; the face it wears differs per
  *     handle, and no roster carries a key that appears on another."
  *
- * ── AND THE HOUSE ALREADY STOOD THE PRIMITIVE ───────────────────────────────────────────────────
- * `persona-identity.circleScopeIndex` does exactly this one level down: a domain-separated HMAC over a
- * circle's doc id yields a hardened index, so the same persona presents a DIFFERENT key to each circle it
- * joins. This module carries that convention up one level — from the KEY a persona presents to a circle, to
- * the NAME a PersonaGroup's own plane answers to. One convention, two levels, so neither invents a second law.
- *
  * ── WHAT THIS DELIBERATELY DOES NOT DO ──────────────────────────────────────────────────────────
  * The tag hides nothing from someone who already holds the group's doc id — it is a NAME, not a secret,
  * and canon's single-bit test is about what gets PUBLISHED, not about what a holder can compute. What it
@@ -70,7 +64,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bagUri, identitySlug } from "./lar-uris.js";
 import { hex } from "./crypto.js";
 
-/** Domain separation. Distinct from `circle-scope`, so the two levels can never derive into each other. */
+/** Domain separation: no other derivation in the house speaks under this name. */
 const PERSONA_SCOPE_HMAC_KEY = new TextEncoder().encode(PERSONA_SCOPE_INFO);
 
 /** How many hex characters of the MAC name a plane. 16 hex = 64 bits — far past any collision a human's

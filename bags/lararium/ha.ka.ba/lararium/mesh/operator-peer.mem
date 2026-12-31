@@ -245,10 +245,10 @@ carrier's verdict.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/open-vessel`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/pono-charter`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdjTX24OmoSYG7_2DfEWzO3f7bljsR_0c8ae1mUtl7g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m8kPdiyigSKDWFgZPL9yuFbEjWCuVuR5wMu7-BbpTrw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

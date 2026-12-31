@@ -12,7 +12,7 @@ import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
-import { FacelessKeyhiveRefused, runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload } from "@lararium/keyhive";
+import { runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload } from "@lararium/keyhive";
 import { hex } from "@lararium/mesh/crypto";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -52,7 +52,7 @@ async function founded() {
   const repo = openRepo({ backend: new MemoryBackend() });
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: new Uint8Array(32).fill(8), placeVerifyingKey: verifyingKey, vesselDisplayName: "founder",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
   const chain = personaKelChainForPrefix(board.doc(), f.personaKelPrefix)!;
@@ -110,6 +110,6 @@ describe("every enrolment delivers the PersonaGroup secret beside the edge", () 
     const payload = await admitFor(founder, await pubOf(JOINEE_SEED));
     const control = await apply(payload);
     expect(control.applied.deviceEdge.deviceVerifyingKey).toBe(await pubOf(JOINEE_SEED));
-    await expect(apply(payload, new Uint8Array(0))).rejects.toThrow(FacelessKeyhiveRefused);
+    await expect(apply(payload, new Uint8Array(0))).rejects.toThrow("face-unnamed");
   });
 });

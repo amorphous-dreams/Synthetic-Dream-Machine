@@ -222,18 +222,16 @@ export interface IdentityRing {
  *
  * ── HONEST BOUND (the #58 wiring gap this fn is the socket for) ──────────────
  * This fn ENFORCES a genuine capability check ONLY where a live `IdentityRing`
- * is passed — i.e. where a slot backed by a REAL provider AND a doc→bag resolver
+ * is passed — i.e. where a slot backed by a REAL hive AND a doc→bag resolver
  * are both in scope at the sharePolicy shore. TODAY neither vessel has that at its
- * main-thread sharePolicy: the live KeyhiveProvider runs INSIDE the daemon-island
- * worker (bootDaemonKeyhive over the worker composite), and the bag↔docId registry
- * lives there too — the founding ceremony DISPOSES its transient provider before
- * returning. No vessel record carries an identity slot; its one record carries capability
+ * main-thread sharePolicy: the hives stand in the vessel's own homes, reached over
+ * their port, and the bag↔docId registry lives in the daemon island. No vessel record carries an identity slot; its one record carries capability
  * members only. So the node vessel passes `identity = null` and this degenerates
  * EXACTLY to federationShareDecision (zero behavior change, deny-by-default intact); the browser
  * vessel reads `federationShareDecision` directly, its PersonaGroup ring composed onto the gate itself.
  * The BRIDGE and the MAP both stand already, and conflating their absence with the ring's absence
  * mis-sizes the work: `daemon:verify-request`/`-result` runs worker-side and the node vessel arms it for
- * its peer gate, while the worker's provider holds the docId→bagUrl map. What is missing sits between
+ * its peer gate, while the island's catalog holds the docId→bagUrl map. What is missing sits between
  * them — no message carries that map across, and `verify-request` already takes a bagUrl, so it assumes
  * a caller who knows one while a sharePolicy shore holds only a documentId. One message, then the ring.
  *

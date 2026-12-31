@@ -27,10 +27,9 @@ import { signerClass } from "../src/signer-class.js";
 const ROOT   = "a".repeat(64);
 const VEILED = "b".repeat(64);
 const VESSEL = "c".repeat(64);
-const SCOPED = "e".repeat(64);
 const NEXUS  = "f".repeat(64);
 const held = {
-  personaGroupRoots: [ROOT], veiledHandles: [VEILED], vesselKeys: [VESSEL], circleScopedKeys: [SCOPED],
+  personaGroupRoots: [ROOT], veiledHandles: [VEILED], vesselKeys: [VESSEL],
   nexusScopedKeys: [NEXUS],
 };
 
@@ -78,20 +77,8 @@ describe("signer-class — what may hang outside, and what stays in the househol
 
   // ── PUBLISHABLE IS NOT THE WHOLE QUESTION ─────────────────────────────────────────────────────
   // A Handle is MEANT to be seen: a HandleCard announces it, and recognition needs it stable. That
-  // same stability correlates a human across every circle they present it in. The persona tree already
-  // carries the floor — `m/handle\'/context\'/circle-scope\'`, where the scope index is HMAC(circleDocId),
-  // so "the SAME persona presents a DIFFERENT key to each circle it joins" and rejoining is stable.
-  //
-  // So an artifact scoped to ONE circle wants the SCOPED key. Re-keying a stamp to a bare Handle would
-  // remove the device-overlay and keep the cross-circle correlation — a fix that looks like one.
-
-  it("★ a CIRCLE-SCOPED key is the one a per-circle stamp wants ★", () => {
-    const r = signerClass(SCOPED, held);
-    expect(r.klass).toBe("circle-scoped");
-    expect(r.publishable).toBe(true);
-    expect(r.crossCircleLinkable).toBe(false);
-    expect(r.reading).toMatch(/scope|circle|unlinkab/i);
-  });
+  // same stability correlates a human across every circle they present it in. So a stamp into one Nexus wants the leaf
+  // scoped to it: a bare Handle would remove the device-overlay and keep the correlation, a fix that looks like one.
 
   it("★ a NEXUS-SCOPED leaf publishes and links nothing — the key a stamp into one Nexus wants ★", () => {
     const r = signerClass(NEXUS, held);
@@ -121,7 +108,7 @@ describe("signer-class — what may hang outside, and what stays in the househol
   });
 
   it("★ every reading says which class it found and why that answers ★", () => {
-    for (const k of [VEILED, ROOT, VESSEL, SCOPED, NEXUS, "d".repeat(64)]) {
+    for (const k of [VEILED, ROOT, VESSEL, NEXUS, "d".repeat(64)]) {
       expect(signerClass(k, held).reading.length).toBeGreaterThan(40);
     }
   });

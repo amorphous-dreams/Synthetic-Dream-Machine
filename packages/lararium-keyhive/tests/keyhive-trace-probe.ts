@@ -1,5 +1,5 @@
 /**
- * keyhive-trace-probe — one reading shared by the two trace vectors: stand a provider, run acts that
+ * keyhive-trace-probe — one reading shared by the two trace vectors: stand a hive, run acts that
  * trace when Keyhive's dispatcher stands, and return every line any console channel printed.
  *
  * The dispatcher installs once per wasm instance, and a test file holds one instance, so each vector
@@ -16,11 +16,10 @@ export async function linesOfAnAct(): Promise<string[]> {
   const said: string[] = [];
   const spies = CHANNELS.map((c) => vi.spyOn(console, c).mockImplementation((...a: unknown[]) => { said.push(a.map(String).join(" ")); }));
   try {
-    const { KeyhiveProvider, InMemoryEventStore } = await import("../src/index.js");
-    const p = new KeyhiveProvider();
-    await p.init({ seed: new Uint8Array(32).fill(7), eventStore: new InMemoryEventStore() });
-    await p.whoami();
-    await p.exportArchive();
+    const { deviceHive } = await import("./hive-fixture.js");
+    const hive = await deviceHive(7);
+    await hive.storeBorn();
+    await hive.close();
   } finally {
     for (const s of spies) s.mockRestore();
   }

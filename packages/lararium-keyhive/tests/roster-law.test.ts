@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { foundTheFace, foundThePlace, InMemoryEventStore, KeyhiveProvider, runApplyAdmitPayload, runDeviceAdmitEdge } from "../src/index.js";
+import { foundTheFace, foundThePlace, runApplyAdmitPayload, runDeviceAdmitEdge } from "../src/index.js";
+import { Hive, memoryRest } from "../src/hive.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./test-face-card.js";
@@ -21,15 +22,10 @@ const joineeAtomSeed = new Uint8Array(32).fill(75);
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
 const repo = () => memoryRepo();
 
-async function withArchive(seed: Uint8Array, archiveBytes: Uint8Array): Promise<KeyhiveProvider> {
-  const provider = new KeyhiveProvider();
-  await provider.init({ seed, archiveBytes, eventStore: new InMemoryEventStore() });
-  return provider;
-}
+/** A device standing again on the archive its ceremony left. */
+const withArchive = (seed: Uint8Array, archive: Uint8Array): Promise<Hive> => Hive.open({ seed: async () => seed.slice(), rest: memoryRest(archive) });
 
-async function isGroupMember(provider: KeyhiveProvider, groupId: string, identifierHex: string): Promise<boolean> {
-  return (await provider.groupMembers(groupId)).includes(identifierHex);
-}
+const isGroupMember = async (device: Hive, group: string, who: string): Promise<boolean> => (await device.seats(group)).has(who);
 
 describe("THE_ROSTER_LAW", () => {
   it("witnesses the place absent and the atoms present on the face roster after a founding, an admit and a fleet join seat", async () => {
@@ -40,7 +36,7 @@ describe("THE_ROSTER_LAW", () => {
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
-      binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+      binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),
       atomSeed: founderAtomSeed,
@@ -48,11 +44,11 @@ describe("THE_ROSTER_LAW", () => {
 
     const founderFace = await withArchive(founderAtomSeed, face.veilArchive);
     try {
-      const founderAtomId = await founderFace.vesselIdentifierHex();
+      const founderAtomId = founderFace.id;
       expect(await isGroupMember(founderFace, face.personaGroupId, founderAtomId)).toBe(true);
-      expect(await isGroupMember(founderFace, face.personaGroupId, `0x${key(founderVesselSeed)}`)).toBe(false);
+      expect(await isGroupMember(founderFace, face.personaGroupId, key(founderVesselSeed))).toBe(false);
     } finally {
-      await founderFace.dispose();
+      await founderFace.close();
     }
 
     const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderVesselSeed)), "board:persona-kel");
@@ -86,20 +82,20 @@ describe("THE_ROSTER_LAW", () => {
     // The fleet join seats the joinee's ATOM through the founder's hand (runFaceJoinOperation adds its identifier).
     // The roster then reads exactly the two atoms; neither place stands on it.
     const joineeAtomProbe = await withArchive(joineeAtomSeed, joinee.archive);
-    const joineeAtomId = await joineeAtomProbe.vesselIdentifierHex();
-    await joineeAtomProbe.dispose();
+    const joineeAtomId = joineeAtomProbe.id;
+    await joineeAtomProbe.close();
     const seated = await withArchive(founderAtomSeed, face.veilArchive);
     try {
-      await seated.receiveContactCard(new Uint8Array(Buffer.from(joinee.contactCardB64, "base64")));
-      await seated.addGroupMember(joineeAtomId, face.personaGroupId);
-      const founderAtomId = await seated.vesselIdentifierHex();
-      const roster = await seated.groupMembers(face.personaGroupId);
+      await seated.meet(new Uint8Array(Buffer.from(joinee.contactCardB64, "base64")));
+      await seated.seat(face.personaGroupId, joineeAtomId, "edit");
+      const founderAtomId = seated.id;
+      const roster = [...(await seated.seats(face.personaGroupId)).keys()];
       expect(roster).toContain(founderAtomId);
       expect(roster).toContain(joineeAtomId);
-      expect(roster).not.toContain(`0x${key(founderVesselSeed)}`);
-      expect(roster).not.toContain(`0x${key(joineeVesselSeed)}`);
+      expect(roster).not.toContain(key(founderVesselSeed));
+      expect(roster).not.toContain(key(joineeVesselSeed));
     } finally {
-      await seated.dispose();
+      await seated.close();
     }
   });
 
@@ -111,7 +107,7 @@ describe("THE_ROSTER_LAW", () => {
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
       vesselDisplayName: "founder",
-      binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+      binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),
       atomSeed: founderAtomSeed,
@@ -119,11 +115,11 @@ describe("THE_ROSTER_LAW", () => {
 
     const founderFace = await withArchive(founderAtomSeed, face.veilArchive);
     try {
-      const atomId = await founderFace.vesselIdentifierHex();
+      const atomId = founderFace.id;
       expect(await isGroupMember(founderFace, face.personaGroupId, atomId)).toBe(true);
-      expect(await isGroupMember(founderFace, face.personaGroupId, `0x${key(founderVesselSeed)}`)).toBe(false);
+      expect(await isGroupMember(founderFace, face.personaGroupId, key(founderVesselSeed))).toBe(false);
     } finally {
-      await founderFace.dispose();
+      await founderFace.close();
     }
   });
 });

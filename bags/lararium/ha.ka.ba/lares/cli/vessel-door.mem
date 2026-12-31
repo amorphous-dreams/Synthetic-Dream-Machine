@@ -205,7 +205,7 @@ nothing of the vessel's substrate: they ask the custody door, as the dial and `l
 ''ONE PARAM ASKS FOR KEYHIVE'S OWN TRACE, BY NAME.'' `keyhive-trace=true` on any command sets `LAR_KEYHIVE_TRACE=1`
 for that command's process, and the same variable set in a daemon's environment asks it of the daemon. Keyhive's
 tracing installs a global dispatcher, so it stands off unless this name asks for it
-(`packages/lararium-keyhive/src/keyhive-provider.ts` `KEYHIVE_TRACE_ENV`).
+(`packages/lararium-keyhive/src/keyhive-wasm.ts` `KEYHIVE_TRACE_ENV`).
 
 ''NOT the content verbs.'' `bag`, `wiki`, `ingest`, `act`, `edge`, `draft`, `normalize` name the
 corpus island rather than the vessel island. Whether they earn a door of their own stands as a separate
@@ -273,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GmVHmniO5YHCWuEZ87PW6f39_oS5V358slkuPJMTncw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gWdIqctRdflTWRBA49hA4wPUGZ7lHvZ3JuOPcC7O0cc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

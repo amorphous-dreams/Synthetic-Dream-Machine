@@ -212,7 +212,7 @@ test("the whole ceremony run twice from one card names two groups on one key log
   const founded = async (place: number) => {
     const card = await testFaceCard(CARD), repo = memoryRepo(), atomSeed = mintFaceAtomSeed(), nexusPubkey = String(place).repeat(64), stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle, placeVerifyingKey: nexusPubkey, vesselDisplayName: "place",
-      binding: { mode: "self-stood", signerSeed: card.root.seed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed }, hearthTrueName: "", nexusPubkey, atomSeed });
+      binding: { signerSeed: card.root.seed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed }, hearthTrueName: "", nexusPubkey, atomSeed });
     return { face, board: (await repo.find<LarDoc>(personaKelBoardDocUrl(nexusPubkey))).doc()! };
   };
   const mine = await founded(1), theirs = await founded(2), prefix = mine.face.personaKelPrefix;

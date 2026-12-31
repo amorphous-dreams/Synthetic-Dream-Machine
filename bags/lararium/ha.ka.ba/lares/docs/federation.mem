@@ -48,7 +48,7 @@ A Lararium runs as a ''swarm of one operator's vessels'' (a PersonaGroup) — ea
 
 ''THE TRUE NAME MODEL — a distinct key per vessel, delegated in at the hearth's True Name'' (the hearth's seed-charter Nexus AID; a gateless leaf's edge states it empty, and no engine CID rides an edge). Each joinee mints its own key. `fleet join` carries one face's root-signed device edge and grants to that joinee; The face index belongs to the join request; face zero supplies the default until the named `face=<index>` door lands. The Binding Gate checks the signed edge against the fleet board. The founder keeps its own key and hands no seed to the joinee.
 
-''The ground of the model'': each device keeps its own private key. Fleet join carries the signed `device-admit` edge, the face's certificates and grants, and the sealed address secret. Keyhive's public events and ciphertext cross through `persona-crossing.ts`; a recipient opens content through its own membership state and a bag's key delivery. No copied operator key crosses.
+''The ground of the model'': each device keeps its own private key. Fleet join carries the signed `device-admit` edge, the face's certificates and grants, and the sealed address secret. Keyhive's public events and ciphertext cross between hives (`eventsFor`, `hear`); a recipient opens content through its own membership state and a bag's key delivery. No copied operator key crosses.
 
 <<~/ahu>>
 
@@ -124,7 +124,7 @@ On the face's root holder, run `lares fleet join offer` and carry the offer to t
 
 !! The Gate, Honestly
 
-A joining vessel proves its IDENTITY on every boot, and only its identity: its DID matches its key (Gate A), and a device delegation signed by its persona KEL's head key names this vessel's key (the Binding Gate). Cabal affiliation never gates boot. A PersonaGroup belongs to many Nexuses or none, so Gate C — the PersonaGroup's membership in the Nexus MeshCabal — belongs at ACCESS to the cabal's shared canon (`boot-daemon-keyhive.ts`; ''owed in code'': no access path reads it yet), and it checks cabal MEMBERSHIP, never the kahu quorum's seats. Under the retired stopgap every gate passed trivially because the vessel presented the same operator's own key — exactly the merge the True Name Model refuses. Under the True Name Model, the Binding Gate fails until a delegation brings the vessel's OWN key in, so the contact-card exchange counts not as a delay but as ''the gate doing its work'': the vessel must gain admission as itself.
+A joining vessel proves its IDENTITY on every boot, and only its identity: its DID matches its key (Gate A), and a device delegation signed by its persona KEL's head key names this vessel's key (the Binding Gate). Cabal affiliation never gates boot. A PersonaGroup belongs to many Nexuses or none, so Gate C — the PersonaGroup's membership in the Nexus MeshCabal — belongs at ACCESS to the cabal's shared canon (`face-identity-gate.ts`; ''owed in code'': no access path reads it yet), and it checks cabal MEMBERSHIP, never the kahu quorum's seats. Under the retired stopgap every gate passed trivially because the vessel presented the same operator's own key — exactly the merge the True Name Model refuses. Under the True Name Model, the Binding Gate fails until a delegation brings the vessel's OWN key in, so the contact-card exchange counts not as a delay but as ''the gate doing its work'': the vessel must gain admission as itself.
 
 A vessel never joins by pulling a repo; it joins by receiving — deliberately, out-of-band — what the founder hands it. The public clone carries the house; the operator carries the key. The founder hands the delegation, and the grant hop stands as authenticated as the ceremony it rides: whatever travels beside the grant binds by a digest into the persona-signed transcript. In the ruled model a member reads a sealed body through its bag's content key, which a lockbox carries to the bag's key group, and no admission delivers a read key; the lockbox store stands owed, and the code's keyring delivery at admission leaves (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/cap-tier#/key-delivery`>>).
 
@@ -154,6 +154,6 @@ A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the sam
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YOJRp22EjzLO1zzBXK1jbn83_V6PIrhEVhtkZJwOH94`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rIDKXCXIfSq2XoNemGbUkwH_fawx8c9uQ9-4PeG0Bco`>>
 
 <<^ code=`&#x0004;` to=`?`>>

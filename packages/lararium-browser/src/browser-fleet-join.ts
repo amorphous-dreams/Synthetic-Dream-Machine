@@ -41,7 +41,8 @@ import {
 } from "@lararium/mesh/fleet-join";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type VesselFaceKeyCustody } from "@lararium/mesh/face-authority-door";
-import { carriedAdmitOfFleetJoin, mintJoiningHive, openJoiningHive, type CarriedAdmitPayload } from "@lararium/keyhive";
+import { base64ToBytes } from "@lararium/mesh/keeper-wire";
+import { carriedAdmitOfFleetJoin, mintJoiningHive, type CarriedAdmitPayload } from "@lararium/keyhive";
 import {
   FLEET_JOIN_STORE, idbCommit, idbGet, idbKeys, idbPut, openVesselIdb,
 } from "./browser-vessel-identity.js";
@@ -287,10 +288,10 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
   return { answer, admit };
 }
 
-/** The archive the joining hive waits on, opened for the boot that lands the answer; undefined where no join waits here. */
-export async function browserJoiningArchive(idbName: string, personaGroup: string, atomSeed: Uint8Array): Promise<Uint8Array | undefined> {
+/** The sealed archive the joining hive waits on, for the boot that lands the answer; undefined where no join waits here. */
+export async function browserJoiningArchive(idbName: string, personaGroup: string): Promise<Uint8Array | undefined> {
   const pending = await readPending(idbName, personaGroup);
-  return pending === null ? undefined : openJoiningHive(atomSeed, pending.archive);
+  return pending === null ? undefined : base64ToBytes(pending.archive);
 }
 
 /** The admit of the answer this browser kept for `personaGroup`, or null where none landed (or its join ended). The answer read

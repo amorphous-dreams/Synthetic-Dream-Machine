@@ -7,13 +7,10 @@
  *
  * Assertions:
  *   1. Vessel A: the founding writes the face's plane entry into the bootstrap and no singular pin into the daemon doc
- *   2. Vessel A: cap events rest in the vessel's SECRET HOME (placement over patterns), never in the daemon
- *      document, and carry lar URI tags (not $:/tags/CapEvent)
- *   3. Vessel A: cap events parse cleanly as Keyhive event records — the founder MINTS the
- *      capability history, so the event records rest in A's secret home
- *   4. Vessel A: its fleet-join answer signs an edge over the key B already holds
- *   5. Vessel B: admission lands the face's plane entry and pins NO singular entry (its mount entry rests in its
- *      own anchors), and copies NO cap events
+ *   2. Vessel A: no document keeps a key event: they rest in the face's sealed archive alone
+ *   3. Vessel A: its fleet-join answer signs an edge over the key B already holds
+ *   4. Vessel B: admission lands the face's plane entry and pins NO singular entry (its mount entry rests in its
+ *      own anchors)
  *
  * The two vessels therefore hold different shapes on purpose: continuity anchors on the KEL prefix,
  * so a later rotation supersedes B's edge rather than orphaning the vessel that holds it.
@@ -22,8 +19,7 @@
  * keypair seed (the operator IS the same person on two devices). Here we let
  * runInit generate a fresh keypair per storageDir — the structural assertions
  * (oracle hex values, event counts, tag correctness) hold regardless of which
- * Individual the founding keyhive produced. Live Gate B/C verification with the
- * actual founding seed is covered by sentinel-durability.ts.
+ * Individual the founding keyhive produced. A face's archive standing again is covered by hive.test.ts.
  *
  * Excluded from default `pnpm test`; opt-in with:
  *   pnpm vitest run --config vitest.e2e.config.ts
@@ -43,12 +39,9 @@ import { tmpdir } from "os";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
-  SECRET_HOME_ID,
-  CAP_EVENT_TAG,
   PERSONA_MEMBERSHIP_PREFIX,
   PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
-import { InMemoryEventStore } from "@lararium/keyhive";
 import { runFoundTheFace, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinAnswer, runFleetJoinLand } from "../../src/index.js";
 import { larSealHome } from "../../src/vessel-paths.js";
 import { ownedStore, vesselPlace } from "../../src/owned-store.js";
@@ -252,20 +245,9 @@ describe("Vessel A — founding ceremony", () => {
     for (const title of BURNED_PINS) expect(daemonTiddlerText(vesselADaemonTiddlers, title), title).toBeNull();
   });
 
-  test("cap events rest in the secret home, never the daemon document, and use the lar URI tag — never $:/tags/CapEvent", () => {
-    // PLACEMENT OVER PATTERNS: the ceremony flushes its cap events through the secret handle alone.
-    expect(Object.keys(vesselADaemonTiddlers).filter((t) => t.includes("/cap/")), "a cap event rests in the daemon document").toEqual([]);
-    const capEntries = Object.entries(vesselASecretTiddlers).filter(([title]) =>
-      title.startsWith(`${SECRET_HOME_ID}/cap/`),
-    );
-    expect(capEntries.length).toBeGreaterThan(0);
-
-    for (const [, entry] of capEntries) {
-      const t    = (entry as Record<string,unknown>)?.["tiddler"] as Record<string,unknown>;
-      const tags = String(t?.["tags"] ?? "");
-      expect(tags).not.toContain("$:/tags/CapEvent");
-      expect(tags).toContain(CAP_EVENT_TAG);
-    }
+  test("no document keeps a key event: they rest in the face's sealed archive alone", () => {
+    for (const tiddlers of [vesselADaemonTiddlers, vesselASecretTiddlers]) expect(Object.keys(tiddlers).filter((t) => t.includes("/cap/"))).toEqual([]);
+    expect(Object.keys(vesselASecretTiddlers).length, "CONTROL: the secret home got read").toBeGreaterThan(0);
   });
 });
 
@@ -315,31 +297,6 @@ describe("Vessel B — admitted vessel", () => {
 
   test("bootstrap carries the admitted face's plane entry, naming the payload's group", () => {
     expect(faceGroupsOf(readBootstrap(vesselBBootstrapPath))).toEqual([admitPayload["personaGroupId"]]);
-  });
-
-  test("the founder's cap events parse as valid Keyhive event records", async () => {
-    // The founder mints the capability history, so the event records rest in A's secret home. An admitted
-    // vessel receives a lineage edge instead (below), which is why this reads A rather than B.
-    const store     = new InMemoryEventStore();
-    const capPrefix = `${SECRET_HOME_ID}/cap/`;
-
-    for (const [title, entry] of Object.entries(vesselASecretTiddlers)) {
-      if (!title.startsWith(capPrefix)) continue;
-      const t       = (entry as Record<string,unknown>)?.["tiddler"] as Record<string,unknown>;
-      const variant = t?.["variant"] as string | undefined;
-      const text    = t?.["text"]    as string | undefined;
-      if (!variant || !text) continue;
-      const bytes = new Uint8Array(Buffer.from(text, "base64"));
-      await store.put({ hash: title, variant, bytes });
-    }
-
-    const events = await store.list();
-    expect(events.length).toBeGreaterThan(0);
-
-    for (const evt of events) {
-      expect(evt.variant).toMatch(/^(PREKEYS_EXPANDED|PREKEY_ROTATED|CGKA_OPERATION|DELEGATED|REVOKED)$/);
-      expect(evt.bytes.length).toBeGreaterThan(0);
-    }
   });
 
   test("Vessel B pins no singular entry for its admitted face, and holds no cap-event bundle", () => {

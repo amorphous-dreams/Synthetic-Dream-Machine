@@ -1,181 +1,69 @@
 /**
- * leaf-fleet-admit — an END-USER's fleet, which holds no node at all.
+ * leaf-fleet-admit — a person's own devices join one face with no server of any kind among them.
  *
- * Every join proven so far ran with a node vessel as the hearth. An end-user's fleet is browsers and phones:
- * leaves only. One of them holds the face and seats the others, and the word "isomorphic" is either true here
- * or it was decoration.
- *
- * TWO PROPERTIES SEPARATE THIS FLEET FROM AN OPERATOR'S.
- *
- * First, a self-stood leaf is HEARTH-AGNOSTIC — it founds with `hearthTrueName: ""`, because no seed-charter Nexus
- * stands at a leaf, so its edge has no hearth to name. So the gate's hearth check compares "" against "" for every
- * leaf on earth and separates NOTHING. In an operator's fleet the hearth true-name is a second wall; here the
- * ROOT SIGNATURE carries the whole weight, and the cross-fleet vector below is the one that proves it.
- *
- * Second, a leaf fleet has no always-on hearth and no filesystem. The vessel holding the face must be AWAKE to
- * seat anyone, and no archive persists — so the recovery keel an operator's node provides is simply absent,
- * and a leaf that loses its store returns as a new device rather than a restorable one. Its device key lives
- * in the same store, so nothing survives to restore INTO; the loss is total by construction, never partial.
+ * A phone, a laptop and a tablet each hold a device key and a hive. The fleet names no hearth, so the persona root's
+ * signature alone keeps one person's devices apart from another's.
  */
-import { describe, test, expect } from "vitest";
-import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
-import { runFaceJoin, type FaceJoinContext } from "../src/face-join.js";
+import { describe, expect, test } from "vitest";
+import { runFaceJoin, hiveJoinProvider, type FaceJoinContext } from "../src/face-join.js";
+import { Hive, memoryRest } from "../src/hive.js";
+import { deviceHive, deviceInCircle, said, seedOf, summonsOf, takeGrant, wordRead } from "./hive-fixture.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
-const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
-const atomSeeds = new WeakMap<KeyhiveProvider, Uint8Array>();
-const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
+const ctxFor = (personaRootDid: string, personaGroupId: string): FaceJoinContext => ({ personaRootDid, hearthTrueName: "", personaGroupId, dyad: () => "clear", leaseEpoch: 0 });
 
-/** A leaf: its own device key, its own keyhive. A browser or a phone, never a node. */
-async function leaf(fill: number): Promise<KeyhiveProvider> {
-  const p = new KeyhiveProvider();
-  await p.init({ seed: seedOf(fill), eventStore: noopStore });
-  atomSeeds.set(p, seedOf(fill));
-  return p;
+/** Seat a device through the gate, as the phone that holds the face does. */
+async function join(phone: Hive, group: string, device: Hive, n: number, root: number) {
+  const summons = await summonsOf(device, n, root), ctx = ctxFor(summons.deviceEdge.personaRootDid, group);
+  const out = await runFaceJoin(hiveJoinProvider(phone), summons, ctx);
+  if (!out.ok) throw new Error(out.reason);
+  await takeGrant(device, out.grant);
+  return { summons, ctx, grant: out.grant };
 }
 
-/** HEARTH-AGNOSTIC by construction — a self-stood leaf binds to no engine CID, so its edges name no place. */
-async function leafEdge(rootSeed: Uint8Array, joinee: KeyhiveProvider) {
-  const atomSeed = atomSeeds.get(joinee);
-  if (!atomSeed) throw new Error("atom seed absent");
-  return buildDeviceDelegation({
-    personaRootSeed:    rootSeed,
-    atomSeed,
-    hearthTrueName:     "",
-    boundEpoch:         0,
-  });
-}
-
-/** Stand a leaf's own face: its PersonaGroup, a Keyhive group with itself seated as its founder. */
-async function faceOf(hearth: KeyhiveProvider, uri: string) {
-  void uri;
-  return hearth.createGroup();   // the founding identity stands seated in the group it founds
-}
-
-const ctxFor = (rootDid: string, pg: { groupId: string }): FaceJoinContext => ({
-  personaRootDid:         rootDid,
-  hearthTrueName:         "",          // the fleet names no place
-  personaGroupId:         pg.groupId,
-  dyad: () => "clear", leaseEpoch:             0,
-});
-
-/** Take a grant and become a member — what a leaf's own boot does with an outcome it reads back. */
-async function absorb(joinee: KeyhiveProvider, grant: { founderCard: string; capEvents: readonly string[] }) {
-  await joinee.receiveContactCard(new Uint8Array(Buffer.from(grant.founderCard, "base64")));
-  await joinee.ingestPeerEvents(grant.capEvents.map(b64));
-}
-
-describe("an end-user's fleet — leaves only, no node anywhere", () => {
-  test("a leaf holding the face seats a second leaf, and the second reads what the face shares", async () => {
-    const phone  = await leaf(31);      // holds the face
-    const laptop = await leaf(32);      // asks to join it
-    const ROOT   = seedOf(210);         // the human's persona root — distinct from any device key
-
-    const pg   = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-leaf-fleet");
-    const edge = await leafEdge(ROOT, laptop);
-    expect(edge.hearthTrueName).toBe("");
-
-    const out = await runFaceJoin(phone, {
-      kind: "face-join",
-      contactCard: Buffer.from(await laptop.contactCard()).toString("base64"),
-      deviceEdge: edge,
-    }, ctxFor(edge.personaRootDid, pg));
-
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.grant.reKeyed).toBe(true);
-    await absorb(laptop, out.grant);
-
-    const BAG = "lar:///ha.ka.ba/bags/catalog/leaf-fleet-note";
-    const { docId } = await phone.registerBag(BAG);
-    await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const sealed = await phone.encryptContent(BAG, new TextEncoder().encode("what the phone knows"));
-    await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex));
-    laptop.adoptBag(BAG, docId);
-
-    expect(new TextDecoder().decode(await laptop.decryptContent(BAG, sealed))).toBe("what the phone knows");
-  });
-
-  test("a THIRD leaf joins the same face, and all three open one chunk", async () => {
-    const phone  = await leaf(41);
-    const laptop = await leaf(42);
-    const tablet = await leaf(43);
-    const ROOT   = seedOf(211);
-
-    const pg  = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-leaf-three");
-    const ctx = (did: string) => ctxFor(did, pg);
-
-    const joined: { v: KeyhiveProvider; agent: string }[] = [];
-    for (const v of [laptop, tablet]) {
-      const e = await leafEdge(ROOT, v);
-      const o = await runFaceJoin(phone, {
-        kind: "face-join", contactCard: Buffer.from(await v.contactCard()).toString("base64"), deviceEdge: e,
-      }, ctx(e.personaRootDid));
-      expect(o.ok).toBe(true);
-      if (!o.ok) return;
-      await absorb(v, o.grant);
-      joined.push({ v, agent: o.grant.joineeAgentIdHex });
-    }
-
-    // Seal AFTER the whole fleet stands, so the chunk keys to an epoch every member is inside.
-    const BAG = "lar:///ha.ka.ba/bags/catalog/leaf-fleet-shared";
-    const { docId } = await phone.registerBag(BAG);
-    await phone.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const sealed = await phone.encryptContent(BAG, new TextEncoder().encode("one face, three devices"));
-
-    for (const { v, agent } of joined) {
-      await v.ingestPeerEvents(await phone.eventsForPeer(agent));
-      v.adoptBag(BAG, docId);
-      expect(new TextDecoder().decode(await v.decryptContent(BAG, sealed))).toBe("one face, three devices");
+describe("a person's own devices, no server anywhere", () => {
+  test("three devices join one face, and each opens the same word", async () => {
+    const { hive: phone, circle } = await deviceInCircle(41), laptop = await deviceHive(42), tablet = await deviceHive(43);
+    expect((await join(phone, circle.groupId, laptop, 42, 211)).grant.reKeyed).toBe(true);
+    await join(phone, circle.groupId, tablet, 43, 211);
+    const store = await phone.storeBorn(circle.groupId), word = await phone.seal(store, said("one face, three devices"));
+    for (const device of [laptop, tablet]) {
+      await device.hear(await phone.eventsFor(device.id));
+      expect(await wordRead(device, store, word.bytes)).toBe("one face, three devices");
     }
   });
 
-  test("★ ANOTHER human's leaf is refused — with no hearth name, only the root signature keeps fleets apart ★", async () => {
-    const mine     = await leaf(51);
-    const stranger = await leaf(52);
-    const MY_ROOT     = seedOf(212);
-    const THEIR_ROOT  = seedOf(213);
-
-    const pg = await faceOf(mine, "lar:///ha.ka.ba/sentinel/pg-leaf-mine");
-
-    // Their fleet's edge is WELL-FORMED and, being hearth-agnostic like every leaf edge, names the same ""
-    // place mine does. The hearth check passes it through; the signature is the only wall left standing.
-    const theirEdge = await leafEdge(THEIR_ROOT, stranger);
-    const myEdge    = await leafEdge(MY_ROOT, stranger);
-    expect(theirEdge.hearthTrueName).toBe(myEdge.hearthTrueName);   // "" — the wall an operator's fleet has, gone
-
-    const out = await runFaceJoin(mine, {
-      kind: "face-join",
-      contactCard: Buffer.from(await stranger.contactCard()).toString("base64"),
-      deviceEdge: theirEdge,
-    }, ctxFor(myEdge.personaRootDid, pg));
-
+  test("★ another person's device is refused: with no hearth name, the root's signature alone keeps fleets apart ★", async () => {
+    const { hive: mine, circle } = await deviceInCircle(51), stranger = await deviceHive(52);
+    // Their edge is well formed and names the same blank hearth mine does, so the hearth check passes it through.
+    const theirs = await summonsOf(stranger, 52, 213), licensed = await summonsOf(stranger, 52, 212);
+    expect(theirs.deviceEdge.hearthTrueName).toBe(licensed.deviceEdge.hearthTrueName);
+    const ctx = ctxFor(licensed.deviceEdge.personaRootDid, circle.groupId);
+    const out = await runFaceJoin(hiveJoinProvider(mine), theirs, ctx);
     expect(out.ok).toBe(false);
-    if (out.ok) return;
-    expect(out.reason).toMatch(/pinned root|edge refused/i);
+    if (!out.ok) expect(out.reason).toMatch(/pinned root|edge refused/i);
+    expect((await mine.seats(circle.groupId)).has(stranger.id)).toBe(false);
+    expect((await runFaceJoin(hiveJoinProvider(mine), licensed, ctx)).ok, "CONTROL: the same device under my root").toBe(true);
   });
 
-  test("a leaf that re-asks keeps its seat and moves no epoch — the same ruling, no node in sight", async () => {
-    const phone  = await leaf(61);
-    const laptop = await leaf(62);
-    const ROOT   = seedOf(214);
+  test("a device that asks again keeps its seat and moves no key", async () => {
+    const { hive: phone, circle } = await deviceInCircle(61), laptop = await deviceHive(62);
+    const { summons, ctx } = await join(phone, circle.groupId, laptop, 62, 214);
+    const events = (await phone.eventsFor(laptop.id)).length;
+    const again = await runFaceJoin(hiveJoinProvider(phone), summons, ctx);
+    expect(again.ok && again.grant.reKeyed).toBe(false);
+    expect((await phone.eventsFor(laptop.id)).length).toBe(events);
+  });
 
-    const pg   = await faceOf(phone, "lar:///ha.ka.ba/sentinel/pg-leaf-repeat");
-    const edge = await leafEdge(ROOT, laptop);
-    const summons = {
-      kind: "face-join" as const,
-      contactCard: Buffer.from(await laptop.contactCard()).toString("base64"),
-      deviceEdge: edge,
-    };
-    const ctx = ctxFor(edge.personaRootDid, pg);
-
-    const first = await runFaceJoin(phone, summons, ctx);
-    expect(first.ok && first.grant.reKeyed).toBe(true);
-
-    const again = await runFaceJoin(phone, summons, ctx);
-    expect(again.ok).toBe(true);
-    if (!again.ok) return;
-    expect(again.grant.reKeyed).toBe(false);
+  test("a device that lost its keys asks again and opens nothing of its circle; the archive it kept opens it all", async () => {
+    const { hive: phone, circle } = await deviceInCircle(71), rest = memoryRest(), laptop = await Hive.open({ seed: async () => seedOf(72), rest });
+    const { summons, ctx } = await join(phone, circle.groupId, laptop, 72, 215);
+    const store = await phone.storeBorn(circle.groupId), word = await phone.seal(store, said("held through the night"));
+    await laptop.close();
+    const again = await runFaceJoin(hiveJoinProvider(phone), summons, ctx);
+    if (!again.ok) throw new Error(again.reason);
+    const wiped = await deviceHive(72), kept = await deviceHive(72, rest.held());
+    for (const device of [wiped, kept]) { await takeGrant(device, again.grant); await device.hear(await phone.eventsFor(device.id)); }
+    expect(await wordRead(kept, store, word.bytes)).toBe("held through the night");
+    expect(await wordRead(wiped, store, word.bytes), "a seat holds no key").toBe(null);
   });
 });

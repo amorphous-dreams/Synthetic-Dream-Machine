@@ -4,7 +4,7 @@ import { keepFaceAtomSeed, standFaceAtomSeed, type FaceAtomRecords } from "@lara
 import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { openCheckpoint } from "@lararium/keyhive";
+import { foundingScopeOf, openCheckpoint } from "@lararium/keyhive";
 import { readCustodyRecord, removeCustodyRecord, updateCustodyRecord, moveCustodyRecord, withCustodyRecords, openFaceFileNames } from "./custody-seat.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { FaceLocked } from "./custody-holder.js";
@@ -23,14 +23,12 @@ export const faceAtomGroupFile = (group: string): string => {
 /** The founding checkpoint's ask, with the compartment included in its custody name. */
 export interface FoundingAtomAsk {
   readonly hearthTrueName: string;
-  readonly bindingMode: "self-stood" | "contracted";
-  readonly personaKelPrefix: string | null;
   readonly handleIndex: number;
 }
 
 export function foundingAskDigest(ask: FoundingAtomAsk): string {
   if (!Number.isSafeInteger(ask.handleIndex) || ask.handleIndex < 0) throw new Error("founding ask names no compartment");
-  return digest(JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, ask.handleIndex]));
+  return digest(JSON.stringify([ask.hearthTrueName, ask.handleIndex]));
 }
 
 export const pendingFoundingFile = (ask: FoundingAtomAsk): string => `face-atom-ask-${foundingAskDigest(ask)}.bin`;
@@ -165,7 +163,7 @@ export async function recoverFoundingSeedFromGroup(
 export async function foundingCheckpointNames(
   ask: FoundingAtomAsk, checkpoints: Readonly<Record<string, unknown>>, seed: Uint8Array, group: string,
 ): Promise<boolean> {
-  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, foundingAskDigest(ask)]);
+  const scope = foundingScopeOf(ask.hearthTrueName, foundingAskDigest(ask));
   const prefix = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
   for (const [title, record] of Object.entries(checkpoints)) {
     if (!title.startsWith(prefix)) continue;
@@ -186,7 +184,7 @@ export async function foundingCheckpointNames(
 export async function recoverFoundingGroup(
   ask: FoundingAtomAsk, checkpoints: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly seed: Uint8Array; readonly group: string } | null> {
-  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, foundingAskDigest(ask)]);
+  const scope = foundingScopeOf(ask.hearthTrueName, foundingAskDigest(ask));
   const prefix = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
   const bodies = Object.entries(checkpoints).filter(([title]) => title.startsWith(prefix))
     .map(([, record]) => tiddlerText(record as StoredLarRecord))

@@ -119,7 +119,7 @@ sub-memes; this carries the keel + the meme map.
                       VesselIslandPoolCore · causal-island · crypto · lar-uris · base-doc
      └ @lararium/tw5 — VM-in-Worker: runSovereignKernel+IslandHostShore · openAdminVmCore+AdminVmHost ·
                        IslandAdaptor · tw5-vm · admin-behavior · verb-dispatcher · vessel-steps (mountPrimaryWiki)
-        └ @lararium/keyhive — identity/capability: KeyhiveProvider · bootAdminKeyhive (Gates A/B/C) ·
+        └ @lararium/keyhive — identity/capability: Hive · face-identity-gate ·
                               resolveOrMintBinding · ceremony-core · operator-admin-behavior
            └ @lararium/node  — EDGE: NodeFS · WS server + AdminAuthGate · worker_threads pool ·
                                gate dial · leaf-identity · node-vessel-identity · genesis-artifact
@@ -279,6 +279,6 @@ Read order once held: noosphere-boot → THIS → (open-vessel · causal-island 
 seeded by the boot, enacted per turn, corrected by degree, decaying untended; the memory-palace that
 captures its FORM beside the verbatim CONTENT stands at [[living-grammar-palace|lar:///ha.ka.ba/lararium/api/living-grammar-palace]].
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WZOQPB5twrjtH5zcsBn7mYfYeZdklWeXrysj6lUXD4I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wRiyh7u3bdJno8yDv1cw_j6-BqtyvWVwkf1E0HIwUbs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

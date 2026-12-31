@@ -10,8 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/joining-hive
  */
 import { base64ToBytes, bytesToBase64 } from "./bytes-base64.js";
-import { hiveRestKey, openHiveArchive } from "@lararium/mesh/hive-rest";
-import { Hive } from "./hive.js";
+import { Hive, memoryRest } from "./hive.js";
 import { homesOf } from "./repo-homes.js";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 
@@ -20,18 +19,8 @@ export interface JoiningHive { readonly card: string; readonly archive: string }
 
 /** Mint the hive a new device joins with. The caller zero-fills `atomSeed`. */
 export async function mintJoiningHive(atomSeed: Uint8Array): Promise<JoiningHive> {
-  let archive = new Uint8Array();
-  const hive = await Hive.open({
-    seed: async () => atomSeed,
-    rest: { read: async () => null, swap: async (sealed) => { archive = Uint8Array.from(sealed); } },
-  });
-  try { return { card: bytesToBase64(await hive.card()), archive: bytesToBase64(archive) }; } finally { await hive.close(); }
-}
-
-/** The archive that waited with the join, opened for its landing. */
-export function openJoiningHive(atomSeed: Uint8Array, archive: string): Uint8Array {
-  const rest = hiveRestKey(atomSeed);
-  try { return openHiveArchive(rest, base64ToBytes(archive)); } finally { rest.fill(0); }
+  const rest = memoryRest(), hive = await Hive.open({ seed: async () => atomSeed.slice(), rest });
+  try { return { card: bytesToBase64(await hive.card()), archive: bytesToBase64(rest.held()!) }; } finally { await hive.close(); }
 }
 
 /** A request's card names another key than the device it asks for. */

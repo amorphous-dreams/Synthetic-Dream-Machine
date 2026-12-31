@@ -26,7 +26,7 @@ test("the card's recovery key rotates the face under its own name, and the root 
   const repo = openRepo({ backend: new MemoryBackend() });
   const face = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo,
     placeVerifyingKey: root.verifyingKey, vesselDisplayName: "The Strandbeest Shrine", hearthTrueName: "", nexusPubkey: root.verifyingKey,
-    binding: { mode: "self-stood", signerSeed: Uint8Array.from(root.seed), recoveryVerifyingKey: recovery.verifyingKey, circleSeed: Uint8Array.from(circle.seed) } });
+    binding: { signerSeed: Uint8Array.from(root.seed), recoveryVerifyingKey: recovery.verifyingKey, circleSeed: Uint8Array.from(circle.seed) } });
   expect(face.personaKelPrefix).toBe(personaPrefixOf(face.signerDid, sealKeySetHash([recovery.verifyingKey], 1)));
 
   const board = await repo.find(personaKelBoardDocUrl(root.verifyingKey) as AutomergeUrl);

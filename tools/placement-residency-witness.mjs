@@ -34,7 +34,6 @@ for (const writer of ["writeDyad(doc", "writeGroupSecretSeal(doc"]) {
     at = ceremony.indexOf(writer, at + 1);
   }
 }
-if (/flushCapEvents\([^,]+,\s*daemonHandle/.test(ceremony)) throw new Error("ceremony-core: cap events flush into the daemon document");
 for (const [path, needle] of [
   // The place's own hive takes the secret home as its home before the first word, on each shore; that hive rests it sealed.
   ["packages/lararium-node/src/secret-home-store.ts", "beginsAtPlace(repo, address.documentId);\n  return standSecretHome(repo, address);"],

@@ -28,14 +28,14 @@
  */
 
 /** The key classes a vessel can tell apart from the material it holds. */
-export type SignerClass = "circle-scoped" | "nexus-scoped" | "veiled-handle" | "persona-group-root" | "vessel-key" | "unknown";
+export type SignerClass = "nexus-scoped" | "veiled-handle" | "persona-group-root" | "vessel-key" | "unknown";
 
 export interface SignerReading {
   readonly klass:       SignerClass;
   /** Whether this key may stand on an artifact that travels at all. */
   readonly publishable: boolean;
   /**
-   * Whether standing it on a circle-scoped artifact CORRELATES this human across circles.
+   * Whether standing it on an artifact of one circle CORRELATES this human across circles.
    *
    * Publishable is not the whole question. A Handle is meant to be seen and recognition needs it
    * stable, and that same stability links every circle it appears in. A key that publishes nothing
@@ -51,8 +51,6 @@ export interface HeldKeys {
   readonly personaGroupRoots: readonly string[];
   readonly veiledHandles:     readonly string[];
   readonly vesselKeys:        readonly string[];
-  /** Leaves of `m/handle'/context'/circle-scope'` — one per circle, from HMAC(circleDocId). */
-  readonly circleScopedKeys?: readonly string[];
   /** Leaves of `m/handle'/context'/nexus-scope'` — one per Nexus, from HMAC(the island's genesis AID). */
   readonly nexusScopedKeys?:  readonly string[];
 }
@@ -83,13 +81,6 @@ export function signerClass(key: string, held: HeldKeys): SignerReading {
                     + "must never co-surface with the layer above. It identifies a machine rather than a "
                     + "face, so nothing that travels should carry it." };
   }
-  if (has(held.circleScopedKeys ?? [], k)) {
-    return { klass: "circle-scoped", publishable: true, crossCircleLinkable: false,
-             reading: "this key is a circle-scope leaf — the same persona presenting a DIFFERENT key to "
-                    + "each circle it joins, so a host seeing this human in two circles reads no shared "
-                    + "key. The scope index derives from the circle's own doc id, so rejoining the same "
-                    + "circle returns the same key. This is what a per-circle stamp wants." };
-  }
   if (has(held.nexusScopedKeys ?? [], k)) {
     return { klass: "nexus-scoped", publishable: true, crossCircleLinkable: false,
              reading: "this key is a nexus-scope leaf — the same persona presenting a DIFFERENT key to "
@@ -104,7 +95,7 @@ export function signerClass(key: string, held: HeldKeys): SignerReading {
                     + "the layer meant to be seen. It names no device and no device-group, and it is what "
                     + "a HandleCard announces. ⚠ It is STABLE, which is what recognition needs and what "
                     + "correlates this human across every circle it stands in: on an artifact scoped to "
-                    + "ONE circle, the circle-scope leaf carries the same verification without the link." };
+                    + "ONE Nexus, the nexus-scope leaf carries the same verification without the link." };
   }
   return { klass: "unknown", publishable: false, crossCircleLinkable: false,
            reading: "this vessel holds no key matching this one, so it cannot tell which class it "

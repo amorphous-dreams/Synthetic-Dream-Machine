@@ -27,19 +27,15 @@ import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { WordsWait } from "@lararium/mesh/document-backend";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { ownFaceLayer, ownFaceLayerUrl, ownLayer, ownLayerUrl } from "./own-layer.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 
-async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; resting?: Set<string>; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; group: string }> {
-  const kh = new KeyhiveProvider();
-  await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
-  const group = await kh.createGroup();
+async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; resting?: Set<string>; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; wikiUrl: string; group: string }> {
+  const group = { groupId: `0x${"5a".repeat(32)}` };
   const repo = memoryRepo();
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -63,7 +59,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
       announceWorking: (slug: string, url: string) => { opts.order?.push(`announce:${slug}:${url}`); },
     }),
   });
-  return { resolver, repo, catalogUrl: catalogHandle.url, daemon, kh, wikiUrl: wikiHandle.url, group: group.groupId };
+  return { resolver, repo, catalogUrl: catalogHandle.url, daemon, wikiUrl: wikiHandle.url, group: group.groupId };
 }
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
@@ -121,7 +117,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
     expect(await r.daemon.get(slotBindingKey(PERSONAL_BINDINGS_PREFIX, fp, r.group)), "no entry stands under the face's group").toBeNull();
     expect(await r.daemon.get(slotBindingKey(PERSONAL_BINDINGS_PREFIX, fp)), "no entry stands at the floor's title").toBeNull();
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("two faces, one wiki: each seated face of one vessel stands its OWN personal layer, and two devices of one face compute the same", async () => {
@@ -143,7 +139,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       expect((await a.resolver.slotDoc("garden", kind, { mint: false }))?.url).toBe(first.url);
       expect((await sameFaceElsewhere.slotDoc("garden", kind))!.url, "one layer, one document: another device of the face names the same").toBe(first.url);
     }
-    await a.kh.dispose(); await a.repo.shutdown();
+    await a.repo.shutdown();
   });
 
   test("a seated face whose home holds no private name refuses by that word, and nothing mints", async () => {
@@ -159,7 +155,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       await expect(nameless.slotDoc("garden", kind, { mint: false })).rejects.toThrow(/face-name-absent/);
     }
     expect((await a.daemon.listVisible()).length).toBe(before);
-    await a.kh.dispose(); await a.repo.shutdown();
+    await a.repo.shutdown();
   });
 
   for (const seated of [true, false]) test(`a read's binding of a never-opened wiki mints, founds and binds nothing (${seated ? "seated" : "floor"}), and names the minting answer once the layers stand`, async () => {
@@ -178,7 +174,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     expect(opened.personalUrl, "a person's opening still mints").toBeTruthy();
     if (seated) expect(opened.workingUrl).toBeTruthy();
     expect(await r.resolver.bindings(fp, trace, "garden", { mint: false }), "one answer on both roads once the layers stand").toEqual(opened);
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("S4 — unseated, personal binds on the vessel's own key and says so", async () => {
@@ -186,7 +182,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const doc = await r.resolver.slotDoc("garden", "personal");
     expect(doc?.reach).toBe("vessel-only");
     expect((await r.resolver.slotDoc("garden", "personal", { mint: false }))?.url, "personal reads back what stands").toBe(doc?.url);
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("the working layer names itself to the vessel's map before its document materializes, on the first stand and on every later answer", async () => {
@@ -201,7 +197,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const f = await rig({ seated: false, order: floor });
     await f.resolver.slotDoc("garden", "working", { mint: false });
     expect(floor).toEqual([]);
-    await r.kh.dispose(); await r.repo.shutdown(); await f.kh.dispose(); await f.repo.shutdown();
+    await r.repo.shutdown(); await f.repo.shutdown();
   });
 
   test("K1 — a layer resting from an earlier run answers a read with a document that stands", async () => {
@@ -210,7 +206,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     expect((await r.resolver.slotDoc("garden", "working", { mint: false }))!.url).toBe(url);
     expect(order, "the read materializes the layer once").toEqual([`announce:garden:${url}`, `materialize:${url}`]);
     expect((await r.repo.find<LarDoc>(url as never)).doc(), "the document the read names stands in the repo").toBeDefined();
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("RED S5 — the one path: a face's working slot rests at the address it computes, and no record binds it", async () => {
@@ -221,14 +217,14 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     expect((await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).workingUrl).toBe(doc?.url);
     expect((await r.daemon.listVisible()).filter((t) => t.includes("working"))).toEqual([]);
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("RED S6 — a vessel that wears no face stands no working layer: the slot refuses `no-face`, a read answers none", async () => {
     const r = await rig({ seated: false, faceless: true });
     await expect(r.resolver.slotDoc("garden", "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "no-face" });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false })).toBeNull();
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   test("RED S6b — the faceless floor's mount binds its wiki with no working url, and founds nothing", async () => {
@@ -237,7 +233,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const out = await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden");
     expect(out.workingUrl, "a floor stands no wiki working layer").toBeNull();
     expect(out.personalUrl).toMatch(/^automerge:/);
-    await r.kh.dispose(); await r.repo.shutdown();
+    await r.repo.shutdown();
   });
 
   for (const seated of [true, false]) {
@@ -247,7 +243,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       const granted = (await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).personalUrl;
       expect(granted).toMatch(/^automerge:/);
       expect((await r.resolver.slotDoc("garden", "personal"))?.url).toBe(granted);
-      await r.kh.dispose(); await r.repo.shutdown();
+      await r.repo.shutdown();
     });
   }
 });
