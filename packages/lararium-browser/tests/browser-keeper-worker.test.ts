@@ -49,7 +49,7 @@ import {
 import { dialBrowserKeeper, type BrowserKeeperClient } from "../src/browser-keeper-client.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
 import { placeSeed } from "./browser-place-seed.fixture.js";
-import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
 import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 import { BROWSER_WORN_HOME_DB, readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
 import { faceGroupDigest } from "../src/browser-face-custody.js";
@@ -466,6 +466,19 @@ describe("the browser keeper worker", () => {
     expect(admitted.admitted.floors.map((f) => [f.nexus, f.manifest, f.act]), "the accepted pin, admitted by the accept's own act").toContainEqual([NEXUS_A, NEXT, "accept"]);
     expect(first.mirror().floors, "the mirror carries the admitted pin").toContainEqual({ nexus: NEXUS_A, manifest: NEXT });
     expect(await refusal(first.act("floor.admit", [accept.pass, NEXUS_A, NEXT])), "the accept's pass spent").toBe("hand-pass-unknown");
+
+    // A BUILD TAKE'S PASS admits the one build it names, and only once the keeper read that build whole itself.
+    const BUILD = "ab".repeat(32), MISREAD = "cd".repeat(32), LACKED = "12".repeat(32);
+    const passFor = async (act: string): Promise<string> => (await first.act<HandPass>("hand.prove", [await ticketFor(first, act, ROUTE.passphrase)])).pass;
+    expect(await refusal(first.act("bundle.admit", ["no pass", BUILD])), "a digest with no pass").toBe("hand-pass-unknown");
+    expect(await refusal(first.act("bundle.admit", [await passFor(FLOOR_ACCEPT_ACT), BUILD])), "a floor's pass").toBe("hand-pass-other-act");
+    expect(await refusal(first.act("bundle.admit", [await passFor(buildTakeAct(LACKED)), BUILD])), "a pass for another build").toBe("hand-pass-other-act");
+    expect(await refusal(first.act("bundle.admit", [await passFor(buildTakeAct(LACKED)), LACKED])), "a build this browser lacks").toBe("pulama-image-unverified");
+    expect(await refusal(first.act("bundle.admit", [await passFor(buildTakeAct(MISREAD)), MISREAD])), "bytes that read as another build").toBe("pulama-image-unverified");
+    const build = await passFor(buildTakeAct(BUILD));
+    const took = await first.act<{ admitted: { images: Array<{ image: string; act: string }> } }>("bundle.admit", [build, BUILD]);
+    expect(took.admitted.images.filter((i) => i.act === "accept"), "the one build, by the accept's own act").toEqual([{ image: BUILD, act: "accept" }]);
+    expect(await refusal(first.act("bundle.admit", [build, BUILD])), "the pass spent").toBe("hand-pass-unknown");
 
     // A NEWER VESSEL'S OPEN lets the older vessel's passes go, and no door spends another's pass.
     const held = await first.act<HandPass>("hand.prove", [await ticketFor(first, "shore remove", ROUTE.passphrase)]);

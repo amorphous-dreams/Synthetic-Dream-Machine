@@ -363,7 +363,7 @@ async function pageOverFakeBoot() {
   const again = vi.fn();
   vi.doMock("../src/page/vessel-boot.js", () => ({ bootVessel: () => ({
     on: (l: (event: unknown) => void) => { listeners.push(l); return () => {}; },
-    state: () => ({ stood: null, build: null, peerAway: null }), again, bootLocal: () => {},
+    state: () => ({ stood: null, build: null, peerAway: null }), again, bootLocal: () => {}, turnsWith: () => {},
   }) }));
   const alerts = new Map<string, string>();
   const presses = new Map<string, () => boolean>();

@@ -15,9 +15,13 @@
  *            the kept seed answers, marked. CONTROL: no kept seed and no peer reads as an error.
  *   KB7      where a kept file matches the line this broker's own script carries, the script's headers answer; a file of another
  *            build answers under its build's own headers.
+ *   KB8 RED  A TAB ON A BUILD THE PERSON LEFT still reads its own code, and any new document comes from the standing build.
+ *            CONTROL: the same build, left without its mark, answers nothing.
+ *   KB9 RED  THE ACCEPT tells the keeper which code comes before anything moves, and moves nothing where the keeper refuses. It keeps the older build's files while a tab holds its code, offers it to nobody, and clears it once no tab does.
  */
 import { createHash } from "node:crypto";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { clearLeftBuilds, ownCodeLeft, readBuilds, takeWaitingBuild, waitingImage } from "../src/kept-build.js";
 import { standBroker, type Kept } from "./fixtures/broker-scope.js";
 
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -31,7 +35,7 @@ function build(files: Record<string, string>, headers: Record<string, string> = 
   return { ...files, "/lares-build-lines": JSON.stringify(lines), "/lares-build-whole": "whole" };
 }
 const old = (): Record<string, string> => build({ "/": "the old page", "/ceremony.html": "the old rite", [CODE]: "old code" });
-const newer = (): Record<string, string> => build({ "/": "the newer page", "/ceremony.html": "the newer rite", [NEWER_CODE]: "newer code" });
+const newer = (): Record<string, string> => build({ "/bundle-closure.json": "the newer closure", "/": "the newer page", "/ceremony.html": "the newer rite", [NEWER_CODE]: "newer code" });
 const standing = (name: string): Record<string, string> => ({ "/lares-standing": name });
 const peerNewer = { "/": "the newer page", [NEWER_CODE]: "newer code", [CODE]: "the peer's own bytes", "/genesis/seed.json": "the peer's seed" };
 const read = async (answer: Response | undefined): Promise<[string, string | null]> => [await answer!.text(), answer!.headers.get(MARK)];
@@ -105,4 +109,47 @@ test("KB7 — a kept file this broker's own script names answers under the scrip
   const other = standBroker([], { built, caches: { "lares-standing": standing(NEW), [NEW]: newer() }, peer: null });
   const rite = await other.ask("/ceremony.html", "navigate");
   expect([await rite!.text(), rite!.headers.get("Content-Security-Policy"), rite!.headers.get("content-type")]).toEqual(["the newer rite", null, "text/plain"]);
+});
+
+test("KB8 RED — a tab on a left build reads its own code, and a document comes from the standing build alone", async () => {
+  const left = { ...old(), "/lares-build-left": "left" };
+  const broker = standBroker([], { built: {}, caches: { "lares-standing": standing(NEW), [NEW]: newer(), [OLD]: left }, peer: { ...peerNewer, [CODE]: "not the old bytes" } });
+  expect(await read(await broker.ask(CODE))).toEqual(["old code", "1"]);
+  expect(await read(await broker.ask("/", "navigate"))).toEqual(["the newer page", "1"]);
+  const unmarked = standBroker([], { built: {}, caches: { "lares-standing": standing(NEW), [NEW]: newer(), [OLD]: old() }, peer: peerNewer });
+  expect(await read(await unmarked.ask(CODE)), "CONTROL").toEqual(["the peer's own bytes", null]);
+});
+
+/** This origin's caches, in memory, over the same shape the broker's stand-in reads. */
+function cachesOver(held: Record<string, Record<string, string>>) {
+  const open = async (name: string) => {
+    const files = held[name] ??= {};
+    return {
+      match: async (path: string) => Object.hasOwn(files, path) ? new Response(files[path]) : undefined,
+      put: async (path: string, body: Response) => { files[path] = await body.text(); },
+      delete: async (path: string) => delete files[path],
+      keys: async () => Object.keys(files),
+    };
+  };
+  return { open, keys: async () => Object.keys(held), has: async (name: string) => Object.hasOwn(held, name), delete: async (name: string) => delete held[name] };
+}
+
+test("KB9 RED — an accept keeps the older build while a tab runs it, offers it to nobody, and clears it after", async () => {
+  const held: Record<string, Record<string, string>> = { "lares-standing": standing(OLD), [OLD]: old(), [NEW]: newer() };
+  vi.stubGlobal("caches", cachesOver(held));
+  try {
+    const running = (path: string) => ({ query: async () => ({ held: [{ name: `lares-runs:${path}` }] }) }) as unknown as LockManager;
+    expect([await ownCodeLeft(CODE), await ownCodeLeft(NEWER_CODE)], "nobody moved yet").toEqual([false, false]);
+    expect(await takeWaitingBuild(async () => { throw new Error("the place rests locked"); }), "the keeper refuses").toEqual({ why: "the place rests locked" });
+    expect(await takeWaitingBuild(async () => sha("some other closure")), "a yes to another build moves nothing").toEqual({ why: "another build waits than the one admitted" });
+    expect(await readBuilds(), "and nothing moved").toMatchObject({ standing: "old", waiting: { build: "new" } });
+    expect(await waitingImage(), "the build goes by the digest of its own closure record").toBe(sha("the newer closure"));
+    expect(await takeWaitingBuild(async () => { expect(await readBuilds(), "the keeper admits first").toMatchObject({ standing: "old" }); return waitingImage(); })).toEqual({ taken: "new" });
+    expect(await readBuilds(), "a left build waits for nobody").toEqual({ standing: "new", waiting: null });
+    expect([await ownCodeLeft(CODE), await ownCodeLeft(NEWER_CODE)], "the old tab turns, the new one stays").toEqual([true, false]);
+    await clearLeftBuilds(undefined); await clearLeftBuilds(running(CODE));
+    expect(Object.keys(held), "a tab still runs it").toContain(OLD);
+    await clearLeftBuilds(running(NEWER_CODE));
+    expect(Object.keys(held).sort()).toEqual([NEW, "lares-standing"].sort());
+  } finally { vi.unstubAllGlobals(); }
 });
