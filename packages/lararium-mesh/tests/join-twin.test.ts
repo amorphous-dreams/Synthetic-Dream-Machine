@@ -11,6 +11,8 @@ import { MemoryBackend } from "../src/document-backend.js";
 import { joinTwin, type TwinLayer, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "../src/lar-uris.js";
 import { faceCatalogDocUrl } from "../src/catalog-view.js";
+import { nameThing, settleTwins, walk } from "../src/place-book.js";
+import { mintCircle, mintThing } from "../src/thing-id.js";
 import { wikiLayers } from "../src/layer-address.js";
 import { landRecords, storedLarRecord } from "../src/stored-record.js";
 import { ownEntry, plainRecordOrNull } from "../src/stored-value.js";
@@ -69,4 +71,15 @@ test("a camp somebody else reads stays apart, whichever side shared it", async (
     expect(await joinTwin({ ...laptop.ports, shared: (id) => id === guests }, TWIN)).toBe("shared");
     expect(laptop.lists()).toHaveLength(4); expect(await laptop.pages(LOW, "working")).toEqual(["laptop working"]);
   }
+});
+
+test("the book lets no camp go on inside another while somebody else reads either, so the word names both and neither gets lost", () => {
+  const home = mintCircle("own"), [one, two, three] = [mintThing(home.id), mintThing(home.id), mintThing(home.id)].sort((a, b) => (a.id < b.id ? -1 : 1)) as [ReturnType<typeof mintThing>, ReturnType<typeof mintThing>, ReturnType<typeof mintThing>];
+  const pages = new Map([one, two, three].map((thing) => { const page = nameThing({ ...thing, word: "camp", names: "wiki" }); return [page.title, page]; }));
+  const book = { titles: () => pages.keys(), page: (title: string) => pages.get(title) }, own = (circle: string) => circle === home.id;
+  for (const guests of [one, two, three]) {
+    const alone = [one, two, three].filter((thing) => thing !== guests).map((thing) => thing.id);
+    expect(settleTwins(book, own, (id) => id === guests.id).map(({ into, from }) => [into, from]), "the two nobody else reads still meet").toEqual([alone]);
+  }
+  expect(walk(() => book, "daemon", [{ names: "wiki", word: "camp" }])).toMatchObject({ stopped: "several", ids: [one.id, two.id, three.id] });
 });
