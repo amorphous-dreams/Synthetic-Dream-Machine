@@ -108,7 +108,19 @@ HARBOR_PROJECT=founding-rehearsal tools/harbor-walk-witness.sh
 
 !! 5 · The founding walk
 
-One walk founds the household and stands it: the pre-rite, the founding, the stand and the read-back. Run each line alone, in order, from the household checkout's root, on the operator's own attached terminal with no one else's eyes and no AI session on it (zsh reads a pasted block as one buffer). The env file and the forge's prerequisites stand first (#/prepare), and the names come off paper (#/decisions); the synthetic ones below stand in for them. Each `lares` line runs on the host, which hands it to `tools/lares-container.sh` with the same argv (#/prepare). A first founding, whose `hearth/` stands absent, skips steps 2 to 5; a house with no founded hearth skips step 4.
+One walk founds the household and stands it: the pre-rite, the founding, the stand and the read-back. Run each line alone, in order, from the household checkout's root, on the operator's own attached terminal with no one else's eyes and no AI session on it (zsh reads a pasted block as one buffer). The env file and the forge's prerequisites stand first (#/prepare), and the names come off paper (#/decisions); the synthetic ones below stand in for them. Each `lares` line runs on the host, which hands it to `tools/lares-container.sh` with the same argv (#/prepare). A first founding, whose `hearth/` stands absent, skips the part before the house rests and steps 2 to 5; a house with no founded hearth skips step 4.
+
+''Before the house rests.'' A re-founding begins here, while the old house still answers: step 4 clears the store, and whatever no file and no paper holds goes with it.
+
+```sh
+lares persona list                                       # A  write every pet name, public Handle and chair on paper
+lares wiki status                                        # B  the wikis this face opens; run A to D again wearing each face (`lares wear N`)
+lares get title=lar://notes/ filter='[tag[none]]'        # C  one line for each wiki B names and lists under no `wela`: any read opens it
+lares shore flush                                        # D  each open wiki writes its files
+ls "$LARES_HOUSE/run/outbox"                             # E  writes no wiki took yet
+```
+
+''See'': D names every wiki B named and ends each line `0 unwritten`; a wiki it leaves out rests closed, so read it by C and run D again. Where C never answers, that wiki's words rest on another device alone: stop the line (Ctrl-C) and write the wiki's name on the paper. A page put into a closed wiki reaches its file only once that wiki opens. A write E lists stays through the founding and pours into the new house under the pet name that wrote it: read each before you go on.
 
 ```sh
 tools/lares-container.sh build                           # 1  the image at the landed head (#/pre-rite)
@@ -131,7 +143,7 @@ lares nexus seal show
 # The pūlama's container stops. `down` reads the census clean, or names the item still settling (let it settle, then `down` again); `docker ps` then names no `lares-surface-*` container.
 # No tree names a path; commit what one names, then read again.
 # `hearth/` holds no founded hearth (absent, or `pulama/` alone); the sensoriums, faces, realms and config stand.
-# `config/` holds none of the three names, and `down` already removed `standing-report.*`. Write every pet name and public Handle down before this line (`lares persona list` in the standing house, ahead of step 2). Old labels left here refuse a rerun that names the same faces in another order, and a new name that differs from an old one by case alone; an old `last-worn-face` picks which face the house wears first.
+# `config/` holds none of the three names, and `down` already removed `standing-report.*`. Old labels left here refuse a rerun that names the same faces in another order, and a new name that differs from an old one by case alone; an old `last-worn-face` picks which face the house wears first.
 # The act reads the route ONCE (a passphrase, typed twice), prints its papers in this order, each read back (below): the PLACE card; the papers every face grows from, as three recovery sheets of which any two open it (or one whole face card where the line carries `whole-card=true`, #/threshold-attest-recovery); and the CHAIR card. By default a person writes two cards and three sheets. Each `faces=` face then shows its name and three words of its own: write both beside the face's papers, since they find that face again. The act then says `Your house stands`, names each face beside the first, the papers to keep safe and the house's id (`foundedWords`). Its last lines name the one line to type next: `lares up` once the keeper opened the keys, `lares pulama light` where it did not. The founding stands either way, and `json=true` carries every id.
 # The terminal's scrollback holds no card line.
 # The vessel composes over the lit keeper and asks no route; face 0 mounts and its pool pours (`opened h0`). Then `up` runs `lares wear pour=true`: each lit face wears settled once, face 0 last, and prints `pour: h<N> "<pet>" poured whole: … leaf(s), … carrier(s) landed; labelled <relation>`, its label written off the pet-name the founding sealed (the keeper's container binds config read-only, so the founding's own label writes land nowhere), and the last line reads `pour: the vessel rests on h0`. A face whose pour did not land whole names itself and each leaf's reason, and `lares wear N pour=true` pours it again; `up` stands either way. Where the keeper stands dark, `up` names `lares pulama light admit=true`, then `up` again.
@@ -171,13 +183,13 @@ The pūlama serves every face it holds lit and names each face still dark; each 
 
 Keep a recovery route for the persona root and for the seed charter. The CLI prints one-time recovery material at the acts that mint it. Write each card onto its intended medium and move it to the holder and place chosen in section 3. Never treat a displayed secret as a backup until the human has copied it and checked that copy.
 
-''Do'': inspect the vault and the seal, rehearse the card, then cut persona zero's backup bundle.
+''Do'': inspect the vault and the seal, rehearse the card, then cut each face's backup bundle.
 
 ```sh
 tools/lares-container.sh vault status
 tools/lares-container.sh nexus seal show
 tools/lares-container.sh nexus seal cold rehearse
-tools/lares-container.sh pulama backup 0   # face 0's own route, read at the pūlama; a scratch root with no pūlama cuts `vault backup face=0 out=/lar/config/face-0.bundle`
+tools/lares-container.sh pulama backup 0   # face 0's own route, read at the pūlama; then 1, 2 and on, one line per face. A bundle an earlier house left at config/face-0.bundle stops the cut: move it aside first; a scratch root with no pūlama cuts `vault backup face=0 out=/lar/config/face-0.bundle`
 ```
 
 The seed's seat holds its own key, sealed on the node, and its NEXT key rests on the card alone. Rehearse the card before the paper leaves the room: `nexus seal cold rehearse` asks for one or more cards on the terminal (a blank line skips a chair), reads each against the digests the head committed, names the chair each would roll, and moves nothing. A card that answers no digest refuses by its place in the typing and never by a byte of its code. The charter grows or rolls only by the roll its card arms (`nexus seal rotate`, which asks each card back the same way); the quorum rite (`nexus rite quorum`) refuses on a hearth, `hearth-bound`, since a re-seat would mint another AID and orphan every relation bound to the first (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/nexus-scale`>>).
@@ -186,7 +198,7 @@ The seed's seat holds its own key, sealed on the node, and its NEXT key rests on
 
 A fresh hearth can restore zero during founding: `lares found hearth=true restore=<file>` restores the bundle as face 0 instead of minting a new zero, and reads the bundle's own route, then the face's card, on the terminal before anything mints. To restore beside a newly founded zero, found first (`found hearth=true`), then run `vault restore <file> as=<N>` at a free index on the standing vessel. A standing face never gets overwritten. Every restore from a file asks for the face's card, or any two of its sheets (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>).
 
-The credential prompts need the attached terminal. The vessel key seals each face's anchors where they rest, each hive rests one sealed archive under a key grown from its own seed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records`>>), and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, faces, realms, library and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
+The credential prompts need the attached terminal. The vessel key seals each face's anchors where they rest, each hive rests one sealed archive under a key grown from its own seed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records`>>), and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, faces, realms and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
 
 ''See'': `vault status` reports held slots, names each sealed record, and reads the serving tree among the records that rest bare by law; `nexus seal show` names the one seat and the head; the rehearsal names the chair the card would roll; the backup prints which bags and content addresses the bundle holds.
 
@@ -202,7 +214,7 @@ One card grows every face: persona zero's founding prints a new face card, as th
 
 `lares persona recovery-contact show <index>` reads a face's prefix and set. `lares persona recovery-contact offer prefix=<prefix>` cuts one recovery contact key for that face; the recovery contact keeps its card and hands over its offer. `lares persona recovery-contact enrol <index> threshold=<k> <offer>…` reads the face card, signs the typed first enrolment with the recovery key the inception commits, and lets the face's current key sign beside it. The vessel keeps that set in a sealed `recovery-contact-set` record and refuses a key another face holds. A later recovery contact rotation needs the recovery contact quorum; the bundle's carriage of an enrolled set still stands owed.
 
-▢ ''OWED — the catastrophe rite.'' A lost card at a two-seat Nexus ends that Nexus (#/reserve holds the cold-key rite). `lar:///ha.ka.ba/lares/docs/stable-founding-road` and `kahu.mem#/seed-and-nexus` track charter replacement and Nexus founding.
+▢ ''OWED — the catastrophe rite.'' A lost card at a two-seat Nexus ends that Nexus (#/reserve holds the cold-key rite). `lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus` tracks charter replacement and Nexus founding.
 
 ''Do'': compare each physical or offline copy with the CLI's printed destination instructions, then confirm an independent second location.
 
@@ -227,9 +239,9 @@ Household HTTPS uses a DNS-01 wildcard certificate for a Kahu-held domain and on
 
 ''See'': on that device, at home, the household name opens the vessel's page over `https` with no certificate warning. Away from home the household name answers nothing, by design.
 
-▢ ''OWED — household HTTPS integration.'' The optional Compose profile supplies a terminator and split-horizon resolver. The operator still needs DNS-01 issuance and renewal, LAN binding and DHCP wiring, and a verified trusted origin on a household device. Carriers: `harbor.mem`, `secure-context.mem`, and `lar:///ha.ka.ba/lares/docs/stable-founding-road`.
+▢ ''OWED — household HTTPS integration.'' The optional Compose profile supplies a terminator and split-horizon resolver. The operator still needs DNS-01 issuance and renewal, LAN binding and DHCP wiring, and a verified trusted origin on a household device. Carriers: `lar:///ha.ka.ba/lararium/mesh/harbor`, `lar:///ha.ka.ba/lararium/mesh/secure-context`.
 
-''See'': the carriers describe the required DNS-01 wildcard, resolver, and terminator boundary; the road still tracks the integration.
+''See'': the carriers describe the required DNS-01 wildcard, resolver, and terminator boundary; the integration itself stays owed.
 
 ''Proves'': the operator can distinguish the required design from a finished household service.
 
@@ -267,7 +279,7 @@ The first operator starts with a browser leaf; a tablet or phone forms a separat
 
 ''Bounds.'' On 31 December one of the arms pressed the first face and the join, each from the welcome page of a clean browser. The later face, the kept card and a join taken up again after B closed come from the page's own code and words, and no hand has walked them from this list. No outside hand has walked any of it. `127.0.0.1` opens on the house's own machine alone, and a page over plain HTTP from any other address gets no keys: two browsers on one machine can join today, and a phone or a second machine waits on household HTTPS (#/household-reach).
 
-▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `lar:///ha.ka.ba/lares/docs/stable-founding-road` (browser rungs and HARBOR), `secure-context.mem`, and `persona-circle.mem`.
+▢ ''OWED — browser and phone leaf ceremony.'' Browser crossing and render rungs run, and a leaf-side edit survives a reload. Fleet join runs on node and browser. The complete household phone walk still needs secure-origin boot, on-device key minting and a verified live leaf. Do not use a desktop seed on a phone or call an HTTP LAN page a secure context. Measure actual device capabilities with `tools/capability-probe/`. Carriers: `lar:///ha.ka.ba/lararium/mesh/secure-context`, `lar:///ha.ka.ba/lares/api/pono/persona-circle`.
 
 ''See'': no supported command sequence can yet show a household phone leaf online.
 
@@ -345,9 +357,9 @@ tools/lares-container.sh nexus admit-take /workspace/admit-bundle.json
 
 A further family member may ride as a user leaf under an operator's Nexus. That path still needs the same secure browser origin and per-device key property. It does not turn the family member into a second operator or transfer an operator seed.
 
-▢ ''OWED — hosted phone-browser admission.'' The CLI supplies host and walker invite verbs. The complete phone-browser path still needs trusted HTTPS, on-device key minting, admission, and a verified live leaf. Carriers: `membership-doctrine.mem` and `lar:///ha.ka.ba/lares/docs/stable-founding-road`.
+▢ ''OWED — hosted phone-browser admission.'' The CLI supplies host and walker invite verbs. The complete phone-browser path still needs trusted HTTPS, on-device key minting, admission, and a verified live leaf. Carriers: `lar:///ha.ka.ba/lararium/mesh/membership-doctrine`.
 
-''See'': membership doctrine describes the user relation; the road tracks browser and foreign-leaf work still ahead.
+''See'': membership doctrine describes the user relation; the browser and foreign-leaf work stays ahead.
 
 ''Proves'': the runbook distinguishes hosted family membership from operator-to-operator carriage.
 
@@ -359,9 +371,9 @@ A further family member may ride as a user leaf under an operator's Nexus. That 
 
 Keep house-root and `/workspace` backups distinct. The house-root backup holds vessel homes and custody; the workspace holds the editable corpus. Keep the custody passphrase or paper pin away from both. Renew the DNS-01 certificate through the operator-owned renewal route when that path lands. Keep the host shim and its hooks on the host; keep vessel code in the image.
 
-A live vessel may continue with its local corpus while household HTTPS, browser leaves, or user admission remain owed. The road carries these build steps and the two-household live check. The sensorium runbook carries a separate later walk.
+A live vessel may continue with its local corpus while household HTTPS, browser leaves, or user admission remain owed. The sensorium runbook carries a separate later walk.
 
-''Do'': record backup owners and locations, then follow `lar:///ha.ka.ba/lares/docs/stable-founding-road` for the remaining HARBOR and two-household work.
+''Do'': record backup owners and locations; `lar:///ha.ka.ba/lararium/mesh/harbor` holds the host work still open, and #/second-operator the two-household walk.
 
 ''See'': the operator can name the next owner and carrier for every owed slice.
 
@@ -373,7 +385,7 @@ A live vessel may continue with its local corpus while household HTTPS, browser 
 
 !! 11a · Restore the house from its keep
 
-A re-founding onto a new root or a new machine restores the house from its keep, at one revision. The keep (`lares rite keep`, below) pushes each owner tree (`faces/<pet>/`, `realms/<pet>/`, each its own git repo) to that tree's own private `origin`, and this device's sessions to the workspace the keep lei strings for (`devices/` alone). The restore stands the old house down, copies or clones `faces/`, `realms/`, `config/` and `library/` into a fresh root, founds there under the same pet-names, and stands it up: the founding and each wear pour every wiki leaf the trees hold, idempotently, through the one `INGEST` gate. Nothing imports and no key file crosses by hand; the face's memory crosses as content onto the new face that carries the same pet-name.
+A re-founding onto a new root or a new machine restores the house from its keep, at one revision. The keep (`lares rite keep`, below) pushes each owner tree (`faces/<pet>/`, `realms/<pet>/`, each its own git repo) to that tree's own private `origin`, and this device's sessions to the workspace the keep lei strings for (`devices/` alone). The restore stands the old house down, copies or clones `faces/`, `realms/` (the library among them) and `config/` into a fresh root, founds there under the same pet-names, and stands it up: the founding and each wear pour every wiki leaf the trees hold, idempotently, through the one `INGEST` gate. Nothing imports and no key file crosses by hand; the face's memory crosses as content onto the new face that carries the same pet-name.
 
 Three acts stay distinct. A kukulu restand stands the vessel onto a new image and keeps the hearth, clearing nothing; it stays the default way the house changes. A re-found clears the old identity state named in #/fresh-state; done in place, it pours the house's own `faces/` and `realms/` again, with no keep and no clone. Done onto a new root or a new machine, which this walk covers, it reads the trees out of their remotes (or copies them off a disk the operator holds).
 
@@ -502,15 +514,11 @@ The cut reads the checkout's tracked carriers through the one assembly the build
 ```sh
 lares wear 2 && lares wiki hold notes                      # the referee's wake: its own personal layer of `notes` reaches `faces/<pet name>/<realm>/wikis/notes/personal`, and no page of the working layer moves
 lares wear 0 && lares wiki hold notes                      # a seated writer's wake: the working layer's pages reach `wikis/notes`, the one folder the pour reads back
-lares down && lares reset
-lares found hearth=true name='joshua-fontany' chair='dreamnet-kahu-0' faces='joshua-fontany-engineer,joshua-fontany-referee'
-lares up                                                                  # each face the founding sealed pours and names itself, no route asked
-lares wear 0                                         # the steward's wear pours what its root and its realms hold: each working layer it writes, each realm's canon (the house laws among them)
-lares wear 1                                         # the engineer's wear pours its daemon memory and its `personal` layers
-lares wear 2                                         # the referee's wear pours its own
 ```
 
-''A seated writer holds before the down.'' The re-found pours what disk holds, and only a seated writer's wear writes a working layer's one folder: a face seated `read` (the referee here) designates no working mirror, so its hold wakes the wiki for its own `personal` layer alone. Each face that put a page into a wiki it never woke wakes it once, and a face that holds a writer's seat on each shared working layer (its owner, or a face the share share entry seats `write`) holds last; the disk then carries the working layer's pages, and a down taken after a reader's hold alone leaves none of them on disk and names no omission for that.
+Then walk #/found whole, from its part before the house rests through step 9, with the three names above on its founding line: one walk serves every re-founding, so no line here stands the house down or clears it. Its `lares up` pours each face the founding sealed. Afterwards `lares wear 0`, `lares wear 1` and `lares wear 2` each read back a face whose pour already landed.
+
+''A seated writer holds before the down.'' The re-found pours what disk holds, and only a seated writer's wear writes a working layer's one folder: a face seated `read` (the referee here) designates no working mirror, so its hold wakes the wiki for its own `personal` layer alone. Each face that put a page into a wiki it never woke wakes it once, and a face that holds a writer's seat on each shared working layer (its owner, or a face the share entry seats `write`) holds last; the disk then carries the working layer's pages, and a down taken after a reader's hold alone leaves none of them on disk and names no omission for that.
 
 ''What a wear pours, and at whose wear.'' A face's private documents (its daemon memory, its `personal` layer of a wiki) pour at that face's OWN wear: each rests sealed under its own face's key, and the vessel grants a face root's mirrors to the worn face alone. A wiki's working layer pours at the wear of a face that holds a writer's seat there, and a realm's canon (`realms/<pet>/bags/<slug>`) pours before the working layer above it; the wear lands the household shares, then pours again, so a leaf a sibling minted reaches every face that holds a seat.
 
@@ -585,7 +593,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/recovery-custody-scout`>> recovery custody evidence, reserve rehearsal and open work
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/harbor`>> host boundary, vessel shim and household reach
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/secure-context`>> secure origins and browser custody boundaries
-<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road`>> founding acts, order and household road
 <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>> vessel command doors and host shim surface
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/device-capabilities-2026`>> browser capability measurements and device limits
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift`>> the browser vessel's console door and its reset
@@ -593,7 +600,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/siege-resilience`>> compromise resistance and what nothing reconstructs
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/first-realm-arc`>> the joins beyond one vessel: fleet, realm, dwelling
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/sensorium-runbook`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/cold-start`>> the roadmap carries the instruments and the cold-start steps
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama`>> the worn house carries the pūlama's light, the lit set and the daemon mount
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set`>> the lit set names the composed, lit and worn faces
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-cut`>> custody states the cut a session's face reads
@@ -601,6 +607,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K-veheN69Vv5nLFbyq4beAfW6ibN7M6XKdnGp65GJSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ao5f5bibaIHjFeQ8M46s3Yh6zkeycrEufUzvQ0zLYE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

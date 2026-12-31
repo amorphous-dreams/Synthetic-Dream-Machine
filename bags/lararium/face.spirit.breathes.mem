@@ -38,7 +38,7 @@ The act lands the tiddler once, only in a wiki where the stream itself rests: a 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/ref needs/required ~ the stream that breathes, by its whole address; the shrine itself takes an ah of its own. A person writes on their own trail as lar:///ha.ka.ba/shrine/daemon, and the door adds the key`>>
-<<has entity=`arg` name=`words` params=`takes/words needs/required ~ the breath's words`>>
+<<has entity=`arg` name=`words` params=`takes/words needs/required rests/page ~ the breath's words; a name of your own in a link turns into the word others can open`>>
 <<has entity=`arg` name=`breath` params=`takes/one-of/hum ~ hum: the stream's last words, and it rests; unnamed, an ah`>>
 <<has entity=`arg` name=`landed` params=`takes/word ~ the head that reached develop, where a hum names one`>>
 <<has entity=`arg` name=`hear` params=`takes/one-of/home ~ home: land nothing and draw this wiki's weave, for a stream that rests in another`>>
@@ -165,6 +165,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;povUWlH-Vp6piMxcl52U5VXevEc4mHpM6KQ2SnJexEg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D3k7Fz2kQERrbUo0xRj8q-excksr1yHE4nwhhIRPFpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

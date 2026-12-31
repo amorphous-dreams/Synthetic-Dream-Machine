@@ -108,7 +108,7 @@ import {
   NOI_LISTENABLES,
   wikiUri,
 } from "@lararium/mesh/lar-uris";
-import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { wikiLayers } from "@lararium/mesh/layer-address";
 import { daemonFaceCanonBag, defaultWritableSlot, recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
@@ -1425,9 +1425,8 @@ async function prepareNodeBootOn(
   /** The document ids of a face's own daemon layers, each at the address its private name computes; none where no name stands here. */
   const daemonDocsOf = (secretHex: string | null): readonly string[] => {
     if (secretHex === null) return [];
-    const secret = Buffer.from(secretHex, "hex");
-    try { return (["working", "personal"] as const).map((kind) => documentIdOfUrl(layerDocUrl(wikiAddressKey(secret, "daemon"), kind))).filter((id): id is string => id !== null); }
-    finally { secret.fill(0); }
+    const at = wikiLayers(Buffer.from(secretHex, "hex"), "daemon");
+    return [at.working, at.personal].map((url) => documentIdOfUrl(url)).filter((id): id is string => id !== null);
   };
   /** THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte, so the vessel knows which bag it fills. Where it begins, the island
    *  tells that face's own door. A lit sibling's documents get named through its own island. */
