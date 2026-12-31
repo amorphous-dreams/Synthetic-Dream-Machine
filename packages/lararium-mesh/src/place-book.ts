@@ -1,80 +1,74 @@
 /**
  * place-book: every place holds a book, and one walk reads them all.
  *
- *   place   a document that holds a book: a face's daemon wiki, a device's herm, a realm, a wiki
- *   edge    one page of a book, titled by the id of the document it points to, with the holder's word in its text
- *   walk    open the book, find the word, hop to the document it names
+ *   place   whatever holds a book: a face's daemon wiki, a device's herm, a realm, a wiki
+ *   edge    one page of a book, titled by a thing's id, with the holder's word in its text and what it names in `names`
+ *   walk    open the book, find the word, hop to the thing it names
  *
- * A THING GOES BY ITS DOCUMENT'S OWN ID. Whoever makes a thing makes its document once, by chance, and that id serves everywhere: in
- * an address, as a page's title, as a folder's mark. The id holds no word, so no rename moves it and no word opens another thing.
+ * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThingId`), and holds no word. Each layer's address
+ * computes from a circle's key, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
+ * on disk in plain text, a founding pours it back, and the same id then leads to documents of the house that stands.
  *
  * WHOSE BOOK DECIDES WHAT A WORD MEANS. In my own book a word serves as my pet name; in a place's book it serves as the handle that
  * place offers. One kind of edge carries both, and the walk asks the one book it stands in, never another on its behalf.
  *
+ * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
+ *
  * An edge's page may carry more:
  *   made-as    the word at its making, never turned: two edges made as one word tell of one wish, made on two devices apart
- *   room       the circle this bag serves, where it differs from the holder's own
+ *   room       the id of the circle this thing stands in, where it differs from the holder's own. It names a room and nobody in it; the
+ *              key comes with the share and never rests on a page, so a page poured back without its share reads "not here yet"
  *   joined-to  the id whose bag took this one in; the older id goes on leading there
  *
  * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` lets the id that sorts first
  * go on, so every device settles alike whoever hears first, and no clock decides. A thing renamed onto a word began as something else,
  * and a room shared with somebody serves another circle: neither joins.
  *
- * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, a book that has not come differs from a
- * name nobody wrote, and what a page says beside its id never changes where a walk lands.
+ * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
+ * name nobody wrote.
  *
- * Isomorphic: no node: imports, no DOM, no clock.
+ * THE BOOK READS; ITS WIKI WRITES. Each act answers the page to save, and whoever stands in that wiki saves it by the wiki's own road,
+ * where fields merge one by one. So a name takes no second way into a document.
+ *
+ * Pure: no document, no disk, no DOM, no clock, no import, so it rides in a TiddlyWiki module as it stands.
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle } from "@automerge/automerge-repo";
-import type { LarDoc } from "./base-doc.js";
-import { base32Encode } from "./crypto.js";
-import { mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
-import { storedRecord } from "./stored-record.js";
-import { ownEntry, plainRecordOrNull, storedDeleted } from "./stored-value.js";
-import { VerbRefusal } from "./verb-refusal.js";
-
-const LETTERS = "abcdefghijklmnopqrstuvwxyz234567", MARK = "id-", AUTHORITY = "place-book";
+/** What opens every thing's id, so no word a person writes reads as one by chance. */
+export const ID_MARK = "id-";
 /** The names book: one page per id (`lar-book`). */
 export const NAMES_BOOK = "$:/lares/names/";
+const ID = /^id-[a-z2-7]{26}$/;
+/** Whether a word spells a thing's id. */
+export const spellsId = (word: string): boolean => ID.test(word);
 
-/** A document's id in small letters, one word in every slot: `id-`, then its bytes, five bits a letter. */
-export const idOfUrl = (url: AutomergeUrl): string => MARK + base32Encode(parseAutomergeUrl(url).binaryDocumentId);
+/** A page's fields, as any wiki reads them. */
+export type Page = Readonly<Record<string, unknown>>;
+/** A book as its reader holds it: the pages of one wiki, by title. */
+export interface PlaceBook { titles(): Iterable<string>; page(title: string): Page | null | undefined }
+/** A page for the book's own wiki to save. */
+export type PageToSave = Readonly<Record<string, string>> & { readonly title: string };
 
-/** The document an id names, or null where the word spells none. Only the one spelling of an id reads. */
-export function urlOfId(id: string): AutomergeUrl | null {
-  if (!/^id-[a-z2-7]+$/.test(id)) return null;
-  const bytes: number[] = [];
-  let held = 0, bits = 0;
-  for (const letter of id.slice(MARK.length)) {
-    held = (held << 5) | LETTERS.indexOf(letter);
-    if ((bits += 5) >= 8) bytes.push((held >> (bits -= 8)) & 255);
-    held &= (1 << bits) - 1;
-  }
-  if (bytes.length !== 32 && bytes.length !== 16) return null;
-  const url = stringifyAutomergeUrl({ documentId: Uint8Array.from(bytes) as BinaryDocumentId });
-  return idOfUrl(url) === id ? url : null;
-}
+/** What an edge names. */
+export type ThingKind = "realm" | "wiki" | "bag";
+const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag"]);
 
 /** One edge, as its book writes it. */
 export interface HolderLink {
-  readonly id: string; readonly word: string;
+  readonly id: string; readonly names: ThingKind; readonly word: string;
   readonly madeAs?: string; readonly room?: string; readonly joinedTo?: string;
-  readonly fields: Readonly<Record<string, unknown>>;
+  readonly fields: Page;
 }
-type Book = Pick<DocHandle<LarDoc>, "change" | "doc">;
 
 const said = (value: unknown): string | undefined => typeof value === "string" && value !== "" ? value : undefined;
 
-/** Every edge of a book, in id order. A page titled by anything but a document's id (a person's signing id) points nowhere and reads elsewhere. */
-export function linksOf(book: LarDoc | null | undefined): readonly HolderLink[] {
+/** Every edge of a book, in id order. A page that names a person reads elsewhere. */
+export function linksOf(book: PlaceBook): readonly HolderLink[] {
   const links: HolderLink[] = [];
-  for (const title of Object.keys(book?.tiddlers ?? {}).filter((one) => one.startsWith(NAMES_BOOK)).sort()) {
-    const id = title.slice(NAMES_BOOK.length), stored = ownEntry(book!.tiddlers, title);
-    const fields = storedDeleted(stored) || urlOfId(id) === null ? null : plainRecordOrNull(stored)?.tiddler, word = said(fields?.["text"]);
-    if (!fields || !word) continue;
+  for (const title of [...book.titles()].filter((one) => one.startsWith(NAMES_BOOK)).sort()) {
+    const id = title.slice(NAMES_BOOK.length), fields = spellsId(id) ? book.page(title) : null, word = said(fields?.["text"]), names = fields?.["names"];
+    if (!fields || !word || !KINDS.has(names)) continue;
     const madeAs = said(fields["made-as"]), room = said(fields["room"]), joinedTo = said(fields["joined-to"]);
-    links.push({ id, word, ...(madeAs ? { madeAs } : {}), ...(room ? { room } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
+    links.push({ id, names: names as ThingKind, word, ...(madeAs ? { madeAs } : {}), ...(room ? { room } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
   }
   return links;
 }
@@ -86,66 +80,59 @@ export function livingLink(links: readonly HolderLink[], id: string): HolderLink
   return link.joinedTo !== undefined && link.joinedTo < id ? livingLink(links, link.joinedTo) : link;
 }
 
-/** Every thing this holder calls `word`: one as a rule, more where two things wear it, none where nothing does. */
-export const readWord = (links: readonly HolderLink[], word: string): readonly HolderLink[] => links.filter((l) => l.joinedTo === undefined && l.word === word);
+/** Every thing of one kind this holder calls `word`: one as a rule, more where two things wear it, none where nothing does. */
+export const readWord = (links: readonly HolderLink[], names: ThingKind, word: string): readonly HolderLink[] =>
+  links.filter((l) => l.joinedTo === undefined && l.names === names && l.word === word);
 
-/** Where a walk lands, or the step it stopped at and why. `ids` names what to ask for, or what to choose between. */
+/** One step of a walk: what it asks for, and the word or the id an address holds there. */
+export interface Step { readonly names: ThingKind; readonly word: string }
+/** Where a walk lands: every id it stood at, from its start on, so whoever opens the last one knows whose circle it stands in. */
 export type Walked =
-  | { readonly at: string }
-  | { readonly stopped: "no-such-name" | "not-here-yet" | "several"; readonly step: number; readonly ids: readonly string[] };
+  | { readonly route: readonly string[] }
+  | { readonly stopped: "no-such-name" | "not-here-yet" | "several"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
 
 /**
- * Walk from one place, a word at a time. `open` answers a document that rests here, or null. A word that spells an id points by
- * itself. Each other word gets asked of the one book the walk stands in; a miss there ends the walk, and no other book answers for it.
+ * Walk from one place, a step at a time. `open` answers the book at the end of a route, or null where it does not rest here. A miss ends
+ * the walk, and no other book answers for it. An id points by itself; where the book knows it joined another thing, the walk follows.
  */
-export function walk(open: (id: string) => LarDoc | null | undefined, start: string, words: readonly string[]): Walked {
-  let at = start;
-  for (const [step, word] of words.entries()) {
-    if (urlOfId(word) !== null) { at = word; continue; }
-    const book = open(at);
-    if (!book) return { stopped: "not-here-yet", step, ids: [at] };
-    const ids = readWord(linksOf(book), word).map((link) => link.id);
-    if (ids.length !== 1) return { stopped: ids.length ? "several" : "no-such-name", step, ids };
-    at = ids[0]!;
+export function walk(open: (route: readonly string[]) => PlaceBook | null | undefined, start: string, steps: readonly Step[]): Walked {
+  let route: readonly string[] = [start];
+  for (const [step, { names, word }] of steps.entries()) {
+    const book = open(route), links = book ? linksOf(book) : [];
+    if (!book && !spellsId(word)) return { stopped: "not-here-yet", step, route, ids: [] };
+    const ids = spellsId(word) ? [livingLink(links, word)?.id ?? word] : readWord(links, names, word).map((link) => link.id);
+    if (ids.length !== 1) return { stopped: ids.length ? "several" : "no-such-name", step, route, ids };
+    route = [...route, ids[0]!];
   }
-  return { at };
+  return { route };
 }
 
-/** Write some fields of one page, each by itself, so two devices that turn two fields apart keep both. */
-async function turnPage(book: Book, id: string, fields: Readonly<Record<string, string>>): Promise<boolean> {
-  const title = NAMES_BOOK + id, stored = ownEntry(book.doc()?.tiddlers, title), held = storedDeleted(stored) ? null : plainRecordOrNull(stored);
-  if (held && Object.entries(fields).every(([field, value]) => held.tiddler[field] === value)) return false;
-  const page = { tiddler: { ...held?.tiddler, ...fields, title }, meta: { authority: AUTHORITY } };
-  await book.change((doc) => {
-    const standing = held ? ownEntry(doc.tiddlers, title) : undefined;
-    if (standing) mergeRecord(standing as unknown as MutableLarTiddlerRecord, page, true); else doc.tiddlers[title] = storedRecord(page);
-  });
-  return true;
+const saves = (id: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title: NAMES_BOOK + id });
+
+/** The page that names a thing at its making. */
+export const nameThing = (thing: { readonly id: string; readonly names: ThingKind; readonly word: string; readonly room?: string }): PageToSave =>
+  saves(thing.id, {}, { text: thing.word, names: thing.names, "made-as": thing.word, ...(thing.room ? { room: thing.room } : {}) });
+
+/** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
+export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
+  const link = livingLink(linksOf(book), id);
+  return link && saves(link.id, link.fields, { text: word });
 }
 
-/** Name a thing at its making. */
-export const nameThing = (book: Book, thing: { readonly url: AutomergeUrl; readonly word: string; readonly room?: string }): Promise<boolean> =>
-  turnPage(book, idOfUrl(thing.url), { text: thing.word, "made-as": thing.word, ...(thing.room ? { room: thing.room } : {}) });
-
-/** Call a thing by another word. Its id, its document and every address that names it stand. */
-export async function renameThing(book: Book, id: string, word: string): Promise<boolean> {
-  const link = livingLink(linksOf(book.doc()), id);
-  if (!link) throw new VerbRefusal("thing-unheld", `this book names nothing under ${id}`);
-  return turnPage(book, link.id, { text: word });
-}
+/** One join two devices owe: `from` goes on inside `into`, and `page` says so in the book. */
+export interface TwinJoin { readonly into: string; readonly from: string; readonly page: PageToSave }
 
 /**
- * Settle each word one holder made on two devices apart, and answer the joins it wrote. The id that sorts first goes on; the caller
- * joins each layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`.
+ * Settle each word one holder made on two devices apart. The id that sorts first goes on; the caller saves each page and joins each
+ * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`.
  */
-export async function settleTwins(book: Book): Promise<readonly { readonly into: string; readonly from: string }[]> {
+export function settleTwins(book: PlaceBook): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();
-  for (const link of linksOf(book.doc())) {
+  for (const link of linksOf(book)) {
     if (link.joinedTo !== undefined || link.madeAs === undefined || link.word !== link.madeAs) continue;
-    const wish = JSON.stringify([link.madeAs, link.room ?? null]);
+    const wish = JSON.stringify([link.names, link.madeAs, link.room ?? null]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
   }
-  const joins = [...wishes.values()].flatMap(([first, ...rest]) => rest.map((from) => ({ into: first!.id, from })));
-  for (const { into, from } of joins) await turnPage(book, from.id, { "joined-to": into });
-  return joins.map(({ into, from }) => ({ into, from: from.id }));
+  return [...wishes.values()].flatMap(([into, ...rest]) =>
+    rest.map((from) => ({ into: into!.id, from: from.id, page: saves(from.id, from.fields, { "joined-to": into!.id }) })));
 }
