@@ -44,7 +44,7 @@ describe("the labels name the wikis the fold reaches", () => {
     ensureRealmLabel(p, "cooking"); placeInRealm(p, "cooking", { slug: "bread" });
     nameRealm(p, "kitchen", { from: "cooking" });
     const page = "ha.ka.ba/soup", bread = ["bread", `lar:///${page}`], starts = ["cooking", `lar:///${page}`];
-    for (const title of [`kitchen:lar:///${page}`, `kitchen:lar://cooking/${page}`, `cooking:lar:///${page}`]) expect(opens(title), title).toEqual(starts);
+    for (const title of [`kitchen:lar:///${page}`, `kitchen:lar://kitchen/${page}`, `kitchen:lar://cooking/${page}`, `cooking:lar:///${page}`]) expect(opens(title), title).toEqual(starts);
     expect(opens(`cooking:lar://bread/${page}`)).toEqual(bread);
     expect(realmWikiOwner(p, "cooking")).toBe("kitchen");
     nameRealm(p, "cooking"); placeInRealm(p, "cooking", { slug: "stew" });
