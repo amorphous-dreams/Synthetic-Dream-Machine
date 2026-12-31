@@ -64,6 +64,8 @@ RUN ln -s /checkout/packages /app/packages && ln -s /checkout/genesis /app/genes
 RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 COPY --from=forge-tools /opt/forge-global/ /usr/local/
 COPY --from=forge-tools /opt/forge-ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts
+# Git reads system config first and keeps the first of two equal insteadOf matches, so HTTPS wins.
+COPY tools/forge-gitconfig /etc/gitconfig
 # ssh reads its own file under the passwd home (/home/node), never $HOME, so the bound ~/.ssh/config speaks to nobody here. A line
 # whose far end answers no probe ends by itself, and a fetch or a push on it fails by name.
 RUN printf 'Host *\n  ServerAliveInterval 15\n  ServerAliveCountMax 4\n' > /etc/ssh/ssh_config.d/forge-keepalive.conf
