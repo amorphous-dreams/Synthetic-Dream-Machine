@@ -379,11 +379,11 @@ async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
 }
 
 /** A verb this terminal runs itself, whose first word names a wiki: the house reads the name first (`wikiOfLine`), as it does for every card. */
-const ofWiki = (name: string, verb: WikiSubcommand): WikiSubcommand => async (args) => {
+const ofWiki = (name: string, verb: WikiSubcommand, second?: string): WikiSubcommand => async (args) => {
   const [said, ...rest] = args.positional;
   if (said === undefined) return await verb(args);
   const { wikiOfLine } = await import("../line-bind.js");
-  const read = await wikiOfLine(["wiki", name], said);
+  const read = await wikiOfLine(["wiki", name], said, second === undefined || rest[0] === undefined ? {} : { [second]: rest[0] });
   if (read !== null && "code" in read) { console.error(`lares wiki ${name}: ${read.message}`); return 2; }
   return await verb({ ...args, positional: [read?.slug ?? said, ...rest] });
 };
@@ -397,8 +397,8 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "switch":       (a) => wikiCard(a, "switch"),
   "hold":         (a) => wikiCard(a, "hold"),
   "release":      (a) => wikiCard(a, "release"),
-  "add-bag":      ofWiki("add-bag", cmdWikiAddBag),
-  "remove-bag":   ofWiki("remove-bag", cmdWikiRemoveBag),
+  "add-bag":      ofWiki("add-bag", cmdWikiAddBag, "bag-uri"),
+  "remove-bag":   ofWiki("remove-bag", cmdWikiRemoveBag, "bag-uri"),
   "rotate-recipe": ofWiki("rotate-recipe", cmdWikiRotateRecipe),
   "render":       cmdWikiRender,
   "parse":        async (a) => (await import("./call.js")).cmdCard({ ...a, positional: ["parse", ...a.positional] }),

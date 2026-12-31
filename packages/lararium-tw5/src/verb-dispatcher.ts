@@ -64,6 +64,8 @@ import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandOfGrant } from "./wiki-grant.js";
+import { makersNamed } from "./shared-wikis.js";
+import type { RealmWord } from "@lararium/mesh/island";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf, takesLines } from "./affordance-read.js";
 import { projectOntoSurface } from "./verb-surface.js";
@@ -314,7 +316,7 @@ export class VerbTable {
  * plan's params in the reactor's spellings. An address no seat answers refuses `affordance-unhandled` with a cure.
  * A dry carry (landing 7) reaches only a seat that names `dry`; any other refuses `mu-cell-empty` naming the plain call.
  */
-export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext): Promise<Record<string, unknown>> {
+export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext, words: readonly RealmWord[] = []): Promise<Record<string, unknown>> {
   const seat = table.seatOf(plan.address);
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
@@ -332,7 +334,7 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   const args = reactorArgs(plan.params, seat);
   const reactor = table.get(seatVerbOf(seat, args));
   if (reactor === undefined) throw unhandled(plan);
-  const answer = await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx);
+  const answer = makersNamed(await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx), words);
   // A SEATED VERB'S CARD MAY DRAW ITS ANSWER: the page reads it whole as `answer`, JSON a filter opens (`jsonget`, `jsonindexes`).
   // The verb bounded its own answer, so the page over it takes the render's whole ceiling, past the cap a bare render holds.
   return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) }, WIKI_ANSWER_BYTES_MAX)) };
@@ -519,7 +521,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
           } } };
         }
       }
-      const ran = await runPlan(table, plan, runCtx);
+      const ran = await runPlan(table, plan, runCtx, reach?.realms);
       // A VISIT SAYS WHOSE FACE IT READ: the vessel's door hands the answer to that face's actor by this mark, so one that lost it goes nowhere.
       if (meant.visits && ran["visit"] !== true) throw new CallRefusal("visit-face-unknown", `${plan.address} read another face and its answer names none, so nothing it read crossed`);
       const answer = muAnswer(stampAnswer(ran, plan.address, receipt), plan);

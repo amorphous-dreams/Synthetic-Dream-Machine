@@ -38,5 +38,5 @@ export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPAC
   // INSIDE A WIKI ANOTHER FACE HANDED OVER a word means what its maker wrote, which the vessel's own book may read otherwise, so the
   // address leaves under the slug this wiki's book settled.
   const settled = book.islandOf(recipe as string)?.group?.kind === "face" || labels.some((l) => l["space"] === here && typeof l["maker"] === "string");
-  return { elsewhere: settled ? title.trim().replace(/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]*\//, `lar://${recipe as string}/`) : title.trim() };
+  return { elsewhere: settled ? title.trim().replace(/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]*\//i, `lar://${recipe as string}/`) : title.trim() };
 }

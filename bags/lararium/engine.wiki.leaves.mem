@@ -95,8 +95,9 @@ Testimony: the door checks; this slot grants nothing.
 ````text/vnd.tiddlywiki template
 \whitespace trim
 \function leave.says() [<answer>jsonget[status]]
-\function leave.key() [<entry>jsonget[maker]!match[null]split[]first[8]join[]addprefix[ (shared by ]addsuffix[)]]
-\function leave.other() [<entry>jsonget[slug]] -[<entry>jsonget[word]] +[addprefix[  as lar://]addsuffix[/]]
+\function leave.key() [<entry>jsonget[by]] ~[<entry>jsonget[maker]!match[null]split[]first[8]join[]] +[addprefix[ (shared by ]addsuffix[)]]
+\function leave.other() [<entry>jsonget[at]addprefix[  as ]] ~[<leave.id>]
+\function leave.id() [<entry>jsonget[slug]] -[<entry>jsonget[word]] +[addprefix[  as lar://]addsuffix[/]]
 <$let word={{{ [<answer>jsonget[word]] ~[<answer>jsonget[slug]] }}}>
 <$list filter="[<leave.says>match[left]]" variable="yes"><$lar.line text=```$(word)$ left your list```/></$list>
 <$list filter="[<leave.says>match[already-left]]" variable="yes"><$lar.line text=```$(word)$ had left your list before; nothing moved```/></$list>
@@ -174,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xzwdBFSxodX0hjphdkHzRZpW6pqcXEM_DuI3qKe0eQw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dbuBChDGj3EDh7ZuMavy8ez7YHCQlFNBsYLX6s0g3g8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
