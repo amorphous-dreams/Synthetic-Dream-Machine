@@ -77,6 +77,7 @@ describe("several shares that land at once", () => {
       id.startsWith("hers") && !landed ? { ok: false, cause: "not-here-yet", detail: id } : { ok: true, spec: mountSpec({}, id) }, async (_id, kept) => kept);
     const hers = ["hers-1", "hers-2", "hers-3"];
     for (const id of [...hers, "mine-1"]) await cap.ensureActive(id);
+    await residency.holdLit("vessel", ["herm"], "wiki");   // a held wiki takes no place
     landed = true;
     await cap.seatsMoved(hers);
     await residency.sweepsSettled();

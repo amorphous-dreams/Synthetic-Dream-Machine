@@ -30,6 +30,8 @@ export interface ActivationResidency {
   unpin(url: string): void;
   /** Take a grain out of the cap's count; a pinned or already cold one stays as it reads. */
   cool(url: string, cause?: "reclaimed"): Promise<boolean>;
+  /** How many grains of a type take a place in its cap now: held ones take none. */
+  residentCount(grainType?: string): number;
 }
 
 /** The pool surface the cap reads (VesselIslandPoolCore): liveness + spec knowledge,
@@ -254,11 +256,9 @@ export function makeWikiActivationCap(
         const kept = pool.keptSpec(wikiId);
         if (kept) await replace(wikiId, await rebindSpec(wikiId, kept));
       }).catch((err: unknown) => moveFailed(wikiId, err))));
-      // One after another, so each counts the place the last one took. A held wiki takes none.
-      for (const wikiId of late) {
-        if (pool.keptWikis().filter((id) => pool.has(id) && !holds.has(id)).length >= grant.activationCap) break;
-        await ensureActive(wikiId, { now: true }).catch((err: unknown) => moveFailed(wikiId, err));
-      }
+      // The places that stand free get counted once, so a wiki that still waits for its words keeps the one it took.
+      const free = Math.max(0, grant.activationCap - residency.residentCount("wiki"));
+      for (const wikiId of late.slice(0, free)) await ensureActive(wikiId, { now: true }).catch((err: unknown) => moveFailed(wikiId, err));
     },
     wikiLeft: (wikiId: string): Promise<void> => turn(wikiId, () => pool.forgetSpec(wikiId)),
     async hold(wikiId: string, holder: string): Promise<WikiHoldResult> {
