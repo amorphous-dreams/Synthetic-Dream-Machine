@@ -48,6 +48,21 @@ export const canonDocUrl = (wikiKey: Uint8Array, followed?: string): AutomergeUr
   return layerDocUrl(wikiKey, `canon/${id}`);
 };
 
+/** Where one face's layers of one wiki stand. */
+export interface WikiLayers { readonly canon: AutomergeUrl; readonly working: AutomergeUrl; readonly personal: AutomergeUrl }
+
+/**
+ * THE ONE ROAD FROM A FACE AND A WIKI'S WORD TO ITS LAYERS: every maker and reader of a face's own layer asks here, so what the word
+ * stands for gets decided in one place. `privateName` arrives as the caller's fresh copy, and this call wipes it whatever happens.
+ * With `followed`, the canon names the one that follows that document.
+ */
+export function wikiLayers(privateName: Uint8Array, wiki: string, followed?: string): WikiLayers {
+  try {
+    const key = wikiAddressKey(privateName, wiki);
+    return { canon: canonDocUrl(key, followed), working: layerDocUrl(key, "working"), personal: layerDocUrl(key, "personal") };
+  } finally { privateName.fill(0); }
+}
+
 /**
  * THE DERIVED ADDRESSES THIS PROCESS COMPUTED, by URL: each names the document a derivation reaches, labelled by the seed's head
  * (the part before any `#`, so no key a seed carries after it rides the label) or by the board label a materialize names
