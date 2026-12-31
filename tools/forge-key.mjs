@@ -30,6 +30,27 @@ export const keyLine = (state) => {
   return "no login key configured";
 };
 
+/**
+ * THE KEY'S LAST WORD. A login agent may hang, and a hung agent answers no `ssh-add -l`. So nobody waits on the reading: `look` starts
+ * one where none runs, `pushes` answers from the last word heard, and `changed` hears each new word. Before the first word nothing gets
+ * pushed. A hung agent so holds the landings back, and every other hand of the forge works on.
+ */
+export function keyWatch({ read = keyState, changed = () => {} } = {}) {
+  let word = null, looking = false;
+  return {
+    look() {
+      if (looking) return;
+      looking = true;
+      void Promise.resolve().then(read).catch(() => "none").then((next) => {
+        looking = false;
+        if (next === word) return;
+        word = next; changed(next);
+      });
+    },
+    pushes: () => word === "ready" || word === "unset",
+  };
+}
+
 /** Persist only a changed health-check reading so the forge can reconcile on a kernel file event. */
 export async function recordKeyState(state, file = "/tmp/forge-login-key") {
   const value = `${state}\n`;

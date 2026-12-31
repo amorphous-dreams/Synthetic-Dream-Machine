@@ -41,7 +41,7 @@ test("pushOwed retries only an unclaimed, non-live bench that holds the owed ref
 test("forgeSweep runs owed pushes beside its other work only when the key reads ready", async () => {
   const { forgeSweep } = await import("./forge-launch.mjs");
   const seen = [];
-  const sweep = key => forgeSweep({ reap: async () => {}, hear: async () => seen.push("hear"), readyPushed: async () => seen.push("walk"), pushOwed: async () => seen.push("owed"), key: async () => key, attend: () => {} });
+  const sweep = key => forgeSweep({ reap: async () => {}, hear: async () => seen.push("hear"), readyPushed: async () => seen.push("walk"), pushOwed: async () => seen.push("owed"), pushes: () => key === "ready", attend: () => {} });
   await sweep("none")();
   deepStrictEqual(seen, ["hear", "walk"]);
   seen.length = 0;
@@ -1086,7 +1086,7 @@ test("the shore refreshes key state before each pass: land waits for ready while
   const keeper = shoreKeeper({
     records: async () => asks,
     select: (ask) => ask,
-    refresh: async () => { if (++refreshes === 2) key = "ready"; },
+    refresh: () => { if (++refreshes === 2) key = "ready"; },
     admits: (ask) => ask.kind !== "land" || key === "ready" || key === "unset",
     act: async (ask) => { acted.push(ask.kind); },
     sweep: async () => {}, say: () => {},
@@ -1817,4 +1817,22 @@ test("the supervisor holds a dropped answer through a long raise and names a ref
     equal(reads, 101); equal(rests, 100);
     await (await import("node:assert/strict")).rejects(putWhenHouseReturns("x", {}, async () => { throw new Error("cap denied"); }, async () => {}), /cap denied/);
   } finally { console.error = old; }
+});
+
+test("a login agent that never answers holds the landing back and no other ask", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs"), { keyWatch } = await import("./forge-key.mjs");
+  let answers, heard;
+  const word = new Promise((resolve) => { answers = resolve; }), moved = new Promise((resolve) => { heard = resolve; });
+  const key = keyWatch({ read: () => word, changed: heard }), acted = [];
+  const keeper = shoreKeeper({
+    records: async () => [{ title: "land", asked: "1", kind: "land" }, { title: "launch", asked: "1", kind: "launch" }],
+    select: (ask) => ask, refresh: key.look, admits: (ask) => ask.kind !== "land" || key.pushes(),
+    act: async (ask) => { acted.push(ask.kind); }, sweep: async () => {}, say: () => {},
+  });
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch"], "the pass went on without the agent's word");
+  answers("ready");
+  await moved;
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch", "land"], "the landing goes once the agent answers");
 });

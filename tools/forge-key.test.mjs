@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { keyLine, keyState, recordKeyState } from "./forge-key.mjs";
+import { keyLine, keyState, keyWatch, recordKeyState } from "./forge-key.mjs";
 
 test("key state reads ssh-add's exit status without exposing its output", async () => {
   for (const [code, expected] of [[0, "ready"], [1, "empty"], [2, "none"]]) {
@@ -48,4 +48,19 @@ test("a changed health-check key reading writes its signal file once", async (t)
   equal(await recordKeyState("empty", file), false);
   equal(await recordKeyState("ready", file), true);
   equal(await readFile(file, "utf8"), "ready\n");
+});
+
+test("the key's last word: one reading at a time, each new word told once, nothing pushed before the first", async () => {
+  const words = ["empty", "empty", "ready"], told = [];
+  let reads = 0;
+  const key = keyWatch({ read: async () => words[reads++], changed: (word) => told.push(word) });
+  equal(key.pushes(), false);
+  key.look(); key.look();
+  await new Promise(setImmediate);
+  equal(reads, 1);
+  equal(key.pushes(), false);
+  key.look(); await new Promise(setImmediate);
+  key.look(); await new Promise(setImmediate);
+  equal(told.join(" "), "empty ready");
+  equal(key.pushes(), true);
 });

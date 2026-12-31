@@ -14,7 +14,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node
 import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord } from "./summon-launch.mjs";
-import { keyLine, keyState, recordKeyState } from "./forge-key.mjs";
+import { keyLine, keyState, keyWatch, recordKeyState } from "./forge-key.mjs";
 import { streamAddressOf, wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { asksBody } from "../packages/lararium-tw5/src/breath/breath-asks.ts";
 import { STOOD_FIELD, answerFields, endFields, residueUnset } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
@@ -919,11 +919,11 @@ export function pushedReadying({
  * never waits on the hearing: a hearing held by a restand's paced reads (or by any wait of its own) leaves a push the pushed record
  * woke readying on this very sweep. A refusal of either names itself and leaves the other's word standing.
  */
-export function forgeSweep({ reap, hear, readyPushed, pushOwed: pushOwedWork, key = keyState, attend, say = (line) => console.log(`forge: ${line}`) }) {
+export function forgeSweep({ reap, hear, readyPushed, pushOwed: pushOwedWork, pushes = () => false, attend, say = (line) => console.log(`forge: ${line}`) }) {
   const settle = (work) => Promise.resolve().then(work).catch((error) => say(`the sweep's hand refused: ${String(error?.message ?? error)}`));
   return async () => {
     await reap();
-    await Promise.all([settle(hear), settle(readyPushed), ...(pushOwedWork ? [settle(async () => { if (await key() === "ready") await pushOwedWork(); })] : [])]);
+    await Promise.all([settle(hear), settle(readyPushed), ...(pushOwedWork ? [settle(async () => { if (pushes()) await pushOwedWork(); })] : [])]);
     attend();
   };
 }
@@ -1053,7 +1053,7 @@ export const putCause = (error) => {
  * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), refresh = async () => {}, admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), refresh = () => {}, admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
   const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
   // Every deferred ask rests under one pause and wakes in one pass; a hand that asks a title anew walks at once.
   let pause = null;
@@ -1075,7 +1075,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
   const land = async (title, fields) => { owed.set(title, { ...owed.get(title), ...fields }); await flush(title); };
   let running = null, again = false;
   const pass = async () => {
-    await refresh();
+    refresh();
     const shown = await records(shore);
     const byTitle = new Map(shown.map((fields) => [fields.title, fields]));
     for (const [title, fields] of owed) {
@@ -1208,7 +1208,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
   if (process.argv[2] === "--healthcheck") {
     const result = await readiness();
     const loginKey = await keyState();
-    await recordKeyState(loginKey);
+    try { await recordKeyState(loginKey); } catch { /* the mark wakes the forge early; a mark that cannot rest never makes it unhealthy */ }
     console.log(JSON.stringify({ ...result, loginKey }));
     process.exitCode = result.ok ? 0 : 1;
   } else {
@@ -1247,7 +1247,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
     let heard = running !== null;
-    let key = "unset";
+    const key = keyWatch({ changed: (word) => { console.log(`forge: ${keyLine(word)}`); void keeper.reconcile(); } });
     const { enqueue } = await import('../packages/lares-cli/dist/src/outbox.js');
     const { pour } = await import('../packages/lares-cli/dist/src/outbox-pour.js');
     const { liveSend } = await import('../packages/lares-cli/dist/src/outbox-live.js');
@@ -1263,7 +1263,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, pushOwed: () => pushOwed(), attend: () => { void pin.attend(); void ci.wake(); if (key === "ready" || key === "unset") void side.wake(); } });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, pushOwed: () => pushOwed(), pushes: key.pushes, attend: () => { void pin.attend(); void ci.wake(); if (key.pushes()) void side.wake(); } });
     const ci = ciKeeper({
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
@@ -1275,10 +1275,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, lock: withMirrorLock, put: (fields) => putAnswer(SIDE_RUN, fields),
       git: async (args, env) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) })).stdout,
     });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), refresh: async () => {
-      const next = await keyState();
-      if (next !== key) { key = next; console.log(`forge: ${keyLine(next)}`); }
-    }, admits: (ask) => heard && pin.admits(ask) && (ask.kind !== "land" || key === "ready" || key === "unset"), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), refresh: key.look, admits: (ask) => heard && pin.admits(ask) && (ask.kind !== "land" || key.pushes()), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {
