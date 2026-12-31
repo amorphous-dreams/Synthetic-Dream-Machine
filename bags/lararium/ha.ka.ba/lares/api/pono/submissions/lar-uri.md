@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;CIdMLwjyuJgtbLZOaTJG7leyMUrE4wv2XsVea_st5oI"
+source-check: "ni:///sha-256;BGRDYZJd6ifQF-wfiVdOikLh_3YSckZSP6Xhf4mBVsI"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -97,7 +97,7 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 | **island key** | the wire spelling of an island in the authority slot: the group's key bound to the space's slug; never a DNS name, never a recipe fingerprint. |
 | **recipe** | a wiki's composition: the ordered layers its reads stack. It enters no address. |
 | **recipe fingerprint** | the hash over a recipe's stack below canon; it guards which replicas share a draft or personal layer and never names an island. |
-| **realm** | an owner of resources: bags, repos and wikis by kind, with the keys and grants over its bags. A realm holds no now and runs nothing; it stays out of the authority and rides beside it as a prefix. |
+| **realm** | a gathering of resources under one name: bags, repos and wikis by kind, with the keys and grants over its bags. A cabal's realm and a Nexus's realm stand as gatherings several people mean alike, so each of those has an id (`cabal-realm#/many-realms`). A realm holds no now and runs nothing; it stays out of the authority and rides beside it as a prefix. |
 | **owner prefix** (Realm form) | `<owner>:` ahead of a `lar:` URI: the owner petname (a realm's or a face's) whose holdings the untouched inner URI names. |
 | **owner petname** | a realm's or a face's petname, from one table for both. |
 | **petname** | a reader's own memorable label for a key (an island, a who, a shore); it shows in view and never rides the wire. |
@@ -487,7 +487,7 @@ publisher suggests, or a **pet name** out of the reader's own book. One rule rea
 Two things under one word both get named, and neither gets picked. An answer opens no seat: the house still checks each grant.
 
 **A realm holds a wiki of its own name,** the place a visit starts, and a blank wiki after a realm opens it. A realm renamed keeps its
-starting place, whose id serves as the realm's id. The realm's own name in the wiki slot opens it too, where no wiki there wears that word.
+starting place. A gathering of one's own wears a pet name and needs no id: its starting place has one, and that id opens it. The realm's own name in the wiki slot opens it too, where no wiki there wears that word.
 
 **A person's id reads beside its own wiki alone.** A person signs by another id in each wiki. An id that answered from any wiki would tell
 its reader that two ids name one person, so anywhere else it reads as unknown.

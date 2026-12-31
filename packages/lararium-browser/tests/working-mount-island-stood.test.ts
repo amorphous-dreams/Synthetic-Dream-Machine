@@ -25,7 +25,6 @@ import { landBindingDocuments, stoodDocumentBytes } from "@lararium/mesh/stood-d
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mkDaemonResolveBindingResult } from "@lararium/mesh/island-protocol";
 import { mountWikiSlot } from "@lararium/mesh/open-vessel-core";
-import { privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 
@@ -44,7 +43,7 @@ function vesselPair(): { host: Repo; island: Repo } {
 
 /** The island's answer under a face: stand the lares working layer (asking the host first), mark it, and name it. */
 async function islandAnswer(island: Repo, carry: boolean) {
-  const url = realmWorkingLayerDocUrl(privateCabalRealmId("ab".repeat(16), "lararium"), "lararium");
+  const url = realmWorkingLayerDocUrl("ab".repeat(32), "lararium");
   const stood = await materializeSharedLarDoc(island, url, "board:working-layer");
   stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
   const personal = await island.create<LarDoc>(emptyLarDoc());
