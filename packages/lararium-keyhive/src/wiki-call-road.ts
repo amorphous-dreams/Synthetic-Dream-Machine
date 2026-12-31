@@ -26,7 +26,7 @@ import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { repoReach, seatCallRoad } from "@lararium/mesh/repo-wear";
+import { repoReach, seatCallRoad, WHO_SIGNS } from "@lararium/mesh/repo-wear";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { crossFaceReactor } from "./face-lane.js";
@@ -181,6 +181,7 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
     if (under !== null && repoReach(ports.repo, who.presenter) !== under) {
       throw new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: the reach of the face that placed this call has turned since; ${verb} ran nowhere, so ask again under the face worn now`);
     }
+    if (verb === WHO_SIGNS) return { name: ports.names?.visits(who).whoOf?.(String(args["id"] ?? ""), String(args["wiki"] ?? "")) ?? null };
     // A CALL RUNS NO CALL: each verb it reaches meets the gate by its own name.
     if (verb === "call") throw new VerbRefusal("call-nested", "call-nested: a call runs inside no other call; nothing ran");
     return answer({ who, at, requestId, signal: ending.signal, linksAt }, verb, args);
