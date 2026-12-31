@@ -73,3 +73,10 @@ test("a word two wikis wear, or an unread page, makes nothing; the daemon wiki t
   expect(makeWiki(bookOf(mine, page, twin), "garden")).toMatchObject({ shut: "several" }); expect(makeWiki(bookOf(mine, { ...page, names: "nobody-knows" }), "shed")).toMatchObject({ shut: "unread-page" });
   expect(makeWiki(null, "daemon")).toEqual({ id: "daemon", page: null });
 });
+
+test("each wiki the house names stands at its role with no page, and a person's page never turns it", () => {
+  for (const word of ["daemon", "herm", "crossroads", "lararium"]) {
+    const planted = nameThing({ ...garden, word, names: "wiki" });
+    for (const book of [null, bookOf(mine, planted)]) { expect(wikiByWord(book, secrets, word), word).toEqual({ id: word, circle: null, layers: at(1, word) }); expect(makeWiki(book, word)).toEqual({ id: word, page: null }); }
+  }
+});

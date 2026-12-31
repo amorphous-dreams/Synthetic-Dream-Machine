@@ -10,6 +10,7 @@ import { ownEntry } from "@lararium/mesh/stored-value";
 import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
 import { handedSlugsMeant } from "@lararium/mesh/left-wiki";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -84,7 +85,10 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const canonReused: "own" | "floor" | null = !existingWikiUrl ? null
       : half && !Object.hasOwn(half.doc()?.tiddlers ?? {}, canonBag) ? "floor" : "own";
 
-    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag) : null;
+    // THE BOOK SPEAKS FIRST: its page rests before the canon begins, so a making cut short finds the same id when it runs once more.
+    const made = !existingWikiUrl && opts.canonHome ? await opts.book?.make(slug) : undefined;
+    if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${slug}" means, so nothing got made.`);
+    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag, undefined, made ? wikiBagUri(made.id) : canonBag) : null;
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
       : next?.canon ?? await opts.repo.create<LarDoc>(emptyLarDoc());

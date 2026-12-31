@@ -24,6 +24,9 @@ import { earlierCanonUri, joinCanonChains } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
+import { mintCircle } from "@lararium/mesh/thing-id";
+import { nameThing, renameThing, type PageToSave } from "@lararium/mesh/place-book";
+import { makeWiki } from "@lararium/mesh/wiki-by-word";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
@@ -34,7 +37,7 @@ const ctx = (): VerbContext => ({ asker: "cli", daemon: new CompositeStore(), ca
   invocation: { action: "x", args: {}, requestId: "req", requestedBy: "did:key:test" } as unknown as Verb }) as unknown as VerbContext;
 
 /** One device wearing the face: its own store, its own copy of the face's catalog, one private name. */
-async function device(name = NAME, faced = true) {
+async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const floor = await repo.create<LarDoc>(emptyLarDoc());
   const face = await openFaceCatalog(repo, faceCatalogDocUrl(name), name);
@@ -47,7 +50,12 @@ async function device(name = NAME, faced = true) {
       return repo.import<LarDoc>(automergeSave(pinnedDoc(initial as unknown as Record<string, unknown>)), { docId: documentIdOfUrl(url) as DocumentId });
     },
   };
-  const home = faced ? { canonHome } : {};
+  const book = shelf && { make: async (word: string) => {
+    const made = makeWiki({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, word);
+    if ("page" in made && made.page) shelf.set(made.page.title, made.page);
+    return made;
+  } };
+  const home = faced ? { canonHome, ...(book ? { book } : {}) } : {};
   const catalog = makeCatalogAccessor(repo, floor.url, face.url);
   const act = (verb: "CREATE" | "DROP") => (bag: string) => makeActionReactorFor(verb, { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null, ...home } })({ bag }, ctx());
   const none = { working: 0, draft: 0, personal: 0, effects: 0 };
@@ -292,5 +300,36 @@ describe("what the computed address leaves alone", () => {
     const d = await device(), old = await d.init();
     await d.face.change((doc) => { doc.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: old, "face-reach": "vessel-only" }, "test"); });
     expect(await d.rotate()).not.toBe(canonDocUrl(wikiAddressKey(NAME, SLUG), old));
+  });
+});
+
+describe("a face's book gives each wiki it makes an id", () => {
+  const canonOf = (id: string) => canonDocUrl(wikiAddressKey(NAME, id));
+  const opened = () => { const mine = nameThing({ ...mintCircle("own"), word: "mine", names: "circle" }); return new Map([[mine.title, mine]]); };
+  const wikiIn = (shelf: Map<string, PageToSave>) => [...shelf.values()].find((page) => page["names"] === "wiki")!;
+  const idOf = (page: PageToSave) => page.title.slice(page.title.lastIndexOf("/") + 1);
+
+  test("the canon stands at its id, and its word gives no address", async () => {
+    const shelf = opened(), url = await (await device(NAME, true, shelf)).init();
+    expect(url).toBe(canonOf(idOf(wikiIn(shelf)))); expect(url).not.toBe(canonOf(SLUG));
+  });
+  test("a house founded over from the same book opens the same canon, though its catalog came up bare", async () => {
+    const shelf = opened(), first = await (await device(NAME, true, shelf)).init();
+    expect(await (await device(NAME, true, shelf)).init()).toBe(first); expect(shelf.size).toBe(2);
+  });
+  test("a word given up by a rename makes another wiki, and the renamed one keeps its canon", async () => {
+    const shelf = opened(), first = await (await device(NAME, true, shelf)).init(), id = idOf(wikiIn(shelf));
+    const turned = renameThing({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, id, "orchard")!; shelf.set(turned.title, turned);
+    const second = await (await device(NAME, true, shelf)).init();
+    expect(second).not.toBe(first); expect(first).toBe(canonOf(id));
+  });
+  test("a book that has not come makes nothing: no page, no canon, no entry", async () => {
+    const shelf = new Map<string, PageToSave>(), one = await device(NAME, true, shelf);
+    await expect(one.init()).rejects.toMatchObject({ reason: "not-here-yet" });
+    expect([shelf.size, one.held.size, one.entry(GARDEN)]).toEqual([0, 0, undefined]);
+  });
+  test("a canon dropped and made again stands past the one it left, on the same id", async () => {
+    const shelf = opened(), one = await device(NAME, true, shelf), first = await one.init(); await one.retire();
+    const second = await one.init(); expect(second).toBe(canonDocUrl(wikiAddressKey(NAME, idOf(wikiIn(shelf))), first)); expect(shelf.size).toBe(2);
   });
 });

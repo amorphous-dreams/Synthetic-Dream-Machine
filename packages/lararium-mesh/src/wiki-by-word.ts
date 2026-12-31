@@ -6,13 +6,15 @@
  * THE WORD NEVER FEEDS AN ADDRESS. Where the book has not come, holds no such word, holds two, or carries a page that proves nothing,
  * the answer says which, and no address comes with it: one computed from the bare word would open an empty wiki beside the real one.
  *
- * ONE WIKI NEEDS NO BOOK: the daemon wiki, whose private layer holds the book itself. It stands at its fixed role under the face's
- * private name, so a device that holds that name alone finds the book, and through it every other wiki.
+ * A WIKI THE HOUSE NAMES NEEDS NO PAGE (`houseWiki`). The daemon wiki's private layer holds the book itself, so a device that holds the
+ * face's private name alone finds the book, and through it every wiki a person made. The place's wikis and house canon carry one word on
+ * every vessel, given by the house and never by a person, so each stands at that role under the face's private name.
  *
  * Pure: no document, no disk, no clock. Each secret arrives as a fresh copy and leaves wiped (`wikiLayers`).
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
+import { isHouseCanonBag } from "./house-canon.js";
+import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { wikiLayers, type WikiLayers } from "./layer-address.js";
 import { comeBook, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
 import { mintCircle, mintThing, ownCircle, pageShut } from "./thing-id.js";
@@ -24,15 +26,18 @@ export type WikiFound = { readonly id: string; readonly circle: string | null; r
 /** The secrets a reader holds: their own private name, and the address secret of each circle they joined. Each answer hands over a fresh copy. */
 export interface AddressSecrets { own(): Uint8Array | null; circle(id: string): Uint8Array | null }
 
+/** Whether the house itself names this wiki: its word reads as a role, no person renames it, and no making takes it. */
+export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG || isPlaceWiki(word) || isHouseCanonBag(word);
+
 /**
  * The wiki `word` names, or an id spelled in its place. `book` holds the pages of the reader's own daemon wiki, or null while its layer
  * has not opened. With `followed`, the canon names the one that follows that document.
  */
 export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word: string, followed?: string): WikiFound | { readonly shut: WikiShut; readonly ids: readonly string[] } {
   const shut = (why: WikiShut, ids: readonly string[] = []): { shut: WikiShut; ids: readonly string[] } => ({ shut: why, ids });
-  if (word === DAEMON_WIKI_SLUG) {
+  if (houseWiki(word)) {
     const own = secrets.own();
-    return own ? { id: DAEMON_WIKI_SLUG, circle: null, layers: wikiLayers(own, DAEMON_WIKI_SLUG, followed) } : shut("not-here-yet");
+    return own ? { id: word, circle: null, layers: wikiLayers(own, word, followed) } : shut("not-here-yet");
   }
   if (book === null) return shut("not-here-yet");
   const got = walk(() => book, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
@@ -57,7 +62,7 @@ export type WikiMaking = { readonly id: string; readonly page: PageToSave | null
  * its own page waited on the disk, and one word would lead to two wikis. A word the book already holds answers the wiki it names.
  */
 export function makeWiki(book: PlaceBook | null, word: string): WikiMaking {
-  if (word === DAEMON_WIKI_SLUG) return { id: DAEMON_WIKI_SLUG, page: null };
+  if (houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownCircle);
   if (!held) return { shut: "not-here-yet", ids: [] };
   const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
