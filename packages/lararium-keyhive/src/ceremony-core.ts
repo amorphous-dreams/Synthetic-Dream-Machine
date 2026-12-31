@@ -99,7 +99,6 @@ import { freshDocUrl } from "@lararium/mesh/layer-address";
 import { foundCircle } from "./circle-founding.js";
 import { Hive, memoryRest } from "./hive.js";
 import type { FaceHome, LightFaceHome } from "./face-home.js";
-import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 import type { DeviceAdmitPayload } from "./index.js";
 import { DEVICE_ADMIT_KIND } from "./device-admit-kind.js";
 import { operationSealOf, readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
@@ -837,7 +836,7 @@ export async function runApplyAdmitPayload(
 ): Promise<ApplyAdmitResult> {
   const { repo, vesselDisplayName, payload, atomSeed, daemonHandle } = input;
   const secretHandle = requireSecretHandle(input.secretHandle, daemonHandle);
-  if (!(atomSeed instanceof Uint8Array) || atomSeed.length !== 32) throw new FacelessKeyhiveRefused();
+  if (!(atomSeed instanceof Uint8Array) || atomSeed.length !== 32) throw new Error("face-unnamed: an admission needs the 32-byte atom seed the joining face drew");
   const atom = faceAtomKeyFromSeed(atomSeed, payload.personaGroupId);
   const applyScope = JSON.stringify([payload.deviceEdge, payload.personaKelPrefix, payload.hearthTrueName, payload.personaGroupId]);
   const checkpoint = await readApplyCheckpoint(secretHandle, atomSeed, applyScope);

@@ -14,7 +14,7 @@
  * Allowed outside the door, by name and reason:
  *   persona-act-store.ts   record transport (reads held documents into `faceRecordsOf` inputs; judges nothing)
  *   lease-frontier.ts, lease-rekey.ts   lease readers/writers that TAKE the door's `currentSigner` as their authorize argument
- *   boot-daemon-keyhive.ts the Binding Gate's anchor floor on the epoch a door handed it
+ *   face-identity-gate.ts  the Binding Gate's anchor floor on the epoch a door handed it
  *
  * THE CENSUS BY SPELLING (round 5): three further spellings carry authority without naming a primitive above, so each is censused
  * by name, with its allowed files and the reason beside each. K15-H ("the Handle

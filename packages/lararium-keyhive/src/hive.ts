@@ -41,7 +41,7 @@ import { bareId as bare } from "./bare-id.js";
 import * as KH from "@keyhive/keyhive/slim";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { HiveRefused, hiveFramed, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
-import { ensureKeyhiveWasm } from "./keyhive-wasm.js";
+import { ensureKeyhiveWasm, ensurePanicHook } from "./keyhive-wasm.js";
 
 /** Where the one archive rests, sealed. `swap` writes the new one whole, then points at it: a stop between leaves the prior one. It answers once durable. */
 export interface HiveRest {
@@ -133,6 +133,7 @@ export class Hive {
 
   static async open(ports: HivePorts): Promise<Hive> {
     ensureKeyhiveWasm();
+    ensurePanicHook();
     const seed = Uint8Array.from(await ports.seed());
     const heard = { moved: false };
     const key = hiveRestKey(seed), rested = await ports.rest.read();

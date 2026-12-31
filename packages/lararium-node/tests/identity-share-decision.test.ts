@@ -1,17 +1,9 @@
 /**
- * identity-share-decision.test.ts — the #58 COMPOSED gate against the real WASM.
+ * identity-share-decision — the house gate over a real key gate: a document crosses only where both answer yes.
  *
- * identityShareDecision layers the #49 federation gate (OUTER ring) OVER a capability
- * barrier (INNER ring), deny-by-default with AND semantics. The inner ring here asks a real
- * KeyhiveProvider's `verify` (accessForDoc) for the presenter it names — the Keyhive identity
- * slot retired with K23, so the suite holds the barrier through a slot of its own, and the
- * composed decision still DENIES an undelegated peer's doc-share and ALLOWS a delegated one,
- * both verdicts riding genuine Keyhive crypto.
- *
- * Two real KeyhiveProviders exchange cards, A grants, the barrier for the audience verifies.
- * In-process, real keyhive WASM — no crypto stubbed.
+ * `identityShareDecision` lays the federation gate (the OUTER ring) over a capability barrier (the INNER ring), deny by default.
+ * The barrier here asks a real hive what the named device holds on the store.
  */
-
 import { describe, test, expect } from "vitest";
 import {
   interpretAsDocumentId, stringifyAutomergeUrl,
@@ -19,18 +11,17 @@ import {
 } from "@automerge/automerge-repo";
 import { DeterministicFederationGate, identityShareDecision, type IdentityRing } from "@lararium/mesh/federation-gate";
 import type { IdentitySlot } from "@lararium/mesh/identity-slot";
-import { KeyhiveProvider } from "@lararium/keyhive";
+import type { Hive } from "@lararium/keyhive/hive";
+import { deviceHive } from "../../lararium-keyhive/tests/hive-fixture.js";
 
-const memStore = () => ({ put: async () => {}, list: async () => [] });
 const NX  = "abcdef0123456789";
-const BAG = "lar:///ha.ka.ba/bags/test/identity-share-decision";
 const RELAY = "relay-peer" as PeerId;
 
-/** The inner ring's barrier: `did` presents itself to the provider's real `verify` (an edit asks admin). */
-function barrierSlot(provider: KeyhiveProvider, did: string): IdentitySlot {
+/** The inner ring's barrier: `did` holds any seat to read a store, and `admin` to edit it. */
+function barrierSlot(hive: Hive, did: string): IdentitySlot {
   return {
     did,
-    verifyCapability: async (docUrl, ability) => (await provider.verify({ presenter: did, bagUrl: docUrl, access: ability === "edit" ? "admin" : "read" })).ok,
+    verifyCapability: async (store, ability) => { const held = await hive.power(store, did); return ability === "edit" ? held === "admin" : held !== null; },
     delegateCapability: async () => null,
     verifyDelegation: async () => false,
   };
@@ -44,68 +35,18 @@ function bagDoc(): { url: string; id: DocumentId } {
   return { url, id: interpretAsDocumentId(url as never) as DocumentId };
 }
 
-describe("identityShareDecision — the #49 fed gate OVER the real Keyhive barrier", () => {
-  test("DENIES an undelegated peer's doc-share, ALLOWS a delegated one (composed, real crypto)", async () => {
-    const A = new KeyhiveProvider();   // grantor
-    const B = new KeyhiveProvider();   // delegated audience — SHOULD clear
-    const C = new KeyhiveProvider();   // known agent, NEVER delegated — SHOULD deny
-    await A.init({ seed: new Uint8Array(32).fill(7),  eventStore: memStore() });
-    await B.init({ seed: new Uint8Array(32).fill(9),  eventStore: memStore() });
-    await C.init({ seed: new Uint8Array(32).fill(11), eventStore: memStore() });
-    try {
-      const { id: bId } = await A.receiveContactCard(await B.contactCard());
-      const { id: cId } = await A.receiveContactCard(await C.contactCard());
-      await A.registerBag(BAG);
-      await A.delegate({ audience: bId, bagUrl: BAG, access: "read" });
-
-      const doc = bagDoc();
-      // The fed gate must federate this doc so the OUTER ring passes and the INNER
-      // ring (the cap barrier) becomes the deciding factor — an extra public board.
-      const fedGate   = new DeterministicFederationGate(NX, [doc.url as never]);
-      const relayPeers = new Set<string>([RELAY]);
-
-      const ringFor = (did: string): IdentityRing => ({
-        slot: barrierSlot(A, did),
-        bagUrlForDoc: (d) => (d === doc.id ? BAG : null),
-      });
-
-      // ALLOW: the delegated audience clears BOTH rings.
-      expect(await identityShareDecision(relayPeers, fedGate, ringFor(bId), RELAY, doc.id)).toBe(true);
-
-      // DENY: a never-delegated agent passes the fed gate (public board) but the
-      // INNER cap barrier refuses — the composition denies (AND semantics).
-      expect(await identityShareDecision(relayPeers, fedGate, ringFor(cId), RELAY, doc.id)).toBe(false);
-    } finally {
-      await A.dispose();
-      await B.dispose();
-      await C.dispose();
-    }
-  });
-
-  test("the OUTER fed gate still denies a private doc even when the INNER barrier would clear", async () => {
-    const A = new KeyhiveProvider();
-    const B = new KeyhiveProvider();
-    await A.init({ seed: new Uint8Array(32).fill(7), eventStore: memStore() });
-    await B.init({ seed: new Uint8Array(32).fill(9), eventStore: memStore() });
-    try {
-      const { id: bId } = await A.receiveContactCard(await B.contactCard());
-      await A.registerBag(BAG);
-      await A.delegate({ audience: bId, bagUrl: BAG, access: "read" });
-
-      // A PRIVATE doc — NOT one of the fed gate's federatable boards.
-      const priv = bagDoc();
-      const fedGate    = new DeterministicFederationGate(NX);   // no extra boards → priv is private
-      const relayPeers = new Set<string>([RELAY]);
-      const ring: IdentityRing = {
-        slot: barrierSlot(A, bId),
-        bagUrlForDoc: () => BAG,   // the inner barrier WOULD clear (bId holds read)...
-      };
-      // ...but the outer ring never lets the private doc reach it → DENY.
-      expect(await identityShareDecision(relayPeers, fedGate, ring, RELAY, priv.id)).toBe(false);
-    } finally {
-      await A.dispose();
-      await B.dispose();
-    }
+describe("identityShareDecision — the federation gate over a real hive's barrier", () => {
+  test("a stranger to the store draws no, a seated device yes; and the outer gate still shuts a private document on a seated one", async () => {
+    const owner = await deviceHive(7), store = await owner.storeBorn();
+    const [seated, stranger] = [await owner.meet(await (await deviceHive(9)).card()), await owner.meet(await (await deviceHive(11)).card())];
+    await owner.seat(store, seated, "read");
+    const doc = bagDoc(), relayPeers = new Set<string>([RELAY]);
+    const ringFor = (did: string): IdentityRing => ({ slot: barrierSlot(owner, did), bagUrlForDoc: (d) => (d === doc.id ? store : null) });
+    // The outer gate federates this document, so the barrier decides.
+    const open = new DeterministicFederationGate(NX, [doc.url as never]);
+    expect(await identityShareDecision(relayPeers, open, ringFor(seated), RELAY, doc.id)).toBe(true);
+    expect(await identityShareDecision(relayPeers, open, ringFor(stranger), RELAY, doc.id)).toBe(false);
+    expect(await identityShareDecision(relayPeers, new DeterministicFederationGate(NX), ringFor(seated), RELAY, doc.id), "a private document never reaches the barrier").toBe(false);
   });
 
   test("a null inner ring degenerates EXACTLY to the fed gate (the socket stays inert)", async () => {

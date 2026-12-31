@@ -17,8 +17,7 @@ import { answerStore } from "@lararium/mesh/answer-home";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex, hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
-import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
-import { Hive } from "@lararium/keyhive/hive";
+import { Hive, memoryRest } from "@lararium/keyhive/hive";
 import { faceActs } from "@lararium/keyhive/face-acts";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
@@ -128,11 +127,7 @@ export const foundedHivePort = (holds?: (address: string) => boolean): Promise<M
 export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly group: string; readonly archive?: Uint8Array }>,
   holds: (address: string) => boolean = (address) => /^[0-9a-f]{64}$/.test(address)): Promise<MessagePort> {
   const hives = new Map<string, Hive>();
-  for (const face of faces) {
-    let sealed: Uint8Array | null = null;
-    if (face.archive) { const rest = hiveRestKey(meshHexToBytes(face.seed)); try { sealed = sealHiveArchive(rest, face.archive); } finally { rest.fill(0); } }
-    hives.set(face.key, await Hive.open({ seed: async () => meshHexToBytes(face.seed), rest: { read: async () => sealed, swap: async (next: Uint8Array) => { sealed = next; } } } as never));
-  }
+  for (const face of faces) hives.set(face.key, await Hive.open({ seed: async () => meshHexToBytes(face.seed), rest: memoryRest(face.archive) }));
   const acts = new Map(faces.map(({ key, group, seed: held }) => [key, faceActs({ key, group, seed: async () => meshHexToBytes(held) })]));
   const homeOf = (hive: Hive, key: string | null) => ({ hive, acts: key === null ? null : acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => holds(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();

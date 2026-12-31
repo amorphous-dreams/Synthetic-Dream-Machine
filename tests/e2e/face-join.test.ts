@@ -34,7 +34,7 @@ import type { AutomergeUrl, UrlHeads } from "@automerge/automerge-repo";
 import { hasHeads } from "../../packages/lararium-mesh/src/automerge.js";
 import { decodeHeads } from "../../packages/lararium-mesh/src/automerge-repo.js";
 import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge, readStagedAtRest } from "../harness/instance.js";
-import { KeyhiveProvider } from "../../packages/lararium-keyhive/src/keyhive-provider.js";
+import { deviceHive } from "../../packages/lararium-keyhive/tests/hive-fixture.js";
 import {
   verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX,
 } from "../../packages/lararium-keyhive/src/face-grant-record.js";
@@ -198,10 +198,9 @@ beforeAll(async () => {
 
   // A THROWAWAY vessel stands its own keyhive and offers its own card — the joinee half, never this hearth's.
   const seed = new Uint8Array(32).fill(88);
-  const p = new KeyhiveProvider();
-  await p.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
-  joineeKey  = (await p.whoami()).replace(/^0x/, "");
-  joineeCard = Buffer.from(await p.contactCard()).toString("base64");
+  const joinee = await deviceHive(88);
+  joineeKey  = joinee.id;
+  joineeCard = Buffer.from(await joinee.card()).toString("base64");
 
   // The hearth's OWN root signs the edge that licenses it, through the fleet-join door: the hearth offers, the
   // throwaway joinee requests under its own key (its face-scoped keys rest in this process alone), the hearth answers.

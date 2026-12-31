@@ -18,13 +18,11 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import {
   DAEMON_BAG_ID,
-  MESH_CABAL_SENTINEL_URI,
   PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
+import { foundThePlace } from "../src/ceremony-core.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 
 /** The singular face titles pin step 6 burned: neither a place nor a face writes any into the daemon document. */
@@ -50,12 +48,6 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     expect(titles, "the true name waits for a face").not.toContain(HEARTH_TRUE_NAME_TITLE);
     for (const pin of FACE_PINS) expect(titles, `${pin} waits for a face`).not.toContain(pin);
     await repo.shutdown();
-  });
-
-  test("W1b a leaf's cabal sentinel seeds from the bare URI; a hearth's seeds under its Nexus AID", () => {
-    expect(meshCabalSentinelUriFor("")).toBe(MESH_CABAL_SENTINEL_URI);
-    expect(meshCabalSentinelUriFor("  ")).toBe(MESH_CABAL_SENTINEL_URI);
-    expect(meshCabalSentinelUriFor("aid-of-one-hearth")).toBe(`${MESH_CABAL_SENTINEL_URI}/aid-of-one-hearth`);
   });
 
   test("W1c THE TRUE NAME NEVER READS THE ENGINE: no source hands an engine CID to an edge, a founding or a place", () => {
@@ -91,9 +83,6 @@ describe("the floor stands first and a face lands over it, on every host", () =>
   });
 
   test("W3 a face-0 landing over an unwritten floor lifts nothing", async () => {
-    const kh = new KeyhiveProvider();
-    await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: { put: async () => {}, list: async () => [] } });
-    const group = await kh.createGroup();
     const repo = memoryRepo();
     const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
     const daemon = new CompositeStore();
@@ -104,7 +93,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const refiled: string[] = [];
     const faced = makeSlotDocResolver({
       repo, daemonStore: daemon, state: control, catalog: makeCatalogAccessor(repo, catalogHandle.url),
-      mintedByHex: () => key, personaGroupId: group.groupId, faceSeated: async () => true,
+      mintedByHex: () => key, personaGroupId: `0x${"5a".repeat(32)}`, faceSeated: async () => true,
       faceLayer: async () => { throw new Error("an unwritten floor asks no face layer"); },
       announceLifted: (slug: string, documentId: string) => { refiled.push(`${slug}:${documentId}`); },
     } as never);
@@ -113,7 +102,6 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     expect(out.finished).toEqual([]);
     expect(out.skipped).toEqual([]);
     expect(refiled).toEqual([]);
-    await kh.dispose();
     await repo.shutdown();
   });
 });

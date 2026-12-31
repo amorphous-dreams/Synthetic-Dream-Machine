@@ -462,8 +462,7 @@ export async function loadVesselIdentity(): Promise<VesselIdentity> {
  *
  * Separate from `generateOrLoadVesselIdentity` — that function returns only
  * the public verifying key (sufficient for IdentityTiddler), while this one
- * surfaces the private seed needed by KeyhiveProvider.init({ seed }) and any
- * other capability layer that signs on the operator's behalf.
+ * surfaces the private seed any capability layer needs that signs on the operator's behalf.
  *
  * SECURITY: the returned bytes ARE the operator's private signing key. Treat
  * with care: don't log it, don't write it anywhere outside the vessel-identity

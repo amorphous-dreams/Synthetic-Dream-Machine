@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import * as KH from "@keyhive/keyhive/slim";
-import { ensureKeyhiveWasm } from "../src/keyhive-provider.js";
+import { ensureKeyhiveWasm } from "../src/keyhive-wasm.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array) => new TextDecoder().decode(b);

@@ -4,7 +4,7 @@ import type { Repo } from "@lararium/mesh/automerge-repo";
 import { memoryRepo } from "./memory-repo.js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { deviceEdgeDigest, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
-import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
+import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { signLeaseAdvance } from "@lararium/mesh/lease-advance";
 import { type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -17,7 +17,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
+import { runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -41,10 +41,7 @@ let secretHandle: DocHandle<LarDoc>;
 
 beforeAll(async () => {
   repo = memoryRepo();
-  const probe = new KeyhiveProvider();
-  await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
-  verifyingKey = (await probe.whoami()).replace(/^0x/, "");
-  await probe.dispose();
+  verifyingKey = await ed25519VerifyingKeyFromSeed(seed);
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1),
     repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",

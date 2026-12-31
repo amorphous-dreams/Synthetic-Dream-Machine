@@ -1,7 +1,8 @@
 import { homeOnRepo } from "./face-home-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { memoryRepo } from "./memory-repo.js";
-import { foundThePlace, foundTheFace, retireFaceCheckpoint, KeyhiveProvider } from "../src/index.js";
+import { foundThePlace, foundTheFace, retireFaceCheckpoint } from "../src/index.js";
+import { Hive, memoryRest } from "../src/hive.js";
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { groupSecretOpenerFromSeed, sealGroupSecret, personaGroupSecret } from "@lararium/mesh/persona-group-secret";
 import { verifyDeviceDelegation } from "@lararium/mesh/device-delegation";
@@ -32,10 +33,10 @@ describe("one random atom founds the face", () => {
     expect(face.groupSecretSeal.deviceKey).toBe(atom.key);
     expect(atom.opener.seal(face.groupSecretSeal)).not.toBeNull();
     expect(groupSecretOpenerFromSeed(vesselSeed).seal(face.groupSecretSeal)).toBeNull();
-    const veil = new KeyhiveProvider();
-    await veil.init({ seed: atomSeed, eventStore: { put: async () => {}, list: async () => [] }, archiveBytes: face.veilArchive });
-    expect(await veil.whoami()).toBe(atom.did);
-    await veil.dispose();
+    const veil = await Hive.open({ seed: async () => atomSeed.slice(), rest: memoryRest(face.veilArchive) });
+    expect(veil.id).toBe(atom.key);
+    expect(await veil.seats(face.personaGroupId), "the atom sits in the circle it founded").toEqual(new Map([[atom.key, "edit"], [expect.any(String), "admin"]].map((e) => e as [string, string])));
+    await veil.close();
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(placeKey);
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(Buffer.from(atomSeed).toString("base64"));
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(Buffer.from(face.veilArchive).toString("base64"));

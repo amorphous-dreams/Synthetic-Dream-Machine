@@ -28,17 +28,13 @@ import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { lateWords } from "../src/anon-lift.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 
 async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyRefusal | null; daemon?: CompositeStore } = {}) {
-  const kh = new KeyhiveProvider();
-  await kh.init({ seed: new Uint8Array(32).fill(5), eventStore: noopStore });
-  const group = await kh.createGroup();
+  const group = { groupId: `0x${"5a".repeat(32)}` };
   const repo = memoryRepo();
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -68,8 +64,8 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   const fingerprint = await computeRecipeFingerprint(trace);
   const write = async (url: string, title: string, text: string) => { const h = await repo.find<LarDoc>(url as never); await h.change((doc) => { doc.tiddlers[title] = mutableLarRecord(title, { text }, "test"); }); };
   const read = async (url: string, title: string) => { const h = await repo.find<LarDoc>(url as never); const r = h.doc()?.tiddlers[title]; return r ? tiddlerText(r) : null; };
-  const done = async () => { await kh.dispose(); await repo.shutdown(); };
-  return { kh, group, repo, control, daemon, floor, faced, pinned, trace, fingerprint, order, write, read, done, catalogHandle, lifted };
+  const done = async () => { await repo.shutdown(); };
+  return { group, repo, control, daemon, floor, faced, pinned, trace, fingerprint, order, write, read, done, catalogHandle, lifted };
 }
 
 describe("★ the veil floor stands its own wiki content, and a seat's landing lifts it ★", () => {
@@ -475,7 +471,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
   test("RED — while the old document waits, a faceless stand mints its own floor document and a second face lifts nothing of the first's", async () => {
     const f = await floorHouse(null, "personal");
     await f.faced.liftFloor();
-    const group = await f.h.kh.createGroup();
+    const group = { groupId: `0x${"6b".repeat(32)}` };
     const second = makeSlotDocResolver({ repo: f.h.repo, daemonStore: f.h.daemon, ...(f.h.control ? { state: f.h.control } : {}), floor: floorRegistryOf(f.h.daemon, () => null), stand: "stand-two",
       catalog: makeCatalogAccessor(f.h.repo, f.h.catalogHandle.url), mintedByHex: () => VERIFYING_KEY, personaGroupId: group.groupId, faceSeated: async () => true, faceLayer: ownFaceLayer(9), workingLayerDoc: (url: string) => materializeSharedLarDoc(f.h.repo, url as never, "board:working-layer") });
     const out = await second.liftFloor();

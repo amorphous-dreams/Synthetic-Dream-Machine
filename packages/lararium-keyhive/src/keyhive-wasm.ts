@@ -16,7 +16,7 @@ import { base64ToBytes } from "./bytes-base64.js";
  * own work to the console: document ids, digests, signature bytes. Around an act a person asked for,
  * those lines bury the one answer. The package offers no way to take the translator without the
  * dispatcher, so the hook installs only where this name asks for it: `LAR_KEYHIVE_TRACE=1` (or `true`)
- * in the environment of the process that stands the provider. The CLI's `keyhive-trace=true` param sets it
+ * in the environment of the process that stands the hive. The CLI's `keyhive-trace=true` param sets it
  * for its own process and for a vessel it stands.
  *
  * With the hook unset a Rust panic still surfaces as a thrown wasm error; it names no Rust source line.
@@ -27,7 +27,7 @@ export const KEYHIVE_TRACE_ENV = "LAR_KEYHIVE_TRACE";
 /**
  * True where a person asked for Keyhive's trace by name: `1` or `true`, and nothing else. A process reads
  * its environment; a browser realm, which holds none, reads a global of the same name that a hand sets
- * before the vessel stands. The provider reads this ONCE, when its first instance stands: the hook
+ * before the vessel stands. A hive reads this ONCE, when the first one stands: the hook
  * installs once per wasm instance and never comes off.
  */
 export function keyhiveTraceAsked(env?: Readonly<Record<string, string | undefined>>): boolean {
@@ -37,7 +37,7 @@ export function keyhiveTraceAsked(env?: Readonly<Record<string, string | undefin
 }
 
 /** The hook installs at most once per wasm instance: a second call panics ("a global default trace
- *  dispatcher has already been set"). Guard with a module-level flag so several providers in one
+ *  dispatcher has already been set"). Guard with a module-level flag so several hives in one
  *  process share the one decision. */
 let panicHookDecided = false;
 export function ensurePanicHook(): void {

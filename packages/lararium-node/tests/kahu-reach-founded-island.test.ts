@@ -13,8 +13,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { kahuReachSourceOf, sentinelSeat } from "@lararium/keyhive";
-import { Hive } from "@lararium/keyhive/hive";
-import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
+import { Hive, memoryRest } from "@lararium/keyhive/hive";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { ed25519DoorAsks } from "@lararium/mesh/ed25519-door";
 import { kahuRealmGroup, kahuReachAccess, type KahuCabalBoard, type KahuCabalBoardReader } from "@lararium/mesh/kahu-canon-reach";
@@ -54,10 +53,7 @@ async function boardFor(group: string | null): Promise<KahuCabalBoardReader> {
 
 /** The face's own hive over the Archive its founding left: the one that holds, and so can read, the sentinel's seats. */
 async function hiveOf(st: Awaited<ReturnType<typeof standFoundedIsland>>): Promise<Hive> {
-  const seed = hexToBytes(st.veil.atom.seed), key = hiveRestKey(seed);
-  let sealed: Uint8Array;
-  try { sealed = sealHiveArchive(key, st.veil.archive); } finally { key.fill(0); }
-  const hive = await Hive.open({ seed: async () => Uint8Array.from(seed), rest: { read: async () => sealed, swap: async () => {} } } as never);
+  const hive = await Hive.open({ seed: async () => hexToBytes(st.veil.atom.seed), rest: memoryRest(st.veil.archive) });
   teardown.push(() => { void hive.close(); });
   return hive;
 }

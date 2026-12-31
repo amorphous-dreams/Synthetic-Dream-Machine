@@ -480,10 +480,10 @@ export function emptyIntentsDoc(): IntentsDoc       { return emptyLarDoc(); }
 
 // ── DreamNet identity lattice ────────────────────────────────────────────
 // Two levels:
-//   PersonaGroup  — one face's devices, a Keyhive GROUP (`KeyhiveProvider.createGroup`). Its id comes from
+//   PersonaGroup  — one face's devices, a Keyhive GROUP (`Hive.circleBorn`). Its id comes from
 //                   Keyhive's own CSPRNG, so no URI seeds it.
-//   MeshCabal     — the faces tending one Nexus, a Keyhive DOCUMENT whose ChangeId this URI seeds
-//                   (PersonaGroup → MeshCabal).
+//   MeshCabal     — the faces tending one Nexus, a Keyhive DOCUMENT born under a random id
+//                   (`Hive.storeBorn`; PersonaGroup → MeshCabal).
 
 // PersonaGroup-identity tiddlers rest in the `persona` namespace: they name the operator's veiled
 // identity (the PersonaGroup), the membership-sync surface. The MeshCabal's (nexus-affiliation, never

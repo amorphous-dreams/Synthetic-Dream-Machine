@@ -29,7 +29,6 @@ export type { FleetSeatFacts, FleetSeatAnswer } from "./fleet-seat-duties.js";
 
 
 
-export { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 // THE ONE ROAD a daemon island reads its lease frontier by — its own daemon layer, two verdicts never merged.
 export { readLeaseFrontier, stateLayerOf } from "./lease-frontier.js";
 export type { LeaseFrontier, StateLayerHolder } from "./lease-frontier.js";

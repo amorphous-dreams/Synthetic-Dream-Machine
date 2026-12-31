@@ -516,8 +516,6 @@ export const FLOOR_REST_KEY_INFO = mint("floor-rest-key");
 // ── PLANES + SCOPES (HMAC name derivations) ─────────────────────────────────────────────────────
 /** One PersonaGroup's private plane name, derived from that group's own doc id. */
 export const PERSONA_SCOPE_INFO = mint("persona-scope");
-/** The per-circle hardened index — the key a persona presents to one circle. */
-export const CIRCLE_SCOPE_INFO = mint("circle-scope");
 
 // ── ARTEFACTS + BOARDS ──────────────────────────────────────────────────────────────────────────
 /** The signed causal pointer to a served FLOW-map snapshot (the herm's relay face). Its own name: the floor's answer is the

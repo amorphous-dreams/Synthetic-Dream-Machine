@@ -29,19 +29,15 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { plainField } from "@lararium/mesh/stored-value";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ownFaceLayer, ownFaceLayerUrl } from "./own-layer.js";
 
-const noopStore = { put: async () => {}, list: async () => [] };
 const MINTED_BY = "0x" + "a".repeat(64);
 
-interface Vessel { repo: Repo; daemon: CompositeStore; kh: KeyhiveProvider; catalogUrl: string; wikiUrl: string; fp: string }
+interface Vessel { repo: Repo; daemon: CompositeStore; catalogUrl: string; wikiUrl: string; fp: string }
 
 async function vessel(): Promise<Vessel> {
-  const kh = new KeyhiveProvider();
-  await kh.init({ seed: new Uint8Array(32).fill(3), eventStore: noopStore });
   const repo = memoryRepo();
   const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -51,7 +47,7 @@ async function vessel(): Promise<Vessel> {
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const fp = await computeRecipeFingerprint({ wikiDocId: wikiHandle.url, libraryBagDocIds: [] });
-  return { repo, daemon, kh, catalogUrl: catalogHandle.url, wikiUrl: wikiHandle.url, fp };
+  return { repo, daemon, catalogUrl: catalogHandle.url, wikiUrl: wikiHandle.url, fp };
 }
 
 /** A resolver over the vessel for one face (or none): the same repo, daemon bag and catalog every time. */
@@ -68,8 +64,7 @@ function resolverFor(v: Vessel, face: { seated: () => boolean; fill: number; gro
 let faces = 0;
 /** One face of the vessel: its group and the private name its layers compute from. */
 async function newFace(v: Vessel, seated: { on: boolean }) {
-  const group = await v.kh.createGroup();
-  const fill = 0x40 + faces++;
+  const fill = 0x40 + faces++, group = { groupId: `0x${fill.toString(16).repeat(32)}` };
   return { face: { seated: () => seated.on, fill, group: group.groupId }, personalUrl: ownFaceLayerUrl("garden", "personal", fill) };
 }
 

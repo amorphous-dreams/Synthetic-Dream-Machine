@@ -410,7 +410,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const grants: IslandGrants = { ...opts.grants, answers: true };
   const answers = opts.answers ?? answerStore();
 
-  // ── Vessel composite (cap-event writes) ─────────────────────────────────────
+  // ── Vessel composite ─────────────────────────────────────
   const composite  = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true, defaultWritable: false });

@@ -483,9 +483,9 @@ describe("⑩ removal's reach, past the gates that stand built", () => {
     expect(Object.keys(mesh)).toContain("browserIkUpgradeWitness");
   });
 
-  test("THE PERSONAGROUP STANDS AS A GROUP, AND ITS REVOCATION ROLLS EVERY BAG IT REACHES — kapae#/keys. A face's PersonaGroup founds as a Keyhive group, and Keyhive carries a removal down to every document the group reaches (`seat-roll-substrate`, probes 8 and 9). Behaviour in `@lararium/node` `tests/persona-group-roll.test.ts`; this census reads the founding door.", () => {
-    const provider = readFileSync(join(import.meta.dirname, "..", "..", "lararium-keyhive", "src", "keyhive-provider.ts"), "utf8");
-    expect(provider).toMatch(/generateGroup\(/);
+  test("THE PERSONAGROUP STANDS AS A GROUP, AND ITS REVOCATION ROLLS EVERY BAG IT REACHES — kapae#/keys. A face's PersonaGroup founds as a Keyhive group, and Keyhive carries a removal down to every document the group reaches (`@lararium/keyhive` `tests/circle-founding.test.ts`, the lost device). This census reads the founding door.", () => {
+    const hive = readFileSync(join(import.meta.dirname, "..", "..", "lararium-keyhive", "src", "hive.ts"), "utf8");
+    expect(hive).toMatch(/generateGroup\(/);
   });
 
   test.skip("A REALM'S KEY GROUP SEATS ITS MEMBERS, AND A MEMBER EDGE MOVES A KEY — DEFERRED: kapae#/keys. The plan and the executor serve any seat; no production path seats a member in a realm's group, so only a dyad's raise moves a key. Lands with the realm's own admission act.", () => {

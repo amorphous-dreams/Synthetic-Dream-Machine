@@ -3,17 +3,15 @@
  *
  *   P0a  `foundThePlace` once, then `foundTheFace` h0 and h1 over the same daemon document and the same hearth: the daemon
  *        document holds none of the singular face pins, every record h0's landing left there reads byte-unchanged after h1
- *        lands, and the two faces' mesh-cabal documents differ. The sentinel's content seed keys on the hearth alone
- *        (`meshCabalSentinelUriFor`), so this reads whether the atom that generates each cabal names it apart.
- *   P0b  CONTROL: one face over one place founds one cabal, under the hearth's own sentinel seed.
+ *        lands, and each face's cabal document takes an id of its own.
  */
 import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
-import { DAEMON_BAG_ID, MESH_CABAL_SENTINEL_URI, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { foundTheFace, foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
+import { foundTheFace, foundThePlace } from "../src/ceremony-core.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./test-face-card.js";
@@ -54,14 +52,6 @@ describe("each face over one place founds a cabal of its own", () => {
     expect(h0.personaGroupId).not.toBe(h1.personaGroupId);
     expect(h0.meshCabalDocIdHex).toMatch(/^0x[0-9a-f]+$/);
     expect(h1.meshCabalDocIdHex, "one hearth's two faces reach two cabals, so no quorum forms across them").not.toBe(h0.meshCabalDocIdHex);
-    await repo.shutdown();
-  });
-
-  test("P0b CONTROL: one face founds one cabal under the hearth's own sentinel seed", async () => {
-    const { repo, face } = await place();
-    const h0 = await face(0);
-    expect(meshCabalSentinelUriFor(HEARTH)).toBe(`${MESH_CABAL_SENTINEL_URI}/${HEARTH}`);
-    expect(h0.meshCabalDocIdHex).toMatch(/^0x[0-9a-f]+$/);
     await repo.shutdown();
   });
 });

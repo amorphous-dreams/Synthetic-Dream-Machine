@@ -21,7 +21,8 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
+import { runFoundingCeremony } from "../src/index.js";
+import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceVotums } from "../src/face-votums.js";
 import { faceHand } from "../src/face-hand.js";
 import { hivesOverPort } from "../src/hive-port.js";
@@ -65,10 +66,7 @@ let secretHandle: DocHandle<LarDoc>;
 
 beforeAll(async () => {
   repo = memoryRepo();
-  const probe = new KeyhiveProvider();
-  await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
-  verifyingKey = (await probe.whoami()).replace(/^0x/, "");
-  await probe.dispose();
+  verifyingKey = await ed25519VerifyingKeyFromSeed(seed);
   secretHandle = await repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1),
     repo, secretHandle, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
@@ -302,8 +300,6 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const floor = await (await island({ floor: true, floorKey: "stands" })).bind("meadow");
     expect(floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = await island({ floorKey: "stands", catalogs: true });
-    // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
-    const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow")).ok).toBe(true);
@@ -313,7 +309,6 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await stand();
     expect(await bind("meadow")).toMatchObject(Object.fromEntries(layers.map((layer) => [layer, own[layer]])));
     expect([grants, pool.has("meadow")], "one island stood throughout, on the layers it woke with").toEqual([[own], true]);
-    unheard.mockRestore();
     await pool.disposeAll();
   });
 

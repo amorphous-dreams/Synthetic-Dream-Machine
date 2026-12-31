@@ -4,8 +4,8 @@ import { memoryRepo } from "./memory-repo.js";
 import { groupSecretOpenerFromSeed, groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
 import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { DYAD_SLOT_PREFIX } from "@lararium/mesh/dyad";
-import { foundTheFace, foundThePlace, replayCapEvents, runApplyAdmitPayload, runFoundingCeremony } from "../src/index.js";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
+import { foundTheFace, foundThePlace, runApplyAdmitPayload, runFoundingCeremony } from "../src/index.js";
+import { Hive } from "../src/hive.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./test-face-card.js";
@@ -20,7 +20,7 @@ describe("a place carries no Keyhive identity", () => {
     const rootSeed = new Uint8Array(32).fill(52);
     const atomSeed = mintFaceAtomSeed();
     const placeKey = groupSecretOpenerFromSeed(placeSeed).deviceKey;
-    const init = vi.spyOn(KeyhiveProvider.prototype, "init");
+    const init = vi.spyOn(Hive, "open");
     const founded = await foundThePlace({ repo });
     expect(init).not.toHaveBeenCalled();
     // THE PLACE WRITES NOTHING SECRET: it neither creates nor names the secret home, which its vessel stands.
@@ -38,13 +38,13 @@ describe("a place carries no Keyhive identity", () => {
     expect(init).toHaveBeenCalled(); // control: the same spy sees face founding initialize Keyhive
     expect(face.founderEdge.deviceVerifyingKey).not.toBe(placeKey);
     const secretTitles = Object.keys(place.secretHandle.doc()!.tiddlers);
-    expect(secretTitles.some((title) => title.includes("/cap/"))).toBe(true);
+    // Key events ride the archive alone: no document keeps a second copy.
+    expect(secretTitles.some((title) => title.includes("/cap/"))).toBe(false);
     expect(secretTitles).toContain(groupSecretSealTitle(face.personaGroupId));
     expect(secretTitles.some((title) => title.startsWith(DYAD_SLOT_PREFIX))).toBe(true);
     const daemonTitles = Object.keys(place.daemonHandle.doc()!.tiddlers);
     expect(daemonTitles.some((title) => title.includes("/cap/") || title.startsWith(DYAD_SLOT_PREFIX))).toBe(false);
     expect(daemonTitles).not.toContain(groupSecretSealTitle(face.personaGroupId));
-    expect((await (await replayCapEvents(place.secretHandle, face.personaGroupId)).list()).length).toBeGreaterThan(0);
     init.mockRestore();
   });
 

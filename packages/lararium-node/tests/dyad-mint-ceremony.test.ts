@@ -10,10 +10,10 @@
  * and the absence travels rather than hides. A face founded at no hearth binds no dyad either.
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import { KeyhiveProvider, runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload } from "@lararium/keyhive";
+import { runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
@@ -21,7 +21,6 @@ import { vesselDyads, DYAD_SLOT_PREFIX, type DyadRecord } from "@lararium/mesh/d
 import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { MESH_CABAL_SENTINEL_URI } from "@lararium/mesh/lar-uris";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
@@ -84,18 +83,6 @@ describe("the ceremony mints the dyad", () => {
     expect(slot.ref.deviceDid.toLowerCase()).not.toBe(f.signerDid.toLowerCase());
     expect(slot.binding, "the root stands self-stood here, so the binding signs").not.toBeNull();
     expect(slot.binding!.epochCid, "the binding roots on the hearth's AID").toBe(HEARTH_AID);
-  });
-
-  test("★ the cabal sentinel seeds from the HEARTH: the face founds its cabal under the hearth's AID — CONTROL: no hearth, the bare URI ★", async () => {
-    const created = vi.spyOn(KeyhiveProvider.prototype, "createSentinelDoc");
-    try {
-      await found();
-      expect(created.mock.calls.map((c) => c[0])).toContain(`${MESH_CABAL_SENTINEL_URI}/${HEARTH_AID}`);
-      created.mockClear();
-      await found("");
-      expect(created.mock.calls.map((c) => c[0])).toContain(MESH_CABAL_SENTINEL_URI);                  // CONTROL
-      expect(created.mock.calls.map((c) => c[0])).not.toContain(`${MESH_CABAL_SENTINEL_URI}/`);
-    } finally { created.mockRestore(); }
   });
 
   test("★ a face founded at NO hearth binds no dyad: its slot carries binding null — CONTROL: at a hearth it binds ★", async () => {

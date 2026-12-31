@@ -862,7 +862,7 @@ export function personaKelFoldSaid(fold: PersonaKelFold): { readonly unreadable?
 
 /**
  * THE GATE-WALK — THE CONTINUITY ANCHOR THE LIVE GATES RUN. Three doors present an edge through it: the
- * Binding Gate a vessel passes at boot (`boot-daemon-keyhive`), the daemon's live admission path
+ * Binding Gate a vessel passes at boot (`face-identity-gate`), the daemon's live admission path
  * (`operator-daemon-behavior`), and the face-grant record's own verifier. Fold the persona-KEL it is handed through
  * the one reader (`foldPersonaContests`) to its CURRENT authoritative op-key, then verify a device-delegation edge
  * against THAT head — the pin moves from a raw op-key to the identifier's live head. A rotated key still verifies (a

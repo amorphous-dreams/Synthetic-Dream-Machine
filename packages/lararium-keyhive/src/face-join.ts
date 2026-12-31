@@ -209,7 +209,7 @@ export async function runFaceJoin(
   // Membership lives FOUNDER-side, so a joinee that lost its own store still reads as seated here and takes the
   // no-re-key path. That returns its membership, NEVER its keys: keyhive mints fresh prekeys per init, and the
   // group's already-sealed material stays keyed to the prekeys that vessel held when it was seated. A wiped
-  // store recovers from its ARCHIVE (`keyhive-provider` init: RESTORE-OR-FRESH) and from nothing here — force
+  // store recovers from its ARCHIVE (`hive`) and from nothing here — force
   // re-keys the group and still opens none of it. A seat is not a key.
   //
   // A joinee whose group was re-founded holds no seat in the NEW group, so the add genuinely runs.
