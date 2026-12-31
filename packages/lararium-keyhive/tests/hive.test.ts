@@ -115,7 +115,8 @@ test("the archive rests sealed, and an unknown format, another seed or an altere
   const stand = (n: number): Promise<Hive> => Hive.open({ seed: async () => new Uint8Array(32).fill(n), rest: port });
   const mine = await stand(30), store = await mine.storeBorn(), first = await mine.seal(store, bytes("same")), again = await mine.seal(store, bytes("same"));
   expect(first.ref, "one word sealed twice shows two references").not.toBe(again.ref);
-  await expect(mine.open(store, turned(first.bytes, 0, 2))).rejects.toThrow(/hive-format-unknown: a sealed word opens on format 2/);
+  await expect(mine.open(store, turned(first.bytes, 0, 2))).rejects.toThrow(/hive-format-unknown: a sealed word opens on 02/);
+  await expect(mine.open(store, rest!)).rejects.toThrow(/a sealed word opens on [0-9a-f]{8}, the mark of the archive/);
   await mine.close();
   const held = rest!, stood = swaps;
   await expect(stand(31)).rejects.toThrow(HiveRefused);

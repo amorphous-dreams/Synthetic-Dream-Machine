@@ -153,7 +153,7 @@ A home rests three things, on a node as files (`packages/lararium-node/src/hive-
 
 * ''One sealed archive holds every key and seat its hive knows.'' It rests under a key grown from the hive's own seed, and no event log stands beside it.
 * ''It swaps whole.'' An act that moves a key answers only once the new archive rests, so a stop leaves the prior one or the new one. A plain seal moves no key and saves no archive.
-* ''It opens on a format byte.'' A reader that meets another byte refuses `hive-format-unknown`, and one whose seed fails to open it refuses by name; neither changes a byte.
+* ''It opens on its form's mark,'' the first four bytes of SHA-256 over the name `hive-archive`. A sealed word, a public word and a peer's message each open on a mark of their own. A reader that meets another mark refuses `hive-format-unknown`, and one whose seed fails to open it refuses by name; neither changes a byte.
 * ''One opener holds a home at a time'' (`hive-files-held` on a node, a browser lock in the browser).
 
 !!! The pieces
@@ -373,6 +373,6 @@ Faces do not know each other until a person shares between them. A share then se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oW97yAT9QqMo_RNrfn8CKxeyEEcjoGD5k9PVJc5GOuA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xwQEF58s_bl03q90ZC5AmzBYoU1s3Hf-taH3nB8hXPE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { addressOfDocument, openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Encrypted } from "@keyhive/keyhive/slim";
-import { hiveUnframed } from "@lararium/mesh/hive-rest";
+import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
 import { hex, sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
@@ -57,7 +57,7 @@ function wire(a: Vessel, b: Vessel, last = Infinity): { open(): Promise<void>; s
   };
 }
 /** A peer's message that hands one piece over. */
-const given = (store: string, piece: Uint8Array): Uint8Array => { const head = new TextEncoder().encode(JSON.stringify({ t: "give", store, sizes: [piece.length] })), out = new Uint8Array(5 + head.length + piece.length); out[0] = 1; new DataView(out.buffer).setUint32(1, head.length); out.set(head, 5); out.set(piece, 5 + head.length); return out; };
+const given = (store: string, piece: Uint8Array): Uint8Array => { const head = new TextEncoder().encode(JSON.stringify({ t: "give", store, sizes: [piece.length] })), body = new Uint8Array(4 + head.length + piece.length); new DataView(body.buffer).setUint32(0, head.length); body.set(head, 4); body.set(piece, 4 + head.length); return hiveFramed("talk", body); };
 const write = async (at: Vessel, doc: DocHandle<Note>, key: string, word: string): Promise<void> => { await doc.change((d) => { d.words[key] = word; }); await at.repo.flush(); };
 const words = (doc: DocHandle<Note>): Record<string, string> => ({ ...doc.doc()?.words });
 const reads = async (doc: DocHandle<Note>, wanted: Record<string, string>): Promise<void> => { await expect.poll(() => words(doc), { timeout: 5000, interval: 10 }).toEqual(wanted); };
@@ -455,7 +455,7 @@ test("a device seated by one sibling opens and writes the document another sibli
 });
 
 test("a word sealed under a fresh key while a sibling seats a newcomer opens there too, whoever meets whom first", async () => {
-  const keyOf = (piece: Uint8Array): string => hex(Encrypted.fromBytes(hiveUnframed(piece, "a sealed word")).pcsKeyHash);
+  const keyOf = (piece: Uint8Array): string => hex(Encrypted.fromBytes(hiveUnframed("sealed", piece)).pcsKeyHash);
   /** Two devices in step on one document, then apart, the phone's word sealed under a key of its own. A first write picks a fresh key in some households only. */
   const apart = async (): Promise<{ laptop: Vessel; phone: Vessel; circle: string; mine: DocHandle<Note> }> => {
     for (let n = 0; n < 200; n++) {

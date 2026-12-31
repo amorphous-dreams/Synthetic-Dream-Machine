@@ -97,13 +97,13 @@ const WAVE_BYTES = 256 * 1024;
 export const PART_BYTES = 4 * 1024 * 1024;
 export const pieceName = (piece: Uint8Array): string => hex(sha256(piece));
 
-/** Format byte, header length (four bytes), header, then the bytes of a wave's pieces, or of news, end to end. */
+/** The form's mark, header length (four bytes), header, then the bytes of a wave's pieces, or of news, end to end. */
 function spoken(talk: Talk, ...parts: readonly Uint8Array[]): Uint8Array {
   const head = utf8Bytes(JSON.stringify(talk)), body = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 4 + head.length));
   new DataView(body.buffer).setUint32(0, head.length); body.set(head, 4);
   let at = 4 + head.length;
   for (const part of parts) { body.set(part, at); at += part.length; }
-  return hiveFramed(body);
+  return hiveFramed("talk", body);
 }
 const given = (store: string, pieces: readonly Uint8Array[]): Uint8Array => spoken({ t: "give", store, sizes: pieces.map((piece) => piece.length) }, ...pieces);
 /** One piece in as many messages as its size asks for. */
@@ -112,7 +112,7 @@ function* inParts(store: string, piece: Uint8Array): Iterable<Uint8Array> {
   for (let at = 0; at < size; at += PART_BYTES) yield spoken({ t: "part", store, name, size, at }, piece.subarray(at, at + PART_BYTES));
 }
 function read(message: Uint8Array): { readonly talk: Talk; readonly bytes: Uint8Array } {
-  const body = hiveUnframed(message, "a peer's message"), malformed = (): never => { throw new Error("piece-talk-malformed"); };
+  const body = hiveUnframed("talk", message), malformed = (): never => { throw new Error("piece-talk-malformed"); };
   if (body.length < 4) malformed();
   const end = 4 + new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0);
   if (end > body.length) malformed();

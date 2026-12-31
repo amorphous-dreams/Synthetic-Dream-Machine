@@ -10,6 +10,7 @@
 import { describe, expect, test } from "vitest";
 import * as domains from "../src/domains.js";
 import { DOMAIN_ROOT } from "../src/domains.js";
+import { formatMark } from "../src/format-mark.js";
 
 const ROOT = `${DOMAIN_ROOT}/`;
 
@@ -32,6 +33,15 @@ describe("the domain registry", () => {
     for (const [k, v] of named) {
       expect(seen.has(v), `${k} shares its string with ${seen.get(v)}`).toBe(false);
       seen.set(v, k);
+    }
+  });
+
+  test("no two names share the four bytes a form opens on", () => {
+    const marks = new Map<string, string>();
+    for (const [k, v] of named) {
+      const mark = formatMark(v).join(".");
+      expect(marks.has(mark), `${k} shares its mark with ${marks.get(mark)}`).toBe(false);
+      marks.set(mark, k);
     }
   });
 

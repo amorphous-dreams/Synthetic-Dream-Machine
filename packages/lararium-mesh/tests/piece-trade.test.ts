@@ -1,6 +1,7 @@
 /** Vessels that trade sealed pieces: over links that cut at any message, through a relay, with a peer who lies. */
 import { describe, expect, it } from "vitest";
 import { utf8Bytes } from "../src/crypto.js";
+import { hiveFramed } from "../src/hive-rest.js";
 import { PART_BYTES, PieceTrade, pieceName, type PieceLink, type PieceRest } from "../src/piece-trade.js";
 
 const STORE = "store-a";
@@ -139,8 +140,8 @@ describe("piece-trade", () => {
     expect([a.held.size, stranger.held.size]).toEqual([2, 1]);
     const said: string[] = [], ask: PieceLink = { peer: "x", send: (message) => { said.push(new TextDecoder().decode(message)); } };
     await a.trade.open(ask);
-    for (const store of [STORE, "nowhere"]) { const talk = utf8Bytes(JSON.stringify({ t: "sum", store, count: 0, sum: "0".repeat(64) })); await a.trade.hear(ask, Uint8Array.of(1, 0, 0, 0, talk.length, ...talk)); }
-    expect(said[0]!.replace(STORE, "nowhere").slice(5)).toBe(said[1]!.slice(5));
+    for (const store of [STORE, "nowhere"]) { const talk = utf8Bytes(JSON.stringify({ t: "sum", store, count: 0, sum: "0".repeat(64) })); await a.trade.hear(ask, hiveFramed("talk", Uint8Array.of(0, 0, 0, talk.length, ...talk))); }
+    expect(said[0]!.replace(STORE, "nowhere").slice(8)).toBe(said[1]!.slice(8));
   });
 
   it("what a peer says while a link still opens gets heard", async () => {
@@ -157,7 +158,7 @@ describe("piece-trade", () => {
     await a.trade.hold(STORE); await b.trade.hold(STORE);
     const link = await join(a, b), raw: PieceLink = { peer: "c", send: () => {} };
     await a.trade.open(raw);
-    for (const bad of [new Uint8Array(0), Uint8Array.of(9, 1), Uint8Array.of(1, 255, 255, 255, 255), Uint8Array.of(1, 0, 0, 0, 2, 123, 125)]) await a.trade.hear(raw, bad);
+    for (const bad of [new Uint8Array(0), Uint8Array.of(9, 1), hiveFramed("talk", Uint8Array.of(255, 255, 255, 255)), hiveFramed("talk", Uint8Array.of(0, 0, 0, 2, 123, 125))]) await a.trade.hear(raw, bad);
     expect(a.faults).toHaveLength(4);
     await b.trade.add(STORE, utf8Bytes("still here")); await link.settle();
     expect([...a.held.keys()]).toEqual([pieceName(utf8Bytes("still here"))]);

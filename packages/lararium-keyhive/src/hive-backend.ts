@@ -89,7 +89,7 @@ function unpacked(plain: Uint8Array): DocumentRecord {
   return copyRecord({ ...JSON.parse(new TextDecoder().decode(plain.subarray(4, end))) as object, blob: plain.subarray(end) } as DocumentRecord);
 }
 /** A word on open ground: its record in the clear, named by its own bytes. */
-function plainWord(record: DocumentRecord): Sealed { const bytes = hiveFramed(packed(record)); return { ref: sha256HexBytesSync(bytes), bytes }; }
+function plainWord(record: DocumentRecord): Sealed { const bytes = hiveFramed("open", packed(record)); return { ref: sha256HexBytesSync(bytes), bytes }; }
 /** A keyed word's plain bytes: the address it was written for, then its record. */
 function addressed(store: string, record: DocumentRecord): Uint8Array { const plain = packed(record), out = new Uint8Array(32 + plain.length); out.set(hexToBytes(store)); out.set(plain, 32); return out; }
 /** One name per exact record, so the same record stored twice rests once. */
@@ -406,7 +406,7 @@ export class HiveBackend implements DocumentBackend {
   }
   /** A piece as this document's word; null where no key opens it, `other` where its writer wrote it for another document. */
   async #read(store: string, lock: string, piece: Uint8Array): Promise<(Omit<Opened, "plain"> & { record: DocumentRecord }) | "other" | null> {
-    if (isOpenGround(store)) return { ref: sha256HexBytesSync(piece), after: [], by: "", seated: true, record: unpacked(hiveUnframed(piece, "a public word")) };
+    if (isOpenGround(store)) return { ref: sha256HexBytesSync(piece), after: [], by: "", seated: true, record: unpacked(hiveUnframed("open", piece)) };
     const opened = await this.ports.hive.open(lock, piece);
     if (opened === null) return null;
     const { plain, ...word } = opened;

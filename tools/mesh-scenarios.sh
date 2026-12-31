@@ -1702,7 +1702,7 @@ run_seal() {
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
   # ★ THE READING. Anchors and roster carry the face-custody seal. Every key a face or the place holds rests in its hive's one
-  # archive, sealed, which opens on the hive's format byte (`hive-rest.ts`): the place's own, and one for the face.
+  # archive, sealed, which opens on that form's mark (`hive-rest.ts`: the first four bytes of its name's digest): the place's own, and one for the face.
   step "★ the anchors, the roster line and every hive's archive lead with their seal ★"
   local RECORD HEAD BARE="" HIVES
   HIVES=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/hives/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^[0-9a-f]{32}$' || true)
@@ -1713,9 +1713,10 @@ run_seal() {
     HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
     [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $RECORD"
   done
+  local MARK; MARK=$(printf %s "lar:///ha.ka.ba/lares/domain/hive-archive" | sha256sum | cut -c1-8)
   for RECORD in $HIVES; do
-    HEAD=$($COMPOSE exec -T lararium-a sh -c "od -An -tx1 -N1 /state/hearth/vessel/hives/$RECORD/archive 2>/dev/null" 2>/dev/null | tr -d ' \r\n')
-    [ "$HEAD" = "01" ] || BARE="$BARE hives/$RECORD/archive"
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "od -An -tx1 -N4 /state/hearth/vessel/hives/$RECORD/archive 2>/dev/null" 2>/dev/null | tr -d ' \r\n')
+    [ "$HEAD" = "$MARK" ] || BARE="$BARE hives/$RECORD/archive"
   done
   if [ -z "$BARE" ]; then ok
   else bad "records that do not lead with their key's seal:$BARE"; fi

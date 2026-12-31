@@ -126,6 +126,14 @@ export const LAYER_ADDRESS_INFO = mint("layer-address");
 export const USER_ID_INFO = mint("user-id");
 /** The key a hive's one archive rests under, derived from the hive's own seed. */
 export const HIVE_REST_INFO = mint("hive-rest");
+/** The form of a hive's archive at rest; its mark opens the image and binds the seal. */
+export const HIVE_ARCHIVE_DOMAIN = mint("hive-archive");
+/** The form of one word a hive sealed for a store. */
+export const SEALED_WORD_DOMAIN = mint("sealed-word");
+/** The form of one word on a public board, which no key seals. */
+export const PUBLIC_WORD_DOMAIN = mint("public-word");
+/** The form of one message between two peers that trade a store's pieces. */
+export const PIECE_TALK_DOMAIN = mint("piece-talk");
 /** The one-way step from a device's seed and one Nexus to the seed of the home that device keeps there. */
 export const NEXUS_HOME_INFO = mint("nexus-home");
 /** The place's own record of which face its door answers for at each Nexus: the document's address, a Nexus's line and a face's mark in it. */

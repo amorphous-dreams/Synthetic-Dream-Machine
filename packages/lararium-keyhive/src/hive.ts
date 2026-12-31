@@ -21,7 +21,7 @@
  * with it, except those it vouches for by name first.
  *
  * WHAT RESTS AND WHAT TRAVELS BOTH NAME THEIR FORMAT. The archive holds secrets, so it rests sealed under a key grown from the
- * hive's own seed. The archive and every sealed word open on one format byte; a hive that meets a byte it does not know refuses
+ * hive's own seed. The archive and every sealed word each open on the mark of their own form; a hive that meets a mark it does not know refuses
  * it by name and changes nothing, so a later build can carry an older rest forward.
  *
  * THE SEAL HIDES A WORD AND PROVES NO WRITER. Anyone who may read a store can seal for it, and so can a member since removed. So
@@ -259,18 +259,18 @@ export class Hive {
   seal(store: string, plain: Uint8Array, after: readonly Sealed[] = [], beside: readonly string[] = []): Promise<Sealed> {
     return this.#act(async () => {
       const doc = this.#doc(store), at = (sealed: Sealed): KH.ChangeId => new KH.ChangeId(hexToBytes(sealed.ref));
-      for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(hiveUnframed(prior.bytes, "a sealed word")));
+      for (const prior of after) if (!(await this.kh.hasKeyFor(doc, at(prior)))) await this.kh.tryDecrypt(doc, KH.Encrypted.fromBytes(hiveUnframed("sealed", prior.bytes)));
       const ref = crypto.getRandomValues(new Uint8Array(32));
       const signed = (await this.kh.trySign(written(store, ref, [...after.map((prior) => prior.ref), ...beside], plain))).toBytes();
       const out = await this.kh.tryEncrypt(doc, new KH.ChangeId(ref), after.map(at), signed);
       this.#noteKey(store, out.encryptedContent());
-      return { ref: hex(ref), bytes: hiveFramed(out.encryptedContent().toBytes()) };
+      return { ref: hex(ref), bytes: hiveFramed("sealed", out.encryptedContent().toBytes()) };
     });
   }
   /** The word and its writer, or null where this hive holds no key for it. */
   open(store: string, sealed: Uint8Array): Promise<Opened | null> {
     return this.#act(async () => {
-      const word = hiveUnframed(sealed, "a sealed word"), doc = this.#doc(store);
+      const word = hiveUnframed("sealed", sealed), doc = this.#doc(store);
       if (!(await this.kh.hasDocument(doc))) return null;
       const closed = KH.Encrypted.fromBytes(word), ref = hex(closed.contentRef());
       let signed: KH.SignedBytes;

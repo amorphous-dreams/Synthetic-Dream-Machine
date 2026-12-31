@@ -1,9 +1,9 @@
 /**
- * hive-rest — the seal a hive's one archive rests under, and the format byte every hive image opens on.
+ * hive-rest — the seal a hive's one archive rests under, and the mark each hive image opens on.
  *
  * The archive holds every secret its hive knows. It rests under a key grown from the hive's own seed, so a copied file opens for
- * no one who lacks the seed. An image opens on one format byte: a reader that meets another byte refuses by name and touches
- * nothing, and a later build reads this one's images by that same byte.
+ * no one who lacks the seed. An image opens on the mark of its own form: a reader that meets another mark refuses by name and touches
+ * nothing. A changed form takes a new name, and the mark tells a later build which form it met.
  *
  * The seal shows an altered image and another hive's image. It shows no OLDER image of the same hive: whoever may write the rest
  * may put an earlier archive back.
@@ -13,25 +13,39 @@
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { defaultCryptoProvider, utf8Bytes, type RandomProvider } from "./crypto.js";
-import { HIVE_REST_INFO, NEXUS_HOME_INFO } from "./domains.js";
+import { defaultCryptoProvider, hex, utf8Bytes, type RandomProvider } from "./crypto.js";
+import { HIVE_ARCHIVE_DOMAIN, HIVE_REST_INFO, NEXUS_HOME_INFO, PIECE_TALK_DOMAIN, PUBLIC_WORD_DOMAIN, SEALED_WORD_DOMAIN } from "./domains.js";
+import { FORMAT_MARK_LENGTH, formatMark } from "./format-mark.js";
 
-/** The one format this build writes. */
-export const HIVE_FORMAT = 1;
 const NONCE = 24;
 
 /** An image in a format this build does not read, or one that fails its seal. */
 export class HiveRefused extends Error { override readonly name = "HiveRefused"; }
 
-export function hiveFramed(body: Uint8Array): Uint8Array {
-  const out = new Uint8Array(1 + body.length);
-  out[0] = HIVE_FORMAT; out.set(body, 1);
+/** The four things that open on a mark of their own (`format-mark`): the word a reader sees in a refusal, and the form's name. */
+export const HIVE_FORMS = {
+  archive: ["the archive", formatMark(HIVE_ARCHIVE_DOMAIN)],
+  sealed: ["a sealed word", formatMark(SEALED_WORD_DOMAIN)],
+  open: ["a public word", formatMark(PUBLIC_WORD_DOMAIN)],
+  talk: ["a peer's message", formatMark(PIECE_TALK_DOMAIN)],
+} as const satisfies Record<string, readonly [string, Uint8Array]>;
+export type HiveForm = keyof typeof HIVE_FORMS;
+
+const opensOn = (image: Uint8Array, mark: Uint8Array): boolean => image.length >= mark.length && mark.every((byte, i) => image[i] === byte);
+
+export function hiveFramed(form: HiveForm, body: Uint8Array): Uint8Array {
+  const out = new Uint8Array(FORMAT_MARK_LENGTH + body.length);
+  out.set(HIVE_FORMS[form][1]); out.set(body, FORMAT_MARK_LENGTH);
   return out;
 }
 
-export function hiveUnframed(image: Uint8Array, what: string): Uint8Array {
-  if (image[0] !== HIVE_FORMAT) throw new HiveRefused(`hive-format-unknown: ${what} opens on format ${image[0] ?? "none"}, and this build reads ${HIVE_FORMAT}`);
-  return image.subarray(1);
+export function hiveUnframed(form: HiveForm, image: Uint8Array): Uint8Array {
+  const [what, mark] = HIVE_FORMS[form], met = image.subarray(0, FORMAT_MARK_LENGTH);
+  if (!opensOn(image, mark)) {
+    const other = Object.values(HIVE_FORMS).find(([, known]) => opensOn(image, known));
+    throw new HiveRefused(`hive-format-unknown: ${what} opens on ${met.length === 0 ? "nothing" : hex(met)}${other ? `, the mark of ${other[0]}` : ""}, and this build reads ${hex(mark)} there`);
+  }
+  return image.subarray(FORMAT_MARK_LENGTH);
 }
 
 export function hiveRestKey(seed: Uint8Array): Uint8Array {
@@ -44,13 +58,13 @@ export function nexusHomeSeed(atomSeed: Uint8Array, nexus: string): Uint8Array {
 export function sealHiveArchive(key: Uint8Array, archive: Uint8Array, rng: RandomProvider = defaultCryptoProvider): Uint8Array {
   const nonce = new Uint8Array(NONCE);
   rng.getRandomValues(nonce);
-  const closed = xchacha20poly1305(key, nonce, Uint8Array.of(HIVE_FORMAT)).encrypt(archive), body = new Uint8Array(NONCE + closed.length);
+  const closed = xchacha20poly1305(key, nonce, HIVE_FORMS.archive[1]).encrypt(archive), body = new Uint8Array(NONCE + closed.length);
   body.set(nonce); body.set(closed, NONCE);
-  return hiveFramed(body);
+  return hiveFramed("archive", body);
 }
 
 export function openHiveArchive(key: Uint8Array, rest: Uint8Array): Uint8Array {
-  const body = hiveUnframed(rest, "the archive");
-  try { return xchacha20poly1305(key, body.subarray(0, NONCE), Uint8Array.of(HIVE_FORMAT)).decrypt(body.subarray(NONCE)); }
+  const body = hiveUnframed("archive", rest);
+  try { return xchacha20poly1305(key, body.subarray(0, NONCE), HIVE_FORMS.archive[1]).decrypt(body.subarray(NONCE)); }
   catch { throw new HiveRefused("hive-rest-unopened: the archive refuses this seed: another hive's rest, or altered bytes"); }
 }

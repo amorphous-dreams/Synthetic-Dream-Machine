@@ -42,6 +42,7 @@ import { blake3 } from "@noble/hashes/blake3.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { digestsEqual, formatDigest } from "./agile-digest.js";
+import { FORMAT_MARK_LENGTH, formatMark } from "./format-mark.js";
 import { constantTimeBytesEqual, defaultCryptoProvider, hex, hexToBytes, utf8Bytes, type RandomProvider } from "./crypto.js";
 import {
   CONTENT_KEY_ID_INFO, SEALED_CHUNK_COMMITMENT_INFO, SEALED_CHUNK_DOMAIN, SEALED_CHUNK_KEY_INFO,
@@ -49,7 +50,7 @@ import {
 
 // ── Widths ──────────────────────────────────────────────────────────────────────────────────────
 export const CONTENT_KEY_LEN = 32;
-export const SEALED_MARK_LEN = 4;
+export const SEALED_MARK_LEN = FORMAT_MARK_LENGTH;
 export const SEALED_HINT_LEN = 16;
 export const SEALED_SALT_LEN = 32;
 export const SEALED_COMMITMENT_LEN = 32;
@@ -65,7 +66,7 @@ const MAX_SEGMENT_INDEX = 2n ** 88n - 1n;
 export const SEALED_ADDRESS_ALGO = "blake3" as const;
 
 /** The format mark, derived from the format's own name. */
-export const SEALED_CHUNK_MARK: Uint8Array = sha256(utf8Bytes(SEALED_CHUNK_DOMAIN)).slice(0, SEALED_MARK_LEN);
+export const SEALED_CHUNK_MARK: Uint8Array = formatMark(SEALED_CHUNK_DOMAIN);
 /** What a sealed document store rests in place of a value its holder keeps: this prefix, then the value's sealed address,
  *  and nothing after (`SealedDocumentStore`). */
 export const SEALED_VALUE_POINTER = "lares-sealed-value:";
