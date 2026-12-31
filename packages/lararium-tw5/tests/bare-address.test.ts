@@ -48,6 +48,24 @@ describe.skipIf(wikiSkip)(`the wiki reads a bare address as a link${skipNote}`, 
   });
 });
 
+describe.skipIf(wikiSkip)(`an address of another island draws as its own words${skipNote}`, () => {
+  test.each([
+    "lar://forge/", "lar://forge/t/a", "herm:lar:///t/a", "elyncia:lar://kahu@forge/t.u.v/a#/slot", "lar:///t/", "lar:///t/…", "lar://forge/#HelloThere", "lar://…",
+  ])("%s keeps its slashes, and the links after it stay links", async (address) => {
+    const engine = await bootTestWiki({ tiddlers: [{ title: "Page", type: "text/memetic-wikitext+tiddlywiki", text: `From ${address} to ${address}, see [[Hello]] and lar:///t/b.` }] });
+    expect(engine.wiki.filterTiddlers("[[Page]links[]]")).toEqual(["Hello", "lar:///t/b"]);
+    const html = renderWikitext(engine, `From ${address} to ${address}, see [[Hello]].`);
+    expect(html).toContain(`From ${address} to ${address}, see <a `);
+    expect(html).not.toContain("<em>");
+  });
+  test("a placeholder, a slant around it and a slant after it keep their own reading", async () => {
+    const engine = await bootTestWiki();
+    expect(renderWikitext(engine, "a lar://<wiki>/ then [[Hello]]")).toContain("a lar://<wiki>/ then <a ");
+    expect(renderWikitext(engine, "//read lar://forge/t now// or //later//")).toContain("<em>read lar://forge/t now</em> or <em>later</em>");
+    expect(renderWikitext(engine, "`lar://forge/`")).toContain("<code>lar://forge/</code>");
+  });
+});
+
 describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
   const FROM = "lar:///t/moves", TO = "lar:///t/moved";
   let r: Rig;

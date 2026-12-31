@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { islandLabelTitle } from "@lararium/mesh/island";
 import { callRig, everywhere, rig, speaks, type Rig } from "./door-rig.js";
+import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { houseCarrier } from "./test-wiki.js";
 
 const TITA = "bf7c7adfb525", me = { cap: everywhere, ...speaks("ana") };
@@ -41,6 +42,35 @@ describe("a realm's own name, which opens its starting place", () => {
     expect(JSON.stringify(await r.call("get", { title: "lar://yard/t/bed" }, me).catch((e: Error) => e.message))).not.toContain("Beans here.");
     await r.call("put", { title: "lar:///t/walk", text: "[[beds|lar://yard/t/bed]]" }, me);
     expect(r.wiki.getTiddlerText("lar:///t/walk")).toBe("[[beds|lar://tools/t/bed]]");
+  });
+});
+
+describe("an act whose card says its words rest as a page", () => {
+  const acts = async (...cards: string[]) => {
+    const { r, forge } = await house(); await r.seatCanon(r, ...cards);
+    r.table.register("carrier-act", makeCarrierActReactor(r.opts)); r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    return { r, forge };
+  };
+  const PET = "lar:///ha.ka.ba/shrine/spirit/pueo", STREAM = `${PET}/owl.reads.night`;
+  test("a stream's breath rests with the word others can open, once, and the answer says what moved", async () => {
+    const { r } = await acts("lar:///face.spirit.breathes");
+    r.wiki.addTiddler({ title: PET, text: "the shrine" }); r.wiki.addTiddler({ title: STREAM, breath: "om", text: "the brief" });
+    const breathe = () => r.on("cli", "lar:///face.spirit.breathes", { title: STREAM, words: `Tita asks [[Tita]]. ${WORDS}` }, me) as Promise<{ wrote: string[]; turned?: { words: string } }>;
+    const first = await breathe();
+    expect(r.wiki.getTiddlerText(first.wrote[0]!)).toBe(`Tita asks [[${TITA}]]. ${RESTS}`);
+    expect(first.turned?.words).toContain("lar://shed/#Beds → lar://garden/#Beds");
+    expect((await breathe()).wrote).toEqual([]);
+  });
+  test("a wake's orders rest so in the forge's own wiki; a word no reference holds stays as typed", async () => {
+    const { r, forge } = await acts("lar:///engine.msg.wakes", "lar:///engine.msg.lands");
+    await r.on("cli", "msg", { to: "ferry/crossing.reads.tide", work: "read", model: "claude-opus-5-6", note: WORDS, summoned: `tern@${PET}` }, me);
+    expect(forge.text("lar:///ha.ka.ba/shrine/spirit/ferry/crossing.reads.tide")).toBe(RESTS);
+  });
+  test("an act's param with no such mark stays as typed", async () => {
+    const { r } = await acts("lar:///face.spirit.breathes");
+    r.wiki.addTiddler({ title: PET, text: "the shrine" }); r.wiki.addTiddler({ title: STREAM, breath: "om", text: "the brief" });
+    const out = await r.on("cli", "lar:///face.spirit.breathes", { title: STREAM, words: "beans", "annotate-text": "[[lar://shed/#Beds]]", "note-of": "Room 4" }, me) as { wrote: string[] };
+    expect(r.wiki.getTiddler(out.wrote[0]!)!.fields["annotate-text"]).toBe("[[lar://shed/#Beds]]");
   });
 });
 
