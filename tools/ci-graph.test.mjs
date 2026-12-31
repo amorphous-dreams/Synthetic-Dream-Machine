@@ -364,6 +364,18 @@ test("G1 RED: a develop or main push never cancels another run of the sum: each 
   assert.notEqual(interpolate(group(ci), one), interpolate(group(shards), one));
 });
 
+// A SHIPPED LINE'S TRUNK takes a landing every few minutes. On 2026-12-31 all 25 of its last finished runs read `cancelled`, each cut by
+// the next landing, so no head of it had a verdict. Its runs share one group and cut nobody: one flies, and the newest waits.
+test("G1 RED: a landing on a shipped line's trunk never cancels the run in flight, and waits as the one newest run", () => {
+  const yml = readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  const [, group, cancel] = /^concurrency:\n(?:\s*#.*\n)*  group: (.+)\n(?:\s*#.*\n)*  cancel-in-progress: (.+)$/m.exec(yml);
+  const on = (branch, run_id) => { const x = eventContext("push", { branch }); x.github.run_id = run_id; return x; };
+  const line = "one-hive.one-mesh.stands";
+  assert.equal(evalExpr(cancel, on(line, 1)), false);
+  assert.equal(interpolate(group, on(line, 1)), interpolate(group, on(line, 2)));
+  assert.equal(evalExpr(cancel, on("bench/a.b.c", 1)), true, "CONTROL: a bench's newer push still cuts its older run");
+});
+
 test("G1 CONTROL: the value reader yields Actions' && / || operands and format()", () => {
   const ctx = { github: { ref: "refs/heads/develop", run_id: 42 } };
   assert.equal(evalValue("github.ref == 'refs/heads/develop' && format('-{0}', github.run_id) || ''", ctx), "-42");
