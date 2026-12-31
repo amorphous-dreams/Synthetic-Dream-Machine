@@ -81,6 +81,7 @@ function EnsureHouse {
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'forge/benches') | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'lock') | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'hearth/pulama') | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $House 'run/ssh') | Out-Null
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   $staleSocket = Join-Path $House 'pulama/socket'
   if (Test-Path -LiteralPath $staleSocket) { [Console]::Error.WriteLine("lares-container: $staleSocket mounts nowhere (the pūlama's socket rides a named volume); remove it by hand: Remove-Item -Recurse -LiteralPath $staleSocket") }
