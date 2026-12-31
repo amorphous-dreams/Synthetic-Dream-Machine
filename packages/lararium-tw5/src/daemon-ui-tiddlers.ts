@@ -76,9 +76,14 @@ export const PROJECT_ACTION =
 
 // ── The four CODE tiddlers ───────────────────────────────────────────────────
 
-/** 1. The parallel-cap wrapper switch — shows the surface tiddler $:/temp/lares/surface
- *  names, defaulting to the Working Surface. Driven by state, not by $:/tags/Layout. */
-const WRAPPER_BODY = `<$transclude $tiddler={{{ [{${LARES_SURFACE_STATE}}has[text]] ~[[${WORKING_TITLE}]] }}} $mode="block"/>`;
+/** 1. The slot above the story — draws the panel $:/temp/lares/surface names, with a button that closes it, and draws
+ *  nothing while it names none: a person who just arrived reads the welcome first. Driven by state, not by
+ *  $:/tags/Layout. */
+const WRAPPER_BODY = `<$list filter="[{${LARES_SURFACE_STATE}}!is[blank]]" variable="panel">
+<$button class="lares-surface-close" tooltip="close this panel"><$action-deletetiddler $tiddler="${LARES_SURFACE_STATE}"/>close</$button>
+
+<$transclude $tiddler=<<panel>> $mode="block"/>
+</$list>`;
 
 /** 2. The Working Surface — composes the wiki-switcher (live list + pin flags +
  *  on-select) TOGETHER WITH the recipe view/edit surface. */
@@ -94,7 +99,7 @@ const WORKING_BODY = `\\whitespace trim
 <div class="lares-switcher-entry">
 <$button class="lares-switch-btn" data-lares-wiki=<<wikiSlug>>>
 <$action-setfield $tiddler="${VERB_PREFIX}wiki-switch" verb="wiki-switch" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<wikiSlug>>/>
-<$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[<wikiSlug>] }}}/><$list filter="[<awakeHit>minlength[1]]" variable="_"> <span class="lares-awake-mark" data-lares-awake=<<wikiSlug>>>awake</span></$list><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
+<$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[<wikiSlug>] }}}/><$list filter="[<awakeHit>minlength[1]]" variable="_">&#32;<span class="lares-awake-mark" data-lares-awake=<<wikiSlug>>>awake</span></$list><$list filter="[<heldHit>minlength[1]]" variable="_">&#32;<span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_">&#32;<span class="lares-surface-mark">◀</span></$list>
 </$button>
 </div>
 </$let>
@@ -103,7 +108,7 @@ const WORKING_BODY = `\\whitespace trim
 <$list filter="[{${SWITCHER_STATE_TITLE}!!refused}!is[blank]]" variable="why"><p class="lares-switcher-refused" data-lares-refused><$text text=<<why>>/></p></$list>
 <div class="lares-wiki-new">
 <$let word="${WIKI_WORD.source}" slug={{{ [{${NEW_WIKI_STATE}!!slug}trim[]] }}}>
-<$edit-text tiddler="${NEW_WIKI_STATE}" field="slug" tag="input" placeholder="a short name, like garden"/> <$list filter="[<slug>regexp<word>] -[enlist{${SWITCHER_STATE_TITLE}!!list}]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [enlist{${SWITCHER_STATE_TITLE}!!list}match<slug>then[that wiki stands already: open it above]] ~[[a wiki name takes lowercase letters, digits, - and _]] }}}/></span></$list>""">
+<$edit-text tiddler="${NEW_WIKI_STATE}" field="slug" tag="input" placeholder="a short name, like garden"/>&#32;<$list filter="[<slug>regexp<word>] -[enlist{${SWITCHER_STATE_TITLE}!!list}]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [enlist{${SWITCHER_STATE_TITLE}!!list}match<slug>then[that wiki stands already: open it above]] ~[[a wiki name takes lowercase letters, digits, - and _]] }}}/></span></$list>""">
 <$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>>>
 <$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>>/>
 make this wiki
@@ -112,25 +117,25 @@ make this wiki
 </$let>
 </div>
 
-<h2 class="lares-recipe-title">Recipe — <$let nameField={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}addprefix[name-]] }}}><$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[{${SWITCHER_STATE_TITLE}!!recipeSlug}!is[blank]] ~[[(none)]] }}}/></$let></h2>
+<h2 class="lares-recipe-title">Recipe —&#32;<$let nameField={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}addprefix[name-]] }}}><$text text={{{ [[${SWITCHER_STATE_TITLE}]get<nameField>] ~[{${SWITCHER_STATE_TITLE}!!recipeSlug}!is[blank]] ~[[(none)]] }}}/></$let></h2>
 <div class="lares-recipe" data-lares-recipe={{${SWITCHER_STATE_TITLE}!!recipeSlug}}>
 <div class="lares-recipe-list">
 <$list filter="[enlist{${SWITCHER_STATE_TITLE}!!recipe}]" variable="bagUri" emptyMessage="<p class='lares-empty' data-lares-empty='recipe'>(recipe empty — add a bag below)</p>">
-<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-remove" data-lares-remove=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}remove-bag" verb="remove-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>remove</$button></div>
+<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span>&#32;<$button class="lares-recipe-remove" data-lares-remove=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}remove-bag" verb="remove-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>remove</$button></div>
 </$list>
 </div>
 <div class="lares-recipe-add">
 <p class="lares-recipe-add-label">Add a bag:</p>
 <$list filter="[enlist{${SWITCHER_STATE_TITLE}!!availableBags}]" variable="bagUri" emptyMessage="<p class='lares-empty' data-lares-empty='available'>(no other bags to add)</p>">
-<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-add-btn" data-lares-add=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}add-bag" verb="add-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>add</$button></div>
+<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span>&#32;<$button class="lares-recipe-add-btn" data-lares-add=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}add-bag" verb="add-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>add</$button></div>
 </$list>
 </div>
 </div>
 
 <h2 class="lares-project-title">Project a submission</h2>
 <div class="lares-project" data-lares-project>
-<p class="lares-project-label">Render one carrier the daemon's wiki holds to its markdown + meta pair — the in-VM projection, the same law <code>$tw.lares.meme.project(uri, "md")</code> carries; the pair lands on the projection state tiddler:</p>
-<div class="lares-project-entry">uri: <$edit-text tiddler="${PROJECT_STATE_TITLE}" field="uri" tag="input" placeholder="lar:///… carrier address"/></div>
+<p class="lares-project-label">Render one carrier the daemon's wiki holds to its markdown + meta pair — the in-VM projection, the same law&#32;<code>$tw.lares.meme.project(uri, "md")</code>&#32;carries; the pair lands on the projection state tiddler:</p>
+<div class="lares-project-entry">uri:&#32;<$edit-text tiddler="${PROJECT_STATE_TITLE}" field="uri" tag="input" placeholder="lar:///… carrier address"/></div>
 <$button class="lares-project-btn" data-lares-project-btn>
 ${PROJECT_ACTION}
 project
