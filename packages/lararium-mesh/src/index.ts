@@ -762,7 +762,7 @@ export * from "./stage-roots.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
 export { CAS_PACK_ROUTE, casPackArrived, casPackAsk, casPackHeader, casPackIndex, gatherCasPack, readCasPackAsk } from "./cas-pack.js";
-export { canonDocUrl, layerDocUrl, wikiAddressKey, LayerAddressRefused, privateDocUrl } from "./layer-address.js";
+export { canonDocUrl, layerDocUrl, wikiAddressKey, wikiLayers, LayerAddressRefused, privateDocUrl } from "./layer-address.js";
 export { wikiVerbs, type WikiVerbPorts } from "./wiki-verbs.js";
 export { HOLD_LIST_TITLE, holdListFilter, readHoldList, holdListWith, holdListWithout } from "./hold-list.js";
 export { faceRecordDoor, FACE_RECORD_UNREAD, FACE_RECORD_UNWRITTEN, type FaceRecordAsk, type FaceRecord, type FaceRecordDoor } from "./face-record-door.js";
