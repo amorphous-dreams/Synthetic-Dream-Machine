@@ -16,7 +16,8 @@ module-type: widget-subclass
  * the address rests on the link's hover unless the author set a tooltip.
  *
  * Words an author wrote stand as written: `<$link to=…>words</$link>`, `[[words|title]]`, and an address written out in
- * double brackets, whose parse carries the address as its words.
+ * double brackets, whose parse carries the address as its words. In such an address a wiki that runs under an id draws as the name
+ * this reader knows it by (`addressShown`), and the address itself rests on the hover.
  *
  * Each method reaches its base through the prototype chain, never the core's module by name, so another reading of the link
  * that changes `execute` or `render` still runs beneath this one.
@@ -30,6 +31,10 @@ module-type: widget-subclass
  * DAM: no clock, no listener, no state beyond the one draw.
  */
 import { nameOfTitle, type NamingWiki } from "../filters/lar-name.js";
+import { SWITCHER_STATE_TITLE } from "../beside-scope.js";
+import { addressShown } from "../page-names.js";
+
+declare const $tw: { readonly wiki: NamingWiki };
 
 /** A title that is a face's key, or a draft's title that ends `by <key>`. */
 const HOLDS_KEY = /^([0-9a-f]{12})$| by ([0-9a-f]{12})(?: #[0-9a-f]+| \d+)?$/;
@@ -46,6 +51,8 @@ interface Link {
   larNamed?: string | undefined;
   /** The key this draw read from the book, so its entry's change repaints the link. */
   larKey?: string | undefined;
+  /** The words spell another wiki's address whole, so the wiki's name draws in them. */
+  larFar?: boolean;
   refresh(changedTiddlers: Record<string, unknown>): boolean;
   refreshSelf(): void;
   makeFakeWidgetWithVariables(variables: Record<string, string>): unknown;
@@ -77,7 +84,11 @@ const methods: Partial<Link> & ThisType<Link> = {
     base().execute.call(this);
     this.larNamed = this.larKey = undefined;
     const held = HOLDS_KEY.exec(this.to), words = (this.parseTreeNode.children ?? []) as Array<{ type?: string; text?: string }>;
-    const ownWords = words.length > 0 && !(held && words.length === 1 && words[0]!.type === "text" && words[0]!.text === this.to);
+    const saysTarget = words.length === 1 && words[0]!.type === "text" && words[0]!.text === this.to;
+    const ownWords = words.length > 0 && !(held && saysTarget);
+    this.larFar = saysTarget && this.to.startsWith("lar://") && !this.to.startsWith("lar:///");
+    const shown = this.larFar ? addressShown(this.to, $tw.wiki) : this.to;
+    if (shown !== this.to) { this.larNamed = shown; this.makeChildWidgets([{ type: "text", text: shown }]); return; }
     if (ownWords) return;
     this.larKey = held?.[1] ?? held?.[2];
     let name = nameOfTitle(this.wiki, this.to);
@@ -88,6 +99,7 @@ const methods: Partial<Link> & ThisType<Link> = {
   },
   refresh(changedTiddlers) {
     if (this.larKey && Object.hasOwn(changedTiddlers, BOOK + this.larKey)) { this.refreshSelf(); return true; }
+    if (this.larFar && Object.hasOwn(changedTiddlers, SWITCHER_STATE_TITLE)) { this.refreshSelf(); return true; }
     return base().refresh.call(this, changedTiddlers);
   },
   render(parent, nextSibling) {

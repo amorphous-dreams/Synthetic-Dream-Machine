@@ -24,6 +24,7 @@
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
 import { nameFor, shortKey } from "./name-for.js";
+import { readSlot, type Named, type SlotReading } from "./names-at-the-shore.js";
 import { HANDLE_WORD, OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
 export { ISLAND_KEY_DOMAIN };
 
@@ -104,6 +105,8 @@ function wordsBySpace(islands: readonly Island[], crossed: ReadonlyMap<string, I
 /** The islands one reader reaches: by petname (what shows) and by key (what rides the wire). */
 export interface IslandBook {
   readonly islands: readonly Island[];
+  /** What a wiki word names in this book, and by which mark (`names-at-the-shore`, the one rule every slot reads by). */
+  read(word: string | null | undefined): SlotReading<Island>;
   /** The island a petname or a key names, or null where none stands in this book. */
   islandOf(word: string | null | undefined): Island | null;
   /** The space a reader runs to reach the island a petname or key names: hostless reads `here`; unknown reads null. */
@@ -117,6 +120,12 @@ export interface IslandBook {
    * foreign wiki's bare slug stands taken (`{ owner: "kahu", slug: "default" }`). Null where no island here reaches the space.
    */
   wordOf(space: string): IslandWord | null;
+}
+
+/** The wiki slot's reader over a book's islands: ids first, then the names each island wears. */
+function wikiReader(things: readonly Named<Island>[], holds: (id: string) => Island | null): (word: string | null | undefined) => SlotReading<Island> {
+  const slot = { here: null, things, holds, idOf: (island: Island) => island.key };
+  return (word) => readSlot(word, slot);
 }
 
 /**
@@ -143,15 +152,13 @@ export function islandBookOf(opts: {
     const group: IslandGroup = { kind: "cabal-group", id: groupId };
     islands.push({ petname, space, group, key: islandKeyOf(group, space) });
   }
-  const byPet = new Map(islands.map((i) => [i.petname, i] as const));
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
-  const islandOf = (word: string | null | undefined): Island | null => {
-    const w = String(word ?? "").trim();
-    return byPet.get(w) ?? byKey.get(w) ?? null;
-  };
+  const read = wikiReader(islands.map((i) => ({ thing: i, petname: i.petname })), (id) => byKey.get(id) ?? null);
+  const islandOf = (word: string | null | undefined): Island | null => { const got = read(word); return got.found === "one" ? got.thing : null; };
   const words = wordsBySpace(islands);
   return Object.freeze({
     islands: Object.freeze(islands),
+    read,
     islandOf,
     wordOf: (space: string) => words.get(space) ?? null,
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
@@ -292,6 +299,10 @@ export interface RealmWord {
   readonly owner: string; readonly slug: string; readonly space?: string;
   /** `owner` names the face that made the wiki, never a realm that holds it. */
   readonly maker?: true;
+  /** This wiki serves as its realm's starting place, whatever word it wears. Where no word says so, the wiki of the realm's own name serves. */
+  readonly starts?: true;
+  /** The pet names the realm wore before. They rest on this device and never travel. */
+  readonly wore?: readonly string[];
 }
 
 /**
@@ -321,17 +332,17 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
 } = {}): IslandBook {
   const all = [...records];
   const ring = opts.ring !== undefined ? opts.ring : all.map(islandRingOf).find((r) => r !== null) ?? null;
-  const read = all.flatMap((fields) => {
+  const labels = all.flatMap((fields) => {
     const label = islandLabelOf(fields);
     const named = typeof fields["petname"] === "string" && fields["petname"] !== "";
     return label === null ? [] : [{ label, named }];
   }).sort((a, b) => `${a.label.owner}/${a.label.slug}`.localeCompare(`${b.label.owner}/${b.label.slug}`));
   const claims = new Map<string, IslandLabel>();
-  const given = read.map((r) => r.label).filter((l) => l.maker !== undefined);
+  const given = labels.map((r) => r.label).filter((l) => l.maker !== undefined);
   // A label whose bare slug stood taken answers `<owner>-<slug>`; an address spells it `<owner>:lar://<slug>/…`.
   const crossed = new Map<string, IslandWord>();
   const waiting: IslandLabel[] = [];
-  for (const { label } of read.filter((r) => r.named && r.label.maker === undefined)) {
+  for (const { label } of labels.filter((r) => r.named && r.label.maker === undefined)) {
     if (claims.has(label.petname)) waiting.push(label); else claims.set(label.petname, label);
   }
   // THE WORD OF A HANDED WIKI: a named label that spells the word itself, with no wiki of the reader's own behind it, means the handed one.
@@ -350,15 +361,14 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     for (let n = 2; claims.has(word) && claims.get(word)!.space !== label.space; n++) word = `${bare.slice(0, 60)}-${n}`;
     return word;
   };
-  const long = new Set<string>(), shared = new Map<string, string[]>();
+  const long = new Set<string>();
   for (const label of given) {
     const full = beside(label), makers = label.lone ? lone.get(label.slug)! : [];
     const word = nameFor({ key: label.space, nickname: makers.length === 1 ? label.slug : null, taken: claims, beside: full });
     long.add(full);
     for (const petname of new Set([word, full])) claims.set(petname, { ...label, owner: makerOf.get(label.space)!, petname });
-    if (makers.length > 1 && !claims.has(label.slug)) shared.set(label.slug, [...shared.get(label.slug) ?? [], full]);
   }
-  for (const label of [...read.filter((r) => !r.named && r.label.maker === undefined).map((r) => r.label), ...waiting]) {
+  for (const label of [...labels.filter((r) => !r.named && r.label.maker === undefined).map((r) => r.label), ...waiting]) {
     const bare = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
     let word = bare;
     for (let n = 2; claims.has(word); n++) word = `${bare}-${n}`;
@@ -366,6 +376,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     if (word !== label.petname) crossed.set(word, { owner: label.owner, slug: label.slug });
   }
   const islands: Island[] = [];
+  const things: Named<Island>[] = [];
   const byLabel = new Map<string, Island>();
   for (const petname of [...claims.keys()].sort()) {
     const label = claims.get(petname)!;
@@ -373,6 +384,9 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const key = label.maker !== undefined ? wikiKeyOf(label.maker, label.slug) : label.group ? islandKeyOf(label.group, label.space) : group === null ? null : ring!.islandKeyOf(label.space);
     const island: Island = { petname, space: label.space, group: key === null ? null : group, key };
     islands.push(island);
+    // A handed wiki wears the word its maker chose, and the long word beside it; where two makers chose one word, both wear it and neither answers.
+    things.push(label.maker === undefined ? { thing: island, petname } : !long.has(petname) ? { thing: island, handle: petname }
+      : { thing: island, beside: petname, ...((lone.get(label.slug)?.length ?? 0) > 1 && !claims.has(label.slug) ? { handle: label.slug } : {}) });
     byLabel.set(`${label.owner}:${label.slug}`, island);
     if (label.who) { byLabel.set(`${label.who}@${label.slug}`, island); byLabel.set(`${label.owner}:${label.who}@${label.slug}`, island); }
   }
@@ -380,7 +394,8 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     if (claims.has(petname)) throw new Error(`island-petname-twice: ${petname} names a label and a cabal island both; a petname names one island`);
     const { space, groupId } = opts.cabals![petname]!;
     const group: IslandGroup = { kind: "cabal-group", id: groupId };
-    islands.push({ petname, space, group, key: islandKeyOf(group, space) });
+    const island: Island = { petname, space, group, key: islandKeyOf(group, space) };
+    islands.push(island); things.push({ thing: island, petname });
   }
   // A word whose running slug the house names binds first, so it never falls to the reader's own wiki of that word.
   for (const { owner, slug, space } of [...opts.realms ?? []].sort((a, b) => Number(a.space === undefined) - Number(b.space === undefined))) {
@@ -389,24 +404,25 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const island = reaching.find((i) => i.petname === slug) ?? reaching[0];
     if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);
   }
-  const byPet = new Map(islands.map((i) => [i.petname, i] as const));
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
   // The slug a handed wiki runs under reads back, so an answer that names one already settles; no address here prints it.
   const bySlug = new Map(islands.filter((i) => i.group?.kind === "face").map((i) => [i.space, i] as const));
   // THE PREFIXED WORD (realm-prefixes-the-crossing): `<owner>:<slug>` names the label its (owner, slug) key rests at, the word a
   // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`; `<who>@<slug>` names the label a handle's petname
   // binds (who-at-island). Each reads the label's island; it lists no second one.
+  const read = wikiReader(things, (id) => byKey.get(id) ?? bySlug.get(id) ?? null);
   const islandOf = (word: string | null | undefined): Island | null => {
-    const w = String(word ?? "").trim();
-    return byPet.get(w) ?? byKey.get(w) ?? byLabel.get(w) ?? bySlug.get(w) ?? null;
+    const got = read(word);
+    return got.found === "one" ? got.thing : byLabel.get(String(word ?? "").trim()) ?? null;
   };
   const words = wordsBySpace(islands, crossed, long);
   return Object.freeze({
     islands: Object.freeze(islands),
+    read,
     islandOf,
     wordOf: (space: string) => words.get(space) ?? null,
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
     petnames: () => islands.map((i) => i.petname),
-    choices: (word: string) => shared.get(word) ?? [],
+    choices: (word: string) => { const got = read(word); return got.found === "several" ? got.things.map((i) => i.petname) : []; },
   });
 }

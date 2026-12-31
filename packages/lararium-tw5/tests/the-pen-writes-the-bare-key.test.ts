@@ -37,6 +37,24 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     expect(save(`<$link to="Tita">her</$link> <$transclude $tiddler="Tita"/>`)).toBe(`<$link to="${TITA}">her</$link> <$transclude $tiddler="${TITA}"/>`);
   });
 
+  test("a wiki's or realm's name in an address saves as the word that wiki runs by, and the link draws the name", () => {
+    const RUNS = "camp-af8a364899", SWITCHER = "$:/temp/lares/switcher";
+    tw.wiki.addTiddler(new tw.Tiddler({ title: SWITCHER, list: `daemon garden ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
+    expect(save("[[lar://camp/#Soup]] {{lar://camp/#Soup}} {{kitchen:lar:///ha.ka.ba/soup}}")).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://${RUNS}/ha.ka.ba/soup}}`);
+    expect(save(`[[the soup|lar://camp/#Soup]] <$link to="lar://camp/#Soup"/> <$lar-wiki address="lar://camp/"/>`)).toBe(`[[the soup|lar://${RUNS}/#Soup]] <$link to="lar://${RUNS}/#Soup"/> <$lar-wiki address="lar://${RUNS}/"/>`);
+    const stands = "[[lar://garden/#Bed]] [[lar://nowhere/#Bed]] [[lar:///ha.ka.ba/bed]] [[attic:lar:///ha.ka.ba/bed]] `lar://camp/#Soup`";
+    expect(save(stands)).toBe(stands);
+    expect(alerts()).toEqual([]);
+    const drawn = (text: string): string => tw.wiki.renderText("text/html", "text/vnd.tiddlywiki", text);
+    expect(drawn(`[[lar://${RUNS}/#Soup]]`)).toContain(">lar://camp/#Soup</a>");
+    expect(drawn(`[[lar://${RUNS}/#Soup]]`)).toContain(`title="lar://${RUNS}/#Soup"`);
+    expect(drawn(`[[my soup|lar://${RUNS}/#Soup]]`)).toContain(">my soup</a>");
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "Draft of far", "draft.of": `lar://${RUNS}/#Soup` }));
+    expect(tw.wiki.filterTiddlers("[[Draft of far]lar.name[]]")).toEqual(["draft of Soup in camp"]);
+    tw.wiki.deleteTiddler("Draft of far");
+    tw.wiki.deleteTiddler(SWITCHER);
+  });
+
   test("a label a person typed stays theirs, and the pen writes no name beside a key", () => {
     expect(save("[[the cook|Tita]]")).toBe(`[[the cook|${TITA}]]`);
     expect(save("[[Tita|Tita]]")).toBe(`[[${TITA}]]`);

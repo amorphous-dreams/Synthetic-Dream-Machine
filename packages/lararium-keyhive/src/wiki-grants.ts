@@ -7,6 +7,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/wiki-grants
  */
+import { userIdOf } from "@lararium/mesh/user-id";
 import {
   groundOfRecipe, makeCapVerify, makeCatalogAccessor, wikiGrantOf, type WikiGrantAsk, type WikiGround,
 } from "@lararium/tw5";
@@ -124,7 +125,7 @@ export function houseVerifier(ports: HouseVerifierPorts): CapabilityVerifier {
 
 type Asker = { readonly presenter?: string };
 /** One lit face as its names are read. */
-interface NamedFace { readonly handleIndex: number; readonly relation: string | null; readonly keyId?: string }
+interface NamedFace { readonly handleIndex: number; readonly relation: string | null }
 /** The pet names a house answers a caller with: the caller's own realm, and the faces beside it. */
 export type FaceRealms = (faces: { readonly caller: NamedFace | null; readonly others: readonly NamedFace[] }) => FaceVisits & { readonly own: Readonly<Record<string, string>> };
 /** The names one asker folds an address over. */
@@ -138,20 +139,30 @@ export interface FaceNames {
 export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { readonly callingFace: FaceBindings["callingFace"]; readonly faceRealms?: FaceRealms | undefined }): FaceNames | null {
   const { auth, siblings, callingFace, faceRealms } = ports;
   if (faceRealms === undefined) return null;
+  /** Each lit face beside its private name, which stays in here: what a face signs by grows from it, one wiki at a time. */
+  const litNow = (): { readonly face: NamedFace; readonly secret: string | undefined }[] =>
+    [{ handleIndex: auth.handleIndex, faceRelation: auth.faceRelation, faceAddressSecret: auth.faceAddressSecret }, ...siblings().values()].flatMap(({ handleIndex, faceRelation, faceAddressSecret }) =>
+      typeof handleIndex === "number" ? [{ face: { handleIndex, relation: faceRelation ?? null }, secret: faceAddressSecret }] : []);
   const read = (at: Asker) => {
-    const lit: NamedFace[] = [
-      ...(typeof auth.handleIndex === "number" ? [{ handleIndex: auth.handleIndex, relation: auth.faceRelation ?? null, ...(auth.atom ? { keyId: hearthName(auth.atom.key) } : {}) }] : []),
-      ...[...siblings()].flatMap(([key, f]) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null, keyId: hearthName(key) }] : []),
-    ];
-    const caller = callingFace(at)?.handleIndex ?? null;
+    const lit = litNow().map(({ face }) => face), caller = callingFace(at)?.handleIndex ?? null;
     const me = caller === null ? null : lit.find((f) => f.handleIndex === caller) ?? null;
     return faceRealms({ caller: me, others: me === null ? [] : lit.filter((f) => f !== me) });
+  };
+  /**
+   * AN ID READS BESIDE ITS OWN WIKI ALONE. One person may stand in two shared wikis as two faces; an id of the one that answered from
+   * the other would tell whoever planted it there that both faces belong to one person.
+   */
+  const whoOf = (at: Asker) => (id: string, wiki: string): string | null => {
+    const signer = litNow().find(({ secret }) => secret !== undefined && wiki !== "" && userIdOf(secret, wiki) === id)?.face.handleIndex;
+    if (signer === undefined) return null;
+    const { own, self, lit } = read(at);
+    return self === signer ? Object.keys(own)[0] ?? null : Object.entries(lit).find(([, ordinal]) => ordinal === signer)?.[0] ?? null;
   };
   const ownFace = (word: string): boolean => {
     const { own, self, lit, dark } = read({});
     return self === null || [...Object.keys(own), ...Object.keys(lit), ...dark].includes(word.trim());
   };
-  return { ownFace, faceRealms: (at) => read(at).own, visits: (at) => { const { own: _own, ...visits } = read(at); return visits; } };
+  return { ownFace, faceRealms: (at) => read(at).own, visits: (at) => { const { own: _own, ...visits } = read(at); return { ...visits, whoOf: whoOf(at) }; } };
 }
 
 export interface WikiGrantsPorts extends LitHouse {

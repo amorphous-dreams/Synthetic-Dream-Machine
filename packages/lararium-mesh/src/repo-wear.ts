@@ -64,6 +64,12 @@ function reachStanding(repo: object | null, under: string): WikiGrantStanding {
 export type CallRoad = (ask: Omit<WikiMsg_CallAsk, "type" | "requestId">) => Promise<Record<string, unknown>>;
 const callRoads = new WeakMap<object, CallRoad>();
 
+/**
+ * What a call that runs asks its vessel when an address names a person by id: `{ id, wiki }`, answered `{ name }`, null where no open
+ * face signs by it there. The ids stay with the vessel, one answer at a time, and no door outside a running call hears the word.
+ */
+export const WHO_SIGNS = "who-signs";
+
 /** Seat the road a wiki island's calls take out of their wiki, on the vessel's Repo. Answers the unseat. */
 export function seatCallRoad(repo: object, road: CallRoad): () => void {
   callRoads.set(repo, road);

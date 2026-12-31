@@ -31,11 +31,12 @@ module-type: widget-subclass
  * DAM: no clock, no listener; `<$lar-wiki>` hears the wiki's store, and the page's refresh cycle carries where each wiki stands.
  */
 import { BODY_PREFIX, bodyCid, bodyLine, standingBody, type BodyWiki } from "../bodies-by-cid.js";
-import { namesPlace, placeOfAddress, scopeOf, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
+import { namesPlace, scopeOf, SWITCHER_STATE_TITLE, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
+import { placeHere, type PageNamesWiki } from "../page-names.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, { prototype: Transclude }>;
-declare const $tw: { lares?: { here?: string; wikis?: Door } };
+declare const $tw: { wiki: PageNamesWiki; lares?: { here?: string; wikis?: Door } };
 
 interface Beside { readonly status: string; readonly why: string; readonly wiki: { tiddlerExists(title: string): boolean } }
 interface Door { open(word: string): Beside | null; get(word: string): Beside | null }
@@ -87,7 +88,7 @@ function waits(word: string, title: string, beside: Beside): string | null {
 /** Where an address leads: another wiki's page, or the plain title under `local` where it names the wiki the widget stands in. */
 function farOf(widget: Transclude, address: string): Far | { readonly local: string } {
   const say = (line: string): Far => ({ word: "", title: "", store: null, line });
-  const place = placeOfAddress(address), here = $tw.lares?.here;
+  const place = placeHere(address, $tw.wiki), here = $tw.lares?.here;
   if (place === null) return say(`No wiki answers to ${address}.`);
   if (place.title === "") return say(`${address} names a whole wiki; a transclusion draws one page of it.`);
   if (place.word === (scopeOf(widget.parentWidget)?.word ?? here)) return { local: place.title };
@@ -166,6 +167,8 @@ const methods: Partial<Transclude> & ThisType<Transclude> = {
       return core.refresh.call(this, changedTiddlers);
     }
     if (Object.keys(this.computeAttributes()).length > 0) return this.refreshSelf();
+    // The vessel said anew which wikis stand here: an address that means another one draws from there.
+    if (SWITCHER_STATE_TITLE in changedTiddlers && (placeHere(this.transcludeTitle, $tw.wiki)?.word ?? "") !== far.word) return this.refreshSelf();
     if (far.line === NO_DOOR && WIKIS_OPEN_TITLE in changedTiddlers) return this.refreshSelf();
     if (far.word !== "" && wikiStateTitle(far.word) in changedTiddlers) {
       // A wiki the person let go answers null here, and a repaint would open it again.

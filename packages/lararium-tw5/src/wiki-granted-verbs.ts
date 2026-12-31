@@ -5,6 +5,7 @@
  * beside the verb (`wiki-grant`). So each check runs where it always ran and refuses in its own words. The grant arrives on the
  * message alone: nothing in `args` reads as one, and a verb that arrives without one refuses by name.
  */
+import { WHO_SIGNS } from "@lararium/mesh/repo-wear";
 import type { WikiGrant, WikiGrantBags, WikiGrantCards, WikiGrantStanding, WikiGrantVerdict, WikiMsg_CallAnswer, WikiMsg_CallAsk, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { wikiAddressOf } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
@@ -352,7 +353,9 @@ export async function serveGranted(
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
-    ...(asked?.visits ? { visits: () => asked.visits! } : {}),
+    ...(asked?.visits ? { visits: () => ({ ...asked.visits!, ...(past === null ? {} : {
+      askWho: async (id: string, wiki: string) => { const { name } = await past(WHO_SIGNS, { id, wiki }); return typeof name === "string" ? name : null; },
+    }) }) } : {}),
     ...(past === null ? {} : {
       // THE HERM READS EVERY COMMAND: its cards cross once and stand here until they move (`kept-packs`).
       wikis: {

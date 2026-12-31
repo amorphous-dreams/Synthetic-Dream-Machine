@@ -32,6 +32,7 @@ module-type: filteroperator
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { nameOf } from "./lar-uri.js";
 import { isFarPage, placeOfAddress } from "../beside-scope.js";
+import { wikiNameHere } from "../page-names.js";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
 /** What a wiki must answer for a name: one tiddler's fields. */
@@ -54,7 +55,7 @@ export function nameOfTitle(wiki: NamingWiki, title: string): string {
 function farName(wiki: NamingWiki, address: string): string {
   const place = placeOfAddress(address);
   if (place === null || place.title === "") return ownName(wiki, address);
-  return `${ownName({ getTiddler: () => wiki.getTiddler(address) }, place.title)} in ${place.word}`;
+  return `${ownName({ getTiddler: () => wiki.getTiddler(address) }, place.title)} in ${wikiNameHere(place.word, wiki)}`;
 }
 
 /** A page's own name: the declared name, the address's last segment and fragment, or the title itself. */

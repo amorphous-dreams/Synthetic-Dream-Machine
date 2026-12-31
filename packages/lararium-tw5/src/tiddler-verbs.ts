@@ -147,6 +147,7 @@ import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheld
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach, type Reach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
+import { idsNamed } from "./filters/lar-who.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { collectEvents } from "./meme-ast/scanner.js";
@@ -158,7 +159,7 @@ import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
-import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
+import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, reachAskingWho, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -410,7 +411,9 @@ export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args:
   // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
   const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
   if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim()))) return args;
-  const reach = { ...await doorReach(opts, ctx), whole };
+  const reach = await reachAskingWho({ ...await doorReach(opts, ctx), whole }, (asking) => {
+    for (const said of [title, args["to"]]) if (typeof said === "string") foldAddressParams({ title: said }, asking.book, asking);
+  });
   const read = foldAddressParams(args, reach.book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, reach.book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
@@ -514,7 +517,7 @@ async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   if (LAID.get(wiki) !== said) { engine.setShadowTiddlers(WIKI_CARDS_PLUGIN, cards); LAID.set(wiki, said); }
   const title = args["title"];
   if (typeof title !== "string" || wikiCardOf(title)?.realm !== null) return args;
-  const named = wikiNamed(title, directory.wikis, directory.asker);
+  const named = wikiNamed(title, directory);
   return named === null ? args : { ...args, title: wikiCard(named.wiki)["title"] };
 }
 
@@ -1013,7 +1016,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   checkFilter(here, visit.body);
   const asks = new Map<ReachedWiki<VisitedEngine>, string>();
   for (const title of visit.head === "" ? [] : here.filterTiddlers(visit.head)) {
-    const named = wikiNamed(title, directory.wikis, directory.asker);
+    const named = wikiNamed(title, directory);
     if (named === null) throw notAWiki(title, directory);
     if (!asks.has(named.wiki)) asks.set(named.wiki, seatFor(named.wiki, named.seat === null ? visit.seats : [named.seat]));
   }
@@ -4244,7 +4247,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     keysOf: (ctx) => (name) => {
       const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
       if (!wiki || opts.wearsBook?.(ctx) === false) return [];
-      return wiki.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]").filter((title) => wiki.getTiddlerText(title) === name).map((title) => title.slice("$:/lares/names/".length)).filter((key) => /^[0-9a-f]{12}$/.test(key)).sort();
+      return idsNamed(name, wiki);
     },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.leave === undefined ? {} : { leave: opts.leave }),

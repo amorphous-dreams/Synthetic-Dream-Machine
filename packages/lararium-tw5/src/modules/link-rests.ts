@@ -7,7 +7,7 @@ module-type: startup
  * link-rests — the house's answer to `th-link-rests`: where a link's target rests among the wikis beside the face.
  *
  * A link asks the hook as it draws (widgets/rests-link). A target that names no place passes with the core's verdict. A target
- * that names a place reads through the house's one parser (`placeOfAddress`):
+ * that names a place reads through the house's one parser (`placeHere`):
  *
  *   the wiki the link stands in          the local title's own standing, in the link's own store
  *   a wiki that stands open beside       `far` where that wiki's store holds the title (or the address names the wiki whole),
@@ -22,12 +22,13 @@ module-type: startup
  *
  * DAM: no clock, no listener; one hook, added once at startup.
  */
-import { namesPlace, placeOfAddress, scopeOf, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
+import { namesPlace, scopeOf, SWITCHER_STATE_TITLE, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
+import { placeHere, type PageNamesWiki } from "../page-names.js";
 import type { LinkRests } from "../widgets/rests-link.js";
 
 interface Store { tiddlerExists(title: string): boolean; isShadowTiddler(title: string): boolean }
 interface Door { get(word: string): { readonly status: string; readonly wiki: Store } | null }
-interface House { hooks: { addHook(name: string, fn: (rests: LinkRests, widget?: { wiki: Store }) => LinkRests): void }; lares?: { here?: string; wikis?: Door } }
+interface House { wiki: PageNamesWiki; hooks: { addHook(name: string, fn: (rests: LinkRests, widget?: { wiki: Store }) => LinkRests): void }; lares?: { here?: string; wikis?: Door } }
 
 declare const $tw: House;
 
@@ -42,9 +43,9 @@ const standing = (store: Store, title: string): "here" | "shadow" | "missing" =>
 export function stand(tw: House): void {
   tw.hooks.addHook("th-link-rests", (rests, widget) => {
     if (!namesPlace(rests.to)) return rests;
-    const place = placeOfAddress(rests.to);
+    const place = placeHere(rests.to, tw.wiki);
     if (place === null) return { ...rests, rests: "unread" };
-    const watch = [wikiStateTitle(place.word), WIKIS_OPEN_TITLE];
+    const watch = [wikiStateTitle(place.word), WIKIS_OPEN_TITLE, SWITCHER_STATE_TITLE];
     if (widget !== undefined && place.word === (scopeOf(widget)?.word ?? tw.lares?.here)) {
       return { ...rests, rests: place.title === "" ? "here" : standing(widget.wiki, place.title) };
     }

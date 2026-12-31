@@ -78,6 +78,21 @@ export interface CrossingEvent {
 /** The island book's read: the space (recipe) an island word reaches on this vessel, or null where it reaches none. */
 export type SpaceOf = (island: string) => string | null;
 
+/** The place an address names, up to its first slash. A session form (`alias:grant@host`) carries a colon the last part refuses, so it matches nowhere. */
+const NAMES_A_PLACE = /(?<![\w:/.-])(?:([a-z][a-z0-9-]*):)?lar:\/\/((?:[a-z0-9-]+@)?[a-z0-9-]*)(?=\/)/g;
+/**
+ * A PET NAME STAYS HOME (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username): each address in words that
+ * leave speaks the wiki's own word where the writer wrote a name out of their book, so it opens there and tells nobody what they call it.
+ * The writer's copy keeps their word. An address the book reaches nowhere crosses as written, and so does one that leads to the
+ * reader's private wiki (`default`), since that word would open the far reader's own.
+ */
+export const addressesLeaving = (words: string, spaceOf: SpaceOf): string => words.replace(NAMES_A_PLACE, (whole: string, owner: string | undefined, word: string) => {
+  const wiki = word || owner;
+  if (wiki === undefined) return whole;
+  const space = spaceOf(owner === undefined ? wiki : `${owner}:${wiki}`);
+  return space === null || space === "default" || space === (owner ?? wiki) ? whole : `lar://${space}`;
+});
+
 /** The receipt an unreached crossing lays: the island and the head it refused. */
 export const unreachedMark = (island: string, head: string): string => `${island} @ ${head}`;
 
@@ -94,8 +109,8 @@ export function crossingAsk(title: string, fields: Readonly<Record<string, unkno
   const space = spaceOf(place);
   if (!space) return { unreached: unreachedMark(place, head) };
   const carried: Record<string, string> = {};
-  for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = fields[k] as string;
-  for (const [k, v] of Object.entries(fields)) if (!(k in carried) && !STAYS_HOME.has(k) && typeof v === "string" && v !== "") carried[k] = v;
+  for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = k === "msg-from" ? addressesLeaving(fields[k] as string, spaceOf) : fields[k] as string;
+  for (const [k, v] of Object.entries(fields)) if (!(k in carried) && !STAYS_HOME.has(k) && typeof v === "string" && v !== "") carried[k] = addressesLeaving(v, spaceOf);
   if (here) carried[FROM_SPACE] = here;
   return { uri: title, listenable: CROSS_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: space, title, fields: carried } };
 }
