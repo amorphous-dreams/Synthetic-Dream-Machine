@@ -21,7 +21,6 @@ const TABLE = {
   "browser/browser-seed-follow.ts": own(1, "the canon this vessel took"),
   "browser/browser-ward-tree.ts": own(1, "ward bytes, by path"),
   "keyhive/anon-lift.ts": told(7, ["lararium-keyhive/tests/veil-floor-lift.test.ts", "RED V4b"]),
-  "keyhive/ceremony-core.ts": own(2, "key events"),
   "keyhive/face-join-operation.ts": own(1, "a face's join"),
   "keyhive/face-operation-record.ts": own(1, "a face's operation"),
   "keyhive/resolve-binding.ts": own(2, "a document's mint"),
