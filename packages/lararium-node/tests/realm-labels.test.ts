@@ -260,13 +260,13 @@ describe("a realm holds a wiki of its own name", () => {
     expect(r.lines[0]).toContain("reads no wiki word");
   });
 
-  test("RL9 a renamed realm gains the wiki of its new name and keeps the old one", async () => {
+  test("RL9 a renamed realm starts at its own pages, and the heal makes no empty room beside them", async () => {
     nameRealm(p, "works");
     placeInRealm(p, "works", { slug: "works" });
     nameRealm(p, "garden", { from: "works" });
     const made: string[] = [];
     await healOwnWikis(p, new Set(["works"]), minter(made));
-    expect(made).toEqual(["garden"]);
-    expect(readRealmLabels(p)[0]!.realms.map((x) => x.slug)).toEqual(["works", "garden"]);
+    expect(made).toEqual([]);
+    expect(readRealmLabels(p)).toMatchObject([{ petName: "garden", startsAt: "works", wore: ["works"], realms: [{ slug: "works" }] }]);
   });
 });
