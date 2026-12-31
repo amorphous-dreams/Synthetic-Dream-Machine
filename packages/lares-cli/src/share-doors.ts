@@ -248,13 +248,13 @@ export function matchlessLine(doors: Pick<ShareDoors, "projections" | "file">, f
   const kept = sharesOnFile(doors);
   if (kept === null) return null;
   if ("torn" in kept) return `shares: config/${SHARE_CONFIG_FILE} does not read (${kept.torn}), so no wiki opened to every face; mend the file, then run \`lares wear\` again`;
-  const { entries } = kept, keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors))), shut = matchlessShares(keyed, faces), again = "wearing its maker, run \`lares wiki share <wiki> write=<names>\`";
-  const left = keyed.filter((entry) => !shut.includes(entry.slug)).flatMap((entry) => {
+  const { entries } = kept, keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors))), shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private";
+  const left = keyed.filter((entry) => !entry.owner || faces.some((f) => f.key === entry.owner)).flatMap((entry) => {
     const { waiting } = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces });
     return waiting.length === 0 ? [] : [`${entry.slug} leaves out ${waiting.map((word) => sharedWord(doors, word)).join(", ")}, whom no face here matches`];
   });
   const said = [...(shut.length === 0 ? [] : [`${shut.join(", ")}: the share file names an owner no face here matches, so only its maker reads it`]), ...left];
-  return said.length === 0 ? null : `shares: ${said.join("; ")}; ${again} to share it again`;
+  return said.length === 0 ? null : `shares: ${said.join("; ")}; ${again}`;
 }
 
 /**
