@@ -22,6 +22,8 @@ describe("a pet name stays home", () => {
   it.each([
     ["see lar://trip/#Soup, then come", `see lar://${CAMP}/#Soup, then come`],
     ["{{lar://trip/a.b.c}} and [[Soup|kitchen:lar://cooking/#Soup]]", `{{lar://${CAMP}/a.b.c}} and [[Soup|lar://cooking/#Soup]]`],
+    ["see lar://Trip/#Soup", `see lar://${CAMP}/#Soup`],
+    ["[[Soup|Kitchen:lar://Cooking/#Soup]]", "[[Soup|lar://cooking/#Soup]]"],
   ])("%s", (typed, left) => { expect(crosses(typed)).toBe(left); });
 
   it.each([
