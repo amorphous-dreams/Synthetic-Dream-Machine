@@ -514,7 +514,7 @@ async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   if (LAID.get(wiki) !== said) { engine.setShadowTiddlers(WIKI_CARDS_PLUGIN, cards); LAID.set(wiki, said); }
   const title = args["title"];
   if (typeof title !== "string" || wikiCardOf(title)?.realm !== null) return args;
-  const named = wikiNamed(title, directory.wikis, directory.asker);
+  const named = wikiNamed(title, directory);
   return named === null ? args : { ...args, title: wikiCard(named.wiki)["title"] };
 }
 
@@ -1013,7 +1013,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   checkFilter(here, visit.body);
   const asks = new Map<ReachedWiki<VisitedEngine>, string>();
   for (const title of visit.head === "" ? [] : here.filterTiddlers(visit.head)) {
-    const named = wikiNamed(title, directory.wikis, directory.asker);
+    const named = wikiNamed(title, directory);
     if (named === null) throw notAWiki(title, directory);
     if (!asks.has(named.wiki)) asks.set(named.wiki, seatFor(named.wiki, named.seat === null ? visit.seats : [named.seat]));
   }

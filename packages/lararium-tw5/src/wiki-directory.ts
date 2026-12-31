@@ -9,7 +9,8 @@
  * the filter door walks them (`tiddler-verbs.ts`).
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import type { AddressFoldContext } from "@lararium/mesh/address-fold";
+import { readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
+import { readSlot } from "@lararium/mesh/names-at-the-shore";
 import { WIKI_CARD_TAG, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
 import { stringifyList } from "@lararium/mesh/field-form";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
@@ -67,28 +68,35 @@ export function wikiCard(wiki: Omit<ReachedWiki<unknown>, "open">): Record<strin
 
 /**
  * The wiki a title names: a card, or a place address typed by hand (`lar://notes/`, `forge:lar://notes/`, `engineer:lar:///`,
- * `lar://engineer@notes/`). Null where it names none in reach. A title no realm narrows takes the asking face's wiki first.
+ * `lar://engineer@notes/`). Null where it names none in reach, or two that share the word. Each slot reads by the one rule
+ * (`names-at-the-shore`); a title no realm narrows takes the asking face's wiki first.
  */
-export function wikiNamed<E>(title: string, wikis: readonly ReachedWiki<E>[], own: string | null): { readonly wiki: ReachedWiki<E>; readonly seat: string | null } | null {
-  const pick = (held: (wiki: ReachedWiki<E>) => boolean): ReachedWiki<E> | undefined => {
-    const all = wikis.filter(held);
-    return all.find((w) => w.realm === own) ?? all.find((w) => own !== null && w.faces.includes(own)) ?? all[0];
+export function wikiNamed<E>(title: string, { wikis, asker: own, reach }: Pick<WikiDirectory<E>, "wikis" | "asker" | "reach">): { readonly wiki: ReachedWiki<E>; readonly seat: string | null } | null {
+  const pick = (word: string, held: (wiki: ReachedWiki<E>) => boolean): ReachedWiki<E> | undefined => {
+    const all = wikis.filter(held), nearest = [(w: ReachedWiki<E>) => w.realm === own, (w: ReachedWiki<E>) => w.faces.includes(own), () => true];
+    for (const near of nearest) {
+      const got = readSlot(word, { here: null, things: all.filter(near).map((w) => ({ thing: w, petname: w.slug })), holds: (id) => all.find((w) => w.runs === id) ?? null, idOf: (w) => w.runs ?? null });
+      if (got.found === "one") return got.thing;
+      if (got.found === "several") return undefined;
+    }
+    return undefined;
   };
   // An address a card printed goes in where that card says, whatever other wiki shares its word.
   const printed = wikis.find((w) => w.place === title.trim());
   if (printed !== undefined) return { wiki: printed, seat: null };
   const card = wikiCardOf(title);
   if (card !== null) {
-    const wiki = pick((w) => w.slug === card.slug && (card.realm === null || w.realm === card.realm));
+    const wiki = pick(card.slug, (w) => card.realm === null || w.realm === card.realm);
     return wiki ? { wiki, seat: null } : null;
   }
   const read = readQualifiedLar(title.trim());
   if (!read.ok || read.lar.grant !== null || read.lar.root !== "" || read.lar.fragment) return null;
-  const { owner, who, slug } = read.lar;
+  const { slug } = read.lar, realm = readRealm(read.lar.owner, reach), named = readWho(read.lar.who, slug ?? DAEMON_SLUG, reach);
+  const owner = realm.found === "one" ? realm.thing : read.lar.owner, who = named.found === "one" ? named.thing : read.lar.who;
   const seat = who ?? (owner !== null && wikis.some((w) => w.slug === DAEMON_SLUG && w.realm === owner) ? owner : null);
-  const daemonOf = (face: string | null) => pick((w) => w.slug === DAEMON_SLUG && (face === null || w.realm === face));
+  const daemonOf = (face: string | null) => pick(DAEMON_SLUG, (w) => face === null || w.realm === face);
   const wiki = slug === "default" || (slug === null && (owner === null || seat === owner)) ? daemonOf(seat ?? own)
-    : pick((w) => w.slug === (slug ?? owner) && (owner === null || w.realm === owner || w.faces.includes(owner)));
+    : pick(slug ?? startingWord(owner!, reach), (w) => owner === null || w.realm === owner || w.faces.includes(owner));
   return wiki === undefined || (seat !== null && !wiki.faces.includes(seat)) ? null : { wiki, seat };
 }
 

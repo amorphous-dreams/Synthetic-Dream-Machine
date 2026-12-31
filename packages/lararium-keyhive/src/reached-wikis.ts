@@ -40,6 +40,8 @@ export interface ReachedWikisPorts<E> {
   readonly seated: (face: Face, slug: string) => Promise<boolean>;
   /** The realm that holds a wiki, where the house labels one. */
   readonly realmOf: (slug: string) => string | null;
+  /** The words the house's realm labels say, so a realm's blank slot, its id and its earlier names read as the address fold reads them. */
+  readonly realms?: readonly RealmWord[];
   /**
    * ONE WIKI, ONE CARD, HOWEVER MANY SLUGS: its maker runs it under its word and each reader under the slug its key computes. `id` names
    * the wiki a face runs under a slug, alike for every face; `at` the slug a face runs that wiki under; `word` the word a person reads.
@@ -98,11 +100,11 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
       ...(recipe !== undefined ? { recipe } : {}),
     });
   }
-  const visits = { self: caller, dark: ports.names.visits?.dark ?? [], lit: Object.fromEntries(others.flatMap((face) => (face === null ? [] : [[nameOf(face), face]]))) };
+  const visits = { self: caller, dark: ports.names.visits?.dark ?? [], lit: Object.fromEntries(others.flatMap((face) => (face === null ? [] : [[nameOf(face), face]]))), ...(ports.names.visits?.whoOf ? { whoOf: ports.names.visits.whoOf } : {}) };
   return {
     wikis, unread, locked: visits.dark,
     asker: nameOf(caller),
-    reach: { faces: named ? { [own]: "default" } : {}, visits },
+    reach: { faces: named ? { [own]: "default" } : {}, visits, ...(ports.realms ? { realms: ports.realms } : {}) },
     stands: (name) => ports.stands(faceOf.get(name) ?? null),
   };
 }
@@ -117,7 +119,7 @@ export interface CensusPorts {
 }
 
 /** The wikis and the seats a census counts, read off the lit faces' own catalogs and hives, with no engine. */
-export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "same" | "seated" | "realmOf">> {
+export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "same" | "seated" | "realmOf" | "realms">> {
   // EACH LIT FACE'S OWN CATALOG says which wikis it minted and which another face shared with it; its own hive says which shares open.
   const catalogs = new Map<number, LarDoc | null>();
   for (const face of [...(worn === null ? [] : [worn]), ...siblings]) catalogs.set(face, (await catalogOfFace(ctx, litFaceOf(ctx, face)).catch(() => null))?.doc() ?? null);
@@ -133,6 +135,7 @@ export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wiki
     word: (id: string) => madeWords.get(id)?.slug ?? handedAll.get(id)?.word ?? id,
   };
   return {
+    realms,
     recipes: async () => {
       const planes = { catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null };
       const slugs = new Set<string>();
