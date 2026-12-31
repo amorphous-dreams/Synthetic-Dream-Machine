@@ -116,7 +116,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
           vesselDisplayName:  seat.displayName ?? "Browser Operator",
           // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
           // The root signer stays distinct from the place KEL seed.
-          binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed },
+          binding: { signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed },
           hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
           // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
           // its own key — a private nexus of one, the same value by a different derivation.

@@ -75,7 +75,7 @@ async function foundAtOwnIsland(vesselSeed: Uint8Array) {
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
   const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...await memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
-    binding: { mode: "self-stood", signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "",
+    binding: { signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });
   return { repo, ownKey, cer };

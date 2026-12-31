@@ -151,7 +151,7 @@ Lares carries an inflection here. The single-operator + family-RPG scale tempora
 
 After Frazee, the worth-measuring criterion shifts from //architectural property// to //user-facing right//. Three rights merit operational attention:
 
-* ''Account migration.'' The operator's ed25519 key persists across host changes; their Keyhive principal survives via cap-event hydration; their cap chain re-anchors against new hosts via Beelay-shape sync (when it lands). Lares does NOT yet operationally guarantee migration — D.4 captured the persistence-at-rest story; cross-host migration waits on federation transport.
+* ''Account migration.'' The operator's ed25519 key persists across host changes; their Keyhive principal survives in its sealed archive; their cap chain re-anchors against new hosts via Beelay-shape sync (when it lands). Lares does NOT yet operationally guarantee migration — D.4 captured the persistence-at-rest story; cross-host migration waits on federation transport.
 * ''Layer-separation failure modes.'' When a residency-action handler fails, the composite-store keeps reading; the cap-layer keeps verifying; sync keeps syncing. The bag-as-policy-boundary commitment echoes Frazee's "right to hosting" lesson — failures contain themselves to the layer that broke. Bluesky's 2024 moderation bug demonstrated the value; the architecture protected users on other PDS hosts because the layer-separation held.
 * ''Right-to-fork.'' Frazee's competing-implementations example (Blacksky / Northsky / Eurosky as kinds of modularity ATProto enables) translates to Lares: any operator can fork the engine, the corpus, or the cap-layer code. The lar: URI namespace keeps addressability across forks; meme-files-as-tiddler-package projections survive any specific implementation.
 
@@ -175,6 +175,6 @@ These questions don't get answered by adding more architecture. They get answere
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C-EgLbRY1lmOn1hmGZCq5qphA5JPhSEg9iONK47WJc0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tVU8MNDqcmBg9UL7TKK15ITtokvGv3BkaDUDpG7R3xs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

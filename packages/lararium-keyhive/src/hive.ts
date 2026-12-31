@@ -36,6 +36,8 @@
  *
  * PEERS TRADE WHAT THEY SHARE. `eventsFor` answers what one peer may hold; `hear` takes such a bundle in any order, twice or
  * late, and answers how many events still wait on another.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/hive
  */
 import { bareId as bare } from "./bare-id.js";
 import * as KH from "@keyhive/keyhive/slim";

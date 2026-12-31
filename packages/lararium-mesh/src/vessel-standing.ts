@@ -1,23 +1,11 @@
 /**
- * vessel-standing — HOW a vessel comes to stand, and how many faces it may hold.
+ * vessel-standing — how many faces a vessel may hold.
  *
- * Two questions one model answers, because they turn out to be the same question asked twice: a vessel that
- * may hold no human face also cannot self-sign its own founding, and a vessel that self-signs its founding
- * necessarily holds one.
+ * A human's own hearth or leaf MINTS a persona root and signs its own device-delegation with it. A Herm founds no face and
+ * joins none: a crossroads holds no human keys to steal, so its legitimacy runs through the crossroads' own agreement, and it
+ * holds a Place DID and nothing of anybody's person.
  *
- * ── THE TWO FOUNDING MODES ───────────────────────────────────────────────────────────────────────────────
- * SELF-STOOD — the vessel MINTS a persona root and signs its own device-delegation with it. A human's own
- * hearth or leaf: they stand present, they hold their own face, they bind their own device.
- *
- * CONTRACTED — the vessel mints NO root. A trusted operator, already contracted with the kahu, signs the
- * device-delegation ELSEWHERE and the vessel carries only the EDGE. This enacts bind-by-edge in its purest case:
- * such a vessel cannot cheat by holding a seed, because it never holds one.
- *
- * A Herm stands CONTRACTED, always, and that holds as law rather than as setting. A crossroads holds no local
- * human keys to steal — so its legitimacy runs kahu quorum → the operator's carriage contract → the
- * operator's persona root signing its edge, and it holds a Place DID and nothing of anybody's person.
- *
- * ── WHY THE SLOT CEILING IS PART OF THE SAME ANSWER ──────────────────────────────────────────────────────
+ * ── THE SLOT CEILING ─────────────────────────────────────────────────────────────────────────────────────
  * The Herm's ceiling reads 0 STRUCTURALLY: no dial raises it, because raising it would put a human's key on
  * a crossroads, the one thing the class exists to prevent. Every other class carries an operator
  * DIAL — a human holds a multitude, and the code has no business deciding how large a multitude may be.
@@ -37,18 +25,6 @@ import { HANDLE_INDEX_CEILING } from "./persona-vault.js";
  * class, and both hold human faces. The Herm holds the one genuinely distinct standing: faceless by law.
  */
 export type VesselClass = "hearth" | "leaf" | "herm";
-
-/** How a vessel came to stand — see the header; a Herm always stands `contracted`. */
-export type FoundingMode = "self-stood" | "contracted";
-
-/**
- * The founding mode a class MUST use. A Herm cannot self-stand (it would have to mint the very root its
- * class forbids); a hearth or leaf may do either — a leaf admitted into an existing fleet stands contracted,
- * a fresh hearth stands self-stood — so this names the herm's law and leaves the rest to the caller.
- */
-export function requiredFoundingMode(cls: VesselClass): FoundingMode | null {
-  return cls === "herm" ? "contracted" : null;
-}
 
 /**
  * The operational default when no operator has turned the dial. Small on purpose: a human who wants more

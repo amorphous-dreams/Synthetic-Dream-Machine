@@ -85,3 +85,25 @@ test("the card ends the device that seated all the others: they stay, their old 
   await phone.hear([...twice.news.values()].flat());
   expect([...(await phone.seats(group)).keys()].sort()).toEqual([closed.key, ...stays].sort());
 });
+
+test("one card typed into two devices that cannot hear each other: once they meet, both read the lost one gone and open each other's words", async () => {
+  const { laptop, phone: lost, store, group, closed } = await standing(80), tablet = await device(84);
+  await laptop.meet(await tablet.card()); await tablet.meet(await laptop.card());
+  await laptop.seat(group, tablet.id, "edit");
+  await tablet.hear(await laptop.eventsFor(tablet.id)); await lost.hear(await laptop.eventsFor(lost.id));
+  const old = await laptop.seal(store, said("before the loss"));
+  // Each device wakes the card's key from the same file, apart.
+  for (const own of [laptop, tablet]) {
+    const { news } = await endSeat(seed(80), { ...closed, missed: await own.eventsFor(closed.key) }, group, lost.id);
+    await own.hear([...news.get(own.id)!]);
+  }
+  await laptop.hear(await tablet.eventsFor(laptop.id)); await tablet.hear(await laptop.eventsFor(tablet.id));
+  for (const own of [laptop, tablet]) expect([...(await own.seats(group)).keys()].sort()).toEqual([closed.key, laptop.id, tablet.id].sort());
+  const words = [[laptop, await laptop.seal(store, said("from the laptop"))], [tablet, await tablet.seal(store, said("from the tablet"))]] as const;
+  await laptop.hear(await tablet.eventsFor(laptop.id)); await tablet.hear(await laptop.eventsFor(tablet.id));
+  await lost.hear([...await laptop.eventsFor(lost.id), ...await tablet.eventsFor(lost.id)]);
+  expect(await read(tablet, store, old.bytes)).toBe("before the loss");
+  expect(await read(tablet, store, words[0][1].bytes)).toBe("from the laptop");
+  expect(await read(laptop, store, words[1][1].bytes)).toBe("from the tablet");
+  for (const [, word] of words) expect(await read(lost, store, word.bytes)).toBe(null);
+});

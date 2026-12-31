@@ -63,9 +63,9 @@ reader a check they could then fail to find.
 
 <<~/ahu>>
 
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e3aCeTlUiFS2lQqy9ox27yGPbq3OdcMBbHnt2_lgxpU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IAH3OPFdEVF_D4PNb2_mFrd9Rn_2hYSlw8uyQ1eTJCc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

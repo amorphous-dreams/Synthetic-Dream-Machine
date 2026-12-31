@@ -61,7 +61,6 @@ import {
   countersignDeviceDelegation,
   verifyDeviceDelegation,
   type DeviceDelegationTiddler,
-  type DeviceDelegationRootHalf,
 } from "@lararium/mesh/device-delegation";
 import { personaKelBoardDocUrl, materializeSharedLarDoc, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { writePersonaKelEvent, landPersonaKelEvents } from "@lararium/mesh/persona-kel-board";
@@ -118,38 +117,18 @@ async function checkpointId(seed: Uint8Array): Promise<string> {
 // ---------------------------------------------------------------------------
 
 /**
- * How a founding binds its device to its hearth — the two modes, made explicit rather than inferred.
- *
- * SELF-STOOD carries a seed that SIGNS: the vessel builds its own device-delegation and seats a fresh
- * persona-KEL inception. It never inits Keyhive with that seed; the face atom stands as Individual.
- *
- * CONTRACTED carries no seed at all. A trusted operator, already contracted with the kahu, signed the edge
- * on THEIR vessel; this one carries the edge, the pinned identifier prefix, and the operator's KEL chain.
- * The chain rides ALONG because the Binding Gate walks it from the LOCAL replica — a vessel that founded
- * without it would boot fail-closed with no head to reach, waiting on a federation it cannot yet perform.
- * Carried, never fetched: a crossroads that holds no human key also holds no way to go ask for one.
+ * How a founding binds its device to its hearth: the vessel builds its own device-delegation with a seed that SIGNS, and seats a
+ * fresh persona-KEL inception. It never opens a hive with that seed; the face atom stands as the Individual. A device entering a
+ * face that already stands joins it (`face-join`), and a herm carries no face at all.
  */
-export type FoundingBinding =
-  | {
-      readonly mode:       "self-stood";
-      /** The 32-byte seed that SIGNS the edge — a persona root, or the vessel's own for an anon. */
-      readonly signerSeed: Uint8Array;
-      /** The recovery key the face's card grew, public half alone (`face-card`): the inception commits its digest. */
-      readonly recoveryVerifyingKey: string;
-      /** The card's circle key (`face-card`): it founds the face's circle of devices and closes. The caller zero-fills it. */
-      readonly circleSeed: Uint8Array;
-    }
-  | {
-      readonly mode:             "contracted";
-      /** The edge the contracting operator signed elsewhere — this vessel holds it, never the seed behind it. */
-      readonly edge:             DeviceDelegationRootHalf;
-      /** The identifier PREFIX the Binding Gate pins — the contracting operator's, not this vessel's. */
-      readonly personaKelPrefix: string;
-      /** That operator's KEL, carried so the first boot walks prefix→head off its own replica. */
-      readonly personaKelChain:  readonly PersonaKelEvent[];
-      /** The PersonaGroup secret the contracting root sealed to THIS device beside the edge, in the same act. */
-      readonly groupSecretSeal:  GroupSecretSeal;
-    };
+export interface FoundingBinding {
+  /** The 32-byte seed that SIGNS the edge — a persona root, or the vessel's own for an anon. */
+  readonly signerSeed: Uint8Array;
+  /** The recovery key the face's card grew, public half alone (`face-card`): the inception commits its digest. */
+  readonly recoveryVerifyingKey: string;
+  /** The card's circle key (`face-card`): it founds the face's circle of devices and closes. The caller zero-fills it. */
+  readonly circleSeed: Uint8Array;
+}
 
 export interface FoundingCeremonyInput {
   repo:                Repo;
@@ -204,6 +183,8 @@ export interface FoundingCeremonyResult {
   personaKelPrefix:      string;
   /** The root-signed and atom-countersigned face delegation. */
   founderEdge:           DeviceDelegationTiddler;
+  /** The circle key, closed: this device keeps it for the face's backup. */
+  circle:                CircleFile;
   /** The atom seed handed to the shore for custody. */
   atomSeed:              Uint8Array;
   /** The creator-veil's keyhive Archive (see `FaceFoundingResult.veilArchive`). */
@@ -321,8 +302,8 @@ export interface FaceFoundingResult {
   groupSecretSeal:        GroupSecretSeal;
   /** The atom's Keyhive archive; the shore seals it at rest. */
   veilArchive:            Uint8Array;
-  /** The circle key, closed: this device keeps it for the face's backup. Null for a contracted face. */
-  circle:                 CircleFile | null;
+  /** The circle key, closed: this device keeps it for the face's backup. */
+  circle:                 CircleFile;
 }
 
 const FACE_FOUNDING_CHECKPOINT_PREFIX = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
@@ -399,14 +380,12 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
  * The founding's SIGNED RECORDS, landed by the one path both shores take: the persona root signs the face's genesis log
  * onto its `@persona` plane (the founding, one `plane` act per plane, the founder device's admission and its edge) and the
  * fleet's empty genesis frontier onto its fleet board. Signatures are deterministic, so a founding that re-enters from its
- * checkpoint lands the same bytes and nothing doubles. A contracted founding holds no root seed and signs none: the
- * contracting operator's records arrive with its edge.
+ * checkpoint lands the same bytes and nothing doubles.
  *
  * THE PROMOTE BOARD PINS HERE inside the face's founding act, on every founding vessel class, under the
  * same hand as the intents plane. Its derived document stands in the founder's repo; later adoption reads this pin.
  */
 async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
-  if (input.binding.mode !== "self-stood") return;
   const { face } = input;
   const seed = input.binding.signerSeed;
   const rootKey = await ed25519VerifyingKeyFromSeed(seed);
@@ -436,6 +415,9 @@ async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: Fou
   await board.change((d) => { Object.assign(d.tiddlers, draft.tiddlers); });
 }
 
+/** What a founding checkpoint answers to: the hearth, and the ask that began it. The ceremony writes it and custody looks for it, by this one spelling. */
+export const foundingScopeOf = (hearthTrueName: string, askDigest?: string): string => JSON.stringify([hearthTrueName, askDigest ?? null]);
+
 /**
  * Found the FACE — the persona group, its private plane, the social planes, the binding edge and the
  * persona-KEL inception — onto a place that already stands.
@@ -449,7 +431,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const atomSeed = input.atomSeed ?? mintFaceAtomSeed();
   const atom = faceAtomKeyFromSeed(atomSeed, "founding");
   if (atom.key === placeVerifyingKey.toLowerCase()) throw new Error("[founding] the place key cannot stand as a face atom");
-  const foundingScope = JSON.stringify([input.hearthTrueName, input.binding.mode, input.binding.mode === "contracted" ? input.binding.personaKelPrefix : null, ...(input.askDigest === undefined ? [] : [input.askDigest])]);
+  const foundingScope = foundingScopeOf(input.hearthTrueName, input.askDigest);
   // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it carries the seal, the dyad and the hive's archive.
   const prior = await readFaceCheckpoint(secretHandle, atomSeed, foundingScope);
   if (prior) {
@@ -466,8 +448,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // never founds or holds a circle, and neither does the device: the card's circle key founds the PersonaGroup and closes, and the
   // atom holds its first seat, at `edit`. The place keeps custody and transport.
   const rest = memoryRest(), veil = await Hive.open({ seed: async () => atomSeed.slice(), rest });
-  // OWED: a contracted face founds a circle of its own, under a key drawn by chance that nobody keeps. It belongs in the circle its face already has.
-  const circle = await foundCircle("circleSeed" in input.binding ? input.binding.circleSeed : crypto.getRandomValues(new Uint8Array(32)), veil);
+  const circle = await foundCircle(input.binding.circleSeed, veil);
   const personaGroupId = `0x${circle.groupId}`;
 
   // THE FACE'S FIVE PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
@@ -488,40 +469,17 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // foundings name one cabal.
   const meshCabal = `0x${await veil.storeBorn(circle.groupId)}`;
 
-  // ── The binding edge: (vessel × hearthTrueName), SIGNED here or CARRIED in ──
-  // A held seed only ever SIGNS — it never inits Keyhive (the per-vessel key stays the Individual).
-  // Self-signed when that seed IS the vessel's own (an anon: signerDid == deviceDid); root-signed when
-  // a granting root delegates (known-user / operator); and CARRIED when the vessel holds no root to
-  // sign with at all. The cap-TIER stays a DERIVED read over the edge's lease-freshness — the
-  // boundEpoch below is the decay hook — never a stamped field, whichever way the edge arrived.
-  const founderEdge = input.binding.mode === "self-stood"
-    ? await buildDeviceDelegation({
-        personaRootSeed:    input.binding.signerSeed,  // the root SIGNS
-        atomSeed,
-        hearthTrueName:     input.hearthTrueName,      // the place this binds TO
-        // GENESIS, NOT A PLACEHOLDER: at self-stood founding the daemon bag carries no lease-epoch slots yet
-        // for this PersonaGroup (they cannot — the group is born in this same act), so `signedLeaseEpoch`
-        // over an empty slot set IS 0 (epoch-lease.ts) — this 0 already equals the live read, not a stand-in
-        // for one. Nothing to thread here; see the DEVICE-ADMIT mint below for the site that DOES need a live read.
-        boundEpoch:         0,
-
-      })
-    // CONTRACTED — the edge arrived signed. This vessel binds under a root it does not hold, so it
-    // verifies what it carries rather than trusting the hand that carried it: the edge MUST name THIS
-    // device, and MUST bind the hearth this founding stands at. A bundle for another vessel or another
-    // hearth REFUSES here, where a founding can still be abandoned cleanly.
-    : await (async (e: DeviceDelegationRootHalf) => {
-        if (e.deviceVerifyingKey.toLowerCase() !== atom.key) {
-          throw new Error(
-            "[founding] contracted edge names a different device — it delegates to " +
-            `${e.deviceVerifyingKey.slice(0, 16)}…, this atom holds ${atom.key.slice(0, 16)}….`,
-          );
-        }
-        if (e.hearthTrueName !== input.hearthTrueName) {
-          throw new Error("[founding] contracted edge binds a different hearth true-name — refusing to found under it.");
-        }
-        return countersignDeviceDelegation(e, atom.sign);
-      })(input.binding.edge);
+  // ── The binding edge: (vessel × hearthTrueName), SIGNED here ──
+  // The seed only ever SIGNS: it never opens a hive. Self-signed when it IS the vessel's own (an anon: signerDid == deviceDid);
+  // root-signed for a persona. The cap-TIER stays a DERIVED read over the edge's lease-freshness, never a stamped field.
+  const founderEdge = await buildDeviceDelegation({
+    personaRootSeed: input.binding.signerSeed,
+    atomSeed,
+    hearthTrueName:  input.hearthTrueName,
+    // GENESIS, NOT A PLACEHOLDER: the daemon bag carries no lease-epoch slots yet for this PersonaGroup, so `signedLeaseEpoch`
+    // over an empty slot set IS 0 (epoch-lease.ts), equal to the live read.
+    boundEpoch:      0,
+  });
   const signerDid = founderEdge.personaRootDid;
   const edgeVerdict = await verifyDeviceDelegation(founderEdge, signerDid);
   if (!edgeVerdict.ok) throw new Error(`[founding] face delegation refused (${edgeVerdict.reason})`);
@@ -530,46 +488,31 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // Seat seq-0 over the founding op-key (== signerDid, the edge's personaRootDid). The identifier PREFIX derives
   // from (founding op-key + the recovery-set pre-commit); it stays FIXED across every future Reading-B rotation,
   // so the Binding Gate pins the PREFIX and the op-key rotates beneath it.
-  // SELF-STOOD mints its own inception, armed from birth: it commits by digest the recovery key the face's card grew beside the
-  // root (`face-card`), which no byte of the root reaches. That key signs the first rotation; a real recovery contact set
-  // arrives by the face's typed first enrolment (`mintRecoveryContactEnrolment`). The same card grows the same inception, so a
-  // face founded again from its card alone keeps its prefix. CONTRACTED mints NONE: the contracting operator's identifier
-  // already stands, and a second one minted here would fork the continuity the pin holds.
-  const seatedEvents: readonly PersonaKelEvent[] = input.binding.mode === "self-stood"
-    ? [mintPersonaInception(signerDid, sealKeySetHash([input.binding.recoveryVerifyingKey], 1))]
-    : input.binding.personaKelChain;
-  const personaKelPrefix = input.binding.mode === "self-stood"
-    ? seatedEvents[0]!.prefix
-    : input.binding.personaKelPrefix;
-  if (seatedEvents.length === 0 || seatedEvents.some((e) => e.prefix !== personaKelPrefix)) {
-    throw new Error("[founding] the carried KEL holds no event or names a prefix other than the pinned one — refusing to found on a chain the Binding Gate could not walk.");
-  }
+  // Armed from birth: it commits by digest the recovery key the face's card grew beside the root (`face-card`), which no byte
+  // of the root reaches. That key signs the first rotation; a real recovery contact set arrives by the face's typed first
+  // enrolment (`mintRecoveryContactEnrolment`). The same card grows the same inception, so a face founded again from its card
+  // alone keeps its prefix.
+  const inception: PersonaKelEvent = mintPersonaInception(signerDid, sealKeySetHash([input.binding.recoveryVerifyingKey], 1));
+  const personaKelPrefix = inception.prefix;
   // Seat the inception onto the per-Nexus KEL board (deterministic id) so the very first boot walks the
   // identifier→head mapping from its OWN local replica — no advertisement, no mint-race (materialize converges
   // on byte-identical blank bytes). The board federates once (DeterministicFederationGate).
   const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(input.nexusPubkey), "board:persona-kel");
-  await landPersonaKelEvents(kelBoard, seatedEvents);
+  await landPersonaKelEvents(kelBoard, [inception]);
 
   // ── THE PERSONAGROUP SECRET, sealed beside the edge (persona-group-secret) ──
-  // Self-stood, the root in these hands seals its secret to this device in the act that signed the edge; contracted,
-  // the seal arrived with the edge from the root that signed both. It rests in the secret home keyed by the group —
-  // sovereign, never crossing — so each face keeps its own beside every other face's.
-  const groupSecretSeal: GroupSecretSeal = input.binding.mode === "self-stood"
-    ? await sealGroupSecret({ opSeed: input.binding.signerSeed, prefix: personaKelPrefix, deviceVerifyingKey: atom.key })
-    : input.binding.groupSecretSeal;
-  if (!groupSecretSeal || groupSecretSeal.deviceKey !== atom.key || groupSecretSeal.prefix !== personaKelPrefix) {
-    throw new Error("[founding] the enrolment carries no PersonaGroup secret sealed to this device under the pinned prefix — refusing to found under it.");
-  }
+  // The root in these hands seals its secret to this device in the act that signed the edge. It rests in the secret home keyed
+  // by the group — sovereign, never crossing — so each face keeps its own beside every other face's.
+  const groupSecretSeal: GroupSecretSeal = await sealGroupSecret({ opSeed: input.binding.signerSeed, prefix: personaKelPrefix, deviceVerifyingKey: atom.key });
 
   // ── The DYAD, minted where the face meets the device ──
   // The veil derives off THIS vessel's own veil root, scoped by the PersonaGroup — never the persona root,
-  // which spans devices and names no veil. Self-stood, the group root stands in these same hands,
-  // so the binding SIGNS at the genesis epoch; contracted, no root is present and the absence
-  // travels as binding:null rather than hiding behind a label.
+  // which spans devices and names no veil. The group root stands in these same hands,
+  // so the binding SIGNS at the genesis epoch.
   const dyadRef: DyadRef = { deviceDid: atom.did };
   // THE DYAD'S SCOPE IS THE HEARTH: the binding roots on the hearth's Nexus AID, so a fleet relation minted at one
   // hearth reads bound at that hearth alone. A face founded at no hearth (a hearth-agnostic leaf) binds no dyad.
-  const dyadBinding = input.binding.mode === "self-stood" && input.hearthTrueName.trim().length > 0
+  const dyadBinding = input.hearthTrueName.trim().length > 0
     ? await signDyadBindingWithSeed(dyadRef, signerDid, input.hearthTrueName.trim(), input.binding.signerSeed)
     : null;
   const dyadRecord: DyadRecord = { kind: DYAD_ID_DOMAIN, dyadId: dyadId(dyadRef), ref: dyadRef, edge: founderEdge, binding: dyadBinding };
@@ -582,7 +525,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const result: FaceFoundingResult = {
     faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
     veilArchive,
-    circle: !("circleSeed" in input.binding) ? null : { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
+    circle: { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
     meshCabalDocIdHex: meshCabal,
     identitiesUrl: freshDocUrl(),
     circlesUrl:    freshDocUrl(),

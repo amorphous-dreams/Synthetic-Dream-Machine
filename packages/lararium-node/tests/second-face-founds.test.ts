@@ -60,7 +60,7 @@ async function foundFace(
     daemonHandle, ...await secretOf(repo),
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Multitude Shrine",
-    binding:            { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+    binding:            { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:     "",
     nexusPubkey:        verifyingKey,
   });

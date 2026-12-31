@@ -103,7 +103,7 @@ async function founderForB() {
   const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: place.daemonHandle, ...(await memorySecretHome(founderRepo)),
     placeVerifyingKey: founderKey, vesselDisplayName: "founder B",
-    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName,
+    binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName,
     nexusPubkey: founderKey, atomSeed,
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(founderKey), "board:persona-kel");
@@ -194,13 +194,13 @@ describe("the vessel's secret home, by placement", () => {
         return { records, documentId: home.handle.documentId, daemonTitles, ops };
       });
       const titles = secrets.records.map((r) => r.title);
-      // The setup took: both faces' seals, at least one dyad, and cap events rest in the home.
+      // The setup took: both faces' seals, at least one dyad rest in the home.
       expect(titles).toContain(groupSecretSealTitle(faceA.personaGroupId));
       expect(titles).toContain(groupSecretSealTitle(founder.groupB));
       expect(titles.some((t) => t.includes("/dreamnet/dyad/"))).toBe(true);
-      expect(titles.some((t) => t.startsWith(`${SECRET_HOME_ID}/cap/`))).toBe(true);
+      expect(titles.some((t) => t.startsWith(`${SECRET_HOME_ID}/cap/`)), "a key event rests in the archive alone").toBe(false);
       // THE LANDSECRET WALK (seven writes in ceremony-core): each checkpoint wrote its record and retired it, so the history holds its put
-      // AND its delete while the standing home holds none; each seal and each dyad stands once, and each cap event stands under its own cid.
+      // AND its delete while the standing home holds none; each seal and each dyad stands once.
       for (const prefix of ["lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/", "lar:///ha.ka.ba/dreamnet/apply-admit-checkpoint/"]) {
         const walked = secrets.ops.filter((op) => op.key.startsWith(prefix));
         expect(walked.some((op) => op.action === "makeMap"), `a ${prefix} record was written`).toBe(true);
@@ -214,8 +214,6 @@ describe("the vessel's secret home, by placement", () => {
       expect(dyads.length, "each face's dyad stands").toBeGreaterThanOrEqual(2);
       const acts = titles.filter((t) => t.startsWith("lar:///ha.ka.ba/dreamnet/persona-act/"));
       expect(acts.length, "the joinee's persona acts rest in the home").toBeGreaterThan(0);
-      const caps = titles.filter((t) => t.startsWith(`${SECRET_HOME_ID}/cap/`));
-      expect(new Set(caps).size, "each cap event rests under its own cid, none twice").toBe(caps.length);
       // None of them rests in the daemon document.
       expect(secrets.daemonTitles.filter((t) => titles.includes(t))).toEqual([]);
 

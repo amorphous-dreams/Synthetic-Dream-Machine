@@ -30,7 +30,6 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { edgeFrontierRecords, frontierSnapshots } from "@lararium/mesh/edge-frontier-board";
 import { readFleetFrontier, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
-import { tiddlerText } from "@lararium/mesh/base-doc";
 
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -84,7 +83,7 @@ async function found() {
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+    binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:       "",
     nexusPubkey:          verifyingKey,
   });

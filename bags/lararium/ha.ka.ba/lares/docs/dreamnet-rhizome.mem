@@ -31,9 +31,9 @@ Each rung rides as an OPTIONAL overlay ON the floor; burning any overlay drops t
 \ranks rhizome anon-vessel@floor -> known-user@personaGroup -> operator@lararium -> cabal@multi-principal -> nexus@confederation -> DreamNet@super-mesh
 
 * ''anon vessel'' — one device, own key, own content. The floor. Every visitor to either surface starts here.
-* ''known-user'' — a PersonaGroup of a human's OWN vessels, sharing doc-syncs (the crossing, `persona-crossing`). Single-principal; converges under one ordering authority.
+* ''known-user'' — a PersonaGroup of a human's OWN vessels, sharing doc-syncs (each face's own home and hive). Single-principal; converges under one ordering authority.
 * ''operator'' — a known-user who RUNS a node vessel + local infrastructure (a Lararium) and relays. The rhizome node; the scale ladder's first rung (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>).
-* ''cabal'' — a multi-principal Circle (operators + users share a charter and corpus). Rides CGKA under bounded concurrency (`cabal-two-human`); the tie-break narrows to the add-while-remove window, which accept-and-heal covers for a small cabal.
+* ''cabal'' — a multi-principal Circle (operators + users share a charter and corpus). Rides CGKA under bounded concurrency; the tie-break narrows to the add-while-remove window, which accept-and-heal covers for a small cabal.
 * ''nexus → DreamNet'' — Lararia federating by treaty; the super-mesh of all nexuses. No global now; each Lararium a causal island.
 
 <<~/ahu>>
@@ -44,7 +44,7 @@ Each rung rides as an OPTIONAL overlay ON the floor; burning any overlay drops t
 
 The two invite schemes run through one stack: the admission-price law prices a crossing as a cost dial (`admission-price`). The closed surface sets a high bar; the open surface widens invitations while still requiring one.
 
-* ''amorphousdreams.net → CLOSED beta'' — the ''Amorphous Dreams Cabal'': the first cabal, community-owned from inception, quorum-bootstrapped (the operator + Freyja's personas), ''invite-only'' (`cabal-invite` invite-only policy · the price bar high · a valid vouch required). The seed community; the DreamNet principal. Its content path stands proven (`cabal-two-human`, the two-human crossing).
+* ''amorphousdreams.net → CLOSED beta'' — the ''Amorphous Dreams Cabal'': the first cabal, community-owned from inception, quorum-bootstrapped (the operator + Freyja's personas), ''invite-only'' (`cabal-invite` invite-only policy · the price bar high · a valid vouch required). The seed community; the DreamNet principal. Its content path stands proven.
 * ''elyncia.app → OPEN beta'' — the public DreamNet mesh: the same instruments at a ''lower dial'' with a more open invite scheme. Admission to the mesh still requires an invite. Each visitor's anon vessel stands on its own floor before admission and can return there; the invite gates the mesh, never that floor. After admission, a visitor may read public content, post, and climb the veil-ladder (throwaway → lived → pledged Handle). The broad entry keeps the anon floor at the core.
 
 <<~/ahu>>
@@ -56,7 +56,7 @@ The two invite schemes run through one stack: the admission-price law prices a c
 ''Proven + canon-true'' (this session's floor): the base model · the catalog-plane content crossing (add-before-encrypt, forward-only, burn cuts future-not-history) · the two-human cabal under bounded concurrency · the joinee-side admit wiring (`capEvents` → daemon-plane → hydrate) · the admission instruments (`cabal-invite` / `admission-price` / `vouch-dag`).
 
 ''Owed on the launch critical path'':
-* ''make the crossing LIVE'' — the Option-A founder-side wiring (the daemon mints membership via `packPersonaCrossing`; the CLI forwards over the socket; the joinee's keyhive card rides the handshake). Ruled by the web3 elders (BeeKEM requires a live-member adder; ssh-agent shape).
+* ''make the crossing LIVE'' — the Option-A founder-side wiring (a founder's hive seats the joinee off its card; `eventsFor` carries the news back). Ruled by the web3 elders (BeeKEM requires a live-member adder; ssh-agent shape).
 * ''encrypt-on-write'' — the second E2E layer at `resolveOrMintBinding`, so shared content crosses as ciphertext, not membership-gated plaintext.
 * ''the admission dial, wired'' — feed `admission-price` from a live vouch ledger so each surface can set its invite bar.
 * ''the browser anon vessel + the relay gate'' — the anon floor at both web surfaces; the channel-bound proof-of-possession gate stays at the relay, and the browser↔node crossing awaits a live key-dump.
@@ -70,6 +70,6 @@ The identity-privacy hardening (per-handle vessel credential · scope-exclusive 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ebcHECcHQ0JRv0nPJC8nD2ZXaBTnvUDuD8Z77XwxiY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GSqwR8YOEVVCvvbIuB2kndMDZjLT4N_61-JCbOch-7M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

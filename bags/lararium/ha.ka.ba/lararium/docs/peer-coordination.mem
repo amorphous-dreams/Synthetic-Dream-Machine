@@ -132,8 +132,8 @@ Keyhive (Ink & Switch — Zelenka, Mumm, Good) builds Automerge-native access co
   and advertise which docs they hold capability for — the catalog problem dissolves
   into capability propagation.
 
-''As built.'' The house pins `@keyhive/keyhive` at `0.3.0-alpha.1`, a pre-alpha, behind a narrow
-`CapabilityProvider` (`packages/lararium-keyhive/src/capability-provider.ts`). The node vessel's
+''As built.'' The house pins `@keyhive/keyhive`, a pre-1.0 library, behind a narrow
+`Hive` (`packages/lararium-keyhive/src/hive.ts`). The node vessel's
 `sharePolicy` runs a class-keyed verdict (`packages/lararium-node/src/self-slot-share.ts`), never the open
 `async () => true` stub. `sharePolicy` stays ADVISORY: it decides which docs a repo volunteers, and a private
 plane's random 16-byte id carries its confidentiality against a peer that cannot guess it
@@ -221,6 +221,6 @@ doc bundle to new nodes.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;whu3-BUBE-AlLGiC4wF0BxmokdiKvXDeN9CU14NaIdo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5GDlX18R7IVEDwIaG5DxhQiTogTbzBbma3EryJxtltk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

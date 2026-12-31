@@ -41,7 +41,7 @@ describe("identityShareDecision — the federation gate over a real hive's barri
     const [seated, stranger] = [await owner.meet(await (await deviceHive(9)).card()), await owner.meet(await (await deviceHive(11)).card())];
     await owner.seat(store, seated, "read");
     const doc = bagDoc(), relayPeers = new Set<string>([RELAY]);
-    const ringFor = (did: string): IdentityRing => ({ slot: barrierSlot(owner, did), bagUrlForDoc: (d) => (d === doc.id ? store : null) });
+    const ringFor = (did: string): IdentityRing => ({ slot: barrierSlot(owner as never, did), bagUrlForDoc: (d) => (d === doc.id ? store : null) });
     // The outer gate federates this document, so the barrier decides.
     const open = new DeterministicFederationGate(NX, [doc.url as never]);
     expect(await identityShareDecision(relayPeers, open, ringFor(seated), RELAY, doc.id)).toBe(true);

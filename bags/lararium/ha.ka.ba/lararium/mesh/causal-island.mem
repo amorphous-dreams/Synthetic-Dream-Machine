@@ -111,8 +111,8 @@ those two, and no call site in this tree narrows an action by verb.
 ''Naming the ladder here as a checked tier would promise a reader a gate they could then fail to find''
 — and this room did exactly that, describing a typed four-level constant that exists in no source file.
 A reader who trusted it would design against a gradation the substrate has never enforced. The sibling
-law at <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>> states the same limit from
-the provider's side.
+law at <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>> states what
+a seat holds instead.
 
 ''Relay-law exception:'' `pull` does NOT imply `read`. A relay holds pull and
 forwards ENCRYPTED bytes it cannot decrypt or render. Every other level implies all
@@ -164,6 +164,6 @@ Related (project tiddlers): [[feedback_isomorphism_by_composition]],
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvDsmbX5jdQ3onvspl9vy3DC-pCMvmK6dt_CMTgMJGs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YN_fvlFmEQC8glKvalFrOQO0xFqbKcANsrMsJD1Yb4A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

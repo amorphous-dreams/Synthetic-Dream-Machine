@@ -95,7 +95,7 @@ export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = pro
   const { cls, declared } = vesselCeiling(env, slots);
   const refusal = refuseSlot(cls, n, declared);
   if (refusal === "faceless-by-class") {
-    throw new UsageError("this vessel holds no human face by class — a crossroads stands contracted, never self-stood.");
+    throw new UsageError("this vessel holds no human face by class — a crossroads holds no human keys.");
   }
   if (refusal === "past-ceiling") {
     throw new UsageError(

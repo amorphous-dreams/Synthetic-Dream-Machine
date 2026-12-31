@@ -180,8 +180,8 @@ than none, because every vessel downstream would carry the lie by hash.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/genesis-doc`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nFde9n2LIHiga4OlkWHc75pmWMEnUlC0ltxJ_36r_W4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nYRAg3BllqEFQCHtQ45KgloQC9edXevYDbZW7UqjW6I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

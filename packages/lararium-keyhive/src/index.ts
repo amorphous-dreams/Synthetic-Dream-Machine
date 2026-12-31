@@ -51,6 +51,7 @@ export type { SlotDocResolver, SlotDocResolverArgs, SlotDoc, SlotDocRepo } from 
 export {
   foundThePlace, foundTheFace, runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload,
   retireFaceCheckpoint, retireApplyCheckpoint,
+  foundingScopeOf,
 } from "./ceremony-core.js";
 export { sealCheckpoint, openCheckpoint } from "./checkpoint-seal.js";
 export type {

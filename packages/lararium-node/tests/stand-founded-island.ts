@@ -48,7 +48,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   // reaches it as the kernel hands it, a store over the home's document.
   const secret = await memorySecretHome(vesselRepo);
   const cer = await runFoundingCeremony({ lightHome: homeOnRepo(vesselRepo), vesselTag: testVesselTagDoor(1), ...secret, repo: vesselRepo, atomSeed: seed(72 + (opts.seedOffset ?? 0)), placeVerifyingKey: key,
-    vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: founderSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: key,
+    vesselDisplayName: "Founder", binding: { signerSeed: founderSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: key,
   });
   const kelBoard = await materializeSharedLarDoc(vesselRepo, personaKelBoardDocUrl(key), "board:persona-kel");
   const chain = personaKelChainForPrefix(kelBoard.doc(), cer.personaKelPrefix);

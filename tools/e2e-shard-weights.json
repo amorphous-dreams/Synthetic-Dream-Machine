@@ -106,7 +106,6 @@
     "tests/content-mounted-only.test.ts": 3,
     "tests/content-origin-reaches-no-fence.test.ts": 1,
     "tests/content-palace.test.ts": 3,
-    "tests/contracted-founding.test.ts": 1,
     "tests/crossing-matrix.test.ts": 15,
     "tests/custody-census.test.ts": 1,
     "tests/custody-frames.test.ts": 1,

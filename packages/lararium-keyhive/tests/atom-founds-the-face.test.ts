@@ -24,7 +24,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
     expect(face.founderEdge.deviceVerifyingKey).toBe(atom.key);
@@ -52,7 +52,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     const input = { vesselTag: testVesselTagDoor(1), lightHome: homeOnRepo(repo), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, vesselSeed, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed };
     // The face seats no pin in the daemon document: its checkpoint lands first in the secret home, then the seal and
     // dyad land beside it, so the cut falls between those two secret-home writes and re-entry reads the checkpoint.
@@ -80,7 +80,7 @@ describe("one random atom founds the face", () => {
     const placeKey = await key(vesselSeed);
     const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
     await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
-      vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
+      vesselDisplayName: "place", binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed });
     const atomKey = faceAtomKeyFromSeed(atomSeed, "founding").key;
     const checkpointsIn = (doc: { tiddlers: Record<string, unknown> } | undefined) => Object.keys(doc?.tiddlers ?? {}).filter((title) => title.includes("face-founding-checkpoint/"));

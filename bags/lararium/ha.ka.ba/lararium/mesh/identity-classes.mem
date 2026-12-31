@@ -408,7 +408,7 @@ the shape at persona scale). The invariant becomes:
 ''Reading-B's load-bearing build: each PersonaGroup holds a pre-rotated persona-KEL, and the pin rides
 the identifier prefix, never the raw operational key.''
 ''BUILT'' — `persona-kel` mints the inception, derives the prefix, advances rotations hash-linked, and
-verifies a chain; `boot-daemon-keyhive`'s Binding Gate pins the prefix and resolves the locally observed
+verifies a chain; `face-identity-gate`'s Binding Gate pins the prefix and resolves the locally observed
 frontier. The build lifts
 the charter's proven epoch-chain machinery down to persona scale — invent nothing structural, re-site
 what stands (#edges names the code shores). ''The same lift runs OUTWARD'': the handle-card's `nym` carries
@@ -663,7 +663,7 @@ Three walls hold this design, and each stays named:
 
 * ''The persona-KEL indirection STANDS.'' The Binding Gate ''pins the
   identifier PREFIX'' and walks the local KEL replica to its ''current head op-key''
-  (`boot-daemon-keyhive` — a genesis-prefix mismatch, a broken or below-quorum head, or an edge that
+  (`face-identity-gate` — a genesis-prefix mismatch, a broken or below-quorum head, or an edge that
   fails to chain each HALT fail-closed; `ceremony-core` records //"no raw-pin hybrid"//). So continuity
   ''rides the log, never a frozen key'', and Reading-B's rotation waits on nothing.
   ''What the indirection has NOT reached'' — one site binds a RAW key where a prefix belongs: the
@@ -702,6 +702,6 @@ Three walls hold this design, and each stays named:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSYyhZdju0G1lbavmfkMKUfywHbFHh1UpX3l5TaEzKM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DzGSWOLGCrmAWuInbzRwr5SX5ZRkdkng84mlh7gPrjs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

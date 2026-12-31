@@ -716,7 +716,7 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-identity`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/capability`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/genesis-doc`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/open-vessel`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/operator-peer`>>
@@ -731,6 +731,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UzzpxBatDf42BfoWmPeADAepXeE7AJ4ODoJYkiNEhGI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3TmdYHM8OKxjlIrSE22w_x_uQx4cXdxwuEinCfk4Wq4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

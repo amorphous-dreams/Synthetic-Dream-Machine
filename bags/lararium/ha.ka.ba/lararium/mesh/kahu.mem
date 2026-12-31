@@ -472,8 +472,8 @@ The cabal ⊥ quorum split stands in code where it can:
   it authorizes. Keys, never people.
 * ''`sentinel/kahu-cabal`'' (`MESH_CABAL_SENTINEL_URI`) names the CABAL: a Keyhive membership document
   whose members stand as PersonaGroups, with no threshold, AID or succession. A face founded at a hearth seeds it
-  under that hearth's seed-charter AID (`meshCabalSentinelUriFor`), so two hearths' cabals seed apart. Its digest
-  seeds the document's Keyhive ChangeId and rides Keyhive's signed events, so it renames only by a deliberate re-key.
+  under that hearth's seed-charter AID (`meshCabalSentinelUriFor`), so two hearths' cabals seed apart. The
+  Keyhive document itself takes a random id at its birth (`Hive.storeBorn`).
 
 <<~/ahu>>
 
@@ -686,7 +686,7 @@ The Keyhive gates prove vessel identity and cabal affiliation; neither encodes k
   delegation signed by its persona KEL's head key names this vessel's key (the Binding Gate).
 * Gate C — the PersonaGroup's membership in a MeshCabal — stands off the boot path. A PersonaGroup
   belongs to many cabals or none, so membership reads as a held capability, checked at ACCESS to a
-  cabal's shared canon (`boot-daemon-keyhive.ts`). For the Kahu cabal `kahuCabalCanonAccess` decides it (#/cabal-admission), and every write door into house canon calls it.
+  cabal's shared canon (`face-identity-gate.ts`). For the Kahu cabal `kahuCabalCanonAccess` decides it (#/cabal-admission), and every write door into house canon calls it.
 
 Gate C checks cabal MEMBERSHIP, never the quorum's seats. Who holds kahu over the corpus bags
 rides a separate claim, encoded in the Keyhive doc for `lararium`. The genesis
@@ -703,7 +703,7 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/capability`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/genesis-doc`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/grammar-invariants`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/steward-doctrine`>>
@@ -712,6 +712,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M-Fvehvj1CjSB5EimvPl9WMzKS5cCBRSexng7FTjoLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;24IcEjC9YoNabqFjOjgmCVO4CET5Uc1W35GVSRMIGqI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
