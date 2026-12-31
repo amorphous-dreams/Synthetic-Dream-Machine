@@ -1,13 +1,14 @@
 /**
- * THE HOLDER NAMES THE THING: a thing's id holds no word, and each word rests on a page of the holder's own names book.
- * Canon: lar:///ha.ka.ba/lararium/mesh/holder-links
+ * EVERY PLACE HOLDS A BOOK: a thing goes by its document's own id, a word rests on a page of the holder's book, and one walk reads them.
+ * Canon: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { describe, expect, test } from "vitest";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
 import { freshDocUrl, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
-import { linksOf, livingLink, mintThingId, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins } from "../src/holder-links.js";
+import { idOfUrl, linksOf, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, urlOfId, walk } from "../src/place-book.js";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { WIKI_WORD } from "../src/realm-prefix.js";
 import { ownEntry } from "../src/stored-value.js";
 import { storedLarRecord, storedValue } from "../src/stored-record.js";
@@ -16,19 +17,23 @@ const root = () => beginLayer(openRepo({ backend: new MemoryBackend() }));
 /** One root on two devices: each writes apart, then both hear the other. */
 const two = async () => { const phone = await root(), laptop = await root(); return { phone, laptop, meet: async () => { await joinLayer(phone, laptop); await joinLayer(laptop, phone); } }; };
 type Root = Awaited<ReturnType<typeof root>>;
-const make = async (r: Root, word: string, more: { id?: string; room?: string } = {}) => { const id = more.id ?? mintThingId(); await nameThing(r, { id, word, url: freshDocUrl(), ...(more.room ? { room: more.room } : {}) }); return id; };
+const make = async (r: Root, word: string, more: { url?: AutomergeUrl; room?: string } = {}) => { const url = more.url ?? freshDocUrl(); await nameThing(r, { word, url, ...(more.room ? { room: more.room } : {}) }); return idOfUrl(url); };
+/** Fresh addresses, in the order their ids sort. */
+const sorted = (n: number) => Array.from({ length: n }, () => freshDocUrl()).sort((a, b) => (idOfUrl(a) < idOfUrl(b) ? -1 : 1));
 const ids = (r: Root, word: string) => readWord(linksOf(r.doc()), word).map((l) => l.id);
 
-describe("an id holds no word", () => {
-  test("ids read as one word every slot takes, open on a letter, and never repeat", () => {
-    const many = Array.from({ length: 500 }, () => mintThingId());
-    for (const id of many) { expect(id).toMatch(WIKI_WORD); expect(id).toMatch(/^[a-z][a-z2-7]{25}$/); } expect(new Set(many).size).toBe(500);
+describe("a thing goes by its document's own id", () => {
+  test("the id spells the document in small letters, reads back to it, and fits a wiki slot", () => {
+    for (const url of sorted(300)) { const id = idOfUrl(url); expect(id).toMatch(WIKI_WORD); expect(id).toMatch(/^id-[a-z2-7]{52}$/); expect(urlOfId(id)).toBe(url); }
+  });
+  test("a word, a cut id and a stray letter name no document", () => {
+    const id = idOfUrl(freshDocUrl()); for (const word of ["garden", "id-", id.slice(0, -1), `${id}a`, id.replace(/.$/, "1"), id.toUpperCase()]) expect(urlOfId(word)).toBeNull();
   });
 });
 describe("a word rests on the holder's page", () => {
   test("a rename moves the word alone: the id and its document stand", async () => {
-    const r = await root(), id = await make(r, "garden"), before = linksOf(r.doc())[0]!.url;
-    await renameThing(r, id, "yard"); expect(ids(r, "garden")).toEqual([]); expect(ids(r, "yard")).toEqual([id]); expect(linksOf(r.doc())[0]!.url).toBe(before);
+    const r = await root(), id = await make(r, "garden"), before = urlOfId(id);
+    await renameThing(r, id, "yard"); expect(ids(r, "garden")).toEqual([]); expect(ids(r, "yard")).toEqual([id]); expect(urlOfId(linksOf(r.doc())[0]!.id)).toBe(before);
   });
   test("the old word may go to another thing, which opens as itself", async () => {
     const r = await root(), a = await make(r, "garden"); await renameThing(r, a, "yard"); const b = await make(r, "garden");
@@ -57,11 +62,12 @@ describe("two devices make one word apart", () => {
     for (const r of [phone, laptop]) { expect(ids(r, "camp")).toEqual([first]); expect(livingLink(linksOf(r.doc()), last!)?.id).toBe(first); expect(await settleTwins(r)).toEqual([]); }
   });
   test("a third making with a smaller id takes both, and every older id still leads there", async () => {
-    const r = await root(); await make(r, "camp", { id: "m".repeat(26) }); await make(r, "camp", { id: "p".repeat(26) }); await settleTwins(r); await make(r, "camp", { id: "c".repeat(26) }); await settleTwins(r);
-    expect(ids(r, "camp")).toEqual(["c".repeat(26)]); for (const c of "mp") expect(livingLink(linksOf(r.doc()), c.repeat(26))?.id).toBe("c".repeat(26));
+    const r = await root(), [low, mid, high] = sorted(3) as [AutomergeUrl, AutomergeUrl, AutomergeUrl];
+    await make(r, "camp", { url: mid }); await make(r, "camp", { url: high }); await settleTwins(r); await make(r, "camp", { url: low }); await settleTwins(r);
+    expect(ids(r, "camp")).toEqual([idOfUrl(low)]); for (const url of [mid, high]) expect(livingLink(linksOf(r.doc()), idOfUrl(url))?.id).toBe(idOfUrl(low));
   });
   test("a rename after the settling moves the one thing, and the twin follows it", async () => {
-    const r = await root(), a = await make(r, "camp", { id: "a".repeat(26) }), b = await make(r, "camp", { id: "b".repeat(26) }); await settleTwins(r); await renameThing(r, a, "beach");
+    const r = await root(), [low, high] = sorted(2) as [AutomergeUrl, AutomergeUrl], a = await make(r, "camp", { url: low }), b = await make(r, "camp", { url: high }); await settleTwins(r); await renameThing(r, a, "beach");
     expect(ids(r, "camp")).toEqual([]); expect(livingLink(linksOf(r.doc()), b)?.word).toBe("beach");
   });
   test("a thing renamed onto the word began as something else, so both stand and nothing joins", async () => {
@@ -70,5 +76,29 @@ describe("two devices make one word apart", () => {
   });
   test("a room shared with somebody stands apart from my own bag of the same word", async () => {
     const r = await root(); await make(r, "camp"); await make(r, "camp", { room: "with-ben" }); expect(await settleTwins(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
+  });
+});
+describe("one walk reads every book", () => {
+  /** My book names a realm, the realm's book names a wiki; `held` says which documents rest here. */
+  const world = async () => {
+    const mine = await root(), realm = await root(), wiki = await root(), held = new Map([mine, realm, wiki].map((r) => [idOfUrl(r.url), r]));
+    await make(mine, "garden", { url: realm.url }); await make(realm, "kitchen", { url: wiki.url });
+    return { mine, realm, wiki, held, start: idOfUrl(mine.url), open: (id: string) => held.get(id)?.doc() ?? null };
+  };
+  test("a word hops from my book to the realm's book and lands on the wiki", async () => {
+    const w = await world(); expect(walk(w.open, w.start, ["garden", "kitchen"])).toEqual({ at: idOfUrl(w.wiki.url) }); expect(walk(w.open, w.start, [])).toEqual({ at: w.start });
+  });
+  test("an id points by itself, whatever any book says", async () => {
+    const w = await world(), id = idOfUrl(w.wiki.url); await make(w.mine, "shed", { url: w.realm.url }); expect(walk(w.open, w.start, [id])).toEqual({ at: id });
+  });
+  test("a word my book holds never answers for the place I asked", async () => {
+    const w = await world(); await make(w.mine, "cellar"); expect(walk(w.open, w.start, ["garden", "cellar"])).toEqual({ stopped: "no-such-name", step: 1, ids: [] });
+  });
+  test("a book that has not come says so, and names the document to ask for", async () => {
+    const w = await world(), realm = idOfUrl(w.realm.url); w.held.delete(realm); expect(walk(w.open, w.start, ["garden", "kitchen"])).toEqual({ stopped: "not-here-yet", step: 1, ids: [realm] });
+  });
+  test("two things under one word get named, and neither gets picked", async () => {
+    const w = await world(), other = await make(w.realm, "kitchen", { room: "with-ben" });
+    expect(walk(w.open, w.start, ["garden", "kitchen"])).toEqual({ stopped: "several", step: 1, ids: [other, idOfUrl(w.wiki.url)].sort() });
   });
 });
