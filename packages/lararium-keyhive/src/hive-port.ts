@@ -17,6 +17,10 @@
  *
  * THE FIRST WORD ON THE PORT NAMES THE HIVE, so an island holds a door only once a hive stands behind it.
  *
+ * A CHECK CROSSES AS A QUESTION, since no port carries a function. News that must land on a reading still true (`hear`, with its `stands`)
+ * gets asked about here, at its turn in the hive, right before the change: the island runs its own check and says yes or no. A
+ * port that closes meanwhile answers no, so no hive waits on an island that left.
+ *
  * A PORT THAT CLOSES REFUSES WHAT WAITED ON IT. The hive may still finish that act; the caller reads the seats again.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/hive-port
@@ -44,9 +48,11 @@ export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds" | "b
 type HiveAct = Exclude<keyof HiveDoor, "id" | "onSeatsMoved">;
 const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks", "holds", "begins", "handed", "enacts"]);
 
-type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[] };
+type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[]; readonly checks?: boolean };
 type Stands = { readonly hive: "stands"; readonly id: string };
 type Moved = { readonly hive: "moved" };
+type StillAsk = { readonly hive: "still?"; readonly n: number };
+type StillAnswer = { readonly hive: "still"; readonly n: number; readonly yes: boolean };
 type Answer = { readonly hive: "answer"; readonly n: number; readonly value?: unknown; readonly fault?: string };
 
 /** The hive refused, or its port closed. */
@@ -59,7 +65,14 @@ const readsAsAsk = (raw: unknown): raw is Ask => {
 
 /** Answer one island's asks from one face's hive. Answers its stop. */
 export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, begins: (documentId: string) => void | Promise<void>): () => void {
-  const run = async ({ act, args }: Ask): Promise<unknown> => {
+  const checks = new Map<number, { done(): void; refuse(error: Error): void }>();
+  let left = false;
+  const still = (n: number) => (): Promise<void> => new Promise((done, refuse) => {
+    if (left) { refuse(new HivePortRefused("hive-port-closed: the island left before its check")); return; }
+    checks.set(n, { done, refuse });
+    port.postMessage({ hive: "still?", n } satisfies StillAsk);
+  });
+  const run = async ({ act, args, n, checks: checked }: Ask): Promise<unknown> => {
     if (act === "enacts") {
       if (!acts) throw new HivePortRefused("face-act-unheld: this home shows no face, so nothing here signs as one");
       return acts.enacts(args[0] as Parameters<FaceActs["enacts"]>[0]);
@@ -68,18 +81,30 @@ export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, 
     if (act === "holds") return backend.holds(addressOfDocument(args[0] as string));
     if (act === "begins") { await begins(args[0] as string); return undefined; }
     if (act === "handed") { await backend.handed(addressOfDocument(args[0] as string), args[1] as readonly string[]); return undefined; }
-    const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, [...args]);
+    const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, checked === true && act === "hear" ? [args[0], still(n)] : [...args]);
     await backend.news();
     return value;
   };
   const hear = ({ data }: MessageEvent): void => {
+    const said = data as Partial<StillAnswer> | null;
+    if (said?.hive === "still" && typeof said.n === "number") {
+      const held = checks.get(said.n);
+      checks.delete(said.n);
+      if (said.yes === true) held?.done(); else held?.refuse(new HivePortRefused("hive-check-refused: what the island read no longer stands"));
+      return;
+    }
     if (!readsAsAsk(data)) return;
     const { n } = data;
     run(data).then((value) => { port.postMessage({ hive: "answer", n, value } satisfies Answer); },
       (error: unknown) => { port.postMessage({ hive: "answer", n, fault: error instanceof Error ? error.message : String(error) } satisfies Answer); });
   };
   const unmoved = hive.onMoved(() => { port.postMessage({ hive: "moved" } satisfies Moved); });
-  const stop = (): void => { unmoved(); port.removeEventListener("message", hear); port.removeEventListener("close", stop); };
+  const stop = (): void => {
+    left = true;
+    for (const { refuse } of checks.values()) refuse(new HivePortRefused("hive-port-closed: the island left before its check"));
+    checks.clear();
+    unmoved(); port.removeEventListener("message", hear); port.removeEventListener("close", stop);
+  };
   port.addEventListener("message", hear); port.addEventListener("close", stop);
   port.start();
   port.postMessage({ hive: "stands", id: hive.id } satisfies Stands);
@@ -89,6 +114,8 @@ export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, 
 /** The island's side: its face's hive, every act run at the vessel. Answers once the hive names itself; its id never changes. */
 export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
   const waiting = new Map<number, { done(value: unknown): void; refuse(error: Error): void }>();
+  /** Each check a `hear` left here, and what it threw: the caller meets its own error, never the port's word for it. */
+  const checks = new Map<number, { readonly stands: () => void | Promise<void>; fell?: { readonly error: unknown } }>();
   let next = 0, closed = false;
   const movedHearers = new Set<() => void>();
   let named!: { done(id: string): void; refuse(error: Error): void };
@@ -99,29 +126,39 @@ export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
     port.removeEventListener("message", hear); port.removeEventListener("close", shut);
     named.refuse(new HivePortRefused("hive-port-closed: the vessel's port closed before its hive named itself"));
     for (const { refuse } of waiting.values()) refuse(new HivePortRefused("hive-port-closed: the vessel's port closed before it answered"));
-    waiting.clear();
+    waiting.clear(); checks.clear();
+  };
+  const check = async (n: number): Promise<void> => {
+    const held = checks.get(n);
+    let yes = held !== undefined;
+    try { await held?.stands(); } catch (error) { yes = false; held!.fell = { error }; }
+    port.postMessage({ hive: "still", n, yes } satisfies StillAnswer);
   };
   const hear = ({ data }: MessageEvent): void => {
-    const word = data as Partial<Answer> | Partial<Stands> | Partial<Moved> | null;
+    const word = data as Partial<Answer> | Partial<Stands> | Partial<Moved> | Partial<StillAsk> | null;
+    if (word?.hive === "still?" && typeof word.n === "number") { void check(word.n); return; }
     if (word?.hive === "stands") { if (typeof word.id === "string") named.done(word.id); return; }
     if (word?.hive === "moved") { for (const told of [...movedHearers]) told(); return; }
     if (word?.hive !== "answer" || typeof word.n !== "number") return;
     const held = waiting.get(word.n);
-    waiting.delete(word.n);
-    if (word.fault !== undefined) held?.refuse(new HivePortRefused(word.fault)); else held?.done(word.value);
+    const fell = checks.get(word.n)?.fell;
+    waiting.delete(word.n); checks.delete(word.n);
+    if (word.fault !== undefined) held?.refuse(fell ? fell.error as Error : new HivePortRefused(word.fault)); else held?.done(word.value);
   };
-  const ask = <A extends HiveAct>(act: A) => (...args: Parameters<HiveDoor[A]>): ReturnType<HiveDoor[A]> => new Promise((done, refuse) => {
+  const post = (act: HiveAct, args: readonly unknown[], stands?: () => void | Promise<void>): Promise<unknown> => new Promise((done, refuse) => {
     if (closed) { refuse(new HivePortRefused("hive-port-closed: the vessel's port closed")); return; }
     const n = next++;
     waiting.set(n, { done, refuse });
-    port.postMessage({ hive: "ask", n, act, args } satisfies Ask);
-  }) as ReturnType<HiveDoor[A]>;
+    if (stands) checks.set(n, { stands });
+    port.postMessage({ hive: "ask", n, act, args, ...(stands ? { checks: true } : {}) } satisfies Ask);
+  });
+  const ask = <A extends HiveAct>(act: A) => (...args: Parameters<HiveDoor[A]>): ReturnType<HiveDoor[A]> => post(act, args) as ReturnType<HiveDoor[A]>;
   port.addEventListener("message", hear); port.addEventListener("close", shut);
   port.start();
   const id = await naming;
   return {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
-    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"), locks: ask("locks"), holds: ask("holds"), begins: ask("begins"), handed: ask("handed"), enacts: ask("enacts"),
+    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: (events, stands) => post("hear", [events], stands) as Promise<number>, locks: ask("locks"), holds: ask("holds"), begins: ask("begins"), handed: ask("handed"), enacts: ask("enacts"),
     onSeatsMoved: (told) => { movedHearers.add(told); return () => { movedHearers.delete(told); }; },
   };
 }

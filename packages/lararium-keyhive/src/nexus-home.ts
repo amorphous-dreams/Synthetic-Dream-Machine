@@ -167,7 +167,7 @@ export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks:
 export interface KeeperHome extends Pick<LitHome, "hive" | "backend"> { readonly circle: string; begins(documentId: string): Promise<void>; seatedBy?(): string | null }
 
 const doorOf = ({ hive, backend, begins }: KeeperHome): SharedSeat["owner"]["door"] => ({
-  id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events) => hive.hear(events),
+  id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events, stands) => hive.hear(events, stands),
   seat: (on, who, power) => hive.seat(on, who, power), unseat: (on, who, keeping) => hive.unseat(on, who, keeping), seats: (on) => hive.seats(on),
   locks: (id) => backend.locks(addressOfDocument(id)), holds: (id) => backend.holds(addressOfDocument(id)), begins,
 });
