@@ -11,6 +11,7 @@ import type { Repo } from "@lararium/mesh/automerge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { CarriedEffectRecord, RetireOutcome } from "@lararium/mesh/shell-leaving-record";
+import type { WikiMaking } from "@lararium/mesh/wiki-by-word";
 import type { CanonHome } from "./canon-home.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
@@ -23,6 +24,11 @@ export interface WikiMintHandlerOptions {
   readonly repo:        Repo;
   /** The minting face's road to its canon documents: a computed address in the face's own home. Absent (the veil floor, no face), the repo begins the canon at random. */
   readonly canonHome?:  CanonHome;
+  /**
+   * The minting face's own book of names: the wiki a word names, or a fresh id whose page rests in the book before this answers. A book that
+   * has not come, or cannot tell which wiki the word means, says so and nothing gets made. Absent, a wiki's canon keys on its word.
+   */
+  readonly book?:       { make(word: string): Promise<WikiMaking> };
   readonly catalog:     CatalogAccessor;
   /** The system plane: a system wiki's canon doc and default recipe stand here. A system slug mints nothing. */
   readonly floor?:     CatalogAccessor;

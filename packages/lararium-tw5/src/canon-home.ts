@@ -32,11 +32,12 @@ export const earlierCanonUri = (bag: string, url: string): string => `${bag}/can
 
 /**
  * Stand the canon that follows `followed` (none: the bag's first), past every canon the catalog records as left behind. `after` names
- * the canon it follows, or null where it stands first.
+ * the canon it follows, or null where it stands first. `at` titles the bag its address grows from, where a book gave its wiki an id; the
+ * catalog files every canon under `bag` either way.
  */
-export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string): Promise<{ readonly canon: DocHandle<LarDoc>; readonly after: string | null }> {
-  let url = home.addressOf(bag, followed), after = followed ?? null;
-  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) { after = url; url = home.addressOf(bag, url); }
+export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string, at = bag): Promise<{ readonly canon: DocHandle<LarDoc>; readonly after: string | null }> {
+  let url = home.addressOf(at, followed), after = followed ?? null;
+  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) { after = url; url = home.addressOf(at, url); }
   return { canon: await home.stand(url, emptyLarDoc()), after };
 }
 
