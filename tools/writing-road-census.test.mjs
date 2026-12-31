@@ -105,6 +105,30 @@ test("a file marked `gated` writes to a layer through the nalu's out gate alone"
   assert.deepEqual(around, [["tw5/island-adaptor.ts", 0]]);
 });
 
+/**
+ * THE TERMINAL'S BARE PUTS. `call` turns a private name in a person's words into the one others can open; a bare `tiddler-put` rests it as
+ * typed. The rule stands where somebody speaks, since a page arriving from another house holds its sender's names, so each command
+ * that asks for the bare put says whose words it carries. A person's words take `call`, as `lares put` and `spirit/door.ts` do.
+ */
+const BARE = /["'`]tiddler-put["'`]/g, SPIRIT = "handed to spirit/door.ts, which sends every text through call";
+const TERMINAL = {
+  "commands/floor.ts": [1, "a drift card the house writes"], "commands/library.ts": [1, "a shelf's own index"],
+  "commands/shore-settlement.ts": [1, "the house's settlement record"], "commands/spirit/door.ts": [1, "a breath's marks, with no words"],
+  "commands/spirit.ts": [1, SPIRIT], "commands/spirit-otakiage.ts": [2, SPIRIT], "commands/spirit-summon.ts": [3, SPIRIT],
+  "commands/spirit/ah.ts": [1, SPIRIT], "commands/spirit/hum.ts": [2, SPIRIT], "commands/spirit/om.ts": [1, SPIRIT],
+  "commands/spirit/slots.ts": [5, SPIRIT], "commands/spirit/summon.ts": [1, SPIRIT],
+};
+const bareIn = (source) => (source.replace(/\/\*[\s\S]*?\*\/|(?<![:"'`])\/\/[^\n]*/g, "").match(BARE) ?? []).length;
+test("each terminal command that asks for the bare put says whose words it carries", () => {
+  const src = `${packages}lares-cli/src`, found = {};
+  for (const file of readdirSync(src, { recursive: true }).map((name) => String(name).replaceAll("\\", "/")).filter((name) => name.endsWith(".ts"))) {
+    const count = bareIn(readFileSync(`${src}/${file}`, "utf8"));
+    if (count > 0) found[file] = count;
+  }
+  assert.deepEqual(found, Object.fromEntries(Object.entries(TERMINAL).map(([file, [count]]) => [file, count])));
+  assert.equal(bareIn('door(args, "tiddler-put", x); // "tiddler-put"\n/** `tiddler-put` */'), 1);
+});
+
 test("CONTROL: a planted write counts, and one a comment names does not", () => {
   assert.equal(sitesIn("await store.put(record);\n// store.put(old)\n/* home.remove(title) */\nconst x = 1;"), 1);
   assert.equal(sitesIn("await landRecords(home, puts); await layer.writeFamily([], []);"), 2);
