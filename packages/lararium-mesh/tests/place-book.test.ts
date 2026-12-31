@@ -50,6 +50,9 @@ describe("nothing opens unsaid", () => {
   test("a page of mine says not here yet to Ben, as does a circle whose key has not come and an id no page here names", () => {
     expect(opens(mine)).toHaveProperty("url"); expect(opens(mine, ben)).toEqual(later); expect(opens(camp, holds({ [home]: 1 }))).toEqual(later); expect(opens(null)).toEqual(later);
   });
+  test("a turned address secret would move the thing, so a leaving turns the lock on the words and never this", () => {
+    expect(opens(camp, holds({ [bens]: 9 }))).toEqual(opens(camp)); expect(opens(camp, holds({ [bens]: 7 }))).not.toEqual(opens(camp));
+  });
   test("a page that gives another id back opens nothing: circle gone, circle turned, seed turned, seed gone", () => {
     const { circle: _circle, ...bare } = camp; for (const page of [bare, { ...camp, circle: caras }, { ...mine, circle: caras }, { ...camp, circle: home }, { ...camp, seed: mine.seed }, { id: camp.id, circle: bens }]) expect(opens(page)).toEqual(torn);
   });

@@ -78,8 +78,8 @@ export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalT
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
 
 /**
- * A thing's id (`place-book`): the digest of the circle whose key opens it and a chance seed. The page carries both, so a page and its
- * id vouch for each other, in whatever book it rests. No key goes in, so an id outlives a founding that turns the key.
+ * A thing's id (`place-book`): the digest of the circle whose secret finds it and a chance seed. The page carries both, so a page and its
+ * id vouch for each other, in whatever book it rests. No secret goes in, so an id outlives a founding that begins another.
  */
 export const thingId = (seed: string, circle: string): string =>
   ID_MARK + base32Encode(sha256BytesSync(utf8Bytes(JSON.stringify([`${LAYER_ADDRESS_INFO}/thing`, circle, seed]))).slice(0, 16));
@@ -106,17 +106,21 @@ export const ownCircle = (page: { readonly id: string; readonly seed?: string })
 export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-here-yet" | "page-disagrees" };
 
 /**
- * One layer of a thing, by its page in the reader's private book. `keyOf` answers a circle's key, or null where this reader holds none.
+ * One layer of a thing, by its page in the reader's private book. `secretOf` answers a circle's address secret, or null where this reader holds none.
  *
- * NOTHING OPENS UNSAID. An id with no page here, a page that only lists it, or a circle whose key this reader lacks, reads "not here yet": any other key would show
+ * A CIRCLE HOLDS TWO SECRETS, AND ONE TURNS. The address secret finds the place: it comes with a share and never turns, since a turned one
+ * would move the thing to an empty address for everybody who stays. The lock on the words turns when somebody leaves, and Keyhive keeps
+ * that one. So whoever left can still compute where the thing rests, and opens nothing written since.
+ *
+ * NOTHING OPENS UNSAID. An id with no page here, a page that only lists it, or a circle whose secret this reader lacks, reads "not here yet": any other secret would show
  * an empty layer under somebody else's word. A page whose circle or seed no longer gives its id back opens nothing, since the next words
  * written there would reach the wrong circle. Which book lists the page never enters, so a realm may gather a wiki or let it go.
  */
-export function thingLayer(keyOf: (circle: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null, layer: string): ThingLayer {
+export function thingLayer(secretOf: (circle: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null, layer: string): ThingLayer {
   if (page === null || (page.seed === undefined && page.circle === undefined)) return { shut: "not-here-yet" };
   if (page.seed === undefined || page.circle === undefined || thingId(page.seed, page.circle) !== page.id) return { shut: "page-disagrees" };
-  const key = keyOf(page.circle);
-  return key ? { url: layerDocUrl(wikiAddressKey(key, page.id), layer) } : { shut: "not-here-yet" };
+  const secret = secretOf(page.circle);
+  return secret ? { url: layerDocUrl(wikiAddressKey(secret, page.id), layer) } : { shut: "not-here-yet" };
 }
 
 /** The url of a fresh private document, chosen before anyone writes there. */

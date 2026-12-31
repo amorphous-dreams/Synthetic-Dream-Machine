@@ -6,25 +6,25 @@
  *   walk    open the book, find the word, hop to the thing it names
  *
  * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThing`), and holds no word. Each layer's address
- * computes from a circle's key, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
+ * computes from a circle's address secret, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
  * on disk in plain text, a founding pours it back, and the same id then leads to documents of the house that stands.
  *
  * WHOSE BOOK DECIDES WHAT A WORD MEANS. In my own book a word serves as my pet name; in a place's book it serves as the handle that
  * place offers. One kind of edge carries both, and the walk asks the one book it stands in, never another on its behalf.
  *
- * GATHERING OPENS NOTHING. A realm's book lists things, and the circle on each page says whose key opens it. So a wiki may move from one
+ * GATHERING OPENS NOTHING. A realm's book lists things, and the circle on each page says whose secret finds it. So a wiki may move from one
  * realm's book to another with its page as it stands.
  *
  * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
  *
  * A SHARED BOOK LISTS, AND MY OWN BOOK VOUCHES. A page in a book that others read holds an id, a kind and a word (`listThing`), and nothing
  * else: a circle's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
- * rest on a page of their private book, a share brings it beside the key, and a reader opens by that page alone (`livingLink` over
+ * rest on a page of their private book, a share brings it beside the secret, and a reader opens by that page alone (`livingLink` over
  * their own book), never by the one they walked across. So an editor of a shared book turns no circle.
  *
  * A page of a private book also carries:
- *   circle     the id of the circle whose key opens this thing: the holder's own, or one that others join. It names a circle and nobody
- *              in it. The key never rests on a page, so a page that reaches a reader without the key reads "not here yet"
+ *   circle     the id of the circle whose address secret finds this thing: the holder's own, or one that others join. It names a circle and nobody
+ *              in it. The secret never rests on a page, so a page that reaches a reader without it reads "not here yet"
  *   seed       the chance its id digests beside that circle: a page that no longer gives its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there
@@ -147,7 +147,7 @@ export interface TwinJoin { readonly into: string; readonly from: string; readon
 /**
  * Settle each word one holder made on two devices apart. The id that sorts first goes on; the caller saves each page and joins each
  * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`. `own` says which
- * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one key opens both.
+ * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one private name finds both.
  */
 export function settleTwins(book: PlaceBook, own: (circle: string) => boolean): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();
