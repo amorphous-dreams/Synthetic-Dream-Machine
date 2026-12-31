@@ -9,6 +9,7 @@
  *   N5 a wiki she retires stays gone while its files leave the disk one by one
  *   N7 RED: a retired wiki's name takes new words in a fresh folder, and an edit there by hand gets heard
  *   N8 RED: a backup laid over a wiki's folder in one breath gets read, and an edit there by hand gets heard
+ *   N11 RED: a wiki retired and made again by the act draws its first page to disk, and reads an edit there by hand
  *   N10 a standing wiki's folder that leaves and comes back keeps every agreement its files reached; the control for N7
  *   N6 a folder laid for Ben while Ana holds the seat arrives once Ben takes it
  *
@@ -122,6 +123,20 @@ describe("a wiki folder laid in a standing house", () => {
     lay(plot, "Bean", "the bean after the backup");
     await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean after the backup");
     expect(await named("plot")).toBe(1);
+  });
+
+  test("N11 RED a wiki retired and made again by the act draws its first page to disk, and reads a hand's edit there", async () => {
+    const folder = join(two.root, "realms", "meadow", "wikis", "meadow"), file = join(folder, "Clover.tid");
+    await expect.poll(() => { try { return agreementOn(file).bytes; } catch { return ""; } }, LONG).not.toBe("");
+    const old = agreementOn(file);
+    expect(await ask("retire-wiki", { slug: "meadow", force: true, count: 1 })).toMatchObject({ status: "retired" });
+    setAsideRetiredWiki(two.root, "meadow", basename(dirname(shelf)));
+    writeFileSync(old.file, old.bytes);   // the retired wiki's agreement, landing late
+    await ask("init-wiki", { slug: "meadow" });
+    expect(await two.call({ title: "lar://meadow/#Clover", text: "a second spring" }, "put")).toContain('"status":"done"');
+    await expect.poll(() => { try { return readFileSync(file, "utf8"); } catch { return ""; } }, LONG).toContain("a second spring");
+    writeFileSync(file, readFileSync(file, "utf8").replace("a second spring", "a spring by hand"));
+    await expect.poll(() => reads("meadow", "Clover"), LONG).toContain("a spring by hand");
   });
 
   test("N10 a standing wiki's folder that leaves and comes back keeps every agreement its files reached", async () => {
