@@ -29,6 +29,7 @@ import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { nexusIdentity, nexusScopeOrThrow } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
+import { faceRelationOfName } from "@lararium/mesh/face-relation";
 import { restFoundedFace } from "@lararium/mesh/founded-face-rest";
 import { daemonGenesisDir, daemonCorpusRoot, loadLaresConfig } from "../lares-config.js";
 import { repoRoot } from "@lararium/mesh/node";
@@ -681,8 +682,10 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     ?? (await loadPendingFoundingSeed(foundingAsk))
     ?? await recoverFoundingSeedFromGroup(foundingAsk, secret.handle.doc()?.tiddlers ?? {})
     ?? await standPendingFoundingSeed(foundingAsk);
+  const privateName = opts.addressSecret ? `0x${hex(opts.addressSecret)}` : card?.name ?? null;
   const face = await foundTheFace({
     repo,
+    ...(privateName === null ? {} : { faceRelation: faceRelationOfName(privateName) }),
     daemonHandle,
     secretHandle: secret.handle,
     atomSeed,
@@ -733,7 +736,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // THE FACE'S RECORDS REST in the one order every vessel keeps (`founded-face-rest`): its atom and veil link inside its own custody, its
   // address secret (the card's private name, or the bytes a restore carried), its anchor, and last its mount entry. No document pins these
   // for any face; the mount entry holds public ids alone, the boot lights the face from it (`readFaceMount`) and verifies the edge again.
-  await restFoundedFace({ ...face, atomSeed }, opts.addressSecret ? `0x${hex(opts.addressSecret)}` : card?.name ?? null, {
+  await restFoundedFace({ ...face, atomSeed }, privateName, {
     keepAtom: (group, seed) => settleFaceCustody(askDigest, group, async () => {
       await keepAndRetireFoundingSeed(group, foundingAsk, seed);
       // THE VEIL-LIFT LINK: a founding over the floor links the veil to its first face as a join does, under the face's custody alone.
