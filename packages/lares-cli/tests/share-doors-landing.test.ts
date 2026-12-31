@@ -4,8 +4,12 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ensureRealmLabel } from "@lararium/node";
 import { describe, expect, test, vi } from "vitest";
-import { landOnFaceSession, readBackOnExpiry, type FaceSession } from "../src/share-doors.js";
+import { landOnFaceSession, landShares, matchlessLine, readBackOnExpiry, type FaceSession } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { SessionRefused } from "../src/session-connector.js";
 
@@ -63,6 +67,27 @@ describe("landOnFaceSession", () => {
     const r = await landOnFaceSession(async () => sessionOf({ call: async () => { throw new SessionRefused("share-needs-hand"); } }, log), "share-apply", {}, 0);
     expect(r.refusal?.reason).toBe("share-needs-hand");
     expect(log).toEqual(["closed"]);
+  });
+});
+
+describe("landShares", () => {
+  const faces = [{ handleIndex: 0, petname: "ana", key: "83d8fe64-a567-4cea-add2-c2127fe773ed" }, { handleIndex: 1, petname: "ben", key: "542c50a0-8687-46c1-be86-7acba350db01" }];
+  const landed = async (text: string | null): Promise<{ household: unknown; line: string | null }> => {
+    const root = mkdtempSync(join(tmpdir(), "lar-shares-"));
+    try {
+      ensureRealmLabel(root, "diary");
+      const asked: Array<Record<string, unknown>> = [];
+      const doors = { projections: () => root, file: { read: () => text, write: () => {} }, verb: async (_: string, args: Record<string, unknown>) => { asked.push(args); return {}; } };
+      await landShares(doors, faces);
+      return { household: asked.at(-1)!["household"], line: matchlessLine(doors, faces) };
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  };
+
+  test("a share file that does not read opens no wiki to every face, and the line names the file", async () => {
+    expect(await landed(null), "CONTROL: with no file, the household default stands").toEqual({ household: ["diary"], line: null });
+    const torn = await landed("title: $:/config/lares/share/diary\nkind: wiki\nread: [all[]]\nwrite: \n");
+    expect(torn.household).toEqual([]);
+    expect(torn.line).toContain("config/share.tid does not read");
   });
 });
 

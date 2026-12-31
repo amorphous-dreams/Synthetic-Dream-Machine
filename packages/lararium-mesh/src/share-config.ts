@@ -262,17 +262,28 @@ export function resolveShare(input: {
 }
 
 /**
+ * THE WIKIS WHOSE ENTRY FOUND NO OWNER HERE, by word: a founding gave the owner a new key, and the file names no word at that handle a
+ * face wears now. The entry still says somebody narrowed the wiki, so it stays with its maker until a person shares it again. A word
+ * another entry answers for, by an owner standing here or by naming none, reads as answered.
+ */
+export function matchlessShares(entries: readonly ShareEntry[], faces: readonly Pick<ShareFace, "key">[]): string[] {
+  const wikis = entries.filter((e) => e.kind === "wiki"), stands = (e: ShareEntry): boolean => !e.owner || faces.some((f) => f.key === e.owner);
+  return [...new Set(wikis.filter((e) => !stands(e) && !wikis.some((o) => o.slug === e.slug && stands(o))).map((e) => e.slug))].sort();
+}
+
+/**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
  * realm wiki `household` names (the slugs the house's realm labels hold) with no entry of its own takes the default entry, every
  * face reading and writing it (`*`), so the one landing seats its working layer for each face by the road a share walks. The
  * default entry names its OWNER (`ownerOf`: the key of the face whose realm binds the wiki's working layer), so a grantee
  * whose own half names the wiki by reference never reads as its owner; where no owner answers, the wiki takes no default entry
  * this landing. An entry the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
+ * A wiki whose entry names an owner no face here matches takes none either (`matchlessShares`): somebody narrowed it once.
  */
-export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null): ShareEntry[] {
-  const out = [...entries];
+export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null, faces: readonly Pick<ShareFace, "key">[]): ShareEntry[] {
+  const out = [...entries], shut = new Set(matchlessShares(entries, faces));
   for (const slug of [...new Set(household)].sort()) {
-    if (!WIKI_WORD.test(slug) || isFacePrivateSlug(slug)) continue;
+    if (!WIKI_WORD.test(slug) || isFacePrivateSlug(slug) || shut.has(slug)) continue;
     const owner = ownerOf(slug);
     if (owner === null || owner === "" || shareEntryOwnedBy(entries, slug, owner)) continue;
     out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });

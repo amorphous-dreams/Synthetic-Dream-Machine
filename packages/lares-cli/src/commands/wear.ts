@@ -31,7 +31,7 @@ import { helpLines } from "../command-help.js";
 import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, shareDoorsAt, demotedLine, landShares, unhandedLine } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, shareDoorsAt, demotedLine, landShares, matchlessLine, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, roadLines, type HandReading } from "@lararium/node";
 import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -221,6 +221,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
       for (const line of shoreLines(a["shore"])) console.log(line);
       for (const line of sharesLines(shares.landed)) console.log(line);
       if (shares.demoted) console.log(shares.demoted);
+      if (shares.shut) console.error(shares.shut);
       if (shares.unhanded) console.error(shares.unhanded);
       if (shares.waits) console.error(`shares: the share config waits (${shares.waits}); \`lares wiki share list=true\` reads it`);
     },
@@ -247,11 +248,12 @@ export function litPourLines(read: LitFacesPour): { readonly out: string[]; read
 /** The stand's pour over every lit face, answered: non-zero where any face's pour did not land whole. */
 async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
   const read = await pourLitFaces();
+  const shut = await LIVE_SHARE_DOORS.faces().then((faces) => matchlessLine(LIVE_SHARE_DOORS, faces), () => null);
   const torn = read.faces.filter((f) => !f.pour.poured).map((f) => faceWho(f.handleIndex, f.petname));
   emit(args, {
     ...(read.whole ? { ok: true as const } : { ok: false as const, error: { code: "pour-torn", message: read.why ?? `the stand's pour did not land whole for ${torn.join(", ")}` } }),
     data: { rest: read.rest, faces: read.faces },
-    human: () => { const lines = litPourLines(read); for (const l of lines.out) console.log(l); for (const l of lines.err) console.error(l); },
+    human: () => { const lines = litPourLines(read); for (const l of lines.out) console.log(l); for (const l of lines.err) console.error(l); if (shut !== null) console.error(shut); },
   });
   return read.whole ? 0 : 1;
 }
@@ -265,12 +267,12 @@ function sharesLines(landed: { granted: number; moved: number; pending: number }
   ];
 }
 
-async function replayShares(seated?: number): Promise<{ landed: { granted: number; moved: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
+async function replayShares(seated?: number): Promise<{ landed: { granted: number; moved: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string; shut?: string }> {
   try {
     const faces = await LIVE_SHARE_DOORS.faces();
     const landed = await landShares(seated === undefined ? LIVE_SHARE_DOORS : shareDoorsAt(seated), faces);
-    const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces);
-    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), moved: Number(landed["moved"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
+    const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces), shut = matchlessLine(LIVE_SHARE_DOORS, faces);
+    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), moved: Number(landed["moved"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(shut !== null ? { shut } : {}), ...(demoted !== null ? { demoted } : {}) };
   } catch (e) {
     return { landed: null, waits: e instanceof Error ? e.message : String(e) };
   }

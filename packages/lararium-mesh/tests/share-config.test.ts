@@ -13,7 +13,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, faceKeyOf, householdShareEntries, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, faceKeyOf, householdShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
@@ -67,8 +67,8 @@ describe("the share config", () => {
     expect(resolveShare({ bag: bagUri("notes"), entries: file, faces: FACES, owner: 1 })).toMatchObject({ read: [1, 2], write: [1, 2] });
     const bare: ShareEntry = { slug: "notes", kind: "wiki", read: "key-referee", write: "" };
     expect(reconcileShareEntries([mine], [bare]), "an entry that found its owner leaves its bare title").toEqual({ put: [mine], remove: [shareEntryTitle("notes")] });
-    expect(householdShareEntries([theirs], ["notes"], () => "key-human").map((r) => r.owner), "another face's own entry narrows nothing of mine").toEqual(["key-engineer", "key-human"]);
-    expect(householdShareEntries([mine], ["notes"], () => "key-human"), "CONTROL").toEqual([mine]);
+    expect(householdShareEntries([theirs], ["notes"], () => "key-human", FACES).map((r) => r.owner), "another face's own entry narrows nothing of mine").toEqual(["key-engineer", "key-human"]);
+    expect(householdShareEntries([mine], ["notes"], () => "key-human", FACES), "CONTROL").toEqual([mine]);
   });
 
   test("SC4 — the pending flag names nothing", () => {
@@ -133,25 +133,49 @@ describe("the share config", () => {
 describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
   const faces: ShareFace[] = [{ handleIndex: 0, key: "hearth", petname: "a" }, { handleIndex: 1, key: "second", petname: "b" }, { handleIndex: 2, key: "third", petname: "c" }];
   test("RED: a realm wiki no entry names takes the default entry, and the landing owes every sibling face a writer's grant", () => {
-    const entries = householdShareEntries([], ["kahu", "forge"], () => "hearth");
+    const entries = householdShareEntries([], ["kahu", "forge"], () => "hearth", faces);
     expect(entries.map((r) => [r.slug, r.kind, r.read, r.write, r.owner])).toEqual([["forge", "wiki", "*", "*", "hearth"], ["kahu", "wiki", "*", "*", "hearth"]]);
     const owed = owedGrants({ entries, faces, ownerOf: () => 0, houseCanon: () => false });
     expect(owed.filter((g) => g.bag === bagUri("kahu")).map((g) => [g.grantee, g.access])).toEqual([[1, "edit"], [2, "edit"]]);
   });
   test("an entry of the share config stands as the exception and narrows its realm; the default never overrides it", () => {
     const narrow: ShareEntry = { slug: "kahu", kind: "wiki", read: "second", write: "" };
-    const entries = householdShareEntries([narrow], ["kahu"], () => "hearth");
+    const entries = householdShareEntries([narrow], ["kahu"], () => "hearth", faces);
     expect(entries).toEqual([narrow]);
     expect(resolveShare({ bag: bagUri("kahu"), entries, faces, owner: 0 }).read).toEqual([0, 1]);
   });
   test("RED: a realm no face of this house owns (another human's) owes no grant by the default", () => {
-    expect(owedGrants({ entries: householdShareEntries([], ["theirs"], () => "hearth"), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
+    expect(owedGrants({ entries: householdShareEntries([], ["theirs"], () => "hearth", faces), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
+  });
+  test("RED: a wiki whose entry names an owner no face here matches takes no default, so what somebody narrowed never opens to everyone", () => {
+    const left: ShareEntry = { slug: "diary", kind: "wiki", read: "", write: "", owner: "a-key-a-founding-retired" };
+    expect(householdShareEntries([left], ["diary", "kahu"], () => "hearth", faces).map((r) => [r.slug, r.write])).toEqual([["diary", ""], ["kahu", "*"]]);
+    expect(matchlessShares([left], faces)).toEqual(["diary"]);
+    const again: ShareEntry = { ...left, owner: faces[0]!.key! };
+    expect(matchlessShares([left, again], faces), "its maker shared it again, so nothing waits on the old entry").toEqual([]);
+  });
+  test("the same people founded in another order match nobody by half: a word at one handle and a handle under another word leave the wiki shut", () => {
+    const wasAna = "83d8fe64-a567-4cea-add2-c2127fe773ed", wasBen = "542c50a0-8687-46c1-be86-7acba350db01";
+    const former = (key: string) => key === wasAna ? { petname: "ana", handleIndex: 0 } : key === wasBen ? { petname: "ben", handleIndex: 1 } : null;
+    const at = (order: string[]): ShareFace[] => order.map((petname, handleIndex) => ({ handleIndex, petname, key: `now-${petname}` }));
+    const diary: ShareEntry = { slug: "diary", kind: "wiki", read: "", write: wasBen, owner: wasAna };
+    expect(keyedShareEntry(diary, at(["ana", "ben"]), former), "CONTROL: the same order finds both").toMatchObject({ owner: "now-ana", write: "now-ben" });
+    const turned = at(["ben", "ana"]), keyed = keyedShareEntry(diary, turned, former);
+    expect(keyed).toEqual(diary);
+    expect(matchlessShares([keyed], turned)).toEqual(["diary"]);
+    expect(householdShareEntries([keyed], ["diary"], () => "now-ana", turned)).toEqual([diary]);
+  });
+  test("an entry whose owner stands and whose reader matches nobody drops that person alone and names the word", () => {
+    const entry: ShareEntry = { slug: "diary", kind: "wiki", read: "gone", write: faces[1]!.key!, owner: faces[0]!.key! };
+    const entries = householdShareEntries([entry], ["diary"], () => faces[0]!.key!, faces);
+    expect(entries).toEqual([entry]);
+    expect(resolveShare({ bag: bagUri("diary"), entries, faces, owner: 0 })).toMatchObject({ read: [0, 1], write: [0, 1], waiting: ["gone"] });
   });
   test("a face-private or malformed slug takes no default entry", () => {
-    expect(householdShareEntries([], ["daemon", "Bad Slug", "daemon-0x1"], () => "hearth").map((r) => r.slug)).toEqual([]);
+    expect(householdShareEntries([], ["daemon", "Bad Slug", "daemon-0x1"], () => "hearth", faces).map((r) => r.slug)).toEqual([]);
   });
   test("RED: a default entry names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default entry this landing", () => {
-    const entries = householdShareEntries([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null));
+    const entries = householdShareEntries([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null), faces);
     expect(entries.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
   });
 });
@@ -161,7 +185,7 @@ describe("one name law: a wiki slug reads the wiki word, a bag slug keeps its do
     expect(() => shareEntryTitle("my.wiki", "wiki")).toThrow(/share-slug-malformed/);
     expect(shareEntryTitle("4821", "wiki")).toMatch(/4821$/);
     expect(shareEntryTitle("my.bag", "bag")).toMatch(/my\.bag$/);
-    expect(householdShareEntries([], ["my.wiki", "4821"], () => "hearth").map((r) => r.slug)).toEqual(["4821"]);
+    expect(householdShareEntries([], ["my.wiki", "4821"], () => "hearth", FACES).map((r) => r.slug)).toEqual(["4821"]);
     const fields = (slug: string, kind: string) => ({ title: shareEntryTitle(slug.replace(/\./g, "-"), "bag").replace(/[^/]+$/, slug), kind, read: "*", write: "*" });
     expect(shareEntryOf(fields("my.wiki", "wiki"))).toBeNull();
     expect(shareEntryOf(fields("my.bag", "bag"))?.slug).toBe("my.bag");
