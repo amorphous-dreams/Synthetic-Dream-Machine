@@ -100,6 +100,10 @@ export interface KeeperSeat {
 /** The act label a browser `floor accept` hand ask paints: its keeper pass alone admits the floor pin the accept lands (`floor.admit`). */
 export const FLOOR_ACCEPT_ACT = "floor accept";
 
+/** The act a `build take` hand ask paints: it names the one build the pass may admit (`bundle.admit`), by its whole image:
+ *  a digest cut short lets a second build that opens alike ride the first one's yes. */
+export const buildTakeAct = (image: string): string => `build take ${image}`;
+
 /** The act label a browser `vault rekey` paints on each of its three asks (the current passphrase, the new one, the new one
  *  again): the keeper's `hand.rekey` reads only routes its windows painted with it. */
 export const VAULT_REKEY_ACT = "vault rekey";

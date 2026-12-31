@@ -79,6 +79,9 @@ export interface VesselConsoleCtx {
   readonly canonTake?: () => Promise<unknown>;
   /** GO BACK from this vessel's take: the next boot stands on the floor the take left, while that floor still rests in the store. */
   readonly canonBack?: () => Promise<unknown>;
+  /** THE GLASS'S BUILD TAKE, a hand act: the ceremony's password proved at the keeper, which reads the waiting build and admits it to
+   *  hold keys. The page moves to it after. Absent where this host seats no keeper. */
+  readonly buildTake?: () => Promise<unknown>;
   /** THE GLASS'S REKEY, a hand act: the ceremony takes the current passphrase, then the new one twice, and the keeper moves every
    *  custody tree the current one opens. Absent where this host seats no keeper. */
   readonly rekey?: () => Promise<unknown>;
@@ -196,6 +199,12 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
       summary: "go back from the canon this vessel took: the next boot stands on the floor the take left, engine and canon together, while that floor still rests in this browser",
       waits: () => ctx.canonBack === undefined || ctx.lit() === null ? ["floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes"] : null,
       run: async () => ctx.canonBack!(),
+    },
+    {
+      path: ["build", "take"],
+      summary: "let the newer build of this page's code that waits here hold your keys, as a hand act: the ceremony takes your passphrase, and the keeper reads the build itself and admits it",
+      waits: () => ctx.buildTake === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"] : null,
+      run: async () => ctx.buildTake!(),
     },
     {
       path: ["vault", "rekey"],

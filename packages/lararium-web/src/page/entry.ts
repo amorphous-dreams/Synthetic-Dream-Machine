@@ -264,6 +264,9 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;
     house["page"] = made;
+    // A build taken in another tab turns this one, once each word it holds has rested; until then the page says what it waits for.
+    boot.turnsWith({ unkept: () => [...made.unkept(), ...(wikisBeside?.unkept() ?? [])], onRested: (hear) => made.onMoved(hear),
+      waits: () => made.alert("build", `Another tab took a newer build of this page. This page loads again once its last changes reach the house.\n\n${waitingWords()}`) });
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
     faces.seat(made.tw as never);

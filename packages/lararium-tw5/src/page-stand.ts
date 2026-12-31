@@ -57,11 +57,13 @@ export function seatStockPage(options: SeatPageOptions) {
   // feeds the `tc-dirty` class on the body and the core's own unload task. The house's shadows blank the saver's filter, so the
   // core counts nothing; here `isDirty` answers from what this page still owes.
   const saver = (tw as { saverHandler?: { isDirty(): boolean; updateDirtyStatus(): void } }).saverHandler;
+  /** Who hears each move of the page's waiting words, a wiki beside it included. */
+  const hears = new Set<() => void>();
   if (saver) {
     // The wikis shown beside keep words of their own on the way, and a reload loses those too.
     const beside = (): number => (lares["wikis"] as { unkept?: () => readonly string[] } | undefined)?.unkept?.().length ?? 0;
     saver.isDirty = () => !closed && (unkept().length > 0 || beside() > 0);
-    const repaint = (): void => { if (!closed) saver.updateDirtyStatus(); };
+    const repaint = (): void => { if (closed) return; saver.updateDirtyStatus(); for (const hear of [...hears]) hear(); };
     stops.push(options.onRested(repaint));
     // A wiki beside says when a save of its own lands, which no tiddler change tells.
     lares["repaintDirty"] = repaint;
@@ -80,6 +82,8 @@ export function seatStockPage(options: SeatPageOptions) {
     tw,
     /** The titles whose latest change the house has not taken. */
     unkept,
+    /** Hear each move of what waits here or in a wiki beside; answers the hand that stops hearing. */
+    onMoved(hear: () => void): () => void { hears.add(hear); return () => { hears.delete(hear); }; },
     /** Raise, replace or clear one of the page's alerts (the core's `$:/tags/Alert` rail shows them). */
     alert, settle,
     close(): void { if (closed) return; closed = true; for (const stop of stops) stop(); },
