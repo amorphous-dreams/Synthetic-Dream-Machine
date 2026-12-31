@@ -186,11 +186,15 @@ test("B4 inside a herm page drawn under its address, the press opens the section
   await page.keyboard.type("Beside the page.");
   await shot(page, "b4-beside");
   await press(beside, "save");
+  // A section saved ahead of the page that calls it waits, and says so; the page's save carries it along and the line leaves.
+  const waits = `$:/temp/lares/alert/far/${AT_HERM}#/walk-beside`;
+  await page.waitForFunction((t) => String((window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? "").includes("waits for its page"), waits, { timeout: LIMIT });
   await press(drawn, "save");
   await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length === 0 && (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t) === "Beside the page.", MADE, { timeout: LIMIT });
   const rest = await page.evaluate((t) => { const { $tw } = window as unknown as Tw; return { herm: String($tw.lares.wikis.get("herm").wiki.getTiddlerText(t)), own: $tw.wiki.tiddlerExists(t) }; }, CANON);
   assert.ok(rest.herm.includes(call(MADE)) && !rest.herm.includes("kahea ahu slot=`#/"), "the herm's page rests with whole addresses");
   assert.equal(rest.own, false, "the face's wiki holds no copy");
+  await page.waitForFunction((t) => !(window as unknown as Tw).$tw.wiki.tiddlerExists(t), waits, { timeout: LIMIT });
   assert.deepEqual(faults, [], "the page raised no error");
   await context.close();
 });
