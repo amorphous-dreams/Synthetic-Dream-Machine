@@ -62,7 +62,7 @@ async function faceOnCard(code: string, named: FaceNamed): Promise<FaceFromCard>
 export async function restoreCardFor(code: string, prefix: string): Promise<RestoreCard> {
   const face = await faceOnCard(code, { prefix });
   face.root.seed.fill(0); face.recovery.seed.fill(0);
-  return { recovery: face.recovery.verifyingKey, circle: face.circle.seed };
+  return { recovery: face.recovery.verifyingKey, circle: face.circle.seed, mark: face.mark };
 }
 
 /**

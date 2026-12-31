@@ -10,7 +10,7 @@
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { ColdKeyCardError, coldKeyCode, coldKeySeedFromCode, mintColdKey, openCardSheets } from "@lararium/mesh/cold-key-card";
 import { cardServesHere, faceForFounding, faceWords, findFaceOnCard, type FaceCardAsk, type FaceFromCard, type FaceStandingHere } from "@lararium/mesh/face-card";
-import { faceCardSeated, listAnchoredPersonas, listFaceOrdinals, loadIdentityAnchors, seatFaceCard } from "@lararium/node";
+import { faceCardSeated, listAnchoredPersonas, listCardMarks, listFaceOrdinals, loadIdentityAnchors, seatFaceCard } from "@lararium/node";
 import { promptSecret } from "./prompt-secret.js";
 import { askYesNo, requireTty } from "./custody-prompt.js";
 import type { ParsedArgs } from "./parse-args.js";
@@ -149,7 +149,7 @@ export function faceCardAsk(verb: string, args: ParsedArgs, printed: Array<Recor
     if (held === null) minted = index === 0 && !stands && args.flags["card"] !== true;
     if (held === null && index === 0 && !stands && !minted) process.stderr.write("  This card brings back the FIRST face you ever made with it, whatever name you give now. If your paper shows another name first, stop here (Ctrl-C) and use that one; then bring each other face back by its own first name.\n");
     held ??= index === 0 && !stands && args.flags["card"] !== true ? await showNewCard(args, printed) : await readOwnFaceCard(verb);
-    const face = await faceForFounding(held, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces);
+    const face = await faceForFounding(held, { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, (await standingFaces()).faces, listCardMarks(index));
     if (index > 0 && root === undefined) await sayFaceWords(args, name ?? "", face);
     return face;
   };

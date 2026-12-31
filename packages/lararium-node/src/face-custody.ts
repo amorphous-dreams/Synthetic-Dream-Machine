@@ -12,7 +12,7 @@ import { settleFaceRotation, type CustodyIo } from "@lararium/mesh/sealed-writer
 import { type FaceCarrier, type FaceCustodyKey } from "@lararium/mesh/fck";
 import { nativeKdf } from "@lararium/mesh/node";
 import { carrierTable, type CarrierSpec, type CustodyHomes } from "./vault-carriers.js";
-import { FACE_TREE_FILE, FACES_DIR, WARD_TREE_FILE, faceDir, faceTreePath } from "./face-index.js";
+import { CARD_MARK_FILE, FACE_TREE_FILE, FACES_DIR, WARD_TREE_FILE, faceDir, faceTreePath } from "./face-index.js";
 
 /** The store namespace every node D context binds: one vessel store. */
 export const FACE_STORE = "lares-vessel";
@@ -41,7 +41,7 @@ export async function faceCarriersOf(io: Pick<CustodyIo, "list">, homes: Custody
   for (const path of await io.list()) {
     if (!path.startsWith(`${dir}/`)) continue;
     const file = path.slice(dir.length + 1);
-    if (file === FACE_TREE_FILE || file === WARD_TREE_FILE || file.includes("/")) continue;
+    if (file === FACE_TREE_FILE || file === WARD_TREE_FILE || file === CARD_MARK_FILE || file.includes("/")) continue;
     const spec = specs.find((r) => r.faceRecord!.inner.test(file));
     if (spec) out.push(faceCarrierFor(homes, custodyId, file, spec));
   }

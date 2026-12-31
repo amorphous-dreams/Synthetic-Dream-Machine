@@ -149,7 +149,7 @@ export async function ensureFaceCustodyOfGroup(group: string, onRoute?: OnFaceRo
 }
 
 /** Found custody for a face that has no group yet, under its founding ask; the caller binds the group when it stands. */
-export async function ensureFaceCustodyOfAsk(askDigest: string, label: string, handleIndex?: number, onRoute?: OnFaceRoute): Promise<string> {
+export async function ensureFaceCustodyOfAsk(askDigest: string, label: string, handleIndex?: number, onRoute?: OnFaceRoute, cardMark?: string): Promise<string> {
   const standing = await faceStandingCustody({ ask: askDigest });
   if (standing !== null) return standing.custodyId;
   // A face's handle index is its ordinal: a face already settled at this index (its ask retired) serves the re-entry.
@@ -161,19 +161,19 @@ export async function ensureFaceCustodyOfAsk(askDigest: string, label: string, h
   }
   const slots = await gatherFaceRoute(label);
   onRoute?.(slots);
-  return (await foundFaceCustody({ ask: askDigest, slots, ...(handleIndex !== undefined ? { ordinal: handleIndex } : {}) })).custodyId;
+  return (await foundFaceCustody({ ask: askDigest, slots, ...(handleIndex !== undefined ? { ordinal: handleIndex } : {}), ...(cardMark === undefined ? {} : { cardMark }) })).custodyId;
 }
 
 /**
  * Make sure custody stands for the face at handle index `handleIndex`, RESERVED under no group and no ask: the root of persona zero
  * rests before the seed charter whose AID the founding ask digests, so the face stands first and takes its ask when that stands.
  */
-export async function ensureFaceCustodyAtHandle(handleIndex: number, label: string, onRoute?: OnFaceRoute): Promise<string> {
+export async function ensureFaceCustodyAtHandle(handleIndex: number, label: string, onRoute?: OnFaceRoute, cardMark?: string): Promise<string> {
   const there = await faceStandingCustody({ ordinal: handleIndex });
   if (there !== null) return there.custodyId;
   const slots = await gatherFaceRoute(label);
   onRoute?.(slots);
-  return (await foundFaceCustody({ ordinal: handleIndex, slots })).custodyId;
+  return (await foundFaceCustody({ ordinal: handleIndex, slots, ...(cardMark === undefined ? {} : { cardMark }) })).custodyId;
 }
 
 /**
