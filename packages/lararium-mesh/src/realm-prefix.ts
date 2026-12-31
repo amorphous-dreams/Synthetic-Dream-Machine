@@ -186,18 +186,6 @@ export function namesWholeWiki(word: unknown): boolean {
   return lar !== null && lar.root === "" && lar.fragment === null;
 }
 
-/**
- * THE WIKI A WORD NAMES, for an act whose object stands as a wiki (`takes/wiki`): `lar://notes/` and the bare `notes` read as one.
- * An address that names a page, a face's seat, another realm or no wiki answers why; a word that carries no address rides as written.
- */
-export function wikiWordOf(said: string): { readonly word: string } | { readonly why: string } {
-  const read = readQualifiedLar(said);
-  if (!read.ok) return read.refusal === "not-lar" ? { word: said } : { why: `a wiki, lar://<wiki>/ (${read.refusal})` };
-  if (!namesWholeWiki(said)) return { why: "a wiki alone, lar://<wiki>/, and this address names a page" };
-  if (read.lar.owner !== null || read.lar.who !== null) return { why: "a wiki this face holds, lar://<wiki>/, with no realm and no seat before it" };
-  return read.lar.slug === null ? { why: "a wiki by name, lar://<wiki>/" } : { word: read.lar.slug };
-}
-
 /** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */
 export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment"> & Partial<Pick<QualifiedLar, "grant" | "pin">>): string {
   const userinfo = parts.who === null ? "" : `${parts.who}${parts.grant == null ? "" : `:${parts.grant}`}@`;

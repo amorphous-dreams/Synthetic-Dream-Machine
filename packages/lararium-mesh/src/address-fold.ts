@@ -345,6 +345,39 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   return { params: { ...params, title: hostless, recipe: space } };
 }
 
+/** What a word names where an act takes a whole wiki: the space that wiki runs under, or why it names none. */
+export type WikiNamed = { readonly space: string } | { readonly refusal: AddressRefusal };
+
+/**
+ * A WHOLE WIKI READS ITS NAME BY THE ONE FOLD a page's address rides, so `garden`, `Garden`, `lar://garden/` and `ben@garden` name for an act
+ * what they name for a read. A bare word reads as `lar://<word>/`.
+ *
+ * AN ACT RUNS ON WHAT THIS FACE HOLDS, so a name that leads to another face finds the wiki that face handed over, and refuses where it handed
+ * none. A plain word the book binds to nothing rides on as read: a wiki just made, or one a guest left, stands in no book yet, and the act
+ * itself answers for it. A word two makers share, a page's address and a blank wiki refuse here.
+ */
+export function wikiNamed(word: string, reach: AddressReach): WikiNamed {
+  const said = word.trim(), address = /(?:^|:)lar:\/\//.test(said) ? said : `lar://${said}/`;
+  const read = readQualifiedLar(address);
+  if (!read.ok) return address === said ? { refusal: { reason: "address-malformed", detail: `${said} names no wiki (${read.refusal}); write lar://<wiki>/` } } : { space: said };
+  if (read.lar.root !== "" || read.lar.fragment !== null) return { refusal: { reason: "address-names-a-page", detail: `${said} names a page, and this act takes a wiki alone; write lar://<wiki>/` } };
+  const { owner, slug } = read.lar;
+  if (slug === null && owner === null) return { refusal: { reason: "address-names-no-wiki", detail: `${said} names no wiki; write lar://<wiki>/` } };
+  const seat = readWho(read.lar.who, slug ?? DOOR_SPACE, reach), who = seat.found === "one" ? seat.thing : read.lar.who;
+  const mine = (name: string | null): boolean => name !== null && reach.faces?.[name] !== undefined;
+  const face = [who, owner].find((name) => name !== null && !mine(name) && facesOf(reach).includes(name)) ?? null;
+  if (face !== null) {
+    const handed = slug === null ? null : [`${face}@${slug}`, `${face}-${slug}`, `${face}:${slug}`].map((name) => reach.book.spaceOf(name)).find((space) => space !== null)
+      // One this reader left stands in no book, and the house still knows the word its maker made it under.
+      ?? (reach.realms ?? []).find((made) => made.maker === true && made.owner === face && made.slug === slug)?.space ?? null;
+    return handed !== null ? { space: handed } : { refusal: { reason: "address-who-unknown", detail: `${said} names a wiki of ${face}, and ${face} shared none of that name with this face` } };
+  }
+  const folded = foldAddressParams({ title: address }, reach.book, { ...reach, whole: true });
+  if (folded.refusal === undefined) return { space: blank(folded.params["recipe"]) ? DOOR_SPACE : String(folded.params["recipe"]) };
+  const plain = owner === null && read.lar.who === null && slug !== null && folded.refusal.reason === "address-out-of-reach";
+  return plain ? { space: slug } : { refusal: { ...folded.refusal, detail: folded.refusal.detail.replace(/^title=/, "") } };
+}
+
 /** A wiki a realm label names whose space this vessel's book binds to none: out of reach, saying the label names it and no recipe stands it here. */
 function labelledRefusal(said: string, owner: string, slug: string, ctx: AddressFoldContext): AddressFold | null {
   if (!(ctx.realms ?? []).some((r) => r.owner === owner && r.slug === slug)) return null;

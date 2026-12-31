@@ -15,7 +15,7 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-async function rig() {
+async function rig(meta: Record<string, unknown> = {}) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const slug = "garden";
   const wikiKey = wikiBagUri(slug);
@@ -23,7 +23,7 @@ async function rig() {
   const first = await repo.create<LarDoc>(emptyLarDoc());
   const catalogDoc = await repo.create<LarDoc>(emptyLarDoc());
   catalogDoc.change((d) => {
-    d.tiddlers[recipeTitle] = storedRecord({ tiddler: { title: recipeTitle, "bag-stack": `lar:///ha.ka.ba/bags/lararium ${wikiKey}` } });
+    d.tiddlers[recipeTitle] = storedRecord({ tiddler: { title: recipeTitle, "bag-stack": `lar:///ha.ka.ba/bags/lararium ${wikiKey}` }, ...(Object.keys(meta).length > 0 ? { meta } : {}) } as never);
     d.tiddlers[wikiKey] = storedRecord({ tiddler: { title: wikiKey, text: first.url } });
   });
   const entry = (title: string): LarTiddlerRecord | null => {
@@ -41,6 +41,12 @@ async function rig() {
 }
 
 describe("rotate-recipe names each previous canon by its document id and links the chain", () => {
+  test("RED: a wiki another face shared rotates by its maker's hand alone, and nothing moves", async () => {
+    const r = await rig({ shareHanded: "yes", shareWord: "garden", shareMaker: "f".repeat(64) }), before = r.entry(r.wikiKey)?.tiddler["text"];
+    await expect(r.rotate({ slug: r.slug }, {} as VerbContext)).rejects.toThrow(/not-the-owner: another face shared "garden"/);
+    expect([r.entry(r.wikiKey)?.tiddler["text"], r.posted]).toEqual([before, []]);
+  });
+
   test("two rotations: each underlay rides its old doc's id; the second links the first by rotated-from; no counter rides", async () => {
     const r = await rig();
     const one = await r.rotate({ slug: r.slug }, {} as VerbContext) as Record<string, unknown>;
