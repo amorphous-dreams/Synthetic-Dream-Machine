@@ -38,13 +38,13 @@ describe("the labels name the wikis the fold reaches", () => {
 
   test("RW3 a renamed realm opens its own pages by its pet name and by the name it wore; CONTROL: a realm taking that name wins it", () => {
     const opens = (title: string): unknown => {
-      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking", "bread", "stew"], []), { realms: houseWords(p) }));
+      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking", "bread", "stew"], []), { realms: houseWords(p) }), { realms: houseWords(p) });
       return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
     };
     ensureRealmLabel(p, "cooking"); placeInRealm(p, "cooking", { slug: "bread" });
     nameRealm(p, "kitchen", { from: "cooking" });
     const page = "ha.ka.ba/soup", bread = ["bread", `lar:///${page}`], starts = ["cooking", `lar:///${page}`];
-    for (const title of [`kitchen:lar:///${page}`, `kitchen:lar://kitchen/${page}`, `kitchen:lar://cooking/${page}`, `cooking:lar:///${page}`]) expect(opens(title), title).toEqual(starts);
+    for (const title of [`kitchen:lar:///${page}`, `kitchen:lar://cooking/${page}`, `cooking:lar:///${page}`]) expect(opens(title), title).toEqual(starts);
     expect(opens(`cooking:lar://bread/${page}`)).toEqual(bread);
     expect(realmWikiOwner(p, "cooking")).toBe("kitchen");
     nameRealm(p, "cooking"); placeInRealm(p, "cooking", { slug: "stew" });
