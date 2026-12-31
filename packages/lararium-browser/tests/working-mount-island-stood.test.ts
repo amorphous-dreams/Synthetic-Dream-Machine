@@ -1,16 +1,14 @@
 /**
- * working-mount-island-stood — THE STOOD WORKING DOCUMENT CROSSES WITH ITS NAME, SO THE HOST MOUNTS WHAT ITS ISLAND STOOD.
+ * working-mount-island-stood — A NAME CROSSES ALONE, AND THE HOST MOUNTS WHAT ITS ISLAND STOOD.
  *
- * A browser vessel's lares wiki mounts through two Repos over one backend: the island (the daemon worker), on a port, answers
- * the binding, and the host (the vessel worker) lays the layers (`mountWikiSlot`). Under a face the working slot reads the
- * wiki's realm working layer at a DERIVED address, which the island stands through `materializeSharedLarDoc`. The island's
- * answer carries the stood document's bytes beside its name (`workingDoc`, `stoodDocumentBytes`), and the host lands them at
- * that url (`landBindingDocuments`, the same call the vessel core makes when the answer settles) before the mount reads it.
+ * A wiki mounts through two Repos over one backend: the island (the daemon worker), on a port, answers the binding, and the host
+ * (the vessel) lays the layers (`mountWikiSlot`). The working slot reads a layer at a DERIVED address. The host may have asked for
+ * that address already and heard `unavailable`. The island stands the layer, rests it, and answers its name; the host's next ask
+ * meets the words in the one store both read.
  *
- *   R1  RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer, the
- *       default writable, holding what the island stood.
- *   C1  CONTROL: the faceless floor names no working document and carries none; the host mounts with no default writable.
- *   C2  CONTROL: a landing over a copy that already synced merges, never forks: the document keeps one history.
+ *   R1  RED: the host asked too early; the name alone then mounts the working layer, writable, holding what the island stood.
+ *   C1  CONTROL: the faceless floor names no working document; the host mounts with no default writable.
+ *   C2  CONTROL: the island never rested its layer; the host refuses by name and mounts no blank layer.
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/cabal-realm#/the-working-layer
  */
@@ -18,16 +16,16 @@ import { afterEach, describe, expect, test } from "vitest";
 import { openRepo, type Repo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
-import * as A from "@automerge/automerge";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { landBindingDocuments, stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
+import { WorkingDocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
 import { mkDaemonResolveBindingResult } from "@lararium/mesh/island-protocol";
 import { mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 
+const WORKING = realmWorkingLayerDocUrl("ab".repeat(32), "lararium");
 const leaving: Array<() => Promise<void> | void> = [];
 afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
@@ -41,21 +39,17 @@ function vesselPair(): { host: Repo; island: Repo } {
   return { host, island };
 }
 
-/** The island's answer under a face: stand the lares working layer (asking the host first), mark it, and name it. */
-async function islandAnswer(island: Repo, carry: boolean) {
-  const url = realmWorkingLayerDocUrl("ab".repeat(32), "lararium");
-  const stood = await materializeSharedLarDoc(island, url, "board:working-layer");
-  stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
+/** The island's answer under a face: stand the lares working layer, rest it, and name it. */
+async function islandAnswer(island: Repo) {
+  const stood = await materializeSharedLarDoc(island, WORKING, "board:working-layer");
+  await stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
+  await island.flush([stood.documentId]);
   const personal = await island.create<LarDoc>(emptyLarDoc());
-  return mkDaemonResolveBindingResult({
-    requestId: "r1", personalUrl: personal.url, workingUrl: url,
-    ...(carry ? { workingDoc: stoodDocumentBytes(stood) } : {}),
-  });
+  return mkDaemonResolveBindingResult({ requestId: "r1", personalUrl: personal.url, workingUrl: WORKING });
 }
 
-/** The host's mount of the lares wiki over a settled answer, as the vessel core settles it (`landBindingDocuments` first). */
+/** The host's mount of the lares wiki over a settled answer. */
 async function hostMount(host: Repo, answer: ReturnType<typeof mkDaemonResolveBindingResult>): Promise<CompositeStore> {
-  await landBindingDocuments(host, answer);
   const wikiHandle = await host.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   const keel = {
@@ -70,33 +64,27 @@ async function hostMount(host: Repo, answer: ReturnType<typeof mkDaemonResolveBi
   return composite;
 }
 
-describe("the stood working document crosses with its name", () => {
-  test("R1 RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer", async () => {
+describe("a name crosses alone", () => {
+  test("R1 RED: the host asked too early, and the name alone still mounts what the island stood", async () => {
     const { host, island } = vesselPair();
-    const composite = await hostMount(host, await islandAnswer(island, true));
+    await expect(host.find(WORKING as never)).rejects.toThrow(/unavailable/);
+    const composite = await hostMount(host, await islandAnswer(island));
     const working = wikiSlotUri("lararium", "working");
     expect(composite.defaultWritableBagId()).toBe(working);
     expect((await composite.storeForBag(working)!.get("lar:///weld/stood"))?.tiddler.text).toBe("the island stood it");
   });
 
-  test("C1 CONTROL: the faceless floor names and carries no working document, and mounts with no default writable", async () => {
+  test("C1 CONTROL: the faceless floor names no working document, and mounts with no default writable", async () => {
     const { host, island } = vesselPair();
     const personal = await island.create<LarDoc>(emptyLarDoc());
-    const answer = mkDaemonResolveBindingResult({ requestId: "r0", personalUrl: personal.url });
-    expect(answer.workingDoc).toBeUndefined();
-    const composite = await hostMount(host, answer);
+    const composite = await hostMount(host, mkDaemonResolveBindingResult({ requestId: "r0", personalUrl: personal.url }));
     expect(composite.hasBag(wikiSlotUri("lararium", "working"))).toBe(false);
     expect(composite.defaultWritableBagId()).toBeNull();
   });
 
-  test("C2 CONTROL: a landing over a copy that already synced merges, never forks", async () => {
-    const { host, island } = vesselPair();
-    const answer = await islandAnswer(island, true);
-    const first = await hostMount(host, answer);
-    expect(first.defaultWritableBagId()).toBe(wikiSlotUri("lararium", "working"));
-    await landBindingDocuments(host, answer);
-    const held = await host.find<LarDoc>(answer.workingUrl as never);
-    const islandHeads = A.getHeads((await island.find<LarDoc>(answer.workingUrl as never)).doc()!);
-    expect(A.getHeads(held.doc()!)).toEqual(islandHeads);
+  test("C2 CONTROL: a name whose layer never rested refuses by name, and mounts no blank layer", async () => {
+    const { host } = vesselPair();
+    await expect(hostMount(host, mkDaemonResolveBindingResult({ requestId: "r2", personalUrl: "automerge:none", workingUrl: WORKING })))
+      .rejects.toBeInstanceOf(WorkingDocumentUnavailableRefusal);
   });
 });

@@ -186,7 +186,7 @@ export * from "./field-form.js";
 export * from "./override-base.js";
 export * from "./canon-under-edit.js";
 export * from "./find-or-throw.js";
-export { stoodDocumentBytes, landStoodDocument, landBindingDocuments } from "./stood-document.js";
+export { stoodDocumentBytes, landStoodDocument } from "./stood-document.js";
 export * from "./sensorium-consistency.js";
 export * from "./sensorium-contract.js";
 export * from "./sensorium-fusion.js";
