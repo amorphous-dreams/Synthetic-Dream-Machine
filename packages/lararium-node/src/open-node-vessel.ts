@@ -5729,7 +5729,7 @@ async function prepareNodeBootOn(
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
           const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : leaf.slug;
-          const mintLeaf = async (leaf: WikiLeaf): Promise<void> => {
+          const mintLeaf = async (leaf: WikiLeaf, arrives = false): Promise<void> => {
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
             if (runsAs(leaf) !== leaf.slug) return;
@@ -5737,6 +5737,8 @@ async function prepareNodeBootOn(
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
+              // A folder that arrives while the house stands begins its wiki: no agreement at its path stands older than the folder.
+              if (arrives) openSyncedTree().leavePaths(leaf.dir);
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
             } catch (e) {
@@ -5842,7 +5844,7 @@ async function prepareNodeBootOn(
             const list = await askDaemon("list-wikis", {}) as { wikis?: ReadonlyArray<{ slug?: unknown }> } | null;
             // The list as it reads now: a wiki retired since the last look has left it, and its name stands free.
             if (Array.isArray(list?.wikis)) { listed.clear(); for (const w of list.wikis) if (typeof w.slug === "string") listed.add(w.slug); }
-            await mintLeaf(leaf);
+            await mintLeaf(leaf, true);
             if (downed || isNamed(leaf)) return;
             const outside = outsideOf(leaf);
             if (outside !== null) { says(outside, outside.outside!); return; }

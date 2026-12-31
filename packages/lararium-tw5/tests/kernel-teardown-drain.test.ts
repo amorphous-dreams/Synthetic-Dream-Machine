@@ -8,7 +8,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 
-const fake = vi.hoisted(() => ({ adaptor: null as any, handle: null as any, flush: null as any, repo: null as any }));
+const fake = vi.hoisted(() => ({ adaptor: null as any, handle: null as any, flush: null as any, repo: null as any, order: [] as string[] }));
 vi.mock("@lararium/mesh/island-repo-door", async (original) => {
   const mesh = await original<typeof import("@lararium/mesh/island-repo-door")>();
   return { ...mesh, makeIslandRepo: () => fake.repo ?? ({ on: () => {}, flush: (ids: string[]) => fake.flush(ids), shutdown: async () => {} }), replicaHeads: () => ["head-1"] };
@@ -17,7 +17,7 @@ vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outc
 // Wave zero: the composition lays before boot, the seed reads off it, and the shore mounts on the booted engine.
 vi.mock("../src/island-recipe.js", () => ({ layIslandComposition: () => ({}), standLayersOf: () => async () => {}, mountIslandShore: () => ({ adaptor: fake.adaptor, stores: [] }), seedDrained: async () => {} }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
-vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => {} }));
+vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => { fake.order.push("the bridge lets go"); } }));
 vi.mock("../src/island-kernel.js", () => ({ IslandKernel: class {
   constructor(private post: (m: unknown) => void) {}
   async bootTw5(_uri: unknown, _bytes: unknown, _plugins: unknown, opts: { onInstance(instance: Record<string, unknown>): void }) {
@@ -50,7 +50,7 @@ async function leaving(opts: { readonly flush: () => Promise<void>; readonly sto
   fake.flush = opts.flush;
   fake.repo = opts.held?.repo ?? null;
   fake.handle = opts.held?.handle ?? { documentId: "working-doc", doc: () => ({ blobs: {}, tiddlers: {} }) };
-  fake.adaptor = { routesSave: () => true, keepInEngine: () => {}, caps: {}, receiptRequired: false, awaitWikiDispatch: async () => {}, stop: opts.stop ?? (async () => []) };
+  fake.adaptor = { routesSave: () => true, keepInEngine: () => {}, caps: {}, receiptRequired: false, awaitWikiDispatch: async () => { fake.order.push("the wiki hands over"); }, stop: opts.stop ?? (async () => []) };
   const host: IslandHostShore = {
     ...(opts.soleHand ? { soleHand: opts.soleHand } : {}),
     listen: (listener) => { deliver = listener; },
@@ -73,6 +73,12 @@ async function leaving(opts: { readonly flush: () => Promise<void>; readonly sto
 const waits = (word: Promise<unknown>): Promise<boolean> => Promise.race([word.then(() => false), new Promise<boolean>((resolve) => { setImmediate(() => resolve(true)); })]);
 
 describe("a wiki leaves once its last words rest", () => {
+  test("a hand typed in the leaving's own breath crosses first: the wiki hands over, the bridge lets go, then the shore stops", async () => {
+    fake.order.length = 0;
+    const { ended } = await leaving({ flush: async () => {}, stop: async () => { fake.order.push("the shore stops"); return []; } });
+    expect([await ended, fake.order]).toEqual(["ack", ["the wiki hands over", "the bridge lets go", "the shore stops"]]);
+  });
+
   test("it waits for the vessel's store, then says so", async () => {
     const store = Promise.withResolvers<void>();
     const { ended } = await leaving({ flush: () => store.promise });
