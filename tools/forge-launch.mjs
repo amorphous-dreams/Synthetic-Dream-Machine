@@ -14,7 +14,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node
 import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord } from "./summon-launch.mjs";
-import { keyState } from "./forge-key.mjs";
+import { keyLine, keyState, keyWatch, recordKeyState } from "./forge-key.mjs";
 import { streamAddressOf, wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { asksBody } from "../packages/lararium-tw5/src/breath/breath-asks.ts";
 import { STOOD_FIELD, answerFields, endFields, residueUnset } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
@@ -23,7 +23,7 @@ import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF, OWED_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
 import { sideKeeper } from "./talos-side.mjs";
 import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
@@ -919,13 +919,23 @@ export function pushedReadying({
  * never waits on the hearing: a hearing held by a restand's paced reads (or by any wait of its own) leaves a push the pushed record
  * woke readying on this very sweep. A refusal of either names itself and leaves the other's word standing.
  */
-export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => console.log(`forge: ${line}`) }) {
+export function forgeSweep({ reap, hear, readyPushed, pushOwed: pushOwedWork, pushes = () => false, attend, say = (line) => console.log(`forge: ${line}`) }) {
   const settle = (work) => Promise.resolve().then(work).catch((error) => say(`the sweep's hand refused: ${String(error?.message ?? error)}`));
   return async () => {
     await reap();
-    await Promise.all([settle(hear), settle(readyPushed)]);
+    await Promise.all([settle(hear), settle(readyPushed), ...(pushOwedWork ? [settle(async () => { if (pushes()) await pushOwedWork(); })] : [])]);
     attend();
   };
+}
+
+/** Retry only owed heads after a key appears; claimed or live benches remain in their body's hands. */
+export async function pushOwed({ mirrors = mirrorsHear, benches = async (mirror) => worktreesOf((await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout), live = (bench) => claimed.has(bench) || readBench(bench).body, readies = readiesHere, say = (line) => console.log(`forge: ${line}`), git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout } = {}) {
+  for (const { mirror } of await mirrors()) for (const { bench, branch } of await benches(mirror)) {
+    if (claimed.has(bench) || await live(bench)) continue;
+    try { await git(["-C", bench, "rev-parse", "--verify", "-q", `${OWED_REF}^{commit}`]); } catch { continue; }
+    const result = await readies({ bench, branch });
+    say(`${branch}: ${result.why}`);
+  }
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
@@ -1043,7 +1053,7 @@ export const putCause = (error) => {
  * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), refresh = () => {}, admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
   const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
   // Every deferred ask rests under one pause and wakes in one pass; a hand that asks a title anew walks at once.
   let pause = null;
@@ -1065,6 +1075,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
   const land = async (title, fields) => { owed.set(title, { ...owed.get(title), ...fields }); await flush(title); };
   let running = null, again = false;
   const pass = async () => {
+    refresh();
     const shown = await records(shore);
     const byTitle = new Map(shown.map((fields) => [fields.title, fields]));
     for (const [title, fields] of owed) {
@@ -1196,7 +1207,9 @@ export function watchDoor(socket, hear, { watchFn = watch, exists = existsSync, 
 if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--healthcheck") {
     const result = await readiness();
-    console.log(JSON.stringify({ ...result, loginKey: await keyState() }));
+    const loginKey = await keyState();
+    try { await recordKeyState(loginKey); } catch { /* the mark wakes the forge early; a mark that cannot rest never makes it unhealthy */ }
+    console.log(JSON.stringify({ ...result, loginKey }));
     process.exitCode = result.ok ? 0 : 1;
   } else {
     // THE FORGE RUNS ONE PINNED TREE (tools/forge-pin.mjs): a boot through the image's /app links (the checkout) cuts the pin at the
@@ -1234,6 +1247,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
     let heard = running !== null;
+    const key = keyWatch({ changed: (word) => { console.log(`forge: ${keyLine(word)}`); void keeper.reconcile(); } });
     const { enqueue } = await import('../packages/lares-cli/dist/src/outbox.js');
     const { pour } = await import('../packages/lares-cli/dist/src/outbox-pour.js');
     const { liveSend } = await import('../packages/lares-cli/dist/src/outbox-live.js');
@@ -1249,7 +1263,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); void side.wake(); } });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, pushOwed: () => pushOwed(), pushes: key.pushes, attend: () => { void pin.attend(); void ci.wake(); if (key.pushes()) void side.wake(); } });
     const ci = ciKeeper({
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
@@ -1261,7 +1275,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, lock: withMirrorLock, put: (fields) => putAnswer(SIDE_RUN, fields),
       git: async (args, env) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) })).stdout,
     });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), refresh: key.look, admits: (ask) => heard && pin.admits(ask) && (ask.kind !== "land" || key.pushes()), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {
@@ -1270,6 +1284,12 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
     }
     armShore();
+    if (process.env.SSH_AUTH_SOCK) {
+      try { watch(dirname(process.env.SSH_AUTH_SOCK), () => void keeper.reconcile()).on("error", () => {}); } catch { /* no socket directory to watch yet */ }
+    }
+    try {
+      watch(dirname("/tmp/forge-login-key"), (_event, filename) => { if (filename == null || String(filename) === "forge-login-key") void keeper.reconcile(); }).on("error", () => {});
+    } catch { /* health check file watch is optional when /tmp is unavailable */ }
     const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
     const socket = udsSocketPath();
     if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true, present: existsSync(socket) }));

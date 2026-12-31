@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ensureRealmLabel, readRealmLabels, writeFaceLabel } from "@lararium/node";
+import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, writeFaceLabel } from "@lararium/node";
 import { cmdRealm, ensureWikiRealm, placeWikiInRealm, type RealmDoors } from "../src/commands/realm.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { heldWords } from "../src/commands/realm-doors.js";
@@ -94,6 +94,16 @@ describe("lares realm", () => {
     expect(await run(["list", "stray"])).toBe(2);
     expect(await run(["name", "Garden"]), "no alias for the retired verb").toBe(2);
     expect(await run(["add", "Garden", "notes"]), "no alias for the retired verb").toBe(2);
+  });
+
+  test("RC2b a name another realm wore asks first at both doors, and yes=true takes it", async () => {
+    placeInRealm(p, nameRealm(p, "cooking").label.petName, { slug: "soup" }); nameRealm(p, "kitchen", { from: "cooking" });
+    nameRealm(p, "stew"); placeInRealm(p, "stew", { slug: "pots" });
+    expect(await run(["rename", "stew"], { to: "cooking" })).toBe(1);
+    expect(said.join("\n")).toMatch(/realm-name-worn-before.*"kitchen" wore the name "cooking" before/s);
+    expect(await run(["move", "pots"], { to: "cooking" })).toBe(1);
+    const yes = { ...args(["rename", "stew"], { to: "cooking" }), flags: { json: false, yes: true } } as ParsedArgs;
+    expect(await cmdRealm(yes, doors)).toBe(0);
   });
 
   test("RC3 a rename moves the folder at once while no vessel answers, and at the vessel's next quiet point while one does", async () => {

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok, rejects } from "node:assert";
-import { answer } from "./forge-launch.mjs";
+import { answer, pushOwed, claimBench } from "./forge-launch.mjs";
 
 test("the forge opens no port: no HTTP server stands in its source, and the summons road names no forge address", () => {
   const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
@@ -19,6 +19,35 @@ import { execFileSync } from "node:child_process";
 
 const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
+test("pushOwed retries only an unclaimed, non-live bench that holds the owed ref", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = await mkdtemp(join(tmpdir(), "owed-launch-"));
+  const claimed = join(root, "claimed");
+  await (await import("node:fs/promises")).mkdir(claimed);
+  claimBench(claimed);
+  const entries = [{ bench: "/b/owed", branch: "bench/p/owed.push" }, { bench: "/b/ordinary", branch: "bench/p/no.mark" }, { bench: claimed, branch: "bench/p/claimed" }, { bench: "/b/live", branch: "bench/p/live" }];
+  const called = [];
+  try {
+    await pushOwed({
+      mirrors: async () => [{ mirror: "/m" }], benches: async () => entries,
+      live: async bench => bench === "/b/live", git: async args => { if (args[1] !== "/b/owed") throw Error("no owed ref"); return "abc\n"; },
+      readies: async item => { called.push(item); return { why: "readied" }; }, say: () => {},
+    });
+    deepStrictEqual(called, [{ bench: "/b/owed", branch: "bench/p/owed.push" }]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+test("forgeSweep runs owed pushes beside its other work only when the key reads ready", async () => {
+  const { forgeSweep } = await import("./forge-launch.mjs");
+  const seen = [];
+  const sweep = key => forgeSweep({ reap: async () => {}, hear: async () => seen.push("hear"), readyPushed: async () => seen.push("walk"), pushOwed: async () => seen.push("owed"), pushes: () => key === "ready", attend: () => {} });
+  await sweep("none")();
+  deepStrictEqual(seen, ["hear", "walk"]);
+  seen.length = 0;
+  await sweep("ready")();
+  deepStrictEqual(seen.sort(), ["hear", "owed", "walk"]);
+});
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";
@@ -1046,6 +1075,28 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
+test("the shore refreshes key state before each pass: land waits for ready while launch remains admitted", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  let key = "empty", refreshes = 0;
+  const asks = [
+    { title: "land", asked: "1", kind: "land" },
+    { title: "launch", asked: "1", kind: "launch" },
+  ];
+  const acted = [];
+  const keeper = shoreKeeper({
+    records: async () => asks,
+    select: (ask) => ask,
+    refresh: () => { if (++refreshes === 2) key = "ready"; },
+    admits: (ask) => ask.kind !== "land" || key === "ready" || key === "unset",
+    act: async (ask) => { acted.push(ask.kind); },
+    sweep: async () => {}, say: () => {},
+  });
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch"], "the empty key leaves only the landing untaken");
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch", "land"], "the next pass refreshes first and takes the landing");
+});
+
 test("an ask that lands with no file event answers at the door's return: the return runs the keeper's reconcile", async (t) => {
   const { shoreKeeper, doorKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
@@ -1766,4 +1817,22 @@ test("the supervisor holds a dropped answer through a long raise and names a ref
     equal(reads, 101); equal(rests, 100);
     await (await import("node:assert/strict")).rejects(putWhenHouseReturns("x", {}, async () => { throw new Error("cap denied"); }, async () => {}), /cap denied/);
   } finally { console.error = old; }
+});
+
+test("a login agent that never answers holds the landing back and no other ask", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs"), { keyWatch } = await import("./forge-key.mjs");
+  let answers, heard;
+  const word = new Promise((resolve) => { answers = resolve; }), moved = new Promise((resolve) => { heard = resolve; });
+  const key = keyWatch({ read: () => word, changed: heard }), acted = [];
+  const keeper = shoreKeeper({
+    records: async () => [{ title: "land", asked: "1", kind: "land" }, { title: "launch", asked: "1", kind: "launch" }],
+    select: (ask) => ask, refresh: key.look, admits: (ask) => ask.kind !== "land" || key.pushes(),
+    act: async (ask) => { acted.push(ask.kind); }, sweep: async () => {}, say: () => {},
+  });
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch"], "the pass went on without the agent's word");
+  answers("ready");
+  await moved;
+  await keeper.reconcile();
+  deepStrictEqual(acted, ["launch", "land"], "the landing goes once the agent answers");
 });

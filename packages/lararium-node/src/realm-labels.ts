@@ -28,6 +28,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
+import { onceWore } from "@lararium/mesh/names-at-the-shore";
 import { renamedRealm, startingPlaceOf } from "@lararium/mesh/realm-label";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -62,7 +63,7 @@ export interface RealmLabel {
 /** Why a realm door refuses, by name. */
 export type RealmRefusalCode =
   | "realm-name-empty" | "realm-name-separator" | "realm-name-colon" | "realm-name-nul" | "realm-name-leading-dot"
-  | "realm-name-collision" | "realm-name-face" | "realm-name-reserved" | "realm-unnamed" | "realm-slug-malformed" | "realm-slug-private";
+  | "realm-name-collision" | "realm-name-face" | "realm-name-worn-before" | "realm-name-reserved" | "realm-unnamed" | "realm-slug-malformed" | "realm-slug-private";
 
 /** A refusal a realm door names by code. */
 export class RealmRefused extends Error {
@@ -153,6 +154,19 @@ export function realmPetNameRefusal(petName: string, others: readonly string[] =
   return null;
 }
 
+/** The other realms that wore a word before, by the pet names they wear now. */
+const woreBefore = (labels: readonly RealmLabel[], word: string, self?: RealmLabel): readonly string[] =>
+  onceWore(word, { here: null, things: labels.map((l) => ({ thing: l, petname: l.petName, wore: l.wore })), holds: () => null, idOf: () => null })
+    .filter((l) => l !== self).map((l) => l.petName);
+
+/** A person's naming asks before it takes a word another realm wore: every link that still spells it would open the new wearer. */
+function askBeforeReuse(labels: readonly RealmLabel[], word: string, self?: RealmLabel): void {
+  const wore = woreBefore(labels, word, self);
+  if (wore.length === 0) return;
+  const them = wore.map((n) => JSON.stringify(n)).join(" and ");
+  throw new RealmRefused("realm-name-worn-before", `${them} wore the name ${JSON.stringify(word)} before${wore.length === 1 ? `, and links that still say ${word}: open it today; taken here, they would open this realm instead` : ""}: pick another name, or add yes=true to take it`);
+}
+
 /** What one naming did: named a new realm, found it already named, or renamed one (its folders move at the next quiet point,
  *  `settleRealmMoves`). */
 export interface RealmNaming { readonly label: RealmLabel; readonly did: "named" | "already" | "renamed"; readonly from?: string }
@@ -162,8 +176,9 @@ export interface RealmNaming { readonly label: RealmLabel; readonly did: "named"
  * (its current pet name), the label takes the new pet name; the realm's folders follow at
  * the next quiet point (`settleRealmMoves`: at once where no vessel holds them, else at the vessel's next lock or re-stand).
  * Until then each wiki stays readable where it stands (`realmPlacement` reads the settled folder first).
+ * `asks` stands where a person names it: a word another realm wore before refuses until they say they mean it.
  */
-export function nameRealm(projections: string, petName: string, opts: { readonly from?: string; readonly faceNames?: readonly string[] } = {}): RealmNaming {
+export function nameRealm(projections: string, petName: string, opts: { readonly from?: string; readonly faceNames?: readonly string[]; readonly asks?: boolean } = {}): RealmNaming {
   const labels = readRealmLabels(projections);
   const name = petName.normalize("NFC");
   if (opts.from === undefined) {
@@ -171,6 +186,7 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
     if (standing !== undefined) return { label: standing, did: "already" };
     const refused = realmPetNameRefusal(name, labels.map((l) => l.petName), opts.faceNames);
     if (refused !== null) throw new RealmRefused(refused.code, refused.why);
+    if (opts.asks === true) askBeforeReuse(labels, name);
     const label: RealmLabel = { schema: REALM_LABEL_SCHEMA, petName: name, realms: [], bags: [] };
     writeRealmLabel(projections, label);
     return { label, did: "named" };
@@ -180,6 +196,7 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
   if (old.petName === name) return { label: old, did: "already" };
   const refused = realmPetNameRefusal(name, labels.filter((l) => l.petName !== old.petName).map((l) => l.petName), opts.faceNames);
   if (refused !== null) throw new RealmRefused(refused.code, refused.why);
+  if (opts.asks === true) askBeforeReuse(labels, name, labels.find((l) => l.petName === old.petName));
   const label = renamedRealm(old, name);
   writeRealmLabel(projections, label);
   if (realmLabelPath(old.petName, projections) !== realmLabelPath(name, projections)) rmSync(realmLabelPath(old.petName, projections), { force: true });
@@ -253,11 +270,11 @@ export interface RealmMove { readonly label: RealmLabel; readonly from: string |
  * MOVE A WIKI TO A REALM (`lares realm move <slug> to=<pet>`): the wiki (and its canon bag) leaves the label that holds it and
  * joins the realm wearing `petName`, minted now under the pet-name rule where no label wears it. A label the move empties leaves, named in `dropped`. The folders follow at the next quiet point.
  */
-export function moveWikiToRealm(projections: string, slug: string, petName: string, opts: { readonly faceNames?: readonly string[] } = {}): RealmMove {
+export function moveWikiToRealm(projections: string, slug: string, petName: string, opts: { readonly faceNames?: readonly string[]; readonly asks?: boolean } = {}): RealmMove {
   const before = readRealmLabels(projections);
   const from = before.find((l) => l.realms.some((r) => r.slug === slug) || l.bags.includes(slug)) ?? null;
   const minted = findRealmLabel(projections, petName) === null;
-  if (minted) nameRealm(projections, petName, opts.faceNames !== undefined ? { faceNames: opts.faceNames } : {});
+  if (minted) nameRealm(projections, petName, opts);
   const label = placeInRealm(projections, petName, { slug });
   const dropped: string[] = [];
   for (const l of readRealmLabels(projections)) {
@@ -274,7 +291,7 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
 /**
  * EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19: nothing waits, no plaintext mirror goes dark). The label that
  * holds `slug`, else one minted now under the DEFAULT PET NAME, the slug itself (canon stands each wiki as its own realm, so its
- * folder reads `realms/<slug>/wikis/<slug>/`), written once. A default that meets another realm's pet name (compared without
+ * folder reads `realms/<slug>/wikis/<slug>/`), written once. A default that meets a pet name another realm wears or wore (compared without
  * case) takes the slug plus the shortest counter (`-2`, `-3`, …) that names it apart, and the line says so. A FOLDER THAT ALREADY HOLDS
  * THE WIKI ANSWERS FIRST: one realm folder with `wikis/<slug>` in it takes the wiki under its own name, so a house that lost its labels
  * never moves a wiki out of its realm. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm. A wiki another
@@ -296,7 +313,8 @@ export function ensureRealmLabel(projections: string, slug: string, handed?: { r
     const label = placeInRealm(projections, nameRealm(projections, holding[0]!).label.petName, { slug });
     return { label, minted: true, line: `${slug}: placed in the realm ${label.petName}, whose folder holds it` };
   }
-  const taken = new Set([...RESERVED_REALM_NAMES, ...labels.map((l) => fold(l.petName))]);
+  // A default steps aside for a name another realm wore, so no old link turns with nobody asked.
+  const taken = new Set([...RESERVED_REALM_NAMES, ...labels.flatMap((l) => [l.petName, ...(l.wore ?? [])]).map(fold)]);
   const wanted = handed?.name ?? slug;
   let petName = wanted;
   if (taken.has(fold(wanted))) {
@@ -308,7 +326,7 @@ export function ensureRealmLabel(projections: string, slug: string, handed?: { r
   writeRealmLabel(projections, label);
   const line = petName === wanted
     ? `${slug}: the realm takes its default pet name "${petName}" (its folder: realms/${petName}/); \`lares realm rename ${petName} to=<pet>\` renames it`
-    : `${slug}: the default pet name "${wanted}" names another realm already, so this realm takes "${petName}" (that name plus the shortest counter that names it apart; its folder: realms/${petName}/); \`lares realm rename ${petName} to=<pet>\` renames it`;
+    : `${slug}: the default pet name "${wanted}" names another realm, now or before, so this realm takes "${petName}" (that name plus the shortest counter that names it apart; its folder: realms/${petName}/); \`lares realm rename ${petName} to=<pet>\` renames it`;
   return { label, minted: true, line };
 }
 

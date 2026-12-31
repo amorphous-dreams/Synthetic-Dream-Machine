@@ -171,6 +171,24 @@ describe("the realm label", () => {
     expect(code(() => nameRealm(p, "Elsewhere", { from: "Nobody" }))).toBe("realm-unnamed");
   });
 
+  test("RL4b a person's naming asks before it takes a name another realm wore; a default steps aside; a realm takes its own old name back freely", () => {
+    ensureRealmLabel(p, "cooking"); ensureRealmLabel(p, "stew"); nameRealm(p, "kitchen", { from: "cooking" });
+    const before = JSON.stringify(readRealmLabels(p));
+    expect(() => nameRealm(p, "Cooking", { from: "stew", asks: true })).toThrow(/"kitchen" wore the name "Cooking" before.*yes=true/);
+    expect(code(() => nameRealm(p, "cooking", { asks: true }))).toBe("realm-name-worn-before");
+    expect(code(() => moveWikiToRealm(p, "stew", "cooking", { asks: true }))).toBe("realm-name-worn-before");
+    expect(JSON.stringify(readRealmLabels(p)), "a refused naming moves nothing").toBe(before);
+    expect(nameRealm(p, "cooking", { from: "kitchen", asks: true }).did).toBe("renamed");
+    nameRealm(p, "kitchen", { from: "cooking" });
+    expect(nameRealm(p, "cooking", { from: "stew" }).did, "a yes takes it").toBe("renamed");
+    nameRealm(p, "pond", { from: "cooking" });
+    expect(() => nameRealm(p, "cooking", { asks: true }), "two wore it").toThrow(/"kitchen" and "pond" wore the name/);
+    nameRealm(p, "marsh"); placeInRealm(p, "marsh", { slug: "reeds" }); nameRealm(p, "bog", { from: "marsh" });
+    const made = ensureRealmLabel(p, "marsh");
+    expect(made.label.petName).toBe("marsh-2");
+    expect(made.line).toContain("names another realm, now or before");
+  });
+
   test("RL5 every realm carries a pet name: the default is the slug, written once; a collision takes the shortest counter", () => {
     expect(realmPlacement(p).wikisBase("notes")).toBeNull();
     const first = ensureRealmLabel(p, "notes");
@@ -188,7 +206,7 @@ describe("the realm label", () => {
     nameRealm(p, "works-2");
     const collided = ensureRealmLabel(p, "works");
     expect(collided.label.petName).toBe("works-3");
-    expect(collided.line).toMatch(/names another realm already, so this realm takes "works-3"/);
+    expect(collided.line).toMatch(/names another realm, now or before, so this realm takes "works-3"/);
     nameRealm(p, "Pond");
     expect(ensureRealmLabel(p, "pond").label.petName).toBe("pond-2");
   });

@@ -1614,13 +1614,6 @@ case "$verb" in
         fi
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" admit ;;
-      recard)
-        # recard proves a stale face's OWN route (its light on the vessel refused FaceHoldsNoPrekeySecret) on a real terminal inside
-        # the pūlama, which holds its key; one grant rests, and `lares vault recard face=N` at the vessel spends it and arms the light.
-        [ "$#" -eq 2 ] || die "pulama recard takes one face ordinal (a number)"
-        case "$2" in ''|*[!0-9]*) die "pulama recard takes one face ordinal (a number)" ;; esac
-        # shellcheck disable=SC2046
-        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" recard "$2" ;;
       backup)
         # backup carries face N off the house under its OWN route, typed once on this terminal inside the pūlama: the keeper opens
         # the face root there and binds the bundle under that same route, the vessel cuts the body with the root left out, and the
@@ -1649,7 +1642,7 @@ case "$verb" in
         [ "${#hex}" -eq 64 ] || die "pulama unadmit takes one image digest (sha256:<64 hex>)"
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" unadmit "$2" ;;
-      *) die "pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera" ;;
+      *) die "pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"

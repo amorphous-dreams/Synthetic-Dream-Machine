@@ -32,11 +32,12 @@ A rename changes a local realm pet name; the folder follows immediately when no 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ current · to
+!! takes ~ current · to · yes
 
 ```memetic-wikitext
 <<has entity=`arg` name=`current` params=`takes/name needs/required seat/1 as/<current> ~ the realm pet name or realm id`>>
 <<has entity=`arg` name=`to` params=`takes/name needs/required ~ the destination realm pet name`>>
+<<has entity=`arg` name=`yes` params=`takes/flag needs/optional ~ take a name another realm wore before`>>
 ```
 
 <<~/ahu>>
@@ -55,7 +56,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · realm-unnamed · realm-name-empty · realm-name-separator · realm-name-colon · realm-name-nul · realm-name-leading-dot · realm-name-collision · realm-name-face
+!! refuses ~ usage · realm-unnamed · realm-name-empty · realm-name-separator · realm-name-colon · realm-name-nul · realm-name-leading-dot · realm-name-collision · realm-name-face · realm-name-worn-before
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.label.renames current/notes to/Garden]] ~ name the required arguments`>>
@@ -67,6 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`realm-name-leading-dot` params=`cure/[[realm.label.renames current/notes to/Garden]] ~ choose a name without a leading dot`>>
 <<has entity=`refusal` name=`realm-name-collision` params=`cure/[[realm.label.renames current/notes to/Garden]] ~ choose a name apart from other realm names`>>
 <<has entity=`refusal` name=`realm-name-face` params=`cure/[[realm.label.renames current/notes to/Garden]] ~ choose a name apart from face names`>>
+<<has entity=`refusal` name=`realm-name-worn-before` params=`cure/[[realm.label.renames current/notes to/Garden yes/true]] ~ choose another name, or take the word and the old links that spell it`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1GGYE--Dn-Tp6phtqXFLfpQ4k4QePGfhlJnLirt35O8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ey7C8TfqHz5nfdBTROUz3WbEcVj_Tpmk9zOKKxkxiRE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

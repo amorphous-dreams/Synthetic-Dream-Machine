@@ -12,9 +12,6 @@
  *                                                   terminal, proves it against the lit holder, opens nothing, names no face
  *   node dist/src/pulama-main.js unadmit <digest>   the operator ends an image's admission: reads the route on a real terminal,
  *                                                   proves it, and rests a signed tombstone naming the admission's tessera
- *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
- *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
- *                                                   vessel that holds it lit, whose `lares vault recard face=N` arms its next light
  *   node dist/src/pulama-main.js backup <N>         the operator proves face N's OWN route on a real terminal: the keeper opens its
  *                                                   root, binds the bundle under that same route, and one backup grant rests for
  *                                                   the vessel that holds it lit, whose `lares vault backup face=N out=…` cuts the body
@@ -186,7 +183,7 @@ async function serve(): Promise<void> {
       // A HAND ACT reads its peer first (`hand-act-gate`): a detected AI seat refuses; the face's own route and per-face budget are the gate.
       const op = (frame as { op?: unknown } | null)?.op;
       // A HOʻĀLA LEI'S STRINGING AND UNSTRINGING READ THE PEER TOO: a seat spends a return through `hoala` alone, and strings none.
-      const gated = op === "recard" || op === "backup" || op === "hoala-string" || op === "hoala-unstring"
+      const gated = op === "backup" || op === "hoala-string" || op === "hoala-unstring"
         ? readHand(sock, { proveRoute: true }).then((hand) => ("refusal" in hand ? { op, reading: hand.refusal } : door(frame)))
         : door(frame);
       gated.then(
@@ -231,7 +228,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(answer, null, 2));
     // ONE LINE PER FACE beside the JSON (stderr, so a reader of stdout parses the JSON alone).
     if (verb === "status") for (const line of statusLines(answer)) console.error(line);
-    // A REFUSED RECARD EXITS NON-ZERO: the JSON names the refusal, and the status keeps a script from reading it as landed.
+    // A REFUSED ACT EXITS NON-ZERO: the JSON names the refusal, and the status keeps a script from reading it as landed.
     const exit = handVerbExit(verb, answer);
     if (exit !== 0) process.exit(exit);
   } catch (err) {

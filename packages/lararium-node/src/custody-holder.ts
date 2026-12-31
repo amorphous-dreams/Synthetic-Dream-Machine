@@ -274,7 +274,7 @@ export interface CustodyHolder {
    * Open one SHUT face's key for ONE act, without seating it: the same per-face attempt budget, the same `face-owner` and anchors
    * checks against the floor index as `unlockFace`, and no open event, so no composition hears the face open. The key and its
    * custody id come back bound together; the caller zero-fills the key when its act settles. A face already open answers
-   * `already-unlocked` and hands no key, unless the act reads a face that stands open (`whileOpen`: a recard proves the face's
+   * `already-unlocked` and hands no key, unless the act reads a face that stands open (`whileOpen`: a backup proves the face's
    * own route while its key stands open, the same budget and checks, the held key untouched). Absent on a holder that serves its
    * custody from elsewhere (a pūlama).
    */

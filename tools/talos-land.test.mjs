@@ -739,6 +739,39 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
+test("RED a refused push waits on the key and retries only when a key stands", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/owed.push";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 121;\n");
+    g(w.work, "commit", "-am", "owed push");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const hooks = join(w.origin, "hooks");
+    await writeFile(join(hooks, "pre-receive"), "#!/bin/sh\nexit 1\n");
+    await import("node:fs/promises").then(({ chmod }) => chmod(join(hooks, "pre-receive"), 0o755));
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const noKey = await benchReadies({ bench: w.work, branch }, { git, key: async () => "none", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    assert.equal(noKey.pushed, false, noKey.why);
+    assert.equal(g(w.work, "rev-parse", "refs/worktree/owed"), head);
+    await rm(join(hooks, "pre-receive"));
+    const retried = await benchReadies({ bench: w.work, branch }, { git, key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    assert.equal(retried.pushed, true, retried.why);
+    assert.equal(g(w.origin, "rev-parse", branch), head);
+    assert.throws(() => g(w.work, "rev-parse", "--verify", "refs/worktree/owed"));
+
+    const branch2 = "bench/ahi/owed.ready.refused";
+    g(w.work, "checkout", "-B", branch2, "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 122;\n");
+    g(w.work, "commit", "-am", "ready key refusal");
+    await writeFile(join(hooks, "pre-receive"), "#!/bin/sh\nexit 1\n");
+    await import("node:fs/promises").then(({ chmod }) => chmod(join(hooks, "pre-receive"), 0o755));
+    const readyRefused = await benchReadies({ bench: w.work, branch: branch2 }, { git, key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    assert.equal(readyRefused.pushed, false, readyRefused.why);
+    assert.throws(() => g(w.work, "rev-parse", "--verify", "refs/worktree/owed"));
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
 test("a bench whose body made no commit past its cut pushes nothing and readies nothing when the trunk moves past the cut (the-fold.reads-its-own.commits)", async () => {
   const w = await world();
   try {
@@ -762,6 +795,26 @@ test("a bench whose body made no commit past its cut pushes nothing and readies 
     g(w.work, "commit", "-am", "its own");
     const own = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => {} });
     assert.deepEqual([own.pushed, own.readied], [true, true], own.why);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a bench whose owed head is already covered by the trunk sheds its owed ref", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/owed.already-landed";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    const cut = g(w.work, "rev-parse", "HEAD");
+    g(w.work, "update-ref", BENCH_CUT_REF, cut);
+    g(w.work, "update-ref", "refs/worktree/owed", cut);
+    g(w.work, "checkout", "-B", "elsewhere", "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 151;\n");
+    g(w.work, "commit", "-am", "outside landing");
+    g(w.work, "push", "origin", "HEAD:develop");
+    g(w.work, "checkout", branch);
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const result = await benchReadies({ bench: w.work, branch }, { git, aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("nothing to ready"); } });
+    assert.equal(result.pushed, false);
+    assert.throws(() => g(w.work, "rev-parse", "--verify", "refs/worktree/owed"));
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

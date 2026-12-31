@@ -56,15 +56,14 @@ test("RED: a sibling's lock and light refresh the relay at once; CONTROL: the ce
   expect(scan("const dropFace = async () => { await intentRelay?.refresh(); };", /intentRelay\??\.refresh\s*\(/)).toBe(true);
   // EACH FACE LIVES ONE LIFE: a lock closes the face through its actor, which tells the island and then drops the host side,
   // where the relay refreshes.
-  // The drop first clears the face's recard arm (one use, never carried past the face's life), then closes through the actor.
-  expect(source).toMatch(/const dropFace = async \(ordinal: number\): Promise<string \| null> => \{\s+recardArmed\.clear\(ordinal\);[\s\S]{0,120}await faceLife\.close\(/);
+  expect(source).toMatch(/const dropFace = async \(ordinal: number\): Promise<string \| null> => \{[\s\S]{0,120}await faceLife\.close\(/);
   expect(source).toMatch(/dropWorker: \(_ordinal, atomKey\) => daemonVm\.dropFace\(atomKey\)/);
   const teardownStart = source.indexOf("const teardownFaceHost = (ordinal: number): void =>");
   expect(teardownStart).toBeGreaterThan(-1);
   expect(source.slice(teardownStart, source.indexOf("\n  };", teardownStart))).toMatch(/intentRelay\??\.refresh\s*\(/);
-  const lightStart = source.indexOf("lightSlow = (ordinal, opening, live) => armedLight(recardArmed, ordinal, async (recard) =>");
+  const lightStart = source.indexOf("lightSlow = async (ordinal, opening, live) =>");
   expect(lightStart).toBeGreaterThan(-1);
-  const lightBody = source.slice(lightStart, source.indexOf("\n    });", lightStart));
+  const lightBody = source.slice(lightStart, source.indexOf("\n    };", lightStart));
   expect(lightBody).toMatch(/daemonVm\.lightFace[\s\S]*intentRelay\??\.refresh\s*\(/);
 });
 

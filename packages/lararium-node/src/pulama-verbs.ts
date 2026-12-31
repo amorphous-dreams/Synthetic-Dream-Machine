@@ -101,7 +101,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [keeper=<returns> [yes=true]] | hoala-string <returns> [yes=true] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"plugin-offering","record":{…}}' | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [devices=<n>] [cosign=<json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [keeper=<returns> [yes=true]] | hoala-string <returns> [yes=true] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"plugin-offering","record":{…}}' | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [devices=<n>] [cosign=<json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /**
  * THE STATUS LINES a person reads (`status`, on stderr beside the JSON): the image line (`image <digest> admitted` or
@@ -124,7 +124,7 @@ export function statusLines(answer: PulamaHandAnswer): readonly string[] {
 export class PulamaVerbUsage extends Error { override readonly name = "PulamaVerbUsage"; constructor() { super(PULAMA_VERB_USAGE); } }
 
 /**
- * The exit a hand verb's answer leaves: a recard that did not land (any reading but `granted`) exits 1, so a script reading the
+ * The exit a hand verb's answer leaves: a backup that did not land (any reading but `granted`) exits 1, so a script reading the
  * line's status never takes a refusal for a grant; each keeper act that did not land exits 1 the same way. Every other verb exits 0.
  */
 export function handVerbExit(verb: string, answer: PulamaHandAnswer): 0 | 1 {
@@ -135,7 +135,7 @@ export function handVerbExit(verb: string, answer: PulamaHandAnswer): 0 | 1 {
 }
 /** The one reading each act that must land answers; any other reading exits 1, so the host shim never reads a refusal as done. */
 const HAND_VERB_LANDS: Readonly<Record<string, string>> = {
-  recard: "granted", backup: "granted", rekey: "rekeyed", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
+  backup: "granted", rekey: "rekeyed", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
   "hoala-string": "strung", hoala: "woke", "hoala-unstring": "unstrung", "hoala-admit": "admitted",
 };
 
@@ -179,16 +179,6 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const offered = typeof standing["seed"] === "string" ? ` (${standing["seed"]})` : "";
     const passphrase = await ports.route(`pūlama route, to admit ${standing["image"]}${offered}: `, "an admission");
     return ports.ask({ op: "admit", credentials: [{ kind: "passphrase", passphrase }] });
-  }
-  if (verb === "recard") {
-    if (typeof arg !== "string" || !/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))) throw new PulamaVerbUsage();
-    const face = Number(arg);
-    // THE DOOR READS FIRST: an unlit pūlama refuses here, before anybody types a route.
-    const standing = await ports.ask({ op: "status" });
-    if (standing["lit"] !== true) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama recard ${face}` };
-    // THE FACE'S OWN ROUTE, read on this terminal: it opens that face's key for the proof alone, never the vessel's.
-    const passphrase = await ports.route(`face ${faceWho(face)} route, to recard it: `, "a recard");
-    return ports.ask({ op: "recard", face, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "backup") {
     if (typeof arg !== "string" || !/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))) throw new PulamaVerbUsage();
