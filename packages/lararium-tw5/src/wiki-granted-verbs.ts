@@ -5,6 +5,7 @@
  * beside the verb (`wiki-grant`). So each check runs where it always ran and refuses in its own words. The grant arrives on the
  * message alone: nothing in `args` reads as one, and a verb that arrives without one refuses by name.
  */
+import { WHO_SIGNS } from "@lararium/mesh/repo-wear";
 import type { WikiGrant, WikiGrantBags, WikiGrantCards, WikiGrantStanding, WikiGrantVerdict, WikiMsg_CallAnswer, WikiMsg_CallAsk, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { wikiAddressOf } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
@@ -78,8 +79,6 @@ const PAST_A_CALL: ReadonlySet<string> = new Set(["wiki-carriers", "wiki-visited
 
 /** The verb that leaves a record for another face, which the house alone can vow. */
 export const LEAVE_FOR_FACE = "leave-for-face";
-/** A wiki's thread asks which open face signs by one id in one wiki (`{ id, wiki }` -> `{ name }`). The call's own seat alone answers it. */
-export const WHO_SIGNS = "who-signs";
 
 /** THE SEATS WHOSE VERBS THE HOUSE ANSWERS, whatever wiki a call begins in. */
 export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze({
