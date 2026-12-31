@@ -104,3 +104,20 @@ test("RED a name typed another way shows other words than the paper holds, and t
   expect(wrong.face).toMatch(/^face-words-declined/);
   expect(right.face).toMatchObject({ name: (await faceForFounding(KEPT, { index: 1, name: "garden" }, [])).name });
 });
+
+test("a clean browser: a second face named first grows the first face's keys, and the ceremony says the first face stands and how the others come back", async () => {
+  const said: string[] = [];
+  const ask = ceremonyFaceCard({ ask: async (spec) => { said.push(spec.words ?? ""); return { kind: "passphrase", passphrase: spell(KEPT) }; } }, async () => []);
+  const face = await ask({ index: 0, stands: false, name: "garden" });
+  expect(face.root.verifyingKey).toBe((await faceFromCard(KEPT, 0)).root.verifyingKey);
+  expect(face.root.verifyingKey, "never the face her paper calls garden").not.toBe((await faceForFounding(KEPT, { index: 1, name: "garden" }, [])).root.verifyingKey);
+  expect(said.join("\n")).toMatch(/your first face stands here again.*bring each other face back by making a face here with the name you first gave it/);
+});
+
+test("a browser that never held a face, making one by a name another device holds, tells the person to decline and join from there", async () => {
+  const said: string[] = [], first = { personaKelPrefix: faceInception(await faceFromCard(KEPT, 0)).prefix };
+  const ask = ceremonyFaceCard({ ask: async (spec) => { said.push(spec.words ?? ""); return { kind: "passphrase", passphrase: wordsShown(spec) ?? spell(KEPT) }; } }, async () => [first]);
+  const face = await ask({ index: 1, stands: false, name: "garden" });
+  expect(face.root.verifyingKey, "the other device's own keys").toBe((await faceForFounding(KEPT, { index: 1, name: "garden" }, [])).root.verifyingKey);
+  expect(said[0]).toMatch(/another device of yours still holds a face by this name, decline and join from there/);
+});
