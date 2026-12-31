@@ -9,8 +9,9 @@
  * the filter door walks them (`tiddler-verbs.ts`).
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { ownNamed, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
+import { ownNamed, reachAskingWho, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
 import { readSlot } from "@lararium/mesh/names-at-the-shore";
+import type { WikiGrantCards } from "@lararium/mesh/island-protocol";
 import { WIKI_CARD_TAG, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
 import { stringifyList } from "@lararium/mesh/field-form";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
@@ -100,6 +101,16 @@ export function wikiNamed<E>(title: string, { wikis, asker: own, reach }: Pick<W
     : pick(slug ?? startingWord(owner!, reach), within) ?? pick(slug === null ? "" : ownNamed(slug, owner, reach)?.slug ?? "", within);
   return wiki === undefined || (seat !== null && !wiki.faces.includes(seat)) ? null : { wiki, seat };
 }
+
+/** `wikiNamed` for a title whose who slot may hold an id: where this thread holds no face, the house gets asked one id at a time. */
+export async function wikiAsked<E>(title: string, directory: Pick<WikiDirectory<E>, "wikis" | "asker" | "reach">): Promise<ReturnType<typeof wikiNamed<E>>> {
+  const reach = await reachAskingWho(directory.reach, (asking) => wikiNamed(title, { ...directory, reach: asking }));
+  return wikiNamed(title, { ...directory, reach });
+}
+
+/** What a census hands a wiki's own thread to fold names over: the names alone, since no function crosses. */
+export const reachSent = ({ visits, ...reach }: AddressFoldContext): NonNullable<WikiGrantCards["reach"]> =>
+  ({ ...reach, ...(visits === undefined ? {} : { visits: { self: visits.self, lit: visits.lit, dark: visits.dark } }) });
 
 /** The face a visit asks from: the first the filter named that holds a seat, else the asking face, else the first lit face seated. */
 export const seatFor = (wiki: Pick<ReachedWiki<unknown>, "faces">, named: readonly string[]): string =>

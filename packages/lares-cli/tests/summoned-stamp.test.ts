@@ -77,9 +77,13 @@ describe("a summoned body reads the stream it serves (wake.burns.into-the-stream
     expect(summonedStream({ LARES_SUMMONED: "ferry" })).toBe("ferry");
     expect(summonedStreamRef({ LARES_SUMMONED: "ferry" })).toBeNull();
   });
+  test("a wiki's name reads without its capitals, as every address does", async () => {
+    const { summonedStreamRef } = await import("../src/summoned-stream.js");
+    expect(summonedStreamRef({ LARES_SUMMONED: "ferry@lar://Forge/ha.ka.ba/shrine/spirit/ferry/the-act" })).toMatchObject({ pet: "ferry", recipe: "forge" });
+  });
   test("a recipe in the address, a wake record, or another pet's stream reads as no summons", async () => {
     const { summonedStream, summonedStreamRef } = await import("../src/summoned-stream.js");
-    for (const bad of ["ferry@forge:lar:///ha.ka.ba/shrine/spirit/ferry/the-act", "ferry@lar:///ha.ka.ba/memory/wake/0123456789abcdef", "ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act", "ferry@lar://Forge/ha.ka.ba/shrine/spirit/ferry/the-act"]) {
+    for (const bad of ["ferry@forge:lar:///ha.ka.ba/shrine/spirit/ferry/the-act", "ferry@lar:///ha.ka.ba/memory/wake/0123456789abcdef", "ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act", "ferry@lar://for ge/ha.ka.ba/shrine/spirit/ferry/the-act"]) {
       expect(summonedStream({ LARES_SUMMONED: bad })).toBeNull();
       expect(summonedStreamRef({ LARES_SUMMONED: bad })).toBeNull();
     }
