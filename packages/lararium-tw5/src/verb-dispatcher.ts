@@ -27,7 +27,9 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
-import { namesTurned, type KeysOf } from "./typed-names.js";
+import { fieldsSaid, namesTurned, type KeysOf } from "./typed-names.js";
+import { addressBy, type Turned } from "./references-turned.js";
+import { framesCarrier } from "./place-meme.js";
 import {
   type Verb,
   type VerbTargetResult,
@@ -447,6 +449,8 @@ export interface CallSource {
   readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
   /** The keys the caller's own book gives a typed name (`typed-names.ts`); none where the engine wears another face than the one that calls. */
   readonly keysOf?: ((ctx: VerbContext) => KeysOf) | undefined;
+  /** A page's words with each private name turned where a reference stands (`references-turned.ts`); `elsewhere` marks a put into another wiki. */
+  readonly referencesOf?: ((ctx: VerbContext, address: (address: string) => string) => (text: string, type: string, elsewhere: boolean) => Turned) | undefined;
   /** The CALLER's own face: its pet name bound to the space its daemon wiki rests in, so its realm with a blank wiki folds there.
    *  Asked per call, with the caller's context. Absent, or an empty map where the island cannot tell which face calls: no face names a realm. */
   readonly faces?: ((ctx: VerbContext) => Readonly<Record<string, string>>) | undefined;
@@ -520,7 +524,9 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       const links = meant.input.verb === "tiddler-rename" ? (await renamePastTheHerm(table, meant.input.args, ctx))["hermLinks"] : undefined;
       if (typeof links === "string") throw new CallRefusal(HERM_UNANSWERED, `${hermUnansweredWords(String(meant.input.address), links)}. Nothing left`);
       if (Array.isArray(links) && links.length > 0) throw new CallRefusal("rename-referrers-unreachable", `canon in the herm links ${meant.input.address}, so the rename would leave stale references there: ${links.slice(0, 3).map((title) => hermTitle(String(title))).join(" · ")}${links.length > 3 ? " · …" : ""}. Nothing left`);
-      return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
+      const rest = meant.input.verb === "tiddler-put" ? wordsAtRest(source, ctx, meant.reach, meant.input.args, true) : { params: meant.input.args };
+      const input = { ...meant.input, args: rest.params }, left = leftAnswer({ ...meant, input }, await source.leave!({ ...input, ctx }));
+      return "turned" in rest ? { ...left, turned: rest.turned } : left;
     }
     const { reader, reach } = meant;
     let { plan } = meant;
@@ -543,7 +549,10 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
           } } };
         }
       }
-      const ran = await runPlan(table, plan, runCtx, reach?.realms);
+      const seat = table.seatOf(plan.address), puts = seat !== undefined && seatVerbOf(seat, reactorArgs(plan.params, seat)) === "tiddler-put";
+      const recipe = plan.params["recipe"], rest = puts ? wordsAtRest(source, ctx, reach, plan.params, typeof recipe === "string" && recipe !== "" && recipe !== "default" && recipe !== DAEMON_WIKI_SLUG) : { params: plan.params };
+      if (rest.params !== plan.params) plan = { ...plan, params: rest.params };
+      const settled = await runPlan(table, plan, runCtx, reach?.realms), ran = "turned" in rest ? { ...settled, turned: rest.turned } : settled;
       // A VISIT SAYS WHOSE FACE IT READ: the vessel's door hands the answer to that face's actor by this mark, so one that lost it goes nowhere.
       if (meant.visits && ran["visit"] !== true) throw new CallRefusal("visit-face-unknown", `${plan.address} read another face and its answer names none, so nothing it read crossed`);
       const answer = muAnswer(stampAnswer(ran, plan.address, receipt), plan);
@@ -593,10 +602,31 @@ async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReac
 /** The mark a call an act sent wears in place of a call of its own; nothing runs it. */
 const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error("call-nested"));
 
+/**
+ * A PUT'S WORDS AS THEY REST: a private name in a link, an embed or a hand step turns by the pen's own rule, here, beside the caller's
+ * book, before the words leave for whichever wiki takes them. The answer says each word it moved, and each name two things wear, which
+ * stays as typed. A whole carrier stands as given: its block check covers its exact words. So does a `$:/` page, as at the pen.
+ */
+function wordsAtRest(source: CallSource, ctx: VerbContext, reach: AddressReach | null, params: Readonly<Record<string, unknown>>, elsewhere: boolean): { readonly params: Readonly<Record<string, unknown>>; readonly turned?: { readonly words: string } } {
+  const fields = fieldsSaid(params["fields"]), text = typeof params["text"] === "string" ? params["text"] : fields?.["text"];
+  if (source.referencesOf === undefined || reach === null || typeof text !== "string" || String(params["title"] ?? "").startsWith("$:/") || framesCarrier(text)) return { params };
+  const shared = new Set<string>();
+  const spaceOf: SpaceOf = (word) => { const space = reach.book.spaceOf(word); if (space === null && reach.book.choices(word).length > 1) shared.add(word); return space; };
+  const placeOf = (place: string): string | null => { const named = wikiNamed(place, { ...reach, leaving: false }); return "space" in named ? named.space : null; };
+  const { text: rests, moved, two } = source.referencesOf(ctx, (address) => addressBy(address, spaceOf, placeOf))(text, typeof fields?.["type"] === "string" ? fields["type"] : "", elsewhere);
+  const said = [
+    ...(moved.length > 0 ? [`your names rest as the words others can open: ${[...new Set(moved.map(({ from, to }) => `${from} → ${to}`))].join(", ")}`] : []),
+    ...[...shared, ...two.keys()].map((word) => `${word} names more than one here, so it stays as typed`),
+  ];
+  if (said.length === 0) return { params };
+  const next = typeof params["text"] === "string" ? { ...params, text: rests } : { ...params, fields: { ...fields, text: rests } };
+  return { params: next, turned: { words: said.join("; ") } };
+}
+
 /** What a call means, before anything runs: an answer already whole (a bind), a record to leave for another face, or a plan to run. */
 type CallMeaning =
   | { readonly means: "answer"; readonly answer: Record<string, unknown> }
-  | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null }
+  | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null; readonly reach: AddressReach }
   | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null; readonly visits: boolean };
 
 /** The reads a terminal or a seat runs at its own door, each by the verb it asks there. */
@@ -741,7 +771,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
       const namedWiki = folded.dark === true ? darkWiki : recipe;
       // A RENAME ANSWERS BY ADDRESS: the new title reads in the same realm and wiki its old one stands in.
       const to = typeof putArgs["to"] === "string" ? putArgs["to"] : null;
-      return { means: "leave", toAddress: to === null ? null : addressOf(to, typeof namedWiki === "string" && namedWiki !== "" ? namedWiki : "default", reach, folded.visit),
+      return { means: "leave", reach, toAddress: to === null ? null : addressOf(to, typeof namedWiki === "string" && namedWiki !== "" ? namedWiki : "default", reach, folded.visit),
         input: { verb: leaveVerb, face: folded.visit, ordinal: at === undefined ? null : Number(at), dark: folded.dark === true, vower: Object.keys(reach.faces ?? {})[0] ?? null,
           wiki: typeof namedWiki === "string" && namedWiki !== "" && namedWiki !== "default" ? namedWiki : null, args: putArgs, address: spokenTitle } };
     }
@@ -764,7 +794,7 @@ function coveredAbroad(covered: unknown, { args, address, face }: { readonly arg
 }
 
 /** The answer of a leave: where the record rests, and whether it landed or waits for its face. */
-function leftAnswer({ input, toAddress }: Extract<CallMeaning, { means: "leave" }>, answered: LeaveAnswer): Record<string, unknown> {
+function leftAnswer({ input, toAddress }: Omit<Extract<CallMeaning, { means: "leave" }>, "reach">, answered: LeaveAnswer): Record<string, unknown> {
   if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
   const to = typeof input.args["to"] === "string" ? input.args["to"] : null;
   return { verb: input.verb, title: input.address, address: input.address, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: input.face, status: answered.status, id: answered.id,

@@ -771,6 +771,8 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       const crossed = wordsOf(receipt["covered"]);
       if (crossed !== null) console.log(`! ${crossed}`);
       console.log(`${decision}: ${title}`);
+      const turned = wordsOf(receipt["turned"]);
+      if (turned !== null) console.log(`  ${turned}`);
       if (decision === "put") console.log(`  ${receipt["created"] === true ? "created" : "changed"} ${changed.join(", ")}`);
       const replaced = receipt["replaced"] as { span?: number; with?: number } | undefined;
       if (decision === "put" && replaced) console.log(`  replaced one span (${replaced.span ?? 0} bytes) with ${replaced.with ?? 0} bytes`);

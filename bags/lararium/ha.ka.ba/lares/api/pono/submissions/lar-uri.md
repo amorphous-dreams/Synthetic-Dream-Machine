@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;BGRDYZJd6ifQF-wfiVdOikLh_3YSckZSP6Xhf4mBVsI"
+source-check: "ni:///sha-256;sR0ZtvGgiEW0GSuLdbZDr7ORkVrCcKOUkfvI6_Ba9ZE"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -494,6 +494,9 @@ its reader that two ids name one person, so anywhere else it reads as unknown.
 
 **Pet names stay home.** A message that leaves a wiki speaks each address by the wiki's own word, and the writer's copy keeps the writer's
 name for it. An address of the writer's private wiki crosses as written.
+A page takes the same turn as it rests, at the page editor and at the put door alike, and there only where the wikitext marks a
+reference: a link, an embed, a page a widget names. Its prose and code keep the words their writer chose. A page put as one whole
+carrier rests as given, since its block check covers those very words.
 
 Witnesses: `packages/lararium-mesh/tests/names-at-the-shore.test.ts`, `packages/lararium-tw5/tests/names-at-the-shore-in-a-wiki.test.ts`,
 `packages/lararium-mesh/tests/a-pet-name-stays-home.test.ts`, `packages/lararium-tw5/tests/an-id-asks-the-house.test.ts`,
