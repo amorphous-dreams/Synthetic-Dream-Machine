@@ -6,6 +6,7 @@
  *   C2  the clean browser shows a card of its own; the person types the kept one over it. The ceremony asks first whether another device
  *       still holds the face, says what comes back and what does not, and takes the card at its second typing.
  *   C3  the face signs its pages by the same word, which grows from the card alone; the laptop's page stands nowhere on it.
+ *   C5  a second face comes back too: made again under the name its person first gave it, it signs as it signed on the laptop.
  *   C4  that word and a new page rest across a reload.
  *   CONTROL: a third clean browser that takes the card it gets shown signs by another word.
  */
@@ -54,18 +55,25 @@ async function device(label: string, name: string, paper: FacePaper): Promise<{ 
   const page = await context.newPage();
   await page.goto(baseUrl);
   await stood(page);
-  await Promise.all([page.waitForEvent("load", FOREVER), page.evaluate((n) => (window as unknown as Tw).lares.foundFace(n), name)]);
-  await stood(page);
+  await makes(page, name);
   return { context, page };
 }
+/** The person makes a face named `name`; the page loads again wearing it. */
+async function makes(page: Page, name: string): Promise<void> {
+  await Promise.all([page.waitForEvent("load", FOREVER), page.evaluate((n) => (window as unknown as Tw).lares.foundFace(n), name)]);
+  await stood(page);
+}
 
-test("C1 · C2 · C3 · C4 a card kept from a lost laptop stands the same face in a clean browser, and says which pages stay away", async () => {
+test("C1 · C2 · C3 · C4 · C5 a card kept from a lost laptop stands the same face in a clean browser, and says which pages stay away", async () => {
   const paper = blankPaper();
   const laptop = await device("kept-card-laptop", "ana", paper);
   const signed = await signs(laptop.page);
   assert.match(signed, /^[0-9a-f]{12}$/, "the face signs its pages by its own word");
   assert.match(paper.card, /^[0-9a-f-]+$/, "CONTROL: the person wrote the card down");
   await writes(laptop.page, "Grandmother's stew", "Two onions, and patience.");
+  await makes(laptop.page, "garden");
+  const second = await signs(laptop.page);
+  assert.notEqual(second, signed, "CONTROL: a second face signs by a word of its own");
   await laptop.context.close();
 
   const heardBefore = paper.heard.length;
@@ -81,6 +89,10 @@ test("C1 · C2 · C3 · C4 a card kept from a lost laptop stands the same face i
   await stood(clean.page);
   assert.equal(await signs(clean.page), signed, "the word rests across a reload");
   assert.equal(await reads(clean.page, "A new start"), "Salt first.", "and so does a page written after");
+  const askedBefore = paper.heard.length;
+  await makes(clean.page, "garden");
+  assert.equal(await signs(clean.page), second, "the second face stands again, found by the name its person first gave it");
+  assert.match(paper.heard.slice(askedBefore).join("\n"), /brings that same face back/, "and the ceremony said so");
   await clean.context.close();
 
   const stranger = await device("kept-card-stranger", "ana", blankPaper());

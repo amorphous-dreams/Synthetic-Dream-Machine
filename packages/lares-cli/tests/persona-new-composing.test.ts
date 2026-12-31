@@ -78,7 +78,7 @@ describe("a vessel that recomposes", () => {
     const handed = vi.spyOn(route, "handFaceRouteToVessel").mockImplementation(async () => { ready = false; return "ref"; });
     const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     const code = await cmdPersona({ command: "persona", positional: ["new", "0"], options: { name: "x" }, flags: { json: true } });
-    expect(handed).toHaveBeenCalledWith("h0", "persona-new", { handleIndex: 0 });                       // the early reading read ready, so the prompt ran
+    expect(handed).toHaveBeenCalledWith("h0", "persona-new", { handleIndex: 0 }, expect.any(String));                       // the early reading read ready, so the prompt ran
     expect(code).toBe(1);
     expect(out.mock.calls.map((c) => String(c[0])).join("")).toContain("vessel-composing");
     expect(verbLines).toBe(0);

@@ -49,8 +49,8 @@ export function seatNewFaceRoute(): void { if (!faceRouteSeated()) seatFaceRoute
  * The card keys a founding inside the standing vessel takes, grown in this process: the card itself never crosses. Such a
  * founding completes one that stopped, so the card that stopped run showed answers for it.
  */
-async function cardKeysFor(index: number): Promise<{ readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly circleSeed: string; readonly name: string }> {
-  const { root, recovery, circle, name } = await gatherFaceCard({ index, stands: true });
+async function cardKeysFor(index: number, called?: string): Promise<{ readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly circleSeed: string; readonly name: string }> {
+  const { root, recovery, circle, name } = await gatherFaceCard({ index, stands: true, ...(called === undefined ? {} : { name: called }) });
   try { return { rootSeed: hex(root.seed), rootKey: root.verifyingKey, recoveryKey: recovery.verifyingKey, circleSeed: hex(circle.seed), name: name.slice(2) }; }
   finally { root.seed.fill(0); circle.seed.fill(0); }
 }
@@ -59,7 +59,7 @@ async function cardKeysFor(index: number): Promise<{ readonly rootSeed: string; 
  * Hand a new face's route to the vessel standing on this store, over its custody door, before a face founds inside it.
  * The route rides the custody frame alone: a verb's arguments get hashed into a receipt, so the route never rides one.
  */
-export async function handFaceRouteToVessel(label: string, purpose: "persona-new" | "bundle.restore" | "fleet-join-request", args: Readonly<Record<string, unknown>>): Promise<string> {
+export async function handFaceRouteToVessel(label: string, purpose: "persona-new" | "bundle.restore" | "fleet-join-request", args: Readonly<Record<string, unknown>>, called?: string): Promise<string> {
   // The gatherer this process seated asks (the binary seats the terminal prompt; a harness seats its own route explicitly).
   // THE PROMPT KNOWS FIRST: it offers the passphrase alone, so no sheet prints that the door would then refuse.
   gatheringForStandingVessel = true;
@@ -69,7 +69,7 @@ export async function handFaceRouteToVessel(label: string, purpose: "persona-new
   for (const slot of slots) {
     if (slot.pins.some((pin) => pin.kind !== "passphrase")) throw new Error(STANDING_VESSEL_PASSPHRASE_ONLY);
   }
-  const card = purpose === "persona-new" ? await cardKeysFor(Number(args["handleIndex"] ?? 0)) : undefined;
+  const card = purpose === "persona-new" ? await cardKeysFor(Number(args["handleIndex"] ?? 0), called) : undefined;
   const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args), ...(card ? { card } : {}) });
   if (answer === null || typeof answer["ref"] !== "string") {
     throw new Error("the standing vessel did not take the new face's route; nothing was founded");
@@ -82,14 +82,14 @@ export async function handFaceRouteToVessel(label: string, purpose: "persona-new
  * plane entry does not): the act runs again under the route that face already binds, so the ward door asks it ONCE, hidden, and
  * nothing binds a new one (`persona-route-rebind`). The route rides the custody frame alone, as a new face's does.
  */
-export async function handExistingFaceRouteToVessel(face: number, purpose: "persona-new", args: Readonly<Record<string, unknown>>): Promise<string> {
+export async function handExistingFaceRouteToVessel(face: number, purpose: "persona-new", args: Readonly<Record<string, unknown>>, called?: string): Promise<string> {
   // LOADED WHEN ASKED: the ward door reaches the store door and its session connector, and this module rides every founding's import
   // graph (a suite's setup loads it), so a static import would load the connector before a suite can mock it.
   const { gatherWardRoute } = await import("./ward-door.js");
   const route = await gatherWardRoute(`lares persona new ${face} (completing the founding of ${faceWho(face)})`, face);
   const slots: SlotSpec[] = route.flatMap((c) => (c.kind === "passphrase" ? [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: c.passphrase }] }] : []));
   if (slots.length === 0) throw new Error(STANDING_VESSEL_PASSPHRASE_ONLY);
-  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args), card: await cardKeysFor(face) });
+  const answer = await sendCustodyFrame({ op: "face-route", slots, purpose, argsDigest: faceRouteBindDigest(purpose, args), card: await cardKeysFor(face, called) });
   if (answer === null || typeof answer["ref"] !== "string") throw new Error(`the standing vessel did not take the route of ${faceWho(face)}; nothing was founded`);
   return answer["ref"] as string;
 }

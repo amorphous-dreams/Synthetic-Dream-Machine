@@ -56,7 +56,7 @@ beforeAll(async () => {
       const crossed = heard((said) => said.includes("Bag added to"));
       press("add-bag", { slug: "garden", bagUrl: "lar:///ha.ka.ba/bags/crossroads" });
       seen["crossed"] = await within(crossed);
-      seen["port"] = said.filter((one) => one.includes("lares/alert")).map((one) => one.slice(0, 300));
+      seen["port"] = said.filter((one) => one.includes("$:/temp/lares/alert/")).map((one) => one.slice(0, 300));
       seen["alerts"] = $tw.wiki.filterTiddlers("[all[tiddlers]prefix[$:/temp/lares/alert/]]").map((t: string) => `${t}: ${$tw.wiki.getTiddlerText(t)}`);
       seen["engines"] = [surface.engines("daemon"), surface.engines("garden")];
     } finally { await v.close(); }
