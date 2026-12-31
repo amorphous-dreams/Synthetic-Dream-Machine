@@ -25,7 +25,7 @@ uri-path  = "engine.msg.wakes"
 
 The orders rest on the stream's own page in the forge wiki, `lar://forge/ha.ka.ba/shrine/spirit/<pet>/<ha.ka.ba>`. Words in `note` join that page beneath whatever it holds, so one line writes the orders and wakes the mind; with no `note`, the page wakes as it stands. At the terminal `file=<path|->` brings the same words.
 
-The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` its name drives, and `msg-from`, the caller's own stream. Every mark a last breath left on it lifts in the same run. Kilo reads `work` and writes the `place`. One sentence says the wake back, and `mu=_0` says the same sentence and lands nothing.
+The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` its name drives, and `msg-from`, the caller's own stream. Every mark a last breath left on it lifts in the same run. Kilo reads `work` and writes the `place`. One sentence says the call back, and `mu=_0` says the same sentence and lands nothing. The call promises no waking: this wiki holds no shrine, so the porch alone learns whether the pet has one, and its answer rests in the page's `breath`, `refused` and `why`.
 
 <<~/ahu>>
 
@@ -96,7 +96,7 @@ Each lands nothing, and each names the harm it stops.
 !! answers ~ owed · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`owed` params=`exit/0 fields/[[page human wrote]] ~ the page breathes owed; human says the wake back and names the page`>>
+<<has entity=`band` name=`owed` params=`exit/0 fields/[[page human wrote]] ~ the page breathes owed; human says the call back, names the page, and says where the waking shows`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry writes human]] ~ the same words, and the page as it would read; nothing landed`>>
 ```
 
@@ -126,8 +126,8 @@ Each lands nothing, and each names the harm it stops.
 
 ```text/vnd.tiddlywiki template
 \whitespace trim
-<$let nl={{{ [charcode[10]] }}} line="\n" page={{{ [<to>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} branch={{{ [<page>get[branch]!is[blank]] ~[<to>addprefix[bench/]] }}} family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} does={{{ [<work>match[read]then[ wakes to read, on the lanai]] ~[<model>match[mine]then[ gets a bench for your own session, in the forge, on ]addsuffix<branch>] ~[[ wakes to change files, in the forge, on ]addsuffix<branch>] }}} ends={{{ [<work>match[change]then[; its commits land when it ends]] ~[[]] }}} mind={{{ [<full>!is[blank]addprefix[, as ]addsuffix<ends>] ~[[]] }}} words={{{ [<note>!is[blank]] ~[<page>get[text]] }}} first={{{ [<words>splitregexp<line>trim[]!is[blank]first[]] }}} stands={{{ [<answer>jsonget[dry]then[a preview; nothing landed]] ~[<page>removeprefix[lar:///]addprefix[owed: lar://forge/]] }}}>
-<$text text=`$(to)$$(does)$$(mind)$: '$(first)$'$(nl)$  $(stands)$`/>
+<$let nl={{{ [charcode[10]] }}} line="\n" page={{{ [<to>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} branch={{{ [<page>get[branch]!is[blank]] ~[<to>addprefix[bench/]] }}} family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} does={{{ [<work>match[read]then[ gets called to read, on the lanai]] ~[<model>match[mine]then[ gets a bench for your own session, in the forge, on ]addsuffix<branch>] ~[[ gets called to change files, in the forge, on ]addsuffix<branch>] }}} ends={{{ [<work>match[change]then[; its commits land when it ends]] ~[[]] }}} mind={{{ [<full>!is[blank]addprefix[, as ]addsuffix<ends>] ~[[]] }}} words={{{ [<note>!is[blank]] ~[<page>get[text]] }}} first={{{ [<words>splitregexp<line>trim[]!is[blank]first[]] }}} stands={{{ [<answer>jsonget[dry]then[a preview; nothing landed]] ~[<page>removeprefix[lar:///]addprefix[owed: lar://forge/]] }}} hears={{{ [<answer>jsonget[dry]then[]] ~[<model>match[mine]then[]] ~[[not awake yet: that page's breath turns om once it wakes, or refused, with the why beside it]] +[!is[blank]addprefix[  ]addprefix<nl>] ~[[]] }}}>
+<$text text=`$(to)$$(does)$$(mind)$: '$(first)$'$(nl)$  $(stands)$$(hears)$`/>
 </$let>
 ```
 
@@ -179,6 +179,6 @@ Each lands nothing, and each names the harm it stops.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;De8g215HtD44Ruo6j_LT7OgaOPvYw_xCMeO-yQGeRoE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4qrN0XMhqQXbyQ5WOnH6u06Lp49N6gAPqYpDF8CJbsw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

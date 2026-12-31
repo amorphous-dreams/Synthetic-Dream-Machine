@@ -27,7 +27,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     await forge.seat(DAEMON, { title: PAGE, text: "Read the tide.", breath: "hum", returned: "2026", exit: "0", place: "forge-node", bench: "/old", repo: "near-bank", branch: "bench/kept" });
     const woke = await msg(WAKES);
     expect(woke["wrote"]).toContain(PAGE);
-    expect(woke["human"]).toBe(`${TO} wakes to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}`);
+    expect(woke["human"]).toBe(`${TO} gets called to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}\n  not awake yet: that page's breath turns om once it wakes, or refused, with the why beside it`);
     const { bag: _bag, ...fields } = page()!;
     expect(fields).toEqual({ title: PAGE, text: "Read the tide.", breath: "owed", work: "read", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": FROM, branch: "bench/kept", stood: "none" });
     expect(c.stands(PAGE)).toBe(false);
@@ -60,7 +60,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
   test("a short name wakes the mind its tiddler names, a full name its family's driver, and a repo rides where named", async () => {
     for (const { title, model, cap } of MINDS) {
       await forge.seat(DAEMON, { title: PAGE, text: "Tar the hull.", breath: "hum" });
-      expect((await msg({ ...WAKES, work: "change", model: title.split("/").at(-1), repo: "far-bank" }))["human"]).toContain(`${TO} wakes to change files, in the forge, on bench/${TO}, as ${model}; its commits land when it ends: 'Tar the hull.'`);
+      expect((await msg({ ...WAKES, work: "change", model: title.split("/").at(-1), repo: "far-bank" }))["human"]).toContain(`${TO} gets called to change files, in the forge, on bench/${TO}, as ${model}; its commits land when it ends: 'Tar the hull.'`);
       expect(page()).toMatchObject({ work: "change", model, cap, repo: "far-bank" });
     }
     await forge.seat(DAEMON, { title: PAGE, text: "Tar the hull.", breath: "hum" });
@@ -89,7 +89,9 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
 
   test("model=mine lays a bench and names no model: an earlier mind's name leaves", async () => {
     await forge.seat(DAEMON, { title: PAGE, text: "Read the tide.", breath: "hum", model: "other", branch: "bench/ferry/kept" });
-    expect((await msg({ to: TO, work: "change", model: "mine" }))["human"]).toContain(`${TO} gets a bench for your own session, in the forge, on bench/ferry/kept: 'Read the tide.'`);
+    const kept = (await msg({ to: TO, work: "change", model: "mine" }))["human"];
+    expect(kept).toContain(`${TO} gets a bench for your own session, in the forge, on bench/ferry/kept: 'Read the tide.'`);
+    expect(kept, "nobody got called, so no waking gets watched for").not.toMatch(/undefined|not awake yet/);
     expect(page()).toMatchObject({ cap: "seat", work: "change", "msg-from": "hand", breath: "owed" });
     expect(page()!["model"]).toBeUndefined();
   });
@@ -97,7 +99,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
   test("mu=_0 says the same sentence and lands nothing", async () => {
     await forge.seat(DAEMON, { title: PAGE, text: "Read the tide." });
     const line = { ...WAKES, work: "change", note: "\nThen tar the hull.\nTwice." };
-    const dry = await msg({ ...line, mu: "_0" }), said = `${TO} wakes to change files, in the forge, on bench/${TO}, as claude-opus-5-6; its commits land when it ends: 'Then tar the hull.'\n  `;
+    const dry = await msg({ ...line, mu: "_0" }), said = `${TO} gets called to change files, in the forge, on bench/${TO}, as claude-opus-5-6; its commits land when it ends: 'Then tar the hull.'\n  `;
     expect(dry["human"]).toBe(`${said}a preview; nothing landed`);
     expect((dry["writes"] as Answer[]).at(-1)).toMatchObject({ title: PAGE, fields: { breath: "owed", work: "change", model: "claude-opus-5-6" } });
     expect(page()!["breath"]).toBeUndefined();
