@@ -11,13 +11,12 @@ import type { Repo } from "@lararium/mesh/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import type { IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
-import { bareId as bareKey } from "./bare-id.js";
 import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import type { FaceBindings } from "./face-bindings.js";
 import { homeStoreOf } from "./home-store.js";
 import type { LeaseFrontier } from "./lease-frontier.js";
 import type { FaceHand } from "./face-hand.js";
-import type { FaceJoinSummons } from "./face-join.js";
+import { hiveJoinProvider, type FaceJoinSummons } from "./face-join.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
 
 export interface FaceJoinPorts {
@@ -73,13 +72,7 @@ export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
     // THE WORN FACE'S OWN HIVE INVITES: it meets the joinee's card, seats it with `edit` in the circle, and hands over
     // what the joinee may hold. It ends nobody's seat; a face not lit has no door, and the ask refuses by that name.
     const hive = await ports.doorOf(ports.hand().key);
-    const joinProvider = {
-      receiveContactCard: async (bytes: Uint8Array) => ({ id: await hive.meet(bytes) }),
-      verifyGroupMembership:    async (a: string, g: string) => ({ ok: (await hive.seats(g)).has(bareKey(a)) }),
-      addGroupMember:           (a: string, g: string) => hive.seat(g, bareKey(a), "edit"),
-      eventsForPeer:            (peer: string) => hive.eventsFor(bareKey(peer)),
-      contactCard:              () => hive.card(),
-    };
+    const joinProvider = hiveJoinProvider(hive);
     // THE DYAD'S READING, asked of the vessel once for the device this summons names: the gate reads it
     // twice (before and after the card binds) and must read one answer.
     const joineeKey = typeof summons.deviceEdge?.deviceVerifyingKey === "string" ? summons.deviceEdge.deviceVerifyingKey : "";

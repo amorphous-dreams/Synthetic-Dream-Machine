@@ -18,7 +18,8 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { closeCircleSeed, dropDeviceAbroad, openCircleSeed, sayCircleAbroad, sayDeviceAbroad, sayNewsAbroad, type FaceAbroad, type NewsAbroad } from "@lararium/mesh/face-abroad";
 import { base64ToBytes, bytesToBase64 } from "@lararium/mesh/keeper-wire";
 import type { Hive } from "./hive.js";
-import { circlesSat, foundNexusCircle, NexusSeatWaits, seatByCold, unseatByCold, type ColdCircle, type HomeAbroad } from "./nexus-home.js";
+import { endSeat, seatFromCard, type CircleOnFile, type ClosedCircle } from "./circle-founding.js";
+import { circlesSat, foundNexusCircle, NexusSeatWaits, type HomeAbroad } from "./nexus-home.js";
 
 export interface AbroadPorts {
   readonly nexus:  string;
@@ -100,14 +101,14 @@ export class CircleAbroadShut extends Error {
 }
 
 /** Wake each circle's cold key by the card, with everything the record and this home know of it. */
-async function byCard(ports: AbroadPorts, cardSeed: Uint8Array, home: HomeAbroad | null, act: (at: { readonly circle: string; readonly cold: ColdCircle; readonly missed: readonly Uint8Array[] }) => Promise<void>): Promise<void> {
+async function byCard(ports: AbroadPorts, cardSeed: Uint8Array, home: HomeAbroad | null, act: (at: { readonly circle: string; readonly seed: Uint8Array; readonly file: CircleOnFile }) => Promise<void>): Promise<void> {
   const { circles, news } = ports.record.read();
   for (const [circle, { key, archive, seed: closed }] of circles) {
     const seed = closed === "" ? null : openCircleSeed(closed, cardSeed, ports.nexus, circle);
     if (seed === null) throw new CircleAbroadShut(ports.nexus);
     try {
       const missed = [...news.filter((one) => one.circle === circle).flatMap(({ events }) => events.map(base64ToBytes)), ...home ? await home.hive.eventsFor(key) : []];
-      await act({ circle, missed, cold: { key, seed, archive: base64ToBytes(archive) } });
+      await act({ circle, seed, file: { key, archive: base64ToBytes(archive), missed } });
     } finally { seed.fill(0); }
   }
 }
@@ -117,7 +118,7 @@ export async function seatAbroadByCard(ports: AbroadPorts, cardSeed: Uint8Array)
   const { nexus, record, device } = ports, card = record.read().devices.get(device);
   if (!card) return;
   await byCard(ports, cardSeed, null, async (at) => {
-    const { events, closed } = await seatByCold(at, base64ToBytes(card.card)), { seed } = record.read().circles.get(at.circle)!;
+    const { events, closed } = await seatFromCard(at.seed, at.file, at.circle, base64ToBytes(card.card)), { seed } = record.read().circles.get(at.circle)!;
     await record.say((draft) => {
       sayCircleAbroad(draft, nexus, at.circle, { key: closed.key, archive: bytesToBase64(closed.archive), seed });
       sayNewsAbroad(draft, nexus, { home: card.home, circle: at.circle, events: events.map(bytesToBase64) });
@@ -129,8 +130,8 @@ export async function seatAbroadByCard(ports: AbroadPorts, cardSeed: Uint8Array)
 export async function endSeatAbroad(ports: AbroadPorts, cardSeed: Uint8Array, home: HomeAbroad | null, lost: string): Promise<boolean> {
   const { nexus, record } = ports, gone = record.read().devices.get(lost)?.home;
   if (gone === undefined) return false;
-  const ends: { readonly circle: string; readonly closed: ColdCircle; readonly news: ReadonlyMap<string, readonly Uint8Array[]> }[] = [];
-  await byCard(ports, cardSeed, home, async (at) => { ends.push({ circle: at.circle, ...await unseatByCold(at, gone) }); });
+  const ends: { readonly circle: string; readonly closed: ClosedCircle; readonly news: ReadonlyMap<string, readonly Uint8Array[]> }[] = [];
+  await byCard(ports, cardSeed, home, async (at) => { ends.push({ circle: at.circle, ...await endSeat(at.seed, at.file, at.circle, gone) }); });
   if (home) { await home.hive.hear(ends.flatMap(({ news }) => [...news.values()].flat())); await home.backend.news(); }
   await record.say((draft) => {
     for (const { circle, closed, news } of ends) {

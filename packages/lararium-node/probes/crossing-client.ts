@@ -17,7 +17,8 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder (#the-base-model) · browser-crossing
  */
 import { join } from "node:path";
-import { KeyhiveProvider, InMemoryEventStore, foundCabalRealm } from "@lararium/keyhive";
+import { foundCabalRealm } from "@lararium/keyhive";
+import { Hive, memoryRest } from "@lararium/keyhive/hive";
 import { crossRole, type CrossRole, type CrossingCoordinates } from "./crossing-roles.js";
 import { awaitFile } from "./probe-ceremony.js";
 
@@ -29,11 +30,10 @@ const ROLE   = envOf("LAR_CROSS_ROLE", "admitted") as CrossRole;
 
 /** The anon floor: a denied leaf MUST still stand as itself — found its own island, no group, no gate. */
 async function foundStandaloneFloor(): Promise<void> {
-  const provider = new KeyhiveProvider();
-  await provider.init({ seed: new Uint8Array(32).fill(0x5a), eventStore: new InMemoryEventStore() });
-  const realm = await foundCabalRealm(provider, "lar:///anon.floor.stands/denied-but-whole", "automerge:anon-floor-substrate");
+  const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(0x5a), rest: memoryRest() });
+  const realm = await foundCabalRealm(hive, "lar:///anon.floor.stands/denied-but-whole", "automerge:anon-floor-substrate");
   console.log(`[crossing-client] (anon) ✓ denied at the gate, yet WHOLE — founded own island realm=${realm.realmDocIdHex.slice(0, 12)}…`);
-  await provider.dispose();
+  await hive.close();
 }
 
 async function main(): Promise<void> {

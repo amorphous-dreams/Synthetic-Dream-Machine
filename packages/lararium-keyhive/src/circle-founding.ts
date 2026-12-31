@@ -1,72 +1,68 @@
 /**
- * circle-founding — the card's circle key founds a face's circle of devices, closes, and wakes for two acts alone.
+ * circle-founding — a cold key founds a circle of devices, closes, and wakes for two acts alone.
  *
- * A Keyhive group keeps its founder for good. So the key that founds a circle stands on the person's card, apart from every
- * device: a device holds `edit`, invites the next one, and ends nobody's seat. The circle key wakes again to end a lost device's
- * seat (`endSeat`), and to seat a new device where every other one is gone (`seatFromCard`).
+ * A Keyhive group keeps its founder for good. So the key that founds a circle stands apart from every device: a device holds
+ * `edit`, invites the next one, and ends nobody's seat. The cold key wakes again to end a lost device's seat (`endSeat`), and to
+ * seat a new device where every other one is gone (`seatFromCard`). A face's first circle grows its key from the person's card; a
+ * circle at another person's Nexus draws one by chance (`nexus-home`). Both close and wake here.
  *
  * THE ARCHIVE IT CLOSES ON BELONGS IN THE FACE'S BACKUP, BESIDE THE EVENTS IT MISSED. The key's seed alone seats a new device that
  * opens nothing. With the archive, the new device opens every word sealed under a key the woken one has heard of; so the key hears
  * first and seats after. A word sealed past the backup may rest under a later key: a peer alone never opens it for the new
  * device, and the card woken again beside that peer does.
- * The archive rests sealed under the circle key's own seed, so the file opens beside the card and nowhere else.
+ * The archive rests sealed under the cold key's own seed, so the file opens beside the card and nowhere else.
  */
-import { hiveRestKey, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
-import { InMemoryEventStore } from "./event-store.js";
-import { KeyhiveProvider } from "./keyhive-provider.js";
+import { bareId } from "./bare-id.js";
+import { Hive, memoryRest } from "./hive.js";
 
-/** What a device holds of its face's circle key: the key's public name, and the archive sealed under its seed. */
+/** What a device holds of a circle's cold key: the key's public name, and the archive sealed under its seed. */
 export interface ClosedCircle { readonly key: string; readonly archive: Uint8Array }
-/** A closed circle key, and the public events it missed since it closed (`eventsFor(key)` of any device it seated). */
+/** A closed cold key, and the public events it missed since it closed (`eventsFor(key)` of any device it seated). */
 export interface CircleOnFile extends ClosedCircle { readonly missed: readonly Uint8Array[] }
 export interface FoundedCircle { readonly groupId: string; readonly closed: ClosedCircle }
 
-/** Wake the circle key for one act, and close it again on what it holds after. The caller zero-fills `circleSeed`. */
-async function wake<T>(circleSeed: Uint8Array, file: CircleOnFile | null, act: (cold: KeyhiveProvider) => Promise<T>): Promise<{ did: T; closed: ClosedCircle }> {
-  const cold = new KeyhiveProvider(), rest = hiveRestKey(circleSeed);
+/** Wake a cold key for one act, and close it again on what it holds after. The caller zero-fills `seed`. */
+async function wake<T>(seed: Uint8Array, file: CircleOnFile | null, act: (cold: Hive) => Promise<T>): Promise<{ did: T; closed: ClosedCircle }> {
+  const rest = memoryRest(file?.archive ?? null), cold = await Hive.open({ seed: async () => seed.slice(), rest });
   try {
-    await cold.init({ seed: circleSeed, eventStore: new InMemoryEventStore(), ...(file ? { archiveBytes: openHiveArchive(rest, file.archive) } : {}) });
-    const key = await cold.vesselIdentifierHex();
-    if (file && file.key !== key) throw new Error("circle-another-card: this card grows another circle key than the one the file names");
-    if (file) await cold.ingestPeerEvents([...file.missed]);
+    if (file && bareId(file.key) !== cold.id) throw new Error("circle-another-card: this card grows another circle key than the one the file names");
+    if (file) await cold.hear(file.missed);
     const did = await act(cold);
-    return { did, closed: { key, archive: sealHiveArchive(rest, await cold.exportArchive()) } };
-  } finally { rest.fill(0); await cold.dispose(); }
-}
-
-/** Seat `device` in `groupId` at `edit`, and hand it everything the circle key holds for it. */
-async function seat(cold: KeyhiveProvider, device: KeyhiveProvider, groupId: string): Promise<void> {
-  const it = await device.vesselIdentifierHex();
-  await cold.addGroupMember(it, groupId);
-  await device.ingestPeerEvents(await cold.eventsForPeer(it));
-}
-async function meet(cold: KeyhiveProvider, device: KeyhiveProvider): Promise<void> {
-  await cold.receiveContactCard(await device.contactCard());
-  await device.receiveContactCard(await cold.contactCard());
+    return { did, closed: { key: cold.id, archive: rest.held()! } };
+  } finally { await cold.close(); }
 }
 
 /** Found the circle for `device`, which hears the founding before this answers. */
-export async function foundCircle(circleSeed: Uint8Array, device: KeyhiveProvider): Promise<FoundedCircle> {
-  const { did, closed } = await wake(circleSeed, null, async (cold) => {
-    await meet(cold, device);
-    const { groupId } = await cold.createGroup();
-    await seat(cold, device, groupId);
-    return groupId;
+export async function foundCircle(seed: Uint8Array, device: Hive): Promise<FoundedCircle> {
+  const { did, closed } = await wake(seed, null, async (cold) => {
+    await cold.meet(await device.card()); await device.meet(await cold.card());
+    const circle = await cold.circleBorn(device.id);
+    await device.hear(await cold.eventsFor(device.id));
+    return circle;
   });
   return { groupId: did, closed };
 }
 
-/** Seat a new device in a standing circle by the card and the file: no other device answers, and no peer need stand near. */
-export async function seatFromCard(circleSeed: Uint8Array, file: CircleOnFile, groupId: string, device: KeyhiveProvider): Promise<ClosedCircle> {
-  return (await wake(circleSeed, file, async (cold) => { await meet(cold, device); await seat(cold, device, groupId); })).closed;
+/** Seat a device in a standing circle by its card, the cold key and the file: no other device answers, and no peer need stand near. The events seat it. */
+export async function seatFromCard(seed: Uint8Array, file: CircleOnFile, circle: string, card: Uint8Array): Promise<{ readonly events: readonly Uint8Array[]; readonly closed: ClosedCircle }> {
+  const { did, closed } = await wake(seed, file, async (cold) => {
+    const device = await cold.meet(card);
+    if (!(await cold.seats(circle)).has(device)) await cold.seat(circle, device, "edit");
+    return cold.eventsFor(device);
+  });
+  return { events: did, closed };
 }
 
-/** End one device's seat by the card and the file. `events` go to every device that stays: until they hear them, they seal to the lost one still. */
-export async function endSeat(circleSeed: Uint8Array, file: CircleOnFile, groupId: string, lost: string, stays: readonly string[]): Promise<{ how: "revoked" | "gone" | "no-authority"; closed: ClosedCircle; events: ReadonlyMap<string, readonly Uint8Array[]> }> {
-  const { did, closed } = await wake(circleSeed, file, async (cold) => {
-    const { how } = await cold.revokeGroupSeat(lost, groupId), events = new Map<string, readonly Uint8Array[]>();
-    for (const one of stays) events.set(one, await cold.eventsForPeer(one));
-    return { how, events };
+/**
+ * End one device's seat by the cold key and the file. Whoever it invited stays. `news` holds what each device that stays needs to
+ * hear: until it does, it seals to the lost one still. The same act run again finds the seat gone and answers the same news.
+ */
+export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: string, lost: string): Promise<{ readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly closed: ClosedCircle }> {
+  const { did, closed } = await wake(seed, file, async (cold) => {
+    const seats = await cold.seats(circle), stays = [...seats.keys()].filter((who) => who !== bareId(lost) && who !== cold.id), news = new Map<string, readonly Uint8Array[]>();
+    if (seats.has(bareId(lost))) await cold.unseat(circle, lost, stays);
+    for (const who of stays) news.set(who, await cold.eventsFor(who));
+    return news;
   });
-  return { ...did, closed };
+  return { news: did, closed };
 }

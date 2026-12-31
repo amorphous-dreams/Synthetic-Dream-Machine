@@ -49,14 +49,17 @@ export interface HiveRest {
   swap(archive: Uint8Array): Promise<void>;
 }
 
+/** A rest in memory, for a hive a ceremony wakes and closes: `held` answers the archive it closed on, sealed under that hive's seed. */
+export function memoryRest(archive: Uint8Array | null = null): HiveRest & { held(): Uint8Array | null } {
+  return { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); }, held: () => archive };
+}
+
 /**
- * Rest a ceremony's raw Keyhive archive as this seed's first hive rest, sealed as a hive seals its own, so the home opens on the
- * key agreement the ceremony made. A rest that already holds an archive keeps it: that one moved on since the ceremony.
+ * Rest the sealed archive a ceremony closed on as a home's first, so the home opens on the key agreement the ceremony made. A rest
+ * that already holds an archive keeps it: that one moved on since the ceremony.
  */
-export async function seatHiveArchive(seed: Uint8Array, rest: HiveRest, archive: Uint8Array): Promise<void> {
-  if (await rest.read() !== null) return;
-  const key = hiveRestKey(seed);
-  try { await rest.swap(sealHiveArchive(key, archive)); } finally { key.fill(0); }
+export async function seatHiveArchive(rest: HiveRest, archive: Uint8Array): Promise<void> {
+  if (await rest.read() === null) await rest.swap(archive);
 }
 
 export interface HivePorts {

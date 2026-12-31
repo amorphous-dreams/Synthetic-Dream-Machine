@@ -1083,7 +1083,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const standing = firstOverlay ? await repo.find<LarDoc>(bootstrap.daemonUrl as AutomergeUrl) : null;
       if (standing) await waitHandle(repo, standing.url);
       const place = standing ? { daemonHandle: standing as unknown as Awaited<ReturnType<typeof foundThePlace>>["daemonHandle"] } : await foundThePlace({ repo });
-      const archiveBytes = await browserJoiningArchive(idbName, admit.personaGroupId, atomSeed);
+      const archiveBytes = await browserJoiningArchive(idbName, admit.personaGroupId);
       a = await runApplyAdmitPayload({
         repo, ...(archiveBytes ? { archiveBytes } : {}),
         daemonHandle:       place.daemonHandle,

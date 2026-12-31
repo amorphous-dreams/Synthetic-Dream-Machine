@@ -27,52 +27,15 @@ import { addressOfDocument, type Repo } from "@lararium/mesh/automerge-repo";
 import { base64UrlDecode, base64UrlEncode, utf8Bytes } from "@lararium/mesh/crypto";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { LinkHome } from "@lararium/mesh/gate-link";
-import { Hive } from "./hive.js";
+import { foundCircle, type ClosedCircle } from "./circle-founding.js";
+import type { Hive } from "./hive.js";
 import { seatGrantee, seatOnLocks, unseatOnLocks, type SharedSeat } from "./share-seat.js";
 import type { LitHome } from "./vessel-hives.js";
 
-/** A circle's cold key as its last act left it: the seed that wakes it, and the archive it closed on, sealed under that seed. */
-export interface ColdCircle { readonly key: string; readonly seed: Uint8Array; readonly archive: Uint8Array }
-
-/** Wake a cold key for one act and close it again. The caller zero-fills the seed. */
-async function wake<T>(seed: Uint8Array, archive: Uint8Array | null, act: (cold: Hive) => Promise<T>): Promise<{ readonly did: T; readonly closed: ColdCircle }> {
-  let held = archive;
-  const cold = await Hive.open({ seed: async () => seed.slice(), rest: { read: async () => held, swap: async (next) => { held = next; } } });
-  try { const did = await act(cold); return { did, closed: { key: cold.id, seed, archive: held! } }; } finally { await cold.close(); }
-}
-
-/** Found this home's circle: a cold key drawn by chance wakes, seats this device and closes. The caller zero-fills the seed. */
-export async function foundNexusCircle(hive: Hive): Promise<{ readonly circle: string; readonly cold: ColdCircle }> {
-  const { did, closed } = await wake(crypto.getRandomValues(new Uint8Array(32)), null, async (cold) => {
-    await cold.meet(await hive.card()); await hive.meet(await cold.card());
-    const circle = await cold.circleBorn(hive.id);
-    await hive.hear(await cold.eventsFor(hive.id));
-    return circle;
-  });
-  return { circle: did, cold: closed };
-}
-
-type AtColdCircle = { readonly cold: ColdCircle; readonly circle: string; /** What the key missed since it closed. */ readonly missed: readonly Uint8Array[] };
-/** Seat a device by the cold key alone, where no other device of the circle answers; the events seat it. */
-export async function seatByCold({ cold: { seed, archive }, circle, missed }: AtColdCircle, card: Uint8Array): Promise<{ readonly events: readonly Uint8Array[]; readonly closed: ColdCircle }> {
-  const { did, closed } = await wake(seed, archive, async (cold) => {
-    await cold.hear(missed);
-    const home = await cold.meet(card);
-    if (!(await cold.seats(circle)).has(home)) await cold.seat(circle, home, "edit");
-    return cold.eventsFor(home);
-  });
-  return { events: did, closed };
-}
-/** End one home's seat by the cold key. Whoever it invited stays. `news` holds what each home that stays needs to hear. */
-export async function unseatByCold({ cold: { seed, archive }, circle, missed }: AtColdCircle, lost: string): Promise<{ readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly closed: ColdCircle }> {
-  const { did, closed } = await wake(seed, archive, async (cold) => {
-    await cold.hear(missed);
-    const stays = [...(await cold.seats(circle)).keys()].filter((who) => who !== lost && who !== cold.id), news = new Map<string, readonly Uint8Array[]>();
-    if ((await cold.seats(circle)).has(lost)) await cold.unseat(circle, lost, stays);
-    for (const who of stays) news.set(who, await cold.eventsFor(who));
-    return news;
-  });
-  return { news: did, closed };
+/** Found this home's circle by a cold key drawn by chance, which seats this device and closes. The caller zero-fills the seed. */
+export async function foundNexusCircle(hive: Hive): Promise<{ readonly circle: string; readonly cold: ClosedCircle & { readonly seed: Uint8Array } }> {
+  const seed = crypto.getRandomValues(new Uint8Array(32)), { groupId, closed } = await foundCircle(seed, hive);
+  return { circle: groupId, cold: { ...closed, seed } };
 }
 
 /** The circles among `named` this hive sits in, in the order named. */

@@ -87,7 +87,7 @@ async function openFolder(dir: string): Promise<HiveRests> {
 export async function faceHiveCard(vesselDir: string, group: string, atomSeed: Uint8Array, archive?: Uint8Array): Promise<Uint8Array> {
   const rests = await openHiveFiles(hiveDir(vesselDir, faceAtomKeyFromSeed(atomSeed, group).key));
   try {
-    if (archive) await seatHiveArchive(atomSeed, rests.archive, archive);
+    if (archive) await seatHiveArchive(rests.archive, archive);
     const hive = await Hive.open({ seed: async () => atomSeed.slice(), rest: rests.archive });
     try { return await hive.card(); }
     finally { await hive.close(); }

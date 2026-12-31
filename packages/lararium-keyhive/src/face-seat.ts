@@ -2,7 +2,11 @@
 import type { EdgeStanding } from "@lararium/mesh/edge-kapae";
 import { FACE_GRANT_PREFIX, type FaceGrantVerdict, type FaceGrantVerifyContext } from "./face-grant-record.js";
 import type { FaceGrantRecord } from "./face-grant-image.js";
-import { IngestOvertaken } from "./daemon-event-store.js";
+
+/** The reading that licensed a grant changed before the hive heard it: nothing moved. */
+export class IngestOvertaken extends Error {
+  constructor() { super("grant overtaken: the reading that licensed it changed before the hive heard it; nothing taken"); this.name = "IngestOvertaken"; }
+}
 
 /** Follow the island's own fleet replica, including proof already present when attachment finishes. */
 export function watchFaceSeatFleet(ports: {

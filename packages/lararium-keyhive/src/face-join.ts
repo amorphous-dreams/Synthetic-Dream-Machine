@@ -16,10 +16,10 @@
  * reaches nobody. The joinee writes onto the HEARTH's daemon doc, by the url the admit payload names, and the
  * outcome lands beside it on that same plane for the joinee to read back.
  *
- * WHAT CROSSES, AND WHY IT MAY. The grant carries `eventsForPeer` output — PUBLIC membership + CGKA ops,
+ * WHAT CROSSES, AND WHY IT MAY. The grant carries `Hive.eventsFor` output — PUBLIC membership + CGKA ops,
  * encrypted to the joinee's own prekey. No prekey secret, no archive and no application key rides here (the
- * `eventsForPeer` contract), so the grant may sit in a synced doc without leaking a read-cap. The founding path
- * already stores cap-events in the daemon doc for boot hydration; this puts them where that precedent put them.
+ * `eventsForPeer` contract), so the grant may sit in a synced doc without leaking a read-cap. The joinee's own hive
+ * hears them once and keeps them in its archive.
  *
  * THE GATE IS A SIGNATURE, NEVER A LIST. A vessel keeps no register of the devices it admitted — a roster IS a
  * global now, and this house holds contracts instead. The joinee therefore PRESENTS its edge, and the gate
@@ -35,7 +35,9 @@
  */
 import { verifyDeviceDelegation, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
+import { bareId } from "./bare-id.js";
 import { base64ToBytes, bytesToBase64 } from "./bytes-base64.js";
+import type { HiveDoor } from "./hive-port.js";
 
 /** The summons a joinee writes: what it holds (the card) and what licenses it (the edge). */
 export interface FaceJoinSummons {
@@ -57,7 +59,7 @@ export interface FaceJoinGrant {
   /** The founder's own ContactCard — the joinee receives it so its provider can name this vessel as an
    *  audience. Without it a joinee holds membership yet cannot delegate anything back. */
   readonly founderCard: string;
-  /** base64 `eventsForPeer` output — public membership + CGKA ops. */
+  /** base64 `Hive.eventsFor` output — public membership + CGKA ops. */
   readonly capEvents: readonly string[];
   /** True when this call actually added the member (and so re-keyed the group); false when it handed back an
    *  existing seat. A joinee reads it as "the group moved" vs "you were already here". */
@@ -79,6 +81,15 @@ export interface FaceJoinProvider {
   eventsForPeer(peerAgentIdHex: string): Promise<Uint8Array[]>;
   contactCard(): Promise<Uint8Array>;
 }
+
+/** A lit face's hive as the join reads it. */
+export const hiveJoinProvider = (hive: Pick<HiveDoor, "meet" | "seats" | "seat" | "eventsFor" | "card">): FaceJoinProvider => ({
+  receiveContactCard:    async (bytes) => ({ id: await hive.meet(bytes) }),
+  verifyGroupMembership: async (who, circle) => ({ ok: (await hive.seats(circle)).has(bareId(who)) }),
+  addGroupMember:        (who, circle) => hive.seat(circle, bareId(who), "edit"),
+  eventsForPeer:         (who) => hive.eventsFor(bareId(who)),
+  contactCard:           () => hive.card(),
+});
 
 export interface FaceJoinContext {
   /** This vessel's persona-root DID — the ONLY signer whose edge this gate honours. */
@@ -167,7 +178,7 @@ export async function gateFaceJoin(args: {
  * Run the join. Refuses by RETURNING a reason — a summons from an unlicensed vessel names an absent contract,
  * never an attack, and the island keeps serving.
  *
- * Order follows `packPersonaCrossing`: ADD, then CAPTURE. Events captured before the add would carry an epoch
+ * The order: ADD, then CAPTURE. Events captured before the add would carry an epoch
  * the joinee stands outside of.
  */
 export async function runFaceJoin(
@@ -220,7 +231,7 @@ export async function runFaceJoin(
   }
 
   // CAPTURE LAST — the events must carry the add, or the joinee ingests a membership that names no seat for it
-  // (the add→capture order `packPersonaCrossing` also keeps).
+  // (add, then capture).
   const events = await provider.eventsForPeer(joineeAgentIdHex);
   const founderCard = bytesToBase64(await provider.contactCard());
 

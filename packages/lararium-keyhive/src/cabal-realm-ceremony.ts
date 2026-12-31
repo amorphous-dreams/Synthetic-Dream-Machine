@@ -1,13 +1,10 @@
 /**
  * cabal-realm-ceremony — the reusable cabal-realm LIFECYCLE TRIO (found / join /
- * evict) over real Keyhive, composed onto the platform-blind mesh FLOOR
+ * evict) over a face's hive, composed onto the platform-blind mesh FLOOR
  * (@lararium/mesh: cabal-realm.ts + epoch-lease.ts + bag-residency.ts).
  *
- * This GENERALIZES the one-off MeshCabal founding block in
- * ceremony-core.ts (~line 161 — createSentinelDoc(MESH_CABAL_SENTINEL_URI) +
- * addSentinelMember) into a primitive any number of cabal-realms re-enact: a
- * realm FOUNDS by minting its sentinel Document identity and takes a dweller by
- * adding them to that sentinel. The mesh floor carries
+ * Any number of cabal-realms re-enact it: a realm FOUNDS by minting its sentinel store
+ * (`Hive.storeBorn`) and takes a dweller by seating them there. The mesh floor carries
  * the LIVENESS (maintenance feed + residency); this carries the AUTHORITY graph (Keyhive).
  *
  * DESIGN CONSTRAINTS:
@@ -21,23 +18,17 @@
  *     architectural impossibility (BeeKEM the substrate DOES keep
  *     FS against a passive adversary; the FS falls away one layer up, at Keyhive's
  *     whole-DOCUMENT-access — a current member reads the whole doc, so per-chunk FS
- *     buys little, and replayable access lets a later-admitted device derive the key.
- *     See keyhive-provider.ts init `false`). This module never touches it (it rides
- *     the provider's init choice).
+ *     buys little, and replayable access lets a later-admitted device derive the key).
  *   · membership rides the Keyhive DOC-ROSTER — a LIST verified per-member against the
  *     sentinel (dwellersHolding below), NOT the closure-query of canon
  *     #RULED-by-the-closure. The closure ("evaluated as a query, never instantiated")
- *     stands unbuilt. `dwellersHolding` FILTERS and so needs candidates already in hand;
- *     where none are, `KeyhiveProvider.sentinelCgkaMembers` enumerates the effective
- *     reader set instead. Both read THIS replica — an unsynced offering is absent from
- *     each, so neither length is a count across the mesh.
+ *     stands unbuilt. `dwellersHolding` FILTERS and so needs candidates already in hand. It reads THIS
+ *     replica: an unsynced offering stays absent, so its length counts nothing across the mesh.
  *
- * THIN CEREMONY: this calls the provider + the mesh floor and bakes NO legitimacy.
+ * THIN CEREMONY: this calls the hive + the mesh floor and bakes NO legitimacy.
  * The join routes through cabalRealmJoinGate (INERT — the Ostrom-P1 voucher/capture
  * answer mounts there when the operator seats it; #the-unswept-corner stays OPEN). The
- * introduction of a member as a known Keyhive agent (receiveContactCard) stays the
- * CALLER's job — mirrors the founding ceremony, whose vessel/PersonaGroup agents
- * already stand in-scope before addSentinelMember.
+ * introduction of a member the hive never met (`Hive.meet`) stays the CALLER's job.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm
  */
@@ -51,7 +42,7 @@ import {
   type CabalRealmLiveness,
 } from "@lararium/mesh/cabal-realm";
 import { projectRealmGlamour, type RealmGlamourMeta, type RealmGlamour } from "./realm-glamour.js";
-import type { KeyhiveProvider } from "./keyhive-provider.js";
+import type { Hive } from "./hive.js";
 
 /**
  * Optional founding side-effects — both composed onto the mesh floor, both inert
@@ -75,22 +66,21 @@ export interface FoundCabalRealmOpts {
  * realm's NAME; knowing it grants nothing, #the-realm NAMED-not-ruled), pair it with
  * its Automerge substrate URL + its semantic lar: bearing (genesisUri = uri).
  *
- * Generalizes ceremony-core's MeshCabal founding: same createSentinelDoc, but for
- * an arbitrary realm uri, returned as a mesh-floor CabalRealm ready for join/evict.
+ * It answers a mesh-floor CabalRealm ready for join/evict.
  */
 export async function foundCabalRealm(
-  provider:     KeyhiveProvider,
+  hive:     Hive,
   uri:          string,
   // A substrate whose address derives from the realm's own name (a private cabal's working layer, `realmWorkingLayerDocUrl`) reads
   // the minted sentinel id; every other founding names its substrate up front.
   substrateUrl: string | ((realmDocIdHex: string) => string),
   opts:         FoundCabalRealmOpts = {},
 ): Promise<CabalRealm> {
-  const sentinel = await provider.createSentinelDoc(uri);
+  const id = `0x${await hive.storeBorn()}`;
   const realm: CabalRealm = {
-    realmDocIdHex:   sentinel.docIdHex,
-    realmAgentIdHex: sentinel.agentIdHex,
-    substrateUrl:    typeof substrateUrl === "function" ? substrateUrl(sentinel.docIdHex) : substrateUrl,
+    realmDocIdHex:   id,
+    realmAgentIdHex: id,
+    substrateUrl:    typeof substrateUrl === "function" ? substrateUrl(id) : substrateUrl,
     genesisUri:      uri,
   };
 
@@ -137,13 +127,13 @@ export interface FoundedCabalRealm {
  * read-face) stays the caller's separate act.
  */
 export async function foundCabalRealmWithGlamour(
-  provider:     KeyhiveProvider,
+  hive:     Hive,
   uri:          string,
   substrateUrl: string,
   meta:         RealmGlamourMeta = {},
   opts:         FoundCabalRealmOpts = {},
 ): Promise<FoundedCabalRealm> {
-  const realm = await foundCabalRealm(provider, uri, substrateUrl, opts);
+  const realm = await foundCabalRealm(hive, uri, substrateUrl, opts);
   // The shore reads ONLY {realm, meta}; no roster exists yet at founding, and
   // none could cross even if it did (#the-veil — projectRealmGlamour proof).
   const glamour = projectRealmGlamour({ realm, meta });
@@ -169,16 +159,15 @@ export async function foundCabalRealmWithGlamour(
  * wholesale, a fork excludes BY OMISSION — the survivors open dwellings in a fresh realm and no hand ever
  * opens the captors one (`fork-realm-ceremony`).
  *
- * The caller introduces the party as a known Keyhive agent (receiveContactCard) first — this ceremony assumes
- * an in-scope agent, mirroring the founding.
+ * The caller introduces the party as a known Keyhive agent (`Hive.meet`) first.
  */
 export async function openDwelling(
-  provider:            KeyhiveProvider,
+  hive:            Hive,
   realm:               CabalRealm,
   dwellerIdentifierHex: string,
 ): Promise<void> {
   const gated = cabalRealmJoinGate(dwellerIdentifierHex);   // INERT shore — no legitimacy baked
-  await provider.addSentinelMember(gated, realm.realmDocIdHex);
+  await hive.seat(realm.realmDocIdHex, gated, "admin");
 }
 
 /**
@@ -186,19 +175,18 @@ export async function openDwelling(
  * returned. It answers "does this one hold" and NEVER "who holds", which marks the distinction the name carries.
  *
  * INVERSION OF CONTROL, and it rides in the signature. The caller supplies the candidates; this reads no
- * membership list because none exists to read. The provider exposes a per-agent access check alone, so a
+ * membership list because none exists to read. This asks the hive for one agent's power alone, so a
  * dwelling reads as VERIFIED-ON-ASK, never enumerated — no roster to seize, no list to delete, and no count
  * that could be presented as total. A realm's dwellers ride as a closure evaluated on ask, never instantiated.
  */
 export async function dwellersHolding(
-  provider:          KeyhiveProvider,
+  hive:          Hive,
   realm:             CabalRealm,
   candidateDwellerHexes: readonly string[],
 ): Promise<string[]> {
   const held: string[] = [];
   for (const hex of candidateDwellerHexes) {
-    const v = await provider.verifySentinelMembership(hex, realm.realmDocIdHex);
-    if (v.ok) held.push(hex);
+    if (await hive.power(realm.realmDocIdHex, hex) !== null) held.push(hex);
   }
   return held;
 }

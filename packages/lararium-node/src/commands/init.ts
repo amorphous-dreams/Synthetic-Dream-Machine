@@ -289,7 +289,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // ── Vessel-admission path = the UPGRADE event (a fresh vessel joins a PersonaGroup) ──
     // The joinee's vessel key (above) is the DELEGATE; the payload carries the pinned signer +
     // the root→joinee edge (the founder's PersonaGroup root signed it). The joinee writes that
-    // binding into its OWN daemon doc and boots through its Binding Gate — no Beelay, no cap events.
+    // binding into its OWN daemon doc and boots through its Binding Gate.
     const payload = opts.admitPayload;
     // The admit supplies the binding; the joinee's selected face atom supplies its own Keyhive card.
     if (payload.kind !== DEVICE_ADMIT_KIND) {
@@ -322,8 +322,8 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       await repo.flush();
       atomicWriteFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)));
     }
-    // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
-    // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
+    // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and
+    // its checkpoint rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
     const secret = await standVesselSecretHome(repo);
     const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
       repo,

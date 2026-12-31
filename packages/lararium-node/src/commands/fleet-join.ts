@@ -70,7 +70,8 @@ import { nexusCharterDocPath, parseNexusDoc } from "../nexus-doc.js";
 import { vesselFloorKeyDoor } from "../node-vessel-identity.js";
 import { vesselFaceTagDoor } from "../vessel-face-tag-store.js";
 import type { NexusLeaf } from "../nexus-leaf.js";
-import { carriedAdmitOfFleetJoin, mintJoiningHive, openJoiningHive } from "@lararium/keyhive";
+import { carriedAdmitOfFleetJoin, mintJoiningHive } from "@lararium/keyhive";
+import { base64ToBytes } from "@lararium/mesh/keeper-wire";
 import { standingFaceScopes } from "../face-root-holdings.js";
 import { FaceProvisional, refuseWhileProvisional } from "../face-provisional.js";
 import { nodeFaceKeyCustody, nodeVesselFaceKeyCustody, readVesselFaceKeyPublic, storeVesselFaceKey } from "../face-key-custody.js";
@@ -447,7 +448,7 @@ export async function runFleetJoinLand(opts: { readonly repo: Repo; readonly ans
     const atomSeed = await standFaceAtom(answer.personaGroup);
     try {
       await keepNodeVeilLift(answer.personaGroup, atomSeed);
-      await runInit({ repo: opts.repo, force: true, admitPayload: admit, custody: { slots: [] }, archiveBytes: openJoiningHive(atomSeed, pending.archive) });
+      await runInit({ repo: opts.repo, force: true, admitPayload: admit, custody: { slots: [] }, archiveBytes: base64ToBytes(pending.archive) });
     } finally { atomSeed.fill(0); }
   }
   await clearPendingFleetJoin(offer.personaGroup, request.nonce);

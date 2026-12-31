@@ -31,9 +31,9 @@ test("a founded face's home lights on the ceremony's archive and reads the found
     nexusPubkey: placeKey, atomSeed });
   const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId), mine = rests();
 
-  await seatHiveArchive(atomSeed, mine.archive, face.veilArchive);
+  await seatHiveArchive(mine.archive, face.veilArchive);
   const seated = await mine.archive.read();
-  await seatHiveArchive(atomSeed, mine.archive, face.veilArchive);
+  await seatHiveArchive(mine.archive, face.veilArchive);
   expect(await mine.archive.read(), "a rest that holds an archive keeps it").toBe(seated);
 
   const hives = await standVesselHives({ seed: async () => placeSeed.slice(), rests: rests() }, (where, error) => { throw new Error(where, { cause: error }); });

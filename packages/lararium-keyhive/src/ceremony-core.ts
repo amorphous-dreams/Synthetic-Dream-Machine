@@ -45,9 +45,6 @@
 import type { CircleFile } from "@lararium/mesh/anchor-store";
 import type { Repo } from "@lararium/mesh/automerge";
 import {
-  SECRET_HOME_ID,
-  MESH_CABAL_SENTINEL_URI,
-  CAP_EVENT_TAG,
 } from "@lararium/mesh/lar-uris";
 import {
   seedIdentitiesDoc,
@@ -93,18 +90,16 @@ import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
 import { buildCeremonyTiddlers, landCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
-import { webDigest, hex as hexEncode } from "@lararium/mesh/crypto";
-import { plainEntries, type StoredTiddlers } from "@lararium/mesh/stored-value";
+import { hex as hexEncode } from "@lararium/mesh/crypto";
+import { type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { freshDocUrl } from "@lararium/mesh/layer-address";
 import { foundCircle } from "./circle-founding.js";
-import { KeyhiveProvider } from "./keyhive-provider.js";
+import { Hive, memoryRest } from "./hive.js";
 import type { FaceHome, LightFaceHome } from "./face-home.js";
 import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
-import { InMemoryEventStore } from "./event-store.js";
-import { capEventTitle, absorbCapEvents } from "./daemon-event-store.js";
 import type { DeviceAdmitPayload } from "./index.js";
 import { DEVICE_ADMIT_KIND } from "./device-admit-kind.js";
 import { operationSealOf, readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
@@ -281,15 +276,6 @@ function requireSecretHandle(secretHandle: DocHandle<LarDoc> | undefined, daemon
   return secretHandle;
 }
 
-/**
- * The cabal sentinel's seed for a face founded at one hearth: the sentinel URI under the hearth's Nexus AID, so two
- * hearths' cabals seed apart. A face founded at no hearth (a hearth-agnostic leaf) seeds from the bare URI.
- */
-export function meshCabalSentinelUriFor(hearthAid: string): string {
-  const aid = hearthAid.trim();
-  return aid.length > 0 ? `${MESH_CABAL_SENTINEL_URI}/${aid}` : MESH_CABAL_SENTINEL_URI;
-}
-
 /** What a face-founding lands ON: a place that already stands, named by its own daemon bag. */
 export interface FaceFoundingInput {
   repo:               Repo;
@@ -311,8 +297,6 @@ export interface FaceFoundingInput {
   vesselTag:          VesselFaceTagDoor;
   /** The face's own home, lit once the key work closes: its planes, its stage and its board begin there. */
   lightHome:          LightFaceHome;
-  /** The atom's Keyhive archive as it rests on this shore. */
-  veilArchiveBytes?:  Uint8Array;
   faceRelation?: string;
 }
 
@@ -349,7 +333,6 @@ type FaceCheckpoint = {
   secretUrl: string;
   result: Omit<FaceFoundingResult, "atomSeed" | "veilArchive"> & { veilArchive: string };
   dyad: DyadRecord;
-  events: readonly { hash: string; variant: string; bytes: string; island?: string }[];
 };
 
 async function readFaceCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array, scope: string): Promise<FaceCheckpoint | null> {
@@ -373,9 +356,6 @@ async function retireCheckpoint(handle: DocHandle<LarDoc>, prefix: string, atomS
 
 async function landFaceCheckpoint(secretHandle: DocHandle<LarDoc>, checkpoint: FaceCheckpoint): Promise<void> {
   const result = checkpoint.result;
-  const events = new InMemoryEventStore();
-  for (const e of checkpoint.events) await events.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
-  await flushCapEvents(events, secretHandle, result.personaGroupId);
   await landSecret(secretHandle, (doc) => {
     writeGroupSecretSeal(doc, result.personaGroupId, result.groupSecretSeal);
     writeDyad(doc, checkpoint.dyad);
@@ -461,8 +441,7 @@ async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: Fou
  * Found the FACE — the persona group, its private plane, the social planes, the binding edge and the
  * persona-KEL inception — onto a place that already stands.
  *
- * It re-opens Keyhive over the cap events the place persisted rather than carrying a live provider in,
- * so ONE path serves both the composed founding and a later operator act. A face landing months after
+ * It wakes the atom's hive for this one act and hands its archive to the home that lights, so ONE path serves both the composed founding and a later operator act. A face landing months after
  * its place runs exactly the code the founding ran.
  */
 export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundingResult> {
@@ -472,7 +451,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const atom = faceAtomKeyFromSeed(atomSeed, "founding");
   if (atom.key === placeVerifyingKey.toLowerCase()) throw new Error("[founding] the place key cannot stand as a face atom");
   const foundingScope = JSON.stringify([input.hearthTrueName, input.binding.mode, input.binding.mode === "contracted" ? input.binding.personaKelPrefix : null, ...(input.askDigest === undefined ? [] : [input.askDigest])]);
-  // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it carries the seal, the dyad and the cap events.
+  // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it carries the seal, the dyad and the hive's archive.
   const prior = await readFaceCheckpoint(secretHandle, atomSeed, foundingScope);
   if (prior) {
     if (prior.secretUrl !== secretHandle.url) throw new Error("secret-home-mismatch: the founding checkpoint names another secret document");
@@ -483,27 +462,14 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     return resumed;
   }
 
-  // The atom's Keyhive replays the face's cap events from the daemon document.
-  const store   = new InMemoryEventStore();
-  const standing = new Set((await store.list()).map((e) => e.hash));
-
-  // ── THE GROUP IS BORN UNDER THE ATOM ──────────────────────────────────────────────────────────
-  // The creator's identifier rides every carried event in CLEARTEXT (the host-surface probe), a
-  // creator can never leave its roster, and any access grade IS roster membership — so the place's own
-  // identity must never create or hold the WHO-plane sentinels. The card's circle key creates the PersonaGroup and
-  // closes; the atom holds its first seat, at `edit`. The place keeps custody and transport.
-  const veilKeyhive  = new KeyhiveProvider();
-  await veilKeyhive.init({
-    seed: atomSeed, eventStore: store,
-    ...(input.veilArchiveBytes ? { archiveBytes: input.veilArchiveBytes } : {}),
-  });
-  await veilKeyhive.hydrateFromEventStore();
-
-  // THE PERSONAGROUP FOUNDS AS A KEYHIVE GROUP (kapae#/keys). A revocation travels down to the documents a group
-  // reaches and rolls their key; a sentinel document's rolls none (`tests/seat-roll-substrate.probe.test.ts`).
-  // OWED: a contracted face and a restored one still found a group under the atom. Each belongs in the circle its face already has.
-  const circle = "circleSeed" in input.binding ? await foundCircle(input.binding.circleSeed, veilKeyhive) : null;
-  const personaGroup = circle ?? await veilKeyhive.createGroup();
+  // ── THE GROUP IS BORN UNDER A COLD KEY ────────────────────────────────────────────────────────
+  // A creator never leaves its circle's roster, and its public name rides every event the circle sends. So the place's own key
+  // never founds or holds a circle, and neither does the device: the card's circle key founds the PersonaGroup and closes, and the
+  // atom holds its first seat, at `edit`. The place keeps custody and transport.
+  const rest = memoryRest(), veil = await Hive.open({ seed: async () => atomSeed.slice(), rest });
+  // OWED: a contracted face founds a circle of its own, under a key drawn by chance that nobody keeps. It belongs in the circle its face already has.
+  const circle = await foundCircle("circleSeed" in input.binding ? input.binding.circleSeed : crypto.getRandomValues(new Uint8Array(32)), veil);
+  const personaGroupId = `0x${circle.groupId}`;
 
   // THE FACE'S FIVE PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
   // must exist before any of them can stand under its true name. The capability layer keys a document by
@@ -517,15 +483,11 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   //
   // THE CEREMONY CHOOSES THEIR ADDRESSES HERE AND WRITES NONE YET: the checkpoint names them, then the face's own home lights and
   // they begin there (`landFaceDocuments`). A founding that stops anywhere after the checkpoint finishes this same face.
-  const personaBagId = personaScopedBagIds(personaGroup.groupId).persona;
+  const personaBagId = personaScopedBagIds(personaGroupId).persona;
 
-  // The cabal stands WITH the face, seated on the PersonaGroup that can actually hold a seat in it.
-  // THE SENTINEL SEEDS FROM THE HEARTH. A constant seed named one cabal on every vessel; the hearth's AID names
-  // this hearth's alone.
-  const meshCabal = await veilKeyhive.createSentinelDoc(meshCabalSentinelUriFor(input.hearthTrueName));
-  await veilKeyhive.addSentinelMember(personaGroup.groupId, meshCabal.docIdHex);
-
-  // The veil-keyhive membership events are ADDITIVE (content-addressed): every face's group needs them persisted.
+  // The cabal stands WITH the face, seated on the PersonaGroup that can actually hold a seat in it. Its id comes by chance, so no two
+  // foundings name one cabal.
+  const meshCabal = `0x${await veil.storeBorn(circle.groupId)}`;
 
   // ── The binding edge: (vessel × hearthTrueName), SIGNED here or CARRIED in ──
   // A held seed only ever SIGNS — it never inits Keyhive (the per-vessel key stays the Individual).
@@ -613,25 +575,23 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     : null;
   const dyadRecord: DyadRecord = { kind: DYAD_ID_DOMAIN, dyadId: dyadId(dyadRef), ref: dyadRef, edge: founderEdge, binding: dyadBinding };
 
-  // THE VEIL'S ARCHIVE LEAVES BEFORE ITS PROVIDER DOES. The veil created the group and the cabal in this act; the
-  // key agreement state that lets it seat a member or seal a chunk lives in its provider alone. The vessel's own
-  // The face provider carries the atom's archive and contact card together.
-  const contactCardB64 = bytesToBase64(await veilKeyhive.contactCard());
-  const veilArchive = await veilKeyhive.exportArchive();
-  await veilKeyhive.dispose();
+  // THE CARD AND THE ARCHIVE LEAVE TOGETHER: the secret behind the card lives in the archive alone.
+  const contactCardB64 = bytesToBase64(await veil.card());
+  await veil.close();
+  const veilArchive = rest.held()!;
 
   const result: FaceFoundingResult = {
     faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
     veilArchive,
-    circle: circle === null ? null : { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
-    meshCabalDocIdHex: meshCabal.docIdHex,
+    circle: !("circleSeed" in input.binding) ? null : { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
+    meshCabalDocIdHex: meshCabal,
     identitiesUrl: freshDocUrl(),
     circlesUrl:    freshDocUrl(),
     sessionsUrl:   freshDocUrl(),
     intentsUrl:    freshDocUrl(),
     personaUrl:    freshDocUrl(),
     personaBagId,
-    personaGroupId:   personaGroup.groupId,
+    personaGroupId,
     signerDid,
     personaKelPrefix,
     founderEdge,
@@ -639,9 +599,8 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     atomSeed,
     contactCardB64,
   };
-  const events = (await store.list()).filter((e) => !standing.has(e.hash)).map((e) => ({ hash: e.hash, variant: e.variant, bytes: bytesToBase64(e.bytes), ...(e.island ? { island: e.island } : {}) }));
   const { atomSeed: _heldSeed, ...publicResult } = result;
-  const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord, events };
+  const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord };
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
   await landSecret(secretHandle, (doc) => {
@@ -651,65 +610,6 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   await landFaceCheckpoint(secretHandle, checkpoint);
   await landFaceDocuments(input, atomSeed, result);
   return result;
-}
-
-/** Write an event store's cap events into the secret document. Idempotent. */
-async function flushCapEvents(
-  store: InMemoryEventStore,
-  secretHandle: DocHandle<LarDoc>,
-  face: string,
-  authority = "lares-init",
-): Promise<void> {
-  for (const evt of await store.list()) {
-    const hash    = hexEncode(await webDigest("SHA-256", evt.bytes));
-    const title   = capEventTitle(face, hash);
-    await landSecret(secretHandle, (doc) => {
-      if (!ownEntry(doc.tiddlers, title)) {
-        doc.tiddlers[title] = storedRecord({
-          tiddler: {
-            title,
-            text:        bytesToBase64(evt.bytes),
-            tags:        CAP_EVENT_TAG,
-            face,
-            variant:     evt.variant,
-            hash,
-            // CIV-3 — the causal island travels WITH the record. `inSelfSlice` reads an absent island as
-            // cross-cutting, so a record that loses it here co-loads with EVERY slice forever after: the
-            // flatness cut degrades to "load everything" for exactly the events a ceremony wrote. The
-            // provider stamps it at mint (DELEGATED/REVOKED off their own bytes, CGKA off the active
-            // doc-op) and this round-trip was throwing it away with the value in hand.
-            ...(evt.island !== undefined ? { island: evt.island } : {}),
-            "bytes-len": String(evt.bytes.length),
-          },
-          meta: { authority },
-        });
-      }
-    });
-  }
-}
-
-/** Read the secret document's cap events back into a fresh store for replay. */
-export async function replayCapEvents(
-  secretHandle: DocHandle<LarDoc>,
-  face: string
-): Promise<InMemoryEventStore> {
-  const store = new InMemoryEventStore();
-  const doc   = secretHandle.doc();
-  for (const [title, rec] of plainEntries(doc?.tiddlers)) {
-    if (!title.startsWith(`${SECRET_HOME_ID}/cap/`)) continue;
-    if (rec?.meta?.deleted) continue;
-    const fields = rec?.tiddler as Record<string, string> | undefined;
-    if (fields?.["face"] !== face || !fields["text"] || !fields["variant"] || !fields["hash"]) continue;
-    await store.put({
-      bytes:   base64ToBytes(fields["text"]),
-      variant: fields["variant"] as never,
-      hash:    fields["hash"],
-      // Absent stays ABSENT — a fabricated island would put a record in a slice it does not belong to,
-      // which is worse than the eager co-load an honest absence costs.
-      ...(fields["island"] ? { island: fields["island"] } : {}),
-    });
-  }
-  return store;
 }
 
 /**
@@ -912,7 +812,6 @@ type ApplyCheckpoint = {
   /** What the admit was asked: a checkpoint answers only that same payload. */
   scope: string;
   result: Omit<ApplyAdmitResult, "archive"> & { archive: string };
-  events: readonly { hash: string; variant: string; bytes: string; island?: string }[];
 };
 
 async function readApplyCheckpoint(handle: DocHandle<LarDoc>, atomSeed: Uint8Array, scope: string): Promise<ApplyCheckpoint | null> {
@@ -931,7 +830,7 @@ export async function retireApplyCheckpoint(handle: DocHandle<LarDoc>, atomSeed:
 /**
  * Apply a device-admit payload to bootstrap a second vessel.
  * Seeds social docs identically to the founding path, then writes oracle
- * tiddlers and cap events from the payload so boot Gates B and C pass.
+ * tiddlers from the payload; the joinee's hive hears its seat's events, so boot Gates B and C pass.
  */
 export async function runApplyAdmitPayload(
   input: ApplyAdmitInput,
@@ -1016,17 +915,15 @@ export async function runApplyAdmitPayload(
   const joineeDyad: DyadRecord = { kind: DYAD_ID_DOMAIN, dyadId: dyadId(joineeRef), ref: joineeRef, edge: fullEdge, binding: null };
 
   let result: ApplyAdmitResult;
-  const capStore = new InMemoryEventStore();
   if (checkpoint) {
-    for (const e of checkpoint.events) await capStore.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
     result = { ...checkpoint.result, promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog), archive: base64ToBytes(checkpoint.result.archive) };
   } else {
-    const keyhive = new KeyhiveProvider();
-    await keyhive.init({ seed: atomSeed, eventStore: capStore, ...(input.archiveBytes ? { archiveBytes: input.archiveBytes } : {}) });
-    const contactCardB64 = bytesToBase64(await keyhive.contactCard());
-    if (payload.capEvents?.length) await absorbCapEvents(keyhive, capStore, payload.capEvents.map(base64ToBytes));
-    const archive = await keyhive.exportArchive();
-    await keyhive.dispose();
+    // The hive that waited with the join opens here, and the seat's events land in its one archive. Without them the vessel joins by its edge alone.
+    const rest = memoryRest(input.archiveBytes ?? null), hive = await Hive.open({ seed: async () => atomSeed.slice(), rest });
+    const contactCardB64 = bytesToBase64(await hive.card());
+    if (payload.capEvents?.length) await hive.hear(payload.capEvents.map(base64ToBytes));
+    await hive.close();
+    const archive = rest.held()!;
     result = {
       contactCardB64, archive,
       identitiesUrl: sharedIdentitiesUrl ?? freshDocUrl(),
@@ -1039,8 +936,7 @@ export async function runApplyAdmitPayload(
       hearthDaemonUrl: payload.hearthDaemonUrl,
       deviceEdge: fullEdge,
     };
-    const events = (await capStore.list()).map((e) => ({ hash: e.hash, variant: e.variant, bytes: bytesToBase64(e.bytes), ...(e.island ? { island: e.island } : {}) }));
-    const stored: ApplyCheckpoint = { scope: applyScope, result: { ...result, archive: bytesToBase64(archive) }, events };
+    const stored: ApplyCheckpoint = { scope: applyScope, result: { ...result, archive: bytesToBase64(archive) } };
     const checkpointText = await sealCheckpoint(stored, atomSeed);
     const applyCheckpointTitle = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
     await landSecret(secretHandle, (doc) => {
@@ -1065,7 +961,7 @@ export async function runApplyAdmitPayload(
 
   // Write the joinee's BINDING into its own daemon doc — the pinned signer, the hearth true-name,
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding
-  // Gate on these alone: verifyDeviceDelegation(edge, signerDid) — no cap events, no Beelay.
+  // Gate on these alone: verifyDeviceDelegation(edge, signerDid).
   await landSecret(secretHandle, (doc) => {
     writeDyad(doc, joineeDyad);
     writeGroupSecretSeal(doc, payload.personaGroupId, seal, "lares-init-admit");
@@ -1108,14 +1004,5 @@ export async function runApplyAdmitPayload(
   // card at a peer's gate, so a cardless vessel cannot speak at a gate at all. The founding path and this
   // path both mint one.
 
-  // Keyhive membership cap-events (packPersonaCrossing), when the founder packed them: take them into this
-  // vessel's own keyhive and write them to its daemon doc, so boot's hydrateFromEventStore replays the same
-  // lattice — admitting this vessel into the PersonaGroup so it can decrypt content shared through the
-  // catalog registry. Absent → the vessel joins by the Ed25519 edge alone.
-  //
-  // THE INGEST IS THE READING. The wire hands bare bytes, but this keyhive parses them back into events and
-  // fires the handler above, which stamps the true variant and self-attributes the island — the record is
-  // typed because the vessel took the events, never because the founder labelled them.
-  await flushCapEvents(capStore, secretHandle, payload.personaGroupId, "lares-init-admit");
   return result;
 }

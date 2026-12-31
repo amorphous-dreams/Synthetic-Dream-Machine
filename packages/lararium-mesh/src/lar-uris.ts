@@ -242,12 +242,6 @@ export const GRAMMAR_TAG = stableTagUri("SharktoothSigil");
 export const PARSE_WARNING_TAG = stableTagUri("lararium-parse-warnings");
 export const LARES_VERB_TAG = stableTagUri("lares-verb");
 export const LARES_VERB_EVENT_TAG = stableTagUri("lares-verb-event");
-/** Keyhive capability events persisted in the daemon doc. Sub-tags: .../prekey, .../cgka, .../delegation, .../revocation */
-export const CAP_EVENT_TAG = stableTagUri("cap-event");
-export const CAP_EVENT_PREKEY_TAG     = stableTagUri("cap-event/prekey");
-export const CAP_EVENT_CGKA_TAG       = stableTagUri("cap-event/cgka");
-export const CAP_EVENT_DELEGATION_TAG = stableTagUri("cap-event/delegation");
-export const CAP_EVENT_REVOCATION_TAG = stableTagUri("cap-event/revocation");
 
 // ── Social plane ──────────────────────────────────────────────────────────
 
@@ -490,24 +484,6 @@ export function emptyIntentsDoc(): IntentsDoc       { return emptyLarDoc(); }
 //                   Keyhive's own CSPRNG, so no URI seeds it.
 //   MeshCabal     — the faces tending one Nexus, a Keyhive DOCUMENT whose ChangeId this URI seeds
 //                   (PersonaGroup → MeshCabal).
-
-/**
- * Sentinel URI for the kahu CABAL's membership document — the kuleana-bearing tenders of one nexus-mesh,
- * each a PersonaGroup member of it.
- *
- * It names the CABAL, never the QUORUM. The document holds members and nothing else: no threshold, no AID,
- * no succession. The quorum's seats — the keys and threshold a charter epoch authorizes — ride
- * `KahuQuorumSeats` off the charter, and membership here grants none of them.
- *
- * The name says a ROLE, never a rank. Membership carries the tending a Nexus lives by; it confers no tier
- * above anyone, and its members hold no power over each other that the membership graph does not already
- * carry. Any name here that reads as an office — administrator, owner, root — would import an authority the
- * membership does not hold, so the slot names what its members DO.
- *
- * The URI's digest seeds the Keyhive document's ChangeId (`changeIdForBag`), so it rides Keyhive's own
- * signed events in every archive that holds the document. It renames only by a deliberate re-key.
- */
-export const MESH_CABAL_SENTINEL_URI   = stableLarUri("sentinel/kahu-cabal");
 
 // PersonaGroup-identity tiddlers rest in the `persona` namespace: they name the operator's veiled
 // identity (the PersonaGroup), the membership-sync surface. The MeshCabal's (nexus-affiliation, never
