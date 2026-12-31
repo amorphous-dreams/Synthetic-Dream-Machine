@@ -328,11 +328,11 @@ export function makeVesselResidency(
     // A CLOSING HAT ANSWERS DARK AT ONCE: its island may still stand while it settles, and a call then finds the door shut.
     // A hat may light before its own wear made it a working layer. Its island then lands no write, so each call looks again until one stands.
     const lacksLayer = (wikiId: string): boolean => { const kept = hatOfWikiId(wikiId) === null ? null : pool.keptSpec(wikiId); return kept !== null && !kept.grants.workingUrl; };
-    const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId) => {
+    const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId, opts) => {
       const dark = shut(wikiId);
       if (dark) return dark;
       if (lacksLayer(wikiId)) await activation.seatsMoved([wikiId]);
-      return shut(wikiId) ?? activation.ensureActive(wikiId);
+      return shut(wikiId) ?? activation.ensureActive(wikiId, opts);
     } };
 
     /** The wikis verbs run in now, by how many. */
@@ -426,7 +426,7 @@ export function makeVesselResidency(
       inside.set(slug, (inside.get(slug) ?? 0) + 1);
       try {
         const wake = async (): Promise<void> => {
-          const woke = await wikiActivation.ensureActive(slug);
+          const woke = await wikiActivation.ensureActive(slug, { now: true });
           if (!woke.ok) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb.verb}: the wiki "${slug}" does not wake here (${woke.cause}: ${woke.detail})`);
         };
         await wake();

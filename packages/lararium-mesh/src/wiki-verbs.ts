@@ -54,7 +54,7 @@ export function wikiVerbs(ports: WikiVerbPorts) {
     switch: async (args: Record<string, unknown>) => {
       const slug = slugOf(args, "wiki-switch");
       if (args["remount"] === true) ports.pool().forgetMountFailures(slug);
-      const opened = await (ports.open ? ports.open(slug) : ports.activation().ensureActive(slug));
+      const opened = await (ports.open ? ports.open(slug) : ports.activation().ensureActive(slug, { now: true }));
       return { verb: "wiki-switch", slug, active: opened.ok, ...(!opened.ok ? { cause: opened.cause, detail: opened.detail } : {}), held: heldBy(ports.holder()) };
     },
     hold: async (args: Record<string, unknown>) => {

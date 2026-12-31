@@ -1,9 +1,11 @@
 /** wiki-activation — a reference wakes any wiki this vessel can resolve, within its cap, and a hold keeps one awake within its budget. */
 import { describe, expect, test } from "vitest";
 import { VesselIslandPoolCore } from "../src/vessel-island-pool-core.js";
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
 import { BagStowage } from "../src/bag-residency.js";
 import { activationRefusal, makeWikiActivationCap } from "../src/wiki-activation.js";
-import { NO_PLUGINS, islandRig, mountSpec } from "./island-rig.js";
+import { NO_PLUGINS, islandRig, mountSpec, turns } from "./island-rig.js";
 
 /** The cap, the collector and the pool joined as a vessel joins them; every wiki resolves but the stranger. */
 function vessel(activationCap: number, holdBudget = 1) {
@@ -74,5 +76,40 @@ describe("a hold", () => {
     expect(refused).toMatchObject({ ok: false, cause: "hold-full" });
     expect(JSON.stringify([asked[1], refused])).not.toMatch(/a-private-wiki|f0/);
     expect([cap.held(), islands.length]).toEqual([["a-private-wiki"], woken]);
+  });
+});
+
+describe("a wiki whose words no linked device holds", () => {
+  /** A vessel whose one Repo says of every document what `see` last said. */
+  function lacking() {
+    const { host, islands, held } = islandRig({ held: ["manifest"] }), hears = new Set<(s: { state: string }) => void>();
+    let at = { state: "loading" };
+    const see = (state: string): void => { at = { state }; for (const hear of [...hears]) hear(at); };
+    const query = { subscribe: (hear: (s: { state: string }) => void) => { hears.add(hear); return () => { hears.delete(hear); }; }, peek: () => at, whenReady: () => new Promise<never>(() => {}) };
+    const mainRepo = Object.assign(openRepo({ backend: new MemoryBackend() }), { findWithProgress: () => query as never });
+    const pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS, mainRepo, docBooks: { bagOf: () => null, vesselOnly: () => false } });
+    const residency = new BagStowage({ typeCaps: { wiki: 2 }, onHydrate: async (id) => { await pool.ensureWiki(id); }, onEvict: async (id) => { await pool.unmountWiki(id); } });
+    const cap = makeWikiActivationCap(residency, pool, { activationCap: 2, holdBudget: 1 }, async (id) => ({ ok: true, spec: mountSpec({}, id) }));
+    const asks = (askId: string, slot: string): void => islands[0]!.say({ type: "slot:ask", askId, slot, docUrl: "automerge:canon" });
+    const settled = async (work: Promise<unknown>): Promise<boolean> => { let done = false; void work.then(() => { done = true; }); await turns(); return done; };
+    return { cap, pool, islands, held, see, asks, settled };
+  }
+
+  test("answers a door at once by name, keeps waking behind it, and opens once the words come", async () => {
+    const { cap, pool, islands, see, asks, settled } = lacking();
+    const door = cap.ensureActive("garden", { now: true }), patient = cap.ensureActive("garden");
+    while (islands.length === 0) await turns();
+    asks("one", "the canon of garden");
+    expect(await settled(door), "still loading says nothing yet").toBe(false);
+    see("unavailable");
+    expect(await door).toMatchObject({ ok: false, cause: "not-here-yet", detail: expect.stringContaining("the canon of garden") });
+    expect(await cap.ensureActive("garden", { now: true }), "a second ask hears the same, on the same island").toMatchObject({ cause: "not-here-yet" });
+    expect(await cap.hold("garden", "f0"), "a hold waits for no absent wiki").toMatchObject({ ok: false, cause: "not-here-yet" });
+    expect([await settled(patient), pool.has("garden"), islands.length]).toEqual([false, false, 1]);
+    see("ready");
+    const next = cap.ensureActive("garden", { now: true });
+    expect(await settled(next), "the words came: the door waits for the wake again").toBe(false);
+    islands[0]!.answer("manifest");
+    expect([await next, await patient, pool.has("garden")]).toEqual([{ ok: true }, { ok: true }, true]);
   });
 });

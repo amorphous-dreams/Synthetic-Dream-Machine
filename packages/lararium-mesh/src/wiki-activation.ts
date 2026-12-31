@@ -48,6 +48,8 @@ export interface ActivationPool {
   /** `wake` mounts the wiki again, `held` says whether anyone holds it, and `onParked` fires where the move waits on a parked call. */
   replaceSpec(wikiId: string, spec: WikiMountSpec, by?: { readonly wake?: () => Promise<unknown>; readonly held?: () => boolean; readonly onParked?: () => void }): Promise<unknown>;
   forgetSpec(wikiId: string): Promise<void>;
+  /** Hears a waking wiki lack a document no linked device holds now: at once where it does already. Answers the stop. */
+  onLack(wikiId: string, hear: (slot: string) => void): () => void;
 }
 
 /**
@@ -57,7 +59,7 @@ export interface ActivationPool {
  */
 export type WikiActivationResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly cause: "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted"; readonly detail: string };
+  | { readonly ok: false; readonly cause: "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted" | "not-here-yet"; readonly detail: string };
 /**
  * A refused activation as one line naming its cause, or null when the grain lives. The result is an OBJECT, so a
  * bare `if (result)` reads true for a refusal too; a caller that wants the line reads it here and carries it.
@@ -84,7 +86,7 @@ export interface WikiActivationGrant {
 /** The refusal a hold answers when the vessel's budget stands full: no hold moves. */
 export type WikiHoldResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly cause: "hold-full" | "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted"; readonly detail: string };
+  | { readonly ok: false; readonly cause: "hold-full" | "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted" | "not-here-yet"; readonly detail: string };
 
 export interface WikiActivationCap {
   /**
@@ -92,8 +94,11 @@ export interface WikiActivationCap {
    * Answers success when the grain lives. A refusal carries its cause and leaves
    * no phantom resident; callers can park the verb with that cause. Whoever asks, and whatever for, the wiki starts
    * with every layer its recipe names (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure).
+   *
+   * A wiki whose words no linked device holds now keeps waking until one brings them. `now` answers its asker meanwhile
+   * (`not-here-yet`), off the linked devices' own word and no clock: a door answers at once.
    */
-  ensureActive(wikiId: string): Promise<WikiActivationResult>;
+  ensureActive(wikiId: string, opts?: { readonly now?: boolean }): Promise<WikiActivationResult>;
   /**
    * A SEAT MOVED under these wikis (every kept wiki where none is named): each kept spec reads its slot grants again, and an
    * island standing on others mounts again. A wake that arrives meanwhile waits for it. Resolves once each has settled.
@@ -193,7 +198,7 @@ export function makeWikiActivationCap(
 
   // The one activation chokepoint — closed over so `hold` and the method share it
   // (destructure-safe: no `this`).
-  const ensureActive = async (wikiId: string): Promise<WikiActivationResult> => {
+  const ensureActive = async (wikiId: string, { now = false }: { readonly now?: boolean } = {}): Promise<WikiActivationResult> => {
     // Already live → done (cheap, the common case for a pinned/active wiki).
     const stands = (): boolean => pool.has(wikiId);
     if (!turns.has(wikiId) && stands()) return { ok: true };
@@ -223,7 +228,16 @@ export function makeWikiActivationCap(
     // Heat the grain through the ONE collector: `touch` marks it wela (its
     // onHydrate mounts the now-known grain via pool.ensureWiki, single-flight) and
     // enforces the wiki cap (onEvict unmounts the LRU wiki). Local-first act.
-    await wake(wikiId);
+    const waking = wake(wikiId);
+    if (now) {
+      let stop = (): void => {};
+      const lacked = new Promise<string>((resolve) => { stop = pool.onLack(wikiId, resolve); });
+      const slot = await Promise.race([waking.then(() => null), lacked]).finally(() => stop());
+      if (slot !== null) {
+        void waking.catch((err: unknown) => moveFailed(wikiId, err));
+        return { ok: false, cause: "not-here-yet", detail: `no device linked to this one now holds ${slot}; the wiki opens here once one does` };
+      }
+    } else await waking;
     return pool.has(wikiId) ? { ok: true } : { ok: false, cause: "unmounted", detail: wikiId };
   };
 
@@ -242,7 +256,8 @@ export function makeWikiActivationCap(
       const before = full(wikiId, holder);
       if (before) return before;
       // A hold means nothing on a dead grain: activate first (resolves + mounts).
-      const active = await ensureActive(wikiId);
+      // One absent wiki never holds up the rest of a face's hold list.
+      const active = await ensureActive(wikiId, { now: true });
       if (!active.ok) return active;
       // The budget reads again past the await: a hold that landed meanwhile may have filled it.
       const after = full(wikiId, holder);
