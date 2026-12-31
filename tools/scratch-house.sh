@@ -4,8 +4,8 @@
 #   tools/scratch-house.sh seat  home=<dir> house=<dir> [port=<n>] [project=<name>]
 #        writes <home>/.lares/lares-surface.env (its own compose project, house root, port and images) and an EMPTY stand-in
 #        for every forge bind under HOME (docker-compose.surface.yml's forge volumes): an exiting `claude` stub, empty codex and
-#        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.venv ~/.ssh, an empty ~/.gitconfig, and an empty agent-socket
-#        stand-in, and the stage compose (surface-stage.yml with its override) the keeper's staged founding stands on. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
+#        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.venv ~/.ssh, an empty ~/.gitconfig, an empty <house>/run/ssh
+#        (no login agent), and the stage compose (surface-stage.yml with its override) the keeper's staged founding stands on. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
 #   tools/scratch-house.sh guard home=<dir>     the home guards alone (no env file read): the caller's static refusal of an unguarded home
 #   tools/scratch-house.sh check home=<dir>     the static refusals alone (no docker): prints the plan, or refuses by name
 #   tools/scratch-house.sh build home=<dir>     builds both scratch images from this checkout under the heavy lock
@@ -47,7 +47,7 @@
 #
 # THE GUARDS (any doubt refuses): HOME must name a directory away from the account's home; its env file must name a project
 # other than lares-surface and a house root other than the account's own house; the operator's env file is never read as the
-# scratch one. SSH_AUTH_SOCK points at the stand-in, so the account's agent socket never binds into the forge.
+# scratch one. The forge binds the scratch house's own empty run/ssh, so no agent of the account's reaches it.
 # Self-test (static, no docker): tools/scratch-house.test.mjs.
 set -euo pipefail
 
@@ -156,7 +156,7 @@ EOF
   printf '#!/bin/sh\n[ "$1" = --version ] && { echo "0.0.0 (scratch stand-in)"; exit 0; }\necho "scratch stand-in: no claude in a scratch forge" >&2\nexit 1\n' > "$home/.local/bin/claude"
   chmod 755 "$home/.local/bin/claude"
   [ -e "$home/.gitconfig" ] || : > "$home/.gitconfig"
-  [ -e "$home/.ssh-agent-stand-in" ] || : > "$home/.ssh-agent-stand-in"
+  mkdir -p "$house/run/ssh"
   printf 'scratch-house: seated %s (project %s, house %s, port %s)\n' "$home" "$project" "$house" "$port"
 }
 
@@ -169,7 +169,7 @@ check() {
   op_house=$(env_value LARES_HOUSE "$op_env")
   [ -z "$op_house" ] || ! same_path "$s_house" "$op_house" || die "the env file names the operator's house"
   mods=$home/.nvm/versions/node/v24.15.0/lib/node_modules
-  for p in .local/bin/claude .gitconfig .ssh-agent-stand-in .claude .codex .copilot .venv .ssh \
+  for p in .local/bin/claude .gitconfig .claude .codex .copilot .venv .ssh \
     .nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex .nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot; do
     [ -e "$home/$p" ] || die "stand-in $p stands missing; run seat"
     [ ! -L "$home/$p" ] || die "stand-in $p reads as a link; a scratch home holds stand-ins, never links"
@@ -177,6 +177,7 @@ check() {
   for d in .claude .codex .copilot .venv .ssh; do
     [ -z "$(ls -A "$home/$d")" ] || die "stand-in $d holds files; a scratch forge stands with no hands"
   done
+  [ -z "$(ls -A "$s_house/run/ssh" 2>/dev/null)" ] || die "$s_house/run/ssh holds files; a scratch forge reaches no login agent"
   [ ! -s "$home/.gitconfig" ] || die "stand-in .gitconfig holds content"
   [ ! -L "$mods" ] || die "stand-in node_modules reads as a link"
   [ -f "$stage_file" ] && [ -f "$stage_over" ] || die "the stage files stand missing under $home/.lares; run seat"
@@ -186,11 +187,11 @@ check() {
 }
 
 scratch_env() {
-  export HOME="$home" SSH_AUTH_SOCK="$home/.ssh-agent-stand-in"
+  export HOME="$home"
   export DOCKER_CONFIG=${DOCKER_CONFIG:-$account_home/.docker}
   # The shim and `dc` read the stage compose (the surface compose plus the keeper's test seat) through the shim's own compose-file name.
   export LARES_COMPOSE_FILE="$stage_file"
-  unset LAR_ROOT LARES_HOST_CLAUDE_BIN LARES_HOST_NODE_MODULES_DIR LARES_FORGE_CHECKOUT
+  unset LAR_ROOT SSH_AUTH_SOCK LARES_HOST_CLAUDE_BIN LARES_HOST_NODE_MODULES_DIR LARES_FORGE_CHECKOUT
 }
 dc() { docker compose --env-file "$env_file" -f "$stage_file" --profile pulama "$@"; }
 resolved_project() {

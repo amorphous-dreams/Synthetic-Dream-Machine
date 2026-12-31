@@ -23,7 +23,7 @@ co=$(cd "$(dirname "$0")/.." && pwd); home=$(realpath -m "$home"); from=$(realpa
 [ -d "$co/.git" ] || die "the vessel reads its checkout as a workspace, so run this from a clone; $co stands as a linked worktree"
 case "$home/" in "$from"/*) die "home= stands inside the house it copies" ;; esac
 house=$home/house copy=$home/pour/copy out=$home/pour S="bash $co/tools/scratch-house.sh" image=$project:local
-vessel() { (cd "$co" && env -u LAR_ROOT HOME="$home" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" SSH_AUTH_SOCK="$home/.ssh-agent-stand-in" LARES_COMPOSE_FILE="$home/.lares/surface-stage.yml" bash tools/lares-container.sh "$@" </dev/null); }
+vessel() { (cd "$co" && env -u LAR_ROOT -u SSH_AUTH_SOCK HOME="$home" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" LARES_COMPOSE_FILE="$home/.lares/surface-stage.yml" bash tools/lares-container.sh "$@" </dev/null); }
 timed() { local t=$SECONDS name=$1 rc=0; shift; "$@" > "$out/$name.log" 2>&1 || rc=$?; echo "$name: exit $rc in $((SECONDS - t)) s"; return $rc; }
 # A step that stops leaves nothing to read back: a copy beside its own source reads the same and proves nothing.
 must() { timed "$@" || die "$1 stopped, so nothing got poured: $(tail -1 "$out/$1.log")"; }

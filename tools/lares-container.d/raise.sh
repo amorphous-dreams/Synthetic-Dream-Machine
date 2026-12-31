@@ -20,6 +20,7 @@ up_forge_alone() { # reads up_verb's workspace_files; the forge's binds match th
   else
     compose up -d --wait --no-deps forge-node
   fi
+  sh "$HERE/house-agent.sh" status house="$HOUSE" >&2 || :
 }
 # THE FORGE FINISHES ALONE (vulcan-benches, KUKULU TAKES THREE CYCLES): `up forge` raises the forge by the same plan and binds
 # and touches no vessel: no down path, no keeper, no unlock. A raise that held the forge for its live bodies names this act, so
@@ -109,6 +110,7 @@ up_verb() {
   land_forge_shards
   stand_porch
   pour_host_outbox
+  sh "$HERE/house-agent.sh" status house="$HOUSE" >&2 || :
 }
 
 # A hand pours the line of the wiki it writes to; the raise pours every line the host's outbox still holds, beside the raise.
