@@ -256,6 +256,34 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     return shown;
   };
 
+  test("a link and the switcher open the one wiki an address means, by name, by id and by realm", async () => {
+    const { tw, wikis, paint, story } = await page(), RUNS = "camp-af8a364899";
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
+    const ask = (address: string): string => { let said = ""; tw.lares.serviceDoor.ask("route", { action: "open", address }, (status: string) => { said = status; }); return said; };
+    for (const address of ["lar://camp/#Room%205", `lar://${RUNS}/#Room%205`, "kitchen:lar:///#Room%205"]) expect(ask(address), address).toBe("ok");
+    expect(story(tw.wiki).filter((title) => title.includes("Room%205"))).toEqual([`lar://${RUNS}/#Room%205`]);
+    expect(wikis.wordOf("lar://camp/")).toBe(RUNS);
+    expect(wikis.wordOf("camp")).toBe(RUNS);
+    paint(`<$lar-wiki address="kitchen:lar:///"/>`);
+    expect(wikis.list().map((one: { word: string }) => one.word)).toEqual([RUNS]);
+  });
+
+  test("one page embedded by name, by id and by realm draws three times from one store", async () => {
+    const { tw, roads, wikis, paint } = await page(), RUNS = "camp-af8a364899";
+    const says = (fields: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", ...fields })); };
+    const body = `{{lar://camp/#Room%205}} / {{lar://${RUNS}/#Room%205}} / {{kitchen:lar:///#Room%205}}`;
+    says({ list: `daemon ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true, wore: ["cooking"] }]) });
+    const shown = paint(body);
+    await turn();
+    roads.get(RUNS)!.snapshot(CAMP);
+    await turn();
+    shown.root.refresh({ [wikiStateTitle(RUNS)]: { modified: true } });
+    expect(shown.html().split("CAMP room five").length - 1).toBe(3);
+    expect(wikis.list().map((one: { word: string }) => one.word)).toEqual([RUNS]);
+    expect(paint(`{{cooking:lar:///#Room%205}} {{kitchen:lar://kitchen/#Room%205}} {{kitchen:lar://camp/#Room%205}}`).html().split("CAMP room five").length - 1).toBe(3);
+    expect(paint(`{{garden:lar:///#Room%205}}`).html()).toContain("No wiki answers to garden:lar:///#Room%205.");
+  });
+
   test("a title names a place by its realm, its speaker or its wiki word; plain words and a blank address read here", () => {
     for (const far of ["lar://camp/#Room%204", "herm:lar:///ha.ka.ba/x", "elyncia:lar://camp/ha.ka.ba/x", "lar://mara@camp/ha.ka.ba/x", "lar://No.Such/x"]) expect(namesPlace(far), far).toBe(true);
     for (const here of ["camp", "Room 4", "lar:///ha.ka.ba/x", "lar:///ha.ka.ba/x#/slot", "on lar://camp/ and more", "$:/config/x", ""]) expect(namesPlace(here), here).toBe(false);
