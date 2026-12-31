@@ -13,6 +13,7 @@ import { mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { spokenName } from "@lararium/mesh/names-at-the-shore";
 import { handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { shortKey } from "@lararium/mesh/name-for";
@@ -73,12 +74,10 @@ export function runsUnder(root: string, word: string, maker: string | undefined,
 /** Each wiki of this house's faces by the names a reader may type: under its maker, under the realm that holds it, with the slug it runs under. */
 export function handedWords(root: string): RealmWord[] {
   const labels = readRealmLabels(root), out: RealmWord[] = [];
-  // An address takes lower-case words alone, so a pet name reads there in that form.
-  const spoken = (petname: string): string => petname.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
   for (const face of readFaceLabelsHere(root)) for (const word of wordsMadeBy(root, face)) {
     const space = handedSlugOf(face.relation, word), realm = labels.find((l) => l.realms.some((r) => r.slug === word && r.owner !== undefined && sameFace(r.owner, { folder: face.petname.normalize("NFC"), petname: face.petname })));
-    out.push({ owner: spoken(face.petname), slug: word, space, maker: true });
-    if (realm !== undefined && realm.petName !== spoken(face.petname)) out.push({ owner: realm.petName, slug: word, space });
+    out.push({ owner: spokenName(face.petname), slug: word, space, maker: true });
+    if (realm !== undefined && realm.petName !== spokenName(face.petname)) out.push({ owner: realm.petName, slug: word, space });
   }
   return out;
 }
