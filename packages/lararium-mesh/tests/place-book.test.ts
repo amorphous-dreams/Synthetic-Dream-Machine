@@ -7,7 +7,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
 import { layerDocUrl, mintCircle, mintThing, ownCircle, thingId, thingLayer, wikiAddressKey } from "../src/layer-address.js";
-import { linksOf, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
+import { linksOf, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { OWNER_PETNAME, WIKI_WORD } from "../src/realm-prefix.js";
@@ -52,6 +52,16 @@ describe("nothing opens unsaid", () => {
   });
   test("a page that gives another id back opens nothing: circle gone, circle turned, seed turned, seed gone", () => {
     const { circle: _circle, ...bare } = camp; for (const page of [bare, { ...camp, circle: caras }, { ...mine, circle: caras }, { ...camp, circle: home }, { ...camp, seed: mine.seed }, { id: camp.id, circle: bens }]) expect(opens(page)).toEqual(torn);
+  });
+  test("shared books list an id, a kind and a word, so two of them read together match no maker", async () => {
+    const household = await root(), club = await root(), private_ = await root(); await make(private_, "my camp", { thing: mine });
+    const shed = mintThing(home); await save(household, listThing({ ...mine, names: "wiki", word: "camp" })); await save(club, listThing({ ...shed, names: "wiki", word: "shed" }));
+    for (const r of [household, club]) expect(Object.keys(links(r)[0]!.fields).sort()).toEqual(["names", "text", "title"]);
+    for (const told of [home, mine.seed, "my camp"]) expect(JSON.stringify(household.doc())).not.toContain(told);
+    const id = ids(household, "camp")[0]!; expect(opens(livingLink(links(private_), id))).toEqual(opens(mine)); expect(opens(links(household)[0]!)).toEqual(later); expect(opens(livingLink(links(await root()), id), ben)).toEqual(later);
+  });
+  test("a rename in a shared book adds nothing to its page", async () => {
+    const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${NAMES_BOOK}${mine.id}`, names: "wiki", text: "beach" });
   });
   test("a wiki moved from one realm's book to another keeps its page, its id and its layers", async () => {
     const household = await root(), cabin = await root(), id = await make(household, "kitchen", { circle: bens }), [there] = links(household); await save(cabin, there!.fields as unknown as PageToSave);
