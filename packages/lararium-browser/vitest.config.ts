@@ -40,6 +40,7 @@ const browserNode = {
     environment: "node" as const,
     include: [
       "tests/opfs-hold.test.ts",
+      "tests/a-refused-build-names-itself.test.ts",
       "tests/page-ward.test.ts",
       "tests/face-pet-name.test.ts",
       "tests/face-surfaces.test.ts",

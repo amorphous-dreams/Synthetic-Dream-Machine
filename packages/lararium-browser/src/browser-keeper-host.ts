@@ -49,7 +49,7 @@ import {
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
 import { readBrowserWornRecord, writeBrowserWornRecord } from "./browser-worn-home.js";
-import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
+import { admitFloor, admitImage, endLeftImages, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
 import { readInviteSeed } from "./browser-invite-seed.js";
 import { floorNexusOf } from "./browser-floor-read.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
@@ -280,7 +280,9 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
       if (!browserCustodyUnlocked(idbName)) throw new PulamaRefused("pulama-locked", "the place rests locked: an admission writes under the place tree");
       const read = await opts.readBuild?.(image);
       if (!read?.ok || read.image !== image) throw new PulamaRefused("pulama-image-unverified", `the keeper read no whole build ${image.slice(0, 12)}…${read && !read.ok ? ` (${read.why})` : ""}`);
-      const roots = await admitImage(idbName, image, "accept");
+      await admitImage(idbName, image, "accept");
+      // THE BUILD THIS PAGE RUNS STAYS, and so does each one a tab still runs, whose files this browser keeps. The rest left.
+      const roots = await endLeftImages(idbName, async (held) => held === image || held === k.served.image || (await opts.readBuild!(held)).ok);
       holdRoots(idbName, k, roots);
       return { reading: "admitted", image, act: spent.act, admitted: roots };
     },
