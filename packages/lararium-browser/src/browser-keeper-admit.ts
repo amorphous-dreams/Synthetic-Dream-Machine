@@ -120,7 +120,7 @@ export async function unadmitImage(idbName: string, image: string): Promise<Admi
   return images.length === standing.images.length ? standing : writeAdmittedRoots(idbName, { ...standing, images });
 }
 
-/** End the admission of each build a person took, or founded on, that `stays` no longer answers for: code that left this browser asks for
+/** End the admission of each build a person took, or founded on, that `stays` denies: code that left this browser asks for
  *  its passphrase again if it ever comes back. What a hand or an invite admitted stays until a hand ends it. */
 export async function endLeftImages(idbName: string, stays: (image: string) => Promise<boolean>): Promise<AdmittedRoots> {
   const standing = await readAdmittedRoots(idbName), left = new Set<string>();
