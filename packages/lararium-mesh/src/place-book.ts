@@ -25,7 +25,7 @@
  * A page of a private book also carries:
  *   circle     the id of the circle whose address secret finds this thing: the holder's own, or one that others join. It names a circle and nobody
  *              in it. The secret never rests on a page, so a page that reaches a reader without it reads "not here yet"
- *   seed       the chance its id digests beside that circle: a page that no longer gives its id back opens nothing
+ *   seed       the chance its id digests beside that circle: a page that fails to give its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there
  *
