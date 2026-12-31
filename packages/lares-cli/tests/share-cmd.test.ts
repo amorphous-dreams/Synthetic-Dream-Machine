@@ -232,6 +232,20 @@ describe("the share door", () => {
     expect(f.out.join("\n")).toMatch(/another face shared with its owner \(tools-0123456789\)/);
   });
 
+  test("RED: SH17 — a line that seats somebody new says they read the past too; a line that seats nobody says nothing", async () => {
+    const past = /can read everything this bag ever held, deleted pages and older wordings too/;
+    const f = fake();
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1" }))).toBe(0);
+    expect(f.out.filter((line) => past.test(line))).toHaveLength(1);
+    f.out.length = 0;
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1" }))).toBe(0);
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { write: "h1" })), "a reader who gains the pen read it all along").toBe(0);
+    expect(f.out.join("\n")).not.toMatch(past);
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h2" }))).toBe(0);
+    const [line] = f.out.filter((one) => past.test(one));
+    expect(line).toMatch(/^ {2}the referee@daemon can read/);
+  });
+
   test("SH5 — the entry keeps its owner in the control document as in the file", async () => {
     const prior = fake({ file: serializeShareFile([{ slug: "notes", kind: "wiki", read: "", write: "", owner: HUMAN }]) });
     const seeded = parseShareFile(prior.file()!);
