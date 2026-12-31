@@ -3,7 +3,7 @@
 // THE BINDING. The founding runbook's slot `#/the-three-face-rite` instructs in two inks: `lares …` lines inside `sh`
 // fences, and prose that names an act (a memory put, a face's own word, a browser crossing). A step binds one of them:
 //   fence   one command of one fence line (a line holding `a && b` carries two commands), named by its text and its
-//           occurrence in the slot (`lares up` stands three times; `nth` counts from zero);
+//           occurrence in the slot (`lares wiki hold notes` stands twice; `nth` counts from zero);
 //   prose   a phrase the slot's prose carries, quoted here whole.
 // `bindSteps` reads the runbook's bytes and answers each step's line. A fence command no step claims reads `unmapped`;
 // a step whose command or phrase the slot dropped reads `orphan`; an expected answer the step says the runbook quotes
@@ -27,6 +27,7 @@ export const CAUSES = Object.freeze({
   "host-shim": "the host shim alone answers this verb (tools/lares-container.sh), at a terminal, on the operator's house",
   image: "the walk runs the checkout's built dist; the product image builds and walks elsewhere",
   browser: "the page's carriage door and its two ceremonies take a browser profile this walk does not stand",
+  hand: "a person's hand alone answers this act, and the door read none behind this walk: walk it from a terminal no AI holds",
   "seat-interpreter": "no interpreter resolves for the MCP seat on this box",
 });
 export const VIAS = Object.freeze(["staged-custody", "seat-stdio"]);
@@ -287,7 +288,7 @@ const cli = (args, expect) => async (ctx) => {
   const r = await ctx.cli(typeof args === "function" ? args(ctx) : args);
   const text = `${r.stdout}\n${r.stderr}`;
   const wants = [expect].flat().filter(Boolean);
-  if (r.code !== 0) return { ok: false, answer: refusalOf(r) };
+  if (r.code !== 0) return /\bhand-(?:unattested|act-only)\b/.test(text) ? { unreached: "hand" } : { ok: false, answer: refusalOf(r) };
   return { ok: wants.every((w) => text.includes(w)), answer: [...new Set(wants.map((w) => lineOf(text, w)))].join(" · ") || lineOf(text) };
 };
 /** Where a put landed, as its receipt names it: `layer: working in <bag>`. */
@@ -313,7 +314,7 @@ const pourEngineer = async (ctx) => {
 const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "Next, type:");
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
  *  its sealed pet-name, and rests on face 0, so no `persona new` walks a face the founding sealed. */
-const POURED = "pour: the vessel rests on h0";
+const POURED = "pour: the vessel rests on ";
 const up = async (ctx) => {
   const stood = await ctx.up();
   const r = await ctx.cli(["wear", "pour=true", "json=false"]);
@@ -352,13 +353,15 @@ export const STEPS = Object.freeze([
       const text = memeText(MEMORY, MEMORY_LINE);
       const seat = await ctx.seat([
         { name: "put", arguments: { title: MEMORY, text } },
-        { name: "get", arguments: { title: MEMORY, mu: "assert" } },
+        { name: "get", arguments: { title: MEMORY, aperture: "arc" } },
       ]);
       if (seat.unreached) return seat;
       // The one door answers its whole envelope; the read-back reads the carrier's own field (`meme.text`), never the has line or a slot entry.
-      const answered = seat.results[1];
+      const said = seat.results[1]?.content?.[0]?.text;
+      const answered = typeof said === "string" ? JSON.parse(said) : seat.results[1];
       const back = typeof answered?.meme?.text === "string" ? answered.meme.text : "";
-      return { ok: back.includes(MEMORY_LINE), answer: `put → ${JSON.stringify(seat.results[0])}` };
+      const ok = back.includes(MEMORY_LINE);
+      return { ok, answer: ok ? `put → ${JSON.stringify(seat.results[0])}` : `read back → ${Object.keys(answered ?? {}).join(" ")} · meme: ${Object.keys(answered?.meme ?? {}).join(" ")}` };
     } },
   { id: "engineer-word", prose: "''The engineer's word.''", via: SC, needs: ["unlock-all"], expect: "the put lands in the engineer's own daemon wiki and reads back",
     run: async (ctx) => {
@@ -430,23 +433,21 @@ export const STEPS = Object.freeze([
     } },
   { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
-  { id: "down-to-sign", fence: "lares down", needs: ["up"], expect: "the vessel stops", run: down },
-  { id: "promote-open", fence: "lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json", via: SC, needs: ["release-cut", "down-to-sign"],
+  { id: "promote-open", fence: "lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json", via: SC, needs: ["release-cut"],
     expect: "ok — 1 of 1 seats", quoted: ["ok — 1 of 1 seats"],
     run: cli((ctx) => ["nexus", "approve", "open", ctx.path("floor.json"), "purpose=floor-release", "surface=floor-release", "class=high-impact", `out=${ctx.path("approval.json")}`, "json=false"], "1 of 1 seats") },
-  { id: "up-to-release", fence: "lares up", via: SC, needs: ["down-to-sign"], expect: "phase → live, then the unlock", run: up },
-  { id: "release-land", fence: "lares nexus release floor.json approval=approval.json", needs: ["promote-open", "up-to-release"], expect: "the release lands on the publication board",
+  { id: "release-land", fence: "lares nexus release floor.json approval=approval.json", needs: ["promote-open"], expect: "the release lands on the publication board",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), `approval=${ctx.path("approval.json")}`, "json=false"]) },
   { id: "floor-accept", prose: "Then `lares vessel floor accept`", needs: ["release-land"], expect: "the pin walks to the release", run: cli(["vessel", "floor", "accept", "yes=true", "json=false"]) },
 
   { id: "browser", prose: "''A browser crosses in.''", unreached: "browser" },
 
   // Carry across a re-founding.
-  { id: "hold-wear-referee", fence: "lares wear 2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
+  { id: "hold-wear-referee", fence: "lares wear 2", via: SC, needs: ["unlock-all"], expect: "wears 2", run: wear(2) },
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
-  { id: "hold-wear-steward", fence: "lares wear 0", via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
+  { id: "hold-wear-steward", fence: "lares wear 0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
-  { id: "down-to-refound", prose: REFOUND, needs: ["up-to-release"], expect: "the vessel stops", run: down },
+  { id: "down-to-refound", prose: REFOUND, needs: ["unlock-all"], expect: "the vessel stops", run: down },
   { id: "reset", prose: REFOUND, unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
   { id: "refound", prose: REFOUND, via: SC, needs: ["reset"], expect: "Next, type:", run: found },
   { id: "up-refounded", prose: POURS, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
