@@ -5748,7 +5748,9 @@ async function prepareNodeBootOn(
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
               // A folder that arrives while the house stands begins its wiki.
               if (arrives) { await bornClean(leaf.slug, leaf.dir); if (downed) return; }
-              const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
+              const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown; follows?: unknown } | null;
+              // A START THAT MAKES A RETIRED WIKI AGAIN clears as well, before the folder pours: that wiki's island went down with the last house.
+              if (!arrives && typeof minted?.follows === "string") openSyncedTree().leavePaths(leaf.dir);
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
             } catch (e) {
               const why = e instanceof Error ? e.message : String(e);

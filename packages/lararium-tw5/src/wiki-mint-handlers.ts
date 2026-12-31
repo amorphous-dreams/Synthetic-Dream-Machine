@@ -115,6 +115,8 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       slug,
       status: !existingWikiUrl ? "minted" : completed ? "completed" : "already-exists",
       ...(canonReused ? { canonReused } : {}),
+      // A wiki made again names the canon its forebear left: nothing its files agreed on with that one binds this one.
+      ...(next?.after ? { follows: next.after } : {}),
       ...(existingWikiUrl && !existingRecipeRec ? { recipeWritten: true } : {}),
       wikiUri: stackUri,
       canonBag,
