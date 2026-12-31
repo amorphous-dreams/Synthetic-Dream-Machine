@@ -6,7 +6,7 @@
  * `put`, `get`, `rename` under the pentacle (a preview that lands nothing), `oracle cast`, `delete`, `spirit hum`, and `help`:
  * the terminal's door table read against the carriers the herm spells (`helpCoherence`). A door reads
  * red with the code it named (the refusal's own code), else `exit<N>` for the exit it ended on. The walk writes only under its
- * scratch titles and sweeps them once it ends, whichever door went red.
+ * scratch titles and sweeps them once it ends, whichever door went red, and a walk somebody stops sweeps them too.
  *
  * A raise reads standing through this walk (the familiar walks it after `lares rite kukulu`): the image revision the
  * running container carries and the doors' answers decide, never the rite's exit path.
@@ -14,7 +14,7 @@
  * Meme: lar:///engine.house.answers
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -90,12 +90,33 @@ export interface WalkAnswer {
 }
 
 /** Run a door line as a child of this CLI, the way a hand's terminal runs it: the whole road (the bridge, the forward into the
- *  vessel, the dispatcher) answers, stdin closed, stdout and stderr read. */
+ *  vessel, the dispatcher) answers, stdin closed, stdout and stderr read. The walk hears a stop while a child runs. */
 export function childRun(bin: string = process.argv[1] ?? ""): RunDoor {
-  return async (argv, words) => {
-    const r = spawnSync(process.execPath, [bin, ...argv], { encoding: "utf8", ...(words === undefined ? { stdio: ["ignore", "pipe", "pipe"] as const } : { input: words }), env: process.env });
-    return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
-  };
+  return (argv, words) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [bin, ...argv], { stdio: ["pipe", "pipe", "pipe"], env: process.env });
+    const out: Buffer[] = [], err: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
+    child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
+    child.stdin.on("error", () => { /* a child that ended before reading its words answers by its own exit */ });
+    child.stdin.end(words ?? "");
+    child.once("error", reject);
+    child.once("close", (code) => resolve({ code: code ?? 1, out: Buffer.concat([...out, ...err]).toString("utf8") }));
+  });
+}
+
+/** The code each door reads that a stopped walk never asked. */
+export const STOPPED = "stopped";
+
+/**
+ * A STOP REACHES THE WALK, NEVER ITS SWEEP: the first stop signal ends the asking and the walk burns what it wrote; a second one ends the
+ * process as any signal does.
+ */
+async function hearingStops<T>(work: (stopped: () => boolean) => Promise<T>): Promise<T> {
+  let stopped = false;
+  const stop = (): void => { stopped = true; };
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, stop);
+  try { return await work(() => stopped); }
+  finally { for (const signal of ["SIGINT", "SIGTERM"] as const) process.off(signal, stop); }
 }
 
 /** The envelope a door's `json=true` line printed: the last stdout line that parses as an object. */
@@ -122,11 +143,12 @@ export function imageRevision(sh: (cmd: string, args: string[]) => { status: num
 
 /**
  * WALK THE DOORS ONCE. `run` answers each line; `revision` reads the image label; `id` names the scratch (a test seats its own).
- * A door the subset leaves out never runs; the sweep after it burns what the walk wrote.
+ * A door the subset leaves out never runs; the sweep after it burns what the walk wrote. Once `stopped` says so, no further door gets
+ * asked and the sweep runs.
  */
 export async function walkHouse(
-  run: RunDoor,
-  opts: { readonly doors?: readonly WalkDoor[]; readonly revision?: () => string; readonly id?: string; readonly table?: () => Promise<DoorTable> } = {},
+  road: RunDoor,
+  opts: { readonly stopped?: () => boolean; readonly doors?: readonly WalkDoor[]; readonly revision?: () => string; readonly id?: string; readonly table?: () => Promise<DoorTable> } = {},
 ): Promise<WalkAnswer> {
   const id = opts.id ?? randomBytes(4).toString("hex");
   const pet = `cw-${id}`;
@@ -135,6 +157,10 @@ export async function walkHouse(
   const wanted = new Set<WalkDoor>(opts.doors ?? WALK_DOORS);
   const doors: DoorAnswer[] = [];
   let entry: string | null = null;
+  const run: RunDoor = async (argv, words) => {
+    if (opts.stopped?.() === true) throw Object.assign(new Error("the walk stopped here"), { name: STOPPED });
+    return road(argv, words);
+  };
 
   const touch = async (door: WalkDoor, argv: readonly string[], check?: (data: Record<string, unknown>, out: string) => string | null, words?: string): Promise<void> => {
     if (!wanted.has(door)) return;
@@ -206,9 +232,9 @@ export async function walkHouse(
   // The shrine burns whole, as the meme it stands.
   const shrine = `${SHRINE_ROOT}/${pet}`;
   const sweep = async (title: string): Promise<void> => {
-    try { await run(["delete", `title=${title}`, ...(title === shrine ? ["family=true"] : []), "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
+    try { await road(["delete", `title=${title}`, ...(title === shrine ? ["family=true"] : []), "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
   };
-  const left = await run(["get", `filter=[prefix[${scratch}]] [prefix[${shrine}]] [draft.of[${based}]]`, "all=true", "json=true"]).catch(() => null);
+  const left = await road(["get", `filter=[prefix[${scratch}]] [prefix[${shrine}]] [draft.of[${based}]]`, "all=true", "json=true"]).catch(() => null);
   const titles = (envelopeOf(left?.out ?? "")?.data?.["titles"] as string[] | undefined) ?? [];
   for (const title of new Set([...titles.filter((t) => !t.startsWith(`${shrine}#/`)), ...(entry === null ? [] : [entry])])) await sweep(title);
 
@@ -237,7 +263,7 @@ export function houseAnswersHostDoor(run: RunDoor = childRun()): HostDoor {
         emit(args, { ok: false, error: { code: "usage", message }, human: () => console.error(`lares ${HOUSE_ANSWERS}: ${message}`) });
         return exitFor("usage");
       }
-      const answer = await walkHouse(run, doors === undefined ? {} : { doors });
+      const answer = await hearingStops((stopped) => walkHouse(run, { stopped, ...(doors === undefined ? {} : { doors }) }));
       emit(args, {
         ok: answer.verdict === "ok", data: { ...answer },
         human: () => {

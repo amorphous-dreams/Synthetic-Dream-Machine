@@ -2,8 +2,11 @@
  * house-answers.test.ts — THE CONTACT WALK (lar:///engine.house.answers) answers one line per door, the revision and a verdict.
  * Each test seats its own door runner, so nothing here reaches a vessel.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, test, expect } from "vitest";
-import { WALK_DOORS, doorsOf, helpCoherence, walkHouse, imageRevision, type DoorTable, type Ran } from "../src/commands/house-answers.js";
+import { WALK_DOORS, childRun, doorsOf, helpCoherence, walkHouse, imageRevision, type DoorTable, type Ran } from "../src/commands/house-answers.js";
 
 /** The door table a test seats: two doors, one verb table, the call words and a shim verb. */
 const TABLE: DoorTable = { names: ["oracle", "spirit"], calls: ["get", "put"], shim: ["up"], verbs: [{ door: "oracle", verbs: ["cast", "help"] }] };
@@ -50,6 +53,26 @@ describe("the contact walk", () => {
     // A stream wakes on its bearing with an intent, and rests with words.
     expect(h.lines.find((l) => l[1] === "om")!.join(" ")).toMatch(/bearing=\S+ intent=/);
     expect(h.lines.find((l) => l[1] === "hum")!.join(" ")).toMatch(/bearing=\S+ .*<the contact walk rests/);
+  });
+
+  test("a walk somebody stops asks no further door and still sweeps what it wrote", async () => {
+    const h = house();
+    const answer = await walk(h.run, { id: "fixed", revision: () => "unread", stopped: () => h.lines.some((l) => l[0] === "msg") });
+    expect(answer.doors.filter((d) => d.ok).map((d) => d.door)).toEqual(["om", "msg"]);
+    expect(new Set(answer.doors.filter((d) => !d.ok).map((d) => d.code))).toEqual(new Set(["stopped"]));
+    expect(answer.verdict).toBe("red");
+    expect(h.lines.map((l) => l[0])).not.toContain("put");
+    expect(h.lines.filter((l) => l[0] === "delete").map((l) => l[1])).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed");
+  });
+
+  test("a child hears its words, and answers its exit and both its streams", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "walk-child-"));
+    try {
+      const bin = join(dir, "door.mjs");
+      writeFileSync(bin, 'let w = ""; for await (const c of process.stdin) w += c; console.log(process.argv[2], w); console.error("beside"); process.exit(3);');
+      expect(await childRun(bin)(["hum"], "rests")).toEqual({ code: 3, out: "hum rests\nbeside\n" });
+      expect(await childRun(bin)(["get"])).toEqual({ code: 3, out: "get \nbeside\n" });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   test("a door that refuses reads red with its own code; the walk goes on and the verdict names it", async () => {
