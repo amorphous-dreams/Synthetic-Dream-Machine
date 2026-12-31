@@ -17,6 +17,9 @@ import type {
   FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAbandonReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
 } from "./vessel-protocol.js";
 
+/** The vessel's own thread failed: its script never loaded, or threw. */
+export const WORKER_FAILED = "vessel-worker-failed";
+
 /** An ask as the page hears it: public words alone. The page opens the ceremony document for it and takes no answer. */
 export interface VesselAsk { readonly askId: string; readonly kind: CeremonyAskKind; readonly act: string; readonly words: string; readonly face: string | null }
 
@@ -179,7 +182,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "ended": go(); handlers.onEnded?.(msg.why, msg.stage, msg.refusal); return;
     }
   });
-  worker.addEventListener("error", (e: Event) => handlers.onEnded?.(`the vessel worker failed: ${(e as ErrorEvent).message ?? "error"}`, "open"));
+  worker.addEventListener("error", (e: Event) => handlers.onEnded?.(`the vessel worker failed: ${(e as ErrorEvent).message ?? "error"}`, "open", WORKER_FAILED));
 
   return {
     mintPort(wantId: string, tabSession: string): Promise<MessagePort | null> {

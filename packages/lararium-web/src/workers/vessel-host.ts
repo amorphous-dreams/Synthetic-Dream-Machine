@@ -51,7 +51,7 @@ import {
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, refuseFaceFoundedApart, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
+  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import type { FaceStandingHere } from "@lararium/mesh/face-card";
@@ -63,6 +63,7 @@ import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
 import { ceremonyFaceCard } from "./face-card.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
+import { waitingImage } from "../kept-build.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
 import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk, type GlassHandDeps } from "./glass-hand.js";
@@ -247,11 +248,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    * proves that ticket's route against the custody slot trees (`hand.prove`) and answers ONE pass bound to the act the window
    * painted. No route byte touches this thread, and no frame's own word mints a pass. A declined ask runs nothing.
    */
-  const handPassOf = (conn: Conn) => async (act: string): Promise<HandPass> => {
+  const handPassOf = (conn: Conn) => async (act: string, words?: string): Promise<HandPass> => {
     const keeper = keeperSeatOf(idbName);
     if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
     const route = await askNamed(conn, { kind: "hand", act, face: conn.session?.face ?? null,
-      words: `Enter your passphrase to run one hand act: ${act}. It runs this act alone. A browser that binds no passphrase yet confirms by typing the act's words: ${act}` });
+      words: words ?? `Enter your passphrase to run one hand act: ${act}. It runs this act alone. A browser that binds no passphrase yet confirms by typing the act's words: ${act}` });
     if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${act}; nothing ran`);
     if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a hand act proves its password at the keeper alone");
     return keeperAct<HandPass>(keeper, "hand.prove", [route]);
@@ -280,6 +281,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     }
     await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]);
     return { ...outcome, hand: { act: pass.act, digest: pass.digest } };
+  };
+
+  /** `build take` AT THE GLASS: the pass names the one build that waits, and the keeper spends it by reading and admitting that build. */
+  const buildTakeOf = (conn: Conn) => async (): Promise<unknown> => {
+    const image = await waitingImage();
+    if (image === null) throw new ConsoleRefused("no-build-waits", "no whole build waits in this browser");
+    const pass = await handPassOf(conn)(buildTakeAct(image), `Newer code for this page waits. Enter your passphrase to let it hold your keys: build ${image.slice(0, 16)}. It admits this one build alone.`);
+    return keeperAct<unknown>(keeperSeatOf(idbName)!, "bundle.admit", [pass.pass, image]);
   };
 
   /**
@@ -982,7 +991,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
                     return canonMoveOf(conn, lit, (await lit.canonStanding()).left, () => lit.leaveCanon());
                   },
-                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
+                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn), buildTake: buildTakeOf(conn) } : {}),
                   faceOrdinals,
                   ...(firstBoot ? { faces: () => facesFor(conn), choose: (ordinal: number) => chooseFace(conn, ordinal), wear: (ordinal: number) => wearOf(conn, ordinal) } : {}),
                 })).run(msg.argv);

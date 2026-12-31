@@ -12,6 +12,7 @@ import { readCeremonyRoute } from "./ceremony-door.js";
 import type { CeremonyAsk } from "../ceremony-protocol.js";
 import type { WardWorkerSpawn } from "@lararium/browser/page-ward";
 import { readServedBundle, readServedFloor } from "@lararium/browser/bundle-closure";
+import { readKeptBuild } from "../kept-build.js";
 
 /** One page's end of the keeper's thread. */
 export interface KeeperScope {
@@ -25,7 +26,7 @@ type Door = { readonly port: MessagePort; readonly mounted: string | null };
 /** Stand the thread's one keeper; answers the attach of one page's scope. `spawnWard` starts a ward act's worker where this scope offers none. */
 export function standKeeperDoors({ spawnWard }: { readonly spawnWard?: WardWorkerSpawn } = {}): (scope: KeeperScope) => void {
   const standing = import("@lararium/browser/keeper").then(({ standBrowserKeeper }) =>
-    standBrowserKeeper({ readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port), ...(spawnWard ? { spawnWard } : {}) }));
+    standBrowserKeeper({ readBuild: readKeptBuild, readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port), ...(spawnWard ? { spawnWard } : {}) }));
   standing.catch((e: unknown) => console.error("[keeper-worker] run-threw", e instanceof Error ? e.stack ?? e.message : String(e)));
 
   return (scope) => {
