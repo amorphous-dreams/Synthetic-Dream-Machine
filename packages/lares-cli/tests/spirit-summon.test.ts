@@ -144,7 +144,9 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-render") return { ...faced, text: String(args["text"] ?? "").includes("templates/waking-card") ? h.card : "", truncated: false };
     return { ...faced };
   };
-  const ran = async (verb: string, args: Record<string, unknown>) => {
+  const { heard } = await import("./front-door.js");
+  const ran = async (sent: string, given: Record<string, unknown>) => {
+    const { verb, args } = heard(sent, given);
     h.calls.push({ verb, args });
     const output = answer(verb, args);
     if (typeof output["refused"] === "string") return { status: "error", requestId: "r", errorMessage: output["refused"] };

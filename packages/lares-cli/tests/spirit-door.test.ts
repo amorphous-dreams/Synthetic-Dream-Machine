@@ -7,6 +7,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { heard } from "./front-door.js";
 
 const h = vi.hoisted(() => ({
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
@@ -16,15 +17,6 @@ const h = vi.hoisted(() => ({
   faces: [] as Array<{ handleIndex: number; petname: string; relation: string; mounted?: boolean }>,
 }));
 vi.mock("../src/vessel-faces.js", () => ({ liveFaces: async () => h.faces }));
-/**
- * THE FRONT DOOR READS WHOSE WIKI AN ADDRESS NAMES, the side door never does: a `call` of the put carrier reads here as the put it runs, and a
- * bare `tiddler-put` whose title opens on a face's name throws, since the vessel would keep the whole address as a title on the worn face.
- */
-const heard = (verb: string, args: Record<string, unknown>): { verb: string; args: Record<string, unknown> } => {
-  if (verb === "call" && args["verb"] === "lar:///engine.record.puts") return { verb: "tiddler-put", args: { recipe: "default", ...(args["params"] as Record<string, unknown>) } };
-  if (verb === "tiddler-put" && /^[a-z0-9-]+:lar:/.test(String(args["title"]))) throw new Error(`a bare tiddler-put takes ${String(args["title"])} for a title on the worn face`);
-  return { verb, args };
-};
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
