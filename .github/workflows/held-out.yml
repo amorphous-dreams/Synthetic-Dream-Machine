@@ -273,6 +273,11 @@ jobs:
               run_logged 45m env LAR_E2E_WHOLE_WALK=1 LAR_ROOT="$RUNNER_TEMP/two-devices/lar-root" HOME="$RUNNER_TEMP/two-devices/home" pnpm --dir tests exec vitest run --maxWorkers=1 e2e/two-devices-write-apart.test.ts
               status=$?
               ;;
+            rite-walk)
+              # The receipt and its quoted answers land in this cell's evidence; the walk mints its own scratch house and HOME.
+              run_logged 20m node tools/rite-walk.mjs --out "$ARTIFACT_DIR"
+              status=$?
+              ;;
             browser-held)
               # The browser suites the per-push step leaves out (tools/ci-cells.mjs BROWSER_HELD), inside the pinned image.
               run_logged 45m env -C packages/lararium-browser LAR_BROWSER=held PW_ENV=LAR_BROWSER ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project chromium --maxWorkers=2

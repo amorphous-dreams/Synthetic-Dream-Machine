@@ -355,6 +355,12 @@ test("BL5 RED: one held-out cell runs every walk that stands a node vessel and a
   for (const file of listed) assert.ok(existsSync(join(ROOT, "packages/lararium-web", file)), `${file} stands`);
 });
 
+test("BL7 RED: one held-out cell walks the founding runbook whole", () => {
+  assert.equal(DRIVERS.filter((d) => d.driver === "rite-walk").length, 1);
+  const held = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+  assert.match(held, /^ {12}rite-walk\)\n\s*run_logged \d+m node tools\/rite-walk\.mjs --out "\$ARTIFACT_DIR"\n/m, "no `--to`, `--from` or `--bind`: a part of the walk vouches for no founding");
+});
+
 test("BL6 RED: the page-walk shards run every launched walk the package lists, and every walk file stands in a list", () => {
   const web = join(ROOT, "packages/lararium-web"), read = (file) => readFileSync(join(web, file), "utf8").match(/tests\/e2e\/[\w.-]+\.test\.ts/g);
   const listed = [...read("vitest.config.ts"), ...read("vitest.crossing.config.ts")];
