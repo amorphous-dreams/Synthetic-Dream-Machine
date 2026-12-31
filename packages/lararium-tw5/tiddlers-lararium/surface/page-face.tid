@@ -12,6 +12,8 @@ A face holds your own keys and your own daemon wiki in this browser. Give it a p
 
 The page loads again to make the face, and asks what the new face needs.
 
+''I already have a face card.'' Start here too: give the face the first name written on your paper. When a window shows you a new face card, type your own card's three code records instead, and your first face comes back.
+
 <$list filter="[[$:/temp/lares/face/said]is[tiddler]]">
 
 <$text text={{!!text}}/>
