@@ -91,14 +91,14 @@ export const ownCircle = (page: { readonly id: string; readonly seed?: string })
 export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-here-yet" | "page-disagrees" };
 
 /**
- * One layer of a thing, by its page. `keyOf` answers a circle's key, or null where this reader holds none.
+ * One layer of a thing, by its page in the reader's private book. `keyOf` answers a circle's key, or null where this reader holds none.
  *
- * NOTHING OPENS UNSAID. An id with no page here, or a circle whose key this reader lacks, reads "not here yet": any other key would show
+ * NOTHING OPENS UNSAID. An id with no page here, a page that only lists it, or a circle whose key this reader lacks, reads "not here yet": any other key would show
  * an empty layer under somebody else's word. A page whose circle or seed no longer gives its id back opens nothing, since the next words
  * written there would reach the wrong circle. Which book lists the page never enters, so a realm may gather a wiki or let it go.
  */
 export function thingLayer(keyOf: (circle: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly circle?: string } | null, layer: string): ThingLayer {
-  if (page === null) return { shut: "not-here-yet" };
+  if (page === null || (page.seed === undefined && page.circle === undefined)) return { shut: "not-here-yet" };
   if (page.seed === undefined || page.circle === undefined || thingId(page.seed, page.circle) !== page.id) return { shut: "page-disagrees" };
   const key = keyOf(page.circle);
   return key ? { url: layerDocUrl(wikiAddressKey(key, page.id), layer) } : { shut: "not-here-yet" };
