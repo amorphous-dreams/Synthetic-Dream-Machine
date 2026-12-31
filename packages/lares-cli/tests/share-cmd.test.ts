@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseShareFile, resolveShare, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
 import { cmdShare, faceKeysOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
-import { demotedLine, landShares, readBackOnExpiry, unhandedLine, type ShareDoors, renameInShares } from "../src/share-doors.js";
+import { demotedLine, landShares, matchlessLine, readBackOnExpiry, unhandedLine, type ShareDoors, renameInShares } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm, writeFaceLabel } from "@lararium/node";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -458,6 +458,19 @@ describe("a share names a face by its key, never by the word it wears today", ()
     expect(fresh.file(), "no old key stays behind").not.toContain(ENGINEER);
   });
 
+  test("RED: a wiki whose old owner nobody matches gets named until its maker shares it again or keeps it private by the line itself", async () => {
+    const [gone, reader] = ["3d3d3d3d-0000-4000-8000-000000000003", "4e4e4e4e-0000-4000-8000-000000000004"];
+    const f = fake({ file: serializeShareFile([{ slug: "diary", kind: "wiki", read: "", write: "", owner: gone }, { slug: "garden", kind: "wiki", read: "", write: reader, owner: gone }]) });
+    const doors: ShareDoors = { ...f.doors, maker: async () => HUMAN };
+    expect(matchlessLine(doors, FACES)).toContain("diary, garden: ");
+    expect(await cmdShare("wiki", doors)(args(["garden"], { write: "h1" })), f.err.join("\n")).toBe(0);
+    expect(matchlessLine(doors, FACES)).toContain("diary: ");
+    expect(matchlessLine(doors, FACES), "the garden stands shared; its old entry speaks for nobody").not.toContain("garden");
+    expect(await cmdShare("wiki", doors)(args(["diary"])), f.err.join("\n")).toBe(0);
+    expect(matchlessLine(doors, FACES)).toBeNull();
+    const diary = parseShareFile(f.file()!).find((r) => r.slug === "diary" && r.owner === HUMAN)!;
+    expect(resolveShare({ bag: bagUri("diary"), entries: [diary], faces: FACES, owner: 0 })).toMatchObject({ read: [0], write: [0] });
+  });
   test("RED: a face named again crosses a founding by its new word, and the face that took the old word gains nothing", async () => {
     const h = house();
     expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "joshua-fontany-engineer" }))).toBe(0);
