@@ -20,12 +20,13 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
-import { earlierCanonUri, joinCanonChains } from "../src/canon-home.js";
+import { earlierCanonUri, fileTwinCanon, joinCanonChains } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
 import { mintCircle } from "@lararium/mesh/thing-id";
-import { nameThing, renameThing, type PageToSave } from "@lararium/mesh/place-book";
+import { joinLayer } from "@lararium/mesh/begin-layer";
+import { nameThing, renameThing, settleTwins, type PageToSave } from "@lararium/mesh/place-book";
 import { makeWiki } from "@lararium/mesh/wiki-by-word";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -331,5 +332,23 @@ describe("a face's book gives each wiki it makes an id", () => {
   test("a canon dropped and made again stands past the one it left, on the same id", async () => {
     const shelf = opened(), one = await device(NAME, true, shelf), first = await one.init(); await one.retire();
     const second = await one.init(); expect(second).toBe(canonDocUrl(wikiAddressKey(NAME, idOf(wikiIn(shelf))), first)); expect(shelf.size).toBe(2);
+  });
+
+  /** Both books hold what either wrote, and the twins settle on each device by itself. */
+  const settleBooks = async (one: Device, other: Device, shelf: Map<string, PageToSave>): Promise<void> => {
+    for (const { into, from } of settleTwins({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, () => true)) {
+      for (const at of [one, other]) { await joinLayer(await at.open(canonOf(into)), await at.open(canonOf(from))); await fileTwinCanon(at.face, GARDEN, canonOf(from), canonOf(into)); }
+    }
+    await settle(one, other);
+  };
+  test("one face makes the garden on two devices apart: once they meet, the catalog names the garden the book lets go on, and it holds both pages", async () => {
+    for (let round = 0; round < 6; round++) {
+      const mine = opened(), [forA, forB] = [new Map(mine), new Map(mine)], a = await device(NAME, true, forA), b = await device(NAME, true, forB);
+      const [atA, atB] = [await a.init(), await b.init()]; expect(atA).not.toBe(atB);
+      await a.write(atA, "from A"); await b.write(atB, "from B"); await meet(a, b);
+      await settleBooks(a, b, new Map([...forA, ...forB]));
+      const stands = [forA, forB].map((shelf) => idOf(wikiIn(shelf))).sort()[0]!;
+      for (const at of [a, b]) { expect(tiddlerText(at.entry(GARDEN))).toBe(canonOf(stands)); expect(await at.pages(canonOf(stands))).toEqual(["from A", "from B"]); }
+    }
   });
 });

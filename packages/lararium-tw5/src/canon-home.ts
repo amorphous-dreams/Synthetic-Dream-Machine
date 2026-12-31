@@ -138,3 +138,14 @@ export async function standRetiredWiki(catalog: DocHandle<LarDoc>, { slug, bag, 
     [recipe]: storedRecord(mutableLarRecord(recipe, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init")),
   });
 }
+
+/**
+ * Say in the catalog that the canon at `from` goes on inside the one at `into`, where one face made a wiki on two devices apart and its
+ * book settled the pair (`settleTwins`). Two devices each wrote the bag's entry, and a meeting keeps either; the link outlives that, so
+ * `joinCanonChains` turns the entry to the canon that goes on, alike on every device. The caller joins the pages first (`joinLayer`).
+ */
+export async function fileTwinCanon(catalog: DocHandle<LarDoc>, bag: string, from: string, into: string): Promise<void> {
+  const tiddlers = catalog.doc()?.tiddlers;
+  if (from === into || ownEntry(tiddlers, earlierCanonUri(bag, from)) !== undefined) return;
+  await landRecords(catalog, retiredCanonEntry(catalog.doc(), bag, from, into, "lares-cli:wiki-init"));
+}
