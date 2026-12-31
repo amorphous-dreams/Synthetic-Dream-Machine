@@ -14,6 +14,35 @@ function stowage(opts: ConstructorParameters<typeof BagStowage>[0] = {}) {
   return { bags, moves, at, sweepAt };
 }
 
+describe("a full house closes the wiki that rests longest", () => {
+  const open = async (names: readonly string[], cap: number) => {
+    const s = stowage({ typeCaps: { wiki: cap } });
+    for (const name of names) await s.bags.touch(name, "wiki");
+    s.moves.length = 0;
+    return s;
+  };
+  test("RED: a wiki asked for again opens and stays, though it came first and the realm's clock never moved", async () => {
+    const { bags, moves } = await open([A, B, C], 2);
+    expect(bags.tier(A), "the third wiki closed the first").toBe("anu");
+    await bags.touch(A, "wiki");
+    expect([bags.tier(A), moves]).toEqual(["wela", [`+${A}`, `-${B}`]]);
+    await bags.touch(A, "wiki");
+    expect([bags.tier(A), bags.tier(C)]).toEqual(["wela", "wela"]);
+  });
+  test("RED: a wiki in use outlasts one opened after it", async () => {
+    const { bags, moves } = await open([A, B], 2);
+    await bags.touch(A, "wiki");
+    await bags.touch(C, "wiki");
+    expect(moves).toEqual([`+${C}`, `-${B}`]);
+  });
+  test("a held wiki never gives its place up, however long it rests", async () => {
+    const { bags, moves } = await open([A], 1);
+    await bags.pin(A, "face:hold", "wiki");
+    for (const name of [B, C]) await bags.touch(name, "wiki");
+    expect([bags.tier(A), moves]).toEqual(["wela", [`+${B}`, `+${C}`, `-${B}`]]);
+  });
+});
+
 describe("a grain somebody needs stays warm", () => {
   type Act = (m: BagStowage) => unknown;
   test.each<[string, Act[], Act]>([

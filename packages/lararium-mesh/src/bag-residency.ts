@@ -145,7 +145,10 @@ interface ResidencyState {
   held:        boolean;
   /** The lit holders (a lit face's group) whose lit life holds this grain warm; each ends with its own face. */
   lit:         Set<string>;
+  /** The clock's reading at the last touch: how long this grain has rested. */
   lastTouched: number;
+  /** This stowage's own count at the last touch: which grain came later. A realm's clock reads alike for every touch between two rolls. */
+  turn:        number;
   /** Something rests in this grain's own memory alone (`keepMemory`): quiet never cools it, and its kind's cap still may. Ends as it cools. */
   remembers?:  boolean;
   /** Grain type — `bag` (default) or `wiki`. Selects the per-type cap + the
@@ -200,9 +203,9 @@ export class BagStowage {
   }
 
   /** One touch's reading: a touch counts itself on the stowage's own clock when no realm clock rides in. */
-  private _stamp(): number {
-    this._touches++;
-    return this.clock();
+  private _stamp(): Pick<ResidencyState, "lastTouched" | "turn"> {
+    const turn = ++this._touches;
+    return { lastTouched: this.clock(), turn };
   }
 
   /** The soft cap for a grain type — `bag` reads `hotCap`; other types read their
@@ -215,7 +218,7 @@ export class BagStowage {
   private _ensure(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE): ResidencyState {
     let s = this._bags.get(url);
     if (!s) {
-      s = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this._stamp(), grainType };
+      s = { temperature: "anu", pinned: false, held: false, lit: new Set(), ...this._stamp(), grainType };
       this._bags.set(url, s);
     }
     return s;
@@ -241,7 +244,7 @@ export class BagStowage {
     if (reason !== undefined) s.pinReason = reason;
     if (wasCold) {
       s.temperature = "wela";
-      s.lastTouched = this._stamp();
+      Object.assign(s, this._stamp());
       if (this.onHydrate) await this.onHydrate(url, s.grainType);
     }
   }
@@ -270,7 +273,7 @@ export class BagStowage {
       if (s.pinReason === undefined) s.pinReason = `lit:${holder}`;
       if (wasCold) {
         s.temperature = "wela";
-        s.lastTouched = this._stamp();
+        Object.assign(s, this._stamp());
         if (this.onHydrate) await this.onHydrate(url, s.grainType);
       }
     }
@@ -302,7 +305,7 @@ export class BagStowage {
     const s = this._ensure(url, grainType);
     if (wasCold && this.onHydrate) await this.onHydrate(url, s.grainType);
     s.temperature = "wela";
-    s.lastTouched = this._stamp();
+    Object.assign(s, this._stamp());
     delete s.evicting;            // cancel any in-flight cool — grain is live again
     delete s.cooledBy;            // a fed bag carries no verdict about why it was once cold
     await this.enforceCap();
@@ -320,7 +323,7 @@ export class BagStowage {
    *  temperature into a verdict depend on the difference. */
   registerCold(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE, cause?: CoolingCause): void {
     if (this._bags.has(url)) return;
-    const s: ResidencyState = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this._stamp(), grainType };
+    const s: ResidencyState = { temperature: "anu", pinned: false, held: false, lit: new Set(), ...this._stamp(), grainType };
     if (cause) s.cooledBy = cause;
     this._bags.set(url, s);
   }
@@ -387,15 +390,15 @@ export class BagStowage {
     return n;
   }
 
-  /** Oldest unpinned, non-syncing wela grain of a type, or null. */
+  /** The unpinned wela grain of a type that every other one was touched after, or null. */
   private _oldestWela(grainType: string): BagUrl | null {
     let oldestUrl: BagUrl | null = null;
-    let oldestAt  = Infinity;
+    let oldestTurn = Infinity;
     for (const [url, s] of this._bags) {
       if (s.pinned || s.temperature !== "wela" || s.grainType !== grainType) continue;
-      if (s.lastTouched < oldestAt) {
-        oldestAt  = s.lastTouched;
-        oldestUrl = url;
+      if (s.turn < oldestTurn) {
+        oldestTurn = s.turn;
+        oldestUrl  = url;
       }
     }
     return oldestUrl;
