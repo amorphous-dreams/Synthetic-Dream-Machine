@@ -42,6 +42,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
       { title: `${SHRINE}/notes/2026-12-17`, text: "a note, never a stream" },
       // The home twin of a stream that crossed to the forge: no breath, its msg-to naming its own title there.
       { title: TWIN, "msg-to": `lar://forge/${TWIN.slice("lar:///".length)}`, text: "" },
+      { title: `${SHRINE}/far.breathes.on-bench`, "msg-to": `lar://bench_18/${SHRINE.slice("lar:///".length)}/far.breathes.on-bench`, text: "" },
       { title: `${LONE}/notes/only`, text: "a lone note" },
     ] });
   });
@@ -52,7 +53,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     expect(before).toContain("The intent drives: read its streams, each breathing its one act by its bearing: lares get filter=");
     expect(before).not.toContain("second breath: the card renders them in order");
     expect(before).not.toMatch(/^card\.reads\.the-index\/ah\//m);
-    expect(before).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-forge · stream.rests.quiet");
+    expect(before).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-bench · far.breathes.on-forge · stream.rests.quiet");
     const marks = Array.from({ length: 400 }, (_, n) => ah(QUIET, n.toString(16).padStart(8, "0"), "20261217060000000", "what landed and why ".repeat(40)));
     for (const mark of marks) e.setTiddler(mark as never);
     expect(render("measure").length - before.length, "400 marks, 320,000 characters").toBeLessThan(200);
@@ -84,7 +85,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
 
   test("a crossed stream's line names the island it breathes on and the read road says how", () => {
     const card = render("measure");
-    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge)\n`);
+    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-bench (breathes on bench_18) · far.breathes.on-forge (breathes on forge)\n`);
   });
 
   test("a shrine holding no msg says so on its own line", () => {
