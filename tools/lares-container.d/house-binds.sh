@@ -11,6 +11,8 @@ ensure_house() {
   mkdir -p -- "$HOUSE/lock" || die "cannot make $HOUSE/lock"
   # The ewer's run dir: every body's seat socket, the forge's bound at /lar/run/ewer.
   mkdir -p -- "$HOUSE/run/ewer" || die "cannot make $HOUSE/run/ewer"
+  mkdir -p -- "$HOUSE/run/ssh" || die "cannot make $HOUSE/run/ssh"
+  chmod 700 "$HOUSE/run/ssh" || die "cannot chmod $HOUSE/run/ssh"
   # The forge's letter tray, bound at /lar/run/outbox: a letter a dark house could not take outlives the forge's container.
   mkdir -p -- "$HOUSE/run/forge-outbox" || die "cannot make $HOUSE/run/forge-outbox"
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
