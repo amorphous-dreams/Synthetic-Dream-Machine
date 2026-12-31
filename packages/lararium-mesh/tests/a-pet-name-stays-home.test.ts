@@ -8,6 +8,7 @@ const book = islandBookOfRecords([
   { title: islandLabelTitle("by-jo", "camp"), petname: "trip", space: CAMP },
   { title: islandLabelTitle("worn", "default"), petname: "default", space: "default" },
   { title: islandLabelTitle("worn", "cooking"), petname: "cooking", space: "cooking" },
+  { title: islandLabelTitle("by-jo", "beach"), petname: "my_beach", space: "beach-0a1b2c3d4e" },
   { title: islandLabelTitle("worn", "herm"), petname: "herm", space: "herm" },
 ], { realms: [{ owner: "kitchen", slug: "cooking", starts: true }] });
 const crosses = (note: string): string => {
@@ -22,6 +23,9 @@ describe("a pet name stays home", () => {
   it.each([
     ["see lar://trip/#Soup, then come", `see lar://${CAMP}/#Soup, then come`],
     ["{{lar://trip/a.b.c}} and [[Soup|kitchen:lar://cooking/#Soup]]", `{{lar://${CAMP}/a.b.c}} and [[Soup|lar://cooking/#Soup]]`],
+    ["see lar://Trip/#Soup", `see lar://${CAMP}/#Soup`],
+    ["[[Soup|Kitchen:lar://Cooking/#Soup]]", "[[Soup|lar://cooking/#Soup]]"],
+    ["RED: see lar://my_beach/#Soup and LAR://My_Beach/a.b.c", "RED: see lar://beach-0a1b2c3d4e/#Soup and lar://beach-0a1b2c3d4e/a.b.c"],
   ])("%s", (typed, left) => { expect(crosses(typed)).toBe(left); });
 
   it.each([

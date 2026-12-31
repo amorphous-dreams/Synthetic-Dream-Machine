@@ -17,7 +17,7 @@
  */
 import { canonicalJson, sha256HexSync } from "@lararium/mesh/crypto";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import { clashDraftTitle } from "@lararium/mesh/draft-title";
+import { keptCopyTitle } from "@lararium/mesh/draft-title";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { oneMerge, type OneMerge } from "@lararium/mesh/one-merge";
 import { conflictWords, wordsOf } from "@lararium/mesh/parallel-drafts";
@@ -213,9 +213,9 @@ export class DraftForks implements DraftAnswers {
     wiki.addTiddler(next);
     if (met.conflicts.length > 0) {
       // The title names whose desk the copy rests on, the one who accepted; `modifier` keeps the hand that wrote the words.
-      const who = String(wiki.getTiddler("$:/status/UserName")?.fields["text"] ?? "") || String(now["modifier"] ?? ""), digest = conflictWords(to.words === undefined ? to.heads : [to.words], met.merged, met.conflicts);
+      const who = String(wiki.getTiddler("$:/status/UserName")?.fields["text"] ?? ""), digest = conflictWords(to.words === undefined ? to.heads : [to.words], met.merged, met.conflicts);
       const stamps = Object.fromEntries(Object.entries(now).filter(([name]) => STAMP_FIELDS.has(name)));
-      wiki.addTiddler(new Tiddler(met.merged, stamps, { title: clashDraftTitle(of, who, digest), "draft.of": of, "draft.title": of,
+      wiki.addTiddler(new Tiddler(met.merged, stamps, { title: keptCopyTitle(of, who, digest), "draft.of": of, "draft.title": of,
         "lar-conflict-fields": met.conflicts.join(" "), "lar-conflict-words": digest }));
     }
     return true;

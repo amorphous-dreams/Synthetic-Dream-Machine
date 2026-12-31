@@ -37,23 +37,10 @@ import { CABAL_REALM_RE } from "./realm-bag.js";
 import { realmWorkingLayerDocUrl } from "./deterministic-doc.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
-import { PRIVATE_CABAL_REALM_DOMAIN } from "./domains.js";
 import { sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 
 export { realmWorkingLayerDocUrl };
 export { isFacePrivateSlug, WORKSPACE_NAME_RE };
-
-/**
- * THE PRIVATE CABAL OF ONE'S NAME: a realm id derived from the owning face (its PersonaGroup, which every device of the face
- * seats under) and the wiki's NFC slug, under `PRIVATE_CABAL_REALM_DOMAIN`. Two devices of one face that stand one wiki
- * offline derive one realm, so their ledgers merge on one entry and their working layers on one document: an island converges and
- * never stalls on a tie. A share seats more faces in that realm and never renames it; a hard cut forks to a fresh name.
- */
-export function privateCabalRealmId(face: string, slug: string): string {
-  const f = face.trim().toLowerCase().replace(/^0x/, "");
-  if (f.length === 0) throw new WorkingLayerRefusal("working-layer-realm-malformed", "a private cabal names its owning face, and none was given");
-  return sha256HexBytesSync(utf8Bytes(`${PRIVATE_CABAL_REALM_DOMAIN}\n${f}\n${slug.normalize("NFC")}`));
-}
 
 /** Why a share of a wiki through a working layer refuses, by name. */
 export type WorkingLayerRefusalReason =

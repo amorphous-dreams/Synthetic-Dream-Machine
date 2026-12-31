@@ -30,7 +30,7 @@ A node founded by one operator stands as a SEED. A Nexus stands when two operato
 
 !! Fresh state
 
-A fresh founding needs a house root (`LARES_HOUSE`) whose `hearth/` stands absent, and the workspace the operator names at `/workspace` (#/prepare). A re-founding mints a NEW identity: the old run's `hearth/` (with `hearth/pulama/`) and the identity-bound files in `config/` (`standing-report.*`, `last-worn-face`, `kukulu-permanent.json`, `face-labels/`) leave before it, each by its own line of the walk (#/found). `sensoriums/`, `faces/`, `realms/` and the rest of `config/` stay: nothing in this walk removes a captured conversation, and the operator heals the sensorium apart. The shim's house check remakes every bound class, `hearth/pulama/`, `lock/` and `forge/benches/` before any stand. No prior CRDT document, label or keeper record crosses, and no migration runs. Authored files stand under the owner roots `faces/<pet name>/` and `realms/<pet name>/`, each with typed leaves such as `wikis/<slug>/` and `repos/<name>.git`; each face's first pour (#/found) ingests every wiki leaf idempotently and mints its wiki there, with no hand `wiki init`, and every other resource kind answers to its own reader. No reader reaches an older layout, and beyond the shim's `reset` (the hearth alone) no pave or wipe command stands.
+A fresh founding needs a house root (`LARES_HOUSE`) whose `hearth/` stands absent, and the workspace the operator names at `/workspace` (#/prepare). A re-founding mints a NEW identity: the old run's `hearth/` (with `hearth/pulama/`) and the identity-bound files in `config/` (`standing-report.*`, `last-worn-face`, `kukulu-permanent.json`, `face-labels/`) leave before it, each by its own line of the walk (#/found). `sensoriums/`, `faces/`, `realms/` and the rest of `config/` stay: nothing in this walk removes a captured conversation, and the operator heals the sensorium apart. The shim's house check remakes every bound class, `hearth/pulama/`, `lock/` and `forge/benches/` before any stand. No prior CRDT document, label or keeper record crosses, and no migration runs. Authored files stand under the owner roots `faces/<pet name>/` and `realms/<pet name>/`, each with typed leaves such as `wikis/<slug>/` and `repos/<name>.git`; each face's first pour (#/found) ingests every wiki leaf idempotently and mints its wiki there, with no hand `wiki init`, and every other resource kind answers to its own reader. No reader reaches an older layout, and beyond the shim's `reset` (the hearth alone) no pave or wipe command stands. ''Look for a face card you already hold before you begin.'' The word `card=true` on the founding line lets you type it back (#/threshold-attest-recovery); with the same first names your faces return, and they sign new pages as the hands your older pages know. Without that word the founding prints a new card, and your faces read as strangers on those older pages. A house from before the paper card holds none to type.
 
 <<~/ahu>>
 
@@ -601,6 +601,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vrG5kcAaU6DykFUOJ9x7DiweQNcdJHGRKqc-2Y0LXAk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;K-veheN69Vv5nLFbyq4beAfW6ibN7M6XKdnGp65GJSE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

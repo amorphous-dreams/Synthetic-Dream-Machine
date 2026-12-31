@@ -58,6 +58,14 @@ function rig() {
   return { floor, catalog, created, posted, mint, systemCanonUrl, post: (m: unknown) => { posted.push(m); } };
 }
 const ctx = {} as VerbContext;
+
+test("RED: a guest changes no bag of a wiki another face shared, by either verb, and the catalog keeps its bytes", async () => {
+  const r = rig(), slug = "garden-x1", at = recipeUri("catalog", slug), bagUrl = "lar:///ha.ka.ba/bags/mine";
+  r.catalog.tiddlers[at] = { ...rec(at, { "bag-stack": wikiBagUri(slug) }), meta: { shareHanded: "yes", shareWord: "garden", shareMaker: "f".repeat(64) } } as never;
+  const before = JSON.stringify(r.catalog.tiddlers), opts = { catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post } as never;
+  for (const verb of [makeAddBagReactor(opts), makeRemoveBagReactor(opts)]) await expect(verb({ slug, bagUrl }, ctx)).rejects.toThrow(/not-the-owner: .* and its maker alone changes its bags/);
+  expect([JSON.stringify(r.catalog.tiddlers), r.posted]).toEqual([before, []]);
+});
 /** The wikis a house lists beside the ones the place always holds. */
 const composed = async (list: VerbReactor): Promise<unknown[]> => ((await list({}, ctx))["wikis"] as { slug: string }[]).filter(({ slug }) => !PLACE_WIKIS.includes(slug));
 

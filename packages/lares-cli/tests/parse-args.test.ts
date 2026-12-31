@@ -4,7 +4,7 @@
  *
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN, FACE_DOORS } from "../src/parse-args.js";
+import { isAddressWord, parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN, FACE_DOORS } from "../src/parse-args.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
 import { seatLineBinder } from "../src/line-bind.js";
 
@@ -169,4 +169,9 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
     try { expect(mp.passesThrough?.(parseArgs(["mempalace", "search", "q", "n-results=3"]))).toBe(true); } finally { seatLineBinder(was); }
     expect(asked).toBe(0);
   });
+});
+
+test("RED: a realm typed with a capital heads a call line as its small letters do", () => {
+  for (const word of ["kitchen:lar://notes/x.y.z", "Kitchen:lar://Notes/x.y.z", "Kitchen:lar:///x.y.z"]) expect(isAddressWord(word), word).toBe(true);
+  for (const word of ["Kitchen", "https://example.org/", "kitchen:notes"]) expect(isAddressWord(word), word).toBe(false);
 });

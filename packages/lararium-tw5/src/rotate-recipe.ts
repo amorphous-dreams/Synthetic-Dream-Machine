@@ -18,6 +18,7 @@ import { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js
 import type { VerbReactor } from "./verb-dispatcher.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
+import { makersAlone } from "./shared-wikis.js";
 import { stringArg, makeRequestId } from "./handler-args.js";
 
 export interface RotateRecipeOptions {
@@ -59,6 +60,8 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
 
     const recipeRec = await opts.catalog.recordOf(recipeTitle);
     if (!recipeRec) throw new Error(`recipe not found for "${slug}" — run \`lares wiki init ${slug}\` first`);
+
+    makersAlone(slug, recipeRec, "begins its next canon");
 
     // Wiki oracle lives in the catalog registry — accessor read (recipe above stays
     // composite, it lives in the lararium bag, a real load layer).

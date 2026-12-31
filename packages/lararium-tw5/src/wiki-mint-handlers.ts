@@ -168,8 +168,8 @@ const totalOf = (c: WikiShellCounts): number => c.working + c.personal;
 const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.working === b.working && a.personal === b.personal && a.effects === b.effects;
 
 /** A guest retires nothing, and the refusal names what it may do instead. */
-const guestRefusal = (slug: string, word: string): WikiRetireRefusal => new WikiRetireRefusal("not-the-owner",
-  `"${slug}" came to this face because another face shared it, and its maker alone retires it; nothing moved here. \`lares wiki leave ${word}\` takes it off this face's list and keeps this face's own words`);
+const guestRefusal = (word: string): WikiRetireRefusal => new WikiRetireRefusal("not-the-owner",
+  `"${word}" came to this face because another face shared it, and its maker alone retires it; nothing moved here. \`lares wiki leave ${word}\` takes it off this face's list and keeps this face's own words`);
 
 /**
  * RETIRE A WIKI SHELL (`lares wiki retire <slug>`, the owner face's hand, never the AI seat): unmint what one face's
@@ -234,13 +234,13 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
 
     // AN ENTRY A SHARE HANDED OVER names another face's wiki, so its holder retires nothing: not the entry, not a word saved beside it.
     if (entries.some((title) => wasHanded(ownEntry(half.doc()?.tiddlers, title)))) {
-      throw guestRefusal(slug, handedWikiOf(slug, ownEntry(half.doc()?.tiddlers, recipeTitle))?.word ?? slug);
+      throw guestRefusal(handedWikiOf(slug, ownEntry(half.doc()?.tiddlers, recipeTitle))?.word ?? slug);
     }
     if (entries.length === 0) {
       const sharers = sharedWikiStores(half.doc(), slug).size;
       if (sharers > 0) throw new WikiRetireRefusal("not-the-owner", `"${slug}" reaches this face as a layer ${sharers === 1 ? "another face" : `${sharers} other faces`} shared; its maker alone retires it; nothing moved here. \`lares wiki leave ${slug}\` takes it off this face's list and keeps this face's own words`);
       // The word a person types means the handed wiki where this face made none of that word.
-      if (handedSlugsMeant(half.doc(), slug).length > 0) throw guestRefusal(slug, slug);
+      if (handedSlugsMeant(half.doc(), slug).length > 0) throw guestRefusal(slug);
       if (ownEntry(handle.doc()?.tiddlers, canonBag)) throw new WikiRetireRefusal("not-the-owner", `"${slug}" rests on another half of the catalog (the floor's), not this face's; this face minted no shell of it`);
       throw new WikiRetireRefusal("no-such-wiki", `this face holds no shell of "${slug}": its catalog names no canon bag and no recipe of it`);
     }

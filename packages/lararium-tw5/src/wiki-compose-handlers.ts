@@ -9,6 +9,7 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { SYSTEM_BAGS, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { mkDaemonWikiAlert } from "@lararium/mesh/island-protocol";
 import { effectiveRecipeOf, type RecipePlane } from "./recipe-planes.js";
+import { makersAlone } from "./shared-wikis.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
 import { earlierCanonAside } from "./canon-home.js";
@@ -53,6 +54,7 @@ async function recipeToEdit(
       ? `recipe not found for "${slug}" — the floor plane carries no default recipe for this system wiki`
       : missing);
   }
+  makersAlone(slug, effective.record, "changes its bags");
   const recipeTitle = recipeUri("catalog", slug);
   if (effective.plane === "catalog") return { recipeTitle, recipeRec: effective.record, adopt: false, standsAt: effective };
   const adopted: LarTiddlerRecord = {

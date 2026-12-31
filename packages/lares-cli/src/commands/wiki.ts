@@ -31,7 +31,6 @@ import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, setAsideWikiFolder
 import { sealedAct } from "../sealed-act-door.js";
 import { liveFaces } from "../vessel-faces.js";
 import { RealmRefused } from "@lararium/node";
-import { wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
 import { guardDoor, refusedDoor, runDoor, wordOf } from "./door-call.js";
 import { helpLines } from "../command-help.js";
@@ -364,7 +363,10 @@ export { wikiRenderPlan } from "./wiki-render.js";
 async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
   return guardDoor(args, "wiki status", async () => {
     const { askCard, printAnswer } = await import("./call.js");
-    const page = await askCard({ ...args, positional: ["status", ...args.positional] });
+    const [said, ...rest] = args.positional;
+    // A page's card reads an address in this seat, so a bare word goes in as the wiki it names.
+    const seated = said === undefined ? [] : [said.includes("lar:") ? said : `lar://${said}/`, ...rest];
+    const page = await askCard({ ...args, positional: ["status", ...seated] });
     if (page.ok) return printAnswer(args, page);
     if (page.named !== "place-faceless" && page.named !== "vessel-locked") return refusedDoor(args, "wiki status", page).exit;
     const title = wordOf(args.options["title"]) ?? args.positional[0];
@@ -376,27 +378,28 @@ async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
   });
 }
 
-/** A verb whose first word names a wiki: its address and its bare word read as one (`wikiWordOf`), before the verb runs. */
-const ofWiki = (verb: WikiSubcommand): WikiSubcommand => async (args) => {
+/** A verb this terminal runs itself, whose first word names a wiki: the house reads the name first (`wikiOfLine`), as it does for every card. */
+const ofWiki = (name: string, verb: WikiSubcommand, second?: string): WikiSubcommand => async (args) => {
   const [said, ...rest] = args.positional;
   if (said === undefined) return await verb(args);
-  const read = wikiWordOf(said);
-  if ("why" in read) { console.error(`lares wiki: param-malformed: this act reads ${read.why} (got ${said})`); return 2; }
-  return await verb({ ...args, positional: [read.word, ...rest] });
+  const { wikiOfLine } = await import("../line-bind.js");
+  const read = await wikiOfLine(["wiki", name], said, second === undefined || rest[0] === undefined ? {} : { [second]: rest[0] });
+  if (read !== null && "code" in read) { console.error(`lares wiki ${name}: ${read.message}`); return 2; }
+  return await verb({ ...args, positional: [read?.slug ?? said, ...rest] });
 };
 
 /** The wiki door's verbs, each to its handler; each verb's words ride its carrier (`lares help wiki <verb>`). */
 const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">, WikiSubcommand>> = {
   "init":         (a) => cmdWikiInit(a),
-  "retire":       ofWiki((a) => cmdWikiRetire(a)),
-  "leave":        ofWiki(cmdWikiLeave),
+  "retire":       ofWiki("retire", (a) => cmdWikiRetire(a)),
+  "leave":        cmdWikiLeave,
   "share":        cmdShare("wiki"),
-  "switch":       ofWiki((a) => wikiCard(a, "switch")),
-  "hold":         ofWiki((a) => wikiCard(a, "hold")),
-  "release":      ofWiki((a) => wikiCard(a, "release")),
-  "add-bag":      ofWiki(cmdWikiAddBag),
-  "remove-bag":   ofWiki(cmdWikiRemoveBag),
-  "rotate-recipe": ofWiki(cmdWikiRotateRecipe),
+  "switch":       (a) => wikiCard(a, "switch"),
+  "hold":         (a) => wikiCard(a, "hold"),
+  "release":      (a) => wikiCard(a, "release"),
+  "add-bag":      ofWiki("add-bag", cmdWikiAddBag, "bag-uri"),
+  "remove-bag":   ofWiki("remove-bag", cmdWikiRemoveBag, "bag-uri"),
+  "rotate-recipe": ofWiki("rotate-recipe", cmdWikiRotateRecipe),
   "render":       cmdWikiRender,
   "parse":        async (a) => (await import("./call.js")).cmdCard({ ...a, positional: ["parse", ...a.positional] }),
   "status":       cmdWikiStatus,

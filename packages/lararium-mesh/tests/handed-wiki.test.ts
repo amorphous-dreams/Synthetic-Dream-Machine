@@ -9,6 +9,7 @@
  *   HW6 — a recipe said again under another slug lays the wiki's own bags and keeps the house's
  *   HW7 — every other bag word in a handed recipe goes on meaning its maker's, and a slug a hand-over computed never computes twice
  */
+import { wikiNamed } from "../src/address-fold.js";
 import { describe, expect, it } from "vitest";
 import { addressOf, foldAddressParams } from "../src/address-fold.js";
 import { handedBagsMeant, handedSlugOf, handedWikisOf, stackedUnder, wikiEntryUnder, wordUnder, type HandedWiki } from "../src/handed-wiki.js";
@@ -95,5 +96,41 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
     expect(handed.tiddler["bag-stack"]).toBe([bagUri("lararium"), bagUri(handedSlugOf(MARA, "cooking")), bagUri(feast)].join(" "));
     expect([wordUnder(handedSlugOf(MARA, "cooking")), wordUnder("cooking")]).toEqual(["cooking", "cooking"]);
     expect([handedWikisOf(catalog), handedBagsMeant(catalog, "tools"), handedBagsMeant(catalog, "cooking")], "a bag shared alone lists as no wiki, and answers to its word").toEqual([[], [bagUri(lent)], []]);
+  });
+});
+
+describe("an act that takes a whole wiki", () => {
+  const realms = [{ owner: "mara", slug: "notes", space: mara.slug, maker: true as const }, { owner: "bram", slug: "notes", space: bram.slug, maker: true as const }];
+  const reach = (own: readonly string[], handed: readonly HandedWiki[], more: object = {}) => ({ book: bookOf([...own], [...handed], { realms }), realms, faces: { ana: "default" }, visits: { self: 0, lit: { mara: 1 }, dark: ["bram"] }, ...more });
+
+  it("RED: a friend's name, a capital, an address and a bare word all name the wiki that friend handed over", () => {
+    const one = reach([], [mara]);
+    for (const word of ["notes", "Notes", "lar://notes/", "mara@notes", "lar://mara@notes/", "lar://Mara@Notes/", "mara:lar://notes/", mara.slug, `lar://${mara.slug}/`]) expect(wikiNamed(word, one), word).toEqual({ space: mara.slug });
+  });
+
+  it("RED: my own wiki answers its bare word, and my friend's answers beside my friend's name", () => {
+    const both = reach(["notes"], [mara]);
+    expect([wikiNamed("notes", both), wikiNamed("ana@notes", both), wikiNamed("mara@notes", both)]).toEqual([{ space: "notes" }, { space: "notes" }, { space: mara.slug }]);
+  });
+
+  it("RED: a word two friends share refuses and offers a way to name each; each friend's name picks one, locked or open", () => {
+    const two = reach([], [mara, bram]);
+    expect(wikiNamed("notes", two)).toMatchObject({ refusal: { reason: "address-word-shared" } });
+    expect([wikiNamed("mara@notes", two), wikiNamed("bram@notes", two)]).toEqual([{ space: mara.slug }, { space: bram.slug }]);
+  });
+
+  it("a page, a blank wiki, a stranger and a friend who shared nothing refuse; a word no book holds rides on to the act", () => {
+    const one = reach([], [mara]), why = (word: string) => (wikiNamed(word, one) as { refusal?: { reason: string } }).refusal?.reason;
+    expect(why("lar://notes/ha.ka.ba/x")).toBe("address-names-a-page");
+    expect(why("lar://notes/#Soup")).toBe("address-names-a-page");
+    expect(why("lar:///")).toBe("address-names-no-wiki");
+    expect(why("lar://zed@notes/")).toBe("address-who-unknown");
+    expect(why("bram@garden")).toBe("address-who-unknown");
+    expect(why("mara@garden")).toBe("address-who-unknown");
+    expect(wikiNamed("Left", one)).toEqual({ space: "left" });
+  });
+
+  it("RED: a wiki this face left still answers its friend's name, so the same words bring it back", () => {
+    expect(wikiNamed("lar://mara@notes/", reach([], []))).toEqual({ space: mara.slug });
   });
 });

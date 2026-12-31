@@ -4,7 +4,9 @@
  * `layer-seats` prove what answers them.
  */
 import { describe, expect, it } from "vitest";
-import { reachedWikis, type ReachedWikisPorts } from "../src/reached-wikis.js";
+import { recipeUri } from "@lararium/mesh/lar-uris";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { makersOf, reachedWikis, type ReachedWikisPorts } from "../src/reached-wikis.js";
 
 async function house() {
   // mara minted notes and shared it with the engineer; the engineer minted a yard of his own.
@@ -77,5 +79,24 @@ describe("the wikis the lit faces reach", () => {
     expect(notes.map((w) => [w.realm, w.place, w.faces, w.runs])).toEqual([["engineer", "lar://notes/", ["engineer"], undefined], ["garden", "lar://mara-notes/", ["engineer", "mara"], "notes-aa"]]);
     for (const face of ["engineer", "mara"]) await notes[1]!.open(face);
     expect(opened).toEqual([[1, "notes-aa", undefined], [0, "notes", "mara"]]);
+  });
+});
+
+describe("who made each wiki, off the lit faces' own catalogs", () => {
+  const BEN = "6e8f3a19-0000-4000-8000-000000000001", ANA = "6e8f3a19-0000-4000-8000-000000000002";
+  const recipe = (slug: string, meta: Record<string, unknown> = {}) => [recipeUri("catalog", slug), { tiddler: { title: recipeUri("catalog", slug) }, meta }] as const;
+  const shelf = (relation: string | null, ...recipes: ReturnType<typeof recipe>[]) => ({ relation, catalog: { tiddlers: Object.fromEntries(recipes) }, handed: [], slugs: [] });
+  const shelves: Record<number, unknown> = {
+    0: shelf(ANA, recipe("kitchen"), recipe(handedSlugOf(BEN, "garden"), { shareHanded: "yes", shareWord: "garden", shareMaker: BEN }), recipe("herm")),
+    1: shelf(BEN, recipe("garden"), recipe("shed", { deleted: true })), 2: null, 3: shelf(null, recipe("yard")),
+  };
+  const asked: number[] = [], bindings = { wikisOfFace: async (_ctx: unknown, face: number) => { asked.push(face); if (face === 4) throw new Error("shut"); return shelves[face] ?? null; } };
+  const names: Record<number, string> = { 0: "Ana", 1: "Ben of Hilo", 2: "Cleo", 3: "Dov", 4: "Eli" };
+
+  it("RED: names each maker's own wikis as an address spells them; a wiki handed on, one deleted and a place's own name nobody", async () => {
+    expect(await makersOf({} as never, bindings as never, [0, 1, 1, 2, 3, 4, 5], (face) => names[face] ?? null)).toEqual([
+      { owner: "ana", slug: "kitchen", space: handedSlugOf(ANA, "kitchen"), maker: true }, { owner: "ben-of-hilo", slug: "garden", space: handedSlugOf(BEN, "garden"), maker: true },
+    ]);
+    expect(asked, "a face with no pet name here gets no read, and each other face one").toEqual([0, 1, 2, 3, 4]);
   });
 });

@@ -41,7 +41,7 @@ A wiki whose maker ended the share leaves the list by itself where the face save
 !! takes ~ slug · back · list
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/wiki seat/1 as/lar://<wiki>/ ~ the wiki, by its address or the word its maker gave it; every call but list=true needs it`>>
+<<has entity=`arg` name=`slug` params=`takes/wiki seat/1 as/lar://<wiki>/ ~ the wiki, by the word its maker gave it, by its address, or beside whoever shared it (lar://ben@garden/); every call but list=true needs it`>>
 <<has entity=`arg` name=`back` params=`kind/switch ~ take the leave back`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ name each wiki this face left, and write nothing`>>
 ```
@@ -95,8 +95,9 @@ Testimony: the door checks; this slot grants nothing.
 ````text/vnd.tiddlywiki template
 \whitespace trim
 \function leave.says() [<answer>jsonget[status]]
-\function leave.key() [<entry>jsonget[maker]!match[null]split[]first[8]join[]addprefix[ (shared by ]addsuffix[)]]
-\function leave.other() [<entry>jsonget[slug]] -[<entry>jsonget[word]] +[addprefix[  as lar://]addsuffix[/]]
+\function leave.key() [<entry>jsonget[by]] ~[<entry>jsonget[maker]!match[null]split[]first[8]join[]] +[addprefix[ (shared by ]addsuffix[)]]
+\function leave.other() [<entry>jsonget[at]addprefix[  as ]] ~[<leave.id>]
+\function leave.id() [<entry>jsonget[slug]] -[<entry>jsonget[word]] +[addprefix[  as lar://]addsuffix[/]]
 <$let word={{{ [<answer>jsonget[word]] ~[<answer>jsonget[slug]] }}}>
 <$list filter="[<leave.says>match[left]]" variable="yes"><$lar.line text=```$(word)$ left your list```/></$list>
 <$list filter="[<leave.says>match[already-left]]" variable="yes"><$lar.line text=```$(word)$ had left your list before; nothing moved```/></$list>
@@ -174,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XkoGU1_GKpqoeABkAIaoLdDmHWIB4KmUZ5hMLoXOk1M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dbuBChDGj3EDh7ZuMavy8ez7YHCQlFNBsYLX6s0g3g8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -24,8 +24,10 @@ export const HANDLE_SOURCE = "[a-z0-9][a-z0-9-]{0,62}(?:\\.[a-z0-9][a-z0-9-]{0,6
 /** A handle (the `who` of `<who>@<wiki>`): colon-free; a colon would make the session form's grant. */
 export const HANDLE_WORD = new RegExp(`^${HANDLE_SOURCE}$`);
 
-/** An owner petname: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
-export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
+/** An owner petname as a pattern source: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
+export const OWNER_SOURCE = "[a-z][a-z0-9-]{1,31}";
+/** An owner petname. */
+export const OWNER_PETNAME = new RegExp(`^${OWNER_SOURCE}$`);
 /** A path root: dot-separated terms, each a word or a hyphen-joined compound. */
 const PATH_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 /**
@@ -184,18 +186,6 @@ export function placelessTitle(word: string): string {
 export function namesWholeWiki(word: unknown): boolean {
   const lar = typeof word === "string" ? qualifiedLarOf(word) : null;
   return lar !== null && lar.root === "" && lar.fragment === null;
-}
-
-/**
- * THE WIKI A WORD NAMES, for an act whose object stands as a wiki (`takes/wiki`): `lar://notes/` and the bare `notes` read as one.
- * An address that names a page, a face's seat, another realm or no wiki answers why; a word that carries no address rides as written.
- */
-export function wikiWordOf(said: string): { readonly word: string } | { readonly why: string } {
-  const read = readQualifiedLar(said);
-  if (!read.ok) return read.refusal === "not-lar" ? { word: said } : { why: `a wiki, lar://<wiki>/ (${read.refusal})` };
-  if (!namesWholeWiki(said)) return { why: "a wiki alone, lar://<wiki>/, and this address names a page" };
-  if (read.lar.owner !== null || read.lar.who !== null) return { why: "a wiki this face holds, lar://<wiki>/, with no realm and no seat before it" };
-  return read.lar.slug === null ? { why: "a wiki by name, lar://<wiki>/" } : { word: read.lar.slug };
 }
 
 /** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */

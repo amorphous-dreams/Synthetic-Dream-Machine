@@ -24,7 +24,7 @@ export const before = ["story"];
 export const synchronous = true;
 
 // A house address: an optional realm, then `lar://`.
-var ADDRESS = /^([a-z0-9]+(-[a-z0-9]+)*:)?lar:\/\//;
+var ADDRESS = /^([a-z0-9]+(-[a-z0-9]+)*:)?lar:\/\//i;
 
 function decode(text: string): string {
 	return $tw.utils.decodeURIComponentSafe(text);

@@ -11,6 +11,8 @@
  * seat's (`test_tiddler_tools.py`). A call-shape entry names the `{verb, params}` the CLI sends (`call`); every other entry the
  * daemon wire itself. Either way the entry's `output` comes back verbatim as `json=true` `data`.
  */
+import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
+import { wikiOfLine } from "../src/line-bind.js";
 import { speakFacesBy } from "@lararium/mesh/face-who";
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -598,14 +600,23 @@ describe("a bag names one store and no wiki", () => {
 });
 
 describe("wiki hold and switch wire", () => {
-  test.each(["hold", "release", "switch", "leave"])("wiki %s takes a bare word or a wiki's address to its card; a record's address refuses", async (sub) => {
+  test.each(["hold", "release", "switch", "leave"])("wiki %s hands its card the name as typed, and the house reads it", async (sub) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    for (const said of ["works", "lar://works/"]) await cmdWiki(argv("wiki", [sub, said], {}, {}));
-    expect(h.calls.map((c) => c.args["words"])).toEqual([["wiki", sub, "works"], ["wiki", sub, "works"]]);
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await cmdWiki(argv("wiki", [sub, "lar://works/ha.ka.ba/x"], {}, {}))).toBe(2);
-    expect(h.calls).toHaveLength(2);
+    const said = ["works", "Works", "lar://ben@works/", "lar://works/ha.ka.ba/x"];
+    for (const word of said) await cmdWiki(argv("wiki", [sub, word], {}, {}));
+    expect(h.calls.map((c) => c.args["words"])).toEqual(said.map((word) => ["wiki", sub, word]));
     vi.restoreAllMocks();
+  });
+  test("RED: a door that runs its own act asks the house what the name means, takes the wiki it answers, and stops on a name it refuses", async () => {
+    const asked: unknown[] = [], answers = (reply: object) => async () => async (verb: string, args: unknown) => { asked.push([verb, args]); return reply as never; };
+    const line = (reply: object) => wikiOfLine(["wiki", "retire"], "ben@works", {}, answers(reply));
+    expect(await line({ status: "done", results: { [VERB_RESULT_KEY]: { ok: true, output: { bound: true, params: { slug: "works-x1" } } } } })).toEqual({ slug: "works-x1" });
+    expect(asked).toEqual([["call", { words: ["wiki", "retire"], params: { slug: "ben@works" }, surface: "cli", bind: true }]]);
+    await wikiOfLine(["wiki", "add-bag"], "ben@works", { "bag-uri": "notes" }, answers({ status: "error", errorMessage: "x" }));
+    expect(asked[1], "a card that needs a second word hears it, or it refuses the line before it reads the name").toEqual(["call", { words: ["wiki", "add-bag"], params: { slug: "ben@works", "bag-uri": "notes" }, surface: "cli", bind: true }]);
+    expect(await line({ status: "error", errorMessage: "address-who-unknown: nobody" })).toEqual({ code: "address-who-unknown", message: "address-who-unknown: nobody" });
+    expect(await line({ status: "error", errorMessage: "param-unknown: another matter" }), "the act answers for the rest").toBeNull();
+    expect(await wikiOfLine(["wiki", "retire"], "works", {}, async () => null)).toBeNull();
   });
   test("status prints the page its card drew; a place that draws none reads the verb's own answer; any other refusal stands", async () => {
     h.replyFor = () => ({ page: "lar:///engine.layer.reads#/draws", human: "wikis (0):" });

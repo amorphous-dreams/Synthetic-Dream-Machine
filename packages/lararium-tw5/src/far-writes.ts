@@ -26,7 +26,7 @@
  * DAM: no clock; one listener on the face's store and two on TiddlyWiki's hooks, all removed by `close`.
  */
 import { landed, leaveCall, renameCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
-import { clashDraftTitle, unseenDraftTitle } from "@lararium/mesh/draft-title";
+import { keptCopyTitle } from "@lararium/mesh/draft-title";
 import { rootAddressOf } from "@lararium/mesh/family";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { oneMerge } from "@lararium/mesh/one-merge";
@@ -157,7 +157,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const keeps = (address: string, road: Road): boolean => {
     // A rename that waits holds no words of its own: they landed under the first name, or wait there.
     if (road.hand === null || (road.rename?.hand && same(road.rename.hand.words, road.hand.words))) { undraft(road); return false; }
-    const who = String(face.getTiddler("$:/status/UserName")?.fields["text"] ?? ""), copy = (digest: string): string => who === "" ? unseenDraftTitle(address, digest) : clashDraftTitle(address, who, digest);
+    const who = String(face.getTiddler("$:/status/UserName")?.fields["text"] ?? ""), copy = (digest: string): string => keptCopyTitle(address, who, digest);
     const title = road.draft && untouched(road.draft) ? road.draft.title : copy(options.mint().replace(/[^0-9a-f]/g, ""));
     forks()?.began(title, address, beginning(address, road));
     put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });

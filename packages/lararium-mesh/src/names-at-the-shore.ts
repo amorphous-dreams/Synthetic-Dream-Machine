@@ -113,3 +113,6 @@ export function wordFor<T>(thing: T, book: SlotBook<T>): { readonly word: string
   }
   return null;
 }
+
+/** A pet name as an address spells it: small letters, and a hyphen wherever the name holds anything else. */
+export const spokenName = (petname: string): string => petname.toLowerCase().replace(/[^a-z0-9-]+/g, "-");

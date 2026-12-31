@@ -17,6 +17,9 @@ export const handAt = (hand: string, hearth: string | undefined): string => hear
 /** The draft of words a delete never saw: `digest` names the page's own object and the words, and the writer stands in its `modifier` alone. */
 export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
 
+/** A copy of words kept beside a page: it names whose desk it rests on, and where the wiki names no user, nobody, so its reader finds it as their own. */
+export const keptCopyTitle = (title: string, who: string, digest: string): string => (who === "" ? unseenDraftTitle(title, digest) : clashDraftTitle(title, who, digest));
+
 /**
  * WHO DRAFTS, READ OFF THE TITLE ALONE (lar:///ha.ka.ba/memory/rulings/drafts-rest-in-the-working-layer): whom the face signs as in that wiki (`userIdOf`)
  * after the last `by`. A copy set aside after a clash carries its digest behind the key, and TiddlyWiki counts a second draft there. Null

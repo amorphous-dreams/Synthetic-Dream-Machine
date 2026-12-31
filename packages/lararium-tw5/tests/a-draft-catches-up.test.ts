@@ -58,6 +58,15 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     expect([copy, k.a.wiki.getTiddler(copy!)!.fields["modifier"]], "the copy rests on Ana's desk and still names Ben as its writer").toEqual([expect.stringMatching(/^Draft of 'Soup' by bf7c7adfb525 #/), "81b0e2c8ae58"]);
   });
 
+  test("RED: a wiki that names no user keeps the clashing words as its reader's own copy, never under the last writer's name", async () => {
+    const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
+    await k.ben({ text: "one\nTWO ben\nthree\nFOUR ben\n", caption: "old", modifier: "81b0e2c8ae58" });
+    k.answers().accept(D, k.asks().seen); await k.a.rest();
+    const [copy, ...more] = k.drafts().filter((title) => title !== D);
+    expect([more, copy, k.a.wiki.getTiddler(copy!)!.fields["modifier"]]).toEqual([[], expect.stringMatching(/^Draft of 'Soup' #[0-9a-f]+$/), "81b0e2c8ae58"]);
+    expect(k.a.wiki.filterTiddlers("[all[tiddlers]lar.draft.mine[]has[lar-conflict-words]field:draft.of[Soup]]"), "the notice under the page finds it").toEqual([copy]);
+  });
+
   test("Ben saves again while Ana reads the preview: she takes what she saw, and his newer words raise it anew", async () => {
     const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
     await k.ben({ text: "one\ntwo\nthree\nFOUR ben\n", caption: "old" }); const { seen } = k.asks();

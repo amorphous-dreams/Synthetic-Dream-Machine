@@ -10,6 +10,7 @@
 import { effectiveRecipeOf, makeCatalogAccessor, RECIPE_PLANES, recipeSlugsOf, type ReachedWiki, type WikiDirectory } from "@lararium/tw5";
 import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
+import { spokenName } from "@lararium/mesh/names-at-the-shore";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -109,6 +110,25 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
   };
 }
 
+/** The wikis a face made, off its own catalog: the word it runs each under, and the slug every reader runs it under. */
+function madeWikis(relation: string | null, catalog: LarDoc): readonly { readonly slug: string; readonly space: string }[] {
+  return relation === null ? [] : recipeSlugsOf(catalog.tiddlers, "catalog")
+    .filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(bagUri(slug)) && !isPlaceWiki(slug)).map((slug) => ({ slug, space: handedSlugOf(relation, slug) }));
+}
+
+/**
+ * WHO MADE EACH WIKI, off the lit faces' own catalogs, by the pet names this vessel holds for them: a browser and a house on disk read it
+ * alike, and no folder has a say. A face with no pet name here, or one whose catalog opens on no read, names nobody.
+ */
+export async function makersOf(ctx: BindingContext, bindings: Pick<FaceBindings, "wikisOfFace">, faces: Iterable<number>, petNameOf: (face: number) => string | null): Promise<readonly RealmWord[]> {
+  const out: RealmWord[] = [];
+  for (const face of new Set(faces)) {
+    const owner = petNameOf(face), held = owner === null ? null : await bindings.wikisOfFace(ctx, face).catch(() => null);
+    if (owner !== null && held !== null) for (const made of madeWikis(held.relation, held.catalog)) out.push({ owner: spokenName(owner), ...made, maker: true });
+  }
+  return out;
+}
+
 /** What a census reads of the house it stands in. */
 export interface CensusPorts {
   readonly ctx: BindingContext;
@@ -127,8 +147,7 @@ export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wiki
   for (const face of catalogs.keys()) { const held = await wikisOfFace(ctx, face).catch(() => null); if (held) shelves.set(face, held); }
   const handedAll = new Map([...shelves.values()].flatMap((shelf) => shelf.handed.map((one) => [one.slug, one] as const)));
   // A wiki goes by the slug its key computes wherever a reader could hold it, so its maker's word and a reader's slug meet in one card.
-  const madeWords = new Map([...shelves.values()].flatMap(({ relation, catalog }) => relation === null ? []
-    : recipeSlugsOf(catalog.tiddlers, "catalog").filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(bagUri(slug)) && !isPlaceWiki(slug)).map((slug) => [handedSlugOf(relation, slug), { relation, slug }] as const)));
+  const madeWords = new Map([...shelves.values()].flatMap(({ relation, catalog }) => madeWikis(relation, catalog).map(({ slug, space }) => [space, { relation, slug }] as const)));
   const same = {
     id: (face: number | null, slug: string) => { const relation = face === null ? null : shelves.get(face)?.relation ?? null, made = relation === null ? "" : handedSlugOf(relation, slug); return madeWords.has(made) ? made : slug; },
     at: (face: number | null, id: string) => { const made = madeWords.get(id); return made !== undefined && face !== null && shelves.get(face)?.relation === made.relation ? made.slug : id; },
