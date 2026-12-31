@@ -42,8 +42,7 @@ export function admitNaming(hearthGatePubKey: string, hearthCanonDocs: Record<st
 
 /**
  * The result a faked admit ceremony returns: fresh document urls and a card, no ceremony run, and a REAL Archive minted from the
- * admit's own atom seed. The opener proves the Archive against the face's atom before it rests (requireArchiveOf, the identity
- * seal of 0effd0948), so four placeholder bytes refuse in keyhive's decoder; the seal stays, and the fake carries what a real
+ * admit's own atom seed. Four placeholder bytes refuse in keyhive's decoder, so the fake carries what a real
  * ceremony returns. The provider loads at call time, so a test that mocks `@lararium/keyhive` reads its own module, no cycle.
  */
 export async function fakeAdmitResult(input?: { readonly atomSeed?: Uint8Array; readonly payload?: { readonly deviceEdge?: unknown } }): Promise<Record<string, unknown>> {

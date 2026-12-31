@@ -776,3 +776,5 @@ export * from "./record-session.js";
 export * from "./rest-read.js";
 export * from "./home-dials.js";
 export * from "./worn-catalog.js";
+export { keyShaped, onceWore, readSlot, wordFor } from "./names-at-the-shore.js";
+export { renamedRealm, startingPlaceOf } from "./realm-label.js";

@@ -30,8 +30,6 @@ export type CustodyFrame =
   | { readonly op: "backup"; readonly credentials: readonly Credential[]; readonly face: number; readonly key: string }
   /** One face's backup cut UNDER A PŪLAMA: no route and no key (the face's route proved at the pūlama, which seals the bundle). */
   | { readonly op: "backup"; readonly credentials: readonly []; readonly face: number }
-  /** Recard one face served here and dark for want of a prekey secret: the vessel's own route and the face's handle-index. */
-  | { readonly op: "recard"; readonly credentials: readonly Credential[]; readonly face: number }
   /** The human route the next new face this vessel founds will bind (passphrase pins; one use). */
   | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: "persona-new" | "bundle.restore" | "fleet-join-request"; readonly argsDigest: string;
       /** Under `persona-new`, what the founding takes from the person's card: this face's root and its recovery key's public half. */

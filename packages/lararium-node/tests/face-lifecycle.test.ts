@@ -453,10 +453,10 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.refusedLights()).toEqual([]);
   });
   // The island's first open adopts each lit face lit before the island lights it; a face the island then refused held no
-  // entry there, and read lit here all the same, so the recard guard read it healthy and every act on it rode to no provider.
+  // entry there, and read lit here all the same, so every act on it rode to no provider.
   const STALE = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face k2 holds no prekey secret";
   // A REFUSAL IS NO CLOSE. The island refused the face its seat, so nothing could ever drain under it: a drain here would hold
-  // the face closing for good and shut the recard road. It goes dark, and its host side comes down KEEPING its waiting saves.
+  // the face closing for good. It goes dark, and its host side comes down KEEPING its waiting saves.
   test("R10 COMPOSED WITHOUT IT: a face adopted lit that the island's open refused goes dark at once with the refusal's cause; no drain is asked, no worker drop, no lit set replays, its host side comes down marked refused (its saves kept), and its next light runs", async () => {
     const t = island();
     t.lives.adopt(2, { atomKey: "k2", custody: null });
@@ -466,7 +466,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.state(2)).toEqual({ kind: "dark", held: false });
     expect(t.lives.refusedLights()).toEqual([{ ordinal: 2, cause: STALE }]);
     expect(t.lives.refusedCloses()).toEqual([]);
-    // A LOCK'S HOLD HIDES THE REFUSED LIGHT (no recard arms over a held face), and the cause still reads for the saves it holds.
+    // A LOCK'S HOLD HIDES THE REFUSED LIGHT (a held face lights nothing), and the cause still reads for the saves it holds.
     expect(t.lives.hold(2)).toBe(true);
     expect(t.lives.refusedLights()).toEqual([]);
     expect(t.lives.refusedCause(2)).toBe(STALE);
@@ -474,7 +474,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.admitWork(2), "no work admits on a face the island never held").toBeNull();
     expect(refusedVisits).toEqual(["face-not-open"]);
     expect(t.events, "the teardown names its cause, so the vessel keeps the face's waiting saves").toEqual(["teardown h2 refused", "dark h2"]);
-    // THE RECARD'S LIGHT RUNS FROM HERE: the face lights as any dark face does, and the refusal clears.
+    // A LATER LIGHT RUNS FROM HERE: the face lights as any dark face does, and the refusal clears.
     const again = t.lives.light(2);
     t.lights.get(2)!.resolve({ atomKey: "k2", custody: null });
     expect(await again).toBe("lit");

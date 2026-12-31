@@ -98,10 +98,6 @@ export interface CapabilityProvider {
    *  answers false: its key agreement state left with that stand. */
   holdsHand(bagUrl: string): Promise<boolean>;
 
-  /** Mint a FRESH Keyhive document for a bag this provider holds no hand in, replacing the process-local
-   *  mapping. The caller records the returned identity wherever it recorded the one it replaces. */
-  remintBag(bagUrl: string): Promise<{ docId: string }>;
-
   /** Whether this replica names an agent (a group reads known once its membership reached here). */
   knowsAgent(agentIdentifierHex: string): Promise<boolean>;
 
