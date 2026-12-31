@@ -384,8 +384,8 @@ function buildTable(): readonly CarrierSpec[] {
     faceRecordOf({ record: "veil-archive-prev", target: tgt(["D"]), inner: VEIL_ARCHIVE_PREV_FILE, select: (m) => ({ group: m[1]! }), custody: "face-hot", keyClass: "device-minted",
          writer: "identity-anchors", name: (m) => `veil-archive-prev-g${m[1]}`, face: (m) => `group:${m[1]}`, bundle: "stays" }),
     // A veil-archive entry an earlier custody's rehive moved aside because it held another identity's Archive. No writer stands
-    // for this family now (each face's veil rests in its island's custody): its entries rest orphaned and unread until the operator
-    // removes them (founding-runbook#/veil-orphans).
+    // for this family now (each face's veil rests in its island's custody): its entries rest orphaned and unread until a founding
+    // clears the hearth.
     faceRecordOf({ record: "veil-archive-aside", target: tgt(["D"]), inner: VEIL_ARCHIVE_ASIDE_FILE, select: (m) => ({ group: m[1]! }), custody: "face-hot", keyClass: "device-minted",
          writer: "an earlier custody's rehive (retired)", name: (m) => `veil-archive-aside-g${m[1]}-${m[2]}`, face: (m) => `group:${m[1]}`, bundle: "stays" }),
     // A face's private veil-lift link (`node-veil-lift`): the vessel's key signed {veil, face, atom}, so it names THIS vessel's veil and

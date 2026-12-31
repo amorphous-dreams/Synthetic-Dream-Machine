@@ -1845,8 +1845,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           const dial = dialHome(wornGroup, wornAtom.key, facePresentation);
           if (dial) { followRelay(dial); dial.connect(); }
         }
-        // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
-        // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).
+        // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. Nothing opens a
+        // record an earlier custody left in the keystore.
         // THE COMPOSE SITE'S WORKING SLOT: the worn face's address secret from its keystore record, and the floor's own anchor its
         // working documents key by, read from what this vessel holds: a place KEL where the leaf founded one, else the private
         // Nexus of one it stands as at the floor (its own key, `nexusStandsAt.ownVesselKey`), which a join never moves. The

@@ -1127,9 +1127,8 @@ async function prepareNodeBootOn(
   // `null`, it stands at the floor and reads none. Left to itself it reads the seated custody's entries when this
   // process holds its vessel key, and stands at the floor when it holds none.
   const sovereign = opts.sovereign !== undefined ? opts.sovereign : (sovereignOpen ? seatedSovereignReaders() : null);
-  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). An entry an earlier
-  // custody left here stays where it rests, orphaned and unread: nothing opens it, and removing it stays the operator's hand act
-  // (founding-runbook#/veil-orphans).
+  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). Nothing opens an entry
+  // an earlier custody left here, and a founding clears it with the hearth.
   const bootstrapPath = larBootstrapPath();   // <root>/hearth/vessel — beside the docs it addresses
   // The hearth dial an admission pinned (null on a self-founded vessel — it IS the hearth).
   const hearthPin = readHearthDialPin(bootstrapPath);
