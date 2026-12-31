@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import type { CrossingAnswer } from "@lararium/mesh/crossing/call";
+import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { addressIn } from "../src/beside-scope.js";
 import { farAlertTitle } from "../src/far-writes.js";
 import { leftDraftAlertTitle } from "../src/left-draft.js";
@@ -387,8 +388,10 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     const [question] = view.filterTiddlers("[all[tiddlers]tag[$:/tags/Confirmation]]");
     await expect.poll(() => p.wikis.unkept()).toEqual([]);
     await p.camp.rest();
+    // The far wiki signs what a face saves there, so the draft comes back naming its writer too.
+    p.camp.wiki.addTiddler(new (p.camp.engine.$tw as any).Tiddler(p.camp.wiki.getTiddler(draft), { modifier: "a-face", creator: "a-face" }));
     await p.changed(draft);
-    expect(view.getTiddler(draft)!.fields.modified, "CONTROL: the draft came back under the wiki's own stamps").toBeDefined();
+    for (const stamp of STAMP_FIELDS) expect(view.getTiddler(draft)!.fields[stamp], `CONTROL: the draft came back under the wiki's own ${stamp}`).toBeDefined();
     expect([p.tw.utils.answerConfirmation(view, question!, true), repeated]).toEqual([true, 1]);
   });
 
