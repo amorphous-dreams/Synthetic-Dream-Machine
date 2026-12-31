@@ -160,7 +160,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       { name: "act", arguments: { address: "msg", args: wake } },
     ]);
     const words = said.results.map((r) => JSON.stringify(r));
-    expect(words[0], said.stderr.slice(-1500)).toContain("heron/hull.takes.tar wakes to change files, in the forge, on bench/heron/hull.takes.tar, as claude-opus-5-6; its commits land when it ends: 'Tar the hull.'");
+    expect(words[0], said.stderr.slice(-1500)).toContain("heron/hull.takes.tar gets called to change files, in the forge, on bench/heron/hull.takes.tar, as claude-opus-5-6; its commits land when it ends: 'Tar the hull.'");
     expect(words[0]).toContain("nothing landed");
     expect(words[1]).not.toContain("Then rest.");
     expect(words[2]).toContain(`owed: ${page}`);
