@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { realmNamed, renamedRealm, startingPlaceOf, type RealmNames } from "../src/realm-label.js";
+import { renamedRealm, startingPlaceOf, wordsPastRename, type RealmNames } from "../src/realm-label.js";
 
 const realm = (petName: string, ...slugs: string[]): RealmNames => ({ petName, realms: slugs.map((slug) => ({ slug })) });
 
@@ -24,19 +24,19 @@ describe("a realm keeps its starting place", () => {
   });
 });
 
-describe("a word names a realm", () => {
-  const kitchen = renamedRealm(realm("cooking", "cooking"), "kitchen");
-  test("an earlier name opens the realm that wore it, and says so", () => {
-    expect(realmNamed([kitchen], "kitchen")).toEqual({ found: "worn", label: kitchen });
-    expect(realmNamed([kitchen], "Cooking")).toEqual({ found: "earlier", label: kitchen });
-    expect(realmNamed([kitchen], "garden")).toEqual({ found: "none" });
+describe("the words a rename leaves standing", () => {
+  const kitchen = renamedRealm(realm("cooking", "cooking", "bread"), "kitchen");
+  const words = (...labels: RealmNames[]): string[] =>
+    wordsPastRename(labels, labels.flatMap((l) => l.realms.map((r) => ({ owner: l.petName, slug: r.slug })))).map((w) => `${w.owner}:${w.slug} -> ${w.space}`);
+  test("the realm's own word opens its starting place, and its earlier name opens every wiki it holds", () => {
+    expect(words(kitchen)).toEqual(["kitchen:kitchen -> cooking", "cooking:cooking -> cooking", "cooking:bread -> bread"]);
+    expect(words(realm("cooking", "cooking", "bread"))).toEqual([]);
   });
-  test("a name some realm wears wins over one another realm wore", () => {
-    const cooking = realm("cooking", "stew");
-    expect(realmNamed([kitchen, cooking], "cooking")).toEqual({ found: "worn", label: cooking });
+  test("an earlier name some realm wears, or two realms wore, adds no word", () => {
+    expect(words(kitchen, realm("cooking", "stew"))).toEqual(["kitchen:kitchen -> cooking"]);
+    expect(words(kitchen, renamedRealm(realm("cooking", "stew"), "galley"))).toEqual(["kitchen:kitchen -> cooking"]);
   });
-  test("a name two realms wore opens neither and lists both", () => {
-    const galley = renamedRealm(realm("cooking", "stew"), "galley");
-    expect(realmNamed([kitchen, galley], "cooking")).toEqual({ found: "several", labels: [kitchen, galley] });
+  test("a wiki running under another slug for this face keeps that slug", () => {
+    expect(wordsPastRename([kitchen], [{ owner: "kitchen", slug: "cooking", space: "cooking-af8a364899" }])[0]).toEqual({ owner: "kitchen", slug: "kitchen", space: "cooking-af8a364899" });
   });
 });

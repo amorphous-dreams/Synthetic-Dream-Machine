@@ -18,7 +18,7 @@
  *       meets another realm's pet name takes the slug plus the shortest prefix of its canon realm id, or the shortest counter
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -248,6 +248,18 @@ describe("a realm holds a wiki of its own name", () => {
     const r = await healOwnWikis(p, new Set(), minter(made));
     expect(made).toEqual(["pond"]);
     expect(r.lines.filter((l) => l.startsWith("marsh: ") && l.includes("founds nothing"))).toHaveLength(1);
+  });
+
+  test("RL11 a name a realm wore rests in its label alone: no file under realms/ takes it", async () => {
+    nameRealm(p, "works");
+    placeInRealm(p, "works", { slug: "works" });
+    mkdirSync(join(p, REALMS_PROJECTION_DIR, "works", "wikis", "works"), { recursive: true });
+    writeFileSync(join(p, REALMS_PROJECTION_DIR, "works", "wikis", "works", "page.tid"), "title: page\n");
+    nameRealm(p, "heron", { from: "works" }); settleRealmMoves(p);
+    nameRealm(p, "garden", { from: "heron" }); settleRealmMoves(p);
+    const holding = (readdirSync(p, { recursive: true }) as string[]).filter((f) => f.includes("heron") || (statSync(join(p, f)).isFile() && readFileSync(join(p, f), "utf8").includes("heron")));
+    expect(holding).toEqual([join("config", "realm-labels", "garden.json")]);
+    expect(readdirSync(join(p, REALMS_PROJECTION_DIR))).toEqual(["garden"]);
   });
 
   test("RL8 a malformed pet name mints none and says so once", async () => {

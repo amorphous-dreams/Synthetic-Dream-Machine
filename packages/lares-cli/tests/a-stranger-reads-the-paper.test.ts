@@ -7,7 +7,7 @@
  *   S2   she types the name she gave later: other words than her paper holds, a no lands nothing, the first name lands the face
  *   S3   a second device that never held the face makes one by the same name: the same keys grow. Does anything name the other device?
  *   S3b  the laptop then offers its own garden: the join refuses, both devices' words stay, and no request rests
- *   S3c  the same offer while the garden made here rests locked: does the join still refuse?
+ *   S3c  the same offer while the garden made here rests locked: the house says what it says to everybody
  *   S4   she renamed a face, and gives its first name to a new one: one name grows one face, so the house asks for another
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -121,14 +121,15 @@ describe("a person with the paper and a clean device", () => {
     expect(await joining("work"), "CONTROL: a face this device never made joins").toBe("a request stands");
   });
 
-  test("S3c the garden made here rests locked: the join refuses, or says it could not compare", async () => {
+  test("S3c a join says one same sentence whether a locked face rests here or none does, and asks for the face by no name", async () => {
     expect(await first("ana"), all()).toBe(0);
     expect(await face(1, "garden"), all()).toBe(0);
+    const says = async (): Promise<string> => { heard.length = 0; await joining("work"); return all(); };
+    const none = await says();
+    expect(none).toMatch(/compares only faces that stand open/);
     await seatedCustody()!.lockFace((await seatedCustody()!.faceStanding({ ordinal: 1 }))!.custodyId);
     expect((await listPersonaRosterLines()).length, "CONTROL: the garden stands here, locked").toBe(1);
-    heard.length = 0;
-    const answer = await joining();
-    expect(`${answer}\n${all()}`).toMatch(/face-founded-here|locked/);
+    expect(await says(), "nothing tells that a locked face rests here").toBe(none);
   });
 
   test("S4 a new face asks for the first name of one she renamed: it refuses and says why, and another name lands", async () => {

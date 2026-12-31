@@ -39,7 +39,7 @@ describe("the labels name the wikis the fold reaches", () => {
   test("RW3 a renamed realm opens its own pages by its pet name and by the name it wore; CONTROL: a realm taking that name wins it", () => {
     const opens = (title: string): unknown => {
       const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking", "bread", "stew"], []), { realms: houseWords(p) }));
-      return read.refusal?.reason ?? [read.params["recipe"], read.params["title"]];
+      return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
     };
     ensureRealmLabel(p, "cooking"); placeInRealm(p, "cooking", { slug: "bread" });
     nameRealm(p, "kitchen", { from: "cooking" });
