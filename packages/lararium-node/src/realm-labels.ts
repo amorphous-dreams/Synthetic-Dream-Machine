@@ -28,6 +28,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
+import { renamedRealm, startingPlaceOf } from "@lararium/mesh/realm-label";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
@@ -53,6 +54,9 @@ export interface RealmLabel {
   readonly petName: string;
   readonly realms: readonly RealmLabelRealm[];
   readonly bags: readonly string[];
+  /** The slug of the wiki a blank slot opens, and the pet names this realm wore (`@lararium/mesh/realm-label`). They rest on this device. */
+  readonly startsAt?: string;
+  readonly wore?: readonly string[];
 }
 
 /** Why a realm door refuses, by name. */
@@ -98,7 +102,8 @@ function parseRealmLabel(bytes: string): RealmLabel | null {
     realms.push(realmEntry(x.slug, typeof x.owner === "string" ? x.owner : undefined, typeof x.word === "string" && typeof x.maker === "string" ? { word: x.word, maker: x.maker } : {}));
   }
   const bags = (r["bags"] as unknown[]).filter((b): b is string => typeof b === "string" && BAG_SLUG.test(b));
-  return { schema: REALM_LABEL_SCHEMA, petName: r["petName"].normalize("NFC"), realms, bags };
+  const startsAt = r["startsAt"], wore = Array.isArray(r["wore"]) ? (r["wore"] as unknown[]).filter((n): n is string => typeof n === "string" && n !== "") : [];
+  return { schema: REALM_LABEL_SCHEMA, petName: r["petName"].normalize("NFC"), realms, bags, ...(typeof startsAt === "string" && WIKI_WORD.test(startsAt) ? { startsAt } : {}), ...(wore.length > 0 ? { wore } : {}) };
 }
 
 /** Every realm label the house holds, sorted by pet name. A file whose bytes name no label, or another pet name than its own
@@ -123,7 +128,7 @@ export function findRealmLabel(projections: string, petName: string): RealmLabel
 
 function writeRealmLabel(projections: string, label: RealmLabel): void {
   mkdirSync(realmLabelsDir(projections), { recursive: true });
-  const bytes = `${JSON.stringify({ schema: label.schema, petName: label.petName, realms: label.realms.map((r) => realmEntry(r.slug, r.owner, r)), bags: label.bags }, null, 2)}\n`;
+  const bytes = `${JSON.stringify({ schema: label.schema, petName: label.petName, realms: label.realms.map((r) => realmEntry(r.slug, r.owner, r)), bags: label.bags, ...(label.startsAt !== undefined ? { startsAt: label.startsAt } : {}), ...(label.wore !== undefined && label.wore.length > 0 ? { wore: label.wore } : {}) }, null, 2)}\n`;
   atomicWriteFileSync(realmLabelPath(label.petName, projections), bytes, undefined, { mode: 0o600 });
 }
 
@@ -175,7 +180,7 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
   if (old.petName === name) return { label: old, did: "already" };
   const refused = realmPetNameRefusal(name, labels.filter((l) => l.petName !== old.petName).map((l) => l.petName), opts.faceNames);
   if (refused !== null) throw new RealmRefused(refused.code, refused.why);
-  const label: RealmLabel = { ...old, petName: name };
+  const label = renamedRealm(old, name);
   writeRealmLabel(projections, label);
   if (realmLabelPath(old.petName, projections) !== realmLabelPath(name, projections)) rmSync(realmLabelPath(old.petName, projections), { force: true });
   return { label, did: "renamed", from: old.petName };
@@ -311,7 +316,7 @@ export function ensureRealmLabel(projections: string, slug: string, handed?: { r
 export interface OwnWikiHeal { readonly minted: readonly string[]; readonly lines: readonly string[] }
 
 /**
- * A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME (operator ruling): each label this house holds whose own-named wiki stands missing
+ * A REALM ALWAYS HOLDS ITS STARTING PLACE (operator ruling): each label this house holds that names no starting place
  * (`standing` names every wiki that stands for ANY face, never the worn face's list alone: a wiki another face founded stands, and a
  * mint here would hand it to the wrong hand unshared; a label that already names its own-named wiki never founds a second one) mints it through `mint` (the one `init-wiki` act, which completes a partial shell and
  * changes nothing the second time), and the new wiki joins that same label. A pet name that reads no wiki word (a capital, a
@@ -329,10 +334,11 @@ export async function healOwnWikis(
     if (standing.has(pet) || isPrivateProjectionSlug(pet)) continue;
     // A REALM NAMED FOR ANOTHER HOUSE'S WIKI holds that wiki alone, so its name asks for none of this house's making.
     if (label.realms.length > 0 && label.realms.every((r) => r.maker !== undefined)) continue;
-    // A WIKI THE LABEL NAMES STANDS SOMEWHERE: a wrong founding hands out a second wiki of one name, a missed one costs a line.
-    const named = label.realms.find((r) => r.slug === pet);
-    if (named !== undefined) {
-      lines.push(`${pet}: the label names the wiki of this name, and no face lit here reaches it, so the heal founds nothing`);
+    // A REALM HOLDING ITS STARTING PLACE ASKS FOR NONE, whatever word that wiki wears: a renamed realm starts at its own pages.
+    // A starting place out of reach stands somewhere: a wrong founding hands out an empty room, a missed one costs a line.
+    const start = startingPlaceOf(label);
+    if (start !== null) {
+      if (!standing.has(start)) lines.push(`${pet}: the label names the wiki "${start}" as its starting place, and no face lit here reaches it, so the heal founds nothing`);
       continue;
     }
     if (!WIKI_WORD.test(pet)) { lines.push(`${pet}: the pet name reads no wiki word (a-z, 0-9, '_', '-'), so the realm mints no wiki of its own name`); continue; }

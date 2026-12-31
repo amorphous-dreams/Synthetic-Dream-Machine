@@ -9,8 +9,10 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ensureRealmLabel, nameRealm } from "../src/realm-labels.js";
-import { realmWikiLabels, realmWikiOwner } from "../src/realm-wiki-labels.js";
+import { ensureRealmLabel, nameRealm, placeInRealm } from "../src/realm-labels.js";
+import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { islandBookOfRecords, derivedIslandLabels } from "@lararium/mesh/island";
+import { houseWords, realmWikiLabels, realmWikiOwner } from "../src/realm-wiki-labels.js";
 
 let p: string;
 beforeEach(() => { p = mkdtempSync(join(tmpdir(), "realm-wiki-labels-")); });
@@ -32,5 +34,21 @@ describe("the labels name the wikis the fold reaches", () => {
     nameRealm(p, "hermes", { from: "herm" });
     expect(realmWikiLabels(p)).toEqual([{ owner: "hermes", slug: "herm" }]);
     expect(realmWikiOwner(p, "herm")).toBe("hermes");
+  });
+
+  test("RW3 a renamed realm opens its own pages by its pet name and by the name it wore; CONTROL: a realm taking that name wins it", () => {
+    const opens = (title: string): unknown => {
+      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking", "bread", "stew"], []), { realms: houseWords(p) }), { realms: houseWords(p) });
+      return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
+    };
+    ensureRealmLabel(p, "cooking"); placeInRealm(p, "cooking", { slug: "bread" });
+    nameRealm(p, "kitchen", { from: "cooking" });
+    const page = "ha.ka.ba/soup", bread = ["bread", `lar:///${page}`], starts = ["cooking", `lar:///${page}`];
+    for (const title of [`kitchen:lar:///${page}`, `kitchen:lar://cooking/${page}`, `cooking:lar:///${page}`]) expect(opens(title), title).toEqual(starts);
+    expect(opens(`cooking:lar://bread/${page}`)).toEqual(bread);
+    expect(realmWikiOwner(p, "cooking")).toBe("kitchen");
+    nameRealm(p, "cooking"); placeInRealm(p, "cooking", { slug: "stew" });
+    expect(opens(`cooking:lar://bread/${page}`)).toBe("address-out-of-reach");
+    expect(opens(`kitchen:lar:///${page}`)).toEqual(starts);
   });
 });

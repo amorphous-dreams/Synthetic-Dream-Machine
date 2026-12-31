@@ -1,12 +1,12 @@
 /**
- * realm-label — WHICH WIKI A REALM STARTS AT, AND WHICH REALM A WORD NAMES (lar:///ha.ka.ba/memory/rulings/a-realm-gathers-and-a-wiki-stands-as-a-room).
+ * realm-label — WHICH WIKI A REALM STARTS AT, AND WHAT ITS RENAME LEAVES STANDING (lar:///ha.ka.ba/memory/rulings/a-realm-gathers-and-a-wiki-stands-as-a-room).
  *
  * A realm gathers wikis loosely, and one of them serves as its starting place: the wiki a blank slot opens. The label names that
  * wiki by its slug, so a rename turns the realm's pet name and moves no document. A label that names none reads the wiki wearing
  * the realm's own pet name.
  *
  * A rename leaves links behind in texts nobody rewrites, so a label keeps the pet names it wore. A pet name some realm wears
- * always wins; an earlier one opens its realm only where exactly one realm wore it, and the answer says so.
+ * always wins; an earlier one opens its realm only where exactly one realm wore it (`names-at-the-shore.ts` decides).
  *
  * Platform-blind: no node: imports, no DOM, no clock. Each vessel brings its own shelf.
  */
@@ -20,13 +20,6 @@ export interface RealmNames {
   /** The pet names this realm wore, earliest first. */
   readonly wore?: readonly string[];
 }
-
-/** What a word names among some realms. `several` lists the realms an earlier name leaves tied; none of them answers. */
-export type RealmRead<L extends RealmNames> =
-  | { readonly found: "worn"; readonly label: L }
-  | { readonly found: "earlier"; readonly label: L }
-  | { readonly found: "several"; readonly labels: readonly L[] }
-  | { readonly found: "none" };
 
 const folded = (name: string): string => name.normalize("NFC").toLowerCase();
 
@@ -43,13 +36,4 @@ export function renamedRealm<L extends RealmNames>(label: L, to: string): L {
   const wore = [...(label.wore ?? []), label.petName].filter((n, i, all) => folded(n) !== folded(petName) && all.findIndex((m) => folded(m) === folded(n)) === i);
   const { wore: _wore, startsAt: _startsAt, ...rest } = label;
   return { ...rest, petName, ...(start !== null ? { startsAt: start } : {}), ...(wore.length > 0 ? { wore } : {}) } as unknown as L;
-}
-
-/** The realm a word names: the one wearing it, else the only one that wore it. */
-export function realmNamed<L extends RealmNames>(labels: readonly L[], word: string): RealmRead<L> {
-  const worn = labels.find((l) => folded(l.petName) === folded(word));
-  if (worn !== undefined) return { found: "worn", label: worn };
-  const earlier = labels.filter((l) => (l.wore ?? []).some((n) => folded(n) === folded(word)));
-  if (earlier.length > 1) return { found: "several", labels: earlier };
-  return earlier[0] !== undefined ? { found: "earlier", label: earlier[0] } : { found: "none" };
 }

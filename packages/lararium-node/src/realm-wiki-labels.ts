@@ -9,6 +9,7 @@
  *
  * `realmWikiOwner` answers the one question the wiki cards ask: which realm holds this wiki.
  */
+import { startingPlaceOf } from "@lararium/mesh/realm-label";
 import { readRealmLabels } from "./realm-labels.js";
 import type { RealmWord } from "@lararium/mesh/island";
 import { handedWords } from "./wiki-home.js";
@@ -29,4 +30,15 @@ export function realmWikiOwner(projections: string, slug: string): string | null
 
 /** The island's own reader: each word a realm label or a face's own shelf names, with the slug another face runs it under. The house
  *  root names the shelves, read at each call, and the pet names they carry stay on this device. */
-export const houseRealmLabels = (): readonly RealmWord[] => { const root = larHouseRoot(); return [...handedWords(root), ...realmWikiLabels(root)]; };
+export const houseRealmLabels = (): readonly RealmWord[] => houseWords(larHouseRoot());
+
+/** Every word one house root names: each says whether its wiki serves as the realm's starting place, and what names the realm wore. */
+export function houseWords(root: string): readonly RealmWord[] {
+  const labels = readRealmLabels(root);
+  const words: readonly RealmWord[] = [...handedWords(root), ...realmWikiLabels(root)];
+  return words.map((word) => {
+    const label = word.maker === true ? undefined : labels.find((l) => l.petName === word.owner);
+    if (label === undefined) return word;
+    return { ...word, ...(startingPlaceOf(label) === word.slug ? { starts: true as const } : {}), ...(label.wore !== undefined ? { wore: label.wore } : {}) };
+  });
+}
