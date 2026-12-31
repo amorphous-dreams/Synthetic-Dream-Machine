@@ -11,7 +11,7 @@ wave: github.com/amorphous-dreams/Synthetic-Dream-Machine@develop
 \function waking-card.shrine() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]]
 \function waking-card.streams-prefix() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]addsuffix[/]]
 \function waking-card.msg-prefix() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]addsuffix[/msg/]]
-\procedure waking-card.host() ^lar://[a-z0-9-]*/
+\procedure waking-card.host() ^lar://[a-z0-9_-]*/
 \procedure waking-card.pct() %[0-9A-F]{2}
 \function waking-card.msgs() [prefix<waking-card.streams-prefix>has[msg-to]!has[breath]!has[bearing]] :filter[get[msg-to]search-replace::regexp<waking-card.host>,[lar:///]!match<currentTiddler>]
 \function waking-card.msg-created() [<currentTiddler>get[created]] ~[<currentTiddler>get[caused-by]get[created]]

@@ -565,7 +565,7 @@ test("the forge and the work door spell one mirror name: owner and repo, every s
 
 test("a launch carries the stream it serves in LARES_SUMMONED, absolute where it crosses (wake.burns.into-the-stream)", async () => {
   const { calls, ...deps } = fakeSpawn();
-  for (const stream of [STREAM, "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads"]) {
+  for (const stream of [STREAM, ...["forge", "bench_18", "4821"].map((wiki) => `lar://${wiki}/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`)]) {
     const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${stream}`], deps);
     assert.equal(exit, 0);
     assert.equal(calls.at(-1).opts.env.LARES_SUMMONED, `cold-reader@${stream}`);
@@ -574,7 +574,7 @@ test("a launch carries the stream it serves in LARES_SUMMONED, absolute where it
     const refused = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${bad}`], deps);
     assert.equal(refused.out.code, "launch-breath-malformed", bad);
   }
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4);
 });
 
 test("a malformed wake cannot enter a launched body's provenance", async () => {

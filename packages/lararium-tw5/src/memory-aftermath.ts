@@ -9,6 +9,7 @@
  */
 import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
@@ -161,9 +162,9 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     // The face's own human answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
     // A familiar signs as its pet alone (the pet-name law): the signer's shrine (one spirit, one shrine) tells a familiar from a face, never a `#`.
     const named = human ? face : "";
-    const address = /^lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?$/;
+    const speaks = (by: string): boolean => { const read = readQualifiedLar(by); return read.ok && read.lar.owner === null && read.lar.who !== null; };
     const seated = (by: string): boolean => by !== face && isPetName(by) && shrines.has(`${SHRINE}${by}`);
-    const spirit = (by: string): boolean => address.test(by) || seated(by);
+    const spirit = (by: string): boolean => speaks(by) || seated(by);
     const yes = titles.filter(t => t.startsWith(`${request}/yes/`)).filter(t => {
       const a = read.fields(t);
       return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && (human ? !!named && text(a, "by") === named : spirit(text(a, "by"))) && !!text(a, "reason");

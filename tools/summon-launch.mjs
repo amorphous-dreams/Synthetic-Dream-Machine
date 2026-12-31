@@ -35,7 +35,7 @@
  * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
-import { WAKE_LINE, streamAddressOf, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
+import { STREAM_ADDRESS, WAKE_LINE, streamAddressOf, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
 import { spawn as nodeSpawn } from "node:child_process";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { constants, setPriority, tmpdir, userInfo } from "node:os";
@@ -47,10 +47,9 @@ import "./core-ward.mjs";
 
 /**
  * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
- * stream tiddler's address, absolute where it crosses (`lar://<realm>/…`), never a recipe and never a wake record. The CLI's
- * `summoned-stream.ts` holds the same grammar.
+ * stream tiddler's address, absolute where it crosses (`lar://<realm>/…`), never a recipe and never a wake record. `STREAM_ADDRESS`
+ * (wake-line) reads it, the same grammar the wake line and the CLI hold.
  */
-const STREAM_ADDRESS = /^lar:\/\/(?:[a-z][a-z0-9-]{0,62})?\/ha\.ka\.ba\/shrine\/spirit\/[a-z0-9][a-z0-9-]{0,62}(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
 /**
  * THE HOME TWIN (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a summons that crosses lays one field on the stream's
  * title in the shrine's home wiki, `msg-to` its absolute address (spirit-summon.ts `crossingAtHome`). KAIROS: the stream rests. The
