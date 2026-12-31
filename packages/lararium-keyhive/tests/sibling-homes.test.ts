@@ -1,5 +1,4 @@
 /** Two faces lit on one vessel hold one shared document: each home keeps every word, whichever face wrote it. */
-import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { afterEach, expect, test } from "vitest";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { addressOfDocument, openRepo, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
@@ -67,7 +66,7 @@ test("RED: a word one lit face writes into a shared document reads back at the o
 
 test("RED: a layer its own face shared outward answers for that face first on a second device where the guest sits and its owner stands lit beside it", async () => {
   // The owner's other device wrote the layer and seated the guest on its lock.
-  const secret = new Uint8Array(32).fill(0x7a), url = layerDocUrl(wikiAddressKey(secret, DAEMON_WIKI_SLUG), "working"), docId = parseAutomergeUrl(url as never).documentId, at = addressOfDocument(docId);
+  const secret = new Uint8Array(32).fill(0x7a), url = layerDocUrl(wikiAddressKey(secret, "notes"), "working"), docId = parseAutomergeUrl(url as never).documentId, at = addressOfDocument(docId);
   const desk = await stand(resting(0x71).lit()), there = await desk.light("steward", resting(0x72).lit());
   await desk.begins(docId, "steward");
   const wrote = openRepo({ backend: desk.backend }); await wrote.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the steward's" })), { docId }); await wrote.flush();
@@ -87,7 +86,7 @@ test("RED: a layer its own face shared outward answers for that face first on a 
     auth: { atom: { key: "engineer" }, faceAddressSecret: "11".repeat(32) }, siblings: () => new Map(), onStop: () => {}, owns: () => {},
     hiveDoor: async (key: string) => ({ holds: (id: string) => laptop.face(key)!.backend.holds(addressOfDocument(id)), begins: (id: string) => laptop.begins(id, key) }) as unknown as HiveDoor,
   } as unknown as FaceBindingPorts);
-  const layer = await bindings.layerOfFace({ repo } as unknown as BindingContext, { key: "steward", secret: "7a".repeat(32), catalogUrl: null })(DAEMON_WIKI_SLUG);
+  const layer = await bindings.layerOfFace({ repo } as unknown as BindingContext, { key: "steward", secret: "7a".repeat(32), catalogUrl: null })("notes");
   expect(layer).toMatchObject({ url, owner: null });
   await expect.poll(async () => (await repo.find<Note>(url as never).catch(() => null))?.doc()?.["bread"] ?? null).toBe("the steward's");
   await repo.shutdown(); await wrote.shutdown();

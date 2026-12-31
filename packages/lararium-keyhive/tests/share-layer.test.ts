@@ -47,7 +47,7 @@ async function face(seed: number) {
     await repo.flush();
     return layer;
   };
-  const stands = async (slug: string) => layerStanding({ catalog: catalog.doc(), own: own(slug), hive: async () => ({ id: hive.id, power: (on, who) => hive.power(on, who), handed: (id, locks) => backend.handed(addressOfDocument(id), locks) }), begun: async (url) => backend.holds(addressOfDocument(parseAutomergeUrl(url as never).documentId)) }, slug);
+  const stands = async (slug: string) => layerStanding({ catalog: catalog.doc(), own, hive: async () => ({ id: hive.id, power: (on, who) => hive.power(on, who), handed: (id, locks) => backend.handed(addressOfDocument(id), locks) }), begun: async (url) => backend.holds(addressOfDocument(parseAutomergeUrl(url as never).documentId)) }, slug);
   return { hive, circle, door, catalog, own, write, stands, begun, pieces };
 }
 type Face = Awaited<ReturnType<typeof face>>;

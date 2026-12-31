@@ -21,8 +21,8 @@ import { recipeRecordFields, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 
 /** One face's road to its canon documents. */
 export interface CanonHome {
-  /** Where the bag's first canon stands, or the one that follows the document at `followed`. A wiki's home asks the face's book, so this waits. */
-  addressOf(bag: string, followed?: string): string | Promise<string>;
+  /** Where the bag's first canon stands, or the one that follows the document at `followed`. */
+  addressOf(bag: string, followed?: string): string;
   /** The document at that address: opened where the face's home holds it, begun there where it does not. */
   stand(url: string, initial: LarDoc): Promise<DocHandle<LarDoc>>;
 }
@@ -32,11 +32,12 @@ export const earlierCanonUri = (bag: string, url: string): string => `${bag}/can
 
 /**
  * Stand the canon that follows `followed` (none: the bag's first), past every canon the catalog records as left behind. `after` names
- * the canon it follows, or null where it stands first.
+ * the canon it follows, or null where it stands first. `at` titles the bag its address grows from, where a book gave its wiki an id; the
+ * catalog files every canon under `bag` either way.
  */
-export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string): Promise<{ readonly canon: DocHandle<LarDoc>; readonly after: string | null }> {
-  let url = await home.addressOf(bag, followed), after = followed ?? null;
-  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) { after = url; url = await home.addressOf(bag, url); }
+export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string, at = bag): Promise<{ readonly canon: DocHandle<LarDoc>; readonly after: string | null }> {
+  let url = home.addressOf(at, followed), after = followed ?? null;
+  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) { after = url; url = home.addressOf(at, url); }
   return { canon: await home.stand(url, emptyLarDoc()), after };
 }
 

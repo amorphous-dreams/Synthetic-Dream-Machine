@@ -26,7 +26,7 @@ import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
 import { mintCircle } from "@lararium/mesh/thing-id";
 import { nameThing, renameThing, type PageToSave } from "@lararium/mesh/place-book";
-import { makeWiki, wikiByWord } from "@lararium/mesh/wiki-by-word";
+import { makeWiki } from "@lararium/mesh/wiki-by-word";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
@@ -43,11 +43,7 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
   const face = await openFaceCatalog(repo, faceCatalogDocUrl(name), name);
   const held = new Set<string>();
   const canonHome = {
-    addressOf: (bag: string, followed?: string) => {
-      const word = bag.slice(wikiBagUri("").length), got = shelf && wikiByWord({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, { own: () => new Uint8Array(name), circle: () => null }, word, followed);
-      if (got && "shut" in got) throw new Error(got.shut);
-      return got ? got.layers.canon : canonDocUrl(wikiAddressKey(name, word), followed);
-    },
+    addressOf: (bag: string, followed?: string) => canonDocUrl(wikiAddressKey(name, bag.slice(wikiBagUri("").length)), followed),
     stand: async (url: string, initial: LarDoc): Promise<DocHandle<LarDoc>> => {
       if (held.has(url)) return repo.find<LarDoc>(url as AutomergeUrl);
       held.add(url);

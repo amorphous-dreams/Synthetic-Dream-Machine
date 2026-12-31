@@ -88,7 +88,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // THE BOOK SPEAKS FIRST: its page rests before the canon begins, so a making cut short finds the same id when it runs once more.
     const made = !existingWikiUrl && opts.canonHome ? await opts.book?.make(slug) : undefined;
     if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${slug}" means, so nothing got made.`);
-    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag) : null;
+    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag, undefined, made ? wikiBagUri(made.id) : canonBag) : null;
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
       : next?.canon ?? await opts.repo.create<LarDoc>(emptyLarDoc());
