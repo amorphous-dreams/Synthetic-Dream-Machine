@@ -296,8 +296,8 @@ export class Hive {
     return this.#act(async () => !(await this.kh.hasAgent(this.#person(who))) ? [] : [...(await this.kh.eventsForAgent(await this.kh.getPrincipal(this.#person(who)))).values()] as Uint8Array[]);
   }
   /** Take in what another hive held. `stands` runs right before the change, after every act queued ahead, and its throw leaves nothing taken. */
-  hear(events: readonly Uint8Array[], stands?: () => void): Promise<number> {
-    return this.#act(async () => { stands?.(); const waiting = await this.kh.ingestEventsBytes([...events]); this.heard.moved ||= events.length > 0; return waiting.length; });
+  hear(events: readonly Uint8Array[], stands?: () => void | Promise<void>): Promise<number> {
+    return this.#act(async () => { await stands?.(); const waiting = await this.kh.ingestEventsBytes([...events]); this.heard.moved ||= events.length > 0; return waiting.length; });
   }
 
   async close(): Promise<void> {

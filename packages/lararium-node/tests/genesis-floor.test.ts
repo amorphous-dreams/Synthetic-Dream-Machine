@@ -53,7 +53,7 @@ function declare(bag: string, tier: string): void {
 
 const realA = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
 const realB = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/ref/RFC-3986.mem"), "utf8");
-const realC = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lararium/keyhive/event-store.mem"), "utf8");
+const realC = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lararium/keyhive/hive.mem"), "utf8");
 
 describe("genesis floor carrier cut", () => {
   test("repeats bytes and keeps each carrier's declared title", () => {
@@ -65,7 +65,7 @@ describe("genesis floor carrier cut", () => {
     expect([...s1["lararium"]!.index.bytes]).toEqual([...s2["lararium"]!.index.bytes]);
     expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
     expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
-    expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lararium/keyhive/event-store");
+    expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lararium/keyhive/hive");
     expect(first.entries["lararium"]).toBeGreaterThan(0);
   });
 

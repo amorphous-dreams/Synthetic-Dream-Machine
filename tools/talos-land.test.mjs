@@ -751,11 +751,11 @@ test("RED a refused push waits on the key and retries only when a key stands", a
     await writeFile(join(hooks, "pre-receive"), "#!/bin/sh\nexit 1\n");
     await import("node:fs/promises").then(({ chmod }) => chmod(join(hooks, "pre-receive"), 0o755));
     const git = async (args) => g(w.work, ...args.slice(2));
-    const noKey = await benchReadies({ bench: w.work, branch }, { git, key: async () => "none", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    const noKey = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", key: async () => "none", aside: async () => null, trunk: () => "develop", ready: async () => {} });
     assert.equal(noKey.pushed, false, noKey.why);
     assert.equal(g(w.work, "rev-parse", "refs/worktree/owed"), head);
     await rm(join(hooks, "pre-receive"));
-    const retried = await benchReadies({ bench: w.work, branch }, { git, key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    const retried = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
     assert.equal(retried.pushed, true, retried.why);
     assert.equal(g(w.origin, "rev-parse", branch), head);
     assert.throws(() => g(w.work, "rev-parse", "--verify", "refs/worktree/owed"));
@@ -766,7 +766,7 @@ test("RED a refused push waits on the key and retries only when a key stands", a
     g(w.work, "commit", "-am", "ready key refusal");
     await writeFile(join(hooks, "pre-receive"), "#!/bin/sh\nexit 1\n");
     await import("node:fs/promises").then(({ chmod }) => chmod(join(hooks, "pre-receive"), 0o755));
-    const readyRefused = await benchReadies({ bench: w.work, branch: branch2 }, { git, key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    const readyRefused = await benchReadies({ bench: w.work, branch: branch2 }, { git, era: () => "alpha", key: async () => "ready", aside: async () => null, trunk: () => "develop", ready: async () => {} });
     assert.equal(readyRefused.pushed, false, readyRefused.why);
     assert.throws(() => g(w.work, "rev-parse", "--verify", "refs/worktree/owed"));
   } finally { await rm(w.root, { recursive: true, force: true }); }
