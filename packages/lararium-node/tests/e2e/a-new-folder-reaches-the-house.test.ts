@@ -9,18 +9,19 @@
  *   N5 a wiki she retires stays gone while its files leave the disk one by one
  *   N7 RED: a retired wiki's name takes new words in a fresh folder, and an edit there by hand gets heard
  *   N8 RED: a backup laid over a wiki's folder in one breath gets read, and an edit there by hand gets heard
+ *   N10 a standing wiki's folder that leaves and comes back keeps every agreement its files reached; the control for N7
  *   N6 a folder laid for Ben while Ana holds the seat arrives once Ben takes it
  *
  * Canon: lar:///ha.ka.ba/lararium/api/disk-projection
  */
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { setAsideRetiredWiki } from "../../dist/src/index.js";
+import { setAsideRetiredWiki, syncedTreeDir } from "../../dist/src/index.js";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 describe("a wiki folder laid in a standing house", () => {
-  let two: TwoFaces, shelf: string;
+  let two: TwoFaces, shelf: string, kept: { readonly file: string; readonly bytes: string };
   const LONG = { timeout: 60_000, interval: 250 };
   const ask = async (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const line = JSON.parse(await two.place(verb, args)) as { status: string; results?: { summary?: { output?: Record<string, unknown> } }; output?: Record<string, unknown>; errorMessage?: string };
@@ -30,6 +31,15 @@ describe("a wiki folder laid in a standing house", () => {
   const named = async (slug: string): Promise<number> => ((await ask("list-wikis", {}))["wikis"] as Array<{ slug: string }>).filter((w) => w.slug === slug).length;
   const reads = (wiki: string, page: string): Promise<string> => two.call({ title: `lar://${wiki}/#${page}` });
   const lay = (dir: string, page: string, text: string): void => { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${page}.tid`), `title: ${page}\n\n${text}\n`); };
+  /** The house's resting agreement on the file at `path`, as it stands on disk. */
+  const agreementOn = (path: string): { readonly file: string; readonly bytes: string } => {
+    const at = syncedTreeDir(join(two.root, "hearth", "checkpoints", "projection"));
+    for (const leaf of readdirSync(at, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json"))) {
+      const bytes = readFileSync(join(at, leaf), "utf8");
+      if ((JSON.parse(bytes) as { path?: string }).path === path) return { file: join(at, leaf), bytes };
+    }
+    throw new Error(`no agreement rests for ${path}`);
+  };
   beforeAll(async () => {
     two = await standTwoFaces();
     await two.wear(0);
@@ -83,6 +93,7 @@ describe("a wiki folder laid in a standing house", () => {
   });
 
   test("N5 a retired wiki stays gone while its files leave the disk one by one", async () => {
+    kept = agreementOn(join(shelf, "plot", "Bean.tid"));
     expect(await ask("retire-wiki", { slug: "plot", force: true, count: 3 })).toMatchObject({ status: "retired" });
     // `lares wiki retire` sets the folder aside once the verb answers (`setAsideFolderOf`), from the terminal's own side.
     expect(setAsideRetiredWiki(two.root, "plot", basename(dirname(shelf)))?.to).toMatch(/plot\.retired-[0-9a-f]+$/);
@@ -93,6 +104,8 @@ describe("a wiki folder laid in a standing house", () => {
   });
 
   test("N7 RED a retired wiki's name takes new words in a fresh folder, and a hand's edit there gets heard", async () => {
+    // The retired wiki's own agreement on this very path, landing late: the new wiki agreed to nothing yet.
+    writeFileSync(kept.file, kept.bytes);
     lay(join(shelf, "plot"), "Bean", "a new year's bean");
     await expect.poll(() => reads("plot", "Bean"), LONG).toContain("a new year's bean");
     expect(await reads("plot", "Pea"), "nothing of the retired wiki returns").not.toContain("ana plants a pea");
@@ -108,6 +121,17 @@ describe("a wiki folder laid in a standing house", () => {
     await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean from the backup");
     lay(plot, "Bean", "the bean after the backup");
     await expect.poll(() => reads("plot", "Bean"), LONG).toContain("the bean after the backup");
+    expect(await named("plot")).toBe(1);
+  });
+
+  test("N10 a standing wiki's folder that leaves and comes back keeps every agreement its files reached", async () => {
+    const plot = join(shelf, "plot"), aside = join(two.root, "plot-lent"), before = agreementOn(join(plot, "Bean.tid")).bytes;
+    renameSync(plot, aside);
+    await two.vessel.poolSettled();
+    renameSync(aside, plot);
+    await two.vessel.poolSettled();
+    expect(agreementOn(join(plot, "Bean.tid")).bytes).toBe(before);
+    expect(await reads("plot", "Bean")).toContain("the bean after the backup");
     expect(await named("plot")).toBe(1);
   });
 

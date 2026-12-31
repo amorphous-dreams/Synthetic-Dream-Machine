@@ -619,6 +619,19 @@ export class SyncedTree {
     return this.moveOwnPaths(from, to) + this.shadows().moveOwnPaths(from, to);
   }
 
+  /**
+   * EVERY AGREEMENT AT OR BELOW `dir` LEAVES: a wiki founded for a folder that just arrived has agreed to nothing yet, whatever a
+   * retired wiki of that name once held there. Answers how many entries left.
+   */
+  leavePaths(dir: string): number {
+    const at = syncedPath(dir), below = (tree: SyncedTree): number => {
+      const gone = [...tree.map.values()].filter(({ base }) => base.path === at || base.path.startsWith(at + sep));
+      for (const { key, base } of gone) tree.deleteAt(key, base.path);
+      return gone.length;
+    };
+    return below(this) + below(this.shadows());
+  }
+
   private moveOwnPaths(from: string, to: string): number {
     const src = syncedPath(from), dst = syncedPath(to);
     let moved = 0;
