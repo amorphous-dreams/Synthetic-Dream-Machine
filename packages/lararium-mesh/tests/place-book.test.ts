@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
-import { layerDocUrl, mintThing, thingId, thingLayer, wikiAddressKey } from "../src/layer-address.js";
+import { layerDocUrl, mintCircle, mintThing, ownCircle, thingId, thingLayer, wikiAddressKey } from "../src/layer-address.js";
 import { linksOf, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, settleTwins, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -22,12 +22,13 @@ const save = async (r: Root, page: PageToSave) => { const store = new AutomergeD
 const bookOf = (doc: LarDoc | undefined): PlaceBook => ({ titles: () => Object.keys((doc ?? emptyLarDoc()).tiddlers), page: (title) => plainRecordOrNull(ownEntry(doc?.tiddlers, title))?.tiddler });
 const links = (r: Root) => linksOf(bookOf(r.doc()));
 type Thing = ReturnType<typeof mintThing>;
-/** Make a thing as its holder does; `circle` names the place whose book this is, where the book stands elsewhere than in mine. */
-const make = async (r: Root, word: string, more: { thing?: Thing; room?: string; circle?: string; names?: ThingKind } = {}) => { const thing = more.thing ?? mintThing(more.room ?? more.circle); await save(r, nameThing({ ...thing, word, names: more.names ?? "wiki", ...(more.room ? { room: more.room } : {}) })); return thing.id; };
+/** This holder's own circle, and one shared with Ben. */
+const home = mintCircle("own").id, bens = mintCircle("shared").id;
+const make = async (r: Root, word: string, more: { thing?: Thing; circle?: string; names?: ThingKind } = {}) => { const thing = more.thing ?? mintThing(more.circle ?? home); await save(r, nameThing({ ...thing, word, names: more.names ?? "wiki" })); return thing.id; };
 const rename = async (r: Root, id: string, word: string) => save(r, renameThing(bookOf(r.doc()), id, word)!);
-const settle = async (r: Root) => { const joins = settleTwins(bookOf(r.doc())); for (const { page } of joins) await save(r, page); return joins.map(({ into, from }) => ({ into, from })); };
+const settle = async (r: Root) => { const joins = settleTwins(bookOf(r.doc()), (circle) => circle === home); for (const { page } of joins) await save(r, page); return joins.map(({ into, from }) => ({ into, from })); };
 /** Fresh things, in the order their ids sort. */
-const sorted = (n: number) => Array.from({ length: n }, () => mintThing()).sort((a, b) => (a.id < b.id ? -1 : 1));
+const sorted = (n: number) => Array.from({ length: n }, () => mintThing(home)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const ids = (r: Root, word: string) => readWord(links(r), "wiki", word).map((l) => l.id);
 
 describe("a thing outlives its documents", () => {
@@ -42,26 +43,26 @@ describe("a thing outlives its documents", () => {
   });
 });
 describe("nothing opens unsaid", () => {
-  const key = (fill: number) => new Uint8Array(32).fill(fill), bens = mintThing().id, caras = mintThing().id, garden = mintThing().id;
-  /** What a reader holds: a key of their own, Ben's room, Cara's room, and the garden realm. */
-  const reader = (own: number) => (circle: string | undefined) => (circle === undefined ? key(own) : { [bens]: key(9), [caras]: key(8), [garden]: key(7) }[circle] ?? null);
-  const camp = { ...mintThing(bens), room: bens }, mine = mintThing(), kitchen = mintThing(garden), opens = (page: Parameters<typeof thingLayer>[1], holder?: string) => thingLayer(reader(1), page, "working", holder);
-  test("both sides reach one layer by the room's key, and each reader's own thing stays their own", () => {
-    expect(opens(camp)).toEqual({ url: layerDocUrl(wikiAddressKey(key(9), camp.id), "working") }); expect(thingLayer(reader(2), camp, "working")).toEqual(opens(camp));
-    expect(opens(mine)).toHaveProperty("url"); expect(thingLayer(reader(2), mine, "working")).not.toEqual(opens(mine)); expect(opens(kitchen, garden)).toHaveProperty("url");
+  const key = (fill: number) => new Uint8Array(32).fill(fill), caras = mintCircle("shared").id, bensHome = mintCircle("own").id;
+  const holds = (keys: Record<string, number>) => (circle: string) => (keys[circle] === undefined ? null : key(keys[circle])), me = holds({ [home]: 1, [bens]: 9, [caras]: 8 }), ben = holds({ [bensHome]: 2, [bens]: 9 });
+  const camp = mintThing(bens), mine = mintThing(home), opens = (page: Parameters<typeof thingLayer>[1], reader = me) => thingLayer(reader, page, "working"), later = { shut: "not-here-yet" }, torn = { shut: "page-disagrees" };
+  test("both sides reach one layer by their circle's key", () => { expect(opens(camp)).toEqual({ url: layerDocUrl(wikiAddressKey(key(9), camp.id), "working") }); expect(opens(camp, ben)).toEqual(opens(camp)); });
+  test("a page of mine says not here yet to Ben, as does a circle whose key has not come and an id no page here names", () => {
+    expect(opens(mine)).toHaveProperty("url"); expect(opens(mine, ben)).toEqual(later); expect(opens(camp, holds({ [home]: 1 }))).toEqual(later); expect(opens(null)).toEqual(later);
   });
-  test("a room whose key has not come, and an id no page here names, both say not here yet", () => {
-    const later = { shut: "not-here-yet" }; expect(thingLayer((circle) => (circle === undefined ? key(1) : null), camp, "working")).toEqual(later); expect(opens(null)).toEqual(later);
+  test("a page that gives another id back opens nothing: circle gone, circle turned, seed turned, seed gone", () => {
+    const { circle: _circle, ...bare } = camp; for (const page of [bare, { ...camp, circle: caras }, { ...mine, circle: caras }, { ...camp, circle: home }, { ...camp, seed: mine.seed }, { id: camp.id, circle: bens }]) expect(opens(page)).toEqual(torn);
   });
-  test("a page that gives another id back opens nothing: room gone, room turned, room added, seed turned, seed gone", () => {
-    const { room: _room, ...bare } = camp, torn = { shut: "page-disagrees" };
-    for (const page of [bare, { ...camp, room: caras }, { ...mine, room: caras }, { ...camp, seed: mine.seed }, { id: camp.id, room: bens }]) expect(opens(page)).toEqual(torn);
+  test("a wiki moved from one realm's book to another keeps its page, its id and its layers", async () => {
+    const household = await root(), cabin = await root(), id = await make(household, "kitchen", { circle: bens }), [there] = links(household); await save(cabin, there!.fields as unknown as PageToSave);
+    const [here] = links(cabin); expect(here!.id).toBe(id); expect(opens(here!)).toHaveProperty("url"); expect(opens(here!)).toEqual(opens(there!));
   });
-  test("a page copied into another place's book opens nothing there", () => {
-    const torn = { shut: "page-disagrees" }; expect(opens(kitchen)).toEqual(torn); expect(opens(mine, garden)).toEqual(torn); expect(opens(kitchen, caras)).toEqual(torn);
+  test("a circle's page says which sort it began as, and no edit turns a shared one into my own", async () => {
+    const r = await root(), own = mintCircle("own"), shared = mintCircle("shared"); await make(r, "mine", { thing: own, names: "circle" }); await make(r, "with Ben", { thing: shared, names: "circle" });
+    expect(links(r).filter(ownCircle).map((l) => l.id)).toEqual([own.id]); expect(ownCircle({ ...shared, circle: "own" })).toBe(false);
   });
-  test("a book keeps the seed through a save, so the page still vouches for its id", async () => {
-    const r = await root(), id = await make(r, "camp", { thing: camp, room: bens }); await rename(r, id, "beach"); const [link] = links(r); expect(thingId(link!.seed!, link!.room)).toBe(id); expect(opens(link!)).toEqual(opens(camp));
+  test("a book keeps the seed and the circle through a rename, so the page still vouches for its id", async () => {
+    const r = await root(), id = await make(r, "camp", { thing: camp }); await rename(r, id, "beach"); const [link] = links(r); expect(thingId(link!.seed!, link!.circle!)).toBe(id); expect(opens(link!)).toEqual(opens(camp));
   });
 });
 describe("a word rests on the holder's page", () => {
@@ -122,18 +123,21 @@ describe("two devices make one word apart", () => {
     await lead(low, high); expect(ids(r, "camp")).toEqual([]); expect(livingLink(links(r), low.id)?.id).toBe(high.id);
     await lead(high, low); for (const { id } of [low, high]) expect(livingLink(links(r), id)?.id).toBe(low.id); expect(ids(r, "camp")).toEqual([low.id]);
   });
-  test("a room shared with somebody stands apart from my own bag of the same word", async () => {
-    const r = await root(); await make(r, "camp"); await make(r, "camp", { room: "with-ben" }); expect(await settle(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
+  test("two devices that each began my own circle apart still settle one word made in both", async () => {
+    const r = await root(), other = mintCircle("own").id; await make(r, "camp"); await make(r, "camp", { circle: other }); expect(await settle(r)).toEqual([]); expect(settleTwins(bookOf(r.doc()), (circle) => circle === home || circle === other)).toHaveLength(1);
+  });
+  test("a thing shared with somebody stands apart from my own bag of the same word", async () => {
+    const r = await root(); await make(r, "camp"); await make(r, "camp", { circle: bens }); expect(await settle(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
   });
 });
 describe("one walk reads every book", () => {
   /** My book names a realm, the realm's book names a wiki; `held` says which books rest here, by the last id of a route. */
   const world = async () => {
-    const mine = await root(), realm = await root(), start = mintThing().id, garden = await make(mine, "garden", { names: "realm" }), kitchen = await make(realm, "kitchen", { circle: garden });
+    const mine = await root(), realm = await root(), start = mintThing(home).id, garden = await make(mine, "garden", { names: "realm" }), kitchen = await make(realm, "kitchen");
     const held = new Map([[start, mine], [garden, realm]]);
     return { mine, realm, start, garden, kitchen, held, go: (realmWord: string, wikiWord: string) => walk((route) => { const r = held.get(route.at(-1)!); return r ? bookOf(r.doc()) : null; }, start, [{ names: "realm", word: realmWord }, { names: "wiki", word: wikiWord }]) };
   };
-  test("a word hops from my book to the realm's book, and the route tells whose circle the wiki stands in", async () => {
+  test("a word hops from my book to the realm's book, and the route names every book on the way", async () => {
     const w = await world(); expect(w.go("garden", "kitchen")).toEqual({ route: [w.start, w.garden, w.kitchen] });
   });
   test("a realm and its starting place share a word, and each step finds its own kind", async () => {
@@ -150,6 +154,6 @@ describe("one walk reads every book", () => {
     const w = await world(); w.held.delete(w.garden); expect(w.go("garden", "kitchen")).toEqual({ stopped: "not-here-yet", step: 1, route: [w.start, w.garden], ids: [] });
   });
   test("two things under one word get named, and neither gets picked", async () => {
-    const w = await world(), other = await make(w.realm, "kitchen", { room: "with-ben" }); expect(w.go("garden", "kitchen")).toEqual({ stopped: "several", step: 1, route: [w.start, w.garden], ids: [other, w.kitchen].sort() });
+    const w = await world(), other = await make(w.realm, "kitchen", { circle: bens }); expect(w.go("garden", "kitchen")).toEqual({ stopped: "several", step: 1, route: [w.start, w.garden], ids: [other, w.kitchen].sort() });
   });
 });
