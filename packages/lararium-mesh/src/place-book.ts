@@ -172,14 +172,14 @@ export interface TwinJoin { readonly into: string; readonly from: string; readon
  * Settle each word one holder made on two devices apart. The id that sorts first goes on; the caller saves each page and joins each
  * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`. `own` says which
  * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one private name finds both.
- * `read` says whether anybody else reads a thing: such a one settles with nothing, so the word names each and no page says a join that no
- * layer made (`joinTwin`).
+ * `apart` says which things stay apart: one that
+ * somebody else reads, or one a person put away. Such a one settles with nothing, so no page says a join that no layer made (`joinTwin`).
  */
-export function settleTwins(book: PlaceBook, own: (circle: string) => boolean, read: (id: string) => boolean = () => false): readonly TwinJoin[] {
+export function settleTwins(book: PlaceBook, own: (circle: string) => boolean, apart: (id: string) => boolean = () => false): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();
   const links = linksOf(book);
   for (const link of links) {
-    if (link.names === "circle" || link.circle === undefined || livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs || read(link.id)) continue;
+    if (link.names === "circle" || link.circle === undefined || livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs || apart(link.id)) continue;
     const wish = JSON.stringify([link.names, fold(link.madeAs), own(link.circle) || link.circle]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
   }

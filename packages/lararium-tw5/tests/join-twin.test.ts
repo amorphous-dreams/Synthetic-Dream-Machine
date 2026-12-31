@@ -18,7 +18,7 @@ import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { joinCanonChains, retiredWikis } from "../src/canon-home.js";
+import { joinCanonChains, retiredCanonEntry, retiredWikis } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { recipeRecordFields } from "@lararium/mesh/wiki-recipe";
@@ -123,4 +123,15 @@ test("the phone turns its canon while the laptop already joined the two: one cam
   const fresh = await phone.rotate(HIGH); await landRecords(await phone.open(fresh), { "turned apart": storedLarRecord("turned apart", { text: "x" }, "test") });
   await tend(phone, laptop);
   for (const at of [phone, laptop]) { expect(listed(at)).toEqual(ONE); expect(await at.pages(LOW, "canon")).toEqual(expect.arrayContaining(["phone canon", "laptop canon", "turned apart"])); }
+});
+/** The camp leaves the list by a person's hand, as `wiki retire` files it. */
+const putAway = (at: Device, id: string) => landRecords(at.catalog, retiredCanonEntry(at.catalog.doc(), bagUri(id), wikiLayers(name(), id).canon, null, "test"), [bagUri(id), recipeUri("catalog", id)]);
+test("a camp somebody put away gives the other nothing and takes nothing, whichever of the two it was", async () => {
+  for (const [away, stands, kept] of [[HIGH, LOW, "laptop"], [LOW, HIGH, "phone"]] as const) {
+    const { phone, laptop } = await camps(); await putAway(away === HIGH ? phone : laptop, away); await tend(phone, laptop);
+    for (const at of [phone, laptop]) {
+      expect(listed(at)).toEqual([bagUri(stands), recipeUri("catalog", stands)].sort()); expect(retiredWikis(at.catalog).map(({ slug }) => slug)).toEqual([away]);
+      for (const kind of ["canon", "working", "personal"] as const) { expect(await at.pages(stands, kind)).toEqual([`${kept} ${kind}`]); expect(await at.pages(away, kind)).toHaveLength(1); }
+    }
+  }
 });

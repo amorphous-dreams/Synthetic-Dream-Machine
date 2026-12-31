@@ -13,6 +13,8 @@
  * A canon the other left beneath a rotation keeps its own document and its place under the canon that stands, as it had there: pouring an
  * earlier page over a later one would let either win.
  *
+ * A CAMP A PERSON PUT AWAY STAYS AWAY, and its words stay in it: only two wikis that both stand join, so an entry still on its way waits too.
+ *
  * A JOIN STAYS INSIDE ONE HOLDER'S CIRCLE (`begin-layer`). `shared` says whether the wiki going out has other readers; one that does stays
  * as it stands, for their words would open to people they never gave them to, and theirs would stop here.
  *
@@ -48,6 +50,9 @@ export async function joinTwin({ catalog, address, open, shared }: TwinPorts, { 
   const gone = Object.keys(catalog.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(`${bagUri(from)}/canon/`) && field(title, JOINED_TO)).flatMap((title) => field(title, "text") ?? []);
   // Once the camp left the list, the canons it says it left name where its words may still arrive; its first address may lie beneath a turn.
   const canons = new Set([...(field(bagUri(from), "text") || gone.length === 0 ? [canonOf(from)] : []), ...gone]);
+  // A camp a person put away, or one whose entries have not come, reads alike here: neither gives a word nor takes one.
+  const stands = (id: string): boolean => at(bagUri(id)) !== undefined && at(recipeUri("catalog", id)) !== undefined;
+  if (!stands(into) || !(stands(from) || gone.length)) return "stood";
   let moved = false;
   const pour = async (out: string, on: string): Promise<void> => { const words = await open(out); if (words) moved = await joinLayer((await open(on, true))!, words) || moved; };
   for (const canon of canons) await pour(canon, canonOf(into));
@@ -63,7 +68,6 @@ export async function joinTwin({ catalog, address, open, shared }: TwinPorts, { 
       moves[title] = movedFields(ours, { ...standing, tiddler: { ...standing.tiddler, "bag-stack": stack.join(" ") } });
     }
   }
-  if (!ours || !at(bagUri(into))) return "joined";   // the standing wiki's own entries have not come: theirs wait, so no wiki leaves the list
   const last = retiredCanonEntry(catalog.doc(), bagUri(from), canonOf(from), null, "join-twin"), [[filed, record]] = Object.entries(last) as [[string, StoredLarRecord]], plain = plainRecordOrNull(record)!;
   await landRecords(catalog, { [filed]: storedRecord({ ...plain, tiddler: { ...plain.tiddler, [JOINED_TO]: into } }) }, left, moves);
   return "joined";
