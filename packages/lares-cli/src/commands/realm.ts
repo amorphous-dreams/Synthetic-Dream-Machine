@@ -24,6 +24,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
+import { wordKey } from "@lararium/mesh/place-book";
 import { join } from "node:path";
 import { findRealmLabel, idMarkedAt, moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves, settleFaceFolders, openSyncedTree } from "@lararium/node";
 import { emit, refuseUsage } from "../render.js";
@@ -52,9 +53,6 @@ function toOption(args: ParsedArgs): string | null {
   return typeof to === "string" && to !== "" ? to : null;
 }
 
-/** A word compared as a person reads it. */
-const sameWord = (a: string, b: string): boolean => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
-
 /**
  * A WIKI WITH A PAGE IN ITS FACE'S BOOK OF NAMES MOVES BY THAT PAGE, and the vessel lays its folder after it. So the line needs a vessel up and
  * the face worn: a label turned alone would read back to the page's realm at the next start. A wiki no mark holds an id for keeps its label as its one place.
@@ -77,7 +75,7 @@ async function cmdRename(args: ParsedArgs, doors: RealmDoors): Promise<number> {
     return refuseUsage(args, "realm rename", helpLines("realm rename"), rest.length > 0 ? `unknown word "${rest[0]}"` : "name the realm and its new pet name: `lares realm rename <current pet> to=<new pet>`");
   }
   const projections = doors.projections(), paged = findRealmLabel(projections, current)?.realms.some((one) => idMarkedAt(projections, one.slug) !== null) === true;
-  const held = paged ? (await doors.realms() ?? []).filter((one) => one.id === current || sameWord(one.word, current)) : [];
+  const held = paged ? (await doors.realms() ?? []).filter((one) => one.id === current || wordKey(one.word) === wordKey(current)) : [];
   if (paged && held.length === 0) throw new RealmRefused("realm-unnamed", `the worn face's book of names holds no realm "${current}" it can read now; raise the house and wear the face that made it`);
   if (held.length > 1) throw new RealmRefused("realm-unnamed", `this face calls ${held.length} realms "${current}"; name the one by its id: ${held.map((one) => one.id).join(", ")}`);
   if (paged) return byThePage(args, doors, "tiddler-put", { recipe: "default", bag: "personal", title: `$:/lares/names/${held[0]!.id}`, fields: { caption: to } }, `lares realm rename: "${current}" now reads "${to}"`, { petName: to, did: "renamed", from: current });

@@ -523,11 +523,13 @@ export const RETIRED_NAMES = [
 ];
 /** A page's own address may carry a name it retired. */
 const RULING_ADDRESS = /talos-ears-folds-into-kilo/g;
+/** Bytes packed as letters (an engine, a picture) spell words by chance and name nothing. */
+const PACKED_BYTES = /(["'`])[A-Za-z0-9+/=]{400,}\1/g;
 /** Lines that carry a retired name. */
 export function scanRetiredNames(rel, text) {
   const findings = [];
   text.split(/\r?\n/).forEach((raw, index) => {
-    const line = raw.replace(RULING_ADDRESS, "");
+    const line = raw.replace(RULING_ADDRESS, "").replace(PACKED_BYTES, "");
     for (const { name, reads, stands, ruling } of RETIRED_NAMES) if (reads.test(line)) findings.push({ rule: "retired-name", file: rel, line: index + 1, text: `${raw.trim()}  ["${name}" stands retired; the names that stand: ${stands}; ${ruling}]` });
   });
   return findings;

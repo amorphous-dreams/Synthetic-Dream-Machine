@@ -70,6 +70,8 @@ export * from "./domains.js";
 export * from "./face-atom.js";
 export * from "./thing-id.js";
 export * from "./place-book.js";
+export * from "./onomancy-walk.js";
+export * from "./thing-at.js";
 export * from "./wiki-by-word.js";
 export * from "./gather-twins.js";
 export * from "./stands-in.js";

@@ -7,7 +7,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { spellsId, wordKey } from "@lararium/mesh/place-book";
+import { idsCalled, spellsId } from "@lararium/mesh/place-book";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { houseWiki, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { stringArg } from "./handler-args.js";
@@ -30,11 +30,11 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
   if (!word) return null;
   // The house's own realms hold what the house puts there. A wiki made in the herm would reach every device of its face, so none gets made there.
   if (houseWiki(word)) throw new VerbRefusal("realm-word-kept", `realm-word-kept: the house keeps the realm "${word}" for itself, and a wiki a person makes stands in another.`);
-  const realms = await book.realms(), held = [...realms].filter(([id, called]) => spellsId(word) ? id === word : wordKey(called) === wordKey(word));
-  if (held.length === 1) return { id: held[0]![0], word: held[0]![1] };
-  if (held.length > 1) throw new VerbRefusal("several", `several: this face calls ${held.length} realms "${word}", and only their ids tell them apart: ${held.map(([id]) => id).join(", ")}.`);
+  const realms = await book.realms(), held = spellsId(word) ? [word].filter((id) => realms.has(id)) : idsCalled(realms, word);
+  if (held.length === 1) return { id: held[0]!, word: realms.get(held[0]!)! };
+  if (held.length > 1) throw new VerbRefusal("several", `several: this face calls ${held.length} realms "${word}", and only their ids tell them apart: ${held.join(", ")}.`);
   if (asked) throw new VerbRefusal("realm-unnamed", `realm-unnamed: this face knows no realm "${word}". The ones it knows: ${[...realms.values()].sort().join(", ") || "none yet"}.`);
-  if ([...(await book.words()).values()].some((called) => wordKey(called) === wordKey(word))) throw new VerbRefusal("realm-word-worn", `realm-word-worn: a wiki of this face already goes by "${word}", and the new realm's home wiki would too. Another word keeps them apart.`);
+  if (idsCalled(await book.words(), word).length > 0) throw new VerbRefusal("realm-word-worn", `realm-word-worn: a wiki of this face already goes by "${word}", and the new realm's home wiki would too. Another word keeps them apart.`);
   const made = await book.make(word, "realm");
   if ("shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot make the realm "${word}", so nothing got made.`);
   return { id: made.id, word };
