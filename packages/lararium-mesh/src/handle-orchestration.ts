@@ -75,6 +75,8 @@ export async function extendOwnHandle(opts: {
   ownerHeadResolver?: OwnerHeadResolver;
   /** Every key each owner ever seated, so a stranger's card on the open board stops nothing (`OwnerKeys`, board-claims). */
   owners?: OwnerKeysOf;
+  /** What lands in the one change beside the card. */
+  alongside?: (draft: LarDoc) => void;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
   const doc = opts.board.doc();
   if (!doc) return { ok: false, reason: "the board doc is not ready — the WHO board resolved to nothing (fail-closed)" };
@@ -93,7 +95,7 @@ export async function extendOwnHandle(opts: {
   if (!minted.ok) return { ok: false, reason: minted.reason };
   const newChain = [...chain, minted.event];
   const card = await opts.buildCard(minted.event, newChain);
-  await opts.board.change((d) => writeHandleAnnounce(d, card));
+  await opts.board.change((d) => { writeHandleAnnounce(d, card); opts.alongside?.(d); });
   return { ok: true, card };
 }
 
@@ -250,6 +252,8 @@ export async function rotateOwnHandle(opts: {
   owners?: OwnerKeysOf;
   /** Build the renewed card; the mint yields the FRESH head handle key's signer to sign it under. */
   buildCard:       (event: HandleKelEvent, newChain: HandleKelEvent[], freshHandleSign: (bytes: Uint8Array) => Promise<string>) => HandleCard | Promise<HandleCard>;
+  /** What lands in the one change beside the renewed card: a marker the fresh key carries over (`claim-edge`). */
+  alongside?:      (draft: LarDoc) => void;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
   const base = opts.contextBase ?? PERSONA_GLAMOUR_CONTEXT;
   let freshSign: ((bytes: Uint8Array) => Promise<string>) | null = null;
@@ -276,6 +280,7 @@ export async function rotateOwnHandle(opts: {
       });
     },
     buildCard:       (event, newChain) => opts.buildCard(event, newChain, freshSign!),
+    ...(opts.alongside ? { alongside: opts.alongside } : {}),
     ...(opts.owners ? { owners: opts.owners } : {}),
     ...resolverOf(opts.ownerHeadResolver, { memberPrefix: opts.ownerAuthMemberPrefix, keyDid: opts.ownerHeadOpKeyDid }, opts.coSigners),
   });

@@ -71,7 +71,7 @@ export function hasClaimsBoard(): IslandCap {
           const at = names;
           if (at === null) break;
           try {
-            const claims = await claimsOnBoard(at.doc(), keys === null ? {} : { owners: ownerKeysFromBoard(keys.doc()) });
+            const claims = await claimsOnBoard(at.doc(), { ...(nexus === null ? {} : { nexus }), ...(keys === null ? {} : { owners: ownerKeysFromBoard(keys.doc()) }) });
             if (!closed && at === names) paintClaims(tw5, "heard", claims);
           } catch (err) { console.warn(`[crossroads] the board of claims did not read: ${err instanceof Error ? err.message : String(err)}`); }
         } while (moved && !closed);
