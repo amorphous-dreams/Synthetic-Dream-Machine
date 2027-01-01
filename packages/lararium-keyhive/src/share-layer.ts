@@ -36,6 +36,8 @@ export interface SharedLayerLanding {
   readonly owner: { readonly circle: string; readonly door: Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins"> };
   /** Every face the share names that stands lit here. */
   readonly guests: readonly SharedLayerGuest[];
+  /** `LayerLanding.vouch`. */
+  readonly vouch?: boolean;
   /** Whose seat a person ended (`LayerLanding.ends`). */
   readonly ends?: "all" | readonly string[];
   /** The catalog of a face whose seat ended, by its circle, where it opens here. */
@@ -46,7 +48,7 @@ export interface SharedLayerLanding {
 
 export interface SharedLayerLanded extends LayerLanded { readonly locks: readonly string[] }
 
-export async function landSharedLayer({ slug, handedAs, url, owner, guests, ends, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
+export async function landSharedLayer({ slug, handedAs, url, owner, guests, ends, vouch, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
   const documentId = documentIdOfUrl(url);
   if (!documentId) throw new Error(`wiki-store-malformed: "${url}" names no document`);
   const fresh = !(await owner.door.holds(documentId));
@@ -60,7 +62,7 @@ export async function landSharedLayer({ slug, handedAs, url, owner, guests, ends
   let landed: LayerLanded;
   try {
     landed = await landLayerSeats(owner.door, {
-      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access, landed }) => ({ circle, access, ...(landed ? { landed } : {}) })), ...(ends === undefined ? {} : { ends }),
+      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access, landed }) => ({ circle, access, ...(landed ? { landed } : {}) })), ...(ends === undefined ? {} : { ends }), ...(vouch ? { vouch } : {}),
       ...(handless === undefined ? {} : { handless, fresh: new Set(fresh ? locks : []) }),
     });
   } catch (error) { await tell().catch(() => {}); throw error; }

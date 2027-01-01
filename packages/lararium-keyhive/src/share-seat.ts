@@ -41,12 +41,17 @@ export async function endOnLock(door: Pick<OwnerDoor, "unseat" | "seats">, lock:
   if ((await door.seats(lock)).has(circle)) throw new Error("seat-held-by-another: another device seated this guest too, so the guest reads on; your card ends both seats");
 }
 
-/** Seat a circle the owner's hive already knows, each lock with its own right. Answers whether any seat moved. */
-export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat" | "seats">, seats: ReadonlyMap<string, "read" | "edit">, circle: string): Promise<boolean> {
+/**
+ * Seat a circle the owner's hive already knows, each lock with its own right. Answers whether any seat moved.
+ *
+ * `vouch` adds this device's own seat where another device's holds the guest: a seat falls with the one that gave it, so a guest this device
+ * names outlasts that other device.
+ */
+export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat" | "seats">, seats: ReadonlyMap<string, "read" | "edit">, circle: string, vouch = false): Promise<boolean> {
   let fresh = false;
   for (const [lock, access] of seats) {
     const held = await door.seats(lock), power = held.get(circle);
-    if (power === access) continue;
+    if (power === access && !(vouch && power !== undefined)) continue;
     if (power !== undefined && access === "read") await endOnLock(door, lock, circle, staying(held, door.id, circle));
     await door.seat(lock, circle, access);
     fresh = true;
@@ -66,14 +71,14 @@ export async function unseatOnLocks(door: Pick<OwnerDoor, "id" | "unseat" | "sea
 }
 
 /** Seat the grantee's circle on the bag. Answers whether any seat moved, and the locks the grant handed over; `gone` where another device ended that seat (`seats-to-give`), so nothing moved. */
-export async function seatGrantee({ url, owner, grantee, access, landed }: SharedSeat & { readonly access: "read" | "edit"; readonly landed?: ReadonlyMap<string, "read" | "edit"> }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[]; readonly gone?: true }> {
+export async function seatGrantee({ url, owner, grantee, access, landed, vouch }: SharedSeat & { readonly access: "read" | "edit"; readonly vouch?: boolean; readonly landed?: ReadonlyMap<string, "read" | "edit"> }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[]; readonly gone?: true }> {
   const documentId = documentOf(url), circle = bareId(grantee.circle);
   if (!(await owner.door.holds(documentId))) await owner.door.begins(documentId);
   const locks = await owner.door.locks(documentId);
   await grantee.door.meet(await owner.door.card()); await owner.door.meet(await grantee.door.card());
   await owner.door.hear(await grantee.door.eventsFor(grantee.door.id));
   const seats = seatsToGive(await Promise.all(locks.map(async (lock) => ({ lock, held: await owner.door.seats(lock) }))), circle, access, landed);
-  const fresh = seats !== null && await seatOnLocks(owner.door, seats, circle);
+  const fresh = seats !== null && await seatOnLocks(owner.door, seats, circle, vouch);
   await grantee.door.hear(await owner.door.eventsFor(grantee.door.id));
   if (seats === null) return { fresh, locks, gone: true };
   await grantee.door.handed(documentId, locks);

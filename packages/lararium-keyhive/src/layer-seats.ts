@@ -35,6 +35,8 @@ export interface LayerLanding {
   /** The owning face's circle and any relay the owner seated: no landing moves these. */
   readonly keeps: readonly string[];
   readonly members: readonly LayerMember[];
+  /** Seat each member from this device too where another device's seat holds them (`seatOnLocks`). */
+  readonly vouch?: boolean;
   /** Whose seat a person ended: each circle they took out, or `all` where they ended the share. Absent ends none. */
   readonly ends?: "all" | readonly string[];
   /** The line a person runs, given where no person's hand placed this landing. A store in `fresh` holds no past to give. */
@@ -57,10 +59,10 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   const ends = landing.ends === "all" ? null : new Set((landing.ends ?? []).map(bareId));
   const plans = lists.map(({ store, held }) => {
     const removed = [...held.keys()].filter((who) => !kept.has(who) && !wanted.has(who) && (ends === null || ends.has(who)));
-    const moving = [...wanted].map(([who, seats]) => [who, seats.get(store)!] as const).filter(([who, power]) => held.get(who) !== power);
+    const moving = [...wanted].map(([who, seats]) => [who, seats.get(store)!] as const).filter(([who, power]) => held.get(who) !== power || landing.vouch === true);
     // Ending a seat ends the seats it gave, so everyone staying gets named; an admin seat came with the store, and no writer gave it.
     const staying = [...held].filter(([who, power]) => power !== "admin" && who !== hive.id && !removed.includes(who)).map(([who]) => who);
-    return { store, staying, removed, demoted: moving.filter(([who, power]) => power === "read" && held.has(who)).map(([who]) => who), seating: moving, entering: moving.filter(([who]) => !held.has(who)), beside: [...held.keys()].filter((who) => !kept.has(who) && !named.has(who) && !removed.includes(who)) };
+    return { store, staying, removed, demoted: moving.filter(([who, power]) => power === "read" && held.has(who) && held.get(who) !== power).map(([who]) => who), seating: moving, entering: moving.filter(([who]) => !held.has(who)), beside: [...held.keys()].filter((who) => !kept.has(who) && !named.has(who) && !removed.includes(who)) };
   });
   if (landing.handless !== undefined && plans.some((plan) => plan.entering.length > 0 && landing.fresh?.has(plan.store) !== true)) {
     throw new WorkingLayerRefusal("seat-needs-a-hand", `the shared layer of "${landing.slug}" already stands, and a new seat reads all of it; a person gives that seat by hand: ${landing.handless}`);
