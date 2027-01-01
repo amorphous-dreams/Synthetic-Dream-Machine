@@ -11,7 +11,7 @@
  * Runtime-only reads (residency `stats`) stay at the resource (main) — no askMain.
  */
 
-import { handedWikiOf } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedWikiOf } from "@lararium/mesh/handed-wiki";
 import { isEndedShare } from "@lararium/mesh/left-wiki";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import {
@@ -187,9 +187,9 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
       const bagUri = wikiBagUri(slug);
       // `handed`: a share put the wiki here, so another face made it. A face's own wiki carries no hand-over's stamp on either record.
       const handed = [rec, catTiddlers[bagUri]].some((held) => typeof (held?.meta as { shareHanded?: unknown } | undefined)?.shareHanded === "string");
-      // The word its maker made it under, and the maker's relation: a list shows the word, never the slug it runs under.
+      // The name its maker published, and the maker's relation: a list shows that name, and the id where none stands.
       const from = handedWikiOf(slug, rec);
-      userEntries.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user", ...(handed ? { handed: true as const } : {}), ...(from ? { word: from.word, maker: from.maker, ...(from.handle !== undefined ? { handle: from.handle } : {}) } : {}),
+      userEntries.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user", ...(handed ? { handed: true as const } : {}), ...(from ? { word: calledOf(from), maker: from.maker, ...(from.handle !== undefined ? { handle: from.handle } : {}) } : {}),
         // `ended`: the maker ended the share, and the wiki stands on this face's own words alone.
         ...(isEndedShare(rec) ? { ended: true as const } : {}) });
     }

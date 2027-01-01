@@ -58,7 +58,7 @@ export const SHARE_CONFIG_FILE = "share.tid";
 export interface ShareEntry {
   readonly slug: string;
   /**
-   * The id the wiki runs under, which a landing rests beside its maker's word as the file rests a face's key beside its name. THE ID
+   * The id the wiki, or the bag, runs under, which a landing rests beside its maker's word as the file rests a face's key beside its name. THE ID
    * DECIDES: a wiki its maker calls by another word stays this one, and an id that matches nothing waits and never falls back to the word.
    */
   readonly wiki?: string;
@@ -75,7 +75,7 @@ export interface ShareEntry {
    * published to another member or vessel. A seed reads it after a re-founding: the wiki re-stands at its owner's wear.
    */
   readonly owner?: string;
-  /** A wiki entry's PUBLISHED NAME, as its maker typed it: what its readers see. Renaming the wiki at home never moves it. */
+  /** An entry's PUBLISHED NAME, as its maker typed it: what its readers see. Renaming the wiki or the bag at home never moves it. */
   readonly handle?: string;
 }
 

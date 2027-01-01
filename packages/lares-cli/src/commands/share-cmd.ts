@@ -49,6 +49,7 @@ import {
   type ShareFace,
   type ShareEntry,
 } from "@lararium/mesh/share-config";
+import { spellsId } from "@lararium/mesh/place-book";
 import { calledOf } from "@lararium/mesh/handed-wiki";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
@@ -318,10 +319,11 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const workspace = kind === "wiki" ? args.options["workspace"] ?? prior?.workspace : undefined;
     if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's working layer rests; a bag takes none"); return 2; }
     // THE NAME READERS SEE: the person publishes it, hears it before anything lands, and renames the wiki at home without moving it.
+    // THEIR OWN WORD STAYS HOME UNTIL THEY SAY IT: a terminal shows it and waits, and Enter publishes it. Where nobody can answer, no name travels.
     // House canon goes by one word for everybody, so it publishes none.
-    const published = kind === "wiki" && !isHouseCanonBag(shareEntryBag({ slug }));
-    if (!published && args.options["handle"] !== undefined) { doors.err(`lares ${kind} share: handle= publishes a name for a wiki you made; ${kind === "bag" ? "a bag" : `"${slug}"`} takes none`); return 2; }
-    const told = !published ? undefined : args.options["handle"] ?? prior?.handle ?? (prior === undefined ? await doors.askName?.(slug) : undefined);
+    const published = !isHouseCanonBag(shareEntryBag({ slug }));
+    if (!published && args.options["handle"] !== undefined) { doors.err(`lares ${kind} share: handle= publishes a name for a ${kind} you made; "${slug}" takes none`); return 2; }
+    const told = !published ? undefined : args.options["handle"] ?? prior?.handle ?? (await doors.askName?.(slug).then((said) => said.trim() || (spellsId(slug) ? "" : slug)));
     const handle = told?.trim() || undefined;
     const entry: ShareEntry = { slug, kind, read, write, ...(prior?.wiki ? { wiki: prior.wiki } : {}), ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
     // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
@@ -339,10 +341,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const retract = prior ? [...new Set([...retractedFaces(prior, entry, faces), ...takenFrom("read-remove", "read"), ...(byCardAsked ? takenFrom("write-remove", "write") : [])])] : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
-      const word = calledOf({ word: slug, ...(handle ? { handle } : {}) });
-      doors.out(`  they will see it as "${handle ?? slug}"${handle ? "" : "; to publish another name, add handle='<name>'"}`);
-      doors.out(`  lar://${word}/ opens it for them, unless a wiki of their own already goes by ${word}; then your name stands in front of it`);
-      if (word !== slug) doors.out(`  your own word "${slug}" still travels inside the key their house files it under`);
+      const word = calledOf({ slug, ...(handle ? { handle } : {}) });
+      doors.out(handle ? `  they will see it as "${handle}"` : "  they will see no name for it, only its id, until they name it themselves; to publish a name, add handle='<name>'");
+      if (handle) doors.out(`  lar://${word}/ opens it for them, unless a wiki of their own already goes by ${word}; then your name stands in front of it`);
     }
     const set = await layShareEntry(doors, entry, prior);
     doors.file.write(shareFileText(doors, next, faces));
@@ -387,6 +388,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       doors.out(echo);
       doors.out(`  revoked: ${Number(applied["retracted"] ?? 0)} grant(s) the names this line took out had landed`);
     } else if (retract.length > 0) doors.out(echo);
+    let claimsRefused = false;
     let unhandedSeats = heldOn ? 1 : 0;
     // A FACE THAT LOST ITS PEN names itself: it reads the wiki on, and its writes refuse from this landing.
     const demoted = demotedLine(applied, faces);
@@ -442,6 +444,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
           doors.out(`  waits: ${shareWho(faces, at)} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
+      // AN ID THEY ALREADY HOLD FOR SOMETHING ELSE takes nothing of this share, and the sharer hears so by the name of the person.
+      const claimed = Array.isArray(applied["claimed"]) ? applied["claimed"] as Array<{ slug: string; grantee: number }> : [];
+      claimsRefused = claimed.length > 0;
+      for (const one of claimed) doors.err(`  nothing landed for ${shareWho(faces, one.grantee)}: they already hold another ${kind} under the id "${next.find((r) => shareEntryKey(r) === one.slug)?.slug ?? one.slug}" carries, so they got no seat and theirs stands as it was. Copy your pages into a new ${kind} and share that one`);
       // A RECIPE GRANTS NO SEAT: a wiki shared alone leaves its other bags at home, and the line says which and for whom.
       const home = Array.isArray(applied["stayHome"]) ? applied["stayHome"] as Array<{ slug: string; bag: string; grantee: number; lent?: true }> : [];
       for (const at of new Set(home.map((one) => `${one.slug}/${one.bag}`))) {
@@ -453,6 +459,6 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         doors.err(`  not-the-owner: the faces open here hold "${next.find((r) => shareEntryKey(r) === lent)?.slug ?? lent}" by a share, and only its owner gives or ends a seat on it; wear its owner (\`lares wear N\`) and share again`);
     }
     for (const w of resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces }).waiting) doors.err(`  "${said(w)}" names no face here; the entry keeps it, and it lands when one carries that name`);
-    return unhandedSeats > 0 ? 1 : 0;
+    return unhandedSeats > 0 || claimsRefused ? 1 : 0;
   };
 }

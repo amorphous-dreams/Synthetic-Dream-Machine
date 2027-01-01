@@ -233,7 +233,7 @@ export {
 } from "./ingest-scan.js";
 export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, roadLines, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
-export { handedWords, keepsItsOwn, madeHere, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf, type WikiHome } from "./wiki-home.js";
+export { handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf, type WikiHome } from "./wiki-home.js";
 export { wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 // The trees the keep carries off the machine: each owner root's own history and the `origin` it pushes to.
 export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, treeOwesPush, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";

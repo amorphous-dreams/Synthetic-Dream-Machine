@@ -6,15 +6,17 @@
  * stands here, and its book gets laid by the cap's own records.
  */
 import { beforeAll, describe, expect, test } from "vitest";
-import { handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
+import { type HandedWiki } from "@lararium/mesh/handed-wiki";
 import { ISLAND_BOOK_PLUGIN, islandBookShadows } from "../src/island-book-cap.js";
 import { addressSaved, addressShown, placeHere, sharedLine, type PageNamesWiki } from "../src/page-names.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+/** The id one maker's book gave their wiki, as everyone holds it: opaque, and apart for each maker. */
+const heldAs = (maker: string, word: string): string => `${word}-of-${maker.replace(/[^0-9a-z]/g, "").slice(0, 8)}`;
 
 const MARA = "1b1b1b1b-0000-4000-8000-000000000001", BRAM = "2c2c2c2c-0000-4000-8000-000000000002";
-const mara: HandedWiki = { slug: handedSlugOf(MARA, "notes"), word: "notes", maker: MARA, handle: "The Rose Yard", wore: ["anas-garden"] };
-const bram: HandedWiki = { slug: handedSlugOf(BRAM, "notes"), word: "notes", maker: BRAM, handle: "Anas Garden" };
+const mara: HandedWiki = { slug: heldAs(MARA, "notes"), maker: MARA, handle: "The Rose Yard", wore: ["anas-garden"] };
+const bram: HandedWiki = { slug: heldAs(BRAM, "notes"), maker: BRAM, handle: "Anas Garden" };
 const OLD = "lar://anas-garden/#Beds";
 describe.skipIf(wikiSkip)(`a page reads the one book${skipNote}`, () => {
   let engine: TW5Engine, wiki: PageNamesWiki;

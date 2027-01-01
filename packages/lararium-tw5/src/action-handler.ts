@@ -83,7 +83,10 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
-import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { faceBagWord } from "@lararium/mesh/handed-wiki";
+import { spellsId } from "@lararium/mesh/place-book";
+import type { WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { skinnyHandleTiddler, isOversizedBody, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { crossingDirection } from "@lararium/mesh/crossing-direction";
 import { type CapTier } from "@lararium/mesh/cap-tier";
@@ -324,6 +327,8 @@ export interface ActionHandlerOptions {
     /** The worn face's road to its canon documents: a bag CREATE stands on the catalog plane begins there, at a computed
      *  address. Absent, the repo begins it at random. */
     canonHome?: CanonHome;
+    /** The worn face's book of names, which hands a new bag its id. Absent, a bag stands under the word it was made by. */
+    book?: { make(word: string, names: "bag"): Promise<WikiMaking> };
   };
   /**
    * Resolve a bag URL to its cap-tier — the declared manifest tier already met against the
@@ -930,21 +935,28 @@ async function bagRetiredDisposition(repo: Repo, bagUri: string, docUrl: string)
  * needed: a re-stood bag is always a NEW doc, so a retirement always belongs
  * to the doc the entry currently names.
  */
-async function executeCREATE(action: CreateAction, access: BagAccess, opts: ActionHandlerOptions, dryRun = false): Promise<Record<string, unknown>> {
+async function executeCREATE(asked: CreateAction, access: BagAccess, opts: ActionHandlerOptions, dryRun = false): Promise<Record<string, unknown>> {
   const reach = opts.reach;
   if (!reach) {
     throw new Error("action-handler/CREATE: no reach — minting + registering a bag requires the daemon reach (repo + plane registry)");
   }
-  const registryUrl = action.plane === "floor" ? reach.floorUrl : reach.catalogUrl;
+  const registryUrl = asked.plane === "floor" ? reach.floorUrl : reach.catalogUrl;
   if (!registryUrl) {
-    throw new Error(`action-handler/CREATE: the reach carries no ${action.plane} registry url`);
+    throw new Error(`action-handler/CREATE: the reach carries no ${asked.plane} registry url`);
   }
   // The title law, ahead of any mint: a bag's address stands as a registry title, and a refusal after the
   // mint would leave a fresh document and its cap behind an entry that never lands.
-  assertStorableTitle(action.bag);
+  assertStorableTitle(asked.bag);
   // THE ENTRY LANDS ON ITS HALF: the catalog's view routes a user bag's entry into the lit face's catalog (D), and the
   // oracle plane stands whole (sealed-store#/owed, U1).
-  const registry = makeCatalogAccessor(reach.repo, registryUrl, action.plane === "floor" ? null : reach.faceCatalogUrl);
+  const registry = makeCatalogAccessor(reach.repo, registryUrl, asked.plane === "floor" ? null : reach.faceCatalogUrl);
+  // THE WORD TURNS INTO THE BAG'S ID HERE, ONCE, as a wiki's does at its making (`init-wiki`): two people's `tools` then never read as one
+  // bag in a recipe either shares. A bag that stands under the address, here or on another plane, keeps it, and a preview makes no page in the book.
+  const word = asked.plane === "floor" || !reach.canonHome || !reach.book ? null : faceBagWord(asked.bag);
+  const stands = async (): Promise<boolean> => await registry.urlOf(asked.bag).catch(() => null) !== null || await makeBagAccess(opts).read(asked.bag).catch(() => null) !== null;
+  const made = dryRun || word === null || spellsId(word) || await stands() ? undefined : await reach.book!.make(word, "bag");
+  if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which bag "${word}" means, so nothing got made.`);
+  const action: CreateAction = made ? { ...asked, bag: bagUri(made.id) } : asked;
   // Already-stood check FIRST — a registered bag whose own doc carries no
   // retirement answers success with its existing doc, never a double-mint and
   // never a second `creation` record. A RETIRED doc falls through to the mint
@@ -988,7 +1000,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
       const entry = catalogEntryFor(ownEntry(regHandle.doc()?.tiddlers, action.bag), action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE")!;
       await landRecords(regHandle, { [action.bag]: storedRecord(entry), ...retiredCanonEntry(regHandle.doc(), action.bag, next.after, docUrl, "lares-verb:CREATE") });
     } else await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
-    return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
+    return { bag: action.bag, ...(made ? { called: word } : {}), plane: action.plane, docUrl, count: 0 };
   });
 }
 

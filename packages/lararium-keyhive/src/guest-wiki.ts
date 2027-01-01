@@ -65,7 +65,7 @@ async function standOnOwnWords(ports: GuestWikiPorts, half: Half, slug: string, 
     const { canon } = await standNextCanon(ports.canonHome, half.doc(), bag);
     const entry = catalogEntryFor(null, bag, canon.url, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "share-ended")!;
     // It bears no hand-over's stamp, since the guest's own hive answers for this document.
-    next[bag] = { ...entry, meta: { ...entry.meta, shareEnded: "yes", ...(meta["shareWord"] ? { shareWord: meta["shareWord"] } : {}), ...(meta["shareMaker"] ? { shareMaker: meta["shareMaker"] } : {}), ...(meta["shareHandle"] ? { shareHandle: meta["shareHandle"] } : {}) } } as LarTiddlerRecord;
+    next[bag] = { ...entry, meta: { ...entry.meta, shareEnded: "yes", ...(meta["shareMaker"] ? { shareMaker: meta["shareMaker"] } : {}), ...(meta["shareHandle"] ? { shareHandle: meta["shareHandle"] } : {}) } } as LarTiddlerRecord;
   }
   const puts: Record<string, unknown> = {}, moves: Record<string, MovedFields> = {};
   for (const [at, record] of Object.entries(next)) { const held = entryAt(half, at); if (held === undefined) puts[at] = storedRecord(record); else moves[at] = movedFields(held, record); }
@@ -77,7 +77,7 @@ async function takeOffList(half: Half, slug: string, by: LeftBy): Promise<void> 
   const titles = [bagUri(slug), recipeUri("catalog", slug)], recipe = entryAt(half, titles[1]!), from = titles.map((title) => handedWikiOf(slug, entryAt(half, title))).find(Boolean);
   const standing = leftWikiOf(half.doc(), slug), maker = from?.maker ?? metaOf(recipe)["shareMaker"] ?? standing?.maker;
   const handle = from === undefined || from === null ? standing?.handle : from.handle;
-  const record = leftWikiRecord({ slug, by, word: from?.word ?? standing?.word ?? slug, ...(handle ? { handle } : {}), maker: typeof maker === "string" ? maker : null, recipe: (recipe ? plainRecordOrNull(recipe) : null) ?? standing?.recipe ?? null });
+  const record = leftWikiRecord({ slug, by, ...(handle ? { handle } : {}), maker: typeof maker === "string" ? maker : null, recipe: (recipe ? plainRecordOrNull(recipe) : null) ?? standing?.recipe ?? null });
   await landRecords(half, { [leftWikiUri(slug)]: storedRecord(record) }, [...titles.filter((title) => entryAt(half, title) !== undefined), ...storesOf(half, slug)]);
 }
 
@@ -147,7 +147,7 @@ export function makeLeaveWikiReactor(ports: GuestWikiPorts): VerbReactor {
   return async (args) => {
     const half = await ports.half();
     if (!half) throw new VerbRefusal("no-face", "no-face: no face's catalog stands here; wear the face that reads the wiki");
-    if (args["list"] === true) return { left: leftWikisOf(half.doc()).filter(({ by }) => by === "guest").map(({ slug, word, maker }) => ({ slug, word, maker })) };
+    if (args["list"] === true) return { left: leftWikisOf(half.doc()).filter(({ by }) => by === "guest").map((one) => ({ slug: one.slug, word: calledOf(one), maker: one.maker })) };
     const said = typeof args["slug"] === "string" ? args["slug"].trim() : "";
     if (!said) throw new VerbRefusal("leave-incomplete", "leave-incomplete: name the wiki (`slug`)");
     const meant = handedSlugsMeant(half.doc(), said), slug = meant[0];
@@ -157,7 +157,7 @@ export function makeLeaveWikiReactor(ports: GuestWikiPorts): VerbReactor {
       throw new VerbRefusal("no-such-wiki", `no-such-wiki: no face shared a "${said}" with this one`);
     }
     const at = slug ?? said, standing = leftWikiOf(half.doc(), at), ownWords = await guestHasWords(ports, at);
-    const answer = (status: string) => ({ slug: at, word: calledOf(leftWikiOf(half.doc(), at) ?? handedWikiOf(at, entryAt(half, recipeUri("catalog", at))) ?? standing ?? { word: at }), status, ownWords });
+    const answer = (status: string) => ({ slug: at, word: calledOf(leftWikiOf(half.doc(), at) ?? handedWikiOf(at, entryAt(half, recipeUri("catalog", at))) ?? standing ?? { slug: at }), status, ownWords });
     if (args["back"] === true) {
       if (standing?.by !== "guest") return answer("not-left");
       if (ownWords && standing.recipe) await standOnOwnWords(ports, half, at, standing.recipe); else await landRecords(half, {}, [leftWikiUri(at)]);

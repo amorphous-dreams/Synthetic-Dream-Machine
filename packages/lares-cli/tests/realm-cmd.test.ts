@@ -46,7 +46,7 @@ const args = (positional: string[], options: Record<string, string> = {}): Parse
 const run = (positional: string[], options: Record<string, string> = {}): Promise<number> => cmdRealm(args(positional, options), doors);
 
 describe("lares realm", () => {
-  test("a wiki a sibling face shares reads as standing, by the word its maker chose, though this face runs it under a computed slug", () => {
+  test("a wiki a sibling face shares reads as standing, by the name its maker published, though it runs under an id", () => {
     expect(heldWords([{ slug: "elyncia" }, { slug: "notes-0123456789", word: "notes", maker: "x" }, null])).toEqual(["elyncia", "notes-0123456789", "notes"]);
   });
 

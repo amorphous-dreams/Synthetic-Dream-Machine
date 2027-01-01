@@ -13,6 +13,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
+import { wordKey } from "@lararium/mesh/place-book";
 import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import {
@@ -881,7 +882,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const docs = await Promise.all([ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null].map((plane) => plane?.handle()));
         return docs.some((half) => { const held = ownEntry(half?.doc()?.tiddlers, uri) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held); });
       };
-      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory, bagStands };
+      const bagsCalled = async (word: string, vctx: VerbContext): Promise<readonly string[]> => {
+        const bags = wearsMount(vctx) ? await wornCanonHome(ctx).book?.bags().catch(() => null) : null;
+        return [...bags ?? []].filter(([, said]) => wordKey(said) === wordKey(word)).map(([id]) => id);
+      };
+      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory, bagStands, bagsCalled };
       /**
        * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
        * alone. The daemon wiki and the catalog answer in this island, and so does a visit.

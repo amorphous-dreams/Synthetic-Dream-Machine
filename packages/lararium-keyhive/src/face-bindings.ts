@@ -28,7 +28,7 @@ import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/de
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
-import { calledOf, handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -252,12 +252,10 @@ export function faceBindings(ports: FaceBindingPorts) {
     return (await effectiveRecipeOf(slug, { catalog, floor }))?.record ?? null;
   };
   /** The slug the seated face runs a hat's working layer under, where one share stands both in it; null where the layer belongs to that hat alone. */
-  const seatSlugOf = async (ctx: BindingContext, lit: JoinedFaceAuth, slug: string, url: string): Promise<string | null> => {
+  const seatSlugOf = async (ctx: BindingContext, slug: string, url: string): Promise<string | null> => {
     if (!daemonAuth.atom || !ctx.faceCatalogUrl) return null;
-    const worn = layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
-    const words = [slug, ...(lit.faceRelation ? [handedSlugOf(lit.faceRelation, slug)] : []),
-      ...(mine === null ? [] : recipeSlugsOf((await catalogOfFace(ctx, { catalogUrl: ctx.faceCatalogUrl }))?.doc()?.tiddlers, "catalog").filter((own) => handedSlugOf(mine, own) === slug))];
-    for (const word of new Set(words)) if ((await worn(word).catch(() => null))?.url === url) return word;
+    const worn = layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl });
+    if ((await worn(slug).catch(() => null))?.url === url) return slug;
     return null;
   };
   /**
@@ -281,7 +279,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     if (wikiUrl === null) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${wikiBagUri(slug)}`);
     const bound = await hatSlotsOf(ctx, lit).bindings("", { wikiDocId: wikiUrl, libraryBagDocIds: [] }, slug, { mint });
     ports.owns(at.key, ownSlots(bound, slug));
-    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, lit, slug, bound.workingUrl);
+    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, slug, bound.workingUrl);
     return { ...bound, hat: { hearth: keyId, named: { record, wikiUrl, catalogUrl: at.catalogUrl, ...(seatSlug === null ? {} : { seatSlug }) } } };
   };
   /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
@@ -325,15 +323,13 @@ export function faceBindings(ports: FaceBindingPorts) {
     return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), ...(words ? { words } : {}) };
   };
   /**
-   * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; the slug of a wiki that
-   * face made reads as its own word; a word it made none of means the one wiki of that word handed to it, and two such refuse by name.
+   * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; any
+   * other word means the one wiki handed to it under that published name, and two such refuse by name.
    */
   const slugAtFace = async (ctx: BindingContext, handleIndex: number, said: string): Promise<string> => {
     if (isPlaceWiki(said) || said === DAEMON_WIKI_SLUG) return said;
     const held = await wikisOfFace(ctx, handleIndex);
     if (held === null || held.slugs.includes(said)) return said;
-    const { relation } = held, own = relation === null ? undefined : held.slugs.find((slug) => handedSlugOf(relation, slug) === said);
-    if (own !== undefined) return own;
     const meant = held.handed.filter((one) => calledOf(one) === said);
     if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} reads ${meant.length} wikis named ${said}, each another maker's; name one: ${meant.map((one) => one.slug).join(", ")}`);
     return meant[0]?.slug ?? said;

@@ -24,7 +24,7 @@
  *
  * Pure: no disk, no document, no clock, so it rides in a TiddlyWiki module.
  */
-import { wordKey } from "./place-book.js";
+import { spellsId, wordKey } from "./place-book.js";
 
 /** Which mark answered. */
 export type Mark = "here" | "id" | "petname" | "handle" | "beside" | "earlier";
@@ -61,8 +61,6 @@ export type SlotReading<T> =
 
 /** A person's id, or a whole key: no name may wear this shape. */
 const KEY_SHAPE = /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/;
-/** A shared wiki's computed id, `<word>-<ten hex>`. A reader may own a wiki whose plain name looks so (`mum-5551234567`). */
-const SLUG_SHAPE = /^.+-[0-9a-f]{10}$/;
 
 const said = (word: string | null | undefined): string => String(word ?? "").trim().normalize("NFC");
 /** A name as it compares: `Kitchen` and `kitchen` name one thing. An id compares as it stands. */
@@ -81,7 +79,7 @@ export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>):
   if (keyShaped(w)) return missing;
   const n = name(w);
   const wore = (one: Named<T>): boolean => (one.wore ?? []).some((earlier) => name(earlier) === n);
-  const published = (one: Named<T>): boolean => !SLUG_SHAPE.test(n) && name(one.handle) === n;
+  const published = (one: Named<T>): boolean => !spellsId(n) && name(one.handle) === n;
   const rungs: readonly (readonly [Mark, (one: Named<T>) => boolean])[] = [
     ["petname", (one) => name(one.petname) === n],
     ["handle", book.things.some(published) ? (one) => published(one) || wore(one) : published],

@@ -54,8 +54,11 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 
 /** One face's book, as its vessel reads and writes it. No engine opens it: the vessel hands out the words (`words`). */
 export interface FaceBook {
-  make(word: string): Promise<WikiMaking>;
+  /** The id of the wiki, or the bag, this face calls `word`, made where none stands. */
+  make(word: string, names?: "wiki" | "bag"): Promise<WikiMaking>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** What this face calls each bag it made that stands with no wiki around it. */
+  bags(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki gathered into another, with the one it goes on as. */
   joined(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki its person said holds one space with another, with the one it goes on as. */
@@ -77,10 +80,10 @@ const inTurn = <T>(layer: object, act: () => Promise<T>): Promise<T> => {
 };
 export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): FaceBook {
   return {
-    make: async (word) => {
+    make: async (word, names = "wiki") => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, async () => {
-        const made = makeThing(bookOfLayer(layer), "wiki", word);
+        const made = makeThing(bookOfLayer(layer), names, word);
         if ("page" in made && made.page !== null) await rest(home, layer, made.page);
         return made;
       });
@@ -93,6 +96,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    bags: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "bag"),
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);
       return new Map(links.flatMap((link) => { const on = link.names === "wiki" ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));

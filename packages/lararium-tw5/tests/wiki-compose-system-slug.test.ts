@@ -6,7 +6,6 @@
  * mint-and-append path with the system floor carried through @floor.
  */
 import { describe, test, expect } from "vitest";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -20,6 +19,8 @@ import type { VerbContext, VerbReactor } from "../src/verb-dispatcher.js";
 import { PLACE_WIKIS } from "@lararium/mesh/recipe-planes";
 import { plainField, plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+/** The id one maker's book gave their wiki, as everyone holds it: opaque, and apart for each maker. */
+const heldAs = (maker: string, word: string): string => `${word}-of-${maker.replace(/[^0-9a-z]/g, "").slice(0, 8)}`;
 
 type Tiddlers = Record<string, LarTiddlerRecord>;
 const rec = (title: string, fields: Record<string, string>): LarTiddlerRecord => ({ tiddler: { title, ...fields } });
@@ -61,7 +62,7 @@ const ctx = {} as VerbContext;
 
 test("RED: a guest changes no bag of a wiki another face shared, by either verb, and the catalog keeps its bytes", async () => {
   const r = rig(), slug = "garden-x1", at = recipeUri("catalog", slug), bagUrl = "lar:///ha.ka.ba/bags/mine";
-  r.catalog.tiddlers[at] = { ...rec(at, { "bag-stack": wikiBagUri(slug) }), meta: { shareHanded: "yes", shareWord: "garden", shareMaker: "f".repeat(64) } } as never;
+  r.catalog.tiddlers[at] = { ...rec(at, { "bag-stack": wikiBagUri(slug) }), meta: { shareHanded: "yes", shareHandle: "garden", shareMaker: "f".repeat(64) } } as never;
   const before = JSON.stringify(r.catalog.tiddlers), opts = { catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post } as never;
   for (const verb of [makeAddBagReactor(opts), makeRemoveBagReactor(opts)]) await expect(verb({ slug, bagUrl }, ctx)).rejects.toThrow(/not-the-owner: .* and its maker alone changes its bags/);
   expect([JSON.stringify(r.catalog.tiddlers), r.posted]).toEqual([before, []]);
@@ -188,8 +189,8 @@ describe("a bag another face handed over answers to its maker's word", () => {
     const r = rig(), [MARA, BRAM] = ["0x" + "a1".repeat(32), "0x" + "b2".repeat(32)] as const, WORD = wikiBagUri("cooking");
     await makeInitWikiReactor(r.mint)({ slug: "elyncia" }, ctx);
     const hand = (maker: string): string => {
-      const title = wikiBagUri(handedSlugOf(maker, "cooking"));
-      r.catalog.tiddlers[title] = { tiddler: { title, text: "automerge:theirs" }, meta: { shareHanded: "{}", shareMaker: maker, shareWord: "cooking", shareKind: "bag" } } as never;
+      const title = wikiBagUri(heldAs(maker, "cooking"));
+      r.catalog.tiddlers[title] = { tiddler: { title, text: "automerge:theirs" }, meta: { shareHanded: "{}", shareMaker: maker, shareHandle: "cooking", shareKind: "bag" } } as never;
       return title;
     };
     const opts = { catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post }, args = { slug: "elyncia", bagUrl: WORD };

@@ -14,7 +14,7 @@ import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view"
 import { canonDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
-import { recipeUri } from "@lararium/mesh/lar-uris";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { recipeFromRecord, wikiBagUri } from "@lararium/mesh/wiki-recipe";
@@ -50,14 +50,14 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
       return repo.import<LarDoc>(automergeSave(pinnedDoc(initial as unknown as Record<string, unknown>)), { docId: documentIdOfUrl(url) as DocumentId });
     },
   };
-  const book = shelf && { make: async (word: string) => {
-    const made = makeThing({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, "wiki", word);
+  const book = shelf && { make: async (word: string, names: "wiki" | "bag" = "wiki") => {
+    const made = makeThing({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, names, word);
     if ("page" in made && made.page) shelf.set(made.page.title, made.page);
     return made;
   } };
   const home = faced ? { canonHome, ...(book ? { book } : {}) } : {};
   const catalog = makeCatalogAccessor(repo, floor.url, face.url);
-  const act = (verb: "CREATE" | "DROP") => (bag: string) => makeActionReactorFor(verb, { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null, ...home } })({ bag }, ctx());
+  const act = (verb: "CREATE" | "DROP") => (bag: string, more: object = {}) => makeActionReactorFor(verb, { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null, ...home } })({ bag, ...more }, ctx());
   const none = { working: 0, draft: 0, personal: 0, effects: 0 };
   return {
     repo, face, held,
@@ -68,6 +68,7 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
     rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
     retire: (slug = SLUG) => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, released: async () => {} } })({ slug }, ctx()),
     create: async (bag: string) => (await act("CREATE")(bag))["docUrl"] as string,
+    creates: act("CREATE"),
     drop: act("DROP"),
     write: async (url: string, title: string) => { await (await repo.find<LarDoc>(url as AutomergeUrl)).change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: title }, "test"); }); },
     pages: async (url: string) => Object.keys((await repo.find<LarDoc>(url as AutomergeUrl)).doc()?.tiddlers ?? {}).filter((title) => !title.includes("/ledger/")).sort(),
@@ -345,4 +346,15 @@ describe("a face's book gives each wiki it makes an id", () => {
     const shelf = opened(), one = await device(NAME, true, shelf), first = await one.init(); await one.retire(idOf(wikiIn(shelf)));
     const second = await one.init(); expect(second).toBe(canonDocUrl(wikiAddressKey(NAME, idOf(wikiIn(shelf))), first)); expect(shelf.size).toBe(2);
   });
+});
+
+test("RED: a bag takes its id at its making, so two people's `tools` stand apart; the same word makes no second, and a preview names nothing", async () => {
+  const open = () => { const mine = nameThing({ ...mintCircle("own"), word: "mine", names: "circle" }); return new Map([[mine.title, mine]]); };
+  const TOOLS = bagUri("tools"), shelf = open(), mine = await device(NAME, true, shelf), theirs = await device(new Uint8Array(32).fill(0x6d), true, open());
+  const made = async (one: Awaited<ReturnType<typeof device>>, more: object = {}) => await one.creates(TOOLS, more) as Record<string, unknown>;
+  expect(await made(mine, { "dry-run": true })).toMatchObject({ bag: TOOLS }); expect(shelf.size, "a preview writes no page").toBe(1);
+  const [first, other] = [await made(mine), await made(theirs)];
+  expect(first).toMatchObject({ bag: expect.stringMatching(/\/bags\/id-[a-z2-7]{26}$/), called: "tools" }); expect(first["bag"]).not.toBe(other["bag"]);
+  expect([mine.entry(TOOLS), mine.entry(first["bag"] as string) !== undefined]).toEqual([undefined, true]);
+  expect(await made(mine), "the word leads to the bag it made").toMatchObject({ bag: first["bag"], docUrl: first["docUrl"], alreadyStood: true });
 });

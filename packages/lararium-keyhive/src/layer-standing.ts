@@ -29,7 +29,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { handedWikisOf, wordUnder } from "@lararium/mesh/handed-wiki";
+import { calledHere, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { isEndedShare } from "@lararium/mesh/left-wiki";
 import { ownEntry, type StoredLarRecord } from "@lararium/mesh/stored-value";
@@ -71,11 +71,12 @@ export async function layerStanding({ hive, circle, catalog, own, begun }: Layer
   const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
   if (shared.length === 0 && !mine.ended && sharedWikiStores(catalog, slug).size > 0 && handedWikisOf(catalog).some((one) => one.slug === slug) && !await begun(mine.url)) {
+    const called = calledHere(slug, ownEntry(catalog?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined);
     const to = handedTo(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined);
     if (to !== null && circle !== undefined && bareCircle(to) !== bareCircle(circle)) {
-      throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face before it joined its other devices, and that seat stayed behind. Ask its maker to share it again; it opens here once they do`);
+      throw new WorkingLayerRefusal("not-here-yet", `another person shared "${called}" with this face before it joined its other devices, and that seat stayed behind. Ask its maker to share it again; it opens here once they do`);
     }
-    throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
+    throw new WorkingLayerRefusal("not-here-yet", `another person shared "${called}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
   }
   if (shared.length === 0 || madeItsOwn(catalog ?? undefined, slug) || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {

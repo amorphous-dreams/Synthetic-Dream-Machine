@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { islandKeyOf, type IslandGroup } from "@lararium/mesh/island";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summons";
-import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { bootTestWiki } from "./test-wiki.js";
 import { addressBookFor } from "../src/tiddler-verbs.js";
 import { landingOf } from "../src/navigate-landing.js";
@@ -19,6 +19,8 @@ import { crossingOf } from "@lararium/mesh/crossing/papalohe-wires";
 import type { IslandContext } from "../src/island-context.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
+/** The id one maker's book gave their wiki, as everyone holds it: opaque, and apart for each maker. */
+const heldAs = (maker: string, word: string): string => `${word}-of-${maker.replace(/[^0-9a-z]/g, "").slice(0, 8)}`;
 
 const FLEET: IslandGroup = { kind: "persona-group", id: "a3".repeat(32) };
 const shipped = (owner: string, slug: string) => ({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
@@ -130,8 +132,8 @@ describe("the book wires what stands, in the wiki VM", () => {
 });
 
 describe("two wikis of one word in the VM's book", () => {
-  const MARA = "1b1b1b1b-0000-4000-8000-000000000001", at = (word: string) => handedSlugOf(MARA, word);
-  const handed = (word: string) => [recipeUri("catalog", at(word)), { tiddler: { title: recipeUri("catalog", at(word)), text: "" }, meta: { shareHanded: "sha256:x", shareWord: word, shareMaker: MARA } }] as const;
+  const MARA = "1b1b1b1b-0000-4000-8000-000000000001", at = (word: string) => heldAs(MARA, word);
+  const handed = (word: string) => [recipeUri("catalog", at(word)), { tiddler: { title: recipeUri("catalog", at(word)), text: "" }, meta: { shareHanded: "sha256:x", shareHandle: word, shareMaker: MARA } }] as const;
   const catalog = Object.fromEntries([recipe("catalog", "notes"), recipe("catalog", "garden"), handed("notes"), handed("garden")]);
   const lay = (here?: string) => {
     const f = shadowWiki(), given = handedWikisOf({ tiddlers: catalog } as never);
@@ -150,7 +152,7 @@ describe("two wikis of one word in the VM's book", () => {
   test("RED: a lit sibling that asks reads its words over its own catalog, never the worn face's", async () => {
     const opts = { tw5: lay().engine as never };
     expect((await addressBookFor(opts, {} as never)).spaceOf("notes")).toBe("notes");
-    const sibling = { ...opts, wikisOf: async () => ({ slugs: [at("notes")], handed: [{ slug: at("notes"), word: "notes", maker: MARA }] }) };
+    const sibling = { ...opts, wikisOf: async () => ({ slugs: [at("notes")], handed: [{ slug: at("notes"), handle: "notes", maker: MARA }] }) };
     const book = await addressBookFor(sibling, {} as never);
     expect([book.spaceOf("notes"), book.spaceOf("garden")]).toEqual([at("notes"), null]);
   });
