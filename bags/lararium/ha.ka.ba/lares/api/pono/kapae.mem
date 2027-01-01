@@ -117,7 +117,7 @@ the membership sense stands ''built at the edge grain'' (`edge-kapae`). Acts acc
 
 ''ONLY A FRONTIER OF LOWERS LIFTS THE SHADOW.'' A lower that causally follows every raise takes the marker down. A raise beside a lower with no causal order between them reads //unsettled// and ''leaves the shadow UP'' (remove-wins): a lower never lifts a removal by racing it. The place shows the fork, and a later act that cites both heads settles it by a deliberate hand. A frontier that cites a parent the reader lacks, or holds an act whose id fails its own bytes, proves no lift, so the shadow stays up there too. Forged acts drop before the fold; an act counts only under a hand that holds the edge (#/edge-hands), and only when its id derives from its signed bytes. An edge no act names reads //absent// and carries no shadow.
 
-''THE MARKERS NUMBER FOUR, NOT FIVE.'' `dyadId` derives from exactly (deviceDid, operatorDid), the two ends of a device delegation, so ''the dyad names that very relationship'' and the delegation takes no marker of its own. It takes a consult: the Binding Gate reads the dyad's shadow (#/reach).
+''THE MEMBERSHIP STACK'S MARKERS NUMBER FOUR, NOT FIVE.'' `dyadId` derives from exactly (deviceDid, operatorDid), the two ends of a device delegation, so ''the dyad names that very relationship'' and the delegation takes no marker of its own. It takes a consult: the Binding Gate reads the dyad's shadow (#/reach).
 
 <<~/ahu>>
 
@@ -133,6 +133,11 @@ the membership sense stands ''built at the edge grain'' (`edge-kapae`). Acts acc
 | ''member'' | a member and a realm | `memberEdgeId`: realm, member | the realm's edge board, read by that realm's own members |
 | ''carriage'' | a presenter (an operator, a place, a hosted leaf) and a Nexus | the presenter's nym at that Nexus | the carriage board (revoke, uncarry) and the antigen (kapae), on the always-carried tier |
 
+A fifth edge stands beside those four, outside the membership stack:
+
+|! edge |! its two ends |! what names it |! the board that carries its acts |
+| ''guest'' | a wiki and the face a person lent it to | `guestEdgeId`: the wiki's id and the guest's key (mesh `guest-edge.ts`) | the sharing face's own device record, read by that face's devices alone |
+
 A dyad's slot id hashes a veil key that never leaves its device, so the marker names the same relationship by the two ends every device of the fleet reads: the fleet root and the device key. A vouch names one voucher's stake. A member edge names the joiner's whole relation to the realm, whoever vouched: a marker over it holds against a fresh vouch from a hand that never saw the removal. A member who leaves by their own hand signs a departure and raises no kapae (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>).
 
 ''Name the board and its scope before reading it'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>). An edge board holds acts signed by the edge's own holders. It holds no roster, and no read of it may claim a whole set.
@@ -140,6 +145,8 @@ A dyad's slot id hashes a veil key that never leaves its device, so the marker n
 * ''The fleet's edge board'' derives its address from the fleet root. It crosses to the face's own devices alone: the sibling channel and same-operator sync. A dyad act never rides a Nexus board, since a dyad shown as set aside tells a Nexus that one device left one person.
 * ''The realm's edge board'' and the realm's vouch board derive their addresses from the realm's own id. They cross to a peer that holds standing in that realm, and to nobody else: a removal stays among the parties to the relation it ends (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter#/the-private-room`>>). They never ride a Nexus board or the public shelf, and no walker and no faceless carrier reads them.
 * ''The carriage board and the antigen'' ride the always-carried tier (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite`>>).
+
+''The guest's acts'' rest in the sharing face's own device record (named act `guest-word`). They cross to that face's devices and to nobody else: a sharer's word about a guest tells no Nexus, no realm and no other guest. Any device of the face raises or lowers the marker. Each device that hears a raise ends the seats it gave, once for that act, and keeps the act in its own ledger, so a guest asked back takes a fresh seat and an act already answered never ends it. A lower that never heard a raise does not lift it: the guest stays away, and each device says so until the person chooses. A guest whose face stands shut keeps the ending owed until that face lights. A lost device's seats wait for the recovery card.
 
 <<~/ahu>>
 
@@ -149,7 +156,7 @@ A dyad's slot id hashes a veil key that never leaves its device, so the marker n
 
 > ''Operator ruling, approved as presented.'' A vouch edge answers to its voucher AND to a chartered quorum of the realm it crosses, never to one realm key.
 
-Two hands act on an edge. The ''holder'' hand signs with the one key the edge's own id names. On a realm's board that key reads as the key the voucher's acting face presents at the Nexus the realm stands under, the key that signed the vouch (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-steward-signer`>>); on a fleet's board it reads as the fleet root. The ''quorum'' hand signs with the seat quorum of the charter the realm stands under, at the seal epoch the act names. The four chartered classes read at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus`>>.
+Two hands act on an edge. The ''holder'' hand signs with the one key the edge's own id names. A guest edge alone names no signer: no key signs for a whole face, so each device of the sharing face signs with its own, and the acts of all of them fold as one line. On a realm's board that key reads as the key the voucher's acting face presents at the Nexus the realm stands under, the key that signed the vouch (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-steward-signer`>>); on a fleet's board it reads as the fleet root. The ''quorum'' hand signs with the seat quorum of the charter the realm stands under, at the seal epoch the act names. The four chartered classes read at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus`>>.
 
 > ''Each realm stands under one charter, a seed's or a Nexus's'' (operator ruling, 2026-10-18). A council that meets at one hearth stands under that hearth's seed charter; a council two hearths carry stands under the Nexus those two found fresh beside each household's seed, the operators' relationship a Nexus names (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus`>>). A vessel's first act in a realm (a vouch, a holder or quorum act, a feed, a face it presents there) names that charter: the charter the act names, else the vessel's primary charter. The vessel's own edge ledger keeps that first word as a pin, and a later act that names another charter refuses `realm-under-another-nexus`, and the climb from a seed's charter to a Nexus's re-pins by a named act, owed; the realm keeps its id across the climb, since its founding act names it. Two replicas of one ledger that each pinned a different charter before they met keep both pins: the realm then stands under none, reads no quorum hand, and every act there refuses `realm-nexus-conflict` until a person settles it. Every reader takes the realm's quorum roster and its lineage roots off THAT charter, wherever the reader keeps it, never off the reader's own primary charter. A realm noted under no charter, or under one the reader holds none of, reads no quorum hand and roots no lineage. So no charter's quorum signs a quorum act on another charter's realm, and a hearth whose primary charter seats its one seat never counts that seat as another charter's realm quorum.
 
@@ -159,6 +166,7 @@ Two hands act on an edge. The ''holder'' hand signs with the one key the edge's 
 | ''vouch'' | the seat quorum | the seat quorum | high-impact |
 | ''member'' | the seat quorum | the seat quorum | high-impact; no single key acts |
 | ''carriage'' | the seat quorum | the seat quorum | high-impact (kapae and rolls take the quorum) |
+| ''guest'' | any device of the sharing face | any device of that face | ordinary: one signature |
 
 * ''Each hand folds its own causal heads, and the shadow stands while either hand's reading stands.'' A lower takes the authority of the raise it lifts: a voucher's lower never lifts a quorum's raise, and a quorum's lower never returns a stake its voucher withdrew.
 * ''A quorum act counts under the seated threshold of its own epoch.'' No edge act uses the emergency class. A shadow strikes no seat's signature: a seat leaves by a roll alone.
@@ -367,6 +375,6 @@ Discordian catmas, never dogmas: each holds until a sharper one replaces it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K0iFNpZr6RxpgzemvuGTc9aXZ5XPd5wtIVVgXwu89ek`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Prn-zyM9tfZ8IY0gV0LhY2nyi3KdXNYw84lCD0UF4qY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
