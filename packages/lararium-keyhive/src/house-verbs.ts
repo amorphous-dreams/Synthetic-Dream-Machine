@@ -138,7 +138,7 @@ export interface HouseVerbPorts {
 /** Register every verb of `HOUSE_VERBS`, and stand the watches that keep a face's catalog true. */
 export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): void {
   const { ctx, auth, bindings, slotNotices } = ports;
-  const { callingFace, canonHomeAt, wornCanonHome, wornMeeting, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
+  const { callingFace, canonHomeAt, wornCanonHome, wornMeeting, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, ownSlotsOf, seatWatchOf } = bindings;
   const register = (verb: HouseVerb, run: VerbReactor): void => {
     registry.register(verb, async (args, vctx) => {
       const answer = await run(args, vctx);
@@ -514,6 +514,9 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
           ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${shares.said(entry.slug)}\`` }),
         });
+        // A SHARE MAY COME BEFORE THE FIRST WORD, and a guest begins no layer of its maker's: so the maker's own copy begins here, blank,
+        // for a guest to open. It follows the seats, since a layer nobody wrote yet takes its first guest without a hand.
+        if (members.length > 0) await ownSlotsOf(ctx, own.key).slotDoc(entry.slug, "working");
         return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, locks: landed.locks, gone: landed.gone, beside: landed.beside, held: landed.held,
           demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
       },

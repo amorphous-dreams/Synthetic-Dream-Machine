@@ -645,6 +645,11 @@ export function faceBindings(ports: FaceBindingPorts) {
   const resolveBinding = (ctx: BindingContext, ...ask: Ask): Promise<BoundSlots> => settledBinding(ctx, false, ask);
   /** A FACE'S OWN PAGE STANDS ITS DAEMON WIKI: the same answer, and a face lit beside the worn one begins the layers it never had. */
   const seatBinding = (ctx: BindingContext, ...ask: Ask): Promise<BoundSlots> => settledBinding(ctx, true, ask);
+  /** One open face's own road to its layers: the worn face's, or the one of a face lit beside it. */
+  const ownSlotsOf = (ctx: BindingContext, atomKey: string): SlotDocResolver => {
+    const lit = [...ports.siblings()].find(([key]) => bareKey(key) === bareKey(atomKey))?.[1];
+    return lit === undefined ? slotDocsOf(ctx) : hatSlotsOf(ctx, lit);
+  };
   /**
    * Whom a face signs as in each of these wikis, by slug: the worn face, or one lit beside it. A wiki it signs nowhere in stays out, and
    * so does every wiki of a face with no seat or no private name on this device.
@@ -652,7 +657,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   const userIdsOf = async (ctx: BindingContext, atomKey: string, slugs: readonly string[]): Promise<Record<string, string>> => {
     const lit = [...ports.siblings()].find(([key]) => bareKey(key) === bareKey(atomKey))?.[1];
     if (lit === undefined && (!daemonAuth.atom || bareKey(daemonAuth.atom.key) !== bareKey(atomKey))) return {};
-    const docs = lit === undefined ? slotDocsOf(ctx) : hatSlotsOf(ctx, lit);
+    const docs = ownSlotsOf(ctx, atomKey);
     return Object.fromEntries((await Promise.all(slugs.map(async (slug) => [slug, await docs.userId(slug)] as const))).filter((one): one is readonly [string, string] => one[1] !== null));
   };
   /** Whom the face that asks signs as in a wiki, off the presenter its door settled; null where it signs nobody there. */
@@ -670,7 +675,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   };
   return {
     mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
-    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
+    announced, floorOf, slotDocsOf, ownSlotsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },
     /** Whether this stand answered that wiki's layers. */
