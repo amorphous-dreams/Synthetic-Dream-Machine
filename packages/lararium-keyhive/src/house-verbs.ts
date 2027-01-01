@@ -482,7 +482,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       const own = litFaceOf(ctx, f.handleIndex);
       if (!own.secret) continue;
       const { book } = canonHomeAt(ctx, own.key, () => own.secret);
-      makers.push({ key: f.key, words: await book.words(), joined: await book.joined(), oneSpace: await book.oneSpace() });
+      makers.push({ key: f.key, words: await book.words(), bags: await book.bags(), joined: await book.joined(), oneSpace: await book.oneSpace() });
     }
     const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
     const { ends, among } = unshare.length === 0 ? { ends: [], among: [] } : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);

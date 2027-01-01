@@ -67,7 +67,7 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
     }
     const workspace = typeof args["workspace"] === "string" ? args["workspace"].trim() : "";
     const handle = typeof args["handle"] === "string" ? args["handle"].trim() : "";
-    const wiki = kind === "wiki" && typeof args["wiki"] === "string" && spellsId(args["wiki"]) ? args["wiki"] : "";
+    const wiki = typeof args["wiki"] === "string" && spellsId(args["wiki"]) ? args["wiki"] : "";
     const standing = shareEntryAgainst(await readShareEntries(control), { slug, kind, ...(owner ? { owner } : {}) })?.kind;
     try { assertShareKindFree(slug, kind, standing); } catch (e) { throw new VerbRefusal("share-kind-standing", e instanceof Error ? e.message : String(e)); }
     const entry: ShareEntry = {

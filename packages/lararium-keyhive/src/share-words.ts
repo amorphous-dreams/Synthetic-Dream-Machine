@@ -1,5 +1,5 @@
 /**
- * WORDS IN, IDS INSIDE, WORDS OUT. A share entry names its wiki by its maker's word, and the wiki stands under its id, so each landing
+ * WORDS IN, IDS INSIDE, WORDS OUT. A share entry names its wiki or its bag by its maker's word, and the thing stands under its id, so each landing
  * asks the maker's own book what the word means and answers in the words it was asked in. An entry a landing read once holds the id, and
  * the id decides from there, and an id no book holds waits and never falls back to its word.
  *
@@ -8,7 +8,7 @@
  * entry that narrows one of those keeps the others shut with it.
  *
  * A word the maker's book gives to two wikis turns to neither: the entry stands as typed and its share waits.
- * A house canon wiki, a bag, and a word no book holds stand as typed.
+ * A house canon wiki and a word no book holds stand as typed.
  */
 import { parseShareFilter, shareEntryKey, shareFilterOf, type ShareEntry } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -17,6 +17,8 @@ import { spellsId } from "@lararium/mesh/place-book";
 export interface MakerWords {
   readonly key: string;
   readonly words: ReadonlyMap<string, string>;
+  /** Their own words for the bags they made, by id (`FaceBook.bags`). */
+  readonly bags?: ReadonlyMap<string, string>;
   /** Each of their wikis gathered into another, with the one it goes on as (`FaceBook.joined`). */
   readonly joined?: ReadonlyMap<string, string>;
   /** Each of their wikis they said holds one space with another, with the one it goes on as (`FaceBook.oneSpace`). */
@@ -53,15 +55,18 @@ export interface SharesTurned {
 /** `house`: the key of each face of this house, lit or dark. */
 export function sharesById(entries: readonly ShareEntry[], makers: readonly MakerWords[], house: readonly string[] = makers.map((maker) => maker.key)): SharesTurned {
   const wordOf = new Map(makers.flatMap((maker) => [...maker.words]));
-  const keys = new Map<string, string>(), words = new Map<string, string>(wordOf);
+  const keys = new Map<string, string>(), words = new Map<string, string>([...wordOf, ...makers.flatMap((maker) => [...maker.bags ?? []])]);
   const wikis: Array<{ at: string; wiki: string; word: string }> = [];
   const one = new Map(makers.flatMap((maker) => [...maker.oneSpace ?? []]));
   const turned = entries.map((entry): ShareEntry => {
-    if (entry.kind !== "wiki" || spellsId(entry.slug)) return entry;
+    if (spellsId(entry.slug)) return entry;
+    // A bag's word means the maker's own bag of that word, else the bag their wiki of that word keeps its pages in.
+    const wornByBag = (maker: MakerWords): boolean => entry.wiki === undefined ? [...maker.bags?.values() ?? []].some((said) => said.toLowerCase() === entry.slug.toLowerCase()) : maker.bags?.has(entry.wiki) === true;
+    const wordsOf = (maker: MakerWords): ReadonlyMap<string, string> => entry.kind === "bag" && wornByBag(maker) ? maker.bags! : maker.words;
     const asked = entry.owner ? makers.filter((maker) => maker.key === entry.owner) : makers;
-    const ids = entry.wiki === undefined ? [...new Set(asked.flatMap((maker) => idOfWord(maker.words, entry.slug) ?? []))] : [one.get(entry.wiki) ?? entry.wiki];
+    const ids = entry.wiki === undefined ? [...new Set(asked.flatMap((maker) => idOfWord(wordsOf(maker), entry.slug) ?? []))] : [one.get(entry.wiki) ?? entry.wiki];
     if (ids.length !== 1) return entry;
-    const word = asked.flatMap((maker) => maker.words.get(ids[0]!) ?? [])[0]?.toLowerCase() ?? entry.slug;
+    const word = asked.flatMap((maker) => wordsOf(maker).get(ids[0]!) ?? [])[0]?.toLowerCase() ?? entry.slug;
     if (entry.wiki !== ids[0] || word !== entry.slug) wikis.push({ at: shareEntryKey(entry), wiki: ids[0]!, word });
     const own = { ...entry, slug: ids[0]! }, [typed, runs] = [shareEntryKey(entry), shareEntryKey(own)];
     keys.set(typed, runs); words.set(runs, typed); words.set(own.slug, entry.slug);

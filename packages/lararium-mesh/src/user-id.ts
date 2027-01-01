@@ -11,7 +11,7 @@
  *   private name + the wiki's slug, as this face's own catalog holds it  ->  the id
  *
  * THE SLUG NAMES THE WIKI, NEVER THE DOCUMENT ITS PAGES REST IN. A guest stands in the maker's document until the share ends and in its own
- * after, and its pages must go on reading as its own. A handed wiki's slug grows from its maker and its first word (`handedSlugOf`),
+ * after, and its pages must go on reading as its own. A handed wiki keeps the id its maker's book gave it,
  * so no end, leave or return moves it.
  *
  * A place's wiki (the herm, the crossroads) names no writer. A device that holds no private name yet signs nobody.

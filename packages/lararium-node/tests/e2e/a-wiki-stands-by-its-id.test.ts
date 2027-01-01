@@ -133,7 +133,7 @@ describe("a wiki stands by its id", () => {
   test("a page put and read by the wiki's word lands in the wiki that stands by the id", async () => {
     const at = await stageFounded(), { vessel } = await composeLit(at, "lararium"), made = await makeWiki(at, vessel, "garden");
     const call = (verb: string, params: Record<string, unknown>) => askVerb(at, vessel, "call", { verb, params, surface: "cli" });
-    const put = await call("put", { title: "lar://garden/ha.ka.ba/seeds", text: "three rows of taro" }); expect(put["status"], JSON.stringify(put).slice(0, 700)).toBe("done");
-    for (const word of ["garden", String(made["slug"])]) expect(JSON.stringify(await call("get", { title: `lar://${word}/ha.ka.ba/seeds` })), word).toContain("three rows of taro");
+    const put = await call("put", { title: "lar://garden/ha.ka.ba/seeds", text: "three beds of taro" }); expect(put["status"], JSON.stringify(put).slice(0, 700)).toBe("done");
+    for (const word of ["garden", String(made["slug"])]) expect(JSON.stringify(await call("get", { title: `lar://${word}/ha.ka.ba/seeds` })), word).toContain("three beds of taro");
   });
 });

@@ -31,7 +31,6 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { makeCatalogView } from "@lararium/mesh/catalog-view";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { nameWikiStore, unnameWikiStore } from "@lararium/mesh/wiki-stores";
 import { parseRetiredShellRecord, retiredShellUri } from "@lararium/mesh/shell-leaving-record";
 import { plainRecord } from "@lararium/mesh/stored-value";
@@ -198,7 +197,7 @@ describe("R2 — the face's own catalog says who owns", () => {
     grant: async () => ({ locks: [ana.lock()] }), revoke: async () => {}, unshare, flag: { set: async () => {}, clear: async () => {} },
   });
   const handOver = async (ana: Awaited<ReturnType<Awaited<ReturnType<typeof vessel>>["face"]>>, ben: typeof ana): Promise<string> => {
-    const word = handedSlugOf(ana.circle, SLUG);
+    const word = SLUG;
     expect(await landing(ana, ben)).toMatchObject({ granted: 1, pending: 0 });
     await nameWikiStore(ben.half, word, (await ana.working())!.url, "share-apply", { owner: ana.circle, locks: [ana.lock()] });
     return word;

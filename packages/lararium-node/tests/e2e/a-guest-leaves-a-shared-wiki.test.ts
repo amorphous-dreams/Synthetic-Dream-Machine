@@ -34,7 +34,7 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     await wear(ANA);
     return ask("share-apply", { faces: [ANA, BEN].map((handleIndex) => ({ handleIndex, petname: ["ana", "ben"][handleIndex], key: keys[handleIndex] })), ...more });
   };
-  const share = async (slug: string): Promise<void> => { await wear(ANA); await ask("share-set", { slug, kind: "wiki", owner: keys[ANA], read: keys[BEN], write: "" }); };
+  const share = async (slug: string): Promise<void> => { await wear(ANA); await ask("share-set", { slug, kind: "wiki", owner: keys[ANA], read: keys[BEN], write: "", handle: slug }); };
   const end = async (slug: string): Promise<void> => {
     expect(await land({ unshare: [`${keys[ANA]}/${slug}`] })).toMatchObject({ revoked: 1 });
     await ask("share-set", { slug, owner: keys[ANA], remove: true });
@@ -113,11 +113,12 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
 
   test("G5 Ana ends the share and retires her garden: Ben keeps his own words and reads nothing of hers", async () => {
     await wear(ANA);
-    await expect(ask("retire-wiki", { slug: "garden", force: true, count: 1 })).rejects.toThrow(/wiki-shared/);
+    const id = ((await ask("list-wikis", {}))["wikis"] as Array<{ slug: string; called?: string }>).find((one) => one.called === "garden")!.slug;
+    await expect(ask("retire-wiki", { slug: id, force: true, count: 1 })).rejects.toThrow(/wiki-shared/);
     await end("garden");
     await writes(ANA, "garden", "Oak", "ana grows an oak");
     await wear(ANA);
-    expect(await ask("retire-wiki", { slug: "garden", force: true, count: 4 })).toMatchObject({ status: "retired" });
+    expect(await ask("retire-wiki", { slug: id, force: true, count: 4 })).toMatchObject({ status: "retired" });
     await onHisOwnWords();
     expect(await reads(BEN, "garden", "Slug")).toContain("ben met a slug");
   });

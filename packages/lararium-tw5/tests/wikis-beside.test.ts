@@ -61,7 +61,7 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = "daemon";
   /** The book of names as the page's own engine lays it: one wiki another person shares under this word. */
-  const sharedAs = (slug: string, word: string): void => engine.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(tw.wiki, [], null, [{ slug, word, maker: "1b1b1b1b-0000-4000-8000-000000000001" }]));
+  const sharedAs = (slug: string, word: string): void => engine.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(tw.wiki, [], null, [{ slug, handle: word, maker: "1b1b1b1b-0000-4000-8000-000000000001" }]));
   const roads = new Map<string, Road>();
   const face = road("port-daemon");
   const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });

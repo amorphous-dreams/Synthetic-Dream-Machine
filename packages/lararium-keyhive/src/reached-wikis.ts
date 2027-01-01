@@ -8,7 +8,7 @@
  * layer ledger, which binds every slug a face of this vessel ever stood.
  */
 import { effectiveRecipeOf, makeCatalogAccessor, RECIPE_PLANES, recipeSlugsOf, type ReachedWiki, type WikiDirectory } from "@lararium/tw5";
-import { calledOf, handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { calledOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { spokenName } from "@lararium/mesh/names-at-the-shore";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
@@ -35,7 +35,7 @@ export interface ReachedWikisPorts<E> {
   readonly names: AddressFoldContext;
   /** Each wiki the worn face's recipe planes stand, with its record's fields. */
   readonly recipes: () => Promise<ReadonlyMap<string, Readonly<Record<string, unknown>>>>;
-  /** Each wiki the lit faces' catalogs name, by `same.id`. */
+  /** Each wiki the lit faces' catalogs name, by its id. */
   readonly bound: () => Promise<readonly string[]>;
   /** Whether a face's own hive holds a seat in a bound wiki. */
   readonly seated: (face: Face, slug: string) => Promise<boolean>;
@@ -43,12 +43,8 @@ export interface ReachedWikisPorts<E> {
   readonly realmOf: (slug: string) => string | null;
   /** The words the house's realm labels say, so a realm's blank slot, its id and its earlier names read as the address fold reads them. */
   readonly realms?: readonly RealmWord[];
-  /**
-   * ONE WIKI, ONE CARD, HOWEVER MANY SLUGS: its maker runs it under its word and each reader under the slug its key computes. `id` names
-   * the wiki a face runs under a slug, alike for every face; `at` the slug a face runs that wiki under; `word` the word a person reads.
-   * Absent, each slug names one wiki.
-   */
-  readonly same?: { id(face: Face, slug: string): string; at(face: Face, id: string): string; word(id: string): string };
+  /** The word a person reads for a wiki's id: its maker's own, or the name published to its readers. Absent, the id. */
+  readonly wordOf?: (id: string) => string;
   /** The address the caller speaks for one of its own wikis, by the slug it runs under. */
   readonly spell?: (slug: string) => string | null;
   /** The standing road into a face's wiki; `slug` null names its daemon wiki. */
@@ -70,16 +66,16 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
   const nameOf = (face: Face): string => { const said = labels.get(face); return said !== undefined && WORD.test(said) ? said : face === null ? "unworn" : `h${face}`; };
   const faceOf = new Map<string, Face>([caller, ...others].map((face) => [nameOf(face), face]));
 
-  const same = ports.same ?? { id: (_face: Face, slug: string) => slug, at: (_face: Face, id: string) => id, word: (id: string) => id };
+  const wordOf = ports.wordOf ?? ((id: string) => id);
   const opener = (id: string | null) => (name: string): Promise<E | null> => {
     const face = faceOf.get(name) ?? null;
-    return ports.open(face, id === null ? null : same.at(face, id), face === caller ? undefined : name);
+    return ports.open(face, id === null ? null : id, face === caller ? undefined : name);
   };
   const wikis: ReachedWiki<E>[] = [caller, ...others].map((face) => ({
     realm: nameOf(face), slug: DAEMON_WIKI_SLUG, place: face === caller && !named ? "lar:///" : `${nameOf(face)}:lar:///`, faces: [nameOf(face)], open: opener(null),
   }));
 
-  const recipes = new Map([...await ports.recipes()].map(([slug, fields]) => [same.id(worn, slug), fields] as const));
+  const recipes = new Map([...await ports.recipes()].map(([slug, fields]) => [slug, fields] as const));
   const bound = new Set(await ports.bound());
   const unread: { wiki: string; reason: string }[] = [];
   for (const slug of [...new Set([...recipes.keys(), ...bound])].sort()) {
@@ -88,13 +84,13 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
     const seated: Face[] = isPlaceWiki(slug) ? [caller] : [];
     if (seated.length === 0 && bound.has(slug)) {
       for (const face of [caller, ...others]) {
-        try { if (await ports.seated(face, same.at(face, slug))) seated.push(face); }
-        catch (fault) { unread.push({ wiki: `lar://${same.word(slug)}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
+        try { if (await ports.seated(face, slug)) seated.push(face); }
+        catch (fault) { unread.push({ wiki: `lar://${wordOf(slug)}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
       }
     }
     if (seated.length === 0 && recipes.has(slug)) seated.push(worn);
     if (seated.length === 0) continue;
-    const faces = seated.map(nameOf), recipe = recipes.get(slug), word = same.word(slug), runs = same.at(seated[0]!, slug);
+    const faces = seated.map(nameOf), recipe = recipes.get(slug), word = wordOf(slug), runs = slug;
     wikis.push({
       realm: ports.realmOf(slug) ?? word, slug: word, faces, open: opener(slug), ...(runs === word ? {} : { runs }),
       place: seated[0] === caller ? ports.spell?.(runs) ?? `lar://${word}/` : `${faces[0]}:lar://${runs}/`,
@@ -110,10 +106,10 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
   };
 }
 
-/** The wikis a face made, off its own catalog: the word it runs each under, and the slug every reader runs it under. */
-function madeWikis(relation: string | null, catalog: LarDoc): readonly { readonly slug: string; readonly space: string }[] {
-  return relation === null ? [] : recipeSlugsOf(catalog.tiddlers, "catalog")
-    .filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(bagUri(slug)) && !isPlaceWiki(slug)).map((slug) => ({ slug, space: handedSlugOf(relation, slug) }));
+/** The wikis a face made, off its own catalog: the word its maker keeps for each, and the id everyone holds it by. */
+function madeWikis({ catalog, words }: { readonly catalog: LarDoc; readonly words?: ReadonlyMap<string, string> }): readonly { readonly slug: string; readonly space: string }[] {
+  return recipeSlugsOf(catalog.tiddlers, "catalog")
+    .filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(bagUri(slug)) && !isPlaceWiki(slug)).map((space) => ({ slug: words?.get(space) ?? space, space }));
 }
 
 /**
@@ -124,7 +120,7 @@ export async function makersOf(ctx: BindingContext, bindings: Pick<FaceBindings,
   const out: RealmWord[] = [];
   for (const face of new Set(faces)) {
     const owner = petNameOf(face), held = owner === null ? null : await bindings.wikisOfFace(ctx, face).catch(() => null);
-    if (owner !== null && held !== null) for (const made of madeWikis(held.relation, held.catalog)) out.push({ owner: spokenName(owner), ...made, maker: true });
+    if (owner !== null && held !== null) for (const made of madeWikis(held)) out.push({ owner: spokenName(owner), ...made, maker: true });
   }
   return out;
 }
@@ -139,20 +135,15 @@ export interface CensusPorts {
 }
 
 /** The wikis and the seats a census counts, read off the lit faces' own catalogs and hives, with no engine. */
-export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "same" | "seated" | "realmOf" | "realms">> {
+export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "wordOf" | "seated" | "realmOf" | "realms">> {
   // EACH LIT FACE'S OWN CATALOG says which wikis it minted and which another face shared with it; its own hive says which shares open.
   const catalogs = new Map<number, LarDoc | null>();
   for (const face of [...(worn === null ? [] : [worn]), ...siblings]) catalogs.set(face, (await catalogOfFace(ctx, litFaceOf(ctx, face)).catch(() => null))?.doc() ?? null);
   const shelves = new Map<number, NonNullable<Awaited<ReturnType<typeof wikisOfFace>>>>();
   for (const face of catalogs.keys()) { const held = await wikisOfFace(ctx, face).catch(() => null); if (held) shelves.set(face, held); }
   const handedAll = new Map([...shelves.values()].flatMap((shelf) => shelf.handed.map((one) => [one.slug, one] as const)));
-  // A wiki goes by the slug its key computes wherever a reader could hold it, so its maker's word and a reader's slug meet in one card.
-  const madeWords = new Map([...shelves.values()].flatMap(({ relation, catalog }) => madeWikis(relation, catalog).map(({ slug, space }) => [space, { relation, slug }] as const)));
-  const same = {
-    id: (face: number | null, slug: string) => { const relation = face === null ? null : shelves.get(face)?.relation ?? null, made = relation === null ? "" : handedSlugOf(relation, slug); return madeWords.has(made) ? made : slug; },
-    at: (face: number | null, id: string) => { const made = madeWords.get(id); return made !== undefined && face !== null && shelves.get(face)?.relation === made.relation ? made.slug : id; },
-    word: (id: string) => { const one = handedAll.get(id); return madeWords.get(id)?.slug ?? (one === undefined ? id : calledOf(one)); },
-  };
+  const madeWords = new Map([...shelves.values()].flatMap((shelf) => madeWikis(shelf).map(({ slug, space }) => [space, slug] as const)));
+  const wordOf = (id: string): string => { const one = handedAll.get(id); return madeWords.get(id) ?? (one === undefined ? id : calledOf(one)); };
   return {
     realms,
     recipes: async () => {
@@ -163,8 +154,8 @@ export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wiki
       for (const slug of slugs) { const recipe = await effectiveRecipeOf(slug, planes); if (recipe !== null) out.set(slug, recipe.record.tiddler); }
       return out;
     },
-    bound: async () => [...new Set([...catalogs].flatMap(([face, catalog]) => [...sharedWikiSlugs(catalog), ...recipeSlugsOf(catalog?.tiddlers, "catalog")].map((slug) => same.id(face, slug))))],
-    same,
+    bound: async () => [...new Set([...catalogs.values()].flatMap((catalog) => [...sharedWikiSlugs(catalog), ...recipeSlugsOf(catalog?.tiddlers, "catalog")]))],
+    wordOf,
     seated: async (face, slug) => {
       if (face === null || !catalogs.has(face)) return false;
       const catalog = catalogs.get(face);

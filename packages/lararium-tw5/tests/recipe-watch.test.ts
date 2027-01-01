@@ -2,7 +2,6 @@ import { overDocument } from "./document-root.js";
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
 import { realmDocPointer, realmDocUrl, realmStandingDocUrl, realmStandingPointer } from "@lararium/mesh/realm-bag";
@@ -193,8 +192,8 @@ describe("recipe-watch", () => {
     stop?.();
   });
 
-  test("RED: a bag a shared wiki stacks and nobody shared with this reader shows by its maker's word; it leaves the screen once the bag arrives, and the reader's own bag of that word never mounts", async () => {
-    const MARA = "0x" + "a1".repeat(32), HANDED = bagUri(handedSlugOf(MARA, "cooking")), OWN = bagUri("cooking");
+  test("RED: a bag a shared wiki stacks and nobody shared with this reader says so without its id; it leaves the screen once the bag arrives, and the reader's own bag of that word never mounts", async () => {
+    const HANDED = bagUri(`id-${"a".repeat(26)}`), OWN = bagUri("cooking");
     const h = harness({ stack: [WIKI_BAG] });
     h.catalog.set(OWN, rec(OWN, { text: "automerge:lib-1" }));
     h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${HANDED} ${WIKI_BAG}` }));
@@ -202,7 +201,7 @@ describe("recipe-watch", () => {
     const shown = async () => (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
     await vi.waitFor(async () => expect(await shown()).toHaveLength(1));
     const alert = (await h.tempStore.get((await shown())[0]!))!;
-    expect(String(alert.tiddler.text)).toContain('a bag named "cooking"');
+    expect(String(alert.tiddler.text)).toBe("This wiki also reads from a bag nobody shared with you. Its pages stay missing here until the person who made it shares it.");
     expect(alert.tiddler.tags).toBe("$:/tags/Alert");
     expect([h.composite.hasBag(OWN), h.composite.hasBag(HANDED)]).toEqual([false, false]);
     h.registerDoc("automerge:maras", fakeHandle("automerge:maras", { soup: rec("soup", { text: "Mara's" }) }));
@@ -213,13 +212,13 @@ describe("recipe-watch", () => {
   });
 
   test("RED: a page, whose recipe arrives resolved and never moves, names the absent bag at its start; CONTROL: with every bag mounted it says nothing", async () => {
-    const HANDED = bagUri(handedSlugOf("0x" + "a1".repeat(32), "cooking"));
+    const HANDED = bagUri(`id-${"a".repeat(26)}`);
     for (const libraryBags of [[HANDED], [LIB_BAG]]) {
       const h = harness({ stack: [WIKI_BAG], libMounted: true });
       expect(await startRecipeWatch({ ...h.ctx, resolvedMount: true, recipe: { wikiSlug: SLUG, libraryBags } } as never)).toBeUndefined();
       const shown = (await h.composite.listVisible()).filter((title) => title.startsWith(`${systemAlertTitle("bag-absent")}/`));
       expect(shown).toHaveLength(libraryBags[0] === HANDED ? 1 : 0);
-      if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain('the person who made "cooking" shares it');
+      if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain("until the person who made it shares it");
     }
   });
 

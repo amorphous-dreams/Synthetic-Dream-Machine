@@ -36,7 +36,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`after` params=`takes/word ~ the cursor a prior page answered as next`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the text`>>
 <<has entity=`arg` name=`output` params=`takes/word ~ workspace: land the render under rendered/ in the wiki's bound workspace; the seat refuses it (the terminal holds the workspace grant)`>>
-<<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag, read alone`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri skins/cli ~ one bag, read alone`>>
 <<has entity=`arg` name=`filename` params=`takes/filter skins/cli ~ (output workspace) the filter that names each written file`>>
 <<has entity=`arg` name=`template` params=`takes/title skins/cli ~ (output workspace) the template each title renders through`>>
 <<has entity=`arg` name=`variables` params=`takes/json skins/cli ~ (output workspace) the variables the template reads`>>
@@ -92,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;22oriD7vh1bKLfISl83UglV-QHWGyXMz_08hBGQubRE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;skFJjDfEx2OcE1oliZmNqdIiKdHUjkPztdbdEKMA_CU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

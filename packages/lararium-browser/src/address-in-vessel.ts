@@ -6,7 +6,7 @@
  * DAM: no clock, no state, no engine; the caller names the wikis at each ask.
  */
 import { foldAddressParams } from "@lararium/mesh/address-fold";
-import type { HandedWiki } from "@lararium/mesh/handed-wiki";
+import { calledOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import { derivedIslandLabels, islandBookOfRecords, type IslandBook } from "@lararium/mesh/island";
 
 /** The wiki and the title an address names, or why none answers. */
@@ -17,11 +17,12 @@ export type AddressRead = { readonly wiki: string; readonly title: string } | { 
 const bookOf = (wikis: readonly string[], handed: readonly HandedWiki[]): IslandBook =>
   islandBookOfRecords(derivedIslandLabels(wikis, [], handed), { realms: wikis.map((slug) => ({ owner: slug, slug })) });
 
-/** The word a person reads for each handed wiki, by the slug it runs under: the same word an address here opens it by. */
+/** The word a person reads for each handed wiki, by its id: the same word an address here opens it by. */
 export function wordsInVessel(wikis: readonly string[], handed: readonly HandedWiki[]): Record<string, string> {
   const book = bookOf(wikis, handed);
-  return Object.fromEntries(handed.flatMap(({ slug, word }) => {
-    const island = [word, ...book.petnames()].map((said) => book.islandOf(said)).find((one) => one?.space === slug);
+  return Object.fromEntries(handed.flatMap((one) => {
+    const { slug } = one;
+    const island = [calledOf(one), ...book.petnames()].map((said) => book.islandOf(said)).find((found) => found?.space === slug);
     return island ? [[slug, island.petname]] : [];
   }));
 }

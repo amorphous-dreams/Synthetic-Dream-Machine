@@ -1,7 +1,8 @@
 /** The vessel reads an address over the wikis it holds (lar:///ha.ka.ba/course/a-page-asks-the-house-where-a-link-leads). */
 import { describe, expect, test } from "vitest";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { addressInVessel, wordsInVessel } from "../src/address-in-vessel.js";
+/** The id one maker's book gave their wiki, as everyone holds it: opaque, and apart for each maker. */
+const heldAs = (maker: string, word: string): string => `${word}-of-${maker.replace(/[^0-9a-z]/g, "").slice(0, 8)}`;
 
 const wikis = ["daemon", "herm", "library", "yard"];
 
@@ -18,7 +19,7 @@ describe("an address a page could not settle", () => {
   });
 
   test("RED: two wikis of one word open apart, by the word, by the maker's, and by the slug a page inside one settled", () => {
-    const maker = "1b1b1b1b-0000-4000-8000-000000000001", slug = handedSlugOf(maker, "notes"), handed = [{ slug, word: "notes", maker }], title = "lar:///ha.ka.ba/page";
+    const maker = "1b1b1b1b-0000-4000-8000-000000000001", slug = heldAs(maker, "notes"), handed = [{ slug, handle: "notes", maker }], title = "lar:///ha.ka.ba/page";
     const reads = (address: string, own: string[]) => addressInVessel(address, [...own, slug], handed);
     expect(reads("lar://notes/ha.ka.ba/page", ["notes"])).toEqual({ wiki: "notes", title });
     for (const word of ["by-1b1b1b1b-notes", slug]) expect(reads(`lar://${word}/ha.ka.ba/page`, ["notes"])).toEqual({ wiki: slug, title });
@@ -26,7 +27,7 @@ describe("an address a page could not settle", () => {
   });
 
   test("RED: each handed wiki shows a word that opens it here, never the slug it runs under", () => {
-    const makers = ["1b1b1b1b-0000-4000-8000-000000000001", "2c2c2c2c-0000-4000-8000-000000000002"], handed = makers.map((maker) => ({ slug: handedSlugOf(maker, "notes"), word: "notes", maker }));
+    const makers = ["1b1b1b1b-0000-4000-8000-000000000001", "2c2c2c2c-0000-4000-8000-000000000002"], handed = makers.map((maker) => ({ slug: heldAs(maker, "notes"), handle: "notes", maker }));
     const shown = (own: string[], given: typeof handed): (string | undefined)[] => {
       const all = [...own, ...given.map((h) => h.slug)], said = wordsInVessel(all, given);
       for (const [slug, word] of Object.entries(said)) expect(addressInVessel(`lar://${word}/ha.ka.ba/page`, all, given)).toMatchObject({ wiki: slug });
