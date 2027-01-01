@@ -110,6 +110,8 @@ HARBOR_PROJECT=founding-rehearsal tools/harbor-walk-witness.sh
 
 One walk founds the household and stands it: the pre-rite, the founding, the stand and the read-back. Run each line alone, in order, from the household checkout's root, on the operator's own attached terminal with no one else's eyes and no AI session on it (zsh reads a pasted block as one buffer). The env file and the forge's prerequisites stand first (#/prepare), and the names come off paper (#/decisions); the synthetic ones below stand in for them. Each `lares` line runs on the host, which hands it to `tools/lares-container.sh` with the same argv (#/prepare). A first founding, whose `hearth/` stands absent, skips the part before the house rests and steps 2 to 5; a house with no founded hearth skips step 4.
 
+''Before you begin, decide who comes back.'' Step 4 clears the old house's keys, and only a card brings a person back. Hold your face card or two of its three sheets in your hand? Add `card=true` to step 6's line, name your first face first, and each face wears its old key again. Hold none, or want to begin as somebody new? Type step 6 as it stands. Your pages rest on disk and pour back either way; shares return only with the old keys.
+
 ''Before the house rests.'' A re-founding begins here, while the old house still answers: step 4 clears the store, and whatever no file and no paper holds goes with it.
 
 ```sh
@@ -584,6 +586,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cn8qwqt3Zkb_KLTz7NtVGChnv9pc6nlAL2Iy0eCHTlw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmSwR7bp1xkmf2RenquW90MGwiqYKoPXTFEL3w-NijI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
