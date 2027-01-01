@@ -22,6 +22,7 @@
  *                              the record verbs and a filter's pages (`lares get filter=<filter>`)
  */
 
+import { refuseStandingWiki } from "@lararium/mesh/kahu-canon-reach";
 import { vesselDid } from "../env.js";
 import { emit } from "../render.js";
 import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-result.js";
@@ -95,6 +96,12 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
   if (!slug) {
     console.error("usage: lares wiki init <slug> [realm=<pet>]");
     return 2;
+  }
+  try { refuseStandingWiki(slug, "wiki init"); }
+  catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    emit(args, { ok: false, error: { code: "wiki-word-kept", message }, human: () => console.error(`init refused: ${message}`) });
+    return 1;
   }
   // `realm=<pet>` PLACES THE WIKI IN AN EXISTING NAMED REALM BEFORE IT MINTS, so its first mount lays its working layer there; an
   // unnamed realm refuses before anything mints.

@@ -739,6 +739,7 @@ export * from "./face-label.js";
 export * from "./face-who.js";
 export * from "./secret-shapes.js";
 export * from "./shore-log.js";
+export * from "./small-hash.js";
 export * from "./attempt-budget.js";
 
 // The one spirit record's stack and the fold's ranks and commands: each subpath lends what the barrel lends from its module.

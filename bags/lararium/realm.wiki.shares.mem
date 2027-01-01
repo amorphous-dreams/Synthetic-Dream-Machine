@@ -68,13 +68,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ share-kind-standing · share-face-private · share-filter-unsupported · share-name-wordless
+!! refuses ~ share-kind-standing · share-face-private · share-filter-unsupported · share-name-wordless · share-name-kept
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`share-kind-standing` params=`~ a bag entry stands for the slug; unshare it through lares bag share first`>>
 <<has entity=`refusal` name=`share-face-private` params=`~ the daemon wiki never shares`>>
 <<has entity=`refusal` name=`share-filter-unsupported` params=`~ an hN token names no face carrying a pet-name here`>>
 <<has entity=`refusal` name=`share-name-wordless` params=`~ the published name gives an address no plain word, so nothing gets shared`>>
+<<has entity=`refusal` name=`share-name-kept` params=`~ the published name spells a word every house keeps for itself: herm, crossroads, daemon, default, catalog, library, floor, lararium, or the TiddlyWiki manual`>>
 ```
 
 <<~/ahu>>
@@ -125,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AWUN9auqYUUZJ8Kk8mRJFJ6P2JLCitz_WoJ3sFxCZw4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sBca_hF2PfW3d6jB86LIIRE2HSe9Y03cBfNdL2uZaq0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

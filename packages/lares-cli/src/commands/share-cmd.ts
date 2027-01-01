@@ -264,7 +264,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
       const word = calledOf({ word: slug, ...(handle ? { handle } : {}) });
-      doors.out(`  they will see it as "${handle ?? slug}", and links call it lar://${word}/${handle ? "" : "; to publish another name, add handle='<name>'"}`);
+      doors.out(`  they will see it as "${handle ?? slug}"${handle ? "" : "; to publish another name, add handle='<name>'"}`);
+      doors.out(`  lar://${word}/ opens it for them, unless a wiki of their own already goes by ${word}; then your name stands in front of it`);
       if (word !== slug) doors.out(`  your own word "${slug}" still travels inside the key their house files it under`);
     }
     const set = await layShareEntry(doors, entry, prior);

@@ -143,7 +143,7 @@ import { floorCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, vesselFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
-import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
+import { promotePanelApi } from "@lararium/mesh/promote-panel-api";
 import { PROMOTE_PANEL_VERBS, promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
@@ -1416,7 +1416,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     });
     const push = async (data: string) => { face.push(data); };
     // A quiet panel stays unpushed (a page starts quiet), so a boot wakes no wiki to say nothing.
-    let panelQuiet = true;
     promotePanels.set(group, {
       verbs: promoteMainVerbs({ api, push }),
       // THE ANSWER DOOR: an approve of a ward ask signs inside a fresh ward act of this face, from the route the ceremony asks for it.
@@ -1427,10 +1426,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return { verdict: entry.body["verdict"], signer: entry.signer };
       },
       refresh: async (whole = false) => {
-        const snapshot = await api.snapshot(), quiet = isQuietSnapshot(snapshot);
-        if (quiet && panelQuiet && !whole) return;
-        panelQuiet = quiet;
-        await push(JSON.stringify(snapshot));
+        const news = await api.news(whole);
+        if (news) await push(JSON.stringify(news));
       },
     });
     promotes.stand(group, face.hearth, wiring);

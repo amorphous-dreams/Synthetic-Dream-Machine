@@ -21,9 +21,10 @@ import { fileURLToPath } from "node:url";
 import { causeLines } from "./provision-worktree.mjs";
 import { HOME_RECIPE, twinBurns, twinOnly } from "./summon-launch.mjs";
 import { streamAddressOf } from "../packages/lararium-mesh/src/wake-line.ts";
-import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatUnder, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
+import { lineOf, readForgeLines } from "./forge-lines.mjs";
 import { CREST_FILTER, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { sameRevision } from "../packages/lararium-tw5/src/raise/raise-revision.ts";
 import { keyState } from "./forge-key.mjs";
@@ -460,7 +461,7 @@ export async function land(open, hands) {
 }
 
 async function walkCrest(open, hands) {
-  const { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
+  const { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, landingLines: linesHand = async () => [], aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
   const asked = open.ask?.heads ?? [];
   let heads = asked;
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
@@ -506,6 +507,16 @@ async function walkCrest(open, hands) {
   heads = [];
   for (const h of asked) { await refresh(h.branch); heads.push({ ...h, sha: (await originHeadOf(git, mirror, h.branch)) ?? h.sha }); }
   if (heads.some((h, i) => h.sha !== asked[i].sha)) walked = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
+  // A HEAD LANDS ON ITS OWN LINE ALONE: each head's history names the line it rides, and a crest for another trunk pushes nothing.
+  // The next walk of the pushed benches readies that head on its own line.
+  const lines = await linesHand(seatUnder(at));
+  if (lines.length) {
+    const seatTrunk = at.line ? await trunkHand(seatUnder(at)) : trunk;
+    for (const h of heads) {
+      const rides = (await lineOf((args) => git(["-C", mirror, ...args]), h.sha, { trunk: seatTrunk, lines }))?.line ?? "";
+      if (rides !== (at.line ?? "")) return answerBoth({ outcome: "refused", red: [h.branch], why: `${h.branch}@${h.sha} rides ${rides ? `the line ${rides}` : `the seat's own trunk ${seatTrunk}`}, and this crest lands on ${trunk}; nothing pushed` });
+    }
+  }
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const bench = await mkdtemp(join(benches, "talos-"));
   await rm(bench, { recursive: true, force: true });
@@ -647,13 +658,14 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
   const trunk = (at) => readForgeTrunk(at);
+  const landingLines = (at) => readForgeLines(at);
   const aside = benchInForge;
   const rewake = async (stream, sha) => {
     const live = await doorRead(stream, "forge");
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, aside };
+  return { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, landingLines, aside };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -786,7 +798,7 @@ export function claimsOf(paths, room = CLAIMS_ROOM) {
  * the fields it names, so a blank `why` and `by` clear a set-aside's words). Pure.
  */
 export const benchRecordOf = ({ head, tree, branch, touches, tier, seat }) => ({
-  seat: seatWordOf(seat), forge: seat.forge, repo: seat.repo, branch, head, state: BENCH_READY, why: "", by: "",
+  seat: seatWordOf(seat), forge: seat.forge, repo: seat.repo, line: seat.line ?? "", branch, head, state: BENCH_READY, why: "", by: "",
   tree, staged: tree, build: "landing", tests: "", touches: claimsOf(touches).join(" "), tier,
 });
 /** The words a set-aside head carries, or null where the record sets this head nothing aside (another head, `ready`, or none). Pure. */
@@ -811,13 +823,31 @@ export async function cutOf(git, bench) {
 const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
 
 /**
+ * Where a head lands: its seat with the line its history rides (forge-lines.mjs `lineOf`), and that landing's trunk. `fetch` reads
+ * the seat's trunk and each line's from origin first, one at a time, so a line origin holds no trunk for claims nothing,
+ * and a read origin fails throws before any head picks a trunk.
+ */
+export async function landingAt(at, rev, { git, dir, trunk: trunkHand = readForgeTrunk, lines: linesHand = readForgeLines, fetch = false }) {
+  const seatTrunk = await trunkHand(at), lines = await linesHand(at);
+  if (fetch) {
+    await git(["-C", dir, "fetch", "-q", "origin", `+refs/heads/${seatTrunk}:refs/remotes/origin/${seatTrunk}`]);
+    for (const l of lines) {
+      if (!String(await git(["-C", dir, "ls-remote", "origin", `refs/heads/${l.trunk}`])).trim()) continue;
+      await git(["-C", dir, "fetch", "-q", "origin", `+refs/heads/${l.trunk}:refs/remotes/origin/${l.trunk}`]);
+    }
+  }
+  const rides = lines.length ? await lineOf((args) => git(["-C", dir, ...args]), rev, { trunk: seatTrunk, lines }) : null;
+  return { seat: rides ? { ...at, line: rides.line } : at, trunk: rides?.trunk ?? seatTrunk };
+}
+
+/**
  * Push the bench's head to its own branch, then ready it where the trunk lacks it and its seat's record sets it nothing aside. The
  * ports: `git(args)`, `ready(record)`, `aside(seat, branch)` -> the seat's bench slot for the branch or null, `trunk({ forge,
  * repo })` (the trunk the forge wiki's entry names for the repo the bench clones), `era()`. Answers what moved: `{ pushed, readied,
  * why }`. A bench whose branch names no pet, or whose push the origin refuses, readies nothing and says why; uncommitted work stays
  * on the bench (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready, aside, key = keyState, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+export async function benchReadies({ bench, branch }, { git, ready, aside, key = keyState, trunk: trunkHand = readForgeTrunk, lines: linesHand = readForgeLines, era: eraHand = readForgeEra }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
@@ -825,9 +855,7 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, key =
   // trunk holds, made no commit of its own; it pushes no branch and readies nothing, so no hearing reads its cut as a landing.
   const cut = await cutOf(git, bench);
   if (cut !== null && cut === head) {
-    const seat = await seatOf(bench, git);
-    const trunk = await trunkHand(seat);
-    await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
+    const { trunk } = await landingAt(await seatOf(bench, git), head, { git, dir: bench, trunk: trunkHand, lines: linesHand, fetch: true });
     if (await holds(git, bench, head, `origin/${trunk}`)) {
       try { await git(["-C", bench, "update-ref", "-d", OWED_REF]); } catch { /* an ordinary no-commit bench has no owed mark */ }
       return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
@@ -841,11 +869,9 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, key =
     if (["none", "empty"].includes(await key())) await git(["-C", bench, "update-ref", OWED_REF, head]);
     return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` };
   }
-  const seat = await seatOf(bench, git);
+  const { seat, trunk } = await landingAt(await seatOf(bench, git), head, { git, dir: bench, trunk: trunkHand, lines: linesHand, fetch: true });
   const setAside = asideWhyOf(await aside(seat, branch), head);
   if (setAside) return { pushed: true, readied: false, why: setAside };
-  const trunk = await trunkHand(seat);
-  await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
   if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` };
   const tree = (await git(["-C", bench, "rev-parse", "HEAD^{tree}"])).trim();
   const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${trunk}...HEAD`])).split("\n").filter(Boolean);
@@ -863,10 +889,11 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, key =
  * the branch (a hold a hand wrote with no `seat` field holds as well as any), `ready(record)`, `lift(record)`, `folded()` (the head the seat's trunk fact names folded; absent, a landed slot lifts at once), `trunk(at)`, `era()`. Answers each head it
  * readied, held or set aside, and each record it lifted.
  */
-export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, aside = async () => null, folded = null, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
-  const trunk = `refs/remotes/origin/${await trunkHand(at)}`;
+export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, aside = async () => null, folded = null, trunk: trunkHand = readForgeTrunk, lines: linesHand = readForgeLines, era: eraHand = readForgeEra }) {
+  const seatTrunk = await trunkHand(at), lines = await linesHand(at);
+  const landing = (rev) => landingAt(at, rev, { git, dir: mirror, trunk: async () => seatTrunk, lines: async () => lines });
   const seat = seatWordOf(at);
-  const records = new Map((await recordsHand()).filter((record) => record.seat === seat || sameSeat(seatOfFields(record), at)).map((record) => [record.branch, record]));
+  const records = new Map((await recordsHand()).filter((record) => record.seat === seat || sameSeat(record && seatOfFields({ ...record, line: "" }), at)).map((record) => [record.branch, record]));
   const standing = new Set();
   let tier = null;
   const out = [];
@@ -874,27 +901,31 @@ export async function pushedReadies(at, { git, mirror, held, records: recordsHan
     const [rev, ref] = line.split(" ");
     const branch = ref.slice("refs/remotes/origin/".length);
     standing.add(branch);
-    if (streamOf(branch) === null || await holds(git, mirror, rev, trunk)) continue;
+    if (streamOf(branch) === null) continue;
+    const { seat: lands, trunk: named } = await landing(rev);
+    const trunk = `refs/remotes/origin/${named}`;
+    if (await holds(git, mirror, rev, trunk)) continue;
     const record = records.get(branch) ?? await aside(at, branch);
     const setAside = asideWhyOf(record, rev);
     if (setAside) { out.push({ branch, rev, readied: false, why: setAside }); continue; }
     if (await held(branch)) { out.push({ branch, rev, readied: false, why: "a live body holds its bench; its end readies it" }); continue; }
-    if (record?.state === BENCH_READY && record.head === rev && record.tree && record.build && record.staged) continue;
+    if (record?.state === BENCH_READY && record.head === rev && (record.line ?? "") === (lands.line ?? "") && record.tree && record.build && record.staged) continue;
     const tree = (await git(["-C", mirror, "rev-parse", `${rev}^{tree}`])).trim();
     const touches = (await git(["-C", mirror, "diff", "--name-only", `${trunk}...${rev}`])).split("\n").filter(Boolean);
     tier ??= tierOfEra(await eraHand());
-    await ready(benchRecordOf({ head: rev, tree, branch, touches, tier, seat: at }));
+    await ready(benchRecordOf({ head: rev, tree, branch, touches, tier, seat: lands }));
     out.push({ branch, rev, readied: true, why: `${branch}@${rev.slice(0, 10)} readied for Talos` });
   }
   // THE RECORD'S YIN: a branch that left this seat's mirror takes its record with it, ready or set aside. A ready record whose head
   // the trunk holds (a shed landing) waits for the trunk hearing's fold first (`folded()` -> the head the trunk fact names folded),
   // so the hearing still finds the slot it folds the arm's stream by.
-  let foldedAt;
+  const foldedAt = new Map();
   for (const [branch, record] of records) {
     if (standing.has(branch)) continue;
-    if (folded && record.state === BENCH_READY && record.head && await holds(git, mirror, record.head, trunk)) {
-      foldedAt ??= String((await folded()) ?? "").trim();
-      if (!foldedAt || !(await holds(git, mirror, record.head, foldedAt))) continue;
+    const line = record.line || "", named = line ? lines.find((l) => l.line === line)?.trunk : seatTrunk;
+    if (folded && named && record.state === BENCH_READY && record.head && await holds(git, mirror, record.head, `refs/remotes/origin/${named}`)) {
+      if (!foldedAt.has(line)) foldedAt.set(line, String((await folded(line)) ?? "").trim());
+      if (!foldedAt.get(line) || !(await holds(git, mirror, record.head, foldedAt.get(line)))) continue;
     }
     await lift(record);
     out.push({ branch, rev: record.head ?? "", readied: false, lifted: true, why: `${branch} left the mirror; its record lifts` });
@@ -993,7 +1024,7 @@ export const SEAT_FILTER = CREST_FILTER;
 export function seatAskOf(fields) {
   if (!fields || isDraft(fields) || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
   const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
-  return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, forge: fields.forge ?? null, repo: fields.repo ?? null } };
+  return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, forge: fields.forge ?? null, repo: fields.repo ?? null, ...(fields.line ? { line: fields.line } : {}) } };
 }
 
 /**
@@ -1006,7 +1037,7 @@ export async function seatLands({ titles, read, walk, put, at }) {
   const out = [];
   for (const title of [...(await titles())].sort()) {
     const open = seatAskOf(await read(title));
-    if (open === null || !sameSeat(seatOfFields(open.ask), at)) continue;
+    if (open === null || !sameSeat(seatOfFields({ ...open.ask, line: "" }), at)) continue;
     out.push({ title, ...(await walk(open)) });
   }
   if (out.length && out.every((v) => v.outcome !== "held")) await put(SEAT_ACT, { state: "answered" }).catch(() => {});

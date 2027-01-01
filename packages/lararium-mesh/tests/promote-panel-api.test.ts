@@ -37,6 +37,23 @@ describe("the snapshot", () => {
   });
 });
 
+describe("the panel's news", () => {
+  test("a quiet panel lists no wiki and has no news; code that stirs lists once, and so does its going quiet again; a person's refresh always lists", async () => {
+    let lists = 0, stirred = false;
+    const door = { quiet: async () => !stirred, list: async () => { lists++; return { entries: [], waiting: stirred ? [{}] : [], running: [], shadowed: [] }; } } as never;
+    const a = promotePanelApi({ who: HAND, wikis: async () => ["daemon"], promotionsFor: () => door, boardDoor: {} as never });
+    expect(await a.news()).toBeNull(); expect(lists).toBe(0);
+    stirred = true; expect((await a.news())?.wikis).toHaveLength(1); expect(lists).toBe(1);
+    stirred = false; expect(await a.news()).not.toBeNull(); expect(await a.news()).toBeNull(); expect(lists).toBe(2);
+    expect(await a.news(true)).not.toBeNull();
+  });
+  test("a wiki that cannot read makes news", async () => {
+    const door = { quiet: async () => { throw new Error("wiki unreadable"); }, list: async () => { throw new Error("wiki unreadable"); } } as never;
+    const a = promotePanelApi({ who: HAND, wikis: async () => ["daemon"], promotionsFor: () => door, boardDoor: {} as never });
+    expect(await a.news()).toEqual({ wikis: [{ wiki: "daemon", error: "wiki unreadable" }] });
+  });
+});
+
 describe("the hand's click", () => {
   test("RED: commit, drop and orphan reach the named wiki's door, raise and lower the board door for that wiki and digest; CONTROL: a malformed digest refuses before any door", async () => {
     const { a, calls } = api();

@@ -20,12 +20,11 @@
  */
 import type { LarDoc } from "./base-doc.js";
 import { calledOf, handedSlugOf, handleWord, type HandedWiki } from "./island.js";
-import { isHouseCanonBag, PUBLIC_BOARD_SLUGS } from "./house-canon.js";
-import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, LIBRARY_DOC_URI, recipeUri, wikiUri } from "./lar-uris.js";
+import { houseLays, isHouseCanonBag } from "./house-canon.js";
+import { bagUri, recipeUri, wikiUri } from "./lar-uris.js";
 import { WIKI_WORD } from "./realm-prefix.js";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { namesTw5Docs } from "./tw5-docs-name.js";
 import { unnamedFloorPlugins } from "./wiki-recipe.js";
 
 export { calledOf, handedSlugOf, handleWord, type HandedWiki };
@@ -42,13 +41,10 @@ const COMPUTED = /-[0-9a-f]{10}$/;
 /** The slug a bag's address names, or null where it names no bag of a word. */
 const bagWordOf = (uri: string): string | null => { const slug = uri.startsWith(bagUri("")) ? uri.slice(bagUri("").length) : ""; return WIKI_WORD.test(slug) ? slug : null; };
 
-/** The bags every house lays under one word, its canon apart: the floor, the catalog, the library realm's shelves. */
-const HOUSE_LAID: ReadonlySet<string> = new Set([FLOOR_DOC_URI, CATALOG_DOC_URI, LIBRARY_DOC_URI]);
-
 /** The word of a bag some face made, or null where the house made it or the address names no bag. */
 export function faceBagWord(uri: string): string | null {
   const slug = bagWordOf(uri);
-  return slug === null || HOUSE_LAID.has(uri) || isHouseCanonBag(uri) || PUBLIC_BOARD_SLUGS.includes(slug) || namesTw5Docs(slug) ? null : slug;
+  return slug === null || houseLays(slug) || isHouseCanonBag(uri) ? null : slug;
 }
 
 /**

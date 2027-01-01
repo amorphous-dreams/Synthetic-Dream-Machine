@@ -24,6 +24,7 @@
 import { spellsId } from "./place-book.js";
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
+import { houseKeeps } from "./house-canon.js";
 import { nameFor, shortKey } from "./name-for.js";
 import { readSlot, type Named, type SlotReading } from "./names-at-the-shore.js";
 import { HANDLE_WORD, OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
@@ -322,7 +323,7 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
     let owner = by;
     for (let n = 2; held.has(`${owner}/${word}`); n++) owner = `${by}-${n}`;
     held.add(`${owner}/${word}`);
-    const lone = makers.has(called) ? maker === within : !mine.some((space) => wordOf(space) === called);
+    const lone = makers.has(called) ? maker === within : !mine.some((space) => wordOf(space) === called) && !houseKeeps(called);
     out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(called === word ? {} : { called }), ...(maker === within || !one.wore?.length ? {} : { wore: one.wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
   }
   return out;
@@ -444,7 +445,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   const wore = new Map<string, Set<string>>();
   for (const label of given) for (const word of label.wore ?? []) wore.set(word, (wore.get(word) ?? new Set()).add(label.space));
   for (const [word, spaces] of wore) {
-    const island = spaces.size === 1 && !claims.has(word) && !lone.has(word) && !byLabel.has(word) ? islands.find((i) => i.space === [...spaces][0]) : undefined;
+    const island = spaces.size === 1 && !claims.has(word) && !lone.has(word) && !byLabel.has(word) && !houseKeeps(word) ? islands.find((i) => i.space === [...spaces][0]) : undefined;
     if (island !== undefined) byLabel.set(word, island);
   }
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));

@@ -62,6 +62,9 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
     expect(reads(bookOf(["anas-garden"], [moved]), `lar://anas-garden/${PAGE}`), "until something else wears it").toBe("anas-garden");
     expect(reads(bookOf([], [moved, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`)).toBe(bram.slug);
     expect(reads(bookOf([], [moved, { ...bram, handle: "bram", wore: ["anas-garden"] }]), `lar://anas-garden/${PAGE}`), "two that wore it: neither gets picked").not.toMatch(/^notes-/);
+    for (const word of ["herm", "crossroads", "daemon", "default", "catalog", "library", "floor", "lararium", "tw5-docs"]) for (const given of [{ ...mara, handle: word }, { ...mara, handle: "rose", wore: [word] }])
+      expect(reads(bookOf([], [given]), `lar://${word}/${PAGE}`), `${word} stays the house's own, listed or not`).not.toBe(mara.slug);
+    expect(reads(bookOf([], [{ ...mara, handle: "Herm" }]), `lar://by-1b1b1b1b-herm/${PAGE}`), "beside its maker it still opens").toBe(mara.slug);
     const own = bookOf(["anas-garden"], [garden]);
     expect([reads(own, `lar://anas-garden/${PAGE}`), reads(own, `lar://by-1b1b1b1b-anas-garden/${PAGE}`)], "my own wiki of that word keeps it").toEqual(["anas-garden", mara.slug]);
     expect(reads(bookOf([], [garden, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`), "two makers, one published word: neither gets picked").not.toMatch(/^notes-/);

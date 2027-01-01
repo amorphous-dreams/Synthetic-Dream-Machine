@@ -58,10 +58,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · realm-unnamed · realm-slug-malformed · realm-slug-private · daemon-refused
+!! refuses ~ usage · wiki-word-kept · realm-unnamed · realm-slug-malformed · realm-slug-private · daemon-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[engine.wiki.mints slug/works]] ~ name the slug, and a non-empty realm= where one rides`>>
+<<has entity=`refusal` name=`wiki-word-kept` params=`~ the word names a wiki every house already stands (herm, crossroads, daemon, default); choose another`>>
 <<has entity=`refusal` name=`realm-unnamed` params=`cure/[[realm.label.reads]] ~ no realm wears that pet name; read the labels`>>
 <<has entity=`refusal` name=`realm-slug-malformed` params=`~ the slug reads no path-safe name`>>
 <<has entity=`refusal` name=`realm-slug-private` params=`~ the slug falls under the private face projections`>>
@@ -105,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;neu-ILIKdENWYhurUKcSFA6PwjFA7JDCQ2sWAKvk1e4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;piD3xso6oEKtFAKhlSv4BL9e9Bwo2y7Yuo3CRpvfnRA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

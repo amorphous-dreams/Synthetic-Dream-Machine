@@ -15,6 +15,7 @@ describe("a done means it rests", () => {
   beforeAll(async () => {
     two = await standTwoFaces();
     await two.wear(0);
+    for (const slug of ["herm", "crossroads", "daemon", "default"]) expect(JSON.stringify(await two.place("init-wiki", { slug })), `${slug} stands already, so no second one begins`).toContain("wiki-word-kept");
     await two.place("init-wiki", { slug: "garden" });
     vi.spyOn(Hive.prototype, "seal").mockImplementation(function (this: Hive, ...args) { seals++; return refuses ? Promise.reject(new Error(WHY)) : seal.apply(this, args); });
   });

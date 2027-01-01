@@ -48,7 +48,7 @@ async function face(seed: number) {
     return layer;
   };
   const stands = async (slug: string) => layerStanding({ catalog: catalog.doc(), own, hive: async () => ({ id: hive.id, power: (on, who) => hive.power(on, who), handed: (id, locks) => backend.handed(addressOfDocument(id), locks) }), begun: async (url) => backend.holds(addressOfDocument(parseAutomergeUrl(url as never).documentId)) }, slug);
-  return { hive, circle, door, catalog, own, write, stands, begun, pieces };
+  return { cold, hive, circle, door, catalog, own, write, stands, begun, pieces };
 }
 type Face = Awaited<ReturnType<typeof face>>;
 const guest = (who: Face, access: "read" | "write"): SharedLayerGuest => ({ circle: who.circle, access, door: who.door, catalog: who.catalog });
@@ -147,4 +147,23 @@ test("two devices each seat one guest: one device's ending refuses by name, for 
   await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
   await expect(share(desktop, [], { ends: [who] })).rejects.toThrow(/seat-held-by-another/);
   expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
+});
+
+test("before a lost laptop goes, the desktop vouches for the guest its own share names: that one stays and the desktop alone can end them; the laptop's other guest leaves", async () => {
+  const desktop = await face(0x41), kai = await face(0x51), ben = await face(0x71);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61), bare = (one: Face): string => one.circle.replace(/^0x/, "");
+  for (const one of [kai, ben]) {
+    await laptop.hive.meet(await one.hive.card()); await one.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await one.hive.eventsFor(one.hive.id));
+    await laptop.hive.seat(lock, bare(one), "read");
+  }
+  await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
+  const landed = await share(desktop, [guest(kai, "read")], { vouch: true });
+  expect(landed).toMatchObject({ seated: [], demoted: [], beside: [bare(ben)] });
+  await desktop.cold.meet(await laptop.hive.card()); await desktop.cold.hear(await desktop.hive.eventsFor(desktop.cold.id));
+  await desktop.cold.unseat(desktop.circle, laptop.hive.id, [desktop.hive.id]);
+  await desktop.hive.hear(await desktop.cold.eventsFor(desktop.hive.id));
+  const stays = async (one: Face): Promise<boolean> => (await desktop.hive.seats(lock)).has(bare(one));
+  expect([await stays(kai), await stays(ben)]).toEqual([true, false]);
+  await share(desktop, [], { ends: [bare(kai)] }); expect(await stays(kai)).toBe(false);
 });

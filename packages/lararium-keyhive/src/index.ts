@@ -7,7 +7,7 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import type { GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 
-export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
+export { foundCircle, seatFromCard, endSeat, endGuest, type CircleOnFile, type ClosedCircle, type FoundedCircle, type GuestEnded, type GuestSeat, type SeatEnding } from "./circle-founding.js";
 export { ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-wasm.js";
 export { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
 export { runFaceJoin, gateFaceJoin, hiveJoinProvider } from "./face-join.js";

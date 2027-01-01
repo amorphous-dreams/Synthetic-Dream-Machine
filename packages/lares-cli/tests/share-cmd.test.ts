@@ -576,7 +576,7 @@ describe("a share verb whose socket went", () => {
     const doors: ShareDoors = { ...f.doors, out: (line) => { if (line.includes("they will see it as")) told.push(f.verbs.length); f.doors.out(line); } };
     expect(await cmdShare("wiki", doors)(args(["garden"], { read: "h2", handle: "Ana's Garden" }))).toBe(0);
     expect(told, "told with no verb run yet").toEqual([0]);
-    expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Garden", and links call it lar://anas-garden/');
+    expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Garden"\n  lar://anas-garden/ opens it for them, unless a wiki of their own already goes by anas-garden');
     expect(f.out.join("\n"), "no claim that her own word stays home").toContain('your own word "garden" still travels');
     expect(f.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "garden", handle: "Ana's Garden" } });
     expect(await cmdShare("wiki", { ...doors, askName: async (word) => { asked.push(word); return ""; } })(args(["garden"], { note: "why" }))).toBe(0);
