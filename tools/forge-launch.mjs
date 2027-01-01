@@ -29,7 +29,8 @@ import { sideKeeper } from "./talos-side.mjs";
 import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
-import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { landingsOf, lineNamed, lineOf, readForgeLines } from "./forge-lines.mjs";
+import { READYING_RESTS, READYING_WALKS, seatOfFields, seatUnder, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { ownerLives, burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
 import { vesselNotices } from "./vessel-notices.mjs";
 
@@ -258,6 +259,9 @@ async function refreshLocked(origin, mirror, branches, trunk) {
  */
 export const trunkAcrossRestand = (at, { read = forgeRecord, sleep, say } = {}) => readForgeTrunk(at, readsThroughRestand(read, { who: "the bench cut", ...(sleep ? { sleep } : {}), ...(say ? { say } : {}) }));
 
+/** A seat's lines read through a restand the same way. */
+export const linesAcrossRestand = (at, { sleep, say } = {}) => waitsThroughRestand(() => readForgeLines(at), { where: `${at.repo}'s lines`, who: "the forge", ...(sleep ? { sleep } : {}), ...(say ? { say } : {}) });
+
 // The kairos trigger can call the same refresh without creating a bench. `trunk({ forge, repo })` reads the origin's trunk.
 export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = trunkAcrossRestand } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
@@ -374,11 +378,22 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = trunkAcrossRestand } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, line, trunk: trunkOf = trunkAcrossRestand, lines: linesOf = linesAcrossRestand } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   // THE BENCH'S TRUNK: the forge wiki's entry for the repo the checkout's origin names, read once before the lock.
-  const trunk = await trunkOf(seatOfOrigin(origin));
+  // A bench asked for a line cuts from that line's trunk; its own history names the line from there on (forge-lines.mjs `lineOf`).
+  const seat = seatOfOrigin(origin);
+  const asked = line ? lineNamed(await linesOf(seat), line) : null, seatTrunk = asked ? await trunkOf(seat) : null;
+  const trunk = asked ? asked.trunk : await trunkOf(seat);
+  // THE WORD AND THE HISTORY AGREE BEFORE ANYONE WORKS: a branch with commits of its own off another trunk would land there, whatever
+  // line its stream asks for, so the cut refuses. A line with no commit past the seat's trunk claims no head and refuses none.
+  const onLine = async (bench) => {
+    const git = async (args) => (await exec("git", ["-C", mirror, ...args], { maxBuffer: 16 * 1024 * 1024 })).stdout, ask = { trunk: seatTrunk, lines: [asked] };
+    const at = (await exec("git", ["-C", bench, "rev-parse", "HEAD"])).stdout.trim();
+    if (await lineOf(git, at, ask) || !await lineOf(git, `refs/remotes/origin/${asked.trunk}`, ask)) return;
+    throw new Error(`bench-line-missed: ${branch}@${at.slice(0, 10)} holds no commit of the line ${line}, so its work would land on ${seatTrunk}. Cure: ask on a new bearing, or merge ${asked.trunk} into ${branch} and push it`);
+  };
   const run = async (bench) => {
     if (provision) await provision(bench);
     else {
@@ -410,6 +425,7 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
       const own = dirname(held) === benches, head = async () => (await exec("git", ["-C", held, "rev-parse", "HEAD"])).stdout.trim();
       const stood = own ? await head() : null;
       if (own) for (const onto of [branch, ...(from ? [] : [trunk])]) await exec("git", ["-C", held, "merge", "-q", "--ff-only", `refs/remotes/origin/${onto}`]).catch(() => {});
+      if (asked) await onLine(held);
       const moved = own && (await head()) !== stood;
       if (moved) await exec("git", ["-C", held, "update-ref", BENCH_CUT_REF, "HEAD"]);
       const built = !moved && await builtIntact(held);
@@ -435,6 +451,7 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : `refs/remotes/origin/${trunk}`])]);
       // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a body's end reads whether it carries a commit of its own.
       await exec("git", ["-C", bench, "update-ref", BENCH_CUT_REF, "HEAD"]);
+      if (asked) await onLine(bench);
       await markOwned(bench);
     } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
     return { bench, provision: true, fresh: true };
@@ -593,7 +610,7 @@ export const SEAT_CAP = "seat";
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
   if (ask && typeof ask === "object" && ask.prompt === null) return { ok: false, code: "launch-wake-nounless", message: "launch-wake-nounless: the wake names no to and stream of that pet (to=<pet> stream=<shrine>/<stream>), so no line speaks from it; nothing started." };
-  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.branch === undefined || optional(ask.branch))) {
+  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.branch === undefined || optional(ask.branch)) || !(ask.line === undefined || typeof ask.line === "string")) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
   const ready = await probe(undefined, signal);
@@ -608,7 +625,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   let cwd = ask.cwd, receipt;
   const branch = ask.doorsOnly === true ? null : (ask.branch ?? null);
   if (branch !== null) {
-    try { cwd = claimBench(await provision(branch, {})); }
+    try { cwd = claimBench(await provision(branch, ask.line ? { line: ask.line } : {})); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
   // THE CALLER'S OWN SEAT WORKS THIS BENCH (lar:///ha.ka.ba/course/one-road-for-every-helper): the forge cuts and builds it and starts
@@ -696,6 +713,7 @@ export function askOf(fields) {
   return { title: stream.title, asked: stream.asked, kind: "launch", ask: {
     cap: opt("cap") ?? "claude-cli", prompt: stream.prompt, cwd: opt("cwd") ?? FORGE_HOME, model: opt("model"), log: opt("log"),
     branch: opt("branch") ?? (doorsOnly || thought || stream.line === null ? null : benchBranchOf(stream.line)),
+    ...(opt("line") ? { line: opt("line") } : {}),
     ...(doorsOnly ? { doorsOnly: true } : {}),
   } };
 }
@@ -788,8 +806,8 @@ export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", be
   // THE CREST WAITS THROUGH A RESTAND: each forge-wiki read waits out a stood-down house (forge-config.mjs `waitsThroughRestand`),
   // so the crest stays owed while the islands load and its pass resumes once the wiki reads; a restand never refuses a bench.
   const read = readsThroughRestand(wikiRead, { who: "Talos's crest pass", sleep, say });
-  const origin = String((await forgeLayers(forgeRepoTitle(at), read))?.origin ?? "").trim();
-  if (!origin) throw new Error(`no origin stands for repo ${at.repo} on forge ${at.forge}: \`${forgeRepoTitle(at)}\` names its origin`);
+  const origin = String((await forgeLayers(forgeRepoTitle(seatUnder(at)), read))?.origin ?? "").trim();
+  if (!origin) throw new Error(`no origin stands for repo ${at.repo} on forge ${at.forge}: \`${forgeRepoTitle(seatUnder(at))}\` names its origin`);
   const mirror = join(repos, `${at.repo}.git`);
   const trunk = () => readForgeTrunk(at, read);
   const hands = forgeHands({
@@ -802,6 +820,7 @@ export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", be
   // A worktree add or remove on the mirror takes the mirror's lock, as every cut and reap does.
   hands.git = (args) => args[0] === "-C" && args[1] === mirror && args[2] === "worktree" ? withMirrorLock(mirror, () => raw(args)) : raw(args);
   hands.trunk = (named) => readForgeTrunk(named, read);
+  hands.landingLines = (named) => waitsThroughRestand(() => readForgeLines(named, { read: wikiRead }), { where: `${named.repo}'s lines`, who: "Talos's crest pass", ...(sleep ? { sleep } : {}), ...(say ? { say } : {}) });
   hands.era = () => readForgeEra(read);
   return hands;
 }
@@ -815,11 +834,13 @@ export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", be
 export async function mirrorsHere({ repos = "/lar/realms/forge/repos" } = {}) {
   return (await readdir(repos).catch(() => [])).filter((n) => n.endsWith(".git")).sort().map((n) => ({ at: { forge: NODE_FORGE, repo: n.slice(0, -".git".length) }, mirror: join(repos, n) }));
 }
+/** Every trunk those mirrors keep: each seat's own, and each line's beneath it. */
+export const landingsHere = landingsOf(mirrorsHere, (at) => linesAcrossRestand(at));
 export const foldingHere = (at, head, mirror) => trunkFolds(at, head, {
   runs: forgeRuns, folds: foldHands(),
   contains: containsOver(mirror, () => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]))),
 });
-export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${wikiTitle(FORGE_WIKI, title)}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function trunkHearing({ mirrors = landingsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${wikiTitle(FORGE_WIKI, title)}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // A trunk-fact read that meets a stood-down house waits it out (forge-config.mjs `waitsThroughRestand`), so the hearing resumes
   // once the wiki reads; a refusal of any other kind still names itself below.
   const read = readsThroughRestand(wikiRead, { who: "the trunk hearing", sleep, say });
@@ -856,8 +877,12 @@ export function pushedReadying({
   walk = pushedReadies,
   // THE BACKLOG SHEDS AT RESUME (forge-hand.the-landing.sheds-its-branch): each seat's first walk in this forge process sheds every
   // bench branch origin holds whose head that seat's trunk already holds (talos-land.mjs `shedLanded`), before it readies.
-  shed = async (at, mirror) => shedLanded({ git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, mirror, trunk: await readForgeTrunk(at) }),
-  folded = (at) => async () => (await forgeRecord(trunkFactTitle(at)))?.folded ?? null,
+  shed = async (at, mirror) => {
+    const git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, out = [];
+    for (const trunk of [await readForgeTrunk(at), ...(await readForgeLines(at)).map((l) => l.trunk)]) out.push(...await shedLanded({ git, mirror, trunk }));
+    return out;
+  },
+  folded = (at) => async (line = "") => (await forgeRecord(trunkFactTitle(line ? { ...at, line } : at)))?.folded ?? null,
   git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
   records = benchesInForge,
   ready = readyInForge,
@@ -1265,7 +1290,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hear = trunkHearing(), readyPushed = pushedReadying();
     const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, pushOwed: () => pushOwed(), pushes: key.pushes, attend: () => { void pin.attend(); void ci.wake(); if (key.pushes()) void side.wake(); } });
     const ci = ciKeeper({
-      mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
+      mirrors: landingsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
       git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
     });

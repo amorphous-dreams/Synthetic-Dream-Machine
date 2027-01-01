@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/modules/forge-passes"
 role          = "the forge registers Talos and Vulcan at kilo's pass seat"
 source-file   = "packages/lararium-tw5/src/modules/forge-passes.ts"
-source-sha256 = "sha256:532bb53e5859e11772d6a76017938d508c2b4bcd4f1e8c464114fd428a943e2f"
+source-sha256 = "sha256:fe32e11ab2a70d13c40f5f83b46e32a3f42de240f9970c027c4e072727537e56"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/forge-passes"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/forge-passes"
@@ -21,6 +21,6 @@ uri-path      = "ha.ka.ba/lararium/tw5/heleuma/forge-passes"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ods_oO46EDNEyOP2LTChhWa6ZvLBDrT_MevwVMjHnoo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3D7JuGE9TY0oThXVUYHMyCcpiKsWtWlKibIswxLheAg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

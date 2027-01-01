@@ -91,13 +91,16 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
   // `rested`: the trunk head a seat's CI rests at; `asks`: whether the head's push run asked for a full one; `heard`: each owed run's answers.
   const trunks = new Map(), rested = new Map(), asks = new Map(), heard = new Map();
   let said = null;
+  // One mirror holds a trunk per line, so each reading keys on the mirror and the line.
+  const keyOf = ({ at, mirror }) => `${mirror}\n${at.line ?? ""}`;
   const read = async ({ at, mirror }, target, tip) => {
+    const key = keyOf({ at, mirror });
     const repo = repoOf(await git(["-C", mirror, "remote", "get-url", "origin"]));
-    if (!repo) { rested.set(mirror, tip); return; }
+    if (!repo) { rested.set(key, tip); return; }
     const own = (await laid()).filter((f) => f.forge === at.forge && f.repo === at.repo && f.target === target);
     let runs;
     try { runs = ((await get(`repos/${repo}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(target)}&per_page=100`)).workflow_runs ?? []).map(runReading); }
-    catch (error) { if (error?.status !== 404) throw error; rested.set(mirror, tip); return; }
+    catch (error) { if (error?.status !== 404) throw error; rested.set(key, tip); return; }
     const { owed, flies } = owedRuns(runs, own);
     for (const { run, before } of owed) {
       const title = runTitle(run);
@@ -114,16 +117,16 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
       say(`${title}: CI read ${target}@${run.headSha.slice(0, 10)} ${run.conclusion}`);
     }
     const asked = async (run) => {
-      if (asks.get(mirror)?.run !== run.databaseId) asks.set(mirror, { run: run.databaseId, full: ((await get(`repos/${repo}/actions/runs/${run.databaseId}/jobs?per_page=100`)).jobs ?? []).some((j) => j.name === ASK_FULL && j.conclusion === "success") });
-      return asks.get(mirror).full;
+      if (asks.get(key)?.run !== run.databaseId) asks.set(key, { run: run.databaseId, full: ((await get(`repos/${repo}/actions/runs/${run.databaseId}/jobs?per_page=100`)).jobs ?? []).some((j) => j.name === ASK_FULL && j.conclusion === "success") });
+      return asks.get(key).full;
     };
-    if (!flies && await restsAt(tip, runs, asked)) rested.set(mirror, tip);
+    if (!flies && await restsAt(tip, runs, asked)) rested.set(key, tip);
   };
   /** Whether this seat's trunk owed a look, taken here under the forge's hold on its tree. */
   const seat = async (m) => {
-    if (!trunks.has(m.mirror)) trunks.set(m.mirror, await trunk(m.at));
-    const target = trunks.get(m.mirror), tip = (await git(["-C", m.mirror, "rev-parse", `refs/remotes/origin/${target}`])).trim();
-    if (rested.get(m.mirror) === tip) return false;
+    if (!trunks.has(keyOf(m))) trunks.set(keyOf(m), await trunk(m.at));
+    const target = trunks.get(keyOf(m)), tip = (await git(["-C", m.mirror, "rev-parse", `refs/remotes/origin/${target}`])).trim();
+    if (rested.get(keyOf(m)) === tip) return false;
     const release = hold();
     try { await read(m, target, tip); return true; } finally { release(); }
   };
