@@ -91,7 +91,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a shared book moves whole
     await laptop.stopDaemonOnly(); await writes(phone, "late"); await phone.stopDaemonOnly(); step("the phone wrote alone");
 
     cutAt = join(laptop.root, "cut-move");
-    const env = { LAR_CUT_MOVE: cutAt, NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --import=${pathToFileURL(CUT).href}` };
+    const env = { LAR_CUT_MOVE: cutAt, NODE_OPTIONS: `--import=${pathToFileURL(CUT).href} ${process.env["NODE_OPTIONS"] ?? ""}` };
     laptop = await again(laptop, "move-laptop-cut", env);
     await until("the cut", async () => existsSync(cutAt) ? { code: 0, stdout: "cut", stderr: "", json: null } : shares(), () => existsSync(cutAt), logs);
     expect(Number(readFileSync(cutAt, "utf8")), "more than one record stood to go").toBeGreaterThan(1); step("the power went");
