@@ -137,6 +137,10 @@
       "import": "./dist/src/face-restore-read.js",
       "types": "./dist/src/face-restore-read.d.ts"
     },
+    "./lost-device": {
+      "import": "./dist/src/lost-device.js",
+      "types": "./dist/src/lost-device.d.ts"
+    },
     "./seat-from-backup": {
       "import": "./dist/src/seat-from-backup.js",
       "types": "./dist/src/seat-from-backup.d.ts"

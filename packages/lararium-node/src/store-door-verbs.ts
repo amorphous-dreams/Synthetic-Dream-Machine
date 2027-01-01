@@ -754,7 +754,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     })),
     "edge-device-pass": (args) => answer("edge-device-pass", async () => ({ ...(await runPassDevices({ repo, ...wornOf(), ...opt("face", int(args["face"])), ...opt("ward", wardOf(args)) })) })),
     "edge-seat-end": (args) => answer("edge-seat-end", async () => ({
-      ...(await runEndDeviceSeat({ repo, sealHome, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-seat-end", args, "device"), ...opt("ward", wardOf(args)) })),
+      ...(await runEndDeviceSeat({ repo, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-seat-end", args, "device"), ...opt("ward", wardOf(args)) })),
     })),
     // THE CARD'S ACT OVER A GUEST another device let in (`commands/guest-seat`).
     "guest-seat-end": (args) => answer("guest-seat-end", async () => ({

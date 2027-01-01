@@ -1,0 +1,39 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/lost-device`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "the devices of one face as its person names them, and the act by which the card ends a lost one, once for every shore"
+source-file = "packages/lararium-keyhive/src/lost-device.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/lost-device"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/lost-device"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The card ends a lost device
+
+Somebody holds your laptop now. You hold another device of the same face, and the face's paper card. The card ends the laptop's seat for good; no device ends one by itself (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/keys`>>).
+
+The act runs in five steps, and a run cut anywhere finishes on the next:
+
+# the lost device stands aside on the fleet's board, signed by the face's root;
+# the circle key wakes, ends the seat and closes, all in memory;
+# the closed key rests in the face's own record, where every device and the next backup find it;
+# this device hears the end and tells each linked device; one that slept hears it at its next link;
+# at each other Nexus the face went to, the same card ends the lost device's home there, and the record forgets that home last.
+
+Until a device that slept hears the news, it may still seal a word to the lost one. Nobody can reach it sooner than its own next link.
+
+''Each shore lends, and never decides.'' A shore says which face stands lit, where its record of other Nexuses rests, and which key history it reads. It grows two keys off the card and zero-fills them after. A card that grew another face moves nothing.
+
+The act's card: <<~ loulou uri=`lar:///realm.edge.raises`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lSk4uYgh7ZTqM4mhf6ur2JggOxlkC2X6SintymYvgyM`>>
+
+<<^ code=`&#x0004;` to=`?`>>
