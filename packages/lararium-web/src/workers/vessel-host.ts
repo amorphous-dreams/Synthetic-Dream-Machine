@@ -46,11 +46,13 @@
  */
 declare const __LAR_WALK_DOOR__: boolean;
 import { askForBackup } from "./backup-ask.js";
+import { askToEndDevice } from "./lost-device-ask.js";
+import { deviceNamed, endLostDevice, listedDevices, nameDevice, type CardKeys, type DevicesHere } from "@lararium/keyhive/lost-device";
 import { CarriedSeatRefused } from "@lararium/keyhive";
 import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
-  backUpBrowserFace, returnBrowserFace, browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
+  backUpBrowserFace, browserFaceDevices, returnBrowserFace, browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, floorAdmitAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
@@ -59,7 +61,7 @@ import type { FaceStandingHere } from "@lararium/mesh/face-card";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
-import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
+import type { FaceDevicesReply, PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
 import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
 import { ceremonyFaceCard } from "./face-card.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
@@ -784,6 +786,16 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (!wearsLitFace(conn)) throw new VesselSessionRefused("face-not-worn");
         return v;
       };
+      /** One act over the devices of the face this tab wears, then the list as it stands after. */
+      const devicesOf = async (group: string, act: (at: { readonly prefix: string; readonly devices: DevicesHere }) => Promise<FaceDevicesReply["ended"]>): Promise<FaceDevicesReply> => {
+        const { h, s } = await own(), v = await litFaceVessel(), overlay = (await keptOverlays(idbName))[group];
+        if (!overlay) throw new VesselSessionRefused("face-not-worn");
+        const read = () => browserFaceDevices({ idbName, repo: v.repo, group, overlay, kelIsland: v.kelIsland });
+        return h.faceAct(s.sessionId, group, async () => {
+          const ended = await act(await read());
+          return { kind: "devices", devices: listedDevices((await read()).devices), ...(ended ? { ended } : {}) };
+        });
+      };
       /** THIS SESSION'S OWN SURFACE over the lit vessel: its face's daemon wiki and the wikis every face shares. A face the vessel
        *  serves dark refuses `face-dark`. */
       const ownSurface = async (): Promise<FaceSurface> => {
@@ -971,6 +983,16 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               }));
               return { kind: "backup", file, people: carries.people };
             }); return;
+            case "face:devices": reply(msg.callId, () => devicesOf(msg.personaGroup, async () => undefined)); return;
+            case "face:name-device": reply(msg.callId, () => devicesOf(msg.personaGroup, async ({ devices }) => { await nameDevice(devices, msg.name, msg.device); return undefined; })); return;
+            case "face:end-device": reply(msg.callId, () => devicesOf(msg.personaGroup, async ({ prefix, devices }) => {
+              let keys: CardKeys | null = null;
+              try {
+                // The card gets asked after every refusal the device alone can answer.
+                const ended = await endLostDevice(devices, msg.device, async () => (keys = await askToEndDevice(conn.door, prefix, deviceNamed(devices, msg.device).name ?? "the device you picked")));
+                return { did: ended.did, went: ended.went.length };
+              } finally { const held = keys as CardKeys | null; held?.rootSeed.fill(0); held?.circleSeed.fill(0); }
+            })); return;
             case "fleet-root:seat": {
               // THE GRANT WAITS ON THE INTENT DOOR, and a person may end that wait (clockless pattern P): the page's end, or this
               // connection's loss, aborts it and the call answers `seat-grant-abandoned` by name. No clock ends it.
