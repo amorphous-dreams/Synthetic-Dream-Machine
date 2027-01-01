@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { leafOwner, mintsAtPour, ownedElsewhere } from "../src/founding-pour.js";
 import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, followPage, markWikiFounded, placeFounded, readRealmLabels, settleRealmMoves, wikiOwnerOf } from "../src/realm-labels.js";
+import { SyncedTree } from "../src/synced-tree.js";
 import { markFolder } from "../src/folder-marks.js";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 import { startingPlaceOf } from "@lararium/mesh/realm-label";
@@ -107,7 +108,7 @@ const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: 
     expect(followPage(house, ID.far, { realm: "play", folder: "Egret" })).toBe(ID.far);
     expect(folder(ID.far, "Egret"), "until the quiet point it reads where it rests").toBe(was);
     writeFileSync(join(was, "a.tid"), "title: a\n\ntyped while the house slept\n");
-    expect(settleRealmMoves(house).held).toEqual([]);
+    expect(settleRealmMoves(house, new SyncedTree(null)).held).toEqual([]);
     const now = join(house, "realms", "play", "wikis", ID.far);
     expect([folder(ID.far, "Egret"), existsSync(was), readFileSync(join(now, "a.tid"), "utf8")]).toEqual([now, false, "title: a\n\ntyped while the house slept\n"]);
     settleHandedWiki(house, { slug: ID.far, handle: "notes", maker: FAR });
@@ -170,7 +171,7 @@ describe("the folder follows the page", () => {
     const page = { realm: "play", folder: "Heron" };
     expect([followPage(house, id, { ...page, folder: "Egret" }), followPage(house, mintThing("x").id, page), followPage(house, id, page), followPage(house, id, page)]).toEqual([null, null, "work", null]);
     expect(at("Heron"), "until the quiet point the wiki reads where its folder stands").toBe(join(house, "realms", "work", "wikis"));
-    settleRealmMoves(house);
+    settleRealmMoves(house, new SyncedTree(null));
     expect([at("Heron"), existsSync(join(house, "realms", "play", "wikis", "notes", "a.tid")), existsSync(join(house, "realms", "work", "wikis"))]).toEqual([join(house, "realms", "play", "wikis"), true, false]);
   });
   test("a realm that takes another word turns whole: its wikis and its starting place go with it, so nothing founds a second home", () => {

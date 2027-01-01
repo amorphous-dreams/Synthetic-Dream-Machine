@@ -5308,7 +5308,7 @@ async function prepareNodeBootOn(
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
     // any mount reads them (`settleRealmMoves`, never half-moved); the last workspace watch's lock settles the same way.
     const settleRealms = (): void => {
-      const r = settleRealmMoves(projectionRoot);
+      const r = settleRealmMoves(projectionRoot, openSyncedTree());
       for (const m of r.moved) console.log(`[realms] moved ${m.from} -> ${m.to}`);
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };

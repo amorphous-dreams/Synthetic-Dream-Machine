@@ -19,6 +19,7 @@ import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/sr
 import { wikiBagUri, wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
 import { REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 import { ensureRealmLabel, nameRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "../src/realm-labels.js";
+import { SyncedTree } from "../src/synced-tree.js";
 import { fileToUriForSource } from "../src/ingest-scan.js";
 
 let p: string;
@@ -51,7 +52,7 @@ describe("a shared wiki's placement", () => {
     mkdirSync(join(p, "realms", "notes", "wikis", "notes"), { recursive: true });
     nameRealm(p, "Garden", { from: "notes" });
     expect(mount("notes")[0], "until the quiet point, the folder where it stands").toBe(join(p, "realms", "notes", "wikis", "notes"));
-    settleRealmMoves(p);
+    settleRealmMoves(p, new SyncedTree(null));
     expect(mount("notes")[0]).toBe(join(p, "realms", "Garden", "wikis", "notes"));
   });
 
