@@ -118,6 +118,9 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.free
   "wiki-render-out": entry("render-output", "render-output-needs-hand"),
 });
 
+/** The hand acts a face's own card stands behind, in place of a passphrase: the end of a lost device's seat, and of a guest's. */
+export const CARD_ACTS: ReadonlySet<unknown> = new Set(["edge-seat-end", "guest-seat-end"]);
+
 /** The code a hand act refuses by, or undefined where the act stands open (never a prototype key). */
 export function handCodeOf(act: string): string | undefined {
   return Object.hasOwn(HAND_ADMITS, act) ? HAND_ADMITS[act]!.code : undefined;

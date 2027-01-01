@@ -30,7 +30,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
-import {
+import { HOUSEHOLD_DEFAULT,
   assertShareKindFree,
   faceNamedHere,
   keyedShareEntries,
@@ -338,7 +338,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       const names = parseShareFilter(faceKeysOf(args.options[option] ?? "", faces, prior ? parseShareFilter(prior[list]).names : [], unread)).names, stand = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces })[list];
       return faces.filter((f) => f.key !== null && f.key !== entry.owner && names.includes(f.key) && !stand.includes(f.handleIndex)).map((f) => f.handleIndex);
     };
-    const retract = prior ? [...new Set([...retractedFaces(prior, entry, faces), ...takenFrom("read-remove", "read"), ...(byCardAsked ? takenFrom("write-remove", "write") : [])])] : [];
+    // A WIKI'S FIRST LINE NARROWS THE HOUSEHOLD DEFAULT (`householdShareEntries`): until somebody writes a line, every face of the house reads and
+    // writes there, and any landing may have seated them. So the default counts as what stood before, and whom this line leaves out gives the seat back.
+    const closed = prior === undefined && kind === "wiki" && published && entry.owner !== undefined ? retractedFaces({ ...entry, ...HOUSEHOLD_DEFAULT }, entry, faces) : [];
+    const retract = closed.length > 0 ? closed : prior ? [...new Set([...retractedFaces(prior, entry, faces), ...takenFrom("read-remove", "read"), ...(byCardAsked ? takenFrom("write-remove", "write") : [])])] : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
       const word = calledOf({ slug, ...(handle ? { handle } : {}) });
@@ -374,7 +377,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (retract.length > 0 && applied !== null) {
       const still = (Array.isArray(applied["stillGranted"]) ? applied["stillGranted"] as Array<{ slug?: unknown; grantee?: unknown }> : [])
         .filter((g) => g.slug === shareEntryKey(entry) && typeof g.grantee === "number" && !(heldOn && byCard.some((one) => one.grantee === g.grantee))).map((g) => g.grantee as number);
-      if (still.length > 0) {
+      if (still.length > 0 && prior === undefined) {
+        // Nobody wrote the default down, so the line stands, and whoever stands shut here hears their own line to finish it.
+        for (const i of still) doors.err(`  ${shareWho(faces, i)} stands shut here and may still read ${slug}. Light the face (\`lares pulama light ${i}\`), then: lares ${kind} share ${slug} read-remove=h${i}`);
+      } else if (still.length > 0) {
         // THE ENTRY STANDS AS IT STOOD: the file and the vessel state take the standing entry back, its grants land again, and
         // the same line retries once the faces stand lit.
         if (text !== null) doors.file.write(text);
@@ -386,7 +392,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         return 1;
       }
       doors.out(echo);
-      doors.out(`  revoked: ${Number(applied["retracted"] ?? 0)} grant(s) the names this line took out had landed`);
+      const out = closed.filter((i) => !still.includes(i) && !resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces }).read.includes(i));
+      if (prior !== undefined) doors.out(`  revoked: ${Number(applied["retracted"] ?? 0)} grant(s) the names this line took out had landed`);
+      else if (out.length > 0) doors.out(`  closed to ${out.map((i) => shareWho(faces, i)).join(", ")}: a wiki opens to every face of this house until its first share line says whom it reads for`);
     } else if (retract.length > 0) doors.out(echo);
     let claimsRefused = false;
     let unhandedSeats = heldOn ? 1 : 0;

@@ -47,6 +47,13 @@ export function turnThing(book: PlaceBook, id: string, to: { readonly word?: str
   return renameThing(moved === null ? book : { titles: () => book.titles(), page: (title) => title === moved.title ? moved : book.page(title) }, id, to.word);
 }
 
+/**
+ * The first page a holder writes for a wiki or a bag somebody handed them: their own word for it, and the realm of theirs it stands in. It names no
+ * finder, since somebody else began it, so nothing here ever takes it for one this holder made.
+ */
+export const callHanded = (thing: { readonly id: string; readonly names: "wiki" | "bag"; readonly word: string; readonly realm?: string }): PageToSave =>
+  ({ title: NAMES_BOOK + thing.id, caption: thing.word, names: thing.names, ...(thing.realm === undefined ? {} : { tags: realmTag(thing.realm) }) });
+
 /** The tag several things joined into one wear on together: their realm where all stand in the same one, and none where they differ. */
 export function tagsOfAll(links: readonly Pick<HolderLink, "fields">[]): { readonly tags?: string } {
   const worn = new Set(links.map((link) => realmsWorn(link).join(" ")));

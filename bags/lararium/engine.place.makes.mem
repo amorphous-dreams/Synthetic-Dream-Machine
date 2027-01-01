@@ -75,7 +75,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ minted
 
 ```memetic-wikitext
-<<has entity=`band` name=`minted` params=`exit/0 fields/[[place slug status decision standsIn wikiUri canonBag]] ~ status reads minted, completed or already-exists; decision reads put, or noop where the place stood already`>>
+<<has entity=`band` name=`minted` params=`exit/0 fields/[[place slug status decision note standsIn wikiUri canonBag]] ~ status reads minted, completed or already-exists; decision reads put, or noop where the place stood already; note names what another face of this house made under the same word`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JRkxbmIyD7tJEe_V8vXhT9sn9b3xu9Y7FqDSEfrBq6g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qqAzLD5wQIIbofO-Gf9QYgvCW4sP3LQwbncqpBJPNLk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

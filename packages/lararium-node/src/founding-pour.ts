@@ -17,6 +17,7 @@
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { keyedShareEntry, parseShareFile, resolveShare, serializeShareFile, shareEntryBag, shareEntryKey, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { isFaceLabelRelation } from "@lararium/mesh/face-label";
+import { spellsId } from "@lararium/mesh/place-book";
 import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
@@ -157,12 +158,13 @@ export const ownedElsewhere = (owner: string | undefined, petname: string): bool
  * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority:
  * a leaf whose slug the worn face's catalog already names mints nothing (the wiki stands; a sibling face's seat comes by the
  * household landing). A realm leaf another realm's label holds mints nothing here, and neither does one that belongs
- * to another face (`leafOwner`): a mint under the first face worn would hand that face the owner's wiki.
+ * to another face (`leafOwner`): a mint under the first face worn would hand that face the owner's wiki. A realm folder named by an id
+ * holds a wiki somebody handed over (`handedRoot`), and its maker alone begins it.
  */
 export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   if (leaf.listed) return false;
   if (leaf.owner === "face") return true;
-  if (leaf.ownedElsewhere === true) return false;
+  if (leaf.ownedElsewhere === true || spellsId(leaf.slug)) return false;
   return leaf.label === null || leaf.label.petName === leaf.pet;
 }
 

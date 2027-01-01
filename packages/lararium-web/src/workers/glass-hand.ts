@@ -20,6 +20,7 @@
 import { IslandVerbRefused } from "@lararium/mesh/island-verb-ask";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ConsoleRefused } from "../console-verbs.js";
+import { PlaceCardRefused } from "./place-card.js";
 
 /** One hand act a daemon surface summon named: the verb and args as the wiki wrote them, and the act the hand table reads. */
 export interface GlassHandAsk { readonly verb: string; readonly args: Record<string, unknown>; readonly act: string }
@@ -39,6 +40,7 @@ export interface GlassHandDeps {
 /** The refusal name an error carries: a console refusal's, an island's reason, a keeper's reading, else the generic one. */
 export function handRefusalCodeOf(err: unknown): string {
   return err instanceof ConsoleRefused ? err.refusal
+    : err instanceof PlaceCardRefused ? err.refusal === "card-declined" ? "hand-declined" : err.refusal
     : err instanceof IslandVerbRefused ? err.reason ?? "hand-act-refused"
     : isVerbRefusal(err) ? err.reason ?? "hand-act-refused"
     : typeof (err as { reading?: unknown } | null)?.reading === "string" ? (err as { reading: string }).reading : "hand-act-refused";
@@ -52,6 +54,14 @@ export function handStatePainter(paint: GlassHandDeps["paint"], act: string) {
     state(code === "hand-declined" ? "declined" : "refused", err instanceof Error ? err.message : String(err), code);
   };
   return { state, refused };
+}
+
+/** Run one act a face's own card stands behind: `run` asks for the card itself, and answers the words the act ends on. */
+export async function runCardHand({ act }: GlassHandAsk, deps: { readonly run: (() => Promise<string>) | null; readonly paint: GlassHandDeps["paint"] }): Promise<void> {
+  const { state, refused } = handStatePainter(deps.paint, act);
+  if (deps.run === null) { refused(new ConsoleRefused("hand-no-glass", `no page wearing this face pressed ${act}, so no ceremony window can take the card`)); return; }
+  state("asking", "This waits on your face's card, in the ceremony window.");
+  try { state("landed", await deps.run()); } catch (err) { refused(err); }
 }
 
 /** Run one glass hand act to its end; every outcome lands as the act's state tiddler, so this never throws. */
