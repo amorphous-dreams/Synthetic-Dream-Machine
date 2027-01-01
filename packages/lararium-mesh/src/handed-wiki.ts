@@ -19,7 +19,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
 import type { LarDoc } from "./base-doc.js";
-import { calledOf, handedSlugOf, handleWord, type HandedWiki } from "./island.js";
+import { calledOf, handedSlugOf, handleWord, houseKeeps, type HandedWiki } from "./island.js";
 import { isHouseCanonBag, PUBLIC_BOARD_SLUGS } from "./house-canon.js";
 import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, LIBRARY_DOC_URI, recipeUri, wikiUri } from "./lar-uris.js";
 import { WIKI_WORD } from "./realm-prefix.js";
@@ -28,7 +28,7 @@ import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { namesTw5Docs } from "./tw5-docs-name.js";
 import { unnamedFloorPlugins } from "./wiki-recipe.js";
 
-export { calledOf, handedSlugOf, handleWord, type HandedWiki };
+export { calledOf, handedSlugOf, handleWord, houseKeeps, type HandedWiki };
 
 /** A catalog title of a wiki (its canon bag's entry, its recipe entry) under another slug; any other title as it stands. */
 export function wikiEntryTitle(title: string, from: string, to: string): string {

@@ -23,6 +23,7 @@
  */
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG } from "./lar-uris.js";
 import { nameFor, shortKey } from "./name-for.js";
 import { readSlot, type Named, type SlotReading } from "./names-at-the-shore.js";
 import { HANDLE_WORD, OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
@@ -70,6 +71,8 @@ export function handleWord(handle: string): string | null {
   const word = plain.replace(/[^a-z0-9_]+/g, "-").replace(/^[-_]+|-+$/g, "").slice(0, 63);
   return WIKI_WORD.test(word) ? word : null;
 }
+/** The words every house keeps for a wiki of its own: a published name never takes one, whatever a reader's list happens to show. */
+export const houseKeeps = (word: string): boolean => word === HERM_WIKI_SLUG || word === CROSSROADS_WIKI_SLUG || word === "daemon";
 /** What a reader calls a handed wiki: the word of its published name, else the word its maker made it under. */
 export const calledOf = (handed: Pick<HandedWiki, "word" | "handle">): string => (handed.handle === undefined ? null : handleWord(handed.handle)) ?? handed.word;
 
@@ -313,7 +316,7 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
     let owner = by;
     for (let n = 2; held.has(`${owner}/${word}`); n++) owner = `${by}-${n}`;
     held.add(`${owner}/${word}`);
-    const lone = makers.has(called) ? maker === within : !own.has(called);
+    const lone = makers.has(called) ? maker === within : !own.has(called) && !houseKeeps(called);
     out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(called === word ? {} : { called }), ...(maker === within || !one.wore?.length ? {} : { wore: one.wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
   }
   return out;
@@ -435,7 +438,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   const wore = new Map<string, Set<string>>();
   for (const label of given) for (const word of label.wore ?? []) wore.set(word, (wore.get(word) ?? new Set()).add(label.space));
   for (const [word, spaces] of wore) {
-    const island = spaces.size === 1 && !claims.has(word) && !lone.has(word) && !byLabel.has(word) ? islands.find((i) => i.space === [...spaces][0]) : undefined;
+    const island = spaces.size === 1 && !claims.has(word) && !lone.has(word) && !byLabel.has(word) && !houseKeeps(word) ? islands.find((i) => i.space === [...spaces][0]) : undefined;
     if (island !== undefined) byLabel.set(word, island);
   }
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
