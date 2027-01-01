@@ -87,3 +87,15 @@ export function addressShown(address: string, wiki: PageNamesWiki): string {
   const at = IN_A_WIKI.exec(address);
   return at === null ? address : `lar://${wikiNameHere(at[1]!, wiki)}/${address.slice(at[0].length)}`;
 }
+
+const ID_IN_WORDS = /\bid-[a-z2-7]{26}\b/g;
+/**
+ * A sentence of the house as this reader hears it: each wiki it names by id goes by the reader's own word for it. A word two wikis share
+ * names neither alone, so each goes by its address with its realm; an id the reader has no word for stays as said.
+ */
+export function sentenceShown(said: string, wiki: PageNamesWiki): string {
+  return said.replace(ID_IN_WORDS, (id) => {
+    const named = namesHere(wiki).wordOf(id);
+    return named === null ? id : named.owner === null ? named.slug : `${named.owner}:lar://${named.slug}/`;
+  });
+}

@@ -38,6 +38,27 @@ export async function standingWaits(page: Page): Promise<string> {
   try { return await Promise.race([read, silent]); } finally { clearTimeout(timer); }
 }
 
+/** The page's own words for a press that ran nothing: a refused act, a panel it could not draw, an error nobody caught. */
+const FELL = /did not run:|did not take its|^\[pageerror\]/;
+
+/**
+ * Read until `settled`, looking twice a second. A page that loads again mid-read answers at the next look. `lines` holds what the page has
+ * printed; `fells` ends the walk by the page's own words where a press ran nothing, for a walk that expects no such line.
+ */
+export async function until<T>(what: string, read: () => Promise<T>, settled: (it: T) => boolean, lines: readonly string[], { fells = false }: { readonly fells?: boolean } = {}): Promise<T> {
+  let it: T | undefined;
+  const looks = async (): Promise<T> => {
+    for (;;) {
+      const got = await read().then((value) => ({ value }), (error: unknown) => { if (/context was destroyed|navigat/i.test(String(error))) return null; throw error; });
+      if (got !== null) { it = got.value; if (settled(got.value)) return got.value; }
+      const fault = fells ? lines.find((line) => FELL.test(line)) : undefined;
+      if (fault !== undefined) throw new Error(`${what}: ${fault}`);
+      await new Promise((done) => { setTimeout(done, 500); });   // clockless: P — the pause spaces two looks; the state read alone ends the wait
+    }
+  };
+  return named(what, looks(), async () => ({ it, page: lines.slice(-6) }));
+}
+
 type Waiter = (...args: unknown[]) => Promise<unknown>;
 const PAGE_WAITS = ["waitForFunction", "waitForSelector", "waitForURL", "waitForEvent", "waitForLoadState", "goto", "reload"];
 const LOCATOR_WAITS = ["waitFor", "click", "dblclick", "fill", "press", "pressSequentially", "hover", "check", "selectText", "selectOption", "innerText", "innerHTML", "textContent", "inputValue", "getAttribute", "boundingBox", "evaluate", "screenshot"];
@@ -51,7 +72,7 @@ function wordsOf(on: unknown, method: string, args: readonly unknown[]): string 
 }
 
 /** Wrap each waiting method `proto` holds, once: a `TimeoutError` leaves with the wait's name and the page's standing waits. */
-function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: (on: unknown) => Page): void {
+function wrap(proto: object, methods: readonly string[], says: (method: string) => boolean, pageOf: (on: unknown) => Page): void {
   if (patched.has(proto)) return;
   patched.add(proto);
   const held = proto as Record<string, Waiter | undefined>;
@@ -60,9 +81,9 @@ function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: 
     if (typeof own !== "function") continue;
     held[method] = async function (this: unknown, ...args: unknown[]) {
       const words = wordsOf(this, method, args), asks = () => standingWaits(pageOf(this));
-      // A page's wait runs through its main frame, so the frame's call says the words and the page's passes them on.
+      // A page's wait runs through its main frame, so the frame's call says the words and the page's passes them on. No frame waits for an event.
       const wait = own.apply(this, args);
-      try { return await (says ? named(words, wait, asks) : wait); } catch (error) {
+      try { return await (says(method) ? named(words, wait, asks) : wait); } catch (error) {
         if (!(error instanceof Error) || error.name !== "TimeoutError" || reported.has(error)) throw error;
         const told = new Error(`still waiting on ${words}\n${await standingWaits(pageOf(this))}\n${error.message}`, { cause: error });
         told.name = "TimeoutError";
@@ -74,9 +95,9 @@ function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: 
 }
 
 function watch(page: Page): void {
-  wrap(Object.getPrototypeOf(page) as object, PAGE_WAITS, false, (on) => on as Page);
-  wrap(Object.getPrototypeOf(page.mainFrame()) as object, PAGE_WAITS, true, (on) => (on as { page(): Page }).page());
-  wrap(Object.getPrototypeOf(page.locator("html")) as object, LOCATOR_WAITS, true, (on) => (on as { page(): Page }).page());
+  wrap(Object.getPrototypeOf(page) as object, PAGE_WAITS, (method) => method === "waitForEvent", (on) => on as Page);
+  wrap(Object.getPrototypeOf(page.mainFrame()) as object, PAGE_WAITS, () => true, (on) => (on as { page(): Page }).page());
+  wrap(Object.getPrototypeOf(page.locator("html")) as object, LOCATOR_WAITS, () => true, (on) => (on as { page(): Page }).page());
 }
 
 /** Let every wait of `context` stand until its own state comes, saying what it waits on meanwhile. Answers `context`. */

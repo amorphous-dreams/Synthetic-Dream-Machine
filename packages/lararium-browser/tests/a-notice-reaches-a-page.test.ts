@@ -50,6 +50,12 @@ beforeAll(async () => {
       seen["refused"] = await within(refused);
       seen["made"] = await surface.proven("init-wiki", { slug: "garden" });
       const garden = String((seen["made"] as { slug?: unknown }).slug);
+      // A call wakes the wiki, and nobody opened it: the page hears that it runs all the same.
+      const SWITCHER = "$:/temp/lares/switcher", running = (): string[] => String($tw.wiki.getTiddler(SWITCHER)?.fields.awake ?? "").split(" ");
+      seen["ran before"] = running().includes(garden);
+      const runs = new Promise<string>((done) => { $tw.wiki.addEventListener("change", () => { if (running().includes(garden)) done("runs"); }); });
+      seen["called"] = await surface.call(garden, "get", { title: "$:/SiteTitle" });
+      seen["ran after"] = await within(runs);
       seen["opened wiki"] = await surface.openWiki(garden);
       seen["woke"] = await surface.wake(garden, "beside");
       seen["opened"] = surface.place(garden, "beside", { type: "port:open", portId: "beside", wikiUri: garden, width: "full", actor: "beside", edits: true, maxBatchBytes: 1 << 20 });
@@ -67,4 +73,5 @@ beforeAll(async () => {
 
 test("a press the house refuses says so on the page that pressed", () => { expect(seen["refused"]).toContain("add-bag did not run"); });
 test("RED: the vessel's notice for a wiki shown beside crosses its port to the page", () => { expect(seen["crossed"], JSON.stringify(seen)).toContain("Bag added to"); });
+test("RED: a wiki that came up by another road than this page's shows there as running", () => { expect([seen["ran before"], seen["ran after"]], JSON.stringify(seen["called"])).toEqual([false, "runs"]); });
 test("no second engine wakes for either", () => { expect(seen["engines"]).toEqual([["tab"], ["worker"]]); });

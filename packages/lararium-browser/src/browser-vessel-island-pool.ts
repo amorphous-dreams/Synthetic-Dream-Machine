@@ -62,6 +62,8 @@ export interface BrowserVesselIslandPoolOptions {
   onSurfaceEvent?: (surface: { readonly sessionId: string }, msg: IslandMsg_Event) => void;
   /** Called when an island faulted before its ea: the wiki and the fault's words, on the road the ready word takes. */
   onIslandFault?: (id: string, error: string) => void;
+  /** An island breathed: its wiki runs now. */
+  onEa?: (id: string) => void;
   /** R4 — resolve ONE mount's own `recipe` into the CIDs its manifest should carry (the fixed
    *  boot-set floor UNION its verified, byte-checked offering selection). REQUIRED: no flat
    *  vessel-wide `pluginCids` floor stands — `VesselIslandPoolCore` itself refuses to
@@ -114,6 +116,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       ...(opts.onWorkerEvent ? { onWorkerEvent: opts.onWorkerEvent } : {}),
       ...(opts.onSurfaceEvent ? { onSurfaceEvent: opts.onSurfaceEvent } : {}),
       ...(opts.onIslandFault ? { onIslandFault: opts.onIslandFault } : {}),
+      ...(opts.onEa ? { onEa: opts.onEa } : {}),
       ...(opts.portPolicy ? { portPolicy: opts.portPolicy } : {}),
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
       ...(opts.onPortDrop ? { onPortDrop: opts.onPortDrop } : {}),

@@ -5,6 +5,6 @@ type: text/vnd.tiddlywiki
 
 <$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]sort[title]]">
 
-<$text text={{!!waits-on}}/><$list filter="[all[current]get[blocker]!is[blank]]" variable="blocker"> (held by <$text text=<<blocker>>/>)</$list>. Ending it: <$text text={{!!ends}}/>. <$button message="tm-lares-end-wait" param={{!!wait}}>End this wait</$button>
+<$let _name={{{ [{!!wait}] :map[lar.wait.short<currentTiddler>] }}} _on={{{ [{!!waits-on}] :map[lar.wait.short<currentTiddler>] }}}><strong title={{!!wait}}><$text text=<<_name>>/></strong> waits on <$text text=<<_on>>/><$list filter="[all[current]get[blocker]!is[blank]]" variable="blocker">: <$text text={{{ [<blocker>] :map[lar.wait.short<currentTiddler>] }}}/></$list>. Ending it: <$text text={{!!ends}}/>. <$button message="tm-lares-end-wait" param={{!!wait}}>End this wait</$button></$let>
 
 </$list>

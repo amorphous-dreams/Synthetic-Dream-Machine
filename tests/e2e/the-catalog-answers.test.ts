@@ -15,7 +15,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the catalog answers at it
   test("a wiki made at the CLI stands in the next read, its document id stays out, and a save refuses", async () => {
     const list = () => lar.cli(["get", "title=lar://catalog/", "filter=[field:kind[registry]]", "all=true", "json=true"]);
     const before = await list();
-    expect(before.code, before.stderr).toBe(0);
+    expect(before.code, before.stdout + before.stderr).toBe(0);
     const made = await lar.cli(["put", "title=garden:lar:///", "create=true", "json=true"]);
     expect(made.code, made.stderr + made.stdout).toBe(0);
     const garden = `lar:///ha.ka.ba/bags/${String((made.json?.["data"] as { slug?: string })?.slug)}`, at = `title=${garden.replace("lar:///", "lar://catalog/")}`;

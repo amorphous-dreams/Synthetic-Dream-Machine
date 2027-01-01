@@ -2558,6 +2558,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         resolvePluginCids: (recipe, island) => recipePlugins(recipe, island),
         // AN ISLAND THAT FAULTED BEFORE ITS EA says so to the page on the boot's own phase road: the wiki and the fault's first line.
         onIslandFault: (id, error) => emit(islandFaultPhase(id, error)),
+        // A WIKI THAT COMES UP SAYS SO ON EACH PAGE, whoever woke it: a page that heard "not here yet" asks for it again (`wikis-beside`).
+        onEa: () => pushSwitcherState(),
         onWorkerEvent: (_id, msg) => {
           // Coherence-nalu frame → the DOM coherence indicator. `obstructing` rode the wire as JSON
           // (the event payload admits only scalars); parse it back for the sink.

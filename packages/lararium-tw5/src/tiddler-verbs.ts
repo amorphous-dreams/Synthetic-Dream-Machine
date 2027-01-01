@@ -174,7 +174,7 @@ import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { COMPACTION_WORD } from "@lararium/mesh/spirit-shrine";
-import { refuseCatalogWrite } from "./catalog-wiki.js";
+import { CATALOG_SLUG, refuseCatalogWrite } from "./catalog-wiki.js";
 import { refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -432,8 +432,8 @@ export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args:
 
 type DoorReachOptions = Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels" | "wikisOf" | "leads">;
 
-/** The worn wiki's own word at every door, and the wikis every house stands. */
-const AT_EVERY_DOOR: readonly string[] = ["default", ...PLACE_WIKIS];
+/** The worn wiki's own word at every door, the wikis every house stands, and the catalog, which reads and takes no save. */
+const AT_EVERY_DOOR: readonly string[] = ["default", ...PLACE_WIKIS, CATALOG_SLUG];
 /**
  * WHAT THE ASKING FACE CALLS THINGS, read at each call: its own names book where the vessel opens it, the wikis its catalog names, and
  * those somebody handed over. With no vessel to say, the house's wikis and the wiki this engine runs answer by the words they run under,

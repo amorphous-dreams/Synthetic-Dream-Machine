@@ -27,8 +27,7 @@ import { foundStagedHearth, openStaged, stageDir, type CliResult, type LarInstan
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
-import { named } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
 const WEB_ROOT = join(REPO, "packages/lararium-web/dist");
@@ -63,18 +62,7 @@ const stood = async (): Promise<void> => {
   });
   expect(await until("the page stands", read, (at) => at !== false), tail()).toBe("stood");
 };
-/** Read until it settles. A page that loads again mid-read answers at the next look. */
-const until = async <T,>(what: string, read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
-  let at: T | undefined;
-  const looks = async (): Promise<T> => {
-    for (;;) {
-      const got = await read().then((value) => ({ value }), (error: unknown) => { if (/context was destroyed|navigat/i.test(String(error))) return null; throw error; });
-      if (got !== null) { at = got.value; if (settled(got.value)) return got.value; }
-      await new Promise((done) => setTimeout(done, 500));
-    }
-  };
-  return named(what, looks(), async () => ({ at, page: lines.slice(-5) }));
-};
+const until = <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => seen(what, read, settled, lines);
 interface FloorPinRead { readonly ok: boolean; readonly refusal?: string; readonly nexus?: string; readonly board?: string; readonly newest?: string | null; readonly fastForward?: boolean; readonly pinned?: { readonly release: string | null } }
 interface VesselRead { readonly floorPin: FloorPinRead; readonly faces: { readonly worn?: string | null } }
 const vesselRead = (): Promise<VesselRead> => page.evaluate(() => (window as unknown as Tw).lares.boot.state().stood.vessel.verb(["vessel", "read"], location.origin));

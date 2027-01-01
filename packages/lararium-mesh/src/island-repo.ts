@@ -15,7 +15,12 @@ export function makeIslandRepo({ docsPort }: { readonly docsPort: MessagePort })
 }
 
 /** The documents one island reads through its vessel: the backend its port serves, and the vessel's own Repo that opens a document beside it. */
-export interface IslandDocs { readonly backend: DocumentBackend; repoOf(url: string): Repo }
+export interface IslandDocs {
+  readonly backend: DocumentBackend;
+  repoOf(url: string): Repo;
+  /** Why a document stays away though words of it rest on this device, for a person to read; null where no home knows a reason. */
+  why?(url: string): string | null;
+}
 /** The documents beneath one Repo, for an island that stands for no face of its own. */
 export const docsBeneath = (repo: Repo): IslandDocs => ({ backend: backendOf(repo), repoOf: () => repo });
 

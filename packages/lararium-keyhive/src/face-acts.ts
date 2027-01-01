@@ -20,6 +20,7 @@ import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { intentEntryImage, type IntentEntryBody } from "@lararium/mesh/intent-entry";
 import type { FaceActName, FaceActs, NamedAct } from "@lararium/mesh/named-act";
 import { placeSessionCertificateImage, readPlaceSessionAsk } from "@lararium/mesh/face-proof-subjects";
+import { guestWordBytes } from "@lararium/mesh/guest-edge";
 import { handStoreWitnessBytes } from "@lararium/mesh/hand-store-tiddlers";
 import { promoteActBytes, readPromoteActBody } from "@lararium/mesh/promote-act";
 import { readSeatRoll, seatDutiesAskBytes, seatRollBytes } from "@lararium/mesh/seat-duties";
@@ -119,6 +120,12 @@ const handStore: FaceActKind = (record, face) => {
   if (image === "foreign") throw foreign("the record names another face's store");
   return signs(image);
 };
+/** The person's word over one guest of one wiki, said at this device. */
+const guestWord: FaceActKind = (record) => {
+  const image = guestWordBytes(record);
+  if (image === null) throw shape("word over a guest");
+  return signs(image);
+};
 /** The vessel's proof beside its own ask to settle seats. */
 const seatDutiesAsk: FaceActKind = (record) => {
   const { requestId, facts } = (record ?? {}) as { readonly requestId?: unknown; readonly facts?: unknown };
@@ -145,7 +152,7 @@ const operationOpen: FaceActKind = (record) => {
 export const FACE_ACTS: Readonly<Record<FaceActName, FaceActKind>> = Object.freeze({
   "intent-entry": intentEntry, "shore-vow": shoreVow, "seat-roll": seatRoll, "face-grant": faceGrant, "canon-offer": canonOffer,
   "offer-key": offerKey, "operation-seal": operationSeal, "operation-open": operationOpen,
-  "atom-key": atomKey, "place-session": placeSession, "promote-act": promoteAct, "seat-duties-ask": seatDutiesAsk, "hand-store": handStore,
+  "atom-key": atomKey, "place-session": placeSession, "promote-act": promoteAct, "seat-duties-ask": seatDutiesAsk, "hand-store": handStore, "guest-word": guestWord,
 });
 
 /** One lit face's acts, answered by whoever keeps its seed. */
