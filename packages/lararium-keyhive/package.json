@@ -9,6 +9,10 @@
       "import": "./dist/src/index.js",
       "types": "./dist/src/index.d.ts"
     },
+    "./names-reading": {
+      "import": "./dist/src/names-reading.js",
+      "types": "./dist/src/names-reading.d.ts"
+    },
     "./face-book": {
       "import": "./dist/src/face-book.js",
       "types": "./dist/src/face-book.d.ts"

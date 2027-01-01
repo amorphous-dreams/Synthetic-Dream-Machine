@@ -100,7 +100,7 @@ function bootClimb(r: Repo, at: NexusIdentityAt) {
     repo:         r,
     nexusPubkey:  nexusScopeOrThrow(nexusIdentity(at)),
     priorIslands: nexusIslandsBelow(at),
-    realmId:      at.genesisEpochCid ?? null,
+    realm:        at.genesisEpochCid ? { id: at.genesisEpochCid, sealReading: { heldChain: () => null } } : null,
   });
 }
 
@@ -251,7 +251,8 @@ describe("the boot climb stays scoped to antigen and crossroads", () => {
       .toContain("nexusIslandsBelow(nexusStandsAt)");
     expect(call, "the island is the one `nexusScopeOrThrow` resolved").toContain("nexusPubkey");
     expect(call, "the realm re-announce needs the realm the charter names")
-      .toMatch(/realmId:\s*nexusAidOf\(readNexusDoc\(sealHome\)\)/);
+      .toMatch(/realm:\s*ownRealm \? \{ id: ownRealm, sealReading \}/);
+    expect(src).toContain("const ownRealm = nexusAidOf(readNexusDoc(sealHome));");
 
     // ③ THE THREE REFUSALS, at the boot. A hand passing one more board here would be compiling a
     //    COMPILED ABOUT-SET at a new address — read `nexus-board-climb`'s header before adding one.

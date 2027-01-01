@@ -9,6 +9,9 @@ import { runRealmBags } from "@lararium/keyhive/realm-steward";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 const aid = (name: string): string => `nexus-${createHash("sha256").update(name).digest("hex")}`;
 const charter = (name: string): NexusDoc => namedCharter(aid(name));
 
@@ -18,7 +21,7 @@ describe("carried realm planes without a primary charter", () => {
     const registry = await repo.create(emptyLarDoc());
     let carried = [charter("carried-a"), charter("carried-b")];
     const holder = makeRealmPlane({
-      repo, registry,
+      sealReading: MET_NOBODY, repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => carried,

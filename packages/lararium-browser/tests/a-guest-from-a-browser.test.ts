@@ -42,6 +42,9 @@ import { AUDIENCE, wire, world } from "../../lararium-mesh/tests/face-gate-fixtu
 import { pubOf, signerOf } from "../../lararium-mesh/tests/fixtures/carriage.js";
 import { signCarriageQuorum } from "@lararium/mesh/carriage-registry";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 const downs: (() => unknown)[] = [];
 afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
 const seedOf = (byte: number): Uint8Array => new Uint8Array(32).fill(byte), idOf = (url: string): string => parseAutomergeUrl(url as AutomergeUrl).documentId;
@@ -129,7 +132,7 @@ async function hearth(byte: number) {
   await materializeSharedLarDoc(mara.repo, register, "realm");
   await materializeSharedLarDoc(mara.repo, book, "book"); await say(mara.repo, book, "Salt");
   await catalog.change((d) => { d.tiddlers[BAG] = mutableLarRecord(BAG, { text: book }, "registry"); });
-  const plane = makeRealmPlane({ repo: mara.repo, registry: catalog, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
+  const plane = makeRealmPlane({ sealReading: MET_NOBODY, repo: mara.repo, registry: catalog, membership: { holdsCarriagePeer: () => false }, base: new DeterministicFederationGate(mara.vesselKey) });
   downs.push(() => { plane.dispose(); });
   await plane.refresh(charter);
   const bag = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault, registryDocs: () => [catalog.doc()] });

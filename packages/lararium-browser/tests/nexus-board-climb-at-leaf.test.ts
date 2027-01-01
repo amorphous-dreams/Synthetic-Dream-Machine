@@ -91,7 +91,7 @@ function leafClimb(r: Repo, at: NexusIdentityAt) {
     repo:         r,
     nexusPubkey:  nexusScopeOrThrow(nexusIdentity(at)),
     priorIslands: nexusIslandsBelow(at),
-    realmId:      null,   // a leaf keeps no seal home, so it stands in no realm
+    realm:        null,   // a leaf keeps no seal home, so it stands in no realm
   });
 }
 
@@ -341,7 +341,7 @@ describe("the leaf climb stays scoped to antigen and crossroads", () => {
     // ③ THE LEAF'S OWN SHAPE. A leaf keeps no seal home, so it stands in no realm — the crossroads
     //    re-announce must be handed NOTHING, never a borrowed or invented realm id.
     expect(climbCall, "a leaf holds no charter, so it may pass no realm but null")
-      .toMatch(/realmId:\s*null/);
+      .toMatch(/realm:\s*null/);
     expect(climbCall, "and it must never reach for a charter reader it has no seal home for")
       .not.toContain("nexusAidOf");
 

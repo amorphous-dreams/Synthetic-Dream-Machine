@@ -58,7 +58,7 @@ import {
   type RealmBagRegistration,
   type RealmCharterConsult,
   type StewardSigner,
-  type RealmBagFoldOptions,
+  type RealmBagFoldOptions, type SealReading,
 } from "./realm-bag.js";
 import { hex } from "./crypto.js";
 import { ownEntry } from "./stored-value.js";
@@ -189,9 +189,8 @@ export function makeRealmPlane(opts: {
   readonly memberAside?: (realmId: string) => (peerId: string) => boolean;
   /** THE STEWARD GUARD: every signer passes it before it seals (`realm-steward`). */
   readonly stewardGuard?: StewardGuard;
-  /** What this vessel knows of a Handle that sealed (its own handle book): every fold reads a Handle steward's
-   *  seal against it. Absent, a Handle seal reads against the chain it carries. */
-  readonly sealReading?: RealmBagFoldOptions;
+  /** What this vessel knows of a Handle that sealed (`names-reading`): every fold reads a Handle steward's seal against it. */
+  readonly sealReading: SealReading;
   /**
    * Fired after EVERY fold of the standing registrations — the stand, a verb this vessel ran, and (the one
    * that matters) a change ANOTHER member wrote onto the shared realm doc. The fold decides which documents
@@ -320,7 +319,7 @@ export function makeRealmPlane(opts: {
       ...(realmCharter ? { charter: realmCharter } : {}),
       ...(opts.pace    ? { pace:    opts.pace }    : {}),
       ...(memberAside ? { memberAside } : {}),
-      ...(opts.sealReading ? { sealReading: opts.sealReading } : {}),
+      sealReading: opts.sealReading,
       // A CABAL REALM answers to lineage standing in that realm alone: the Nexus lane and the charter-hearth
       // lane stay shut, so a Nexus member outside the cabal reads nothing of it.
       ...(kind === "cabal" ? { nexusLane: false, stands: (peerId: string) => opts.standsInRealm?.(peerId, realmId) ?? false } : {}),
