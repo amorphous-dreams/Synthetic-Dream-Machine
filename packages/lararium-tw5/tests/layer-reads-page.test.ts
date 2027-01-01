@@ -89,6 +89,13 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     } finally { survey = null; }
   });
 
+  test("RED: the survey names, in one line, each wiki every face of this house can still open, with the line that chooses who", async () => {
+    const wiki = (n: string, called: string, more: Record<string, unknown> = {}): ListedWiki & Record<string, unknown> => ({ slug: `id-${n.repeat(26)}`, uri: bagUri(`id-${n.repeat(26)}`), automergeUrl: "automerge:g", kind: "user", called, ...more });
+    const said = async (...wikis: unknown[]): Promise<string[]> => { survey = { wikis, active: ["herm"] }; try { return (await page({})).split("\n").filter((line) => line.includes("every face")); } finally { survey = null; } };
+    expect(await said(wiki("m", "diary", { open: true }), wiki("t", "todo", { open: true }), wiki("s", "shed"))).toEqual(["  every face of this house can open: diary, todo. To choose who reads one: lares wiki share <wiki> read=<names>; read= with no name keeps it yours"]);
+    expect(await said(wiki("s", "shed")), "CONTROL: a wiki somebody wrote a line for stays out").toEqual([]);
+  });
+
   test("RED: two wikis under one word each say so, with the address that opens them; a name of my own ends the notice", async () => {
     const mine = `id-${"m".repeat(26)}`, theirs = `id-${"t".repeat(26)}`, KEY = "ab12cd34ef56";
     const wiki = (slug: string, more: Partial<ListedWiki> & { handed?: true; maker?: string }): ListedWiki & Record<string, unknown> => ({ slug, uri: bagUri(slug), automergeUrl: "automerge:g", kind: "user", ...more });

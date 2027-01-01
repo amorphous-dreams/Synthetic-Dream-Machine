@@ -345,6 +345,9 @@ export const unseatedHousehold = (household: readonly string[], landing: readonl
 
 /** Whom a wiki reads and writes for until somebody writes its first share line: every face of the house. */
 export const HOUSEHOLD_DEFAULT = { read: "*", write: "*" } as const;
+/** Whether that default still opens a wiki `owner` made: no line stands for it, by its word or by its id. Another maker's line speaks for their own. */
+export const opensToHouse = (entries: readonly Pick<ShareEntry, "slug" | "wiki" | "kind" | "owner">[], wiki: { readonly slug: string; readonly called?: string }, owner: string | null | undefined): boolean =>
+  !entries.some((e) => e.kind === "wiki" && [e.slug, e.wiki].some((word) => word !== undefined && (word === wiki.slug || word === wiki.called)) && (!e.owner || !owner || e.owner === owner));
 
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
