@@ -8,12 +8,10 @@
  * the LIVENESS (maintenance feed + residency); this carries the AUTHORITY graph (Keyhive).
  *
  * DESIGN CONSTRAINTS:
- *   · DOCUMENT, not Group, and that is RULED rather than pending. A Group carries one HUMAN'S
- *     cloud — a veil, a PersonaGroup — where nested membership is the real shape. A CABAL takes
- *     a Document: canon #the-realm names the realm by its content-addressed *doc* identity, and
- *     a cabal IS the shared relation over that realm's resources, so it has no other name to
- *     take. `transitiveMembers()` would answer a question nobody asks of a cabal here.
- *     GroupId round-trips from stored bytes, so persistence never decided this either way.
+ *   · THE DOCUMENT BELONGS TO THE REALM: it locks what people share. The operator, 2 September 2026: "I think we
+ *     only use KeyHive "group" to represent the vails and PersonaGroup (the cloud of a single human's digital
+ *     footprints), NOT groups like Cabals on the network (yet)". So no Group stands here for a cabal. Which seat a
+ *     vouch should bring about stands open: lar:///ha.ka.ba/memory/rulings/a-keyhive-group-holds-one-faces-devices
  *   · forward_secrecy STAYS false — a deliberate THREAT-MODEL CHOICE, not an
  *     architectural impossibility (BeeKEM the substrate DOES keep
  *     FS against a passive adversary; the FS falls away one layer up, at Keyhive's

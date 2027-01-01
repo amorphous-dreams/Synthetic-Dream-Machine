@@ -89,7 +89,7 @@ export async function cmdCircle(args: ParsedArgs): Promise<number> {
 
 async function circleAdd(args: ParsedArgs): Promise<number> {
   const nym = args.positional[1];
-  if (!nym) throw new UsageError("add needs a nym (e.g. `lares circle add <verifying-key-hex> to=following`)");
+  if (!nym) throw new UsageError("add needs a nym (e.g. `lares circle add <handle-id> to=following`)");
   const circleId = circleOf(args);
   const petname  = typeof args.options["petname"] === "string" ? args.options["petname"].trim() : undefined;
   const cardPath = typeof args.options["card"] === "string" ? args.options["card"] : undefined;
@@ -181,7 +181,7 @@ async function circleCard(args: ParsedArgs): Promise<number> {
 
 async function circleRemove(args: ParsedArgs): Promise<number> {
   const nym = args.positional[1];
-  if (!nym) throw new UsageError("remove needs a nym (e.g. `lares circle remove <verifying-key-hex> to=following`)");
+  if (!nym) throw new UsageError("remove needs a nym (e.g. `lares circle remove <handle-id> to=following`)");
   const circleId = circleOf(args);
   const result = await composeUnfollow({ circles: makeDaemonCircleStore(await vesselDid()), nym, circleId });
   emit(args, {

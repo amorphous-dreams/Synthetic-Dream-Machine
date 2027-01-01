@@ -16,14 +16,16 @@ export function browserHandleActs(opts: {
   /** The WHO board and the persona board of the Nexus this vessel crossed to. */
   readonly board:       DocHandle<LarDoc>;
   readonly kelBoard:    Pick<DocHandle<LarDoc>, "doc">;
+  /** That Nexus, by its key. */
+  readonly nexus:       string;
   readonly handleIndex: number;
   readonly idbName:     string;
   /** The route the person typed for this act: the root opens under the ward. */
   readonly ward?:       WardRoute;
 }): HandleActs {
-  const { idbName, handleIndex } = opts;
+  const { idbName, handleIndex, nexus } = opts;
   return handleActs({
-    handleIndex,
+    handleIndex, nexus,
     board:      async () => opts.board,
     names:      () => makeBrowserPublicHandleStore(idbName),
     rootSeed:   async () => loadPersonaRootSeed(await makeBrowserIdbPersonaVault(idbName, opts.ward), handleIndex),

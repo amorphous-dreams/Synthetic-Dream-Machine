@@ -14,6 +14,9 @@ import { wikiLayers } from "@lararium/mesh/layer-address";
 import { linksOf, nameThing } from "@lararium/mesh/place-book";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { mintThing } from "@lararium/mesh/thing-id";
+import { faceRealmsOfLabels, type FaceLabel } from "@lararium/mesh/face-label";
+import { userIdOf } from "@lararium/mesh/user-id";
+import { faceNamesOf } from "../src/wiki-grants.js";
 import { recipeRecordFields } from "@lararium/mesh/wiki-recipe";
 import { bookOfFace, openFaceBook } from "../src/face-book.js";
 import { faceHomeOver } from "../src/face-home.js";
@@ -44,7 +47,7 @@ async function face() {
   let circle = "";
   for (const one of ["phone", "laptop"]) {
     await book.meeting(async (held) => {
-      circle = linksOf(held!.book).find((link) => link.names === "circle")!.id;
+      circle = linksOf(held!.book).find((link) => link.names === "face")!.id;
       const thing = mintThing(circle); ids.push(thing.id); await held!.save(nameThing({ ...thing, word: "garden", names: "wiki" }));
     });
     const id = ids.at(-1)!, canon = wikiLayers(name(), id).canon;
@@ -63,6 +66,23 @@ test("a standing meeting gathers two gardens by itself, and the one garden holds
   expect(await living(at)).toEqual([at.gathered]); await expect.poll(at.pages).toEqual(["laptop page", "phone page", "soup"]);
   await landRecords(at.catalog, { stray: storedLarRecord("stray", { text: "a move" }, "test") }); await meeting.tend(); expect(await living(at)).toEqual([at.gathered]);
   expect(at.faults).toEqual([]); meeting.stop(); await at.close();
+});
+test("a page signed in either garden still names its writer in the gathered one, to that writer alone", async () => {
+  const at = await face(), meeting = await at.stand(), SECRET = Buffer.from(name()).toString("hex"), WREN = "22".repeat(32);
+  const joined = { now: await at.book.joined() }, labels = ["fern", "wren"].map((petname, handleIndex) => ({ petname, relation: `rel-${petname}`, handleIndex })) as unknown as FaceLabel[];
+  const who = (caller: number) => faceNamesOf({
+    auth: { handleIndex: 0, faceRelation: "rel-fern", faceAddressSecret: SECRET }, siblings: () => new Map([["wren", { handleIndex: 1, faceRelation: "rel-wren", faceAddressSecret: WREN }]]),
+    callingFace: () => ({ handleIndex: caller }), faceRealms: (faces: Parameters<typeof faceRealmsOfLabels>[1]) => faceRealmsOfLabels(labels, faces), joined: (index: number) => index === 0 ? joined.now : new Map(),
+  } as unknown as Parameters<typeof faceNamesOf>[0])!.visits({}).whoOf!;
+  const signed = (secret: string) => [...at.ids, at.gathered].map((id) => userIdOf(secret, id)!), names = (caller: number, secret: string) => signed(secret).map((id) => who(caller)(id, at.gathered));
+  expect(names(0, SECRET)).toEqual([null, null, "fern"]);
+  await meeting.tend(); joined.now = await at.book.joined();
+  expect(names(0, SECRET)).toEqual(["fern", "fern", "fern"]);
+  // Another face of the same person reads no more than the one wiki says, whichever of the two asks.
+  expect(names(1, SECRET)).toEqual([null, null, "fern"]); expect(names(0, WREN)).toEqual([null, null, "wren"]);
+  // The join leads one way: a garden gathered into another never answers for it.
+  expect(who(0)(userIdOf(SECRET, at.gathered)!, at.ids[0]!)).toBeNull();
+  meeting.stop(); await at.close();
 });
 test("a garden whose lock seats somebody else stands apart, and two gardens keep the word", async () => {
   const at = await face(), guest = await Hive.open({ seed: seeded(0x62), rest: rests().archive }), store = addressOfDocument(documentIdOfUrl(wikiLayers(name(), at.ids[0]!).canon)!);

@@ -82,7 +82,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await put(page, { title: "$:/status/UserName", text: me });
     const theirs = `Draft of 'Soup' by ${FRIEND}`, ownDraft = `Draft of 'Stew' by ${me}`;
     await put(page,
-      { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: `$:/lares/names/${me}`, text: MINE },
+      { title: `$:/lares/names/${FRIEND}`, caption: NAME }, { title: `$:/lares/names/${me}`, caption: MINE },
       { title: "Soup", text: "soup" }, { title: theirs, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" },
       { title: "Stew", text: "stew" }, { title: ownDraft, "draft.of": "Stew", "draft.title": "Stew", text: "stew, thicker" },
       { title: "Note", text: `Ask [[${FRIEND}]].`, creator: FRIEND, modifier: FRIEND, created: "20261229000000000", modified: "20261229000000000" },
@@ -172,7 +172,7 @@ test("N8: a worn face signs by its key, and its own draft lists with no name", a
     const me = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { name: String($tw.wiki.getTiddlerText("$:/status/UserName") ?? "") }; });
     assert.match(me.name, /^[0-9a-f]{12}$/);
     step = "N8 the face's own draft names its key";
-    await put(page, { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${FRIEND}]].` },
+    await put(page, { title: `$:/lares/names/${FRIEND}`, caption: NAME }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${FRIEND}]].` },
       { title: `Draft of 'Soup' by ${FRIEND}`, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" }, { title: "$:/config/AnimationDuration", text: "0" });
     await story(page, "Stew", "Friends");
     await frame(page, "Stew").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: LIMIT });

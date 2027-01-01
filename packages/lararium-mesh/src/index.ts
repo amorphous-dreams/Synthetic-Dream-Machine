@@ -68,6 +68,13 @@ export * from "./recovery-registration.js";
 export * from "./capability.js";
 export * from "./domains.js";
 export * from "./face-atom.js";
+export * from "./thing-id.js";
+export * from "./place-book.js";
+export * from "./wiki-by-word.js";
+export * from "./gather-twins.js";
+export * from "./begin-layer.js";
+export * from "./layer-feed.js";
+export * from "./wiki-folder.js";
 export * from "./face-leaf-bond.js";
 export * from "./face-anchor.js";
 export * from "./face-anchor-custody.js";
@@ -226,7 +233,7 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
-export { calledHere, calledOf, faceBagWord, handedBagOf, handedBagsMeant, handedSlugOf, handleWord, handedWikiOf, handedWikisOf, stackedUnder, wasHanded, wordUnder, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { calledHere, calledOf, faceBagWord, handedBagOf, handedBagsMeant, handleWord, handedWikiOf, handedWikisOf, wasHanded, type HandedWiki } from "./handed-wiki.js";
 export { handedSlugsMeant, hasLeftWiki, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy, type LeftWiki } from "./left-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
@@ -547,6 +554,7 @@ export * from "./handle-card.js";
 export * from "./handle-acts.js";
 export * from "./board-claims.js";
 export * from "./people-heard.js";
+export * from "./claim-edge.js";
 export * from "./handle-orchestration.js";
 export * from "./ahi-ka.js";
 export * from "./cas-caps.js";
@@ -658,7 +666,7 @@ export * from "./persona-selves.js";
 export * from "./holdings-witness.js";
 
 export { nexusIdentity, nexusScopeOrThrow, nexusScopeMoved, nexusIslandsBelow, admittedJoineeIsland,
-         type NexusIdentity, type NexusIdentityAt } from "./nexus-identity.js";
+         isNexusScope, type NexusIdentity, type NexusIdentityAt } from "./nexus-identity.js";
 // The boards a CLIMB moves. WHO and carriage stay deliberately absent from this surface, and
 // `nexus-board-climb`'s header carries the reason for each refusal.
 export { climbNexusBoards, carryAntigenUpTheGradient,

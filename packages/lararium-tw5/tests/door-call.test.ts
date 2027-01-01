@@ -434,11 +434,14 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await words()).toMatch(/body of one[^]*body of two/);
     expect(await words()).not.toContain("my ");
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
-    // Canon's own slot leaves by no plain delete; hiding it takes the word, and the page sheds the call with it.
+    // Canon's own slot leaves by no plain delete; hiding it takes the word, and marks that slot alone.
     expect(await r.call("delete", { title: `${at}#/two` })).toMatchObject({ decision: "refused", refusal: "delete-mode-needed" });
     expect(await words()).toContain("body of two");
-    expect(await r.call("delete", { title: `${at}#/two`, way: "kapae" })).toMatchObject({ decision: "removed", mode: "cut" });
-    expect(await words()).not.toMatch(/body of two|#\/two/);
+    expect(await r.call("delete", { title: `${at}#/two`, way: "kapae" })).toMatchObject({ decision: "removed", mode: "kapae" });
+    expect(await words()).not.toContain("body of two");
+    expect(await words(), "the page keeps the call, for the press that shows the slot again").toContain("#/two");
+    expect(await r.call("delete", { title: `${at}#/two`, way: "reveal" })).toMatchObject({ decision: "removed" });
+    expect(await words()).toContain("body of two");
   });
 
   test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {

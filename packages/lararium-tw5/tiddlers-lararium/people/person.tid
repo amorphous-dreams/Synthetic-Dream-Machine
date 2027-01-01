@@ -9,7 +9,7 @@ caption: the circles a person stands in
      of those tags off. -->
 \whitespace trim
 \procedure lar-person-box(circle, class)
-<$checkbox class=<<class>> filter="[function[people.worn],<circle>match<currentTiddler>]" checkactions="<$action-listops $tags='[<circle>]'/>" uncheckactions="<$list filter='[function[people.gathers],<circle>]' variable='one'><$action-listops $tags='-[<one>]'/></$list>">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox>&#32;
+<$checkbox class=<<class>> filter="[function[people.worn],<circle>match<currentTiddler>]" checkactions="<$action-listops $tags='[<circle>]'/>" uncheckactions="<$list filter='[function[people.gathers],<circle>]' variable='one'><$action-listops $tags='-[<one>]'/></$list>">&#32;<$text text={{{ [<circle>get[caption]] }}}/></$checkbox>&#32;
 \end
 <%if [all[current]prefix[$:/lares/names/handle-]] %>
 <div class="lar-person">

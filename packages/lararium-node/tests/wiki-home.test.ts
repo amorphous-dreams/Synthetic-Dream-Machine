@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { leafOwner, mintsAtPour, ownedElsewhere } from "../src/founding-pour.js";
 import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, markWikiFounded, readRealmLabels, wikiOwnerOf } from "../src/realm-labels.js";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { markFolder } from "../src/folder-marks.js";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { realmWikiLabels } from "../src/realm-wiki-labels.js";
@@ -67,26 +67,29 @@ describe("two faces of one house each make a `notes`", () => {
 
 describe("a handed wiki rests where its maker keeps it", () => {
   const RELATION = { Heron: "1b1b1b1b-0000-4000-8000-000000000001", Egret: "2c2c2c2c-0000-4000-8000-000000000002" } as const, FAR = "3d3d3d3d-0000-4000-8000-000000000003";
-  const slugOf = (face: keyof typeof RELATION) => handedSlugOf(RELATION[face], "notes");
+const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: `id-${"f".repeat(26)}` } as const;
+  /** A face makes a `notes` of its own: its book hands the id, a mark keeps the word beside it, and the folder settles. */
+  const makes = (face: keyof typeof RELATION): void => { const who = { folder: face, petname: face, relation: RELATION[face] }; markFolder(house, who, { id: ID[face], word: "notes" }); settleOwnWiki(house, ID[face], who); };
   const folder = (slug: string, worn: string) => { const home = wikiHomeOf(house, slug, worn); return home === null ? null : join(home.shelf("wikis")!, home.word); };
   beforeEach(() => { for (const [petname, relation] of Object.entries(RELATION)) expect(writeFaceLabel({ relation, petname, handleIndex: petname === "Heron" ? 0 : 1 }, house)).toBe(true); });
 
   test("RED WH5 — two faces that made and shared a `notes` each lead to one folder a wiki, from either reader, in either order", () => {
-    for (const order of [[HERON, EGRET], [EGRET, HERON]]) {
-      rmSync(join(house, "config", "realm-labels"), { recursive: true, force: true }); rmSync(join(house, "faces"), { recursive: true, force: true });
-      for (const face of order) settleOwnWiki(house, "notes", face);
+    for (const order of [["Heron", "Egret"], ["Egret", "Heron"]] as const) {
+      for (const shelf of ["realm-labels", "folder-marks"]) rmSync(join(house, "config", shelf), { recursive: true, force: true }); rmSync(join(house, "faces"), { recursive: true, force: true });
+      for (const face of order) makes(face);
       const [herons, egrets] = [folder("notes", "Heron"), folder("notes", "Egret")];
       expect(new Set([herons, egrets]).size).toBe(2);
-      expect([folder(slugOf("Heron"), "Egret"), folder(slugOf("Egret"), "Heron")]).toEqual([herons, egrets]);
-      expect([runsUnder(house, "notes", "Heron", "Egret"), runsUnder(house, "notes", "Heron", "Heron")]).toEqual([slugOf("Heron"), "notes"]);
-      expect(keepsItsOwn(house, slugOf("Heron"), "Egret"), "a handed wiki never reads as the reader's own").toBe(false);
+      expect([folder(ID.Heron, "Egret"), folder(ID.Egret, "Heron")]).toEqual([herons, egrets]);
+      expect([runsUnder(house, "notes", "Heron", "Egret"), runsUnder(house, "notes", "Heron", "Heron")]).toEqual([ID.Heron, ID.Heron]);
+      expect(keepsItsOwn(house, ID.Heron, "Egret"), "a handed wiki never reads as the reader's own").toBe(false);
     }
   });
 
   test("RED WH6 — the hand-over alone names a maker's folder where its own wear has yet to; a maker of another house takes a realm of its own", () => {
-    settleHandedWiki(house, { slug: slugOf("Heron"), word: "notes", maker: RELATION.Heron });
-    expect([folder(slugOf("Heron"), "Egret"), wikiOwnerOf(house, "notes")]).toEqual([join(REALM(), "notes"), "Heron"]);
-    const far = { slug: handedSlugOf(FAR, "notes"), word: "notes", maker: FAR };
+    markFolder(house, { folder: "Heron", petname: "Heron", relation: RELATION.Heron }, { id: ID.Heron, word: "notes" });
+    settleHandedWiki(house, { slug: ID.Heron, maker: RELATION.Heron });
+    expect([folder(ID.Heron, "Egret"), wikiOwnerOf(house, "notes")]).toEqual([join(REALM(), "notes"), "Heron"]);
+    const far = { slug: ID.far, handle: "notes", maker: FAR };
     settleHandedWiki(house, far); settleHandedWiki(house, far);
     expect(folder(far.slug, "Egret")).toBe(join(house, "realms", "by-3d3d3d3d-notes", "wikis", far.slug));
     expect(readRealmLabels(house).find((l) => l.petName === "by-3d3d3d3d-notes")?.realms).toEqual([{ slug: far.slug, word: "notes", maker: FAR }]);
@@ -94,10 +97,10 @@ describe("a handed wiki rests where its maker keeps it", () => {
   });
 
   test("RED WH7 — the words this house hands its readers: a sibling types the realm's wiki by its word, its maker or its realm", () => {
-    settleOwnWiki(house, "notes", { folder: "Heron", petname: "Heron" });
+    makes("Heron");
     const words = [...handedWords(house), ...realmWikiLabels(house)];
-    const book = islandBookOfRecords(derivedIslandLabels([], [], [{ slug: slugOf("Heron"), word: "notes", maker: RELATION.Heron }]), { realms: words });
-    expect(["notes", "heron-notes", "heron:notes", "notes:notes"].map((word) => book.spaceOf(word))).toEqual(Array(4).fill(slugOf("Heron")));
+    const book = islandBookOfRecords(derivedIslandLabels([], [], [{ slug: ID.Heron, handle: "notes", maker: RELATION.Heron }]), { realms: words });
+    expect(["notes", "heron-notes", "heron:notes", "notes:notes"].map((word) => book.spaceOf(word))).toEqual(Array(4).fill(ID.Heron));
   });
 });
 

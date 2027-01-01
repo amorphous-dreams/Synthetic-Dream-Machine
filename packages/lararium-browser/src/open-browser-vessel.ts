@@ -9,7 +9,7 @@ import { oneEngine } from "./one-engine.js";
 import { unseatedPages } from "./unseated-pages.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
-import { UNRESTED_VERB } from "@lararium/tw5";
+import { NAME_SAID_VERB, UNRESTED_VERB, type VerbReactor } from "@lararium/tw5";
 import { hiveWaits, hiveWaitsRest, landHiveWaits, onHiveWaits } from "@lararium/keyhive/hive-waits";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -175,6 +175,7 @@ import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { standPageWikis, PageWikiRefused, type PageWikiFace, type PageWikis } from "./page-wiki-mount.js";
 import { standFaceDaemonCanon, type FaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
 import { type WideningRead } from "@lararium/mesh/edge-frontier";
+import { NAME_ACTS, nameActIndex, namesOnPages, sayNameAct } from "./names-on-pages.js";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { readBrowserFaceAddressSecret, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
@@ -196,7 +197,7 @@ import {
 import type { BrowserVesselIdentity }        from "./browser-vessel-identity.js";
 import { personaPanelStateArgs }             from "./persona-panel-state.js";
 import { BrowserVesselIslandPool, type PageLifeFeed } from "./browser-vessel-island-pool.js";
-import type { HandleActs }                   from "@lararium/mesh/handle-acts";
+import type { HandleActs, SeenClaim }                   from "@lararium/mesh/handle-acts";
 import { browserHandleActs }                 from "./browser-handle-acts.js";
 
 /** Browser advertises the MINIMAL grant (constrained vessel): a small live-wiki set
@@ -1582,11 +1583,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     console.log(`[hive] sealed files the storage refused: ${now}`);
     for (const face of facesOnPages()) paintPanel(face, UNRESTED_VERB, unrested());
   }) });
+  /** Each face's own public names, read off the boards of the Nexus this vessel publishes to and drawn on that face's pages. */
+  const names = namesOnPages({
+    repo, nexus: nexusPubkey, paint: paintPanel,
+    prefixOf: async (face) => (await loadBrowserFaceAnchor(idbName, face))?.personaKelPrefix ?? null,
+  });
+  held.stood.push({ what: "the faces' names", down: () => { names.stop(); } });
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
     pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session); pushNexusState(session);
     if (unrested().files > 0) paintPanel(face, UNRESTED_VERB, unrested(), session);
-    if (face !== null) void promotePanels.get(face)?.refresh(true).catch(console.warn);
+    if (face !== null) { names.push(face, session); void promotePanels.get(face)?.refresh(true).catch(console.warn); }
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
     if (!bindings || !vmManager || !wikiActivation) return;
@@ -2388,10 +2395,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // glamour. Each resolves the per-Nexus WHO board at the address the who-plane already reads (`whoBoardDocUrl`),
       // seats the persona index (the arg, else the worn persona, else the founding index), and calls the
       // shared act. WITHHELD boots hold no public board, so a face verb fails closed with an honest reason.
-      const resolveFaceIndex = async (args: Record<string, unknown>): Promise<number> => {
-        if (args["persona"] !== undefined) return Number(args["persona"]);
-        return (await loadBrowserActivePersona(idbName)) ?? FOUNDING_PERSONA_INDEX;
-      };
+      const ordinalOfPress = (presenter: string | undefined): number | undefined => { const face = pressedBy(presenter); return hats.all().find((hat) => hat.group === face)?.ordinal; };
       const resolveWhoBoard = async (verb: string): Promise<DocHandle<LarDoc>> => {
         if (!relayGated || !relayAdapter?.session) {
           throw new Error(`[face-${verb}] this vessel holds no public WHO board — it has not crossed to a hearth, so it has no board to name a face on.`);
@@ -2399,39 +2403,52 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return materializeSharedLarDoc(repo, whoBoardDocUrl(nexusPubkey), "board:who-face");
       };
       // One face's public-name acts, over the two boards this vessel crossed to; the person types their ward for each act.
-      const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>): Promise<HandleActs> => {
-        const handleIndex = await resolveFaceIndex(args);
+      const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>, presenter: string | undefined): Promise<HandleActs> => {
+        const handleIndex = await nameActIndex(args, ordinalOfPress(presenter), async () => (await loadBrowserActivePersona(idbName)) ?? FOUNDING_PERSONA_INDEX);
         const board = await resolveWhoBoard(verb);
         const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
-        return browserHandleActs({ board, kelBoard, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+        return browserHandleActs({ board, kelBoard, nexus: nexusPubkey, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+      };
+
+      /** The claim the press named: its `nym`, and the `word` the person read. */
+      const seenIn = (args: Record<string, unknown>): SeenClaim => ({ ...(typeof args["nym"] === "string" ? { nym: args["nym"] } : {}), ...(typeof args["word"] === "string" ? { word: args["word"] } : {}) });
+
+      /** Seat one act on a name: its answer goes back to the caller, and the pages of the face that pressed hear what came of it. */
+      const nameAct = (verb: string, act: VerbReactor): void => {
+        if (!NAME_ACTS.has(verb)) throw new Error(`${verb} stands outside the acts on a name`);
+        registry.register(verb, (args, context) => sayNameAct(verb, async () => await act(args, context) as Record<string, unknown>, (said) => { paintPanel(pressedBy(context.invocation.requestedBy), NAME_SAID_VERB, { ...said }); }));
       };
 
       // face-publish — announce a persona-anchored glamour onto the WHO board (fail-closed on an absent anchor or chain,
       // in the shared core). Returns the announced card for the UI to reflect.
-      registry.register("face-publish", async (args) => {
+      nameAct("face-publish", async (args, context) => {
         const glamour = String(args["glamour"] ?? "").trim();
         if (!glamour) throw new Error("face-publish: a `glamour` (display name) is required");
-        const card = await (await handleActsFor("publish", "publish", args)).publish(glamour);
+        const card = await (await handleActsFor("publish", "publish", args, context.invocation.requestedBy)).publish(glamour);
         return { verb: "face-publish", nym: card.nym, glamour: card.glamour, actCid: card.actCid, parents: card.parents };
       });
 
       // face-burn — bury the name. SELF-burn by default (the seated handle key); `from-persona` buries it from
       // ABOVE (the owning persona's head op-key), resolving the owner head off the per-Nexus persona-KEL board.
-      registry.register("face-burn", async (args) => {
+      nameAct("face-burn", async (args, context) => {
         const fromPersona = args["from-persona"] === true || args["from-persona"] === "true";
-        const card = await (await handleActsFor("burn", "burn", args)).burn({ fromPersona });
+        const card = await (await handleActsFor("burn", "burn", args, context.invocation.requestedBy)).burn({ fromPersona, seen: seenIn(args) });
         return { verb: "face-burn", nym: card.nym, actCid: card.actCid, parents: card.parents, burned: true, hand: fromPersona ? "owner" : "self" };
       });
 
+      // face-take-down · face-put-back — shadow this name's claim on this Nexus's board, or show it again. The name lives on, here and elsewhere.
+      nameAct("face-take-down", async (args, context) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args, context.invocation.requestedBy)).takeDown(seenIn(args)) }));
+      nameAct("face-put-back", async (args, context) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args, context.invocation.requestedBy)).putBack(seenIn(args)) }));
+
       // face-rotate — seat a fresh key under the same name; the owning persona authorizes, so a key a lost device held stops there.
-      registry.register("face-rotate", async (args) => {
-        const card = await (await handleActsFor("rotate", "turn the key of", args)).rotate();
+      nameAct("face-rotate", async (args, context) => {
+        const card = await (await handleActsFor("rotate", "turn the key of", args, context.invocation.requestedBy)).rotate();
         return { verb: "face-rotate", nym: card.nym, actCid: card.actCid, parents: card.parents };
       });
 
       // face-attest — sign a claim under the face's head, carried ON the card, verified reader-locally. Not a
       // chain event; writes nothing to the board.
-      registry.register("face-attest", async (args) => {
+      registry.register("face-attest", async (args, context) => {
         // THE STRUCTURED EDGE, at the browser door: a named surface + the foreign subject it names. The verb
         // reaches the adapter family through the SAME mapping the CLI uses (`handleClaimFrom`), so a new
         // adapter opens on both doors at once and neither door learns a new argument.
@@ -2440,7 +2457,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           args["return-locator"] === undefined ? undefined : String(args["return-locator"]),
         );
         if (!claim) throw new Error(`[face-attest] no adapter answers that claim — name a surface (${HANDLE_CLAIM_SURFACES.join(" · ")}) and its subject.`);
-        const statement = await (await handleActsFor("attest", "attest under", args)).attest(claim);
+        const statement = await (await handleActsFor("attest", "attest under", args, context.invocation.requestedBy)).attest(claim);
         return { verb: "face-attest", prefix: statement.prefix, headEventCid: statement.headEventCid, claim: statement.claim, sig: statement.sig };
       });
 
@@ -2597,7 +2614,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         void calls.run(hat?.atom?.key ?? null, ask.verb, ask.args, { page: session }).catch((err: unknown) => {
           const why = err instanceof Error ? err.message : String(err);
           console.warn(`[vessel] the press ${ask.verb} did not run: ${why}`);
-          if (session !== undefined) void pageWikis?.place(session, "system-alert", { kind: "press", cause: ask.verb, message: `${ask.verb} did not run: ${why}` }).catch(() => {});
+          // Said here too, for a refusal the gate gives ahead of the act.
+          if (NAME_ACTS.has(ask.verb)) paintPanel(face, NAME_SAID_VERB, { verb: ask.verb, band: "refused", text: why }, session);
+          else if (session !== undefined) void pageWikis?.place(session, "system-alert", { kind: "press", cause: ask.verb, message: `${ask.verb} did not run: ${why}` }).catch(() => {});
         });
       };
       /** A CROSSING RUNS AS THE FACE WHOSE WIKI FIRED IT (`noiAsk`). A record's own text wears no face, so what it asks runs nowhere. */

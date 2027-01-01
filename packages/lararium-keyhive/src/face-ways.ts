@@ -101,7 +101,7 @@ export async function trueHomesAbroad(at: {
 export async function goAbroad(ports: AbroadPorts, way: { readonly charter: string; readonly consent: CarriageConsent; readonly signs: (circle: string) => Promise<string>; readonly cardKey: string | undefined }): Promise<string | null> {
   const home = await standSeatAbroad(ports, { cardKey: way.cardKey });
   if (!home) return null;
-  const consent: CarriageConsent = { ...way.consent, seat: { circle: home.circle, sig: await way.signs(home.circle) } };
+  const consent: CarriageConsent = { ...way.consent, seat: { personaGroup: home.circle, sig: await way.signs(home.circle) } };
   await ports.record.say((draft) => { sayWayAbroad(draft, ports.nexus, { charter: way.charter, consent: JSON.stringify(consent) }); });
   return await signedCardOf(home, consent);
 }
@@ -110,7 +110,7 @@ export async function goAbroad(ports: AbroadPorts, way: { readonly charter: stri
  * them, so a device that sits in no such circle yet answers null, and the other one shows it.
  */
 async function signedCardOf(home: HomeAbroad, { seat }: CarriageConsent): Promise<string | null> {
-  return seat && (await circlesSat(home.hive, [seat.circle])).length > 0 ? nexusCardText({ ...await home.card(), ...seat }) : null;
+  return seat && (await circlesSat(home.hive, [seat.personaGroup])).length > 0 ? nexusCardText({ ...await home.card(), sig: seat.sig }) : null;
 }
 
 /** One Nexus the face went to, as a panel shows it. */

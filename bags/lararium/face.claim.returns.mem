@@ -1,0 +1,104 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///face.claim.returns`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "show a Handle's claim again on the board it came down from"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///face.claim.returns"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "face.claim.returns"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.claim.returns ~ a claim put back
+
+`lares handle put-back` lowers the mark `lares handle take-down` raised, so the persona's claim shows again on this Nexus's public board. A burned Handle never returns.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ put-back
+
+```memetic-wikitext
+<<has entity=`example` name=`put-back` params=`~ show the claim again under the seated key`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ persona
+
+```memetic-wikitext
+<<has entity=`arg` name=`persona` params=`takes/index ~ the persona whose Handle acts; absent, the store door's default`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ hand
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`hand` params=`who/seat-or-hand key/handle-head ~ the store door signs on the WHO board under the Handle's key`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ store-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`store-refused` params=`~ the store door refused; the line names why`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ moved · unmoved
+
+```memetic-wikitext
+<<has entity=`band` name=`moved` params=`exit/0 ~ the claim shows again on this board`>>
+<<has entity=`band` name=`unmoved` params=`exit/0 ~ it showed already`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares handle put-back
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares handle put-back]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · handle-card · kapae
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/handle-card`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b9JEdpFwd8iLzsV0YRZyPiJCZZkLBQprtp_JkyfPsfo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

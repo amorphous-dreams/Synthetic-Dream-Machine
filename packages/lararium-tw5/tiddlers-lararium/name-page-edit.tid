@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/templates/names/edit
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+<!-- A page of my names book opens on the word; the core's own editor keeps the notes beneath. -->
+<label class="lar-name-page">What I call it&#32;<$edit-text field="caption" tag="input" type="text" default="" class="tc-edit-texteditor" cancelPopups="yes"/></label>
+
+<$transclude $tiddler="$:/core/ui/EditTemplate/body/default" $mode="block"/>

@@ -258,6 +258,19 @@ describe("the share door", () => {
     expect(f.out.join("\n")).toMatch(/another face shared with its owner \(tools-0123456789\)/);
   });
 
+  test("RED: a share whose id its reader already holds for something else says so by the person, and the line ends red", async () => {
+    const f = fake({ file: "", applied: { granted: 0, pending: 0, claimed: [{ slug: "notes", grantee: 2 }] } });
+    expect(await cmdShare("wiki", f.doors)(args(["notes"], { read: "h2" }))).toBe(1);
+    expect(f.err.join("\n")).toMatch(/nothing landed for .*referee.*: they already hold another wiki under the id "notes" carries/);
+  });
+
+  test("RED: a bag publishes a name as a wiki does, and a bag of the house publishes none", async () => {
+    const f = fake();
+    expect(await cmdShare("bag", f.doors)(args(["tools"], { read: "h2", handle: "Ana's Tools" }))).toBe(0);
+    expect(f.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "tools", handle: "Ana's Tools" } });
+    expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Tools"');
+  });
+
   test("RED: SH17 — a line that seats somebody new says they read the past too; a line that seats nobody says nothing", async () => {
     const past = /can read everything this bag ever held, deleted pages and older wordings too/;
     const f = fake();
@@ -645,7 +658,7 @@ describe("a share verb whose socket went", () => {
     expect(await cmdShare("wiki", doors)(args(["garden"], { read: "h2", handle: "Ana's Garden" }))).toBe(0);
     expect(told, "told with no verb run yet").toEqual([0]);
     expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Garden"\n  lar://anas-garden/ opens it for them, unless a wiki of their own already goes by anas-garden');
-    expect(f.out.join("\n"), "no claim that her own word stays home").toContain('your own word "garden" still travels');
+    expect(f.out.join("\n"), "her own word stays home").not.toMatch(/"garden"/);
     expect(f.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "garden", handle: "Ana's Garden" } });
     expect(await cmdShare("wiki", { ...doors, askName: async (word) => { asked.push(word); return ""; } })(args(["garden"], { note: "why" }))).toBe(0);
     expect(asked, "a standing share asks nothing").toEqual([]);
@@ -655,10 +668,21 @@ describe("a share verb whose socket went", () => {
     expect(await cmdShare("wiki", { ...g.doors, askName: async (word) => `the ${word} gate` })(args(["garden"], { read: "h2" }))).toBe(0);
     expect(parseShareFile(g.file()!)[0]!.handle, "a person at a terminal gets asked").toBe("the garden gate");
 
+    const e = fake(), offered: string[] = [];
+    expect(await cmdShare("wiki", { ...e.doors, askName: async (word) => { offered.push(word); expect(e.verbs, "asked before anything lands").toEqual([]); return ""; } })(args(["garden"], { read: "h2" }))).toBe(0);
+    expect([offered, parseShareFile(e.file()!)[0]!.handle], "Enter publishes the word the terminal showed").toEqual([["garden"], "garden"]);
+
+    const n = fake();
+    expect(await cmdShare("wiki", n.doors)(args(["garden"], { read: "h2" }))).toBe(0);
+    expect(parseShareFile(n.file()!)[0]!.handle, "where nobody can answer, no word travels").toBeUndefined();
+    expect(n.out.join("\n")).toContain("they will see no name for it, only its id");
+    expect(await cmdShare("wiki", { ...n.doors, askName: async () => "Our garden" })(args(["garden"], { note: "why" }))).toBe(0);
+    expect(parseShareFile(n.file()!)[0]!.handle, "a share that names nothing yet asks at the next line").toBe("Our garden");
+
     const h = fake();
     expect(await cmdShare("wiki", h.doors)(args(["garden"], { read: "h2", handle: "庭" }))).toBe(2);
     expect([h.file(), h.verbs], "a name an address cannot spell shares nothing").toEqual([null, []]);
-    expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "h2", handle: "Notes" }))).toBe(2);
+    expect(await cmdShare("bag", h.doors)(args(["lararium"], { read: "h2", handle: "Notes" })), "a bag of the house goes by one word for everybody").toBe(2);
     expect(h.file()).toBeNull();
   });
 });

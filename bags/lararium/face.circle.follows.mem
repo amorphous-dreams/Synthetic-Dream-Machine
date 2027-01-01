@@ -36,7 +36,7 @@ uri-path  = "face.circle.follows"
 !! takes ~ nym · to · petname · card
 
 ```memetic-wikitext
-<<has entity=`arg` name=`nym` params=`takes/nym needs/required seat/1 as/<nym> ~ the nym's verifying key, hex`>>
+<<has entity=`arg` name=`nym` params=`takes/nym needs/required seat/1 as/<nym> ~ the handle's lasting id, which holds while its key and its name turn`>>
 <<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle; following, the primary system circle, stands by default`>>
 <<has entity=`arg` name=`petname` params=`takes/label ~ the nym's private local label`>>
 <<has entity=`arg` name=`card` params=`takes/host-path ~ a carried HandleCard JSON file that TOFU-admits an unmet nym`>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SQsZu3r8xj5aTlxwFRa3umdgelctXIWIC9vkpP3xtJ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NnJI7W26wQQn00OByb1QXBEcwt2SY3HgLaam8oGxL54`>>
 
 <<^ code=`&#x0004;` to=`?`>>

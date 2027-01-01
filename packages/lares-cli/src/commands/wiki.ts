@@ -392,7 +392,8 @@ const ofWiki = (name: string, verb: WikiSubcommand, second?: string): WikiSubcom
   const { wikiOfLine } = await import("../line-bind.js");
   const read = await wikiOfLine(["wiki", name], said, second === undefined || rest[0] === undefined ? {} : { [second]: rest[0] });
   if (read !== null && "code" in read) { console.error(`lares wiki ${name}: ${read.message}`); return 2; }
-  return await verb({ ...args, positional: [read?.slug ?? said, ...rest] });
+  const heard = second === undefined || rest[0] === undefined ? rest : [read?.beside[second] ?? rest[0], ...rest.slice(1)];
+  return await verb({ ...args, positional: [read?.slug ?? said, ...heard] });
 };
 
 /** The wiki door's verbs, each to its handler; each verb's words ride its carrier (`lares help wiki <verb>`). */

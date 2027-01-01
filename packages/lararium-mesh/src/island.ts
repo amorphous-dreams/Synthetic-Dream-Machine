@@ -50,13 +50,12 @@ export function islandKeyOf(group: IslandGroup, space: string): string {
 }
 
 /**
- * A WIKI ANOTHER FACE HANDED OVER, as its reader's catalog names it: the word its maker made it under, the maker's relation, and the
- * one word this reader's vessel runs it under (`slug`). Two makers may choose one word, and two devices of one reader may hear of
- * them in either order, so the running word computes from the wiki's key and never from what else stands here.
+ * A WIKI ANOTHER FACE HANDED OVER, as its reader's catalog names it: the id its maker's book gave it (`slug`), alike for
+ * everyone who holds it, and the maker's relation. The word the maker keeps for it stays in their own book.
  */
 export interface HandedWiki {
-  readonly slug: string; readonly word: string; readonly maker: string;
-  /** The name its maker published for it in the act of sharing, as they typed it. Its readers see this one; `word` keys the wiki. */
+  readonly slug: string; readonly maker: string;
+  /** The name its maker published for it in the act of sharing, as they typed it. Its readers see this one. */
   readonly handle?: string;
   /** Each word this reader called it by before its maker published another. A link written then still leads here. */
   readonly wore?: readonly string[];
@@ -72,15 +71,11 @@ export function handleWord(handle: string): string | null {
   const word = plain.replace(/[^a-z0-9_]+/g, "-").replace(/^[-_]+|-+$/g, "").slice(0, 63);
   return WIKI_WORD.test(word) ? word : null;
 }
-/** What a reader calls a handed wiki: the word of its published name, else the word its maker made it under. */
-export const calledOf = (handed: Pick<HandedWiki, "word" | "handle">): string => (handed.handle === undefined ? null : handleWord(handed.handle)) ?? handed.word;
+/** What a reader calls a handed wiki: the word of its published name, else its id. */
+export const calledOf = (handed: Pick<HandedWiki, "slug" | "handle">): string => (handed.handle === undefined ? null : handleWord(handed.handle)) ?? handed.slug;
 
-/** A wiki's key: its maker's relation and the word at its making. No renaming, no key turn and no restore moves it. */
-const wikiKeyOf = (maker: string, word: string): string => islandKeyOf({ kind: "face", id: maker }, word);
-
-/** The word a vessel runs a handed wiki under: its own word, then the head of its key, alike on every device. */
-const KEY_HEAD = 10;
-export const handedSlugOf = (maker: string, word: string): string => `${word.slice(0, 63 - 1 - KEY_HEAD)}-${wikiKeyOf(maker, word).slice(0, KEY_HEAD)}`;
+/** A wiki's key: its maker's relation and the wiki's id. No renaming, no key turn and no restore moves it. */
+const wikiKeyOf = (maker: string, id: string): string => islandKeyOf({ kind: "face", id: maker }, id);
 
 /**
  * An island as one reader holds it: the petname it calls the island by, the space it runs to reach it, and, where a group stands
@@ -291,20 +286,19 @@ const DAEMON_SLUG = "daemon";
  * leads to the id, so a rename moves a label and no wiki. Two wikis of one word claim it for neither, and each answers by its owner's
  * label. A slug the book does not name reads as its own word: the house's wikis, and the daemon's.
  *
- * A HANDED WIKI'S LABEL carries the word its maker made it under beside the slug it runs under, its maker's relation, and the name its
- * maker published where that reads otherwise (`called`). It claims the bare word a reader calls it by only where this reader made no wiki of that word (`lone`). A label this reader authored for it stands instead.
+ * A HANDED WIKI'S LABEL carries its id, its maker's relation, and the name its maker published (`called`). It claims the bare word a reader calls it by only where this reader made no wiki of that word (`lone`). A label this reader authored for it stands instead.
  *
- * INSIDE A HANDED WIKI (`within`, its maker's relation) the words read as its maker wrote them: that maker's wikis answer to their own
- * words first, and the reader's wiki of the same word steps back to `worn-<word>`.
+ * INSIDE A HANDED WIKI (`within`, its maker's relation) the words read as its maker wrote them: that maker's wikis answer to the names they
+ * published first, and the reader's wiki of the same word steps back to `worn-<word>`.
  */
 export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<Readonly<Record<string, unknown>>>, handed: Iterable<HandedWiki> = [], within: string | null = null, words: ReadonlyMap<string, string> = new Map()): Record<string, string>[] {
   const labels = [...standing].flatMap((fields) => islandLabelOf(fields) ?? []);
   const claimed = new Set(labels.map((l) => l.petname));
   const held = new Set(labels.map((l) => `${l.owner}/${l.slug}`));
   const out: Record<string, string>[] = [];
-  const given = [...handed].filter((h) => WIKI_WORD.test(h.slug) && WIKI_WORD.test(h.word)).sort((a, b) => (a.slug < b.slug ? -1 : 1));
+  const given = [...handed].filter((h) => WIKI_WORD.test(h.slug)).sort((a, b) => (a.slug < b.slug ? -1 : 1));
   const runs = new Set(given.map((h) => h.slug)), own = new Set([...slugs].filter((slug) => !runs.has(slug)));
-  const makers = new Set(given.filter((h) => h.maker === within).map((h) => h.word));
+  const makers = new Set(given.filter((h) => h.maker === within).map(calledOf));
   // The label wears the word's plain key. A word no address spells (`my songs`) leaves its wiki answering by the id, so none stands unreached.
   const wordOf = (space: string): string => { const word = words.get(space)?.toLowerCase() ?? space; return WIKI_WORD.test(word) ? word : space; };
   const mine = [...own].filter((space) => WIKI_WORD.test(space) && space !== DAEMON_SLUG).sort();
@@ -318,15 +312,15 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
     out.push({ title: islandLabelTitle(owner, slug), owner, slug, ...(displaced ? {} : { petname: slug }), ...(twin ? { twin: "yes" } : {}), space, type: "text/vnd.tiddlywiki" });
   }
   for (const one of given) {
-    const { slug, word, maker } = one, called = maker === within ? word : calledOf(one);
+    const { slug, maker } = one, called = calledOf(one);
     if (labels.some((l) => l.space === slug)) continue;
     const by = `by-${shortKey(maker)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
     let owner = by;
-    for (let n = 2; held.has(`${owner}/${word}`); n++) owner = `${by}-${n}`;
-    held.add(`${owner}/${word}`);
+    for (let n = 2; held.has(`${owner}/${slug}`); n++) owner = `${by}-${n}`;
+    held.add(`${owner}/${slug}`);
     const wore = (one.wore ?? []).filter((word) => !makers.has(word) && !mineCalled(word));
     const lone = makers.has(called) ? maker === within : !mineCalled(called) && !houseKeeps(called);
-    out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(called === word ? {} : { called }), ...(maker === within || wore.length === 0 ? {} : { wore: wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
+    out.push({ title: islandLabelTitle(owner, slug), owner, slug, space: slug, maker, ...(called === slug ? {} : { called }), ...(maker === within || wore.length === 0 ? {} : { wore: wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
   }
   return out;
 }
@@ -395,7 +389,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     if (one !== undefined && !shared(one)) claims.set(word, { ...claims.get(word)!, space: one.space }); else claims.delete(word);
   }
   const makerOf = new Map(given.map((label) => {
-    const said = (opts.realms ?? []).find((r) => r.maker === true && r.space === label.space && r.slug === label.slug && LABEL_OWNER.test(r.owner))?.owner;
+    const said = (opts.realms ?? []).find((r) => r.maker === true && r.space === label.space && LABEL_OWNER.test(r.owner))?.owner;
     return [label.space, said ?? label.owner] as const;
   }));
   const beside = (label: IslandLabel): string => {

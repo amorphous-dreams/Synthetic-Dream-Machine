@@ -22,10 +22,10 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     wiki = engine.$tw.wiki as unknown as Wiki; doc = (engine.$tw as unknown as { fakeDocument: typeof doc }).fakeDocument;
     for (const text of own) for (const tiddler of wiki.deserializeTiddlers("application/x-tiddler", text, {})) wiki.addTiddler(tiddler);
   });
-  const page = (title: string, tags: string[], text = ""): void => wiki.addTiddler({ title, tags, text });
+  const page = (title: string, tags: string[], caption = "", text = ""): void => wiki.addTiddler({ title, tags, caption, text });
   /** What a filter answers on a page, where the house's own functions stand. */
   const asked = (filter: string): string[] => {
-    page("asks", [], `<$text text={{{ ${filter} +[join[|]] }}}/>`);
+    page("asks", [], "", `<$text text={{{ ${filter} +[join[|]] }}}/>`);
     const at = doc.createElement("div"); wiki.makeTranscludeWidget("asks", { document: doc, importPageMacros: true }).render(at, null);
     const said = at.innerHTML.replace(/<[^>]+>/g, "").trim();
     return said === "" ? [] : said.split("|").sort();
@@ -36,8 +36,8 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
   /** A circle by the book's own making, as any wiki gets made; `apart` makes it as a device that never heard of the others. */
   const circle = (word: string, apart = false): string => {
     const own = openBook(book, "me"); if (own) saved(own);
-    const alone: PlaceBook = { titles: () => [...book.titles()].filter((title) => book.page(title)?.["names"] === "circle"), page: book.page };
-    const got = makeThing(apart ? alone : book, "people", word);
+    const alone: PlaceBook = { titles: () => [...book.titles()].filter((title) => book.page(title)?.["names"] === "face"), page: book.page };
+    const got = makeThing(apart ? alone : book, "circle", word);
     return "page" in got ? saved(got.page) : "";
   };
   const gather = (): void => { for (const { pages } of settleTwins(book, () => true)) pages.forEach(saved); };
@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
   test("one box writes one tag and leaves the rest of the page, and no other page draws the boxes", () => {
     page(BEN, ["old friend"], "Benny");
     drawn(BEN).press(FOLLOWING, true);
-    expect([[...wiki.getTiddler(BEN)!.fields["tags"] as string[]].sort(), wiki.getTiddler(BEN)!.fields["text"]]).toEqual([[FOLLOWING, "old friend"].sort(), "Benny"]);
+    expect([[...wiki.getTiddler(BEN)!.fields["tags"] as string[]].sort(), wiki.getTiddler(BEN)!.fields["caption"]]).toEqual([[FOLLOWING, "old friend"].sort(), "Benny"]);
     page("Soup", []);
     expect(drawn("Soup").html).not.toContain("lar-person");
   });

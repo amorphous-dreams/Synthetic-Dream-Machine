@@ -1,5 +1,5 @@
 title: $:/lares/names/following
-names: people
+names: circle
+caption: following
 type: text/vnd.tiddlywiki
 
-following

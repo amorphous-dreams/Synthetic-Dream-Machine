@@ -21,25 +21,25 @@ import type { LarTiddlerRecord } from "./tiddler-store.js";
 
 /** Whose act took the wiki off the list. */
 export type LeftBy = "guest" | "maker";
-export interface LeftWiki { readonly slug: string; readonly by: LeftBy; readonly word: string; readonly maker: string | null; readonly handle?: string; readonly recipe: LarTiddlerRecord | null }
+export interface LeftWiki { readonly slug: string; readonly by: LeftBy; readonly maker: string | null; readonly handle?: string; readonly recipe: LarTiddlerRecord | null }
 
 export const leftWikiUri = (slug: string): string => `${wikiUri(slug)}/left`;
 
 /** The record of a handed wiki leaving the list. */
-export function leftWikiRecord({ slug, by, word, maker, handle, recipe }: LeftWiki): LarTiddlerRecord {
+export function leftWikiRecord({ slug, by, maker, handle, recipe }: LeftWiki): LarTiddlerRecord {
   const title = leftWikiUri(slug);
-  return { tiddler: { title, text: recipe ? JSON.stringify(recipe) : "", kind: "left-wiki", by, word, ...(maker ? { maker } : {}), ...(handle ? { handle } : {}) }, meta: { authority: "lares-leave-wiki" } } as unknown as LarTiddlerRecord;
+  return { tiddler: { title, text: recipe ? JSON.stringify(recipe) : "", kind: "left-wiki", by, ...(maker ? { maker } : {}), ...(handle ? { handle } : {}) }, meta: { authority: "lares-leave-wiki" } } as unknown as LarTiddlerRecord;
 }
 
 /** What the catalog records of one wiki's leaving, or null. */
 export function leftWikiOf(catalog: LarDoc | null | undefined, slug: string): LeftWiki | null {
   const held = ownEntry(catalog?.tiddlers, leftWikiUri(slug)) as StoredLarRecord | undefined;
   if (held === undefined || storedDeleted(held) || plainField(held, "kind") !== "left-wiki") return null;
-  const word = plainField(held, "word"), maker = plainField(held, "maker"), handle = plainField(held, "handle");
+  const maker = plainField(held, "maker"), handle = plainField(held, "handle");
   let recipe: LarTiddlerRecord | null = null;
   try { recipe = JSON.parse(tiddlerText(held) || "null") as LarTiddlerRecord | null; } catch { /* a torn copy gives no recipe back; the next landing brings one */ }
   // Two devices that said different things apart: the reader's own act decides, and only a clear `maker` reads as the share's end.
-  return { slug, by: plainField(held, "by") === "maker" ? "maker" : "guest", word: typeof word === "string" ? word : slug, maker: typeof maker === "string" ? maker : null, ...(typeof handle === "string" ? { handle } : {}), recipe };
+  return { slug, by: plainField(held, "by") === "maker" ? "maker" : "guest", maker: typeof maker === "string" ? maker : null, ...(typeof handle === "string" ? { handle } : {}), recipe };
 }
 
 /** Every handed wiki that left the list, by slug. */

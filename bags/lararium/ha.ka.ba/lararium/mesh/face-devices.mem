@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "a face's devices by the names a person gave them, and the circle key as the card last closed it"
 source-file   = "packages/lararium-mesh/src/face-devices.ts"
-source-sha256 = "sha256:1e9158ba3da2b3f54394918c4fbda3b64b7614c20a565bbd3817a71ebc24f607"
+source-sha256 = "sha256:ce37c4cce2045ff8b3aedd99336e392b5ace60d0b863007a0acfe157bec2131e"
 title         = "lar:///ha.ka.ba/lararium/mesh/face-devices"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/face-devices"
@@ -26,6 +26,6 @@ Two things rest here, in the face's own sealed record, which also names its selv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EcZy522f2FWiCN5bieGYyqZpfuSj3AhGFYDzelmxlHs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hH-s1nGoxAv8PXzfaWapDeBjmJIAbNsAU40xj4tM7Wo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

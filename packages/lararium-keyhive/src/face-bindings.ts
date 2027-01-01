@@ -28,7 +28,8 @@ import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/de
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
-import { calledOf, handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -57,6 +58,7 @@ import { hatLayersOf, makeLitFaceDocs, type DaemonLayerKind, type LitFace } from
 import { seatGrantsReader } from "./carried-seat.js";
 import { type SlotNoticeDoor, slotAnnouncer } from "./slot-announcer.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
+import type { JoinedWikis } from "./wiki-grants.js";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 
 /** What a binding reads of the place that stands it: its documents and its fixed-title records, and no engine. */
@@ -155,6 +157,21 @@ export function faceBindings(ports: FaceBindingPorts) {
     const home = homeOf(ctx, key), privateName = privateNameOf(secretOf);
     return { canonHome: canonHomeOver(home, privateName), book: bookOfFace(home, privateName) };
   };
+  const joins = new Map<string, ReadonlyMap<string, string>>();
+  /**
+   * What each lit face's own book says of its gathered wikis (`JoinedWikis`), heard afresh as that book moves. The first ask opens the
+   * book, and until its words come the answer stands empty: a page then reads as signed by nobody known, never by somebody else.
+   */
+  const joinedOf = (ctx: BindingContext): JoinedWikis => (handleIndex) => {
+    const face = [daemonAuth, ...ports.siblings().values()].find((one) => one.handleIndex === handleIndex);
+    if (!hiveDoor || !face?.atom || !face.faceAddressSecret) return new Map();
+    const key = bareKey(face.atom.key), held = joins.get(key);
+    if (held) return held;
+    const none = new Map<string, string>(); joins.set(key, none);
+    const { book } = canonHomeAt(ctx, face.atom.key, () => face.faceAddressSecret), fault = (error: unknown): void => { console.warn(`[names] a face's book opened for no gathered wiki: ${String(error)}`); };
+    void book.watch(() => { void book.joined().then((now) => { joins.set(key, now); }).catch(fault); }).catch((error: unknown) => { joins.delete(key); fault(error); });
+    return none;
+  };
   /** The worn face's road to its canon documents, or nothing where no face stands: the floor's canon begins at random. */
   const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome; book?: FaceBook } => {
     const { atom } = daemonAuth;
@@ -252,12 +269,10 @@ export function faceBindings(ports: FaceBindingPorts) {
     return (await effectiveRecipeOf(slug, { catalog, floor }))?.record ?? null;
   };
   /** The slug the seated face runs a hat's working layer under, where one share stands both in it; null where the layer belongs to that hat alone. */
-  const seatSlugOf = async (ctx: BindingContext, lit: JoinedFaceAuth, slug: string, url: string): Promise<string | null> => {
+  const seatSlugOf = async (ctx: BindingContext, slug: string, url: string): Promise<string | null> => {
     if (!daemonAuth.atom || !ctx.faceCatalogUrl) return null;
-    const worn = layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
-    const words = [slug, ...(lit.faceRelation ? [handedSlugOf(lit.faceRelation, slug)] : []),
-      ...(mine === null ? [] : recipeSlugsOf((await catalogOfFace(ctx, { catalogUrl: ctx.faceCatalogUrl }))?.doc()?.tiddlers, "catalog").filter((own) => handedSlugOf(mine, own) === slug))];
-    for (const word of new Set(words)) if ((await worn(word).catch(() => null))?.url === url) return word;
+    const worn = layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl });
+    if ((await worn(slug).catch(() => null))?.url === url) return slug;
     return null;
   };
   /**
@@ -281,7 +296,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     if (wikiUrl === null) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${wikiBagUri(slug)}`);
     const bound = await hatSlotsOf(ctx, lit).bindings("", { wikiDocId: wikiUrl, libraryBagDocIds: [] }, slug, { mint });
     ports.owns(at.key, ownSlots(bound, slug));
-    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, lit, slug, bound.workingUrl);
+    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, slug, bound.workingUrl);
     return { ...bound, hat: { hearth: keyId, named: { record, wikiUrl, catalogUrl: at.catalogUrl, ...(seatSlug === null ? {} : { seatSlug }) } } };
   };
   /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
@@ -325,18 +340,16 @@ export function faceBindings(ports: FaceBindingPorts) {
     return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), ...(words ? { words } : {}) };
   };
   /**
-   * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; the slug of a wiki that
-   * face made reads as its own word; a word it made none of means the one wiki of that word handed to it, and two such refuse by name.
+   * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; any
+   * other word reads by the same label book the face itself reads by, its own words first, and two wikis of one word refuse by name.
    */
   const slugAtFace = async (ctx: BindingContext, handleIndex: number, said: string): Promise<string> => {
     if (isPlaceWiki(said) || said === DAEMON_WIKI_SLUG) return said;
     const held = await wikisOfFace(ctx, handleIndex);
     if (held === null || held.slugs.includes(said)) return said;
-    const { relation } = held, own = relation === null ? undefined : held.slugs.find((slug) => handedSlugOf(relation, slug) === said);
-    if (own !== undefined) return own;
-    const meant = held.handed.filter((one) => calledOf(one) === said);
-    if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} reads ${meant.length} wikis named ${said}, each another maker's; name one: ${meant.map((one) => one.slug).join(", ")}`);
-    return meant[0]?.slug ?? said;
+    const book = islandBookOfRecords(derivedIslandLabels(held.slugs, [], held.handed, null, held.words)), meant = book.choices(said);
+    if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} holds ${meant.length} wikis that go by ${said}; name one: ${meant.join(" · ")}. Nothing ran.`);
+    return book.spaceOf(said) ?? said;
   };
   // V3: every slot document the resolver answers reaches the vessel's bag map before any write lands in it
   // (`slot-notice`): the face's derived layer addresses stand under no catalog entry.
@@ -621,7 +634,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

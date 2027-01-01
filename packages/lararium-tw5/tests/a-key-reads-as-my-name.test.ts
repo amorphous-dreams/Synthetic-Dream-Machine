@@ -24,7 +24,7 @@ describe.skipIf(wikiSkip)(`a key reads as my name for it${skipNote}`, () => {
   beforeAll(async () => {
     e = await bootTestWiki();
     e.setTiddler({ title: "$:/status/UserName", text: ME });
-    e.setTiddler({ title: BOOK, text: "Tita" });
+    e.setTiddler({ title: BOOK, caption: "Tita" });
     e.setTiddler({ title: "Soup", text: "broth" });
     e.setTiddler({ title: theirs, "draft.of": "Soup", "draft.title": "Soup", modifier: THEM, text: "their broth" });
     e.setTiddler({ title: mine, "draft.of": "Soup", "draft.title": "Soup", modifier: ME, text: "my broth" });
@@ -68,10 +68,10 @@ describe.skipIf(wikiSkip)(`a key reads as my name for it${skipNote}`, () => {
     const box = tw.fakeDocument.createElement("div");
     root.render(box, null);
     expect(box.textContent).toBe("Tita");
-    e.setTiddler({ title: BOOK, text: "Cook" });
+    e.setTiddler({ title: BOOK, caption: "Cook" });
     root.refresh({ [BOOK]: { modified: true } });
     expect(box.textContent).toBe("Cook");
-    e.setTiddler({ title: BOOK, text: "Tita" });
+    e.setTiddler({ title: BOOK, caption: "Tita" });
   });
 
   test("a tag's pill says the name", () => {

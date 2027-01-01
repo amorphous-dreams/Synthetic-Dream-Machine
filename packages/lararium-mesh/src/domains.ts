@@ -131,7 +131,7 @@ export const NEXUS_HOME_INFO = mint("nexus-home");
 /** The place's own record of which face its door answers for at each Nexus: the document's address, a Nexus's line and a face's mark in it. */
 export const NEXUS_DOOR_INFO = mint("nexus-door");
 /** The HKDF `info` of a circle's cold seed sealed to the card of the face that founded it at another person's Nexus. Apart from every other box. */
-export const CIRCLE_ABROAD_INFO = mint("circle-abroad");
+export const CIRCLE_ABROAD_INFO = mint("persona-group-abroad");
 /** The CO-FOUNDING OFFER: the public material one founder hands the other (a seat key, its cold successor's
  *  digest, the charter law and the release manifest's addresses), and the OFFER FINGERPRINT that digests it. It
  *  signs nothing. Its own name: an offer's fingerprint never reads as a charter's. */
@@ -301,6 +301,8 @@ export const EDGE_ROLL_ANCHOR_DOMAIN = mint("edge-roll-anchor");
 export const DEVICE_EDGE_DOMAIN = mint("device-edge");
 /** A member's whole relation to one realm, whoever vouched — the id a quorum's removal names. */
 export const MEMBER_EDGE_DOMAIN = mint("member-edge");
+/** One handle's claim on one Nexus's board: the id its marker rides under, so the same handle stands untouched at every other Nexus. */
+export const CLAIM_EDGE_DOMAIN = mint("claim-edge");
 /** A vessel's own receipt for one seat roll: its daemon island signs what the key group answered, and the
  *  vessel's ledger keeps a roll only under that signature (kapae#/keys). It crosses to nobody. */
 export const SEAT_ROLL_DOMAIN = mint("seat-roll");
@@ -339,7 +341,7 @@ export const NEXUS_KEY_HAND_OVER_DOMAIN = mint("nexus-key-hand-over");
 /** The BACKUP BUNDLE's own name: its SHA-256 prefix stands as the format mark, and it leads the associated
  *  data of the bundle's sealed body. A changed format takes a new name: the body that carries the face's
  *  circle took this one. */
-export const FACE_BUNDLE_DOMAIN = mint("face-bundle-circle");
+export const FACE_BUNDLE_DOMAIN = mint("face-bundle-persona-group");
 /** The HKDF `info` a bundle's BODY KEY derives under, from the bundle key. */
 export const FACE_BUNDLE_BODY_INFO = mint("face-bundle-body");
 /** A PARTY'S OWN LOG VIEW of one face: the head a recovery contact, a seated chair or a sibling device holds for that

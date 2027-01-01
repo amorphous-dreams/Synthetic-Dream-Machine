@@ -17,7 +17,7 @@ import { storedLarRecord } from "./stored-record.js";
 import { ownEntry } from "./stored-value.js";
 
 const DEVICE_NAMES = `${PERSONA_NAMESPACE}/devices/`;
-const CIRCLE_FILE = `${PERSONA_NAMESPACE}/closed-circle`;
+const CIRCLE_FILE = `${PERSONA_NAMESPACE}/closed-persona-group`;
 const KEY = /^[0-9a-f]{64}$/;
 const NAME_LENGTH = 60;
 

@@ -1,6 +1,6 @@
 title: $:/lares/names/blocked
-names: people
+names: circle
+caption: blocked
 covers: yes
 type: text/vnd.tiddlywiki
 
-blocked

@@ -94,10 +94,16 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
   await household(async ({ repo, laptop, phone, tablet, group, store, card }) => {
     await runNameDevice({ repo, name: "blue phone", device: phone.id });
     const before = await laptop.seal(store, said("before the loss"));
+    // The phone alone let one guest in; the laptop vouched for another the phone let in too.
+    const [lone, both] = await Promise.all([83, 84].map((n) => Hive.open({ seed: async () => new Uint8Array(32).fill(n), rest: rest() }))) as [Hive, Hive];
+    for (const one of [lone, both]) { for (const own of [laptop, phone]) await own.meet(await one.card()); await phone.seat(store, one.id, "read"); }
+    await laptop.hear(await phone.eventsFor(laptop.id)); await laptop.seat(store, both.id, "read");
     const founded = (await loadIdentityAnchors(0))!.circle!, ward = card()!;
     const end = await runEndDeviceSeat({ repo, sealHome: larSealHome(), device: "blue phone", ward });
     expect([end.did, end.device.key, end.device.aside, end.device.seated]).toEqual(["ended", phone.id, true, false]);
     expect(end.stays.map((d) => d.key).sort()).toEqual([laptop.id, tablet.id].sort());
+    expect(end.went, "the act names whoever left, and only them").toEqual([{ guest: lone.id, face: null }]);
+    expect([(await laptop.seats(store)).has(lone.id), (await laptop.seats(store)).has(both.id)]).toEqual([false, true]);
     expect(wardCardOf(ward), "the card's keys leave memory with the act").toBeNull();
 
     const after = await laptop.seal(store, said("past the loss"));

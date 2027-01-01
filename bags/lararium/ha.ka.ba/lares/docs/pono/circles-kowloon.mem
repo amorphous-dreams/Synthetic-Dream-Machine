@@ -29,7 +29,7 @@ From the README (unfederated activities table):
 > "''Follow/Unfollow'' — Relationship visibility is private; never federate."
 > "''Add/Remove'' — Circles are local 'playlist-like' constructs; never federate membership changes."
 
-This is social graph inversion: on centralized platforms, following creates a public-facing graph edge the platform owns and exposes. On Kowloon, that action — putting someone in your Following circle — creates no public record. The graph is sharded: each user's graph lives exclusively on their home server, cannot be queried from outside, and is never transmitted. No remote server can reconstruct who follows whom.
+This is social graph inversion: on centralized platforms, following creates a public-facing graph edge the platform owns and exposes. On Kowloon, that action — putting someone in your Following circle — creates no public record. The graph is sharded: each user's circles live on their home server, and nobody outside can query them. ''The pull still tells each remote server its own share'' (his server read at `3c9e5d0`, 2026-12-25): asking for posts sends the followed ids as `from` and the readers' ids as `to` (`methods/federation/pullFromRemote.js`), so a remote server learns which readers over there ask for which of its people. The home server can compute every edge it holds.
 
 <<~/ahu>>
 
@@ -189,6 +189,6 @@ The question //how far up does the inversion scale?// has a mechanical answer he
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YypAPZp496Yf5sitG8BJ3bXaf3kPk0qSEI_5AzOOz64`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GiLTUCF5lweeUP0p0VMEPL3kGPaaxkRTQ1wexVfEmXU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

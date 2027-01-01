@@ -26,8 +26,8 @@ describe.skipIf(wikiSkip)(`one rule reads every slot inside a TiddlyWiki${skipNo
   });
 
   test("the house's own filters read people by it: an id first, a name in any case, an unknown id shortened", () => {
-    engine.setTiddler({ title: `$:/lares/names/${TITA}`, text: "Tita" });
-    engine.setTiddler({ title: "$:/lares/names/81b0e2c8ae58", text: JO });
+    engine.setTiddler({ title: `$:/lares/names/${TITA}`, caption: "Tita" });
+    engine.setTiddler({ title: "$:/lares/names/81b0e2c8ae58", caption: JO });
     const ask = (filter: string): string[] => engine.wiki.filterTiddlers(filter);
     expect(ask(`[[${TITA}]lar.who.name[]] =[[${JO}]lar.who.name[]] =[[steward]lar.who.name[]]`)).toEqual(["Tita", JO.slice(0, 8), "steward"]);
     expect([ask("[[tita]lar.who.ids[]]"), ask(`[[${JO}]lar.who.ids[]]`), ask("[[nobody]lar.who.ids[]]")]).toEqual([[TITA], [JO], []]);

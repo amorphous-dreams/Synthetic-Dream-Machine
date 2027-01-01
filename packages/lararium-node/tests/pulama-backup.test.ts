@@ -47,7 +47,7 @@ const SEED = randomBytes(32);
 const bodyFor = (verifyingKey: string, handleIndex = 0): FaceBundleBody => ({
   root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey }, rosterLine: { handleIndex, verifyingKey },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: { petname: "kiaʻi" },
-  faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, circle: null, addressSecret: "cd".repeat(32),
+  faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, personaGroup: null, addressSecret: "cd".repeat(32),
 });
 const b64 = (body: FaceBundleBody) => Buffer.from(faceBundleBodyBytes(body)).toString("base64");
 

@@ -50,6 +50,8 @@ export interface FaceVisits {
   readonly dark: readonly string[];
   /** Each lit face whose pet name has not reached this house yet; a name nobody here knows may prove to belong to one of them. */
   readonly arriving?: readonly number[] | undefined;
+  /** The caller's own book of names still travels here from another device of the same person, so a word it lacks may yet name a wiki of theirs. */
+  readonly bookWaits?: boolean | undefined;
   /**
    * The pet name of the open face that signs by `id` in `wiki`, one asked at a time. AN ID READS BESIDE ITS OWN WIKI ALONE: answered
    * anywhere else, it would tell the members of one wiki which face of another belongs to the same person. A shut face's id reads as unknown.
@@ -347,6 +349,10 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const cure = own && slug !== null && book.spaceOf(slug) !== null ? said.slice(said.indexOf("lar://")) : null;
     const awaited = owner !== null && !own ? notYet(owner) : null;
     if (awaited !== null) return awaited;
+    // A DEVICE THAT JUST JOINED lacks its person's names: "no such wiki" would send them to make a second one of it.
+    if (slug !== null && (owner === null || own) && cure === null && ctx.visits?.bookWaits === true) {
+      return { refusal: { reason: "address-not-here-yet", detail: `title=${said} names ${slug}, and this face's own names have not reached this device yet; the address answers by itself once another device of the same person links to this one, and a wiki made here under that name meanwhile stands as a second one${unsaved}` } };
+    }
     return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…)${cure === null ? "" : `; that wiki stands outside the face ${face}: read title=${cure}`}`, ...(cure === null ? {} : { cure: { title: cure } }) } };
   }
   const named = params["recipe"];

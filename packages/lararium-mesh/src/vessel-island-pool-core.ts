@@ -1163,7 +1163,7 @@ export class VesselIslandPoolCore {
         ...(resolved.aside?.length ? { aside: resolved.aside } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: plan.hat ? plan.hat.hearth : this._hearth(),
-        ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
+        ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe), ...(plan.surface.mount.recipe.nexus ? { nexus: plan.surface.mount.recipe.nexus } : {}) } : {}),
       },
     );
 
