@@ -142,7 +142,7 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(r.stands(MEME)).toBe(false);
   });
 
-  test("an edited meme lets go whole by `family`: the meme beneath shows again; a section cut from a page stays cut", async () => {
+  test("an edited meme lets go whole by `family`: the meme beneath shows again", async () => {
     await r.family("a", "b");
     const words = { [MEME]: r.text(MEME)!, [A_SLOT]: r.text(A_SLOT)!, [B_SLOT]: r.text(B_SLOT)! };
     await r.hold(CANON, MEME, A_SLOT, B_SLOT);
@@ -151,8 +151,22 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: MEME, family: true })).toMatchObject({ tombstoned: [] });
     expect([r.text(A_SLOT), await r.layer(DAEMON, A_SLOT)]).toEqual([words[A_SLOT], null]);
     expect(await r.del({ title: MEME, family: true }), "canon own copy leaves by no plain delete").toMatchObject(NEEDS_MODE);
-    expect(await r.del({ title: A_SLOT, mode: "kapae" })).toMatchObject({ decision: "removed", mode: "cut" });
-    expect([r.stands(A_SLOT), r.stands(B_SLOT), await r.layer(CANON, A_SLOT)]).toEqual([false, true, words[A_SLOT]]);
+  });
+
+  test("hiding a section canon holds marks that section alone: the page keeps its text, hears canon's later words, and shows whole again", async () => {
+    await r.family("a", "b");
+    await r.hold(CANON, MEME, A_SLOT, B_SLOT);
+    for (const title of [MEME, A_SLOT, B_SLOT]) await r.composite.storeForBag(DAEMON)!.remove(title, r.ORIGIN);
+    const before = [MEME, A_SLOT, B_SLOT].map((title) => r.text(title));
+    expect(await r.del({ title: A_SLOT, mode: "kapae" })).toMatchObject({ decision: "removed", mode: "kapae", tombstoned: [A_SLOT] });
+    expect([r.stands(A_SLOT), r.stands(B_SLOT), r.text(MEME), await r.layer(DAEMON, MEME)]).toEqual([false, true, before[0], null]);
+    const later = `${before[0]}\n\na later word of canon's`;
+    await r.seat(CANON, { ...(r.wiki.getTiddler(MEME)!.fields as { title: string }), text: later });
+    expect([r.text(MEME), r.stands(A_SLOT)]).toEqual([later, false]);
+    await r.seat(CANON, { ...(r.wiki.getTiddler(MEME)!.fields as { title: string }), text: before[0]! });
+    expect(await r.del({ title: A_SLOT, mode: "reveal" })).toMatchObject({ decision: "removed", mode: "reveal" });
+    expect([MEME, A_SLOT, B_SLOT].map((title) => r.text(title))).toEqual(before);
+    expect(await r.layer(DAEMON, MEME)).toBeNull();
   });
 
   test("a slot leaves with the call that names it; a loose title leaves alone; a mode names no cut", async () => {
@@ -173,6 +187,25 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     await r.seat(DAEMON, { ...r.fields(MEME)!, status: "mine" });
     expect(await r.del({ title: MEME, family: true, mode: "reveal" })).toMatchObject({ retracted: [MEME], tombstoned: [], consequence: { leaves: expect.arrayContaining([{ title: A_SLOT, why: `reveal-keeps:${CANON}` }]) } });
     expect([r.stands(MEME), r.fields(MEME)!["status"], r.stands(A_SLOT)]).toEqual([true, undefined, true]);
+  });
+
+  test("letting an edit to a meme go takes that copy alone: the meme beneath shows, and the sections nobody edited stay with it", async () => {
+    await r.family("a", "b");
+    await r.hold(CANON, MEME, A_SLOT, B_SLOT);
+    for (const slot of [A_SLOT, B_SLOT]) await r.composite.storeForBag(DAEMON)!.remove(slot, r.ORIGIN);
+    await r.seat(DAEMON, { ...r.fields(MEME)!, status: "mine" });
+    expect(await r.del({ title: MEME, family: true })).toMatchObject({ decision: "removed", retracted: [MEME], tombstoned: [], shows: CANON });
+    expect([r.stands(MEME), r.fields(MEME)!["status"], r.stands(A_SLOT), r.stands(B_SLOT)]).toEqual([true, undefined, true, true]);
+    expect(await r.del({ title: MEME, family: true }), "canon's own copy leaves by no plain delete").toMatchObject(NEEDS_MODE);
+  });
+
+  test("a meme of this layer alone keeps whole where one of its sections rests out of reach", async () => {
+    await r.family("a");
+    await r.hold(CANON, A_SLOT);
+    await r.hold(DAEMON, MEME);
+    await r.composite.storeForBag(DAEMON)!.remove(A_SLOT, r.ORIGIN);
+    expect(await r.del({ title: MEME, family: true })).toMatchObject(NEEDS_MODE);
+    expect([r.stands(MEME), r.stands(A_SLOT)]).toEqual([true, true]);
   });
 
   test("a slot this face may not read stays out of the answer", async () => {

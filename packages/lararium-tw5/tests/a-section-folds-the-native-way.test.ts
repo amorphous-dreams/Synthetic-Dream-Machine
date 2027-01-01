@@ -59,6 +59,21 @@ describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`a section's fold,
     drop(FOLD);
   });
 
+  test("a section this wiki hid keeps its place with one press to show it, a missing one reads dead, and a static draw says nothing", () => {
+    const wiki = e.wiki as unknown as { canonHidden?: (title: string) => string[] }, GONE = `${PAGE}#/gone`;
+    wiki.canonHidden = (title) => (title === PAGE ? [`${PAGE}#/hid`] : []);
+    const html = section(`${PAGE}#/hid`);
+    if (skins === "grammar") { expect(html, "a wiki with no house knows no marks").toContain('data-slot-state="unresolved"'); delete wiki.canonHidden; return; }
+    expect(html).toContain('data-slot-state="hidden"');
+    expect(html).toMatch(/You hid this section\.[^]*Show it again<\/button>/);
+    expect(html, "no pencil and no fold over a hidden section").not.toMatch(/lar-mark-pencil|lar-mark-fold/);
+    expect(section(GONE)).toContain('data-slot-state="unresolved"');
+    expect(section(GONE)).not.toContain("You hid");
+    expect(section(`${PAGE}#/hid`, (body) => `<$let tv-config-static="yes">${body}</$let>`)).not.toContain("You hid");
+    delete wiki.canonHidden;
+    expect(section(`${PAGE}#/hid`)).toContain('data-slot-state="unresolved"');
+  });
+
   test("a folded section whose draft waits draws its editor, and a static draw folds nothing and offers no fold", () => {
     e.setTiddler({ title: FOLD, text: "hide" });
     e.setTiddler({ title: "Draft of 'entry'", "draft.of": SECTION, "draft.title": SECTION, text: "mended" });
