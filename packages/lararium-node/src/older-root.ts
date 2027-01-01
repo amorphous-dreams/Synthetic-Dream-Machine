@@ -5,8 +5,9 @@
  * the unlock (`older-home`), and a house whose keys rest in a keeper apart has the keeper hear it at the light. This module opens no
  * store and loads no key engine, so the keeper's process carries it too.
  *
- * Meme: lar:///ha.ka.ba/lararium/node/older-home
+ * Meme: lar:///ha.ka.ba/lararium/mesh/older-home
  */
+import { facesInTwoHomes, sameAddresses, type OpenHome } from "@lararium/mesh/older-home";
 import { readFaceAddressSecret, readFaceJoinRecord } from "./fleet-join-custody.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { landPersonaRoot, loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
@@ -21,21 +22,12 @@ export class RootWaits extends Error {
     : "unlock this house with your passphrase once, and the joined home takes that half over"}`); this.name = "RootWaits"; }
 }
 
-/** One face's two homes, by the places their faces hold here. */
-export interface TwoHomes { readonly older: number; readonly newer: number }
-/** The faces that stand open here twice, off one card: one founded here and one joined. */
-export async function facesInTwoHomes(): Promise<readonly TwoHomes[]> {
-  const open = await Promise.all((await listAnchoredPersonas()).map(async (face) => {
-    const anchors = (await loadIdentityAnchors(face))!;
-    return { face, prefix: anchors.personaKelPrefix, joined: (await readFaceJoinRecord(anchors.personaGroupId)) !== null };
+/** The faces that stand open here, as the takeover reads them. */
+export async function openHomes(): Promise<readonly OpenHome<number>[]> {
+  return Promise.all((await listAnchoredPersonas()).map(async (face) => {
+    const { personaGroupId: group, personaKelPrefix: prefix } = (await loadIdentityAnchors(face))!;
+    return { face, group, prefix, joined: (await readFaceJoinRecord(group)) !== null };
   }));
-  return open.filter((one) => one.joined).flatMap((newer) => open.filter((one) => !one.joined && one.prefix === newer.prefix).map((older) => ({ older: older.face, newer: newer.face })));
-}
-
-/** Both homes must compute one address for each page; a joined home that computes others would show none of what it took. */
-export async function sameAddresses(one: string, other: string): Promise<boolean> {
-  const a = await readFaceAddressSecret(one), b = await readFaceAddressSecret(other);
-  try { return a !== null && b !== null && a.length === b.length && a.every((byte, at) => byte === b[at]); } finally { a?.fill(0); b?.fill(0); }
 }
 
 /** Lay the root the older half holds under the joined face too, under the passphrase a person typed. A joined face that holds it already needs nothing. */
@@ -50,12 +42,11 @@ export async function rootCrosses(older: number, newer: number, ward: WardCreden
 /** Every root an older half still holds alone crosses now, for the faces that stand open. Answers the joined faces that took one. */
 export async function rootsCross(ward: WardCredential): Promise<readonly number[]> {
   const took: number[] = [];
-  for (const { older, newer } of await facesInTwoHomes()) {
-    if (await loadPersonaGroupRootVerifyingKey(newer) !== undefined || await loadPersonaGroupRootVerifyingKey(older) === undefined) continue;
-    const from = (await loadIdentityAnchors(older))!.personaGroupId, into = (await loadIdentityAnchors(newer))!.personaGroupId;
-    if (!await sameAddresses(from, into)) continue;
-    await rootCrosses(older, newer, ward);
-    took.push(newer);
+  for (const { older, newer } of facesInTwoHomes(await openHomes())) {
+    if (await loadPersonaGroupRootVerifyingKey(newer.face) !== undefined || await loadPersonaGroupRootVerifyingKey(older.face) === undefined) continue;
+    if (!await sameAddresses(older.group, newer.group, readFaceAddressSecret)) continue;
+    await rootCrosses(older.face, newer.face, ward);
+    took.push(newer.face);
   }
   return took;
 }
