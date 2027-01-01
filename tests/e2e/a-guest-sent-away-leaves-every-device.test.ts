@@ -10,8 +10,9 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { join } from "node:path";
-import { joinAnotherDevice, openStaged, foundStagedHearth, stagedTarget, awaitRendezvous, type CliResult, type LarInstance } from "../harness/instance.js";
+import { cliFor, joinAnotherDevice, openStaged, foundStagedHearth, stagedTarget, awaitRendezvous, type CliResult, type LarInstance } from "../harness/instance.js";
 import { crossingOpens } from "../harness/crossing.js";
+import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
 const DOOR = join(new URL("../..", import.meta.url).pathname, "tools/unlock-test-custody.mjs"), ROUTE = join(new URL("../..", import.meta.url).pathname, "tools/test-custody-route.mjs");
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
@@ -27,6 +28,7 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
   };
 
   beforeAll(async () => {
+    nameSeatSkip("a-guest-sent-away-leaves-every-device", ["the card ends the seat a sleeping device gave"]);
     desk = await openStaged({ tag: "away-desk", found: (cli, root) => foundStagedHearth(cli, root, "ana", ["ben"]).then(() => undefined) });
     up.push(desk);
     if (!(await awaitRendezvous(desk))) throw new Error(`the desk served no door:\n${desk.bootLog().slice(-900)}`);
@@ -67,5 +69,24 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
   test("RED: let in again at the desk, he reads what she wrote since", async () => {
     await did(desk, "wiki", "share", "garden", "read=ben");
     await until("Ben reads the page she wrote alone", () => bensView(desk, "After"), (text) => text.includes("ana digs alone"));
+  });
+
+  test("RED: the desk sleeps, and the tablet, whose own line never took him back, still sends him away and says what his seat waits for", async () => {
+    await desk.stopDaemonOnly();
+    const line = await tablet.cli(["wiki", "share", "garden", "read-remove=h1"]);
+    expect(said(line)).toContain("It takes their seat back by itself once it meets this one"); expect(said(line)).toContain("read-remove=h1 card=true");
+  });
+
+  test.skipIf(seatLaunched)("the card ends the seat a sleeping device gave, and the desk gives him none when it wakes", async () => {
+    // Ana types the card her face grew from, at the desk, long ago.
+    const byCard = cliFor({ LAR_ROOT: tablet.root, LAR_PORT: String(tablet.port), LAR_GENESIS: join(tablet.root, "genesis"), LAR_TEST_CARD_OF: join(desk.root, "hearth", "identity") });
+    const ended = await byCard(["wiki", "share", "garden", "read-remove=h1", "card=true"]);
+    expect(said(ended)).toContain("ended by your card"); expect(ended.code, said(ended)).toBe(0);
+    await did(tablet, "put", "title=lar://garden/#Late", "text=ana rakes the leaves", "create=true");
+    expect(await bensView(tablet, "Late")).not.toContain("ana rakes the leaves");
+    desk = await openStaged({ tag: "away-desk", root: desk.root, port: desk.port, found: async () => {} }); up[0] = desk;
+    if (!(await awaitRendezvous(desk))) throw new Error(`the desk woke and served no door:\n${desk.bootLog().slice(-900)}`);
+    await until("Ana reads her late page at the desk", async () => said(await desk.cli(["get", "title=lar://garden/#Late", "mu=!0", "json=true"])), (text) => text.includes("ana rakes the leaves"));
+    expect(await bensView(desk, "Late")).not.toContain("ana rakes the leaves");
   });
 });
