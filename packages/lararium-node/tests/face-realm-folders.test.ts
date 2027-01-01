@@ -98,6 +98,26 @@ describe("a face's private page beside a wiki a sibling made", () => {
   });
 });
 
+describe("a folder whose wiki nobody can tell", () => {
+  const ID = [`id-${"a".repeat(26)}`, `id-${"b".repeat(26)}`];
+  const told = (makers: readonly string[]) => {
+    const h = house(), file = h.put("gone/wikis/notes/personal/Aside.tid");
+    ["Heron", "Egret"].forEach((petname, n) => { writeFaceLabel({ relation: `${String(n + 1).repeat(8)}-0000-4000-8000-00000000000${n + 1}`, petname, handleIndex: n }, h.at); });
+    makers.forEach((petname, n) => { markFolder(h.at, { folder: petname, petname }, { id: ID[n]!, word: "notes" }); settleOwnWiki(h.at, ID[n]!, { folder: petname, petname }); });
+    return { file, held: settleFaceFolders(h.at, h.tree()).held, stays: existsSync(file) };
+  };
+
+  test("two faces keep a `notes` and no realm wears the folder's name: the pages stay and say so", () => {
+    const { held, stays, file } = told(["Egret", "Heron"]);
+    expect([stays, held.length]).toEqual([true, 1]);
+    expect(held[0]).toContain(dirname(file)); expect(held[0]).toContain("more than one face");
+  });
+
+  test("CONTROL: the reader alone keeps a `notes`, so the folder follows it", () => {
+    expect(told(["Heron"])).toMatchObject({ held: [], stays: false });
+  });
+});
+
 describe("the quiet point's moves", () => {
   const seeded = () => {
     const h = house();

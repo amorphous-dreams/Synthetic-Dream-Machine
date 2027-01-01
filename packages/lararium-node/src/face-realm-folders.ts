@@ -125,7 +125,12 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
       const from = join(root, rel);
       if (dropEmpty(from)) continue;
       const placed = facePrivatePlaceOf(rel), stands = placed === null ? null : wikiAtPlace(projections, placed, face, (wiki) => realmOf(wiki, face));
-      const wiki = wikiAgreed(projections, tree, from) ?? (stands !== null && "slug" in stands ? stands.slug : slug);
+      const agreed = wikiAgreed(projections, tree, from);
+      // A WORD TWO FACES WEAR NAMES NO ONE WIKI. Nothing agreed and no realm of this name: moved on a guess, the pages would read as the wrong wiki's own.
+      if (agreed === null && stands !== null && "heldBy" in stands && marksHere(projections).some((one) => one.word === slug && one.folder !== face.normalize("NFC"))) {
+        held.push(`${from}: more than one face here keeps a "${slug}", and nothing says whose these private pages sit beside; move the folder by hand`); continue;
+      }
+      const wiki = agreed ?? (stands !== null && "slug" in stands ? stands.slug : slug);
       const realm = realmOf(wiki, face);
       if (realm === null) continue;
       const to = facePrivateRel({ realm, slug: facePrivateWord(projections, wiki, face), layer });
