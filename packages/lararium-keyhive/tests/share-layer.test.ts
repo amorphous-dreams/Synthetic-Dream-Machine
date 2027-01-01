@@ -150,6 +150,23 @@ test("two devices each seat one guest: one device's ending refuses by name, for 
   expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
 });
 
+test("two devices each let one guest in: once both said the same line, in either order, the guest leaves with no card", async () => {
+  for (const first of ["desktop", "laptop"] as const) {
+    const desktop = await face(0x41), ben = await face(0x51), who = ben.circle.replace(/^0x/, "");
+    await desktop.write("recipes", "soup");
+    const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61);
+    await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id));
+    await laptop.hive.meet(await ben.hive.card()); await ben.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await ben.hive.eventsFor(ben.hive.id));
+    await laptop.hive.seat(lock, who, "read"); await share(desktop, [guest(ben, "read")]);
+    const link = async (): Promise<void> => { await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id)); await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id)); };
+    await link();
+    const says = { desktop: () => share(desktop, [], { ends: [who] }), laptop: () => landSharedLayer({ slug: "recipes", handedAs: "recipes", url: desktop.own("recipes"), owner: { circle: desktop.circle, door: laptop.door }, guests: [], ends: [who] }) };
+    expect([...(await says[first]()).held.keys()], `${first} first`).toEqual([who]); await link();
+    expect((await says[first === "desktop" ? "laptop" : "desktop"]()).held.size).toBe(0); await link();
+    expect([(await desktop.hive.seats(lock)).has(who), (await laptop.hive.seats(lock)).has(who)]).toEqual([false, false]);
+  }
+});
+
 test("before a lost laptop goes, the desktop vouches for the guest its own share names: that one stays and the desktop alone can end them; the laptop's other guest leaves", async () => {
   const desktop = await face(0x41), kai = await face(0x51), ben = await face(0x71);
   await desktop.write("recipes", "soup");
