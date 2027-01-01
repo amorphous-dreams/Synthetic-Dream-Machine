@@ -30,7 +30,7 @@ async function face() {
   const owner = await sealOwnerFace(name, 0);
   const board = fakeBoard();
   const seed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
-  const acts = browserHandleActs({ board: board as never, kelBoard: owner.kelBoard as never, handleIndex: 0, idbName: name, ward: FIXTURE_WARD });
+  const acts = browserHandleActs({ board: board as never, kelBoard: owner.kelBoard as never, nexus: "ab".repeat(32), handleIndex: 0, idbName: name, ward: FIXTURE_WARD });
   return { seed, acts };
 }
 

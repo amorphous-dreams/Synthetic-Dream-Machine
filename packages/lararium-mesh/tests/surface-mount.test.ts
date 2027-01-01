@@ -19,6 +19,9 @@
  *   · a session's end drops its surfaces alone, and a switch fences the earlier generation;
  *   · the island key never collides, whatever its parts spell.
  */
+import { SessionDocumentView } from "../src/session-document-view.js";
+import { personaKelBoardDocUrl, whoBoardDocUrl } from "../src/deterministic-doc.js";
+import { registerCrossroadsPointer } from "../src/who-face.js";
 import { describe, test, expect, afterEach } from "vitest";
 import * as ed from "@noble/ed25519";
 import * as A from "@automerge/automerge";
@@ -197,6 +200,18 @@ describe("one function resolves a session's effective recipe at surface mount", 
     for (const beyond of [v.catalog, v.referee, v.faces.referee.plane, v.faces.referee.working]) {
       expect(facets.documents.map((f) => f.document)).not.toContain(beyond.url);
     }
+  });
+
+  test.each([["a charter's own name", `nexus-${"ab".repeat(32)}`], ["a lone vessel's key", "ab".repeat(32)]])("the crossroads reads its Nexus's two public boards and writes neither, by %s; no other wiki's view opens them", async (_by, nexus) => {
+    const v = await vessel(), boards = [whoBoardDocUrl(nexus), personaKelBoardDocUrl(nexus)];
+    await v.point(v.catalog, LARARIUM_BAG, v.lararium.url);
+    await registerCrossroadsPointer(v.owner, v.catalog, nexus);
+    const recipe = await resolved(inputOf(v, "player", { wikiSlug: "crossroads" })), view = new SessionDocumentView({ profile: "verb", facets: facetsOfSurfaceRecipe(recipe) });
+    expect(recipe.nexus).toBe(nexus);
+    for (const board of boards) expect([view.fetch(board).ok, view.write(board).ok]).toEqual([true, false]);
+    expect(view.fetch(v.catalog.url).ok).toBe(false);
+    const table = await resolved(inputOf(v, "player")), beside = new SessionDocumentView({ profile: "verb", facets: facetsOfSurfaceRecipe(table) });
+    expect([table.nexus, ...boards.map((board) => beside.fetch(board).ok)]).toEqual([undefined, false, false]);
   });
 
   test("a named floor floor admits its manifest, record indexes, plugins offering and each offered blob through the session view", async () => {
