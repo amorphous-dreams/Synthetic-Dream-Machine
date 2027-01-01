@@ -6,7 +6,9 @@ import { parseArgs } from "../src/parse-args.js";
 
 test("B projects and places into the same stacked book her successful meme read names, including after co-sign and partition", () => {
   const script = readFileSync(new URL("../../../tools/mesh-scenarios.sh", import.meta.url), "utf8");
-  const commands = [...script.matchAll(/\$COMPOSE exec -T lararium-b \$LARES (?:meme project|put) [^\n]*?2>&1/g)];
+  const commands = [...script.matchAll(/\$COMPOSE exec -T lararium-b \$LARES (?:meme project|put) [^\n]*?2>&1/g)]
+    // A put of a whole place makes the wiki itself and stacks no bag.
+    .filter(([command]) => !/title="?[^ "]*:lar:/.test(command));
   expect(commands).toHaveLength(4);
   for (const [command] of commands) {
     // Expand the driver's actual shell arguments without Docker. The CLI's container reader then
