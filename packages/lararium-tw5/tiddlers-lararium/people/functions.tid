@@ -1,0 +1,24 @@
+title: lar:///ha.ka.ba/lararium/tw5/people/functions
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- THE PEOPLE IN MY OWN NAMES BOOK, read by TiddlyWiki's own tags.
+
+     A person   one page on my private shelf, `$:/lares/names/handle-…`, titled by the lasting id of their public name. Its text holds my pet
+                name for them, where I gave one. A page says "I know them"; their published word never rests on it.
+     A circle   a page tagged `$:/tags/lares/Circle` with my word for it in its text. The house ships following, muted and blocked.
+     A tag      a person's page wears the title of each circle they stand in, so a circle under a new word keeps its people.
+
+     BLOCKED LIES OVER THE REST. It adds one tag and takes none off. While it stands no other circle counts, and lifting it gives back what
+     lay beneath. So a reader asks `people.in`, never a bare `tagging[]`, which would miss the block.
+
+     A CIRCLE'S TITLE DIGESTS ITS FIRST WORD, so two devices that each make "family" apart meet on one page, and a rename turns the text alone. -->
+\function people.shelf() $:/lares/names/
+\function people.blocked() $:/lares/names/blocked
+\function people.all() [all[tiddlers]prefix[$:/lares/names/handle-]]
+\function people.circles() [all[shadows+tiddlers]tag[$:/tags/lares/Circle]!is[draft]]
+\function people.folded() [<word>trim[]lowercase[]]
+\function people.called(word) [function[people.circles]] :filter[get[text]trim[]lowercase[]match<people.folded>]
+\function people.in(word) [function[people.called],<word>!match<people.blocked>tagging[]!tag[$:/lares/names/blocked]] [function[people.called],<word>match<people.blocked>tagging[]] +[prefix[$:/lares/names/handle-]]
+\function people.beneath() [tags[]] :intersection[function[people.circles]] :except[<people.blocked>]
+\function people.circle.title(word) [<people.folded>!is[blank]sha256[26]addprefix[ring-]addprefix<people.shelf>]
