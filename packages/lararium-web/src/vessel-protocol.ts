@@ -164,6 +164,8 @@ export type PageToVessel =
   | { readonly t: "fleet-root:faces"; readonly callId: string }
   | { readonly t: "fleet-root:offer"; readonly callId: string; readonly personaGroup: string }
   | { readonly t: "fleet-root:answer"; readonly callId: string; readonly personaGroup: string; readonly text: string }
+  /** Bring a face back from its backup file: the person types the file's passphrase and the face's card at the ceremony door. */
+  | { readonly t: "face:return"; readonly callId: string; readonly file: Uint8Array; readonly name?: string }
   /** Back up the face: the person proves it by its passphrase at the ceremony door, and the sealed file comes back. */
   | { readonly t: "face:backup"; readonly callId: string; readonly personaGroup: string }
   // THE CARRIED SEAT (a second round of two files): the root holder grants a carried seat request; the joined leaf asks and lands.
@@ -242,6 +244,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-root:faces": { callId: 1 },
     "fleet-root:offer": { callId: 1, personaGroup: 1 },
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
+    "face:return": { callId: 1, file: 1, name: 0 },
     "face:backup": { callId: 1, personaGroup: 1 },
     "fleet-root:seat": { callId: 1, text: 1 },
     "fleet-root:seat-end": { callId: 1 },
@@ -307,7 +310,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-0f98e929815df9c6a0d6fa8a8c550ec599a40ffaae635c1372fd715f8a027776";
+export const VESSEL_PROTOCOL = "sha256-73ad910f3f5dc7577667b4b4050f05f75cfd2f1c13faa42050ee390732773712";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

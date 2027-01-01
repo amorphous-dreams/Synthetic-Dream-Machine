@@ -45,11 +45,12 @@
  * answers them for a session still asking, and for a connection that holds none. Every other request keeps its wait on admission.
  */
 declare const __LAR_WALK_DOOR__: boolean;
+import { askForBackup } from "./backup-ask.js";
 import { CarriedSeatRefused } from "@lararium/keyhive";
 import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
-  backUpBrowserFace, browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
+  backUpBrowserFace, returnBrowserFace, browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, floorAdmitAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
@@ -738,6 +739,19 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       if (joinsLanded.has(group)) await turnTab(conn, group);
       return { kind: "landed", signerDid: admit.signerDid, face: admit.personaGroupId };
     },
+    /** THE PAPER ANSWERS THIS JOIN: the file and the card bring the face back, and no ask for a new passphrase comes before both read true. */
+    paper: async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, file: Uint8Array, name?: string): Promise<unknown> => {
+      const { repo, kelIsland } = h.require(s.sessionId), { body, card } = await askForBackup(conn.door, file);
+      try {
+        const { personaGroup, signerDid } = await returnBrowserFace({
+          idbName, repo, kelIsland, body, card, ...(name !== undefined ? { name } : {}), ward: { route: askWardOf(conn) },
+          within: async (group, act) => { await h.joinFace(s.sessionId, group, askCustodyOf(conn, "fleet-join")); return h.faceAct(s.sessionId, group, act); },
+        });
+        await tellJoins();
+        if (joinsLanded.has(personaGroup)) await turnTab(conn, personaGroup);
+        return { kind: "landed", signerDid, face: personaGroup };
+      } finally { card.circle.fill(0); }
+    },
     /** Leaving asks no secret. It waits for a standing vessel, so no light finishes the same join beneath it, and a later light finds no act to finish. */
     abandon: async (h: VesselHouse<BrowserVesselResult>, s: VesselSession, face: string): Promise<unknown> => {
       h.require(s.sessionId);
@@ -938,6 +952,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;
             case "join:offer": reply(msg.callId, async () => { const { h, s } = await own(); return join.offer(conn, h, s, msg.text, msg.name); }); return;
             case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(conn, h, s, msg.text); }); return;
+            case "face:return": reply(msg.callId, async () => { const { h, s } = await own(); return join.paper(conn, h, s, msg.file, msg.name); }); return;
             case "join:abandon": reply(msg.callId, async () => { const { h, s } = await own(); return join.abandon(h, s, msg.face); }); return;
             // ── leaf-fleet (Leaf-Wright): the root holder's half. The ward ask rides this connection's ceremony door, once per answer. ──
             case "fleet-root:faces": reply(msg.callId, async () => ({ kind: "faces", faces: await (await fleetRoot(conn)).faces() })); return;

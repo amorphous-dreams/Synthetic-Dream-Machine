@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/browser/browser-face-return`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "a browser brings a face back from its backup file and its card, by the join road"
+source-file = "packages/lararium-browser/src/browser-face-return.ts"
+title       = "lar:///ha.ka.ba/lararium/browser/browser-face-return"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/browser/browser-face-return"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! A face comes back to a browser
+
+No other device holds the face. Its person holds a file, the file's passphrase and a paper card. Those bring it back to any browser, with no house near.
+
+# ''It comes back as a join.'' This browser asks as any joining device asks, and the paper answers (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/seat-from-backup`>>).
+# ''Every refusal comes first.'' The file reads as a backup before anybody types a secret. The card answers before anybody chooses a new passphrase. A face that stands here already refuses.
+# ''The root rests, then the answer.'' A face that stands here can back itself up again and let another device in.
+# ''The documents wait sealed.'' They rest beside the waiting join under the face's own lock. The face's first start here lands them, the names book among them, and the same write that lands the face's record lets the join go.
+
+Stopped halfway, the same file and card go on from the same request, and the face takes one seat.
+
+A device that still holds the face answers better than paper does: join from there, and both hear each other at once. The law of the restore stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VXprsKYmDyK9VL9peqOe-vBRT_clzfnDiSN1hVMaQtY`>>
+
+<<^ code=`&#x0004;` to=`?`>>
