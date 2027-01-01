@@ -135,8 +135,12 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   // T2, first half: asked while the herm still opens, the missing frame says so.
   await show(page, CANON);
   await page.waitForFunction((t) => [...document.querySelectorAll(".tc-tiddler-frame")].some((f) => f.getAttribute("data-tiddler-title") === t), CANON, FOREVER);
-  const early = await page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields.status, HERM_STATE);
-  if (early === "opening") assert.match((await frame(page, CANON)).words, /The herm still opens/, "a miss while the herm opens says the herm still opens");
+  // One look takes both: the herm may open between two reads, and the page then answers with its address, rightly.
+  const early = await page.evaluate(([state, title]) => ({
+    status: (window as unknown as Tw).$tw.wiki.getTiddler(state)?.fields.status,
+    words: ([...document.querySelectorAll(".tc-tiddler-frame")].find((f) => f.getAttribute("data-tiddler-title") === title)?.textContent ?? "").replace(/\s+/g, " "),
+  }), [HERM_STATE, CANON] as const);
+  if (early.status === "opening") assert.match(early.words, /The herm still opens/, "a miss while the herm opens says the herm still opens");
   await shot(page, "t2-herm-opens");
   // T1: the herm stands beneath.
   await hermOpen(page);
@@ -144,7 +148,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   const wikis = await page.evaluate((t) => { const { $tw } = window as unknown as Tw; return { here: $tw.wiki.getTiddler("$:/temp/lares/wikis")?.fields.here, list: $tw.wiki.getTiddlerList("$:/temp/lares/wikis"), rank: $tw.wiki.getTiddler(t)?.fields.rank,
     held: $tw.lares.wikis.get("herm").wiki.filterTiddlers("[all[tiddlers]]").length, own: $tw.wiki.filterTiddlers("[all[tiddlers]]").length }; }, HERM_STATE);
   assert.equal(wikis.here, "daemon"); assert.deepEqual(wikis.list, ["herm"]); assert.equal(wikis.rank, "beneath");
-  const cost = { hermOpenedAfterPaintMs: openMs, heapAtPaintBytes: heapAtPaint, heapWithHermBytes: heapOpen, hermRecords: wikis.held, daemonRecords: wikis.own, saidOpeningFirst: early === "opening" };
+  const cost = { hermOpenedAfterPaintMs: openMs, heapAtPaintBytes: heapAtPaint, heapWithHermBytes: heapOpen, hermRecords: wikis.held, daemonRecords: wikis.own, saidOpeningFirst: early.status === "opening" };
   console.log(`[faced-page] cost ${JSON.stringify(cost)}`);
   if (SHOTS) writeFileSync(`${SHOTS}/faced-cost.json`, JSON.stringify(cost, null, 1));
   // T2: the miss offers the herm's address, and a press draws the page under it.
