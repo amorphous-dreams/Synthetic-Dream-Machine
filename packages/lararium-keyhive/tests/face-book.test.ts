@@ -12,7 +12,7 @@ import { NAMES_BOOK } from "@lararium/mesh/place-book";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
-import { bookOfFace } from "../src/face-book.js";
+import { bookOfFace, openFaceBook } from "../src/face-book.js";
 import { faceHomeOver } from "../src/face-home.js";
 import { foundTheFace, foundThePlace } from "../src/index.js";
 import { homeOnRepo } from "./face-home-fixture.js";
@@ -46,9 +46,21 @@ test("a making rests its page and answers that id ever after, and the book says 
   const heard: string[][] = [], stop = await book.watch((words) => { heard.push([...words.values()].sort()); });
   await book.make("orchard"); stop(); await book.make("pond"); expect(heard, "each move heard once, and none after the stop").toEqual([["garden"], ["garden", "orchard"]]); expect(await pages()).toHaveLength(4);
 });
+test("a bag and a wiki may wear one word, each with an id of its own, and each list says its own kind alone", async () => {
+  const { book } = await founded(), wiki = await book.make("pears"), bag = await book.make("pears", "bag");
+  const ids = [wiki, bag].map((one) => (one as { id: string }).id); expect(ids[0]).not.toBe(ids[1]);
+  expect([[...await book.words()], [...await book.bags()]]).toEqual([[[ids[0], "pears"]], [[ids[1], "pears"]]]);
+});
 test("two asks at once for one word make one wiki", async () => {
   const { book, pages } = await founded(), [a, b] = await Promise.all([book.make("garden"), book.make("garden")]);
   expect((a as { id: string }).id).toBe((b as { id: string }).id); expect(await pages()).toHaveLength(2);
+});
+test("a device that joined hears that its book has not come, and hears it come, with no name in it yet", async () => {
+  const repo = memoryRepo(), begun = new Set<string>(), home = faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) });
+  const heard: [number, boolean][] = [], stop = await bookOfFace(home, name).watch((words, came) => { heard.push([words.size, came]); });
+  expect(heard).toEqual([[0, false]]);
+  await openFaceBook(home, name); stop();
+  expect(heard).toEqual([[0, false], [0, true]]);
 });
 test("a device that joined and has heard no page makes nothing, and begins no book", async () => {
   const repo = memoryRepo(), begun = new Set<string>(), book = bookOfFace(faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }), name);

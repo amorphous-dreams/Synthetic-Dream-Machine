@@ -189,6 +189,13 @@ describe("a name still on its way says so", () => {
   const seen = faceRealmsOfLabels([{ schema: "lar-face-label", relation: RELATION, petname: "mara", handleIndex: 0 }], { caller: { handleIndex: 0, relation: RELATION }, others: [{ handleIndex: 1, relation: null }] });
   const { own, ...visits } = seen, ctx = { faces: own, visits };
 
+  test("a word of the caller's own, asked before their book of names reached this device, waits; once the book came it reads unknown", () => {
+    const asks = (bookWaits: boolean) => foldAddressParams({ title: "lar://garden/a.b.c" }, islandBookOfRecords([]), { visits: { self: 0, lit: {}, dark: [], bookWaits } }).refusal;
+    expect(asks(true)?.reason).toBe("address-not-here-yet");
+    expect(asks(true)?.detail).toContain("a second one");
+    expect(asks(false)?.reason).toBe("address-out-of-reach");
+  });
+
   test("a lit face with no label yet waits for its log or its name, and an address that may mean it answers `not here yet`", () => {
     expect(visits.arriving).toEqual([1]);
     for (const title of [`lar://alpha@notes/${STREAM}`, "lar://alpha@daemon/ha.ka.ba/x", `alpha:lar:///${STREAM}`, `alpha:lar://notes/${STREAM}`]) {

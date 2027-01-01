@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { folderWordOf, markFolder, markedFolders, marksTorn } from "../src/folder-marks.js";
 import { readRealmLabels, wikiOwnerOf } from "../src/realm-labels.js";
@@ -35,13 +34,12 @@ describe("a wiki runs under its id and rests in a folder of its word", () => {
     expect(settleOwnWiki(house, A, ANA), "told again, nothing moves").toBe("stands");
   });
 
-  test("RED: a reader runs it under the handed name and both lead to the maker's one folder", () => {
+  test("RED: a reader holds it by the maker's id, which leads to the maker's one folder", () => {
     markFolder(house, ANA, { id: A, word: "garden" }); settleOwnWiki(house, A, ANA);
-    const handed = handedSlugOf(ANA.relation, A);
-    expect(runsUnder(house, "garden", "ana", "ben")).toBe(handed);
-    expect(folder(handed, "ben")).toBe(folder(A, "ana"));
-    settleHandedWiki(house, { slug: handed, word: A, maker: ANA.relation });
-    expect([keepsItsOwn(house, handed, "ben"), fillsFolder(house, handed, BEN)]).toEqual([false, false]);
+    expect(runsUnder(house, "garden", "ana", "ben")).toBe(A);
+    expect(folder(A, "ben")).toBe(folder(A, "ana"));
+    settleHandedWiki(house, { slug: A, maker: ANA.relation });
+    expect([keepsItsOwn(house, A, "ben"), fillsFolder(house, A, BEN)]).toEqual([false, false]);
   });
 
   test("RED: two people each make a garden, and each id leads to its own maker's folder", () => {
@@ -51,7 +49,7 @@ describe("a wiki runs under its id and rests in a folder of its word", () => {
     expect(folder(B, "ben")).toBe(join(house, "faces", "ben", "wikis", "garden"));
     expect(folder(A, "ana")).toBe(join(house, "realms", "garden", "wikis", "garden"));
     expect([keepsItsOwn(house, B, "ben"), fillsFolder(house, B, BEN)]).toEqual([true, true]);
-    expect([runsUnder(house, "garden", "ana", "ben"), runsUnder(house, "garden", "ben", "ben")]).toEqual([handedSlugOf(ANA.relation, A), B]);
+    expect([runsUnder(house, "garden", "ana", "ben"), runsUnder(house, "garden", "ben", "ben")]).toEqual([A, B]);
   });
 
   test("RED: a folder holds one wiki, and a wiki keeps the folder it first took", () => {

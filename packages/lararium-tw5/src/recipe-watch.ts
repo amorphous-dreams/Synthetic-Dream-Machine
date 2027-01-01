@@ -37,12 +37,13 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { makeCatalogAccessor, findOrThrow, libraryDocUrl } from "./catalog-accessor.js";
 import { effectiveRecipe } from "./recipe-planes.js";
-import { faceBagWord, wordUnder } from "@lararium/mesh/handed-wiki";
+import { faceBagWord } from "@lararium/mesh/handed-wiki";
+import { spellsId } from "@lararium/mesh/place-book";
 import { placeSystemAlert, REBOOT_ALERT_TITLE } from "./wiki-behavior.js";
 import type { IslandContext } from "./island-context.js";
 
 /**
- * A BAG THE RECIPE STACKS AND NOTHING HERE NAMES GETS SAID, by its maker's word: a shared wiki may stack a bag its maker kept home, and the
+ * A BAG THE RECIPE STACKS AND NOTHING HERE NAMES GETS SAID: a shared wiki may stack a bag its maker kept home, and the
  * reader's own bag of that word never stands in for it. Each call names every bag absent now; an alert leaves once its bag does not.
  */
 function absentBagsSaid(composite: IslandContext["composite"], slug: string): (absent: readonly string[]) => Promise<void> {
@@ -54,9 +55,9 @@ function absentBagsSaid(composite: IslandContext["composite"], slug: string): (a
       const named = faceBagWord(bag);
       if (named === null || said.has(bag)) continue;
       said.add(bag);
-      const word = wordUnder(named);
-      await placeSystemAlert(composite, slug, { ...of(bag), cause: "bag-absent", message: `This wiki also reads from a bag named "${word}", and ${word === named ? "no such bag stands here. Its pages stay missing until one does."
-        : `nobody shared that bag with you. Its pages stay missing here until the person who made "${word}" shares it.`}` });
+      await placeSystemAlert(composite, slug, { ...of(bag), cause: "bag-absent", message: spellsId(named)
+        ? "This wiki also reads from a bag nobody shared with you. Its pages stay missing here until the person who made it shares it."
+        : `This wiki also reads from a bag named "${named}", and no such bag stands here. Its pages stay missing until one does.` });
     }
   };
 }

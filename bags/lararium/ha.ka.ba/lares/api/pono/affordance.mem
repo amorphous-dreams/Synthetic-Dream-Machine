@@ -131,7 +131,7 @@ The first names no wiki and reads the worn face's daemon wiki; the second reads 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address, and one that names no wiki reads the worn face's daemon wiki`>>
-<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 ```
 
 <<~/ahu>>
@@ -205,6 +205,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rMDqplot1Qj4lYCoTNvILdYx4zoDM_yRKG40_8jkbQQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rg4QCItq49RvtqIa-g5h6K-mIrW7CmH2wM03bdgCBt4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

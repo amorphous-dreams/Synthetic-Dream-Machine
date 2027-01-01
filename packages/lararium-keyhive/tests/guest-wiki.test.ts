@@ -15,7 +15,6 @@ import { expect, test } from "vitest";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { isEndedShare, leftWikiOf } from "@lararium/mesh/left-wiki";
 import { userIdOf } from "@lararium/mesh/user-id";
@@ -29,7 +28,9 @@ import { applyShares } from "../src/share-apply.js";
 import { memoryRepo } from "./memory-repo.js";
 
 const ANA = "0x" + "a1".repeat(32), BEN = "0x" + "b2".repeat(32), CLEO = "0x" + "c3".repeat(32);
-const GARDEN = handedSlugOf(ANA, "garden");
+const GARDEN = "id-gggggggggggggggggggggggggg";
+/** Each maker's own wiki, by the id their book gave it; each publishes it as "garden". */
+const ID_OF: Record<string, string> = { [ANA]: GARDEN, [CLEO]: "id-cccccccccccccccccccccccccc" };
 type Doc = DocHandle<LarDoc>;
 
 async function house(makers: readonly string[] = [ANA]) {
@@ -40,8 +41,9 @@ async function house(makers: readonly string[] = [ANA]) {
   const halves = new Map<string, Doc>();
   for (const maker of makers) {
     const half = await doc(); halves.set(maker, half);
-    await entry(half, bagUri("garden"), (await doc()).url, { kind: "registry" });
-    await entry(half, recipeUri("catalog", "garden"), "", { "recipe-name": "garden", bags: bagUri("garden") });
+    const id = ID_OF[maker]!;
+    await entry(half, bagUri(id), (await doc()).url, { kind: "registry" });
+    await entry(half, recipeUri("catalog", id), "", { "recipe-name": id, bags: bagUri(id) });
   }
   const ben = await doc(), layers = new Map<string, Doc>(), moved: string[] = [], begun = new Set<string>();
   const faults = { layer: false };
@@ -54,7 +56,7 @@ async function house(makers: readonly string[] = [ANA]) {
   const faces = [...makers, BEN].map((key, handleIndex) => ({ handleIndex, key, petname: `face-${handleIndex}`, group: key, catalog: async () => (halves.get(key) ?? ben) as never }));
   const flags = new Set<string>(), again: string[] = [];
   const land = (unshare?: string[], more: { read?: string; retract?: unknown; kind?: "bag" } = {}) => applyShares({
-    entries: async () => makers.map((owner) => ({ slug: "garden", kind: more.kind ?? "wiki" as const, read: more.read ?? BEN, write: "", owner })), salt: "salt", faces,
+    entries: async () => makers.map((owner) => ({ slug: ID_OF[owner]!, handle: "garden", kind: more.kind ?? "wiki" as const, read: more.read ?? BEN, write: "", owner })), salt: "salt", faces,
     grant: async () => ({ locks: ["11".repeat(32)], fresh: false }), revoke: async () => {}, ...(unshare ? { unshare } : {}), ...(more.retract ? { retract: more.retract } : {}),
     ended: (_face: number, slug: string, maker: string) => endHandedWiki(ports, slug, maker), standsAgain: (_face: number, slug: string) => { again.push(slug); },
     flag: { set: async (title: string) => { flags.add(title); }, clear: async (title: string) => { flags.delete(title); } },
@@ -67,7 +69,7 @@ async function house(makers: readonly string[] = [ANA]) {
     leave: (args: Record<string, unknown> = { slug: "garden" }) => makeLeaveWikiReactor(ports)(args, {} as VerbContext) as Promise<Record<string, unknown>>,
   };
 }
-const UNSHARE = [`${ANA}/garden`];
+const UNSHARE = [`${ANA}/${GARDEN}`];
 
 test("W1 a share that ends takes the wiki off the list of a guest that saved nothing, and a word arriving late brings it back on that word", async () => {
   const h = await house();
@@ -138,7 +140,7 @@ test("W5 a layer that would not read counts as words nobody may drop: the entrie
   h.faults.layer = true;
   const waits = await h.land(UNSHARE);
   expect(waits).toMatchObject({ revoked: 0 });
-  expect(JSON.stringify(waits["standing"]), "the answer names the share as standing").toContain("garden");
+  expect(JSON.stringify(waits["standing"]), "the answer names the share as standing").toContain(GARDEN);
   expect(JSON.stringify(h.ben.doc())).toBe(before);
   h.faults.layer = false;
   expect(await h.land(UNSHARE)).toMatchObject({ revoked: 1 });
@@ -152,8 +154,8 @@ test("W6 a word nobody shared, a wiki of the face's own, a word two makers used 
   await expect(h.leave({ slug: "shed" })).rejects.toThrow(/^own-wiki:/);
   await expect(h.leave({})).rejects.toThrow(/^leave-incomplete:/);
   await h.land();
-  await expect(h.leave({ slug: "garden" })).rejects.toThrow(/^address-word-shared:.*garden-.*garden-/);
-  expect(await h.leave({ slug: GARDEN }), "the slug names one").toMatchObject({ slug: GARDEN, status: "left" });
+  await expect(h.leave({ slug: "garden" })).rejects.toThrow(/^address-word-shared:.*id-.*id-/);
+  expect(await h.leave({ slug: GARDEN }), "the id names one").toMatchObject({ slug: GARDEN, status: "left" });
   await expect(makeLeaveWikiReactor({ ...h.ports, half: async () => null })({ slug: "garden" }, {} as VerbContext)).rejects.toThrow(/^no-face:/);
 });
 
@@ -171,7 +173,7 @@ test("W8 two makers' wikis of one word sign apart, alike on two devices that hea
   const laptop = await house([ANA, CLEO]), phone = await house([CLEO, ANA]);
   await laptop.land(); await phone.land();
   const said = signs(laptop);
-  expect(Object.keys(said).sort()).toEqual([GARDEN, handedSlugOf(CLEO, "garden")].sort());
+  expect(Object.keys(said).sort()).toEqual([GARDEN, "id-cccccccccccccccccccccccccc"].sort());
   expect(new Set(Object.values(said)).size).toBe(2);
   expect(signs(phone)).toEqual(said);
   await laptop.saves("Snail");
@@ -187,5 +189,5 @@ test("W9 a bag shared alone leaves its guest's list when its share ends, and not
   await h.land(UNSHARE, { kind: "bag" });
   expect(Object.keys(h.ben.doc()!.tiddlers).filter((title) => title.includes(GARDEN))).toEqual([]);
   await h.land(undefined, { kind: "bag" });
-  expect(tiddlerText(h.at(bagUri(GARDEN)))).toBe(tiddlerText(h.halves.get(ANA)!.doc()!.tiddlers[bagUri("garden")]));
+  expect(tiddlerText(h.at(bagUri(GARDEN)))).toBe(tiddlerText(h.halves.get(ANA)!.doc()!.tiddlers[bagUri(GARDEN)]));
 });

@@ -9,7 +9,6 @@
 import { expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "@lararium/tw5";
@@ -20,7 +19,7 @@ import { memoryRepo } from "./memory-repo.js";
 import { ownFaceLayer, ownLayer, ownLayerUrl } from "./own-layer.js";
 
 const TRACE = { wikiDocId: "automerge:canon", libraryBagDocIds: [] };
-const GARDEN = handedSlugOf("0x" + "a1".repeat(32), "garden");
+const GARDEN = "id-gggggggggggggggggggggggggg";
 
 /** One device of a face: its own Repo, its own daemon document, and nothing that ever met another device. */
 function device(face = 7) {

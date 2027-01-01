@@ -333,7 +333,8 @@ async function type(ctx, command, expect) {
   const at = (path) => BESIDE.has(path) ? ctx.path(path) : path.startsWith("bags/") ? join(ctx.root, path) : path;
   const { words, into } = pageWords(command), [program, ...rest] = words.map((word) => { const cut = word.indexOf("=") + 1; return word.slice(0, cut) + at(word.slice(cut)); });
   if (program !== "lares") { execFileSync(program, rest, { cwd: ctx.root, stdio: "pipe" }); return { ok: true, said: `${program} ran` }; }
-  if (rest[0] === "wear") { const worn = await wear(Number(rest[1]))(ctx); return { ok: worn.ok, said: worn.ok ? `wears ${rest[1]}` : worn.answer }; }
+  const face = /^lares wear (\d+)$/.exec(command.trim())?.[1];
+  if (face !== undefined) { const worn = await wear(Number(face))(ctx); return { ok: worn.ok, said: worn.ok ? `wears ${face}` : worn.answer }; }
   const r = await ctx.cli(rest.some((word) => word.startsWith("json=")) ? rest : [...rest, "json=false"]), text = `${r.stdout}\n${r.stderr}`;
   if (r.code !== 0) return /\bhand-(?:unattested|act-only)\b/.test(text) ? { unreached: "hand" } : { ok: false, said: refusalOf(r) };
   if (into !== null) writeFileSync(at(into), r.stdout);

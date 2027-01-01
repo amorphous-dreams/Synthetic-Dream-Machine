@@ -28,6 +28,7 @@ import { storeVerb } from "../store-door.js";
 import { refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { FaceCardUnread, withFaceOnCard } from "../face-card-prompt.js";
+import { LIVE_SHARE_DOORS, landShares } from "../share-doors.js";
 import { hex } from "@lararium/mesh/crypto";
 
 function usage(args: ParsedArgs, detail?: string): number {
@@ -226,18 +227,27 @@ async function cmdEndSeat(word: string): Promise<number> {
     const { prefix, device } = (await storeVerb("edge-device", { device: word }, EdgeDeviceError)).output as unknown as { prefix: string; device: FaceDevice };
     if (device.here) { console.error("refused: that names the device you type on. Run this on a device you still hold."); return 1; }
     let r: SeatEnded;
-    if (!device.seated) r = { device, did: "already-ended", stays: [] };
+    if (!device.seated) r = { device, did: "already-ended", stays: [], went: [] };
     else {
       const hand = readHandOfEnd();
       if ("refusal" in hand) { console.error(`refused: ${handRefusalOf(hand.refusal, { act: "ending a device's seat", reads: "branch", line }).message}`); return 1; }
       console.log(`This ends "${calls(device)}" for good.\n  its key: ${device.key}\n  It reads nothing you write from now on. What it already holds stays readable on it: nothing here reaches into that device.`);
       console.log("Your recovery card ends it: type the whole card, or two of its three sheets.");
-      r = (await withFaceOnCard(line, prefix, (face) =>
-        storeVerb("edge-seat-end", { device: device.key }, EdgeDeviceError, undefined, { rootSeed: hex(face.root.seed), circleSeed: hex(face.circle.seed) }))).output as unknown as SeatEnded;
+      r = (await withFaceOnCard(line, prefix, async (face) => {
+        // THIS DEVICE SEATS ITS OWN GUESTS FIRST, so each one its share file names outlives the lost device. A stolen device never waits on
+        // that: where the landing fails, the ending goes on and names whoever left.
+        await endSeatShares.vouch().catch((error: unknown) => console.log(`  Your guests took no second seat first (${error instanceof Error ? error.message : String(error)}), so some may leave with it; each gets named below.`));
+        return await storeVerb("edge-seat-end", { device: device.key }, EdgeDeviceError, undefined, { rootSeed: hex(face.root.seed), circleSeed: hex(face.circle.seed) });
+      })).output as unknown as SeatEnded;
     }
     console.log(r.did === "ended" ? `Done. "${calls(r.device)}" lost its seat for good.` : `"${calls(r.device)}" lost its seat already; nothing changed.`);
     const others = r.stays.filter((d) => !d.here);
     if (r.did === "ended") {
+      if (r.went.length > 0) {
+        const faces = await endSeatShares.faces().catch(() => []), known = r.went.flatMap(({ face }) => faces.find((f) => f.handleIndex === face)?.petname ?? []), rest = r.went.length - known.length;
+        const who = [...known, ...(rest > 0 ? [`${rest} ${rest === 1 ? "guest" : "guests"} this device knows no name for`] : [])].join(", ");
+        console.log(`  Only the lost device had let these in, so they left with it: ${who}.\n  To ask one back: \`lares wiki share <wiki> read=<face>\` (or write=<face>). Ask nobody back you don't know: whoever holds that device may have let them in.`);
+      }
       if (others.length > 0) console.log(`  ${others.map(calls).join(", ")}: each hears of it the next time it connects. Turn each one on once, so it stops writing words the lost one could open.`);
       console.log("  Make a new backup now: `lares vault backup face=<N> out=<file>`. An older one still counts the lost device in.");
       console.log("  The old words stay on the lost device. Change any password you kept in them.");
@@ -250,6 +260,12 @@ async function cmdEndSeat(word: string): Promise<number> {
 }
 /** Whose hand types the card: this command's own branch, read before the prompt, so no card word lands on a terminal an AI drives. A test installs its own reading. */
 let readHandOfEnd: () => ReturnType<typeof readOwnHand> = () => readOwnHand({ proveRoute: false });
+/** What the ending asks of the share door: its own guests seated first, and the words their faces go by. A test installs its own. */
+let endSeatShares = {
+  vouch: async (): Promise<void> => { if (await landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces(), { vouch: true }) === null) throw new Error("no house answered"); },
+  faces: () => LIVE_SHARE_DOORS.faces(),
+};
+export function setEndSeatShares(doors: typeof endSeatShares): void { endSeatShares = doors; }
 export function setEndSeatHand(read: typeof readHandOfEnd): void { readHandOfEnd = read; }
 
 export async function cmdEdge(args: ParsedArgs): Promise<number> {

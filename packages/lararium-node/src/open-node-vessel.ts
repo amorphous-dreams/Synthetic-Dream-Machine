@@ -110,6 +110,7 @@ import {
   wikiUri,
 } from "@lararium/mesh/lar-uris";
 import { wikiLayers } from "@lararium/mesh/layer-address";
+import { calledOf } from "@lararium/mesh/handed-wiki";
 import { daemonFaceCanonBag, defaultWritableSlot, recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
@@ -2755,7 +2756,7 @@ async function prepareNodeBootOn(
       hatMirrors: (keyId, recipe) => hatMirrorsOf(keyId, recipe),
       wikiHanded: (handed) => {
         try { settleHandedWiki(larHouseRoot(), handed); }
-        catch (err) { console.warn(`[realms] ${handed.word}: a handed wiki took no place on disk (${err instanceof Error ? err.message : String(err)})`); }
+        catch (err) { console.warn(`[realms] ${calledOf(handed)}: a handed wiki took no place on disk (${err instanceof Error ? err.message : String(err)})`); }
       } },
     {
       // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn. A word another
@@ -5735,9 +5736,9 @@ async function prepareNodeBootOn(
           const unsettled = (word: string): readonly string[] => isPlaceWiki(word) || listed.has(word) ? [] : mayNarrow(word);
           for (const w of catalogued) {
             // A handed wiki names its maker first, so no mint below takes its folder for a wiki nobody made.
-            if (typeof w.word === "string" && typeof w.maker === "string") {
-              try { settleHandedWiki(houseRoot, { slug: w.slug, word: w.word, maker: w.maker, ...(typeof w.handle === "string" ? { handle: w.handle } : {}) }); }
-              catch (e) { console.warn(`[realms] ${w.word}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
+            if (typeof w.maker === "string") {
+              try { settleHandedWiki(houseRoot, { slug: w.slug, maker: w.maker, ...(typeof w.handle === "string" ? { handle: w.handle } : {}) }); }
+              catch (e) { console.warn(`[realms] ${w.word ?? w.slug}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
             }
             if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;
             try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }

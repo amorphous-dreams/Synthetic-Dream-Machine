@@ -16,7 +16,7 @@ import type { DocHandle } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
@@ -42,7 +42,7 @@ const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): 
   home.stand<LarDoc>(documentIdOfUrl(wikiLayers(privateName(), DAEMON_WIKI_SLUG).personal)!, emptyLarDoc());
 
 const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, page: PageToSave): Promise<void> => {
-  await layer.change((doc) => { doc.tiddlers[page.title] = storedLarRecord(page.title, { ...page }, "face-book"); });
+  await landRecords(layer, { [page.title]: storedLarRecord(page.title, { ...page }, "face-book") });
   await home.flush([layer.documentId]);
 };
 
@@ -54,8 +54,11 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 
 /** One face's book, as its vessel reads and writes it. No engine opens it: the vessel hands out the words (`words`). */
 export interface FaceBook {
-  make(word: string): Promise<WikiMaking>;
+  /** The id of the wiki, or the bag, this face calls `word`, made where none stands. */
+  make(word: string, names?: "wiki" | "bag"): Promise<WikiMaking>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** What this face calls each bag it made that stands with no wiki around it. */
+  bags(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki gathered into another, with the one it goes on as. */
   joined(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki its person said holds one space with another, with the one it goes on as. */
@@ -64,8 +67,11 @@ export interface FaceBook {
   join(word: string): Promise<{ readonly into: string; readonly from: readonly string[] } | { readonly refusal: "no-such-name" | "already-one" | "not-here-yet" }>;
   /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
   meeting<T>(run: (held: MeetingBook | null) => Promise<T>): Promise<T>;
-  /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
-  watch(hear: (words: ReadonlyMap<string, string>) => void): Promise<() => void>;
+  /**
+   * Hear the words, and hear them afresh whenever a page of the book moves, here or on another device; `came` says whether the book
+   * reached this device at all. Answers the act that stops it.
+   */
+  watch(hear: (words: ReadonlyMap<string, string>, came: boolean) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -77,10 +83,10 @@ const inTurn = <T>(layer: object, act: () => Promise<T>): Promise<T> => {
 };
 export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): FaceBook {
   return {
-    make: async (word) => {
+    make: async (word, names = "wiki") => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, async () => {
-        const made = makeThing(bookOfLayer(layer), "wiki", word);
+        const made = makeThing(bookOfLayer(layer), names, word);
         if ("page" in made && made.page !== null) await rest(home, layer, made.page);
         return made;
       });
@@ -93,6 +99,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    bags: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "bag"),
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);
       return new Map(links.flatMap((link) => { const on = link.names === "wiki" ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));
@@ -112,7 +119,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);
       let said = "";
-      const say = (): void => { const words = wordsOfWikis(bookOfLayer(layer)), next = JSON.stringify([...words]); if (next !== said) { said = next; hear(words); } };
+      const say = (): void => { const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownCircle) !== null, next = JSON.stringify([came, ...words]); if (next !== said) { said = next; hear(words, came); } };
       layer.on("change", say); say();
       return () => { layer.off("change", say); };
     },

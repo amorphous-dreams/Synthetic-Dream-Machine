@@ -58,7 +58,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record written, any right-intent string; a slot title <root>#/x names one slot`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
-<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack: personal and working name its own layers and ask no reason; a layer beneath them wants because=, or a move by lar:///carriage.bag.moves; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ one layer inside the named wiki's own stack: personal and working name its own layers and ask no reason; a layer beneath them wants because=, or a move by lar:///carriage.bag.moves; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the new text: on a root the whole carrier, on a slot its body`>>
 <<has entity=`arg` name=`file` params=`takes/host-path skins/cli ~ the new text from a host file, or - for stdin; a pointer kind stages its bytes and lands as a pointer`>>
 <<has entity=`arg` name=`fields` params=`takes/json ~ field names to string values; a list rides as TiddlyWiki writes it`>>
@@ -178,6 +178,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PMJf10ibPNnoBK2cilItWAzzdijpps-qNDD6AwxNx-0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oJ0fg9MyOhPnoFm_GJh3ig_hjUfTF15DtOT14pFFvjk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

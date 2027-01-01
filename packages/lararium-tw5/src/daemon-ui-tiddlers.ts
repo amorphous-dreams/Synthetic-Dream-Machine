@@ -207,7 +207,7 @@ export function seedDaemonUiTiddlers(tw5: TW5Engine): void {
 export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
   return async (args) => {
     const str = (k: string): string => (typeof args[k] === "string" ? (args[k] as string) : "");
-    // A wiki another face handed over runs under a computed slug; `name-<slug>` holds the word a person reads for it.
+    // A wiki another face handed over runs under its maker's id; `name-<slug>` holds the word a person reads for it.
     const names = Object.entries((args["names"] ?? {}) as Record<string, unknown>).flatMap(([slug, word]) => (typeof word === "string" && word !== "" ? [[`name-${slug}`, word]] : []));
     // Whom this face signs as in each wiki (`userIdOf`), as `user-id-<slug>`; a wiki it signs nowhere in carries no field.
     const userIds = Object.entries((args["userIds"] ?? {}) as Record<string, unknown>).flatMap(([slug, id]) => (typeof id === "string" && id !== "" ? [[userIdField(slug), id]] : []));

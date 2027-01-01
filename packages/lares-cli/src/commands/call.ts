@@ -30,7 +30,7 @@ import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
 import { readFault } from "../house-reading.js";
-import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
+import { isMuFault, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
@@ -194,13 +194,6 @@ export function swordAlone(params: Record<string, unknown>): boolean {
   if (typeof params["mu"] !== "string") return false;
   const read = readMu(params["mu"]);
   return !isMuFault(read) && read.carry === "!0";
-}
-
-/** True where a call's `aperture` reaches the whole record or past it (arc, theme): the carrier answers in prose. */
-export function reachesWholeRange(params: Record<string, unknown>): boolean {
-  if (typeof params["aperture"] !== "string") return false;
-  const read = readAperture(params["aperture"]);
-  return !isApertureFault(read) && reachesWhole(read.rank);
 }
 
 /** A title as a call writes it, quoted where it holds a space. */
