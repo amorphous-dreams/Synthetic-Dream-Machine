@@ -22,6 +22,8 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { landStoodDocument } from "@lararium/mesh/stood-document";
 import { mintJoiningHive, runDeviceAdmitEdge, seatFromCard } from "@lararium/keyhive";
+import { openFaceBook } from "@lararium/keyhive/face-book";
+import { faceHomeOver } from "@lararium/keyhive/face-home";
 import { seatAbroadByCard, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
 import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { homesOf } from "@lararium/keyhive/repo-homes";
@@ -101,6 +103,10 @@ export async function rejoinFaceByCard(args: FaceRejoin): Promise<void> {
     });
     // Each document rests in the face's own home, its whole history with it, and merges with whatever another device sends.
     for (const [url, bytes] of Object.entries(circle.planes)) { await homesOf(repo).hives.begins(documentIdOfUrl(url)!, deviceKey); await landStoodDocument(repo, url, base64ToBytes(bytes)); }
+    // A BACKUP CUT BEFORE THE NAMES BOOK CAME BRINGS A BLANK ONE, and no other device may live to send it. So the card's own act opens one here; a book
+    // that came stays as it came. Where a sibling still holds the older book, the two meet as one document, each friend and each wiki standing.
+    const { addressSecret } = args, landed = new Set(Object.keys(circle.planes).map((url) => documentIdOfUrl(url)!));
+    if (addressSecret) await openFaceBook(faceHomeOver(repo, { begins: (id) => homesOf(repo).hives.begins(id, deviceKey), holds: async (id) => landed.has(id) }), () => addressSecret.slice());
     // Every later act of the card wakes the circle key as this seat closed it.
     await keepClosedCircle(repo, group, { key: closed.key, archive: bytesToBase64(closed.archive) });
     await takeSeatsAbroad(repo, group, deviceKey, hearthTrueName, circleSeed);

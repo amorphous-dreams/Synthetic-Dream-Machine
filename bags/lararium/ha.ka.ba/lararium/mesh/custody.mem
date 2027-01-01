@@ -209,6 +209,8 @@ A cut that refuses writes no file, and a cut never writes over one: a standing f
 
 ''A stopped restore completes.'' A pending record that names the same root resumes at the landing, from the record and never from the bundle handed in. The key history check runs again first, over the record's log, the handed bundle's log and the board, so another cut of the face that carries a newer head refuses the resume. A pending record that names another face refuses, and so does another index named over a restore that stands pending.
 
+''A face always comes back with a book of names.'' A device that joined a moment before its cut holds that book blank, so the file brings nobody back and says so at the cut. The restore then opens a fresh book, since no other device may live to send one. Where a device that holds the older book returns, the two meet as one document: each friend and each wiki stands.
+
 ''Restore lands additively.'' It never replaces a newer lockbox, record, key, name or label with a bundle's snapshot. A name fills only where the vessel holds none. An old bundle over a newer holder adds what the holder lacks and moves nothing it holds.
 
 ''A face's own bundle restores after it enrols recovery contacts'' (house ruling under the operator's delegation; <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>). The newest event may read as the typed first enrolment the root itself signed: the root still operates, and the rolling commitment names the set that event committed. A recovery contacts' rotation that moves the set cuts every earlier bundle off (`root-superseded`), so the rotation, never the enrolment, ends a stolen bundle's reach. A bundle cut after the enrolment carries the set: its registrations recompute the digest it names, its own carried history commits it, the newest head commits the same set, no carried key guards another face of this vessel, and the face's sealed `recovery-contact-set` record lands at the target index beside the root, where none stands or where the same set stands. A bundle cut before the enrolment still restores where the board holds the event, and the restore says the set rode no bundle: the recovery contacts still hold their keys, and a fresh cut from a vessel that holds the set carries it. The restored face stands provisional either way (#/the-restore, the provisional standing).
@@ -334,6 +336,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PzeeBrLvlbzOVDnzg5gyv-L9B2zy7n73RPgFMImLDKU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m7eCExY_DZZfoA90tfprSFs5Fqzhg41OSXHNnKjK4-8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
