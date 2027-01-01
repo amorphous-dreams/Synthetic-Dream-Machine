@@ -13,7 +13,7 @@ import { realmOf, standIn } from "../src/stands-in.js";
 const face = mintFace(), mine = nameThing({ ...face, word: "mine", names: "face" });
 const bookOf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
 const made = (book: PlaceBook, ...ask: [names: "wiki" | "bag" | "realm", word: string, realm?: string]) => { const got = makeThing(book, ...ask); if (!("page" in got) || got.page === null) throw new Error("nothing made"); return { id: got.id, page: got.page }; };
-const work = made(bookOf(mine), "realm", "work"), play = made(bookOf(mine), "realm", "play");
+const work = made(bookOf(mine), "realm", "work"), play = made(bookOf(mine), "realm", "play"), realms = bookOf(mine, work.page, play.page);
 
 test("a wiki made in a realm wears that realm's page as a tag, and a realm's page wears none", () => {
   const garden = made(bookOf(mine, work.page), "wiki", "garden", work.id), book = bookOf(mine, work.page, garden.page);
@@ -23,6 +23,11 @@ test("a wiki made in a realm wears that realm's page as a tag, and a realm's pag
 test("a wiki whose page names no realm says so, and so does one the book lacks", () => {
   const garden = made(bookOf(mine), "wiki", "garden");
   expect(realmOf(bookOf(mine, garden.page), garden.id)).toEqual({ realm: null }); expect(realmOf(bookOf(mine), garden.id)).toEqual({ realm: null });
+});
+test("a realm the book lacks takes no wiki, and a wiki serves as no realm", () => {
+  const garden = made(realms, "wiki", "garden");
+  expect(makeThing(bookOf(mine), "wiki", "shed", work.id)).toEqual({ shut: "no-such-name", ids: [work.id] });
+  expect(makeThing(bookOf(mine, garden.page), "wiki", "shed", garden.id)).toEqual({ shut: "no-such-name", ids: [garden.id] });
 });
 test("moving a wiki swaps its realm and keeps every other tag", () => {
   const garden = made(bookOf(mine, work.page), "wiki", "garden", work.id), tagged = { ...garden.page, tags: `${garden.page["tags"]} [[my favourites]]` };
@@ -36,13 +41,13 @@ test("two devices that moved it apart leave two realms, and the book names both;
   expect(realmOf(tags(work.page.title, work.page.title), garden.id)).toEqual({ realm: work.id });
 });
 test("two gardens made apart join where they stand in one realm, and the joined one stands there; in two realms they stay two", () => {
-  const one = made(bookOf(mine), "wiki", "garden", work.id), two = made(bookOf(mine), "wiki", "garden", work.id), far = made(bookOf(mine), "wiki", "garden", play.id);
+  const one = made(realms, "wiki", "garden", work.id), two = made(realms, "wiki", "garden", work.id), far = made(realms, "wiki", "garden", play.id);
   const [joined] = settleTwins(bookOf(mine, work.page, one.page, two.page), () => true), book = bookOf(mine, work.page, ...joined!.pages);
   expect(realmOf(book, joined!.into)).toEqual({ realm: work.id });
   expect(settleTwins(bookOf(mine, work.page, play.page, one.page, far.page), () => true)).toEqual([]);
 });
 test("a person joins two gardens out of two realms: the joined one names no realm until they pick", () => {
-  const one = made(bookOf(mine), "wiki", "garden", work.id), far = made(bookOf(mine), "wiki", "garden", play.id), said = joinByWord(bookOf(mine, one.page, far.page), "garden", () => true);
+  const one = made(realms, "wiki", "garden", work.id), far = made(realms, "wiki", "garden", play.id), said = joinByWord(bookOf(mine, one.page, far.page), "garden", () => true);
   if ("refusal" in said) throw new Error(said.refusal);
   expect(realmOf(bookOf(mine, work.page, play.page, ...said.pages), said.into)).toEqual({ realm: null });
 });

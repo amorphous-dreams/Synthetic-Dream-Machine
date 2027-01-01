@@ -5,6 +5,7 @@
  */
 import { expect, test } from "vitest";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { hexToBytes } from "@lararium/mesh/crypto";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
@@ -65,4 +66,30 @@ test("a device that joined hears that its book has not come, and hears it come, 
 test("a device that joined and has heard no page makes nothing, and begins no book", async () => {
   const repo = memoryRepo(), begun = new Set<string>(), book = bookOfFace(faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }), name);
   expect(await book.make("garden")).toMatchObject({ shut: "not-here-yet" }); expect([...await book.words()]).toEqual([]);
+});
+
+/** One face on two devices: the second begins with the first one's book, and `meet` lets each hear the other. */
+async function onTwoDevices() {
+  const at = wikiLayers(name(), DAEMON_WIKI_SLUG).personal, repos = [memoryRepo(), memoryRepo()] as const;
+  const bookIn = (repo: (typeof repos)[number]) => { const begun = new Set<string>(); return faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }); };
+  const homes = repos.map(bookIn), books = homes.map((home) => bookOfFace(home, name)), made = async (got: ReturnType<(typeof books)[number]["make"]>) => (await got as { id: string }).id;
+  await openFaceBook(homes[0]!, name);
+  const realms = await Promise.all(["work", "play", "rest"].map((word) => made(books[0]!.make(word, "realm")))), garden = await made(books[0]!.make("garden", "wiki", realms[0]!));
+  const layers = async () => [await repos[0].find<LarDoc>(at), await repos[1].find<LarDoc>(at)] as const;
+  repos[1].import<LarDoc>((await repos[0].export(at))!, { docId: documentIdOfUrl(at)! });
+  const meet = async () => { const [a, b] = await layers(); a.merge(b); b.merge(a); };
+  return { laptop: books[0]!, phone: books[1]!, realms, garden, meet };
+}
+test("a wiki gets made in a realm, moves to another, and each list says its own kind alone", async () => {
+  const { laptop, realms, garden } = await onTwoDevices();
+  expect([...(await laptop.realms()).values()].sort()).toEqual(["play", "rest", "work"]); expect((await laptop.standing()).get(garden)).toEqual([realms[0]]);
+  expect(await laptop.stand(garden, realms[1]!)).toEqual({ realm: realms[1] }); expect((await laptop.standing()).get(garden)).toEqual([realms[1]]);
+  expect(await laptop.stand(garden, garden), "a wiki serves as no realm").toEqual({ refusal: "no-such-name" });
+});
+test("two devices that move one wiki apart both stay heard, until a person picks", async () => {
+  const { laptop, phone, realms, garden, meet } = await onTwoDevices();
+  await laptop.stand(garden, realms[1]!); await phone.stand(garden, realms[2]!); await meet();
+  for (const book of [laptop, phone]) expect((await book.standing()).get(garden)).toEqual([realms[1]!, realms[2]!].sort());
+  await laptop.stand(garden, realms[0]!); await meet();
+  expect((await phone.standing()).get(garden)).toEqual([realms[0]]);
 });

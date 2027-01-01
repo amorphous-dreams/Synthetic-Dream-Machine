@@ -30,7 +30,7 @@ export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG ||
  * private book and hands them to an engine; no engine opens the book, and the labels rest in its volatile shadows alone.
  * A wiki gathered into another leaves its word to that one, and answers by its id. Asked for `bag`, it says the same of each bag they made.
  */
-export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" = "wiki"): ReadonlyMap<string, string> {
+export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" | "realm" = "wiki"): ReadonlyMap<string, string> {
   const links = book === null ? [] : linksOf(book);
   return new Map(links.filter((link) => answersFor(link, names) && link.word !== "" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
 }
@@ -73,6 +73,7 @@ export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm
   if (houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownFace);
   if (!held) return { shut: "not-here-yet", ids: [] };
+  if (realm !== undefined && livingLink(linksOf(held), realm)?.names !== "realm") return { shut: "no-such-name", ids: [realm] };
   const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names, word }]);
   if (!("stopped" in got)) return { id: got.route.at(-1)!, page: null };
   if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
