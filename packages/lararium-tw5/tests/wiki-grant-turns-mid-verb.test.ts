@@ -326,7 +326,7 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
 
   test("T17 RED: a call asks the vessel by its own name for what this wiki does not hold, and the answer comes home into it", async () => {
     const r = await rig(), asks: { call: string; verb: string; args: Record<string, unknown> }[] = [];
-    for (const title of [...CALL_CANON, "lar:///fleet.device.names", "lar:///realm.offer.shows"]) await restCarrier({ engine: r.engine, composite: r.composite, wiki: r.engine.wiki }, WORKING, title, houseCarrier(title));
+    for (const title of [...CALL_CANON, "lar:///fleet.device.names", "lar:///realm.offer.shows", "lar:///face.handle.publishes", "lar:///face.claim.rests", "lar:///face.claim.returns"]) await restCarrier({ engine: r.engine, composite: r.composite, wiki: r.engine.wiki }, WORKING, title, houseCarrier(title));
     const call = (verb: string, params: Record<string, unknown>, name: string | null = "running", here = SLUG) => r.place("call", { verb, params, here }, undefined, name === null ? undefined : { call: name });
     // CONTROL: no road leads out of the vessel yet, and a grant that names no call never asks for one.
     expect(await refusalOf(call("get", { title: "Page" }, "running", "garden"))).toBe("call-needs-daemon");
@@ -359,6 +359,14 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     expect(asks.at(-1)).toMatchObject({ verb: "edge-devices" });
     await call("lar:///realm.offer.shows", { cid: "bafy" });
     expect(asks.map(({ verb }) => verb)).toContain("offer-show");
+    // A PERSON'S OWN PUBLIC NAME answers its page: claimed, taken down and put back, each for the face that page wears.
+    await call("lar:///face.handle.publishes", { glamour: "Guru Josh" });
+    expect(asks.at(-1)).toMatchObject({ verb: "face-publish", args: { glamour: "Guru Josh" } });
+    for (const [card, verb] of [["lar:///face.claim.rests", "face-take-down"], ["lar:///face.claim.returns", "face-put-back"]] as const) {
+      await call(card, { nym: "n1", word: "Guru Josh" });
+      expect(asks.at(-1)).toMatchObject({ verb, args: { nym: "n1", word: "Guru Josh" } });
+      expect(await refusalOf(call(card, { persona: 2 })), "a page speaks for no face but its own").toBe("param-unknown");
+    }
 
     expect(await refusalOf(call("get", { title: "Shut" }, "running", "garden"))).toBe("call-closed");
     unseat();

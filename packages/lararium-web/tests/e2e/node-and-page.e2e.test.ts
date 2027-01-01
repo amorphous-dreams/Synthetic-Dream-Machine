@@ -8,6 +8,7 @@
  *   P2  one deletes a page while the other writes on in it, each way round: the delete stands, and the unseen words read as a draft
  *   P3  both make the wiki `garden` apart, a page each: one garden holds both pages, and P2 reads alike there
  *   P4  a person closes a draft on the page: it stays closed on both after the page loads again
+ *   P5  a person claims a public name from the page, takes the claim down and puts it back, typing the face's card at each press
  *
  * TWO STEPS NO PERSON CAN TAKE ON A PAGE YET, and what stands in for each:
  *   · the join pane seats on no page yet: the test calls the vessel port's own `joinOffer` and `joinAnswer`, and the answer turns the tab
@@ -24,7 +25,10 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { wikiTitle } from "../../../lararium-mesh/src/wiki-title.js";
 import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, type LarInstance } from "../../../../tests/harness/instance.js";
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
-import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { armTestCustody, blankPaper } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+// @ts-expect-error — a plain module with no types of its own
+import { houseCardSeed } from "../../../../tools/test-ward-route.mjs";
+import { coldKeyCode } from "../../../lararium-mesh/src/cold-key-card.js";
 import { named, pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits } from "./walk-waits.js";
 
@@ -63,7 +67,7 @@ class Wire {
 }
 
 describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apart, then meet", () => {
-  const wire = new Wire(), lines: string[] = [];
+  const wire = new Wire(), lines: string[] = [], paper = blankPaper();
   let node: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
 
   const until = async <T,>(what: string, read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
@@ -146,7 +150,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     origin = `localhost:${await wire.stand()}`;
     browser = await chromium.launch({ headless: true });
     context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
-    await armTestCustody(context, "node-and-page");
+    await armTestCustody(context, "node-and-page", paper);
     page = await context.newPage();
     page.on("console", (line) => { lines.push(line.text().slice(0, 400)); }); page.on("pageerror", (error) => { lines.push(`[pageerror] ${error.message}`); });
 
@@ -193,6 +197,32 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
       const stands = { page: text, drafts: [] };
       expect.soft(await meet(PRIVATE, `t.walk.word/${word}`, (at) => at.page === text), word).toEqual({ node: stands, page: stands });
     }
+  });
+
+  test("P5: a person claims a public name from the page, takes the claim down and puts it back, each by its card's address", async () => {
+    const mine = (): Promise<{ board: string; names: Array<{ nym: string; word: string; stands: string }> }> => page.evaluate(() => {
+      const { wiki } = (window as unknown as Tw).$tw, at = wiki.getTiddler("$:/temp/lares/face/names")?.fields ?? {};
+      return { board: String(at.board ?? ""), names: (at.list ?? []).map((t: string) => wiki.getTiddler(t)?.fields ?? {}).map((f: Record<string, unknown>) => ({ nym: String(f["nym"] ?? ""), word: String(f["word"] || f["last-word"] || ""), stands: String(f["stands"] ?? "") })) };
+    });
+    // THIS DEVICE JOINED, so the key behind the name rests on the first one: the person types the card that house keeps.
+    paper.card = coldKeyCode(houseCardSeed(join(node!.root, "hearth", "identity")));
+    /** Press the card at `address` as a page's button does; the face's card goes into the window the page opens. */
+    const press = async (address: string, args: Record<string, string>): Promise<void> => {
+      const at = `$:/temp/t-walk/${address.split("/").at(-1)}`;
+      await page.evaluate(([word, result, said]) => { const { $tw } = window as unknown as Tw;
+        $tw.rootWidget.invokeActionString(`<$action-call $word="${word}" $result="${result}" ${Object.entries(said).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`, $tw.rootWidget); }, [address, at, args] as const);
+      const answer = await until(`${address} answers`, () => page.evaluate((t) => { const f = (window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields; return f ? { band: String(f.band), refused: f.refused, text: f.text } : null; }, at), (said) => said !== null && said.band !== "owed");
+      expect(answer, `${address}: ${JSON.stringify(answer)}`).toMatchObject({ band: "answered" });
+    };
+    expect((await until("the board of names arrives", mine, (at) => at.board === "heard")).names, "CONTROL: no name of theirs stands yet").toEqual([]);
+    await press("lar:///face.handle.publishes", { glamour: "Walking Guru" });
+    const claimed = (await until("the claim stands", mine, (at) => at.names.some(({ stands }) => stands === "stands"))).names;
+    expect(claimed).toMatchObject([{ word: "Walking Guru" }]);
+    const { nym, word } = claimed[0]!;
+    await press("lar:///face.claim.rests", { nym, word });
+    expect((await until("the claim comes down", mine, (at) => at.names[0]?.stands !== "stands")).names).toMatchObject([{ nym, stands: "down" }]);
+    await press("lar:///face.claim.returns", { nym, word });
+    expect((await until("the claim shows again", mine, (at) => at.names[0]?.stands === "stands")).names).toMatchObject([{ nym, word: "Walking Guru" }]);
   });
 
   test("P2: a delete stands over words written apart, each way round, and those words read as a draft", () => deletesAndEditsApart(PRIVATE, "private"));

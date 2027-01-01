@@ -47,6 +47,7 @@
 declare const __LAR_WALK_DOOR__: boolean;
 import { askForBackup } from "./backup-ask.js";
 import { askToEndDevice } from "./lost-device-ask.js";
+import { askForName } from "./name-ask.js";
 import { deviceNamed, endLostDevice, type CardKeys } from "@lararium/keyhive/lost-device";
 import { CARD_ACTS } from "@lararium/mesh/hand-refusal";
 import { CarriedSeatRefused } from "@lararium/keyhive";
@@ -478,6 +479,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       placeFoundingCard: ceremonyPlaceCard(conn.door),
       // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
       faceCard: ceremonyFaceCard(conn.door, standingFaces),
+      askNameRoot: (act, prefix) => askForName(conn.door, act, prefix),
       onPagePress: ofThisLight((session: string, verb: string, args: Record<string, unknown>) => {
         const conn = conns.get(session);
         if (conn) pressedBy(conn, conn.session?.face ?? null, askKey(verb, args));

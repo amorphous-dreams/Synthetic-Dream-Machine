@@ -178,11 +178,12 @@ describe("persona-glamour — the persona-index → HandleCard wire", () => {
     expect(record.heads).toEqual([card.actCid]);
   });
 
-  test("a DIFFERENT persona-index derives a DIFFERENT nym (unlinkable faces)", async () => {
+  test("another face, by its own root, derives a DIFFERENT nym; the number a device gives a face moves nothing", async () => {
     const store = makeInMemoryPublicStore();
     const a = await mintPersonaGlamour({ seed: SEED, handleIndex: 0, glamour: "A", store, ownerPersonaKelPrefix: OWNER });
-    const b = await mintPersonaGlamour({ seed: SEED, handleIndex: 1, glamour: "B", store, ownerPersonaKelPrefix: OWNER });
+    const b = await mintPersonaGlamour({ seed: Uint8Array.from(SEED, (byte) => byte ^ 1), handleIndex: 1, glamour: "B", store, ownerPersonaKelPrefix: OWNER });
     expect(a.card.nym).not.toBe(b.card.nym);
+    expect((await mintPersonaGlamour({ seed: SEED, handleIndex: 1, glamour: "A", store: makeInMemoryPublicStore(), ownerPersonaKelPrefix: OWNER })).card.nym).toBe(a.card.nym);
   });
 
   test("a re-publish advances the causal lineage the recogniser holds to", async () => {

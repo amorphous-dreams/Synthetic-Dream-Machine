@@ -443,6 +443,9 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** The ceremony that shows a founding face's card, or reads the person's own back (`face-card`): the face's root and recovery key
    *  grow from it. Absent, a founding refuses `face-card-missing` before the face's tree or root stands. */
   faceCard?: FaceCardAsk;
+  /** Ask for the card of the face `prefix` names, for one act on its public name, where this browser joined the face and its root rests
+   *  elsewhere; answers that root's seed, which the act zero-fills. Absent, such an act refuses, since nothing here can sign it. */
+  askNameRoot?: (act: string, prefix: string) => Promise<Uint8Array>;
   /** A person pressed a verb on the page of this session, ahead of whatever window the act raises: the host remembers whose tab asked. */
   onPagePress?: (session: string, verb: string, args: Record<string, unknown>) => void;
   /**
@@ -2429,12 +2432,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         }
         return materializeSharedLarDoc(repo, whoBoardDocUrl(nexusPubkey), "board:who-face");
       };
-      // One face's public-name acts, over the two boards this vessel crossed to; the person types their ward for each act.
+      // One face's public-name acts, over the two boards this vessel crossed to; the person types their ward, or their card, for each act.
       const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>, presenter: string | undefined): Promise<HandleActs> => {
         const handleIndex = await nameActIndex(args, ordinalOfPress(presenter), async () => (await loadBrowserActivePersona(idbName)) ?? FOUNDING_PERSONA_INDEX);
         const board = await resolveWhoBoard(verb);
         const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
-        return browserHandleActs({ board, kelBoard, nexus: nexusPubkey, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+        const ground = { board, kelBoard, nexus: nexusPubkey, handleIndex, idbName }, { askNameRoot } = opts;
+        // A JOINED DEVICE HOLDS NO ROOT, by design: the card signs for the name there, as it ends a lost device's seat.
+        return askNameRoot && !(await browserPersonaRootHeld(idbName, handleIndex))
+          ? browserHandleActs({ ...ground, byCard: (prefix) => askNameRoot(asks, prefix) })
+          : browserHandleActs({ ...ground, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
       };
 
       /** The claim the press named: its `nym`, and the `word` the person read. */

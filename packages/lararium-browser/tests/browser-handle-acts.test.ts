@@ -57,6 +57,19 @@ describe("a browser acts on a public name with no terminal in reach", () => {
     expect((await acts().burn({ fromPersona: true })).chain.at(-1)!.ownerAuthMemberPrefix).not.toBeNull();
   });
 
+  test("a device that joined holds no root: the card's root signs for the same name, asked by the face's prefix, and leaves zeroed", async () => {
+    const { name, face } = await stand();
+    const { loadPersonaRootSeed } = await import("@lararium/mesh/persona-vault"), { makeBrowserIdbPersonaVault } = await import("../src/browser-vessel-identity.js");
+    const asked: string[] = [], lent: Uint8Array[] = [];
+    const board = whoBoard(), first = await actsOn(name, board, face.kelBoard)().publish("Guru-Josh");
+    const byCard = async (prefix: string): Promise<Uint8Array> => { asked.push(prefix); const root = await loadPersonaRootSeed(await makeBrowserIdbPersonaVault(name, FIXTURE_WARD), 0); lent.push(root); return root; };
+    const joined = browserHandleActs({ board: board as never, kelBoard: face.kelBoard as never, nexus: "ab".repeat(32), handleIndex: 0, idbName: name, byCard });
+    expect((await joined.publish("Josh")).nym).toBe(first.nym);
+    expect(await joined.takeDown({ nym: first.nym, word: "Josh" })).toBe(true);
+    expect(asked).toEqual([face.prefix, face.prefix]);
+    expect(lent.every((root) => root.every((byte) => byte === 0)), "no act keeps the root").toBe(true);
+  });
+
   test("a verb that selects a SECOND handle refuses by name: a root rests only under its own face, never a handle index", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
