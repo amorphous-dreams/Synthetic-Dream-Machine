@@ -22,7 +22,7 @@
 import type { DocHandle } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
 import type { LarDoc } from "./base-doc.js";
-import { readNameCards, type NameReading, type StandingName } from "./board-claims.js";
+import { ownerKeysOfChain, readNameCards, type NameReading, type OwnersRead, type StandingName } from "./board-claims.js";
 import { hex, hexToBytes } from "./crypto.js";
 import { ed25519SignerFromSeed } from "./ed25519-door.js";
 import type { FaceAnchor } from "./face-anchor.js";
@@ -84,9 +84,9 @@ export async function ownerHandOf(opts: {
   return { ok: false, reason: "the persona rotated its own key, and this vessel holds no custody of the current one; a self-burn still closes the name" };
 }
 
-async function readName(board: DocHandle<LarDoc>, nym: string, heads: OwnerHeadResolver | undefined): Promise<NameReading> {
+async function readName(board: DocHandle<LarDoc>, nym: string, by: OwnersRead): Promise<NameReading> {
   const doc = board.doc() as LarDoc | undefined;
-  return doc ? readNameCards(readHandleAnnounces(doc).filter((c) => c.nym === nym), heads) : { reads: "unread", waits: true, why: "the WHO board reads as nothing yet" };
+  return doc ? readNameCards(readHandleAnnounces(doc).filter((c) => c.nym === nym), by) : { reads: "unread", waits: true, why: "the WHO board reads as nothing yet" };
 }
 
 export interface HandleActs {
@@ -112,6 +112,12 @@ export function handleActs(ground: HandleGround): HandleActs {
   const headsOf = (owner: FaceOwner | null): OwnerHeadResolver | undefined =>
     owner ? headsThisCallerPresents({ memberPrefix: owner.personaKelPrefix, keyDid: owner.headOpKeyDid }) : undefined;
 
+  /** What this vessel can weigh an owner's acts against: its own persona's head, and the keys that persona ever seated. */
+  const readingBy = (owner: FaceOwner | null): OwnersRead => {
+    const heads = headsOf(owner);
+    return owner && heads ? { heads, owners: async (prefix) => prefix === owner.personaKelPrefix ? ownerKeysOfChain(await ground.ownerChain(prefix)) : null } : {};
+  };
+
   /** The key seated at the chain's rung; `holds` says whether the chain's head names it. */
   const seatedKey = async (seed: Uint8Array, base: number, chain: readonly HandleKelEvent[]): Promise<{ readonly sign: Signer; readonly holds: boolean }> => {
     const key = await deriveVeiledUserKey(seed, h, seatedRung(chain, base));
@@ -135,7 +141,7 @@ export function handleActs(ground: HandleGround): HandleActs {
     const base = record?.contextIndex ?? PERSONA_GLAMOUR_CONTEXT;
     const nym = record?.nym ?? (owner ? (await mintPersonaGlamour({ seed, handleIndex: h, glamour: "-", store: names, ownerPersonaKelPrefix: owner.personaKelPrefix })).record.nym : null);
     const heads = headsOf(owner);
-    const found: NameReading = nym === null ? { reads: "absent" } : await readName(board, nym, heads);
+    const found: NameReading = nym === null ? { reads: "absent" } : await readName(board, nym, readingBy(owner));
     if (found.reads === "absent") return refuse(verb, record ? "the WHO board holds no card of this name; publish it here first" : "no published face stands here; publish one first");
     if (found.reads === "buried") return refuse(verb, "the name lies buried, and a burial stands for good");
     if (found.reads === "unread") return refuse(verb, `${found.why}${read.ok ? "" : `; ${read.reason}`}`);
@@ -169,7 +175,7 @@ export function handleActs(ground: HandleGround): HandleActs {
         // The board alone names the cards a new one links: a first card on this board links none, whatever another board holds.
         const first = { seed, handleIndex: h, glamour, contextIndex: base, ownerPersonaKelPrefix: read.owner.personaKelPrefix, store: { ...names, load: async () => null, save: (r) => names.save(r), list: () => names.list() } satisfies OwnPublicHandleStore };
         const shown = await mintPersonaGlamour(first);
-        const found = await readName(board, shown.record.nym, headsOf(read.owner));
+        const found = await readName(board, shown.record.nym, readingBy(read.owner));
         if (found.reads === "buried") return refuse("publish", "the name lies buried, and a burial stands for good");
         if (found.reads === "absent") { const card = await publishPersonaGlamour({ ...first, board }); await ground.rest?.(); return card; }
         const name = found.reads === "standing" ? found.name : found.parted ?? refuse("publish", found.why);
