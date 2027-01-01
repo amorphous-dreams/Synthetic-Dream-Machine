@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/EditTemplateBodyFilters/name-page
+tags: $:/tags/EditTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/EditTemplateBodyFilters/grain
+type: text/vnd.tiddlywiki
+
+[<currentTiddler>get[draft.title]prefix[$:/lares/names/]then[lar:///ha.ka.ba/lararium/templates/names/edit]]

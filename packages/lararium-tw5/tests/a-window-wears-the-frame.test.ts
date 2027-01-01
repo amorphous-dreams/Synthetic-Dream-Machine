@@ -74,7 +74,7 @@ describe.skipIf(wikiSkip)(`a Mentat window in a wiki${skipNote}`, () => {
 
   test("a tab whose title carries a key reads by the reader's name for it", () => {
     const hand = "123456789abc", draft = `Draft of 'Soup' by ${hand}`;
-    e.setTiddler({ title: `$:/lares/names/${hand}`, text: "Tita" });
+    e.setTiddler({ title: `$:/lares/names/${hand}`, caption: "Tita" });
     e.setTiddler({ title: WINDOW, tags: "$:/MentatWindow", list: `${hand} [[${draft}]]`, "current-tab": NOTE, text: "" });
     const tabs = [...draws().matchAll(/<button[^>]*class="[^"]*mentat-tab-select[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
     e.setTiddler({ title: WINDOW, tags: "$:/MentatWindow", list: `${NOTE} ${FROST}`, "current-tab": NOTE, text: "" });

@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
   beforeAll(async () => {
     e = await bootTestWiki();
     tw = (e as unknown as { $tw: any }).$tw;
-    for (const [key, name] of [[TITA, "Tita"], [SAM, "Sam"], [OTHER_SAM, "Sam"]]) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/lares/names/${key}`, text: name }));
+    for (const [key, name] of [[TITA, "Tita"], [SAM, "Sam"], [OTHER_SAM, "Sam"]]) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/lares/names/${key}`, caption: name }));
   });
 
   test("a name in a link, a transclusion or a widget's target saves as its key", () => {

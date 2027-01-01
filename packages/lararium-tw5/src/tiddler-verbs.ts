@@ -4256,7 +4256,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     ...(opts.bagStands ? { bagStands: opts.bagStands } : {}),
     ...(opts.bagsCalled ? { bagsCalled: opts.bagsCalled } : {}),
     keysOf: (ctx) => (name) => {
-      const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
+      const wiki = opts.tw5?.$tw.wiki as unknown as Parameters<typeof idsNamed>[1] | undefined;
       if (!wiki || opts.wearsBook?.(ctx) === false) return [];
       return idsNamed(name, wiki);
     },

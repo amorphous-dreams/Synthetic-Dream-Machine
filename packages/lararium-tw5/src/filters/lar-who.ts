@@ -15,10 +15,10 @@ import { keyShaped, readSlot } from "@lararium/mesh/names-at-the-shore";
 import { shortKey } from "@lararium/mesh/name-for";
 
 const BOOK = "$:/lares/names/";
-interface BookWiki { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] }
+interface BookWiki { getTiddler(title: string): { fields: Record<string, unknown> } | undefined; filterTiddlers(filter: string): string[] }
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
 
-const nameOf = (id: string, wiki: BookWiki): string | null => (keyShaped(id) ? wiki.getTiddlerText(BOOK + id)?.trim() || null : null);
+const nameOf = (id: string, wiki: BookWiki): string | null => (keyShaped(id) ? String(wiki.getTiddler(BOOK + id)?.fields["caption"] ?? "").trim() || null : null);
 
 /** The ids a word means in this wiki's book. */
 export function idsNamed(word: string, wiki: BookWiki): string[] {

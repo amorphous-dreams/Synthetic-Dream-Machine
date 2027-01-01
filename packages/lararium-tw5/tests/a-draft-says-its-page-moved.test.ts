@@ -309,7 +309,7 @@ describe.skipIf(!!wikiSkip)(`two drafters, one page${skipNote}`, () => {
   test("another member's draft wears one quiet mark by local name on the page's frame, with nothing to press", async () => {
     const k = await both(), drawn = k.draw(VIEW);
     expect(mark(drawn.html())).toContain(`aria-label="81b0e2c8 drafts this page"`);
-    k.tw.wiki.addTiddler({ title: `$:/lares/names/${BEN}`, text: "Benny" }); await k.a.rest();
+    k.tw.wiki.addTiddler({ title: `$:/lares/names/${BEN}`, caption: "Benny" }); await k.a.rest();
     expect(mark(drawn.html())).toContain(`title="Benny drafts this page"`);
     expect(mark(drawn.html())).not.toContain(BEN);
     expect(drawn.html().match(/class="lar-draft-others"/g)).toHaveLength(1);
