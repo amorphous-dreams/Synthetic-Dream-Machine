@@ -17,11 +17,17 @@
  *   KR4 A CANON TAKE UNDER A WORN FACE rides that password act: the host asks once, takes, and the keeper admits the taken floor; a
  *       declined ask and a wrong password take nothing; a go-back asks only where the floor it returns to stands unadmitted; a take
  *       whose admission refuses gets undone. CONTROL: with no face worn the take asks nothing and admits nothing.
+ *   KR5 `pulama admit floor` rides the same password act: its window names the whole manifest, and the keeper reads that manifest off
+ *       this browser's own store before it admits; no manifest there, no admission. `pulama admit` admits only a build the keeper
+ *       verified, and the page's own hand door admits neither.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { dialBrowserKeeper, keeperSeatOf, type HandPass, type KeeperRoute, lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody, type BrowserKeeperClient } from "@lararium/browser";
+import { floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { FLOOR_MANIFEST_FORMAT } from "@lararium/mesh/wire-names";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { dialBrowserKeeper, keeperSeatOf, readCasBlobFromOpfs, writeBlobsToCasOpfs, type HandPass, type KeeperRoute, lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody, type BrowserKeeperClient } from "@lararium/browser";
 import { standCeremonyDoor, type DoorToPage } from "../src/workers/ceremony-door.js";
 import { boundFace, fakeVessel, hostOver, until } from "./vessel-host.rig.js";
 import type { CeremonyAnswer, CeremonyAsk, VesselToCeremony } from "../src/ceremony-protocol.js";
@@ -131,15 +137,15 @@ describe("a canon take at the glass", () => {
   const OLD = "a".repeat(64), NEW = "b".repeat(64);
   const heldBy = (idbName: string): readonly string[] => (keeperSeatOf(idbName)?.mirror().floors ?? []).map((f) => f.manifest);
 
-  /** A host over a vessel that stands on OLD with NEW waiting, its keeper the page's own worker; `admit` asks that worker's hand door. */
-  async function scene(worn: boolean) {
+  /** A host over a vessel that stands on OLD with NEW waiting, its keeper the page's own worker; `mounted` names the floor its page mounts. */
+  async function scene(worn: boolean, mounted: string = OLD) {
     const idbName = await sealedStore();
     const face = worn ? await boundFace(idbName, PASSPHRASE) : undefined;
     lockBrowserCustody(idbName);
     const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
     workers.push(worker);
     const { port1, port2 } = new MessageChannel();
-    worker.postMessage({ t: "vessel", mounted: OLD }, [port2]);
+    worker.postMessage({ t: "vessel", mounted }, [port2]);
     const canon = { floor: OLD, engine: null, waiting: NEW as string | null, peer: NEW, left: null as string | null, taken: null as string | null };
     const did: string[] = [];
     let onTake = async (): Promise<void> => undefined;
@@ -171,7 +177,15 @@ describe("a canon take at the glass", () => {
     const hands = () => tab.asks().filter((a) => a.kind === "hand");
     const verb = (...argv: string[]) => tab.call({ t: "verb", argv, readFace: "" });
     const hand = (name: string, args: Record<string, unknown>) => new Promise<unknown>((resolve) => { const c = new MessageChannel(); c.port1.onmessage = (e) => resolve(e.data); worker.postMessage({ t: "hand", verb: name, args }, [c.port2]); });
-    return { idbName, did, say, hands, verb, hand, canon, onTake: (f: () => Promise<void>) => { onTake = f; } };
+    /** Admit `floor` at a Nexus by a passphrase of its own, apart from the tab's asks. */
+    const pin = async (floor: string, nexus: string): Promise<void> => {
+      let door!: ReturnType<typeof standCeremonyDoor>;
+      door = standCeremonyDoor(ceremony(() => door, passphrase(PASSPHRASE)).post, () => keeperSeatOf(idbName));
+      const keeper = keeperSeatOf(idbName)!;
+      const { pass } = await keeper.act<HandPass>("hand.prove", [await door.ask({ kind: "hand", act: "floor accept", face: null })]);
+      await keeper.act("floor.admit", [pass, nexus, floor]);
+    };
+    return { idbName, did, say, hands, verb, hand, pin, canon, onTake: (f: () => Promise<void>) => { onTake = f; } };
   }
   const stops: Array<() => void> = [];
   afterEach(() => { for (const stop of stops.splice(0)) stop(); });
@@ -191,7 +205,7 @@ describe("a canon take at the glass", () => {
     expect(await s.verb("canon", "back")).toMatchObject({ value: { ok: true, floor: OLD, admitted: { floor: OLD } } });
     expect([s.hands().length, heldBy(s.idbName)]).toEqual([4, [OLD]]);
     // OLD admitted at a Nexus as well: a take asks, and the go-back then asks nothing.
-    expect(await s.hand("admit", { floor: OLD, nexus: `nexus-${"1".repeat(64)}` })).toMatchObject({ ok: true });
+    await s.pin(OLD, `nexus-${"1".repeat(64)}`);
     await s.verb("canon", "take");
     expect(s.hands()).toHaveLength(5);
     expect(await s.verb("canon", "back")).toMatchObject({ value: { ok: true, floor: OLD } });
@@ -206,5 +220,28 @@ describe("a canon take at the glass", () => {
     const bare = await scene(false);
     expect(await bare.verb("canon", "take")).toMatchObject({ value: { ok: true, floor: NEW } });
     expect([bare.did, bare.hands(), heldBy(bare.idbName)]).toEqual([["take"], [], []]);
+  });
+
+  test("KR5 RED `pulama admit floor` asks the passphrase, and the keeper reads the floor's manifest off this browser's own store; `pulama admit` with no verified build admits nothing", async () => {
+    const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine: "an engine", plugins: "1".repeat(64), records: { lararium: "2".repeat(64) } });
+    const floor = sha256HexBytesSync(bytes);
+    const lacking = await scene(true, "3".repeat(64));
+    expect(JSON.stringify(await lacking.verb("pulama", "admit", "floor")), "no manifest rests here").toContain("pulama-floor-unverified");
+    expect(heldBy(lacking.idbName)).toEqual([]);
+    const s = await scene(true, floor);
+    expect(await writeBlobsToCasOpfs({ floor: { sha256: floor, blob: bytes } })).toBe(1);
+    expect(await readCasBlobFromOpfs(floor), "CONTROL: the store holds it").toEqual(bytes);
+    s.say.route = "";
+    expect(JSON.stringify(await s.verb("pulama", "admit", "floor"))).toContain("hand-declined");
+    s.say.route = "not the passphrase";
+    expect(JSON.stringify(await s.verb("pulama", "admit", "floor"))).toContain("no-slot-opens");
+    expect(heldBy(s.idbName), "a refused proof admits nothing").toEqual([]);
+    s.say.route = PASSPHRASE;
+    expect(await s.verb("pulama", "admit", "floor")).toMatchObject({ value: { reading: "admitted", nexus: null, floor } });
+    expect(heldBy(s.idbName)).toEqual([floor]);
+    expect(s.hands().map((a) => a.act), "each window names the whole floor").toEqual(Array(3).fill(`pulama admit floor ${floor}`));
+    expect(JSON.stringify(await s.verb("pulama", "admit")), "a dev-served page verifies no build").toContain("pulama-image-unverified");
+    // THE PAGE'S OWN HAND DOOR admits neither.
+    expect(await s.hand("admit", { floor })).toMatchObject({ ok: false, reading: "needs-the-human" });
   });
 });

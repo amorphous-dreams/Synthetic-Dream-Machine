@@ -7,7 +7,7 @@
  * vessel stands at its floor with no invite, and the invite gates admission to the mesh, never the floor.
  *
  * ONLY THROUGH THE PAGE'S OWN DOOR (the-veil-ladder #/the-base-model, ruling 5): the person pastes the seed's text or opens its
- * file at the page's invite door, and the page hands the text to its keeper's hand door. No URL, query string or fragment
+ * file at the page's invite door, and their passphrase, proved at the keeper for that one invite, admits it (`invite.take`). No URL, query string or fragment
  * carries an invite: a link that admitted would admit whatever the link's author chose. So the seed reads as a JSON record
  * alone, and a text that reads as a URL refuses by name.
  *
@@ -17,7 +17,7 @@
  *   floor   the floor manifest's CID that Nexus pins (sha256, lowercase hex)
  *   bundle  the bundle digest that Nexus vouches for (the image, sha256 of the closure record)
  *
- * OPEN EDGE, named: the seed carries no signature yet. The person's act at the glass (the place unlocked) admits it, as
+ * OPEN EDGE, named: the seed carries no signature yet. The person's passphrase admits it, as
  * `pulama admit` admits a named root; a seed the Nexus signs, checked against an anchor carried apart from it (as a floor card
  * reads), waits on the Nexus side minting invites.
  *
