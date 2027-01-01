@@ -176,7 +176,7 @@ export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } 
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seatPagePanels } from "./page-panels.js";
-export { FACE_NAMES_VERB, hearClaims } from "./claims-board-cap.js";
+export { FACE_NAMES_VERB, NAME_SAID_VERB, hearClaims, type NameActSaid } from "./claims-board-cap.js";
 export { UNRESTED_TITLE, UNRESTED_VERB } from "./page-unrested.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
 export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, paintIntents, type IntentSeat, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";

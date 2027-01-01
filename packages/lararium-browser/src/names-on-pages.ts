@@ -5,7 +5,7 @@
  * that face's pages. A page that arrives later hears the last reading again. A card names its owner in public: no key opens here.
  */
 import type { Repo } from "@lararium/mesh/automerge";
-import { FACE_NAMES_VERB, hearClaims } from "@lararium/tw5";
+import { FACE_NAMES_VERB, hearClaims, type NameActSaid } from "@lararium/tw5";
 
 export function namesOnPages(ports: {
   readonly repo: Repo;
@@ -30,4 +30,24 @@ export function namesOnPages(ports: {
     },
     stop(): void { closed = true; for (const at of hearing.values()) at.stop(); hearing.clear(); },
   };
+}
+
+/**
+ * RUN ONE ACT ON A NAME AND SAY WHAT CAME OF IT to the face whose page pressed it. An answer that moved nothing says so, and a refusal
+ * keeps its own words; the refusal still reaches the caller.
+ */
+export async function sayNameAct<A extends Record<string, unknown>>(verb: string, run: () => Promise<A>, say: (said: NameActSaid) => void): Promise<A> {
+  try {
+    const answer = await run();
+    say({ verb, band: answer["moved"] === false ? "unmoved" : "done", text: "" });
+    return answer;
+  } catch (err) {
+    say({ verb, band: "refused", text: err instanceof Error ? err.message : String(err) });
+    throw err;
+  }
+}
+
+/** The face an act on a name speaks for: the one the call names by its index, else the one whose page pressed, else the one worn here. */
+export async function nameActIndex(args: Readonly<Record<string, unknown>>, pressed: number | undefined, worn: () => Promise<number>): Promise<number> {
+  return args["persona"] !== undefined ? Number(args["persona"]) : pressed ?? worn();
 }

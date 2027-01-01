@@ -16,7 +16,7 @@ import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { mintHandleBurn, mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { announceToWhoFace, registerCrossroadsPointer } from "@lararium/mesh/who-face";
-import { hasClaimsBoard } from "../src/claims-board-cap.js";
+import { hasClaimsBoard, paintNameSaid } from "../src/claims-board-cap.js";
 import { glassFedTitle } from "../src/glass-port-adaptor.js";
 import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "../src/record-port-projection.js";
 import { TW5Engine } from "../src/tw5-vm.js";
@@ -56,7 +56,7 @@ async function crossroads(slug = "crossroads", nexus: string | null = NEXUS, fac
   const stop = await hasClaimsBoard(own).onEa!({ wornFace: () => worn.face, wornFaceWatch: (fn: () => void) => { woken.add(fn); return () => woken.delete(fn); }, recipe: { wikiSlug: slug }, catalogUrl: catalog.url, repo: island, tw5: engine } as never);
   stops.push(() => { served(); port1.close(); port2.close(); }, () => { if (typeof stop === "function") return stop(); });
   const field = (title: string, name: string) => wiki.getTiddler(title)?.fields[name];
-  return { vessel, catalog, wiki, stop,
+  return { vessel, catalog, wiki, stop, tw5: engine,
     wear: (next: { prefix: string } | null) => { worn.face = next; for (const fn of woken) fn(); },
     board: () => field(list, "board"),
     claims: () => wiki.filterTiddlers(`[list[${list}]]`).map((t: string) => [field(t, "nym"), field(t, "word") ?? field(t, "last-word"), field(t, "stands")]) };
@@ -105,8 +105,10 @@ describe.skipIf(wikiSkip)(`the crossroads reads its board${skipNote}`, () => {
     await announceToWhoFace(names, kiln); await announceToWhoFace(names, river);
     await expect.poll(at.claims).toEqual([[kiln.nym, "Kiln", "stands"]]);
     expect([at.wiki.getTiddler(CLAIMS_TITLE), JSON.stringify(at.wiki.filterTiddlers("[prefix[$:/temp/lares/]]")).includes(river.nym)]).toEqual([undefined, false]);
+    paintNameSaid(at.tw5, { verb: "face-take-down", band: "refused", text: "why" });
     at.wear(ben);
     await expect.poll(at.claims).toEqual([[river.nym, "River", "stands"]]);
+    expect(at.wiki.getTiddler(`${FACE_NAMES_TITLE}/said`)?.fields).toMatchObject({ verb: "face-take-down", band: "refused", text: "why" });
     at.wear(null);
     await expect.poll(() => [at.board(), at.claims()]).toEqual(["unheard", []]);
     expect([glassFedTitle(FACE_NAMES_TITLE), glassFedTitle(`${FACE_NAMES_TITLE}/${kiln.nym}`), glassFedTitle(`${FACE_NAMES_TITLE}x`)]).toEqual([true, true, false]);

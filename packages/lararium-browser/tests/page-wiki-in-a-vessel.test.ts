@@ -14,6 +14,8 @@
  *      reads no private layer, and a face that shuts answers none
  *   V9 each face reads its own intents, and a Nexus's offers, with no island of the house between
  *   V10 each page signs as its face does in that wiki alone: two faces apart, the same after a restart, and nobody in the herm
+ *   V12 a press on a name act from one face's page runs for that face, and its page alone hears what came of it; this vessel crossed to
+ *      no Nexus, so the act refuses for want of a board
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
@@ -25,6 +27,7 @@ import { makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.j
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
 import { standPageIsland, type PageIsland } from "../src/page-island.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
+import { LARES_DISPATCH_FIELD } from "@lararium/mesh/lar-uris";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { testCardAsk } from "./test-face-card.js";
 
@@ -117,6 +120,12 @@ beforeAll(async () => {
       save(atB, TITLE, "words of B");
       seen["a after b"] = reads(atA, TITLE);
       seen["painted"] = (atA.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? null;
+      const press = (at: PageIsland, verb: string): void => { const { $tw } = at.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler({ title: `lar:///lararium.local.vm/verb/${verb}`, verb, [LARES_DISPATCH_FIELD]: "1" })); };
+      const answer = (at: PageIsland): Record<string, unknown> | undefined => (at.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/face/names/said")?.fields;
+      const names = (at: PageIsland): unknown => (at.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/face/names")?.fields["board"];
+      press(atB, "face-take-down");
+      await expect.poll(() => answer(atB)?.["band"]).toBe("refused");
+      seen["pressed"] = { b: answer(atB), a: answer(atA) ?? null, names: [names(atA), names(atB)] };
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");
       for (const [name, face] of [["worn", a], ["beside", b]] as const) {
@@ -223,4 +232,9 @@ test("V11 the switcher tells a page the id its face signs by in the wiki it show
   expect((seen["painted"] as Record<string, unknown> | null)?.["user-id-daemon"]).toBe((seen["signs"] as string[])[0]);
 });
 
+test("V12 a press on a name act speaks for the face whose page pressed it", () => {
+  const { a, b, names } = seen["pressed"] as { a: unknown; b: Record<string, unknown>; names: unknown };
+  expect([a, b["verb"], names]).toEqual([null, "face-take-down", ["unheard", "unheard"]]);
+  expect(String(b["text"])).toContain("holds no public WHO board");
+});
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });

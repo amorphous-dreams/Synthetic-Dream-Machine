@@ -28,7 +28,7 @@ export function paintClaims(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, board: "
   for (const { nym, word, lastWord, stands, why } of claims) {
     drawn.set(`${list}/${nym}`, { nym, stands, ...(word === undefined ? {} : { word }), ...(lastWord === undefined ? {} : { "last-word": lastWord }), ...(why === undefined ? {} : { why }) });
   }
-  for (const title of wiki.filterTiddlers(`[all[tiddlers]prefix[${list}/]]`)) if (!drawn.has(title)) wiki.deleteTiddler(title);
+  for (const title of wiki.filterTiddlers(`[all[tiddlers]prefix[${list}/]]`)) if (!drawn.has(title) && title !== `${list}/said`) wiki.deleteTiddler(title);
   drawn.set(list, { board, list: [...drawn.keys()] });
   for (const [title, fields] of drawn) {
     const held = wiki.getTiddler(title)?.fields as Record<string, unknown> | undefined;
@@ -110,6 +110,13 @@ export function hasClaimsBoard(own = false): IslandCap {
       return () => { closed = true; heard?.stop(); for (const off of offs.splice(0)) off(); };
     },
   };
+}
+
+/** What the last act on a name came to, for the page that pressed it: `done`, `unmoved` where nothing needed doing, `refused` with why. */
+export interface NameActSaid { readonly verb: string; readonly band: "done" | "unmoved" | "refused"; readonly text: string }
+export const NAME_SAID_VERB = "name-said";
+export function paintNameSaid(tw5: Pick<TW5Engine, "setTiddler">, args: Readonly<Record<string, unknown>>): void {
+  tw5.setTiddler({ title: `${FACE_NAMES_TITLE}/said`, verb: String(args["verb"] ?? ""), band: String(args["band"] ?? ""), text: String(args["text"] ?? "") });
 }
 
 /** The verb a vessel paints a page's own names by, and the hand that lays them there. */
