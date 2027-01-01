@@ -32,7 +32,7 @@ module-type: widget-subclass
  */
 import { BODY_PREFIX, bodyCid, bodyLine, standingBody, type BodyWiki } from "../bodies-by-cid.js";
 import { namesPlace, scopeOf, SWITCHER_STATE_TITLE, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
-import { placeHere, sharedLine, type PageNamesWiki } from "../page-names.js";
+import { placeHere, sentenceShown, sharedLine, type PageNamesWiki } from "../page-names.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, { prototype: Transclude }>;
@@ -76,13 +76,17 @@ interface Transclude {
 
 const hostRequire = (globalThis as { require?: typeof require }).require ?? require;
 const core = hostRequire("$:/core/modules/widgets/transclude.js")["transclude"]!.prototype;
+/** How a vessel opens its word for a wiki whose words or seat still travel (`activationRefusal`). */
+const LATE = "not-here-yet: ";
 const NO_DOOR = "No wikis stand beside this page yet.";
 const text = (name: string, value: string): Attribute => ({ name, type: "string", value });
 
 /** Why a wiki's page cannot draw yet, or null where its own store answers for it. */
 function waits(word: string, title: string, beside: Beside): string | null {
   if (beside.status === "open" || beside.wiki.tiddlerExists(title)) return null;
-  return beside.status === "shut" ? `The wiki ${word} stays shut: ${beside.why.replace(/\.$/, "")}.` : `The wiki ${word} opens now; this page draws once its records land.`;
+  if (beside.status !== "shut") return sentenceShown(`The wiki ${word} opens now; this page draws once its records land.`, $tw.wiki);
+  const why = beside.why.replace(/\.$/, ""), late = why.startsWith(LATE);
+  return sentenceShown(late ? `The wiki ${word} has not reached this device yet: ${why.slice(LATE.length)}.` : `The wiki ${word} stays shut: ${why}.`, $tw.wiki);
 }
 
 /** Where an address leads: another wiki's page, or the plain title under `local` where it names the wiki the widget stands in. */

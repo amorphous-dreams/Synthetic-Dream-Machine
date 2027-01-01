@@ -114,8 +114,8 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
   test("the wikis beside, as the page closes them all", async () => {
     const tw = await boot();
     const { made: wikis, joined } = added(tw.wiki, () => standWikisBeside(tw, { here: "daemon", port }));
-    // The skin switch, the pin, the far writes' own (another hand's), then the wait board.
-    const mine = [joined[0]!, joined[1]!, joined.at(-1)!];
+    // The skin switch, the wikis that run, the pin, the far writes' own (another hand's), then the wait board.
+    const mine = [joined[0]!, joined[1]!, joined[2]!, joined.at(-1)!];
     await leaves(tw.wiki, tw, mine, () => wikis.close());
     tw.wiki.addTiddler(new tw.Tiddler({ title: pinTitle("camp"), text: "yes" }));
     for (const listener of mine) listener({ [pinTitle("camp")]: { modified: true } });

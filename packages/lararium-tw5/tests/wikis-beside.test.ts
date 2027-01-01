@@ -8,6 +8,7 @@ import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor, SAVING_PREFIX } from "../src/glass-port-adaptor.js";
 import { pinTitle, placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
 import { addressIn, isFarPage, namesPlace, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
+import { makeSwitcherStateReactor } from "../src/daemon-ui-tiddlers.js";
 import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -67,7 +68,8 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
   const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });
   face.snapshot([]);
   await turn();
-  const released: string[] = [];
+  const released: string[] = [], heard = new Map<string, (event: { param?: string }) => unknown>(), root = tw.rootWidget;
+  tw.rootWidget = { addEventListener: (type: string, handler: (event: { param?: string }) => unknown) => { heard.set(type, handler); root?.addEventListener(type, handler); } };
   const wikis = standWikisBeside(tw, {
     here: "daemon",
     door: doorOver(roads),
@@ -79,6 +81,9 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
     released: (word) => { released.push(word); },
     ...(wake ? { wake } : {}),
   });
+  tw.rootWidget = root;
+  /** Press a button of the page that sends the wikis' door one message. */
+  const press = (type: string, param: string): void => { heard.get(type)!({ param }); };
   /** Render wikitext in the face's store, under a face navigator, into a fake DOM node. */
   const paint = (wikitext: string) => {
     const container = tw.fakeDocument.createElement("div");
@@ -99,7 +104,7 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
     await turn();
     return camp;
   };
-  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp, keeps };
+  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp, keeps, press };
 }
 
 describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${skipNote}`, () => {
@@ -354,6 +359,35 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(wikis.get("yard")).toBeNull();
     expect(paint(`{{elyncia:lar://camp/ha.ka.ba/x}}`).html()).toContain(line("No wiki answers to elyncia:lar://camp/ha.ka.ba/x."));
     expect(paint(`{{lar://camp/}}`).html()).toContain(line("lar://camp/ names a whole wiki; a transclusion draws one page of it."));
+  });
+
+  test("RED a wiki whose words travel says so by the reader's word, and opens by itself once the vessel runs it", async () => {
+    const yard = { id: idOf("yard") };
+    let asks = 0, here = false;
+    const { tw, roads, wikis, paint, keeps, press } = await page((word) => {
+      if (word !== yard.id) return Promise.resolve(null);
+      asks++;
+      return Promise.resolve(here ? null : `not-here-yet: no device linked to this one now holds the working layer of ${yard.id}; the wiki opens here once that changes`);
+    });
+    keeps("yard");
+    const paints = makeSwitcherStateReactor({ setTiddler: (fields: Record<string, unknown>) => { tw.wiki.addTiddler(new tw.Tiddler(fields)); } } as never);
+    const says = (active: string): void => { void paints({ wikis: `camp ${yard.id}`, active }, undefined as never); };
+    says("camp");
+    const gate = standing(tw, paint, `{{lar://yard/#Gate}}`);
+    await turn(); await turn();
+    expect(gate.html()).toContain(`<span class="lar-wiki-shut">The wiki yard has not reached this device yet: no device linked to this one now holds the working layer of yard; the wiki opens here once that changes.</span>`);
+    says("camp well"); await turn();
+    expect(asks, "another wiki coming up asks nothing of this one").toBe(1);
+    // A person's press asks again, and hears the same while nothing came.
+    press("tm-lar-wiki-open", yard.id); await turn();
+    expect([asks, wikis.get(yard.id)!.status]).toEqual([2, "shut"]);
+    here = true; says(`camp well ${yard.id}`); await turn(); await turn();
+    expect(asks).toBe(3);
+    roads.get(yard.id)!.snapshot([{ title: "Gate", fields: { text: "green gate" } }]); await turn();
+    expect(wikis.get(yard.id)!.status).toBe("open");
+    expect(gate.html()).toContain("green gate");
+    says(`camp ${yard.id}`); await turn();
+    expect(asks, "an open wiki gets asked for no more").toBe(3);
   });
 
   test("a title an open wiki lacks keeps the core's missing behaviour, and drawing a list of addresses opens no wiki", async () => {
