@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { cmdFound } from "../src/commands/found.js";
 import { cmdPersona } from "../src/commands/persona.js";
 import { setFaceCardPrompt } from "../src/face-card-prompt.js";
-import { listPersonaRosterLines, runFleetJoinRequest, seatedCustody, seatFaceCard } from "@lararium/node";
+import { listPersonaRosterLines, runFleetJoinRequest, seatFaceCard } from "@lararium/node";
 import { coldKeyCode } from "@lararium/mesh/cold-key-card";
 import { faceForFounding, faceWords } from "@lararium/mesh/face-card";
 import { composeFleetJoinOffer } from "@lararium/mesh/fleet-join";
