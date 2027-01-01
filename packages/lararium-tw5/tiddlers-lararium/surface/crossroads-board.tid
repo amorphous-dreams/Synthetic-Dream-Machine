@@ -1,5 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/crossroads-board
 caption: Words people claim
+lar-name: Words people claim
 role: The crossroads' board: each word somebody claims, the id behind it, and how the claim stands. It ranks nobody and grants nothing.
 type: text/vnd.tiddlywiki
 
