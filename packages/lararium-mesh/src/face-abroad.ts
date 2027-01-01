@@ -74,7 +74,7 @@ export function facesAbroad(doc: LarDoc | undefined): ReadonlyMap<string, FaceAb
     if (part === "charter" || part === "consent" || part === "admit") { at[part] = text; continue; }
     if (part === "book") { at.books.add(text); continue; }
     const raw = parsed(text);
-    if (part === "circle" && strings(raw, "key", "archive", "seed")) at.circles.set(id, raw as CircleAbroad);
+    if (part === "persona-group" && strings(raw, "key", "archive", "seed")) at.circles.set(id, raw as CircleAbroad);
     else if (part === "device" && strings(raw, "home", "card")) at.devices.set(id, raw as DeviceAbroad);
     else if (part === "ask" && raw !== null) at.asks.set(id, raw);
     else if (part === "pass" && typeof raw === "object" && raw !== null && "certificate" in raw && "grant" in raw) at.passes.set(id, raw as PassAbroad);
@@ -89,7 +89,7 @@ const put = (draft: LarDoc, nexus: string, part: string, text: string): void => 
 };
 export const sayWayAbroad = (draft: LarDoc, nexus: string, way: Said): void => { for (const [part, text] of Object.entries(way)) if (text !== undefined) put(draft, nexus, part, text); };
 export const sayBookAbroad = (draft: LarDoc, nexus: string, url: string): void => { put(draft, nexus, `book/${documentIdOfUrl(url)}`, url); };
-export const sayCircleAbroad = (draft: LarDoc, nexus: string, circle: string, { key, archive, seed }: CircleAbroad): void => { put(draft, nexus, `circle/${circle}`, JSON.stringify({ key, archive, seed })); };
+export const sayCircleAbroad = (draft: LarDoc, nexus: string, circle: string, { key, archive, seed }: CircleAbroad): void => { put(draft, nexus, `persona-group/${circle}`, JSON.stringify({ key, archive, seed })); };
 export const sayDeviceAbroad = (draft: LarDoc, nexus: string, device: string, { home, card }: DeviceAbroad): void => { put(draft, nexus, `device/${device}`, JSON.stringify({ home, card })); };
 export const sayNewsAbroad = (draft: LarDoc, nexus: string, { home, circle, events }: NewsAbroad): void => { put(draft, nexus, `news/${home}/${circle}`, JSON.stringify(events)); };
 export const sayAskAbroad = (draft: LarDoc, nexus: string, device: string, request: unknown): void => { put(draft, nexus, `ask/${device}`, JSON.stringify(request)); };

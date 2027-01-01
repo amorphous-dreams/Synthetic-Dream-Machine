@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "where a face went beyond its own hearth, as its devices tell each other, and the cold keys only its card opens"
 source-file   = "packages/lararium-mesh/src/face-abroad.ts"
-source-sha256 = "sha256:310c69904393937c29e6a8cc573c57a5787df77370e3f6752b437175cb164f97"
+source-sha256 = "sha256:bf3a0e2a223fd654b01923485da3f0c36228ad0271ec0578464565e5ca4764a3"
 title         = "lar:///ha.ka.ba/lararium/mesh/face-abroad"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/face-abroad"
@@ -31,6 +31,6 @@ The acts over it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-s
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O-vc9tx7XSkE-Cxt-XdgWE7JgvvT-GX77FTIflJ2IeE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c4R-JcoTZ28DpLVtmfGRaowtFT-QAhYsuO3QvQWrTR0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

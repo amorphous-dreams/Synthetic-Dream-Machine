@@ -14,6 +14,8 @@
  * ONE KEY MAY STAND BEFORE SEVERAL CIRCLES. Two devices of one person that each accepted while apart founded one each. Every circle
  * keeps an entry of its own, so the second to arrive takes no seat from the first.
  *
+ * The signed bytes call the group by its own word, `personaGroup`: the keys of one face's devices. A person's Circle holds people, rests in their own book, and never stands here.
+ *
  * Meme: lar:///ha.ka.ba/lararium/mesh/realm-members
  */
 import { decodeChange, getChangesSince, getHeads, hasHeads, type Heads } from "@automerge/automerge";
@@ -30,7 +32,7 @@ const ENTRY = /^([0-9a-f]{64})\/([0-9a-f]{64})\/([0-9a-f]{128})$/;
 
 /** What a member's key signs: the Nexus, the key it shows there, and the circle behind it. */
 export interface RealmMember { readonly nexus: string; readonly nym: string; readonly circle: string }
-const memberBytes = ({ nexus, nym, circle }: RealmMember): Uint8Array => canonicalJsonBytes({ kind: REALM_MEMBER_DOMAIN, nexus, nym, circle });
+const memberBytes = ({ nexus, nym, circle }: RealmMember): Uint8Array => canonicalJsonBytes({ kind: REALM_MEMBER_DOMAIN, nexus, nym, personaGroup: circle });
 
 /** Sign that a circle stands behind a key at a Nexus. The caller brings the key's own signer. */
 export const signRealmMember = (member: RealmMember, sign: (bytes: Uint8Array) => Promise<string>): Promise<string> => sign(memberBytes(member));

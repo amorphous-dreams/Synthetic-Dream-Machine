@@ -146,7 +146,7 @@ describe("one card restores a face through the same act", () => {
     const body = readFaceBundleBody(plain)!;
     expect(body.root.verifyingKey).toBe(rootKey);
     expect(body.rosterLine).toEqual({ handleIndex: 2, verifyingKey: rootKey });
-    expect(body).toMatchObject({ names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, circle: null });
+    expect(body).toMatchObject({ names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, personaGroup: null });
   });
 
   it("C2 — the card reader's refusals keep their names and send no act", async () => {
