@@ -56,6 +56,7 @@
  * face-private home: the target face's own tree, at `face-switch/<sessionId>` (the intent before the fence, the outcome over it
  * after the advance), each naming the faces by their digests; the session record itself stays in memory alone.
  */
+import { openOlderHalf } from "./browser-older-home.js";
 import {
   readBrowserCustody, unlockBrowserCustody, sealBrowserKeystore, BrowserCustodyRefused, overwriteBrowserCustody, browserCustodyKeysHeld,
 } from "./browser-custody.js";
@@ -549,6 +550,12 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
         }
         // THE PLACE OPENS BY ITS OWN ROUTE WHEN THE LIGHT NEEDS IT: the face's route first, asked for no more where it opens.
         if (own !== null && !lit && !lighting) await openPlaceForLight(sessionId, a, route);
+        // THE SAME PERSON'S OLDER HALF OPENS WITH IT (`browser-older-home`), where one card founded this face here before it joined. This
+        // session holds that key too, until the light that takes the half over.
+        if (own !== null && route !== null && ((!lit && !lighting) || relights(s))) {
+          const half = await act(sessionId, openOlderHalf(opts.idbName, own, route, (face) => [...sessions.values()].some((one) => one !== s && one.face === face)), true);
+          if (half !== null) seats(half);
+        }
         // A lock that began while this session asked overwrote what it seated: it admits again, never over a key gone dark.
         if (locksBegun !== era) throw new VesselSessionRefused("lock-ended", "a lock ran while this session admitted and overwrote the keys it seated");
         const lightsHere = !lit && !lighting;

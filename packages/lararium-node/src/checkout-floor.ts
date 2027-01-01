@@ -215,11 +215,12 @@ export function checkoutFloorPorts(o: {
   const log = o.log ?? ((line: string) => console.log(`[floor] ${line}`));
   let known: readonly string[] | null = o.known ?? null;
   // The floor reads what git tracks. A page outside git moves no floor and refuses none, so only these words tell its writer.
-  const settled = (): void => {
-    let why: string | null = null;
-    try { why = untrackedWords(o.untracked?.() ?? []); }
-    catch (error) { why = error instanceof Error ? error.message : String(error); }
-    o.waits?.(why);
+  // A cut that refused says its own reason first, and the pages git never met beside it.
+  const settled = (refused: string | null = null): void => {
+    let pages: string | null = null;
+    try { pages = untrackedWords(o.untracked?.() ?? []); }
+    catch (error) { pages = error instanceof Error ? error.message : String(error); }
+    o.waits?.([refused, pages].filter((why) => why !== null && why !== "").filter((why, at, all) => all.indexOf(why) === at).join("; ") || null);
   };
   const pass = async (): Promise<boolean> => {
     // THE BOOT'S CUT ANSWERS THE ARM'S CATCH-UP: over canon nothing moved since, a pass reads digests and cuts nothing.
@@ -230,7 +231,7 @@ export function checkoutFloorPorts(o: {
       if (error instanceof CheckoutMovedMidCut) return false;
       const why = error instanceof Error ? error.message : String(error);
       log(`the checkout refused a floor cut; the standing floor keeps: ${why}`);
-      o.waits?.(why);
+      settled(why);
       return true;
     }
     const withdrawn = known ? known.filter((path) => !cut.paths.includes(path)) : [];

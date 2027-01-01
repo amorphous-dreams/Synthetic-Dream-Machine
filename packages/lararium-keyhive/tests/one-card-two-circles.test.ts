@@ -5,8 +5,8 @@
  * seals under keys the other never held. These tests say what she keeps, and what anybody tells her.
  *
  * A JOIN BESIDE THE FACE FOUNDED ALONE LOSES WORDS: the page keeps two homes, a word saved in the older reaches nobody, and the joined
- * face shows none of what the browser wrote alone. So the join's own doors refuse there (`faceFoundedApart`), and the last tests here say
- * what a join that carries the older home's words over could stand on.
+ * face shows none of what the browser wrote alone. So the joined home takes the older one over (`older-home`), and the last tests here say
+ * what that stands on.
  */
 import { afterEach, expect, test } from "vitest";
 import { getConflicts } from "@automerge/automerge";

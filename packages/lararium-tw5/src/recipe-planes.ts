@@ -26,17 +26,23 @@ import type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe };
 export type { EffectiveRecipe, RecipePlane };
 
-/** The same walk over accessors (`recordOf`), for verb handlers. */
+/**
+ * The same walk over accessors (`recordOf`), for verb handlers. A plane that does not read holds back no plane beneath it; where none of
+ * them names the wiki, the unread plane's own refusal speaks, since a catalog nobody could open says nothing of what it holds.
+ */
 export async function effectiveRecipeOf(
   slug: string,
   planes: { readonly catalog?: CatalogAccessor | null | undefined; readonly floor?: CatalogAccessor | null | undefined },
 ): Promise<EffectiveRecipe | null> {
+  const unread: unknown[] = [];
   for (const plane of RECIPE_PLANES) {
     const accessor = planes[plane];
     if (!accessor) continue;
     const title = recipeUri(plane, slug);
-    const record = await accessor.recordOf(title).catch(() => null);
+    const record = await accessor.recordOf(title).catch((error: unknown) => { unread.push(error); return null; });
     if (standing(record)) return { record, plane, title };
   }
-  return placeRecipe(slug);
+  const place = placeRecipe(slug);
+  if (place === null && unread.length > 0) throw unread[0];
+  return place;
 }

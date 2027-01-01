@@ -218,3 +218,11 @@ export async function mintBrowserWardedRoot(idbName: string, faceTree: string, r
     } finally { key.fill(0); }
   });
 }
+
+/** Lay the root of the face on tree `from` under the face on tree `into`, both wards opened by one typed route, on the thread that holds the keys. */
+export async function crossBrowserWardedRoot(idbName: string, from: string, into: string, route: WardRoute): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) { await keeper.act("ward.root-cross", [from, into, route]); return; }
+  const root = await openBrowserWardedRoot(idbName, from, route), kept = await mintBrowserWardedRoot(idbName, into, route, root);
+  if (kept.verifyingKey !== root.verifyingKey) throw new WardRefused("ward-root-names-another-key", "the joined face already holds another root, which stays as it stands");
+}
