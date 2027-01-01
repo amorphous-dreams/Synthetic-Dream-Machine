@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
+import { pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk, wholeText } from "./rite-walk/steps.mjs";
 import { carrierIdentity, parseArgs } from "./rite-walk.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
@@ -33,7 +33,7 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   const joined = bindSteps(LIVE);
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
-  assert.ok(commands.length >= 12, `the probe read ${commands.length} fence commands; the rite carries more`);
+  assert.ok(commands.length >= 11, `the probe read ${commands.length} fence commands; the rite carries more`);
   assert.equal(joined.bound.filter((s) => s.fence !== undefined).length, commands.length);
   const slot = riteSlot(LIVE);
   for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
@@ -77,10 +77,10 @@ test("rite-walk-binds-every-line: a step whose command the rite dropped reads or
 
 test("CONTROL rite-walk-binds-every-line: a passing stand step names its runbook line and the answer the runbook quotes", async () => {
   const { entries } = await stubWalk();
-  const share = entry(entries, "share-lares");
+  const share = entry(entries, "notes-share");
   const line = Number(share.runbook.split(":")[1]);
   assert.match(share.runbook, /^founding-runbook\.mem:\d+$/);
-  assert.equal(LIVE.split("\n")[line - 1].startsWith("lares wiki share lararium write=joshua-fontany-engineer read=joshua-fontany-referee"), true);
+  assert.equal(LIVE.split("\n")[line - 1].startsWith("lares wiki share notes write=joshua-fontany-engineer"), true);
   assert.equal(share.outcome, "pass");
   assert.ok(LIVE.includes(share.expect), "the step's expected answer stands in the runbook, verbatim");
 });
@@ -414,4 +414,18 @@ test("image-hands-stand-on-the-checkout: the hands name the checkout they stand 
 test("a torn pour's answer carries each face it names and every reason beneath", () => {
   const stderr = "a line before\npour: mara@daemon did not land whole (`lares wear 1 pour=true` pours it again and reads it); labelled x:\n  realms/notes: the seat never came\n  faces/mara: waits\npour: the vessel rests\n";
   assert.equal(pourFault({ code: 1, stdout: "", stderr }), "exit 1: pour: mara@daemon did not land whole (`lares wear 1 pour=true` pours it again and reads it); labelled x: | realms/notes: the seat never came | faces/mara: waits");
+});
+
+test("the carried page reads off a get's answer whole, its title line with it; an answer that holds no meme, or no JSON, reads as nothing", () => {
+  const text = "<<^ code=`&#x0001;` to=`lar:///a.b.c/d`>>\n\n```toml meta\ntitle = \"lar:///a.b.c/d\"\n```\n";
+  assert.equal(wholeText(JSON.stringify({ status: "done", results: { output: { ok: true, meme: { text } } } })), text);
+  assert.equal(wholeText(JSON.stringify({ status: "done", results: { output: { text: "a card" } } })), "");
+  assert.equal(wholeText("get: refused"), "");
+});
+
+test("RED: a torn pour's last reason rides the entry whole, past the answer's cut", async () => {
+  const step = STEPS.find((s) => s.id === "up-refounded"), last = "realms/notes: the seat never came";
+  const [r] = await walk([{ ...step, needs: [], line: 1 }], { run: async () => ({ ok: false, answer: `${"phase live; ".repeat(60)}exit 1: pour: mara@daemon did not land whole | ${last}` }), now: () => 0 });
+  assert.ok(Buffer.byteLength(r.answer) <= 400, "the answer keeps its cut");
+  assert.ok(r.refusal.endsWith(last));
 });

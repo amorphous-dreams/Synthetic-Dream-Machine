@@ -80,7 +80,9 @@ describe("one word rests a whole house and one word wakes it", () => {
     // A watch says how many its filter names, never which: the second bell makes two.
     await watch.until("total=`2`");
     process.kill(-watch.child.pid!, "SIGINT"); await watch.said;
-    expect(listOutbox(outbox).map((e) => e.id)).toEqual(["a-held-letter"]);
+    // The house's own note of its last rest may still ride; a letter it holds back for a hand never leaves by itself.
+    expect(listOutbox(outbox).filter((e) => e.held !== undefined).map((e) => [e.id, e.held])).toEqual([["a-held-letter", "conflict: nothing landed"]]);
+    expect(letters()).toEqual([]);
     await ok(h.lares("wear", "0", "yes=true"), "wear 0");
     expect(await read("lar://garden/#Rose")).toContain("ana's rose");
   }, 0);
