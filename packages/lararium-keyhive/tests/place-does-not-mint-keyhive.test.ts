@@ -31,8 +31,7 @@ describe("a place carries no Keyhive identity", () => {
     expect(titles.some((title) => title.includes("/cap/"))).toBe(false);
     expect(JSON.stringify(place.daemonHandle.doc())).not.toContain(placeKey);
     const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
-      placeVerifyingKey: placeKey, vesselDisplayName: "place",
-      binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+      placeVerifyingKey: placeKey,       binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth", nexusPubkey: placeKey, atomSeed });
     expect(face.veilArchive.byteLength).toBeGreaterThan(0);
     expect(init).toHaveBeenCalled(); // control: the same spy sees face founding initialize Keyhive

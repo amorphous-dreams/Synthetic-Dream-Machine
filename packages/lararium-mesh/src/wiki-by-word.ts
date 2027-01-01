@@ -16,6 +16,7 @@ import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
 import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
 /** Why a word names nothing here. The first two may heal by themselves; the rest want a person. */
@@ -52,6 +53,21 @@ export function bagAddressByWord(uri: string, book: WordsHeard, stands = false, 
   const [word, ...rest] = uri.slice(head.length).split("/") as [string, ...string[]], several = book.choices(word), space = book.spaceOf(word);
   if (several.length > 1) return { several };
   return { uri: space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri };
+}
+
+/** One wiki as `list-wikis` answers it: the id it runs under, and the word its person calls it by where that reads otherwise. */
+export interface WikiListed { readonly slug: string; readonly called?: string }
+
+/**
+ * The wiki a person's own setting names (their home, their hold list), turned to the id it runs under. An id stands as it reads, so a
+ * setting that holds one goes on through a rename. A word their wikis don't wear stands too, and the wiki's own opening says why nothing
+ * came. A word two of theirs wear refuses and names both.
+ */
+export function wikiInSetting(said: string, wikis: readonly WikiListed[]): string {
+  if (houseWiki(said) || wikis.some((wiki) => wiki.slug === said)) return said;
+  const ids = wikis.filter((wiki) => wiki.called?.toLowerCase() === said.toLowerCase()).map((wiki) => wiki.slug);
+  if (ids.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: this face holds ${ids.length} wikis it calls ${said}; name one by its id: ${ids.join(" · ")}`);
+  return ids[0] ?? said;
 }
 
 /**

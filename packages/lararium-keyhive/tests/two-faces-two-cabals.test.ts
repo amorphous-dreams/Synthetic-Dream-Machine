@@ -31,8 +31,7 @@ async function place() {
   const stood = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = (n: number) => foundTheFace({ lightHome: homeOnRepo(repo),
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
-    placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
-    binding: { signerSeed: new Uint8Array(32).fill(92 + 2 * n), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),
+    placeVerifyingKey: key(placeSeed),     binding: { signerSeed: new Uint8Array(32).fill(92 + 2 * n), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: HEARTH, nexusPubkey: key(placeSeed),
     atomSeed: new Uint8Array(32).fill(93 + 2 * n),
   });
   const records = (): Record<string, string> =>

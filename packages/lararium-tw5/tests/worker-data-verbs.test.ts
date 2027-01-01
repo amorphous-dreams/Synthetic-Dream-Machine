@@ -5,7 +5,7 @@ import type { DocHandle, Repo } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { fileWardRefusal, makeWhereReactor } from "../src/worker-data-verbs.js";
+import { makeWardAlertReactor, makeWhereReactor } from "../src/worker-data-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const SLUG = "mounted-canon";
@@ -82,7 +82,7 @@ describe("disk ward alert route", () => {
   test("RED: with no home chosen, the face's own daemon wiki hears a refusal, and no entry rests", async () => {
     const composite = new CompositeStore();
     const told: string[] = [];
-    const result = await fileWardRefusal(composite, (msg) => { told.push(`${msg.wikiSlug}: ${msg.message}`); }, { bagId: CANON, uri: "lar:///ward/test", reason: "test" });
+    const result = await makeWardAlertReactor(composite, (msg) => { told.push(`${msg.wikiSlug}: ${msg.message}`); }, async (said) => said)({ bagId: CANON, uri: "lar:///ward/test", reason: "test" }, {} as VerbContext);
     expect(told).toEqual([`daemon: Disk ward refused a write (${CANON}): test`]);
     expect(result).toEqual({ alerted: "daemon", bagId: CANON, uri: "lar:///ward/test" });
     expect(await composite.listVisible()).toEqual([]);

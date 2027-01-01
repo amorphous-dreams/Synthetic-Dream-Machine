@@ -119,7 +119,7 @@ describe("circle-verbs — the per-nym observed-remove follow-graph over the cir
   test("M5 PROOF 1 — the LIVE cold-boot genesis follow (dotted form) DOES unfollow", async () => {
     // buildCeremonyTiddlers mints the operator's own genesis follow in the DOTTED form; the live reactor
     // removes it like any other follow.
-    const [, circle] = buildCeremonyTiddlers("ab".repeat(32), "Operator One");
+    const [, circle] = buildCeremonyTiddlers("ab".repeat(32));
     const did = Object.keys(circle!.fields).find((k) => k.startsWith(MEMBER_ADD_PREFIX))!
       .slice(MEMBER_ADD_PREFIX.length).split("#")[0]!;
     const store = new MemoryTiddlerStore(CIRCLES_INNER);

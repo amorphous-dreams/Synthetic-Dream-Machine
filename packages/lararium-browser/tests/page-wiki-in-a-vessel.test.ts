@@ -124,7 +124,8 @@ beforeAll(async () => {
       const answer = (at: PageIsland): Record<string, unknown> | undefined => (at.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/face/names/said")?.fields;
       const names = (at: PageIsland): unknown => (at.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/face/names")?.fields["board"];
       press(atB, "face-take-down");
-      await expect.poll(() => answer(atB)?.["band"]).toBe("refused");
+      // The page hears its answer as a tiddler in its own engine; the walk waits for that tiddler to move, and the suite's own limit ends a silence.
+      await new Promise<void>((heard) => { const { wiki } = (atB.context.tw5 as any).$tw, look = (): void => { if (answer(atB)?.["band"] === "refused") { wiki.removeEventListener("change", look); heard(); } }; wiki.addEventListener("change", look); look(); });
       seen["pressed"] = { alerts: (atB.context.tw5 as any).$tw.wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]search:text[did not run]]"), b: answer(atB), a: answer(atA) ?? null, names: [names(atA), names(atB)] };
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");

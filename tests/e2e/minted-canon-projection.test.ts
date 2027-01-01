@@ -37,8 +37,6 @@ const NODE_CWD  = join(REPO_ROOT, "packages/lararium-node");
 const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const SLUG      = "my-world";
 const PROBE     = "minted-canon-probe";
-const WORKING   = `lar:///ha.ka.ba/wikis/${SLUG}/working`;
-const CANON_BAG = `lar:///ha.ka.ba/bags/${SLUG}`;
 
 let lar: LarInstance;
 let second: ChildProcess | null = null;
@@ -75,7 +73,8 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     // 1) mint a fresh user wiki + 2) set it active for the next boot
     const minted = await lar.cli(["wiki", "init", SLUG, "json=true"]);
     expect(minted.json?.["ok"], `mint failed: ${JSON.stringify(minted.json)}`).toBe(true);
-    // THE FACE NAMES ITS HOME in its own daemon wiki: a filter whose first title names the slug, read at the face's light.
+    const id = String((minted.json!["data"] as Record<string, unknown>)["slug"]), WORKING = `lar:///ha.ka.ba/wikis/${id}/working`, CANON_BAG = `lar:///ha.ka.ba/bags/${id}`;
+    // THE FACE NAMES ITS HOME by the word it calls that wiki, in its own daemon wiki: a filter whose first title names it, read at the face's light.
     const homed = await lar.cli(["put", "title=$:/config/lares/home/wiki", `text=[[${SLUG}]]`, "because=e2e-home-preference", "json=true"]);
     expect(homed.json?.["ok"], `home preference refused: ${homed.stdout.slice(-400)}${homed.stderr.slice(-400)}`).toBe(true);
 
@@ -116,13 +115,13 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     await awaitLogLine("[lararium] live — wiki:", "the hearth's live line after the unlock");
     // The home preference settles after the live line (the boot never waits on it): its own line is the causal marker.
     await awaitLogLine(`[lararium] home wiki preference:`, "the lit face's home preference");
-    expect(secondLog, "reboot did not activate the minted wiki").toContain(`→ ${SLUG}`);
+    expect(secondLog, "reboot did not activate the minted wiki").toContain(`→ ${id}`);
 
     // 4) LOAD into the minted wiki's working slot, then promote its landed family.
     const fed = freshCarrierOf(BOOT_MEME, "noosphere-boot", PROBE);
     const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fed}`, `to=${WORKING}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"], `LOAD --to ${WORKING} failed: ${JSON.stringify(r.json)}`).toBe(true);
-    await promoteLoadedTitles(lar, r.json, SLUG);
+    await promoteLoadedTitles(lar, r.json, id);
 
     // 5) the self-canon mirror projects @{slug} canon to its realm folder, realms/{pet}/bags/{slug}. barrier: the projector journals
     // `bag-projected` once the first file of the bag stands (it writes the file, then appends the entry), so the

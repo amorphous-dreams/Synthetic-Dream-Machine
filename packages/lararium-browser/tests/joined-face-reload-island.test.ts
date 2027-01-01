@@ -87,7 +87,7 @@ async function recordOf(idbName: string): Promise<Record_ | undefined> {
     return await new Promise((resolve, reject) => { const q = idb.transaction("bootstrap").objectStore("bootstrap").getAll(); q.onsuccess = () => resolve((q.result as Record_[])[0]); q.onerror = () => reject(q.error); });
   } finally { idb.close(); }
 }
-const ownKeyOf = async (idbName: string): Promise<string> => (await generateOrLoadBrowserVesselIdentity(idbName, undefined, {})).verifyingKey;
+const ownKeyOf = async (idbName: string): Promise<string> => (await generateOrLoadBrowserVesselIdentity(idbName, {})).verifyingKey;
 
 /** A carried admit whose reach names the CHARTER island, as the steward's answer did on the live walk. */
 const charterAdmit = () => ({ ...admitNaming(HEARTH, {}), hearthIslandKind: "charter", hearthIslandScope: CHARTER, personaKelPrefix: inception.prefix }) as ReturnType<typeof admitNaming>;

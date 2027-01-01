@@ -9,10 +9,11 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/wiki-verbs
  */
 import type { FaceRecordDoor } from "./face-record-door.js";
-import { HOLD_LIST_TITLE, holdListFilter, holdListWith, holdListWithout, readHoldList } from "./hold-list.js";
+import { HOLD_LIST_TITLE, holdListFilter, holdListWith, readHoldList } from "./hold-list.js";
 import { routingString } from "./routing-arg.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import type { WikiActivationCap } from "./wiki-activation.js";
+import { wikiInSetting, type WikiListed } from "./wiki-by-word.js";
 
 export interface WikiVerbPorts {
   readonly activation: () => WikiActivationCap;
@@ -21,6 +22,8 @@ export interface WikiVerbPorts {
   readonly holder: () => string | null;
   /** The lit face's daemon-wiki records; null where no face stands lit, so a hold lives in memory alone. */
   readonly records: () => FaceRecordDoor | null;
+  /** The lit face's wikis with its own word for each (`list-wikis`), so a list that holds a word finds its wiki. */
+  readonly wikis: () => Promise<readonly WikiListed[]>;
   /** Opens a wiki for `wiki-switch`; absent, the activation cap wakes it. */
   readonly open?: (slug: string) => Promise<{ readonly ok: boolean; readonly cause?: string; readonly detail?: string }>;
   /** Reads the hold budget's own source afresh, ahead of a hold. */
@@ -28,6 +31,9 @@ export interface WikiVerbPorts {
   /** Hears that a hold moved. */
   readonly changed?: () => void;
 }
+
+/** One word of a hold list, turned to its id. A word two wikis wear stands as typed, and its own hold then refuses by name. */
+const heldId = (word: string, wikis: readonly WikiListed[]): string => { try { return wikiInSetting(word, wikis); } catch { return word; } };
 
 export function wikiVerbs(ports: WikiVerbPorts) {
   const heldBy = (holder: string | null): string[] => holder === null ? [] : [...ports.activation().held(holder)];
@@ -70,7 +76,8 @@ export function wikiVerbs(ports: WikiVerbPorts) {
       const slug = slugOf(args, "wiki-release");
       const holder = holderFor("wiki-release");
       ports.activation().release(slug, holder);
-      await keep((slugs) => holdListWithout(slugs, slug));
+      const wikis = ports.records() === null ? [] : await ports.wikis();
+      await keep((said) => said.filter((word) => heldId(word, wikis) !== slug));
       ports.changed?.();
       return { verb: "wiki-release", slug, holds: heldBy(holder) };
     },
@@ -90,7 +97,8 @@ export function wikiVerbs(ports: WikiVerbPorts) {
       if (holder === null || records === null) return;
       try {
         await ports.budget?.();   // the budget stands before the hold list seats against it
-        for (const slug of readHoldList(await records.read(HOLD_LIST_TITLE))) {
+        const said = readHoldList(await records.read(HOLD_LIST_TITLE)), wikis = said.length > 0 ? await ports.wikis() : [];
+        for (const slug of new Set(said.map((word) => heldId(word, wikis)))) {
           const held = await ports.activation().hold(slug, holder);
           if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
         }

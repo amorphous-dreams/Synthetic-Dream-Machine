@@ -12,6 +12,7 @@ describe("a face's home preference", () => {
   test("a filter-shaped record names the home wiki; blank or absent reads as the floor", () => {
     expect(readHomeWikiSlug({ tiddler: { title: HOME_WIKI_TITLE, text: "[[probe-book]]" } })).toBe("probe-book");
     expect(readHomeWikiSlug({ tiddler: { title: HOME_WIKI_TITLE, text: homeWikiFilter("ember-hall") } })).toBe("ember-hall");
+    expect(readHomeWikiSlug({ tiddler: { title: HOME_WIKI_TITLE, text: homeWikiFilter("my world") } })).toBe("my world");
     expect(readHomeWikiSlug({ tiddler: { title: HOME_WIKI_TITLE, text: "  " } })).toBeNull();
     expect(readHomeWikiSlug({ tiddler: { title: HOME_WIKI_TITLE } })).toBeNull();
     expect(readHomeWikiSlug(null)).toBeNull();

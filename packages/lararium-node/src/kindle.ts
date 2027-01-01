@@ -166,7 +166,6 @@ export async function kindleFromBulb(args: {
   readonly bulb:        BulbArtifact;
   readonly repo:        Repo;
   readonly storageDir:  string;
-  readonly displayName?: string;
   /** The ceremony that reads the new place's cold card back; absent, only a staged test root stands in for it. */
   readonly placeFoundingCard?: PlaceFoundingCard;
 }): Promise<KindleResult> {
@@ -194,7 +193,7 @@ export async function kindleFromBulb(args: {
   const identity = await generateOrLoadVesselIdentity(args.placeFoundingCard ? { placeFoundingCard: args.placeFoundingCard } : {});
 
   // 4. build the cold-boot ceremony ON the device's own verifying key — the identity did:key derives from IT.
-  const ceremony = buildCeremonyTiddlers(identity.verifyingKey, args.displayName);
+  const ceremony = buildCeremonyTiddlers(identity.verifyingKey);
 
   // 5. seed FRESH social docs (a SOVEREIGN plane — not the Herm's fleet) and write the ceremony tiddlers in.
   const identitiesHandle: DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());

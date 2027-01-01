@@ -17,7 +17,9 @@ import { awaitRendezvous, foundStagedHearth, joinAnotherDevice, openStaged, type
 import { crossingOpens } from "../harness/crossing.js";
 import { seedUserBag } from "../harness/promote.js";
 
-const FORD = "lar:///ha.ka.ba/bags/ford", LEDGER = "lar:///ha.ka.ba/bags/ledger", CUT = join(import.meta.dirname, "..", "harness", "cut-move.mjs");
+/** Each book's address, as its making answers it: another person's house reads the address, never the word its maker typed. */
+let FORD = "", LEDGER = "";
+const CUT = join(import.meta.dirname, "..", "harness", "cut-move.mjs");
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`, ok = (r: CliResult): boolean => r.json?.["ok"] === true;
 const step = (word: string): void => { console.error(`a-shared-book-moves: ${word}`); };
 const did = async (lar: LarInstance, args: readonly string[]): Promise<Record<string, unknown>> => {
@@ -40,26 +42,26 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a shared book moves whole
   const stood = new Set<LarInstance>(), logs = (): string => `MARA\n${tail(mara)}\nLAPTOP\n${tail(laptop)}\nPHONE\n${tail(phone)}`;
   const serves = async (lar: LarInstance): Promise<LarInstance> => { stood.add(lar); if (!(await awaitRendezvous(lar))) throw new Error(`no rendezvous:\n${lar.bootLog().slice(-900)}`); return lar; };
   const again = async (lar: LarInstance, tag: string, daemonEnv: Record<string, string> = {}): Promise<LarInstance> => { stood.delete(lar); return serves(await openStaged({ tag, root: lar.root, port: lar.port, daemonEnv, found: async () => {} })); };
-  const shelve = async (lar: LarInstance, bag: string): Promise<void> => { await did(lar, ["wiki", "init", `${bag}-shore`]); await did(lar, ["wiki", "add-bag", `${bag}-shore`, `lar:///ha.ka.ba/bags/${bag}`]); };
+  const shelve = async (lar: LarInstance, bag: "ford" | "ledger"): Promise<void> => { await did(lar, ["wiki", "init", `${bag}-shore`]); await did(lar, ["wiki", "add-bag", `${bag}-shore`, bag === "ford" ? FORD : LEDGER]); };
   const title = (word: string): string => `lar:///t.ledger.holds/${word}`;
   /** A page typed in the wiki, then laid in the ledger by its bag's own act. */
   const writes = async (lar: LarInstance, word: string): Promise<void> => {
     await did(lar, ["put", `title=${wikiTitle("ledger-shore", title(word))}`, "create=true", `text=${word} in the ledger`]);
     await did(lar, ["lar:///carriage.bag.copies", `title=${title(word)}`, "from=lar:///ha.ka.ba/wikis/ledger-shore/working", `to=${LEDGER}`, "yes=true"]);
   };
-  const reads = (lar: LarInstance, word: string): Promise<CliResult> => until(`"${word}" at ${lar === mara ? "Mara's" : lar === laptop ? "the laptop" : "the phone"}`, () => lar.cli(["get", `title=${wikiTitle("ledger-shore", title(word))}`, "bag=ledger", "json=true"]), (r) => said(r).includes(`${word} in the ledger`), logs);
-  const shares = (): Promise<CliResult> => laptop.cli(["nexus", "realm-bag", "ledger", `realm=${nexus}`, "json=true"]);
+  const reads = (lar: LarInstance, word: string): Promise<CliResult> => until(`"${word}" at ${lar === mara ? "Mara's" : lar === laptop ? "the laptop" : "the phone"}`, () => lar.cli(["get", `title=${wikiTitle("ledger-shore", title(word))}`, `bag=${LEDGER}`, "json=true"]), (r) => said(r).includes(`${word} in the ledger`), logs);
+  const shares = (): Promise<CliResult> => laptop.cli(["nexus", "realm-bag", LEDGER, `realm=${nexus}`, "json=true"]);
 
   beforeAll(async () => {
     mara = await serves(await openStaged({ tag: "move-mara", found: async (cli, root) => { await foundStagedHearth(cli, root, "ford-keeper"); } }));
     laptop = await serves(await openStaged({ tag: "move-laptop", found: async (cli, root) => { await foundStagedHearth(cli, root, "steward"); } }));
     phone = await serves(await joinAnotherDevice(laptop, "move-phone")); await crossingOpens(phone); step("Mara's house stands, and Kai's laptop and phone");
-    await did(mara, ["lar:///carriage.bag.creates", `bag=${FORD}`, "yes=true"]); await shelve(mara, "ford");
+    FORD = String((await did(mara, ["lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ford", "yes=true"]))["bag"]); await shelve(mara, "ford");
     const page = join(mara.root, "first.mem");
     writeFileSync(page, "<<^ code=`&#x0001;` from=`?` to=`lar:///t.mara.writes/first`>>\n<<^ code=`&#x0002;`>>\n\n```toml meta\nuri-path = \"t.mara.writes/first\"\n```\n\n<<~ ahu slot=`#/count`>>\n\n! count\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n");
-    await seedUserBag(mara, page, FORD); await did(mara, ["nexus", "realm-bag", "ford"]);
+    await seedUserBag(mara, page, FORD); await did(mara, ["nexus", "realm-bag", FORD]);
 
-    await did(laptop, ["lar:///carriage.bag.creates", `bag=${LEDGER}`, "yes=true"]); await shelve(laptop, "ledger");
+    LEDGER = String((await did(laptop, ["lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ledger", "yes=true"]))["bag"]); await shelve(laptop, "ledger");
     for (const word of ["salt", "rope", "peat"]) await writes(laptop, word);
     const shelf = await phone.cli(["wiki", "add-bag", "ledger-shore", LEDGER, "json=true"]); if (!ok(shelf)) await shelve(phone, "ledger");
     await reads(phone, "peat"); step("both devices read the ledger at home");
@@ -86,7 +88,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a shared book moves whole
     // The phone takes its own seat at Mara's Nexus; reading her book there shows it.
     phone = await again(phone, "move-phone-2");
     const shelf = await phone.cli(["wiki", "add-bag", "ford-shore", FORD, "json=true"]); if (!ok(shelf)) await shelve(phone, "ford");
-    await until("the phone reads Mara's book", () => phone.cli(["get", `title=${wikiTitle("ford-shore", "lar:///t.mara.writes/first")}`, "bag=ford", "meme=true", "mu=!0", "json=true"]), ok, logs); step("the phone sits at Mara's Nexus too");
+    await until("the phone reads Mara's book", () => phone.cli(["get", `title=${wikiTitle("ford-shore", "lar:///t.mara.writes/first")}`, `bag=${FORD}`, "meme=true", "mu=!0", "json=true"]), ok, logs); step("the phone sits at Mara's Nexus too");
     // It writes one more page alone, and sleeps before anybody hears of it.
     await laptop.stopDaemonOnly(); await writes(phone, "late"); await phone.stopDaemonOnly(); step("the phone wrote alone");
 
@@ -101,7 +103,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a shared book moves whole
     await until("the laptop shares the ledger", shares, ok, logs); step("the laptop shares the ledger");
     await shelve(mara, "ledger");
     for (const word of ["salt", "rope", "peat"]) await reads(mara, word);
-    expect(said(await mara.cli(["get", `title=${wikiTitle("ledger-shore", title("late"))}`, "bag=ledger", "json=true"])), "CONTROL: nobody heard the phone yet").not.toContain("late in the ledger"); step("Mara reads it whole");
+    expect(said(await mara.cli(["get", `title=${wikiTitle("ledger-shore", title("late"))}`, `bag=${LEDGER}`, "json=true"])), "CONTROL: nobody heard the phone yet").not.toContain("late in the ledger"); step("Mara reads it whole");
   });
 
   test("the page the phone wrote before it heard of the move reaches Mara", async () => {

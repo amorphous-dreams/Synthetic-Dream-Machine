@@ -94,8 +94,7 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
   beforeAll(async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const verifyingKey = Buffer.from(await ed25519.getPublicKeyAsync(SEED)).toString("hex");
-    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED, placeVerifyingKey: verifyingKey, vesselDisplayName: "Ring Operator",
-      binding: { signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED, placeVerifyingKey: verifyingKey,       binding: { signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
     });
     // The face's own hive, as the vessel grows it from the atom seed: the gate reads its public id alone.
     const hive = await Hive.open({ seed: async () => Uint8Array.from(cer.atomSeed), rest: { read: async () => null, swap: async () => {} } } as never);

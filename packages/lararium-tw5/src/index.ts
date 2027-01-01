@@ -198,7 +198,7 @@ export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
 export {
   makeWhereReactor, makeListWikisReactor,
-  makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
+  makeWardAlertReactor, makeIngestAlertRail,
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";
 // The FOLLOW-GRAPH verbs over the sovereign circles-plane doc (source of truth; PRIVATE, fleet-synced

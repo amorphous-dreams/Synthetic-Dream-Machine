@@ -8,6 +8,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { wikiLayers } from "@lararium/mesh/layer-address";
 import { addressOfDocument, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
@@ -160,12 +161,14 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
       return { personaGroupId, secret: (await readFaceAddressSecret(personaGroupId))! };
     });
     const catalog = addressOfDocument(parseAutomergeUrl(faceCatalogDocUrl(secret) as never).documentId);
+    const book = addressOfDocument(parseAutomergeUrl(wikiLayers(secret.slice(), "daemon").personal as never).documentId);
     secret.fill(0);
     const selves = addressOfDocument(parseAutomergeUrl(selvesRecordOf(personaGroupId).url as never).documentId);
-    // Founding begins five planes and the promote board in the new face's own home. The first face takes the realm's register at the first
+    // Founding begins five planes, the promote board and the face's own book of names in the new face's own home. The first face takes the realm's register at the first
     // stand, and its first light writes its own pet name into its own selves record, so another device of that face reads the name.
     // Its light opens its catalog too, so whoever asks after the light reads which wikis the face holds.
-    expect(third, "a face never worn holds what its founding made, the register, its own name and its catalog, and nothing more").toHaveLength(9);
+    expect(third, "a face never worn holds what its founding made, the register, its own name and its catalog, and nothing more").toHaveLength(10);
+    expect([founded.has(book), third!.includes(book)], "its founding opened its own book of names").toEqual([true, true]);
     expect(third!.filter((id) => !founded.has(id)).sort()).toEqual([catalog, register, selves].sort());
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
     expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
@@ -183,6 +186,7 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(put["status"], JSON.stringify(put)).toBe("done");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
     expect(await read(EARLY, 1), "the layer its own wear made").toContain("written while worn");
+    // barrier: the two reads above already answered with the unworn hat's words, so its write rests before this one asks
     expect(await read(NOTE), "the worn face reads its own wiki").not.toContain("written by the unworn hat");
     const roster = JSON.stringify(await askVerb(at, vessel, "shore-islands", {}));
     // Who sits there leads the wiki's word, as a `lar:` address says it.
@@ -207,9 +211,11 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
 
     await vessel.dropFace(1);
     expect(textsUnder(folder("two")), "its close leaves its folder whole").toContain("written by the unworn hat");
+    // barrier: `dropFace` closed the face whole, and the line above read its words in their own folder
     expect(textsUnder(folder("one"))).not.toContain("written by the unworn hat");
     const shut = await askVerb(at, vessel, "call", say("get", { title: NOTE }), 1);
     expect([shut["status"], JSON.stringify(shut).includes("written by the unworn hat")], "a closed hat answers nobody").toEqual(["error", false]);
+    // barrier: `dropFace` answered, and a call to the closed hat refused on the line above
     expect(JSON.stringify(await askVerb(at, vessel, "shore-islands", {}))).not.toContain(who);
     vessel.releaseFace(1);
     expect(await vessel.lightFace(1)).toBe("lit");

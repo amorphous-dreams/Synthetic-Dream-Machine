@@ -168,7 +168,7 @@ export interface RealmBagRegistration {
   readonly kind:       typeof REALM_BAG_DOMAIN;
   /** The realm this registration lives in — a record carried onto another realm's doc never counts. */
   readonly realmId:    string;
-  /** The bag's lar: URI — the name both sides ask by (`lares get meme=true bag=ledger`). */
+  /** The bag's lar: URI, by its lasting id: what every steward signs. A word for it rests in each face's own book and never here. */
   readonly bagUri:     string;
   /** The Automerge doc URL the bag's tiddlers live in — the doc the members replicate. */
   readonly docUrl:     string;

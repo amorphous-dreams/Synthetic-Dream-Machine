@@ -34,8 +34,7 @@ describe("fleet-join request uses the selected face", () => {
     const placeKey = await key(placeSeed);
     const repo = openRepo({ backend: new MemoryBackend() });
     const founded = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...await memorySecretHome(repo),
-      repo, atomSeed, placeVerifyingKey: placeKey, vesselDisplayName: "requester",
-      binding: { signerSeed: placeSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "",
+      repo, atomSeed, placeVerifyingKey: placeKey,       binding: { signerSeed: placeSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "",
       nexusPubkey: placeKey,
     });
     const offer = fleetJoinOffer({

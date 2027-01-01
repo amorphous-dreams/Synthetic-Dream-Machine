@@ -26,14 +26,11 @@ export function readHoldList(record: StoredLarRecord | Pick<LarTiddlerRecord, "t
   const text = tiddlerText(record);
   if (typeof text !== "string") return [];
   const seen = new Set<string>();
-  for (const m of text.matchAll(/\[\[([^\[\]\s]+)\]\]|(?:^|\s)([^\s\[\]{}<>]+)(?=\s|$)/g)) seen.add(m[1] ?? m[2]!);
+  for (const m of text.matchAll(/\[\[([^\[\]]+)\]\]|(?:^|\s)([^\s\[\]{}<>]+)(?=\s|$)/g)) seen.add(m[1] ?? m[2]!);
   return [...seen];
 }
 
-/** The slugs after `slug` joins the list (a no-op where it stands), or leaves it. */
+/** The slugs after `slug` joins the list (a no-op where it stands). */
 export function holdListWith(slugs: readonly string[], slug: string): readonly string[] {
   return slugs.includes(slug) ? slugs : [...slugs, slug];
-}
-export function holdListWithout(slugs: readonly string[], slug: string): readonly string[] {
-  return slugs.filter((s) => s !== slug);
 }

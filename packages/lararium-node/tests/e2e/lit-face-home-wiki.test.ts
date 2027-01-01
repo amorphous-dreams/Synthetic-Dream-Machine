@@ -6,7 +6,8 @@
  * names. The parser stands proven alone (lararium-tw5 home-wiki); these vectors light a real face over a real root.
  *
  *   H1  RED: a founded, unlocked root whose face names a home wiki the face minted composes on the floor wiki's ask and,
- *       once the home read settles, stands on the home wiki, chosen by the home preference.
+ *       once the home read settles, stands on the home wiki, chosen by the home preference. The setting holds the wiki's id, or
+ *       the word its person calls it by: both open it.
  *   H2  RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active once the read settles: a
  *       refused activation never moves the slot.
  *   H0  CONTROL: a lit face with no home preference stays on the boot's own ask.
@@ -147,11 +148,11 @@ async function heldNow(at: Staged, vessel: NodeVesselResult): Promise<string[]> 
 }
 
 describe("a lit face lands on its own home wiki", () => {
-  test("H1 RED: the face's home preference opens its wiki once the face lights", async () => {
+  test.each(["the id it runs under", "the word its person calls it by"])("H1 RED: a home preference that holds %s opens its wiki once the face lights", async (holds) => {
     const at = await stageFounded();
     const first = await composeLit(at, "lararium");
     const home = await mintWiki(at, first.vessel, "home-own");
-    await putHome(at, first.vessel, home);
+    await putHome(at, first.vessel, holds.startsWith("the id") ? home : "home-own");
     await first.down();
     const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();

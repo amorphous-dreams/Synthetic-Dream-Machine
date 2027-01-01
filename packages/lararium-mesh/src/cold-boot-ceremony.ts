@@ -83,19 +83,17 @@ export interface CeremonyTiddler {
  */
 export function buildCeremonyTiddlers(
   verifyingKeyHex: string,
-  displayName?: string,
 ): CeremonyTiddler[] {
   const did  = didKeyFromVerifyingKey(verifyingKeyHex);
   const now  = new Date().toISOString();
-  const name = displayName ?? did.slice(0, 20) + "…";
 
+  // The record names the device by its key alone: a person's word for a device rests in the face's own list (`face-devices.ts`).
   const identityTiddler: CeremonyTiddler = {
     title:     identityTiddlerUri(did),
     bag:       IDENTITIES_NAMESPACE,
     authority: "cold-boot-ceremony",
     fields: {
       did:          did,
-      displayName:  name,
       createdAt:    now,
       kind:         "device",   // the per-vessel device leaf; the operator identity is the PersonaGroup root that delegates to it
       verifyingKey: verifyingKeyHex,
