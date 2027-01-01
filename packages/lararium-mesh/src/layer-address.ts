@@ -23,7 +23,6 @@ import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type Binar
 import { hex, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
-import { finderOf, pageShut } from "./thing-id.js";
 
 const KEY_BYTES = 32;
 export class LayerAddressRefused extends Error { override readonly name = "LayerAddressRefused"; }
@@ -76,27 +75,6 @@ export const labelDerived = (url: AutomergeUrl, label: string): void => { derive
 /** A fresh private document's id: 32 random bytes, so no store reads it as open ground and nobody else computes it. */
 export const mintDocumentId = (random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): DocumentId =>
   parseAutomergeUrl(stringifyAutomergeUrl({ documentId: random.getRandomValues(new Uint8Array(32)) as BinaryDocumentId })).documentId;
-
-/** Where a thing's layer stands, or why it opens nothing. `not-here-yet` may heal by a share; `page-disagrees` wants a person's eye. */
-export type ThingLayer = { readonly url: AutomergeUrl } | { readonly shut: "not-here-yet" | "page-disagrees" };
-
-/**
- * One layer of a thing, by its page in the reader's private book. `secretOf` answers the address secret of a face or a realm, or null where this reader holds none.
- *
- * A REALM HOLDS TWO SECRETS, AND ONE TURNS. The address secret finds the place: it comes with a share and never turns, since a turned one
- * would move the thing to an empty address for everybody who stays. The lock on the words turns when somebody leaves, and Keyhive keeps
- * that one. So whoever left can still compute where the thing rests, and opens nothing written since.
- *
- * NOTHING OPENS UNSAID. An id with no page here, a page that only lists it, or a realm whose secret this reader lacks, reads "not here yet": any other secret would show
- * an empty layer under somebody else's word. A page whose finder and seed fail to give its id back opens nothing, since the next words
- * written there would reach the wrong readers. Which book lists the page never enters, so a realm may gather a wiki or let it go.
- */
-export function thingLayer(secretOf: (finder: string) => Uint8Array | null, page: { readonly id: string; readonly seed?: string; readonly foundBy?: string } | null, layer: string): ThingLayer {
-  const shut = pageShut(page);
-  if (shut !== null) return { shut };
-  const secret = secretOf(finderOf({ id: page!.id, foundBy: page!.foundBy! }));
-  return secret ? { url: layerDocUrl(wikiAddressKey(secret, page!.id), layer) } : { shut: "not-here-yet" };
-}
 
 /** The url of a fresh private document, chosen before anyone writes there. */
 export const freshDocUrl = (): AutomergeUrl => stringifyAutomergeUrl({ documentId: mintDocumentId() });

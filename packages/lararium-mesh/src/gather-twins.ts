@@ -29,7 +29,7 @@ export function gatheredThing(ids: readonly string[], foundBy: string): { readon
 
 /**
  * Settle each word one holder gave twice at a making. A thing renamed onto a word began as something else and stands apart, and
- * so does a realm, since each holds a secret of its own that people joined by. `own` says
+ * so does a realm, since people joined each one apart. `own` says
  * which finders stand as this holder's own face (`ownFace`), since two devices may each have begun one and one private name finds both.
  * `apart` names what gathers with nothing: one that somebody else reads, one a person put away, one whose entries have not come.
  */
@@ -49,7 +49,7 @@ export function settleTwins(book: PlaceBook, own: (foundBy: string) => boolean, 
 
 /** The holder says that every wiki of theirs under this word holds one space: the pages that say so, by the same third id on every device. */
 export function joinByWord(book: PlaceBook, word: string, own: (foundBy: string) => boolean): Gathering | { readonly refusal: "no-such-name" | "already-one" } {
-  const wearing = readWord(linksOf(book), "wiki", word).filter((link) => link.foundBy !== undefined && own(link.foundBy));
+  const wearing = readWord(linksOf(book), "wiki", word).filter((link) => link.names === "wiki" && link.foundBy !== undefined && own(link.foundBy));
   if (wearing.length < 2) return { refusal: wearing.length === 0 ? "no-such-name" : "already-one" };
   const from = wearing.map(({ id }) => id).sort(), third = gatheredThing(from, wearing.map(({ foundBy }) => foundBy!).sort()[0]!);
   return { into: third.id, from, pages: [nameThing({ ...third, word: wearing[0]!.word, names: "wiki" }), ...wearing.map(({ title, fields }) => ({ ...fields as Record<string, string>, title, "joined-to": third.id, "joined-by": JOINED_BY_HOLDER }))] };

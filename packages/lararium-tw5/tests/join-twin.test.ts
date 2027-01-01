@@ -18,7 +18,7 @@ import { joinAtMeeting, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { linksOf, nameThing, renameThing, walk, type PageToSave } from "@lararium/mesh/place-book";
-import { mintFinder, mintThing } from "@lararium/mesh/thing-id";
+import { mintFace, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { landRecords, movedFields, storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
@@ -66,7 +66,7 @@ type Device = Awaited<ReturnType<typeof device>>;
 const meet = async (a: Device, b: Device) => { for (const url of new Set([...a.held.keys(), ...b.held.keys()])) { await joinLayer(await a.open(url), await b.open(url)); await joinLayer(await b.open(url), await a.open(url)); } };
 /** One person's devices and their book: each made "camp" alone with words in every layer, and a meeting of two brings their catalogs, layers and books together. */
 const camps = async (...who: string[]) => {
-  const home = mintFinder("face"), at: Device[] = [], ids: string[] = [], shelves: Map<string, PageToSave>[] = [];
+  const home = mintFace(), at: Device[] = [], ids: string[] = [], shelves: Map<string, PageToSave>[] = [];
   for (const one of who) {
     const thing = mintThing(home.id), device_ = await device(), page = nameThing({ ...thing, word: "camp", names: "wiki" });
     await device_.make(thing.id, ...(one === "phone" ? [PEARS] : [])); for (const kind of KINDS) await device_.write(thing.id, kind, `${one} ${kind}`);

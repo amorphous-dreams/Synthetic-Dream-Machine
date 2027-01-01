@@ -5,11 +5,11 @@
  */
 import { describe, expect, test } from "vitest";
 import { comeBook, listThing, nameThing, renameThing, type PlaceBook } from "@lararium/mesh/place-book";
-import { mintFinder, mintThing, ownFace } from "@lararium/mesh/thing-id";
+import { mintFace, mintThing, ownFace } from "@lararium/mesh/thing-id";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 describe.skipIf(!!wikiSkip)(`a wiki reads its own book of things${skipNote}`, () => {
-  const own = mintFinder("face"), garden = mintThing(own.id), shed = mintThing(own.id);
+  const own = mintFace(), garden = mintThing(own.id), shed = mintThing(own.id);
   const ownPage = nameThing({ ...own, word: "mine", names: "face" });
   const rig = async (pages: ReadonlyArray<Readonly<Record<string, string>>>) => {
     const { $tw } = await bootTestWiki({ tiddlers: pages.map((page) => ({ ...page })) as never }) as unknown as { $tw: { wiki: { filterTiddlers(filter: string): string[]; addTiddler(page: unknown): void; allTitles(): string[]; getTiddler(title: string): { fields: Record<string, unknown> } | undefined } } };

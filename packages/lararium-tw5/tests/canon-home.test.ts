@@ -24,7 +24,7 @@ import { earlierCanonUri, joinCanonChains, retiredWikis, standRetiredWiki } from
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
-import { mintFinder } from "@lararium/mesh/thing-id";
+import { mintFace } from "@lararium/mesh/thing-id";
 import { nameThing, renameThing, type PageToSave } from "@lararium/mesh/place-book";
 import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
@@ -95,7 +95,7 @@ const met = async (a: Device, b: Device, url: string): Promise<LarDoc> => {
 };
 
 test("a wiki made from a folder's mark carries what the folder's word brings", async () => {
-  const d = await device(), id = mintFinder("face").id;
+  const d = await device(), id = mintFace().id;
   await d.init({ slug: id, word: "forge" });
   expect(recipeFromRecord(plainRecordOrNull(d.entry(recipeUri("catalog", id)) as never)!, id).floorPlugins).toEqual(carriedFromMaking("forge").floorPlugins);
 });
@@ -323,7 +323,7 @@ describe("what the computed address leaves alone", () => {
 
 describe("a face's book gives each wiki it makes an id", () => {
   const canonOf = (id: string) => canonDocUrl(wikiAddressKey(NAME, id));
-  const opened = () => { const mine = nameThing({ ...mintFinder("face"), word: "mine", names: "face" }); return new Map([[mine.title, mine]]); };
+  const opened = () => { const mine = nameThing({ ...mintFace(), word: "mine", names: "face" }); return new Map([[mine.title, mine]]); };
   const wikiIn = (shelf: Map<string, PageToSave>) => [...shelf.values()].find((page) => page["names"] === "wiki")!;
   const idOf = (page: PageToSave) => page.title.slice(page.title.lastIndexOf("/") + 1);
 

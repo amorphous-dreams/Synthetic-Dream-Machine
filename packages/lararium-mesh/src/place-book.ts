@@ -12,8 +12,8 @@
  * WHOSE BOOK DECIDES WHAT A WORD MEANS. In my own book a word serves as my pet name; in a place's book it serves as the handle that
  * place offers. One kind of edge carries both, and the walk asks the one book it stands in, never another on its behalf.
  *
- * LISTING OPENS NOTHING. A realm's book lists things, and `found-by` on each page says whose secret finds it. So another realm may list a
- * wiki with its page as it stands.
+ * LISTING OPENS NOTHING. A realm's book lists things, and each lock says who may read them. So another realm may list a wiki with its page
+ * as it stands.
  *
  * A REALM LEADS, AND HAS ITS HOME WIKI (the operator, 1 January 2027: "Realm as controlling entity that #has a stack of affordances"). One
  * page names the realm, and its home wiki goes by that same id and word. So the page answers whoever asks for the realm and whoever asks for
@@ -21,12 +21,11 @@
  *
  * A SHARED BOOK LISTS, AND MY OWN BOOK VOUCHES. A page in a book that others read holds an id, a kind and a word (`listThing`), and nothing
  * else: one finder's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
- * rest on a page of their private book, a share brings it beside the secret, and a reader opens by that page alone (`livingLink` over
- * their own book), never by the one they walked across. So an editor of a shared book turns nobody's finder.
+ * rest on a page of their private book. So an editor of a shared book turns nobody's finder.
  *
  * A page of a private book also carries:
- *   found-by   the id of the face or the realm whose address secret finds this thing. It never changes, and names nobody. A face's page
- *              carries `face` here and a realm's page `realm`, since each finds by its own. The secret never rests on a page, so a page that reaches a reader without it reads "not here yet"
+ *   found-by   the id of the face that made this thing, whose private name finds it. It never changes. It names nobody, yet it stands alike
+ *              on everything one face makes, so no list and no share carries it. A face's own page carries the word `face` here
  *   seed       the chance its id digests beside that finder: a page that fails to give its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there

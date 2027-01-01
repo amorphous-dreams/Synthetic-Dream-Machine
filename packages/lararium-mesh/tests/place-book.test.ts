@@ -6,8 +6,8 @@ import { describe, expect, test } from "vitest";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
-import { layerDocUrl, thingLayer, wikiAddressKey } from "../src/layer-address.js";
-import { mintFinder, mintThing, ownFace, thingId, pageShut } from "../src/thing-id.js";
+import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
+import { mintFace, mintThing, ownFace, thingId } from "../src/thing-id.js";
 import { comeBook, linksOf, LISTED_BOOK, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { gatheredThing, settleTwins } from "../src/gather-twins.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
@@ -25,7 +25,7 @@ const bookOf = (doc: LarDoc | undefined): PlaceBook => ({ titles: () => Object.k
 const links = (r: Root) => linksOf(bookOf(r.doc()));
 type Thing = ReturnType<typeof mintThing>;
 /** This holder's own face, and a realm shared with Ben. */
-const home = mintFinder("face").id, bens = mintFinder("realm").id;
+const home = mintFace().id, bens = mintFace().id;
 const make = async (r: Root, word: string, more: { thing?: Thing; foundBy?: string; names?: ThingKind } = {}) => { const thing = more.thing ?? mintThing(more.foundBy ?? home); await save(r, nameThing({ ...thing, word, names: more.names ?? "wiki" })); return thing.id; };
 const rename = async (r: Root, id: string, word: string) => save(r, renameThing(bookOf(r.doc()), id, word)!);
 const settle = async (r: Root) => { const got = settleTwins(bookOf(r.doc()), (finder) => finder === home); for (const { pages } of got) for (const page of pages) await save(r, page); return got.map(({ into, from }) => ({ into, from })); };
@@ -46,12 +46,12 @@ describe("a thing outlives its documents", () => {
 });
 describe("a book that has not come says so", () => {
   test("a device that just joined waits for its book, and hears no miss from a blank one", async () => {
-    const { phone, laptop, meet } = await two(), face = mintFinder("face"), garden = mintThing(face.id);
+    const { phone, laptop, meet } = await two(), face = mintFace(), garden = mintThing(face.id);
     const asks = (r: Root, word: string) => walk(([, ...on]) => on.length ? null : comeBook(bookOf(r.doc()), ownFace), garden.id, [{ names: "wiki", word }]);
     await save(phone, nameThing({ ...face, word: "mine", names: "face" })); await save(phone, nameThing({ ...garden, word: "garden", names: "wiki" }));
     expect(walk(() => bookOf(laptop.doc()), garden.id, [{ names: "wiki", word: "garden" }]), "CONTROL: read bare, a blank book misses").toMatchObject({ stopped: "no-such-name" });
     expect(asks(laptop, "garden"), "the joined device waits").toMatchObject({ stopped: "not-here-yet" });
-    await save(laptop, nameThing({ ...mintThing(bens), word: "camp", names: "wiki" })); await save(laptop, nameThing({ ...mintFinder("realm"), word: "Ben and me", names: "realm" }));
+    await save(laptop, nameThing({ ...mintThing(bens), word: "camp", names: "wiki" })); await save(laptop, nameThing({ ...mintFace(), word: "Ben and me", names: "realm" }));
     expect(asks(laptop, "garden"), "a thing and a realm shared here first bring no book of its own").toMatchObject({ stopped: "not-here-yet" });
     await meet();
     expect(asks(laptop, "garden"), "the book came").toMatchObject({ route: [garden.id, garden.id] });
@@ -59,26 +59,14 @@ describe("a book that has not come says so", () => {
     expect(comeBook(null, ownFace)).toBeNull();
   });
 });
-describe("nothing opens unsaid", () => {
-  const key = (fill: number) => new Uint8Array(32).fill(fill), caras = mintFinder("realm").id, bensHome = mintFinder("face").id;
-  const holds = (keys: Record<string, number>) => (finder: string) => (keys[finder] === undefined ? null : key(keys[finder])), me = holds({ [home]: 1, [bens]: 9, [caras]: 8 }), ben = holds({ [bensHome]: 2, [bens]: 9 });
-  const camp = mintThing(bens), mine = mintThing(home), opens = (page: Parameters<typeof thingLayer>[1], reader = me) => thingLayer(reader, page, "working"), later = { shut: "not-here-yet" }, torn = { shut: "page-disagrees" };
-  test("both sides reach one layer by their realm's key", () => { expect(opens(camp)).toEqual({ url: layerDocUrl(wikiAddressKey(key(9), camp.id), "working") }); expect(opens(camp, ben)).toEqual(opens(camp)); });
-  test("a page of mine says not here yet to Ben, as does a realm whose key has not come and an id no page here names", () => {
-    expect(opens(mine)).toHaveProperty("url"); expect(opens(mine, ben)).toEqual(later); expect(opens(camp, holds({ [home]: 1 }))).toEqual(later); expect(opens(null)).toEqual(later);
-  });
-  test("a turned address secret would move the thing, so a leaving turns the lock on the words and never this", () => {
-    expect(opens(camp, holds({ [bens]: 9 }))).toEqual(opens(camp)); expect(opens(camp, holds({ [bens]: 7 }))).not.toEqual(opens(camp));
-  });
-  test("a page that gives another id back opens nothing: finder gone, finder turned, seed turned, seed gone", () => {
-    const { foundBy: _circle, ...bare } = camp; for (const page of [bare, { ...camp, foundBy: caras }, { ...mine, foundBy: caras }, { ...camp, foundBy: home }, { ...camp, seed: mine.seed }, { id: camp.id, foundBy: bens }]) expect(opens(page)).toEqual(torn);
-  });
+describe("a list tells nothing of who holds a thing", () => {
+  const camp = mintThing(bens), mine = mintThing(home);
   test("shared books list an id, a kind and a word, so two of them read together match no maker", async () => {
     const household = await root(), club = await root(), private_ = await root(); await make(private_, "my camp", { thing: mine });
     const shed = mintThing(home); await save(household, listThing({ ...mine, names: "wiki", word: "camp" })); await save(club, listThing({ ...shed, names: "wiki", word: "shed" }));
     for (const r of [household, club]) expect(Object.keys(links(r)[0]!.fields).sort()).toEqual(["caption", "names", "title"]);
     for (const told of [home, mine.seed, "my camp"]) expect(JSON.stringify(household.doc())).not.toContain(told);
-    const id = ids(household, "camp")[0]!; expect(opens(livingLink(links(private_), id))).toEqual(opens(mine)); expect(opens(links(household)[0]!)).toEqual(later); expect(opens(livingLink(links(await root()), id), ben)).toEqual(later);
+    const id = ids(household, "camp")[0]!; expect(livingLink(links(private_), id)).toMatchObject({ word: "my camp", foundBy: home });
   });
   test("what a share brings rests beside a private page's fields, through a rename and on every device", async () => {
     const { phone, laptop, meet } = await two(), store = new AutomergeDocStore(phone), page = nameThing({ ...camp, names: "wiki", word: "camp" }), marks = (r: Root) => plainRecordOrNull(ownEntry(r.doc()!.tiddlers, page.title))?.meta as Record<string, unknown> | undefined;
@@ -94,16 +82,16 @@ describe("nothing opens unsaid", () => {
     expect(links(r).map((link) => link.title.startsWith(NAMES_BOOK))).toEqual([true, true]);
     const shared = await root(); await save(shared, { title: LISTED_BOOK + id("a"), names: "circle", caption: "close friends" } as never); expect(links(shared)).toEqual([]);
   });
-  test("a wiki moved from one realm's book to another keeps its page, its id and its layers", async () => {
+  test("a wiki moved from one realm's book to another keeps its page and its id", async () => {
     const household = await root(), cabin = await root(), id = await make(household, "kitchen", { foundBy: bens }), [there] = links(household); await save(cabin, there!.fields as unknown as PageToSave);
-    const [here] = links(cabin); expect(here!.id).toBe(id); expect(opens(here!)).toHaveProperty("url"); expect(opens(here!)).toEqual(opens(there!));
+    const [here] = links(cabin); expect(here!.id).toBe(id); expect(here!.fields).toEqual(there!.fields);
   });
   test("a finder's page says which sort it began as, and no edit turns a realm into my own face", async () => {
-    const r = await root(), own = mintFinder("face"), shared = mintFinder("realm"); await make(r, "mine", { thing: own, names: "face" }); await make(r, "with Ben", { thing: shared, names: "realm" });
+    const r = await root(), own = mintFace(), shared = mintThing(own.id); await make(r, "mine", { thing: own, names: "face" }); await make(r, "with Ben", { thing: shared, names: "realm" });
     expect(links(r).filter(ownFace).map((l) => l.id)).toEqual([own.id]); expect(ownFace({ ...shared, foundBy: "face" } as Parameters<typeof ownFace>[0])).toBe(false);
   });
   test("a book keeps the seed and the finder through a rename, so the page still vouches for its id", async () => {
-    const r = await root(), id = await make(r, "camp", { thing: camp }); await rename(r, id, "beach"); const [link] = links(r); expect(thingId(link!.seed!, link!.foundBy!)).toBe(id); expect(opens(link!)).toEqual(opens(camp));
+    const r = await root(), id = await make(r, "camp", { thing: camp }); await rename(r, id, "beach"); const [link] = links(r); expect(thingId(link!.seed!, link!.foundBy!)).toBe(id);
   });
 });
 describe("a word rests on the holder's page", () => {
@@ -147,7 +135,7 @@ describe("two devices make one word apart", () => {
     const { phone, laptop, meet } = await two(), a = await make(phone, "camp"), b = await make(laptop, "camp"); await meet();
     expect(ids(phone, "camp")).toHaveLength(2); const got = await settle(phone); expect(await settle(laptop)).toEqual(got); await meet();
     const third = gatheredThing([b, a], home).id; expect(got).toEqual([{ into: third, from: [a, b].sort() }]); expect([a, b]).not.toContain(third);
-    for (const r of [phone, laptop]) { expect(ids(r, "camp")).toEqual([third]); for (const id of [a, b]) expect(livingLink(links(r), id)?.id).toBe(third); expect(await settle(r)).toEqual([]); expect(pageShut(links(r).find((l) => l.id === third)!)).toBeNull(); }
+    for (const r of [phone, laptop]) { expect(ids(r, "camp")).toEqual([third]); for (const id of [a, b]) expect(livingLink(links(r), id)?.id).toBe(third); expect(await settle(r)).toEqual([]); const page = links(r).find((l) => l.id === third)!; expect(thingId(page.seed!, page.foundBy!), "its page vouches for its id").toBe(third); }
   });
   test("a third making joins the gathering, and every older id still leads there", async () => {
     const r = await root(), [low, mid, high] = sorted(3) as [Thing, Thing, Thing];
@@ -177,7 +165,7 @@ describe("two devices make one word apart", () => {
     await lead(high, low); for (const { id } of [low, high]) expect(livingLink(links(r), id)?.id).toBe(low.id); expect(ids(r, "camp")).toEqual([low.id]);
   });
   test("two devices that each began my face's book apart still settle one word made in both", async () => {
-    const r = await root(), other = mintFinder("face").id; await make(r, "camp"); await make(r, "camp", { foundBy: other }); expect(await settle(r)).toEqual([]); expect(settleTwins(bookOf(r.doc()), (finder) => finder === home || finder === other)).toHaveLength(1);
+    const r = await root(), other = mintFace().id; await make(r, "camp"); await make(r, "camp", { foundBy: other }); expect(await settle(r)).toEqual([]); expect(settleTwins(bookOf(r.doc()), (finder) => finder === home || finder === other)).toHaveLength(1);
   });
   test("a thing shared with somebody stands apart from my own bag of the same word", async () => {
     const r = await root(); await make(r, "camp"); await make(r, "camp", { foundBy: bens }); expect(await settle(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
