@@ -32,10 +32,12 @@ uri-path  = "face.claim.returns"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ persona
+!! takes ~ persona · nym · word
 
 ```memetic-wikitext
 <<has entity=`arg` name=`persona` params=`takes/index ~ the persona whose Handle acts; absent, the store door's default`>>
+<<has entity=`arg` name=`nym` params=`takes/nym ~ the id of the name the person pressed on, so the act moves that one and no later one`>>
+<<has entity=`arg` name=`word` params=`takes/word ~ the word the person read beside it`>>
 ```
 
 <<~/ahu>>
@@ -75,14 +77,34 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares handle put-back
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares handle put-back]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares handle put-back]] omits/nym,word ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! the page of a person's own public names
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`handler/registry spells/action-call omits/persona ~ a page's own button, for the face that page wears; the person types their password at the press, or the face's card on a device that joined the face`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! console
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`handler/registry spells/face.claim.returns omits/persona ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b9JEdpFwd8iLzsV0YRZyPiJCZZkLBQprtp_JkyfPsfo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bytS44utFuJZO4KgybH6Z7Vt23WTg5b1adOqzOuc1mA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

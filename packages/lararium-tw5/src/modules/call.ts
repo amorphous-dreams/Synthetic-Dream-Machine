@@ -1119,19 +1119,26 @@ export const reactorArgOf = (name: string): string => name.replace(/-([a-z0-9])/
  * One address's seat in the registry: the daemon verb that answers it, the params whose reactor spelling breaks the camelCase
  * rule (`tag-add` → `tagsAdd`), and an optional fold for a param that names a value of another (`form=text` → `aperture: "arc"`).
  */
-export interface CallSeat {
+interface SeatedDoor {
   readonly verb: string;
   readonly args?: Readonly<Record<string, string>>;
   readonly fold?: (args: Record<string, unknown>) => Record<string, unknown>;
   /** A door whose record rests where another param's address names: the bound params with that wiki named, read through the caller's reach. */
   readonly rests?: (params: Readonly<Record<string, unknown>>, reach: import("@lararium/mesh/address-fold").AddressReach) => Readonly<Record<string, unknown>>;
-  /** A seat that chooses its verb by the call's args (a get with `meme` and no title lists the families, `meme-list`). */
-  readonly verbOf?: (args: Readonly<Record<string, unknown>>) => string;
   /** True where the seat walks a dry path (landing 7): its fold turns a `_` carry into its reactor's `dry` arg. */
   readonly dry?: boolean;
   /** What the door asks other wikis around this verb: it runs here, where every wiki answers, never inside the island the verb crosses to. */
   readonly around?: (run: SeatedVerb, doors: (verb: string) => SeatedVerb | undefined) => SeatedVerb;
 }
+/**
+ * A SEAT THAT CHOOSES ITS VERB BY THE CALL'S ARGS (a get with `meme` and no title lists the families, `meme-list`) names in `others` each
+ * verb it may choose beside `verb`: a wiki's own island readies the verbs a seat names, and a choice left unnamed would answer nowhere there.
+ */
+interface ChoosingDoor extends SeatedDoor {
+  readonly others: readonly string[];
+  readonly verbOf: (args: Readonly<Record<string, unknown>>) => string;
+}
+export type CallSeat = (SeatedDoor & { readonly others?: undefined; readonly verbOf?: undefined }) | ChoosingDoor;
 type SeatedVerb = import("../verb-dispatcher.js").VerbReactor;
 
 /** True where a plan's carry holds the dry tool. */
@@ -1146,6 +1153,9 @@ export function dryUnwalked(plan: CallPlan): CallRefusal {
   const carry = plan.mu?.carry ?? "_0";
   return new CallRefusal("mu-cell-empty", `${bare(plan.address)} walks no dry path, so a ${carry} (${muWordsOf(carry)}) call lands nothing; the plain call lands the act`, cureCall(plan.address, plain));
 }
+
+/** Every verb a seat may answer with. */
+export const seatVerbsOf = (seat: CallSeat): readonly string[] => [seat.verb, ...(seat.others ?? [])];
 
 /** The daemon verb a seat answers with for one call's reactor args: its `verbOf` choice, else its one verb. */
 export const seatVerbOf = (seat: CallSeat, args: Readonly<Record<string, unknown>>): string => seat.verbOf?.(args) ?? seat.verb;
@@ -1212,13 +1222,16 @@ export function stampAnswer(answer: Record<string, unknown>, address: string, re
   return { ...answer, has: stamped, ...(named ? {} : { carrier: receipt }) };
 }
 
-/** The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. */
+/**
+ * The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. NOTHING RAN HERE,
+ * so it rides `asks`, naming in `handler` whose hand answers; a page that pressed reads that, and never an act done.
+ */
 export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string, unknown> {
   // THE HOST RUNS ITS DOOR WITH THE BOUND PARAMS: a dry carry reaches only a door whose line names `dry/walks`, and refuses here
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
   const seat: VoiceSeat = plan.seat === true ? "seat" : "host";
-  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
+  return muAnswer(stampAnswer({ band: "asks", handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */

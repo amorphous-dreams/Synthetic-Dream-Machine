@@ -86,7 +86,7 @@ export function takeCallSteps(id: string): CallStep[] {
 export const READ_VERBS: ReadonlySet<string> = new Set([
   "tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "wiki-survey", "meme-list", "list-wikis", "where", "ddate",
   "events", "offer-list", "offer-show", "persona-state", "names-state", "people-state", "hand-state", "promote-state", "switcher-state", "share-list", "circle-list",
-  "intent-view", "nexus-state", "nexus-ways", "unbound-docs", "canon-layer", "words-owed",
+  "intent-view", "nexus-state", "nexus-ways", "devices-state", "edge-devices", "unbound-docs", "canon-layer", "words-owed",
   // A watch writes one record into its engine (`$:/state/lares/watch/<id>`), which never persists: no document moves.
   "filter-watch",
 ]);

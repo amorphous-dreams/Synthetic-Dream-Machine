@@ -86,7 +86,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
@@ -94,6 +94,26 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`skin` name=`cli` params=`handler/host spells/[[lares edge devices]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! the Devices tab
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`handler/registry spells/action-call omits/pass ~ a page's own button, in the browser that wears the face`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! console
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`handler/registry spells/fleet.device.names omits/pass ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;66azYqaBqdfWHq3sHtIc-Je4yZfaQX9F-V49VlCbxp8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;98txVgi0hbQp-Tds7jCAnxifk5Qgv0dcJ43ReSZicLU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

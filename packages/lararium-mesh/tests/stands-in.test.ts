@@ -8,7 +8,7 @@ import { linksOf, livingLink, nameThing, type PageToSave, type PlaceBook } from 
 import { joinByWord, settleTwins } from "../src/gather-twins.js";
 import { mintFace } from "../src/thing-id.js";
 import { makeThing } from "../src/wiki-by-word.js";
-import { foldersFollow, realmOf, realmWordsOf, standIn, turnThing } from "../src/stands-in.js";
+import { callHanded, foldersFollow, realmOf, realmWordsOf, standIn, turnThing } from "../src/stands-in.js";
 
 const face = mintFace(), mine = nameThing({ ...face, word: "mine", names: "face" });
 const bookOf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
@@ -84,4 +84,13 @@ test("one act turns a place: its realm, its word or both, in one page that keeps
   expect(turnThing(book, notes.id, { word: "notes", realm: work.id }), "it reads so already").toBeNull();
   const back = turnThing(bookOf(mine, work.page, play.page, both), notes.id, { word: "notes" })!;
   expect(livingLink(linksOf(bookOf(mine, back)), notes.id)!.wore, "a word it wears now leaves the words it wore").toEqual(["todo"]);
+});
+
+test("a wiki somebody handed me takes my word and my realm, names nobody as its finder, and joins no wiki of mine by a matching word", () => {
+  const theirs = made(bookOf(mine), "wiki", "garden").id, garden = made(realms, "wiki", "garden", play.id);
+  const page = callHanded({ id: theirs, names: "wiki", word: "garden", realm: play.id }), book = bookOf(mine, play.page, garden.page, page);
+  expect(page).toEqual({ title: `$:/lares/names/${theirs}`, caption: "garden", names: "wiki", tags: play.page.title });
+  expect(realmOf(book, theirs)).toEqual({ realm: play.id });
+  expect(settleTwins(book, () => true), "another person's wiki stays apart from mine of the same word").toEqual([]);
+  expect(turnThing(book, theirs, { word: "patch" }), "a later word turns the same page").toMatchObject({ title: page.title, caption: "patch", wore: "garden" });
 });

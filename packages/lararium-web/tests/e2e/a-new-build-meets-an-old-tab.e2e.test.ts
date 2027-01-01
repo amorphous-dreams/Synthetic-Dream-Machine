@@ -72,6 +72,9 @@ test("an accept in one tab turns the other once its words rest, and neither lose
     const founded = await face(old), before = await keepers();
     step(`keepers with one tab: ${JSON.stringify(before)}`);
 
+    // The page keeps its own build after it stands, and a release that lands before then finds a browser that keeps nothing.
+    await old.waitForFunction(() => Boolean((window as unknown as W).lares.boot.state().build?.standing), undefined, { timeout: LIMIT });
+    step("this browser keeps the build its tab runs");
     for (const name of readdirSync(here)) rmSync(join(here, name), { recursive: true, force: true });
     cpSync(next, here, { recursive: true });
     step("the server holds the new build");

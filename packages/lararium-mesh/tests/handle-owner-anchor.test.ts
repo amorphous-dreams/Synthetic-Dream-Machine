@@ -71,6 +71,16 @@ describe("a publish takes its owner through the door", () => {
     expect(owners.members).not.toContain(b.anchor.personaKelPrefix);
   });
 
+  test("★ one face claims ONE name from every device, whichever number each device gives that face ★", async () => {
+    const a = await faceOf(0x41), board = fakeBoard(), root = new Uint8Array(32).fill(0x41);
+    const at = (handleIndex: number) => { const names = store(); return handleActs({ handleIndex, nexus: "ab".repeat(32), board: async () => board as never, names: async () => names, rootSeed: async () => Uint8Array.from(root), anchor: async () => a.anchor, ownerChain: async () => a.chain }); };
+    const laptop = at(1), phone = at(0), claimed = await laptop.publish("Guru Josh");
+    expect(await phone.takeDown({ nym: claimed.nym, word: "Guru Josh" }), "the phone takes down the laptop's claim").toBe(true);
+    expect(await laptop.putBack()).toBe(true);
+    expect((await phone.rotate()).nym).toBe(claimed.nym);
+    expect((await laptop.publish("Josh")).nym, "the laptop renames under the key the phone turned").toBe(claimed.nym);
+  });
+
   test("★ CONTROL: with no anchor, or another face's chain, nothing publishes; the face never self-owns ★", async () => {
     const a = await faceOf(0x41), b = await faceOf(0x42);
     await expect(ground(a, null, a.chain).publish("G")).rejects.toThrow(/sealed anchor/i);

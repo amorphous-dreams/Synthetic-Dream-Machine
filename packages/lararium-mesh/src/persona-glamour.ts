@@ -53,6 +53,12 @@ import type { OwnPublicHandleView } from "./persona-petname.js";
  */
 export const PERSONA_GLAMOUR_CONTEXT = 0;
 
+/**
+ * The place a face's public name grows at, under that face's own root. Each face holds a root of its own, so the name needs no number;
+ * `handleIndex` counts the faces of ONE device, and the same face stands at another number on the next one.
+ */
+export const NAME_PLACE = 0;
+
 /** How many keys one name's ladder holds before the face's next name begins: each turn takes one rung, and no name turns this often. */
 export const NAME_RUNGS = 65536;
 
@@ -98,7 +104,7 @@ export interface MintedGlamour {
  * hands back the record to persist; it writes nothing and touches no board (the caller announces + persists).
  *
  * The `seed` is the human's persona master-seed (persona-identity); the veiled face derives at
- * `handle' / context'`. The card's `nym` IS that derived key, so the card certifies itself. A first publish
+ * `NAME_PLACE' / context'`. The card's `nym` IS that derived key, so the card certifies itself. A first publish
  * mints a genesis act; a re-publish links the held causal heads.
  */
 export async function mintPersonaGlamour(opts: {
@@ -123,7 +129,7 @@ export async function mintPersonaGlamour(opts: {
     throw new Error(`[persona-glamour] empty owner persona prefix for h${opts.handleIndex} — a face is owned by its persona, never itself`);
   }
   const contextIndex = opts.contextIndex ?? PERSONA_GLAMOUR_CONTEXT;
-  const veiled = await deriveVeiledUserKey(opts.seed, opts.handleIndex, contextIndex);
+  const veiled = await deriveVeiledUserKey(opts.seed, NAME_PLACE, contextIndex);
 
   // FOUND the 1-of-1 handle-KEL PERSONA-ANCHORED: the veiled key is the Handle's presentation key, and the
   // OWNING PERSONA-KEL prefix is the sole owner-set member. The persona's head authorizes rotation, so a
@@ -134,10 +140,10 @@ export async function mintPersonaGlamour(opts: {
   const handleKeyDid    = didFromVerifyingKey(veiled.verifyingKey);
   const recoverySetHash = sealKeySetHash([handleKeyDid], 1);
   // KERI pre-rotation: commit H(the NEXT presentation key) at inception — the context-ladder's next rung
-  // (`contextIndex + 1`), derived from the (seed, handleIndex) held HERE. A rotation reveals that context-1
+  // (`contextIndex + 1`), derived from the root held HERE. A rotation reveals that context-1
   // key to satisfy this commitment; a thief of the seated key lacks the preimage. The digest rides the event
   // core (the cid), never the prefix, so the identifier stays fixed while the rolling commitment advances.
-  const nextVeiled          = await deriveVeiledUserKey(opts.seed, opts.handleIndex, contextIndex + 1);
+  const nextVeiled          = await deriveVeiledUserKey(opts.seed, NAME_PLACE, contextIndex + 1);
   const nextHandleKeyDigest = handleKeyDigestOf(didFromVerifyingKey(nextVeiled.verifyingKey));
   const chain: HandleKelEvent[] = [mintHandleInception(handleKeyDid, opts.ownerPersonaKelPrefix, recoverySetHash, nextHandleKeyDigest)];
   const nym = chain[0]!.prefix;

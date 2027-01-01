@@ -88,6 +88,14 @@ async function onTwoDevices() {
   const meet = async () => { const [a, b] = await layers(); a.merge(b); b.merge(a); };
   return { laptop: books[0]!, phone: books[1]!, realms, garden, meet };
 }
+test("a first word for a wiki somebody handed this face writes its page, on both devices; an id nobody handed here still names nothing", async () => {
+  const { laptop, phone, realms, meet } = await onTwoDevices(), theirs = `id-${"f".repeat(26)}`, to = { word: "patch", realm: realms[1]! };
+  expect(await laptop.turn(theirs, to), "CONTROL: no list says it was handed").toEqual({ refusal: "no-such-name" });
+  expect(await laptop.turn(theirs, { ...to, realm: theirs }, "wiki"), "a realm the book lacks takes nothing").toEqual({ refusal: "no-such-name" });
+  expect(await laptop.turn(theirs, to, "wiki")).toEqual({ id: theirs, moved: true }); await meet();
+  for (const book of [laptop, phone]) expect([(await book.words()).get(theirs), (await book.standing()).get(theirs)]).toEqual(["patch", [realms[1]]]);
+  expect(await phone.turn(theirs, to, "wiki"), "said twice, nothing moves").toEqual({ id: theirs, moved: false });
+});
 test("a wiki gets made in a realm, moves to another, and each list says its own kind alone", async () => {
   const { laptop, realms, garden } = await onTwoDevices();
   expect([...(await laptop.realms()).values()].sort()).toEqual(["play", "rest", "work"]); expect((await laptop.standing()).get(garden)).toEqual([realms[0]]);
