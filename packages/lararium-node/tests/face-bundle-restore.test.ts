@@ -68,7 +68,8 @@ import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
 import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";
 import { removeCustodyRecord, seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
-import { cutFaceBundle } from "../src/face-bundle-cut.js";
+import { cutFaceBundle } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "../src/cut-shore-here.js";
 import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
 import { FACE_PROOF_KEY_FILE, storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
@@ -193,7 +194,7 @@ async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Arra
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: backupDoorHere(withRepo),
+    door: backupDoorHere(withRepo), shore: cutShoreHere(undefined),
   });
   return { people: cut.carries.people, sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
 }

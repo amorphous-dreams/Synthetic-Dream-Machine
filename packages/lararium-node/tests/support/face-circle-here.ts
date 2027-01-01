@@ -9,7 +9,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { RestoreCard } from "../../src/commands/init.js";
 import { loadFaceAtomOfGroup } from "../../src/face-atom-store.js";
 import { readFaceAddressSecret } from "../../src/fleet-join-custody.js";
-import type { BackupDoor } from "../../src/face-bundle-cut.js";
+import type { BackupDoor } from "@lararium/keyhive/face-bundle-cut";
 import { faceCircleHere } from "../../src/face-circle-here.js";
 import { loadIdentityAnchors } from "../../src/identity-anchors.js";
 import { readLocalPersonaKelChain } from "../../src/local-persona-kel.js";

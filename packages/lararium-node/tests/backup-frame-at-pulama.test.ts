@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 import { faceBundleBodyBytes, readFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
 import { custodyFrameHandler } from "../src/custody-frames.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
-import { ROOT_AT_THE_PULAMA } from "../src/face-bundle-cut.js";
+import { ROOT_AT_THE_PULAMA } from "@lararium/keyhive/face-bundle-cut";
 
 const ROOT_KEY = "ab".repeat(32);
 const body: FaceBundleBody = {

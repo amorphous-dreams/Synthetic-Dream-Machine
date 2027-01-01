@@ -370,7 +370,6 @@
     "tests/node-cap-stack.test.ts": 1,
     "tests/node-cas-sweep.test.ts": 1,
     "tests/node-cas-whole-write.test.ts": 1,
-    "tests/node-circle-store.test.ts": 19,
     "tests/node-dial-socket.test.ts": 1,
     "tests/node-face-presentation.test.ts": 16,
     "tests/node-holds-a-lands-b.test.ts": 7,
