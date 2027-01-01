@@ -343,6 +343,9 @@ export const unseatedHousehold = (household: readonly string[], landing: readonl
   return [...new Set(household)].filter((slug) => WIKI_WORD.test(slug) && !isFacePrivateSlug(slug) && !isPlaceWiki(slug) && !spoken.has(slug)).sort();
 };
 
+/** Whom a wiki reads and writes for until somebody writes its first share line: every face of the house. */
+export const HOUSEHOLD_DEFAULT = { read: "*", write: "*" } as const;
+
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
  * realm wiki `household` names (the slugs the house's realm labels hold) with no entry of its own takes the default entry, every
@@ -361,7 +364,7 @@ export function householdShareEntries(entries: readonly ShareEntry[], household:
     if (owner === null || owner === "" || shareEntryOwnedBy(entries, slug, owner)) continue;
     // A word no address can spell rides along nowhere, and the id still opens the wiki.
     const word = wordOf(slug), plain = word === null ? null : handleWord(word);
-    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, ...(word !== null && plain !== null && !houseKeeps(plain) ? { handle: word } : {}), note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
+    out.push({ slug, kind: "wiki", ...HOUSEHOLD_DEFAULT, owner, ...(word !== null && plain !== null && !houseKeeps(plain) ? { handle: word } : {}), note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
   }
   return out;
 }
