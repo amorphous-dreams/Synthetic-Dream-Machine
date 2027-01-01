@@ -1,0 +1,104 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///face.claim.rests`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "take a Handle's claim down on one Nexus's board; the name lives on"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///face.claim.rests"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "face.claim.rests"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.claim.rests ~ a claim taken down for now
+
+`lares handle take-down` shadows the persona's claim on this Nexus's public board. The Handle lives on, here and at every other Nexus, and `lares handle put-back` shows the claim again. Ending a name for good takes `lares handle take-down`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ take-down
+
+```memetic-wikitext
+<<has entity=`example` name=`take-down` params=`~ shadow the claim under the seated key`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ persona
+
+```memetic-wikitext
+<<has entity=`arg` name=`persona` params=`takes/index ~ the persona whose Handle acts; absent, the store door's default`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ hand
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`hand` params=`who/seat-or-hand key/handle-head ~ the store door signs on the WHO board under the Handle's key`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ store-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`store-refused` params=`~ the store door refused; the line names why`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ moved · unmoved
+
+```memetic-wikitext
+<<has entity=`band` name=`moved` params=`exit/0 ~ the claim reads taken down on this board`>>
+<<has entity=`band` name=`unmoved` params=`exit/0 ~ it stood taken down already`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares handle take-down
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares handle take-down]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · handle-card · kapae
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/handle-card`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YWf1XAyPT75ynFnLW1jc-bQCXtOZSO1GxLQuORZtm6I`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -2423,6 +2423,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return { verb: "face-burn", nym: card.nym, actCid: card.actCid, parents: card.parents, burned: true, hand: fromPersona ? "owner" : "self" };
       });
 
+      // face-take-down · face-put-back — shadow this name's claim on this Nexus's board, or show it again. The name lives on, here and elsewhere.
+      registry.register("face-take-down", async (args) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args)).takeDown() }));
+      registry.register("face-put-back", async (args) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args)).putBack() }));
+
       // face-rotate — seat a fresh key under the same name; the owning persona authorizes, so a key a lost device held stops there.
       registry.register("face-rotate", async (args) => {
         const card = await (await handleActsFor("rotate", "turn the key of", args)).rotate();
