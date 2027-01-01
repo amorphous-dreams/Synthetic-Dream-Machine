@@ -50,7 +50,9 @@ export function ownRoot(kept: OwnRoot | null, storeHolds: boolean, draw: () => U
 
 /**
  * Open one of the device's own layers. A computed address alone reads a first start and a lost layer alike, so the root says which came
- * to rest: one that did only opens, and its loss refuses by name; any other begins. The caller adds a layer to `stood` once it rests.
+ * to rest: one that did only opens, and its loss refuses by name; any other begins. The caller adds a layer to `stood` once it
+ * rests: flush the layer, rest the root that names it, and only then pour pages from disk. A device that dies between the three pours once
+ * more into a layer it still reads as fresh, and a pour that ran ahead would bring back what a person deleted.
  */
 export async function openOwnLayer(repo: Pick<Repo, "import" | "find">, url: AutomergeUrl, layer: string, root: OwnRoot): Promise<DocHandle<LarDoc>> {
   if (!root.stood.includes(layer)) return beginLayer(repo, url);

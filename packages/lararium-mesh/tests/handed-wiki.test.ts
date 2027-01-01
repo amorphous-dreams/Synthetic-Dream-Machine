@@ -134,3 +134,19 @@ describe("an act that takes a whole wiki", () => {
     expect(wikiNamed("lar://mara@notes/", reach([], []))).toEqual({ space: mara.slug });
   });
 });
+
+describe("a wiki its reader made runs under its id, and the label draws the word their book says", () => {
+  const book = (words: readonly (readonly [string, string])[], handed: readonly HandedWiki[] = []) => islandBookOfRecords(derivedIslandLabels([...words.map(([id]) => id), ...handed.map((h) => h.slug), "herm"], [], handed, null, new Map(words)));
+  it("the word leads to the id, and a rename moves the label alone", () => {
+    expect(book([["id-aaaa", "garden"]]).spaceOf("garden")).toBe("id-aaaa"); const turned = book([["id-aaaa", "orchard"]]);
+    expect([turned.spaceOf("orchard"), turned.spaceOf("garden"), turned.spaceOf("herm")]).toEqual(["id-aaaa", null, "herm"]);
+  });
+  it("two of my wikis wearing one word answer it for neither, and each keeps a name of its own", () => {
+    const two = book([["id-aaaa", "camp"], ["id-bbbb", "camp"]]); expect(two.spaceOf("camp")).toBeNull(); expect([...two.choices("camp")].sort(), "a person hears both").toEqual(["worn-2-camp", "worn-camp"]);
+    expect(["worn-camp", "worn-2-camp"].map((word) => two.spaceOf(word))).toEqual(["id-aaaa", "id-bbbb"]);
+  });
+  it("my own wiki of a word keeps a friend's wiki of that word off it, by the word and never the id", () => {
+    const slug = handedSlugOf("relation-of-ben", "garden"), bens = { slug, word: "garden", maker: "relation-of-ben" };
+    expect(book([["id-aaaa", "garden"]], [bens]).spaceOf("garden")).toBe("id-aaaa"); expect(book([["id-aaaa", "songs"]], [bens]).spaceOf("garden")).toBe(slug);
+  });
+});

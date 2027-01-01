@@ -66,7 +66,7 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
     addBag: (bagUrl: string) => makeAddBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
     init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", ...home })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
     rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
-    retire: () => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, released: async () => {} } })({ slug: SLUG }, ctx()),
+    retire: (slug = SLUG) => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, released: async () => {} } })({ slug }, ctx()),
     create: async (bag: string) => (await act("CREATE")(bag))["docUrl"] as string,
     drop: act("DROP"),
     write: async (url: string, title: string) => { await (await repo.find<LarDoc>(url as AutomergeUrl)).change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: title }, "test"); }); },
@@ -309,9 +309,10 @@ describe("a face's book gives each wiki it makes an id", () => {
   const wikiIn = (shelf: Map<string, PageToSave>) => [...shelf.values()].find((page) => page["names"] === "wiki")!;
   const idOf = (page: PageToSave) => page.title.slice(page.title.lastIndexOf("/") + 1);
 
-  test("the canon stands at its id, and its word gives no address", async () => {
-    const shelf = opened(), url = await (await device(NAME, true, shelf)).init();
-    expect(url).toBe(canonOf(idOf(wikiIn(shelf)))); expect(url).not.toBe(canonOf(SLUG));
+  test("a wiki runs under its id from its making, and its word rests in no title of the catalog", async () => {
+    const shelf = opened(), one = await device(NAME, true, shelf), url = await one.init(), id = idOf(wikiIn(shelf));
+    expect(url).toBe(canonOf(id)); expect(url).not.toBe(canonOf(SLUG));
+    expect(Object.keys(one.face.doc()!.tiddlers).filter((title) => title.split("/").includes(SLUG)), "the catalog files it by its id alone").toEqual([]); expect(one.entry(wikiBagUri(id))).toBeDefined(); expect(one.entry(recipeUri("catalog", id))).toBeDefined();
   });
   test("a house founded over from the same book opens the same canon, though its catalog came up bare", async () => {
     const shelf = opened(), first = await (await device(NAME, true, shelf)).init();
@@ -329,7 +330,7 @@ describe("a face's book gives each wiki it makes an id", () => {
     expect([shelf.size, one.held.size, one.entry(GARDEN)]).toEqual([0, 0, undefined]);
   });
   test("a canon dropped and made again stands past the one it left, on the same id", async () => {
-    const shelf = opened(), one = await device(NAME, true, shelf), first = await one.init(); await one.retire();
+    const shelf = opened(), one = await device(NAME, true, shelf), first = await one.init(); await one.retire(idOf(wikiIn(shelf)));
     const second = await one.init(); expect(second).toBe(canonDocUrl(wikiAddressKey(NAME, idOf(wikiIn(shelf))), first)); expect(shelf.size).toBe(2);
   });
 });

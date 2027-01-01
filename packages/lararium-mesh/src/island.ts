@@ -195,6 +195,8 @@ export interface IslandLabel {
   readonly group?: IslandGroup; readonly who?: string; readonly nym?: string;
   /** The relation of the face that handed the wiki over; absent for a wiki this reader made. `lone`: no wiki of the reader's own bears the word. */
   readonly maker?: string; readonly lone?: boolean;
+  /** Another wiki this reader made wears the same word, so the word answers for neither and a person hears both. */
+  readonly twin?: boolean;
 }
 /** A group a record names in its `group-kind` and `group-id` fields: null where none rides, undefined where it reads malformed. */
 function groupOfFields(fields: Readonly<Record<string, unknown>> | undefined): IslandGroup | null | undefined {
@@ -223,7 +225,7 @@ export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefi
     ...(group !== null ? { group } : {}),
     ...(typeof who === "string" && who !== "" ? { who } : {}),
     ...(typeof nym === "string" && nym !== "" ? { nym } : {}),
-    ...(typeof maker === "string" && GROUP_ID.test(maker) ? { maker, lone: fields?.["lone"] === "yes" } : {}),
+    ...(typeof maker === "string" && GROUP_ID.test(maker) ? { maker, lone: fields?.["lone"] === "yes" } : {}), ...(fields?.["twin"] === "yes" ? { twin: true } : {}),
   };
 }
 
@@ -259,13 +261,17 @@ const DAEMON_SLUG = "daemon";
  * takes the next free owner (`worn-2`). A derivation rests beside the records it derives from and never syncs: two vessels holding the
  * same recipes derive the same labels.
  *
+ * A WIKI ITS READER MADE RUNS UNDER ITS ID, and `words` says what their own book calls it (`place-book`): the label claims that word and
+ * leads to the id, so a rename moves a label and no wiki. Two wikis of one word claim it for neither, and each answers by its owner's
+ * label. A slug the book does not name reads as its own word: the house's wikis, and the daemon's.
+ *
  * A HANDED WIKI'S LABEL carries the word its maker chose beside the slug it runs under, and its maker's relation. It claims the bare
  * word only where this reader made no wiki of that word (`lone`). A label this reader authored for it stands instead.
  *
  * INSIDE A HANDED WIKI (`within`, its maker's relation) the words read as its maker wrote them: that maker's wikis answer to their own
  * words first, and the reader's wiki of the same word steps back to `worn-<word>`.
  */
-export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<Readonly<Record<string, unknown>>>, handed: Iterable<HandedWiki> = [], within: string | null = null): Record<string, string>[] {
+export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<Readonly<Record<string, unknown>>>, handed: Iterable<HandedWiki> = [], within: string | null = null, words: ReadonlyMap<string, string> = new Map()): Record<string, string>[] {
   const labels = [...standing].flatMap((fields) => islandLabelOf(fields) ?? []);
   const claimed = new Set(labels.map((l) => l.petname));
   const held = new Set(labels.map((l) => `${l.owner}/${l.slug}`));
@@ -273,14 +279,14 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
   const given = [...handed].filter((h) => WIKI_WORD.test(h.slug) && WIKI_WORD.test(h.word)).sort((a, b) => (a.slug < b.slug ? -1 : 1));
   const runs = new Set(given.map((h) => h.slug)), own = new Set([...slugs].filter((slug) => !runs.has(slug)));
   const makers = new Set(given.filter((h) => h.maker === within).map((h) => h.word));
-  for (const slug of [...own].sort()) {
-    if (!WIKI_WORD.test(slug)) continue;
-    if (slug === DAEMON_SLUG) continue;
-    const displaced = claimed.has(slug) || makers.has(slug);
-    if (!makers.has(slug) && labels.some((l) => l.space === slug && (l.petname === slug || (l.slug === slug && (displaced || l.owner === WORN_OWNER))))) continue;
+  const called = (space: string): string => words.get(space) ?? space, mine = [...own].filter((space) => WIKI_WORD.test(space) && WIKI_WORD.test(called(space)) && space !== DAEMON_SLUG).sort();
+  for (const space of mine) {
+    const slug = called(space), twin = mine.some((other) => other !== space && called(other) === slug), displaced = twin || claimed.has(slug) || makers.has(slug);
+    if (!makers.has(slug) && labels.some((l) => l.space === space && (l.petname === slug || (l.slug === slug && (displaced || l.owner === WORN_OWNER))))) continue;
     let owner = WORN_OWNER;
     for (let n = 2; held.has(`${owner}/${slug}`); n++) owner = `${WORN_OWNER}-${n}`;
-    out.push({ title: islandLabelTitle(owner, slug), owner, slug, ...(displaced ? {} : { petname: slug }), space: slug, type: "text/vnd.tiddlywiki" });
+    held.add(`${owner}/${slug}`);
+    out.push({ title: islandLabelTitle(owner, slug), owner, slug, ...(displaced ? {} : { petname: slug }), ...(twin ? { twin: "yes" } : {}), space, type: "text/vnd.tiddlywiki" });
   }
   for (const { slug, word, maker } of given) {
     if (labels.some((l) => l.space === slug)) continue;
@@ -288,7 +294,7 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
     let owner = by;
     for (let n = 2; held.has(`${owner}/${word}`); n++) owner = `${by}-${n}`;
     held.add(`${owner}/${word}`);
-    const lone = makers.has(word) ? maker === within : !own.has(word);
+    const lone = makers.has(word) ? maker === within : !mine.some((space) => called(space) === word);
     out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
   }
   return out;
@@ -369,7 +375,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     for (const petname of new Set([word, full])) claims.set(petname, { ...label, owner: makerOf.get(label.space)!, petname });
   }
   for (const label of [...labels.filter((r) => !r.named && r.label.maker === undefined).map((r) => r.label), ...waiting]) {
-    const bare = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
+    const bare = label.twin || claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
     let word = bare;
     for (let n = 2; claims.has(word); n++) word = `${bare}-${n}`;
     claims.set(word, { ...label, petname: word });
@@ -385,7 +391,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const island: Island = { petname, space: label.space, group: key === null ? null : group, key };
     islands.push(island);
     // A handed wiki wears the word its maker chose, and the long word beside it; where two makers chose one word, both wear it and neither answers.
-    things.push(label.maker === undefined ? { thing: island, petname } : !long.has(petname) ? { thing: island, handle: petname }
+    things.push(label.twin ? { thing: island, beside: petname, handle: label.slug } : label.maker === undefined ? { thing: island, petname } : !long.has(petname) ? { thing: island, handle: petname }
       : { thing: island, beside: petname, ...((lone.get(label.slug)?.length ?? 0) > 1 && !claims.has(label.slug) ? { handle: label.slug } : {}) });
     byLabel.set(`${label.owner}:${label.slug}`, island);
     if (label.who) { byLabel.set(`${label.who}@${label.slug}`, island); byLabel.set(`${label.owner}:${label.who}@${label.slug}`, island); }

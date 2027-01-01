@@ -29,15 +29,21 @@ import type { RetiredShellCarry, WikiMintHandlerOptions, WikiRetireOptions, Wiki
 
 export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
   return async (args) => {
-    const slug = stringArg(args, "slug");
-    if (!slug) throw new Error("args.slug is required (the wiki name)");
-    refuseTw5DocsReserved(slug, "init-wiki");
-    refuseCatalogReserved(slug, "init-wiki");
+    const word = stringArg(args, "slug");
+    if (!word) throw new Error("args.slug is required (the wiki name)");
+    refuseTw5DocsReserved(word, "init-wiki");
+    refuseCatalogReserved(word, "init-wiki");
     // ONE NAME LAW: the slug fills an authority (`lar://<slug>/…`), so it reads the wiki word (letters, digits, '-', '_'; no dot, which
     // would blur the authority into DNS).
-    if (!WIKI_WORD.test(slug)) {
-      throw new Error(`invalid slug: "${slug}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
+    if (!WIKI_WORD.test(word)) {
+      throw new Error(`invalid slug: "${word}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
     }
+
+    // THE WORD TURNS INTO THE WIKI'S ID HERE, ONCE (`place-book`). The book's page rests before anything else begins, so a making cut short
+    // finds the same id when it runs once more, and the catalog, the layers and every share take the id alone.
+    const made = opts.canonHome ? await opts.book?.make(word) : undefined;
+    if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${word}" means, so nothing got made.`);
+    const slug = made?.id ?? word;
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one
     // capability in it. The catalog entry and the cap rest on the canon bag; the answer names the stack and the canon bag apart.
@@ -85,10 +91,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const canonReused: "own" | "floor" | null = !existingWikiUrl ? null
       : half && !Object.hasOwn(half.doc()?.tiddlers ?? {}, canonBag) ? "floor" : "own";
 
-    // THE BOOK SPEAKS FIRST: its page rests before the canon begins, so a making cut short finds the same id when it runs once more.
-    const made = !existingWikiUrl && opts.canonHome ? await opts.book?.make(slug) : undefined;
-    if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${slug}" means, so nothing got made.`);
-    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag, undefined, made ? wikiBagUri(made.id) : canonBag) : null;
+    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag) : null;
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
       : next?.canon ?? await opts.repo.create<LarDoc>(emptyLarDoc());
