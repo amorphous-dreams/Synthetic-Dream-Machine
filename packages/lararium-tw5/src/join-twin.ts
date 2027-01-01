@@ -9,6 +9,9 @@
  * A SHARE HEARD LATE STOPS THE FEED. A guest's delete would reach pages the holder wrote since. The shared camp then answers the word
  * beside the gathered one, and a person says whether to share the gathered one or keep two.
  *
+ * THE CAMPS FEED THE GATHERED CANON WHERE IT BEGAN. Once the gathered camp turns its canon, late words arrive beneath the fresh one, so no
+ * page the person took out stands up in it.
+ *
  * A canon left beneath a turn keeps its own document and lies under the gathered canon: pouring an earlier page over a later one would let
  * either win.
  *
@@ -17,7 +20,6 @@
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { joinLayer } from "@lararium/mesh/begin-layer";
 import { settleTwins } from "@lararium/mesh/gather-twins";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
@@ -33,8 +35,9 @@ export interface TwinPorts {
   readonly catalog: DocHandle<LarDoc>;
   /** Where a wiki's own layer stands, by its id. A canon that turned stands where the catalog says. */
   address(id: string, kind: TwinLayer): string;
-  /** The layer at an address as this device holds it: null where none rests here. With `begin`, one that never stood begins. */
-  open(url: string, begin?: true): Promise<DocHandle<LarDoc> | null>;
+  /** Feed one layer from another from here on, and stop every feed out of one (`layer-feed`). */
+  feed(out: string, on: string): Promise<void>;
+  stop(out: string): void;
   /** Whether anybody beside its holder reads that wiki, as far as this device has heard. */
   shared(id: string): boolean | Promise<boolean>;
 }
@@ -47,18 +50,20 @@ const entryAt = (catalog: DocHandle<LarDoc>, title: string): StoredLarRecord | u
 };
 const stands = (catalog: DocHandle<LarDoc>, id: string): boolean => entryAt(catalog, bagUri(id)) !== undefined && entryAt(catalog, recipeUri("catalog", id)) !== undefined;
 
+/** Each layer of a wiki with its address: the canon that stands now, its working layer and its private one. */
+const layersOf = (catalog: DocHandle<LarDoc>, address: TwinPorts["address"], id: string): readonly (readonly [TwinLayer, string])[] => {
+  const entry = entryAt(catalog, bagUri(id));
+  return [["canon", entry ? String(plainRecordOrNull(entry)!.tiddler["text"]) : address(id, "canon")], ["working", address(id, "working")], ["personal", address(id, "personal")]];
+};
+
 /**
  * Bring every word of the camps `from` into the camp `into`, which begins here where no device began it. The libraries they stacked come
  * along at that beginning alone, so one a person takes out later stays out. Run again it takes what came late and changes nothing else.
  */
-export async function gatherInto({ catalog, address, open }: TwinPorts, { into, from }: { readonly into: string; readonly from: readonly string[] }): Promise<void> {
+export async function gatherInto({ catalog, address, feed }: TwinPorts, { into, from }: { readonly into: string; readonly from: readonly string[] }): Promise<void> {
   const here = from.filter((id) => stands(catalog, id));
   if (retiredWikis(catalog).some(({ slug }) => slug === into) || (!stands(catalog, into) && here.length < from.length)) return;
-  const canonOf = (id: string): string => { const entry = entryAt(catalog, bagUri(id)); return entry ? String(plainRecordOrNull(entry)!.tiddler["text"]) : address(id, "canon"); };
-  for (const id of here) for (const kind of ["canon", "working", "personal"] as const) {
-    const words = await open(kind === "canon" ? canonOf(id) : address(id, kind));
-    if (words) await joinLayer((await open(kind === "canon" ? canonOf(into) : address(into, kind), true))!, words);
-  }
+  for (const id of here) for (const [kind, out] of layersOf(catalog, address, id)) await feed(out, address(into, kind));
   const title = recipeUri("catalog", into), ours = entryAt(catalog, title), fields = recipeRecordFields({ wikiSlug: into });
   const standing = ours ? plainRecordOrNull(ours)! : mutableLarRecord(title, fields, "join-twin"), stack = bagStackFromRec(standing), more = new Set<string>();
   for (const id of here) {
@@ -76,7 +81,7 @@ export async function gatherInto({ catalog, address, open }: TwinPorts, { into, 
  * What a daemon does at every change of its catalog or its book: turn each wiki's canons into one chain, then gather what two devices made
  * apart. With no book it tends the canons alone.
  *
- * The pages that say a gathering rest BEFORE any layer moves, so a meeting cut short ends at the next one, which reads those pages.
+ * The pages that say a gathering rest BEFORE any word moves, so a meeting cut short ends at the next one, which reads those pages.
  */
 export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null): Promise<void> {
   await joinCanonChains(ports.catalog);
@@ -86,6 +91,7 @@ export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null):
     if (names !== "wiki") continue;
     const guests = await ports.shared(id);
     if (guests || !stands(ports.catalog, id)) apart.add(id);
+    if (guests) for (const [, out] of layersOf(ports.catalog, ports.address, id)) ports.stop(out);
     if (guests && joinedTo) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
   }
   for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (pages[0]!["names"] === "wiki") for (const page of pages) await held.save(page);

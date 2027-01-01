@@ -25,6 +25,8 @@ import { VerbRefusal } from "./verb-refusal.js";
 
 const blank = (): Doc<LarDoc> => pinnedDoc(emptyLarDoc() as unknown as Record<string, unknown>) as unknown as Doc<LarDoc>;
 const FIRST_LIST = getObjectId(blank(), "tiddlers");
+/** The one change every layer begins from, by its hash. */
+export const FIRST_CHANGE: string = getHeads(blank())[0]!;
 
 /** Whether a layer's page list grew from the shared first change. */
 export const beganShared = (doc: Doc<LarDoc> | undefined): boolean => doc !== undefined && getObjectId(doc, "tiddlers") === FIRST_LIST;
