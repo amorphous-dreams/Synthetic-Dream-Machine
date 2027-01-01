@@ -12,6 +12,9 @@
  *                       `house`   the house's card and key go in; this page loads again and reads what that house's Nexus released
  *   the one who invites `invite`  an invitation for the face this tab wears
  *                       `reply`   their reply goes in; the welcome to send them comes out
+ *   the one who keeps   `backup`  this tab's face leaves as one sealed file, saved where the person's browser saves files
+ *
+ *   the one who returns `return`  a saved backup file goes in; its passphrase and the face's card bring that face back to this browser
  *
  *   `$:/temp/lares/join/{name,offer,answer,their-reply,house}`  what the person typed
  *   `$:/temp/lares/join/{request,invitation,welcome}`     what the person sends on
@@ -30,14 +33,17 @@ import { faceWhoOf, petNameOf } from "./found-face.js";
 export const JOIN_MESSAGE = "tm-lares-join";
 export const JOIN_PREFIX = "$:/temp/lares/join/";
 const JOINED_KEY = "lares:joined-as";
+/** What the tab notes for a returning face: the file alone knows which face it holds, and no page reads it. */
+const RETURNING = "returning";
 
 export type JoinAsk =
   | { readonly act: "standing" }
   | { readonly act: "offer"; readonly text: string; readonly name: string }
   | { readonly act: "answer" | "reply" | "house"; readonly text: string }
-  | { readonly act: "finish" | "leave" | "invite" };
+  | { readonly act: "return"; readonly name?: string }
+  | { readonly act: "finish" | "leave" | "invite" | "backup" };
 /** `text` carries what the person sends on. `standing` answers what waits here, and the pet name of a face this tab just joined. */
-export interface JoinSaid { readonly text?: string; readonly waits?: "answer" | "boot" | null; readonly joined?: string | null }
+export interface JoinSaid { readonly text?: string; readonly waits?: "answer" | "boot" | null; readonly joined?: string | null; /** Whether that face came back from its backup file. */ readonly back?: boolean }
 export type JoinSend = (ask: JoinAsk) => Promise<JoinSaid>;
 
 export interface JoinEngine {
@@ -54,10 +60,10 @@ export function seatJoin(tw: JoinEngine, send: JoinSend): { readonly standing: P
   const drop = (...names: string[]): void => { for (const name of names) tw.wiki.deleteTiddler(`${JOIN_PREFIX}${name}`); };
 
   const stand = async (): Promise<void> => {
-    const { waits, joined } = await send({ act: "standing" });
+    const { waits, joined, back } = await send({ act: "standing" });
     if (!joined) { put("state", { step: waits ?? "start" }); return; }
     const who = faceWhoOf(joined);
-    put("state", { step: "in", who });
+    put("state", { step: "in", who, ...(back ? { back: "yes" } : {}) });
     // The tab loaded again to join, so the words that end the walk stand where any page shows them.
     tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/alert/joined", tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), who, text: "You are in, as <$text text={{!!who}}/>." }));
   };
@@ -77,6 +83,13 @@ export function seatJoin(tw: JoinEngine, send: JoinSend): { readonly standing: P
     leave: async () => { await send({ act: "leave" }); drop("request", "answer", "offer"); put("state", { step: "start" }); return "The join left this browser."; },
     house: async () => (await send({ act: "house", text: needs("house", "Paste the house's card or its key first.") })).text ?? "",
     invite: async () => { put("invitation", { text: (await send({ act: "invite" })).text ?? "" }); drop("welcome", "their-reply"); return "The invitation stands below. Send it to the one who joins."; },
+    backup: async () => (await send({ act: "backup" })).text ?? "",
+    return: async () => {
+      const typedName = typed("return-name"), named = typedName === "" ? null : petNameOf(typedName);
+      if (named !== null && "refused" in named) throw new Error(named.refused);
+      await send({ act: "return", ...(named === null ? {} : { name: named.name }) });
+      return "Your face came back. The page loads again and asks for the passphrase you chose.";
+    },
     reply: async () => { put("welcome", { text: (await send({ act: "reply", text: needs("their-reply", "Paste their reply first.") })).text ?? "" }); return "The welcome stands below. Send it, and they are in."; },
   };
   const press = async (act: string): Promise<void> => {
@@ -96,7 +109,11 @@ export interface JoinPort {
   joinOffer(text: string, name?: string): Promise<{ readonly text: string }>;
   joinAnswer(text: string): Promise<unknown>;
   joinAbandon(face: string): Promise<unknown>;
+  /** Bring a face back from its backup file, under `name` or the pet name the file carries. */
+  returnFace(file: Uint8Array, name?: string): Promise<unknown>;
   readonly fleetRoot: { offer(personaGroup: string): Promise<string>; answer(personaGroup: string, text: string): Promise<string> };
+  /** One face's backup, sealed; `people` reads null where its names book stands on another device. */
+  backUpFace(personaGroup: string): Promise<{ readonly file: Uint8Array; readonly people: number | null }>;
   /** The face this tab wears, and the joins that wait in this browser. */
   session(): { readonly face: string | null; readonly joins: readonly WaitingFleetJoin[] };
   verb(argv: readonly string[], readFace: string): Promise<unknown>;
@@ -107,6 +124,10 @@ export interface JoinRoadEnv {
   readonly readFace: () => string;
   /** Keep a house's card or key for this page's own origin, and say which of the two rest here. */
   readonly keepHouse: (text: string) => { readonly card: boolean; readonly anchor: boolean };
+  /** Hand the person a file to save. */
+  readonly save: (name: string, bytes: Uint8Array) => void;
+  /** Ask the person for one file; null where they chose none. */
+  readonly open: () => Promise<Uint8Array | null>;
   /** Load this page again. */
   readonly again: () => void;
   /** This tab's sessionStorage, or null where the browser withholds it. */
@@ -117,6 +138,17 @@ const thisTab: JoinRoadEnv = {
   wear: (face) => { selectTabFace(face); location.reload(); },
   readFace: () => defaultReadFace(location),
   keepHouse: (text) => keepFloorCarriage(() => localStorage, location.origin, text),
+  save: (name, bytes) => {
+    const at = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" })), link = document.createElement("a");
+    link.href = at; link.download = name; link.click(); URL.revokeObjectURL(at);
+  },
+  open: () => new Promise((resolve, reject) => {
+    const pick = document.createElement("input");
+    pick.type = "file"; pick.accept = ".bundle";
+    pick.addEventListener("cancel", () => { resolve(null); });
+    pick.addEventListener("change", () => { const file = pick.files?.[0]; if (!file) { resolve(null); return; } file.arrayBuffer().then((bytes) => { resolve(new Uint8Array(bytes)); }, reject); });
+    pick.click();
+  }),
   again: () => { location.reload(); },
   storage: () => { try { return sessionStorage; } catch { return null; } },
 };
@@ -133,9 +165,9 @@ export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thi
   return async (ask) => {
     switch (ask.act) {
       case "standing": {
-        const { face } = port().session(), joined = face !== null && env.storage()?.getItem(JOINED_KEY) === face ? await wears() : null;
+        const { face } = port().session(), noted = env.storage()?.getItem(JOINED_KEY), joined = face !== null && (noted === face || noted === RETURNING) ? await wears() : null;
         if (joined !== null) env.storage()?.removeItem(JOINED_KEY);
-        return { waits: port().session().joins[0]?.waitsOn ?? null, joined };
+        return { waits: port().session().joins[0]?.waitsOn ?? null, joined, back: joined !== null && noted === RETURNING };
       }
       case "offer": return { text: (await port().joinOffer(ask.text, ask.name)).text };
       case "answer": {
@@ -143,6 +175,13 @@ export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thi
         const at = port(), face = (JSON.parse(ask.text) as { personaGroup?: unknown } | null)?.personaGroup;
         if (typeof face === "string") env.storage()?.setItem(JOINED_KEY, face);
         try { await at.joinAnswer(ask.text); } catch (error) { env.storage()?.removeItem(JOINED_KEY); throw error; }
+        return {};
+      }
+      case "return": {
+        const at = port(), file = await env.open();
+        if (file === null) throw new Error("You chose no file, so nothing moved.");
+        env.storage()?.setItem(JOINED_KEY, RETURNING);
+        try { await at.returnFace(file, ask.name); } catch (error) { env.storage()?.removeItem(JOINED_KEY); throw error; }
         return {};
       }
       case "finish": { const { face } = waiting(); env.storage()?.setItem(JOINED_KEY, face); env.wear(face); return {}; }
@@ -153,6 +192,13 @@ export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thi
         return { text: kept.card ? "The card rests here. It counts once the house's key stands beside it; ask for the key by another road." : "The key rests here. Paste the house's card too." };
       }
       case "invite": return { text: await port().fleetRoot.offer(mine()) };
+      case "backup": {
+        const at = port(), face = mine(), { file, people } = await at.backUpFace(face), name = `${await wears() ?? "face"}.bundle`;
+        env.save(name, file);
+        const who = people === null ? "Its names book has not reached this browser, so this file brings back nobody the face follows. Save another once it has."
+          : people === 0 ? "The face follows nobody yet." : `It brings back ${people} ${people === 1 ? "person" : "people"} the face follows or keeps in a circle.`;
+        return { text: `Your browser saves ${name}. The face comes back from this file, the passphrase you just typed and its card, all three together. Keep the card apart from the other two. ${who}` };
+      }
       case "reply": return { text: await port().fleetRoot.answer(mine(), ask.text) };
     }
   };

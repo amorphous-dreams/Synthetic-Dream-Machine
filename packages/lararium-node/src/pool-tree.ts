@@ -386,7 +386,7 @@ export function commitFaceMoves(root: string, pairs: ReadonlyArray<{ readonly fr
   return houseCommit(root, { code: "pool-move-commit-failed", parents: [], message, fill: (index) => relay(index), sync: () => relay() });
 }
 
-/** A realm root renamed whole (`lares realm rename`): where its tree still commits under the former pet name's house author, it
+/** A realm root renamed whole (`lares rename`): where its tree still commits under the former pet name's house author, it
  *  takes the new one; an author of another hand stays. */
 export function retagRealmAuthor(root: string, fromPet: string, toPet: string): boolean {
   if (!existsSync(join(root, ".git"))) return false;

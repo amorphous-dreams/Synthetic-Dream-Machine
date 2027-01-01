@@ -24,6 +24,8 @@
  */
 import { bindWardSlot, mintWardKey, openWardKey, readWardCarrier, WardRefused, type WardKey } from "@lararium/mesh/ward-slots";
 import { commitWardTree, writeWardCarrier } from "@lararium/mesh/sealed-writer";
+import { hexToBytes } from "@lararium/mesh/crypto";
+import { bindBundleRoutes, mintBundleKey, sealBundleAtKeeper } from "@lararium/mesh/face-bundle";
 import { decodeSlotTree, encodeSlotTree, nobleKdf, type Credential, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { browserKeystoreCustodyIo, BrowserCustodyRefused, readBrowserCustody, withCustodyRecords } from "./browser-custody.js";
@@ -138,6 +140,19 @@ export async function openBrowserWardedRoot(idbName: string, faceTree: string, r
   const { tree, sealedRoot } = await readBrowserWardRecords(idbName, faceTree);
   const key = await openWardFresh(idbName, treeOf(tree), credential);
   try { return openWardedRoot(key, faceTree, sealedRoot); } finally { key.fill(0); }
+}
+
+/**
+ * Seal one face's backup on the thread that holds its keys. `body` comes cut, with no seed in it: this act opens the root under the face's
+ * ward from `route`, binds a fresh bundle key under that same route, writes the seed in and answers the whole file. Null where the body
+ * names another root.
+ */
+export async function sealBrowserBackup(idbName: string, faceTree: string, route: WardRoute, body: Uint8Array): Promise<Uint8Array | null> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("backup.seal", [faceTree, route, body]);
+  const root = await openBrowserWardedRoot(idbName, faceTree, route), seed = hexToBytes(root.signingKey), bundleKey = mintBundleKey();
+  try { return sealBundleAtKeeper(body, { seed, verifyingKey: root.verifyingKey, handleIndex: 0 }, await bindBundleRoutes(bundleKey, [{ t: 1, pins: [pinOf(wardCredentialOf(route))] }], nobleKdf), bundleKey); }
+  finally { seed.fill(0); bundleKey.fill(0); }
 }
 
 /** The roster's lines, ordered by face tree; [] where none stands. Reads under the keystore's unlock and names no seed. */

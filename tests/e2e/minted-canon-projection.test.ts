@@ -71,7 +71,7 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
   test("mint → activate → reboot → LOAD into @{slug} canon → projects to bags/{slug}", async () => {
 
     // 1) mint a fresh user wiki + 2) set it active for the next boot
-    const minted = await lar.cli(["wiki", "init", SLUG, "json=true"]);
+    const minted = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=true"]);
     expect(minted.json?.["ok"], `mint failed: ${JSON.stringify(minted.json)}`).toBe(true);
     const id = String((minted.json!["data"] as Record<string, unknown>)["slug"]), WORKING = `lar:///ha.ka.ba/wikis/${id}/working`, CANON_BAG = `lar:///ha.ka.ba/bags/${id}`;
     // THE FACE NAMES ITS HOME by the word it calls that wiki, in its own daemon wiki: a filter whose first title names it, read at the face's light.

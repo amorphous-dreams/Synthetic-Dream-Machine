@@ -53,7 +53,7 @@ import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, placeAsked, type PlaceAsked, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { namesWholeWiki, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -65,7 +65,7 @@ import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EF
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wordsSeated, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wordsSeated, wholeAnswered, worksAPlace, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { addressesLeaving, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
@@ -670,6 +670,16 @@ type CallMeaning =
 /** The reads a terminal or a seat runs at its own door, each by the verb it asks there. */
 const HOST_READS: Readonly<Record<string, string>> = { "lar:///engine.wiki.renders": "wiki-render", "lar:///engine.meme.projects": "meme-project" };
 
+/** What stands at each place a call names whole: `place` under its title, and `onto` where a `to` says where it turns. */
+function placesSaid(params: Readonly<Record<string, unknown>>, reach: AddressReach): Readonly<Record<string, PlaceAsked>> {
+  const at = (title: unknown): PlaceAsked => {
+    const asked = placeAsked(String(title), reach.names, reach);
+    if (asked.refusal !== undefined) throw new CallRefusal(asked.refusal.reason, asked.refusal.detail);
+    return asked.place;
+  };
+  return { place: at(params["title"]), ...(typeof params["to"] === "string" ? { onto: at(params["to"]) } : {}) };
+}
+
 /** THE READING OF A CALL, apart from its running (the-herm-stands-first): it folds the address, routes the word and binds the params. */
 async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<CallMeaning> {
   const raw = args["params"];
@@ -706,6 +716,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
   const spelled = words.length > 0 ? spellings(words).map((n) => ({ word: words.slice(0, n).join(" "), seated: words.slice(n) })) : verb === "" ? [] : [{ word: verb, seated: [] }];
   const wholeSaid = namesWholeWiki(params["title"]);
+  let places: Readonly<Record<string, PlaceAsked>> | null = null;
   if (params["recipe"] !== undefined || params["uri"] !== undefined || wholeSaid || words.length > 0) {
     const own = await source.readerOf(ctx, {});
     for (const { word, seated } of spelled) {
@@ -714,11 +725,13 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     }
     // THE CARD SAYS WHERE A WHOLE WIKI ANSWERS, so the fold hears it before the address picks a wiki.
     if (wholeSaid && spelled.some(({ word }) => wholeAnswered(own, word, params))) reach = { ...reach, whole: true };
+    // A CARD THAT WORKS A WHOLE PLACE (`of/place`) hears what stands at it, and no fold picks a wiki: the place itself stands as the object.
+    if (wholeSaid && spelled.some(({ word }) => worksAPlace(own, word, params))) places = placesSaid(params, reach);
   }
   // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
   const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
-  const read = foldAddressParams(params, reach.names, reach);
-  const folded = renames ? foldRenameTarget(params, read, reach.names, reach) : read;
+  const read = places === null ? foldAddressParams(params, reach.names, reach) : { params };
+  const folded = renames && places === null ? foldRenameTarget(params, read, reach.names, reach) : read;
   if ((verb === "msg" || verb.endsWith("/engine.msg.lands")) && params["mu"] === "00" && folded.refusal === undefined && folded.visit !== undefined) {
     throw new CallRefusal("msg-withdraw-cross-face", `a withdrawal cannot inspect replies in ${folded.visit}'s wiki; wear that face to withdraw the message. Nothing moved`);
   }
@@ -820,7 +833,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   try {
     const plan = await wikisNamed(visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), reader, reach, source, ctx), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
     const rested = rests === undefined ? plan.params : rests(plan.params, reach);
-    return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null, visits: folded.visit !== undefined };
+    return { means: "run", plan: { ...plan, params: { ...rested, ...places } }, reader, reach: atShore ? reach : null, visits: folded.visit !== undefined };
   }
   catch (fault) {
     throw await voicedRefusal(fault, reader, source.voice, verb);

@@ -76,7 +76,7 @@ export function catalogNamedBags(doc: LarDoc | undefined | null): string[] {
 
 /**
  * THE FACE'S OWN LAYERS A CATALOG ANNOUNCES: the `personal` layer (`isFaceSlotBag`) of every wiki
- * the catalog names by its recipe entry (`catalog/recipes/<slug>`, the entry `wiki init` writes). The catalog a vessel reads
+ * the catalog names by its recipe entry (`catalog/recipes/<slug>`, the entry a made wiki leaves). The catalog a vessel reads
  * merges the WORN face's own entries over the floor's (`catalog-view`), and no other face's catalog binds there, so the
  * answer names the worn face's layers alone. The boot registers each before any slot document opens, so the holder's
  * reading founds every personal layer the resolver names afterwards.

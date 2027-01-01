@@ -385,7 +385,7 @@ import { askHeldWords, wordsHoldTheTurn, wordsLeftWaiting, type ClosingIsland } 
 import { endHold, hiveWaits, holdHive } from "@lararium/keyhive/hive-waits";
 import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
-import { readFaceCircle } from "./face-circle-part.js";
+import { faceCircleHere } from "./face-circle-here.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
@@ -393,7 +393,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
-import type { BackupDoor }                from "./face-bundle-cut.js";
+import type { BackupDoor }                from "@lararium/keyhive/face-bundle-cut";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
 import type { PersonaSelvesPlane, SealedActContext } from "./sealed-acts.js";
@@ -5728,7 +5728,7 @@ async function prepareNodeBootOn(
           if (downed) return;
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
           // house holds (no catalog entry the worn face reads, no working layer the ledger binds) mints here by the one road
-          // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
+          // `init-wiki` walks, the island's own under the worn face, before its watch arms. A realm leaf's label then
           // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
           const catalogued = await askDaemon("list-wikis", {}).then(
             (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; called?: unknown; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown; handle?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
@@ -5766,7 +5766,7 @@ async function prepareNodeBootOn(
           const tornMarks = (word: string): string | null => wornFace.key !== null && marksTorn(houseRoot, wornFace.key)
             ? `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${word}" names none yet; its files rest whole` : null;
           /** What the pour says of the realm whose folder holds a wiki. The house's own realms take no wiki a person makes, so their folders say nothing. */
-          const realmAtPour = (pet: string | null): { readonly "new-realm"?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { "new-realm": pet, "realm-or-none": "yes" };
+          const realmAtPour = (pet: string | null): { readonly realm?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { realm: pet, "realm-or-none": "yes" };
           /** Begin the wiki a folder's word names, under the id this face's mark holds or its book answers; the folder takes the mark. */
           const beginWiki = async (word: string, inRealm: string | null = null): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
             const torn = tornMarks(word);
@@ -5774,7 +5774,7 @@ async function prepareNodeBootOn(
             const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word, word, ...realmAtPour(inRealm) }) as { slug?: unknown; status?: unknown; follows?: unknown; standsIn?: readonly string[]; realmUnmet?: string } | null;
             if (begun?.realmUnmet !== undefined) console.warn(`[realms] realms/${inRealm}/wikis/${word}: its pages pour, and its wiki stands in no realm yet (${begun.realmUnmet})`);
             const says = begun?.standsIn ?? [];
-            if (inRealm !== null && says.length > 1) console.warn(`[realms] ${word}: its folder rests in the realm ${inRealm}, and two moves made apart left its page in ${says.join(" and ")}. Nothing moved; \`lares realm move ${word} to=<realm>\` settles it`);
+            if (inRealm !== null && says.length > 1) console.warn(`[realms] ${word}: its folder rests in the realm ${inRealm}, and two moves made apart left its page in ${says.join(" and ")}. Nothing moved; \`lares rename title=lar://${begun?.slug ?? word}/ to=<realm>:lar://${word}/\` settles it`);
             if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
             // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
             // short here finds the former mark standing and turns the entry then.
@@ -6278,7 +6278,7 @@ async function prepareNodeBootOn(
         const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
         return standing === "aside" || standing === "unknown";
       },
-      circle: async () => mountFace === null ? { lacks: "a worn face" } : readFaceCircle(repo, mountFace, wornAtomKey()),
+      circle: async () => mountFace === null ? { lacks: "a worn face" } : faceCircleHere(repo, mountFace, wornAtomKey()),
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,

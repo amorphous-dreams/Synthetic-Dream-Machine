@@ -83,6 +83,8 @@ export const LEAVE_FOR_FACE = "leave-for-face";
 export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze({
   "lar:///carriage.bag.ranks": { verb: "bag-census" },
   "lar:///carriage.disk.reads": { verb: "shore-list" },
+  "lar:///engine.place.makes": { verb: "place-make" },
+  "lar:///engine.place.turns": { verb: "place-turn" },
   "lar:///engine.status.follows": { verb: "events" },
   "lar:///engine.wiki.parses": { verb: "wiki-parse" },
   "lar:///face.intent.reads": { verb: "intent-view" },

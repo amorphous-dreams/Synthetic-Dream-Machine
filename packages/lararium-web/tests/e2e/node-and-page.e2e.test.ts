@@ -199,7 +199,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
 
   test("P3: both make the wiki garden apart, and one garden holds both pages", async () => {
     await part();
-    await act("wiki", "init", SLUG); await nodeWrites(GARDEN.at("t.walk.word/node-plants"), "the node plants beans", true);
+    await act("put", `title=${SLUG}:lar:///`, "create=true"); await nodeWrites(GARDEN.at("t.walk.word/node-plants"), "the node plants beans", true);
     await pageFounds(SLUG); await opensGarden(); await pageWrites(SLUG, "lar:///t.walk.word/page-plants", "the page plants kalo");
     expect((await nodeReads(GARDEN, "t.walk.word/page-plants")).page, "CONTROL: the node hears nothing of the page's garden").toBeNull();
     expect(await pageReads(GARDEN, "t.walk.word/page-plants"), "CONTROL: the page holds its own words before the two meet").toEqual({ page: "the page plants kalo", drafts: [] });

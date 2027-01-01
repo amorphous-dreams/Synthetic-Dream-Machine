@@ -68,8 +68,10 @@ import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
 import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";
 import { removeCustodyRecord, seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
-import { cutFaceBundle } from "../src/face-bundle-cut.js";
-import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
+import { cutFaceBundle } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "../src/cut-shore-here.js";
+import { RESTORE_REFUSALS, RestoreRefused, type RestoreCard } from "@lararium/keyhive/face-restore-read";
+import { restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
 import { FACE_PROOF_KEY_FILE, storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
 import { recoveryContactOffer, recoveryContactSetFile, readRecoveryContactSet, recoveryContactStanding, runRecoveryContactEnrolment, signRecoveryContactEnrolment } from "../src/recovery-contact-enrolment.js";
@@ -116,7 +118,7 @@ import { backupDoorHere, bookHere, cardOfRoot, hiveHere } from "./support/face-c
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
 /** A restore beside the card that grew the bundle's face; `card: null` hands none. */
-const restoreFaceBundle = (args: Omit<Parameters<typeof restoreBeside>[0], "card"> & { readonly card?: init.RestoreCard | null }) => {
+const restoreFaceBundle = (args: Omit<Parameters<typeof restoreBeside>[0], "card"> & { readonly card?: RestoreCard | null }) => {
   const { card, ...rest } = args, plain = openFaceBundleBody(args.sealedBody, args.bundleKey), body = plain && readFaceBundleBody(plain);
   const held = card === undefined && body ? cardOfRoot(body.root.verifyingKey) : card;
   return restoreBeside({ ...rest, ...(held ? { card: held } : {}) });
@@ -193,7 +195,7 @@ async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Arra
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: backupDoorHere(withRepo),
+    door: backupDoorHere(withRepo), shore: cutShoreHere(undefined),
   });
   return { people: cut.carries.people, sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
 }

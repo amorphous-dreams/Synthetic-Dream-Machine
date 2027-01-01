@@ -33,7 +33,8 @@ import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registr
 import { hex } from "@lararium/mesh/crypto";
 import { mintRecoveryContactEnrolment, mintPersonaInception, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
-import { BUNDLE_EXTRACTOR_CARRIERS, BackupRefused, CUT_REFUSALS, cutFaceBundle, type BackupDoor } from "../src/face-bundle-cut.js";
+import { BUNDLE_EXTRACTOR_CARRIERS, BackupRefused, CUT_REFUSALS, cutFaceBundle, type BackupDoor } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "../src/cut-shore-here.js";
 import { storeFaceProofKey, storeVesselFaceKey } from "../src/face-key-custody.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
@@ -135,7 +136,7 @@ describe("a cut carries one face's standing section and its memory section", () 
   test("C1 — the body holds the face's root, lines, history, names, proof keys, records and circle, and opens under the bundle key alone", async () => {
     const bundleKey = mintBundleKey();
     const lend = door();
-    const cut = await cutFaceBundle({ face: 0, bundleKey, door: lend.door });
+    const cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey, door: lend.door });
     const { body } = opened(cut.sealedBody, bundleKey);
     const seed = await loadPersonaGroupRootSeed(0);
     expect(body.root).toEqual({ signingKey: hex(seed), verifyingKey: keys.face0 });
@@ -156,7 +157,7 @@ describe("a cut carries one face's standing section and its memory section", () 
 
   test("C2 — the body holds nothing of another face and nothing that names this vessel's seat", async () => {
     const bundleKey = mintBundleKey();
-    const cut = await cutFaceBundle({ face: 0, bundleKey, door: door().door });
+    const cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey, door: door().door });
     const { text } = opened(cut.sealedBody, bundleKey);
     const otherSeed = hex(await loadPersonaGroupRootSeed(1));
     const homes = carriers.vesselCustodyHomes();
@@ -172,7 +173,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(text.includes("the gardener")).toBe(true);
     const otherKey = mintBundleKey();
     const kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];
-    const other = await cutFaceBundle({ face: 1, bundleKey: otherKey, door: door({ mounted: 1, kel: async () => kel1 }).door });
+    const other = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 1, bundleKey: otherKey, door: door({ mounted: 1, kel: async () => kel1 }).door });
     const otherText = opened(other.sealedBody, otherKey).text;
     for (const word of [otherSeed, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), hex(secretOf(32))]) expect(otherText.includes(word)).toBe(true);
     expect(otherText.includes("the gardener")).toBe(false);
@@ -195,7 +196,7 @@ describe("the table picks the records a bundle carries", () => {
     const real = carriers.bundleCarriers();
     const spy = vi.spyOn(carriers, "bundleCarriers").mockReturnValue([...real, { record: "gate-memory", bundle: "whole" }]);
     try {
-      await expect(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door().door })).rejects.toThrow(/no extractor reads it/);
+      await expect(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door().door })).rejects.toThrow(/no extractor reads it/);
     } finally { spy.mockRestore(); }
   });
 });
@@ -208,23 +209,23 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
   test("C4 — a face whose address secret stands nowhere here refuses `no-address-secret`, before any island ask", async () => {
     await removeCustodyRecord("identity", faceAddressSecretFile(GROUP0));
     const lend = door();
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: lend.door }))).toBe("no-address-secret");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: lend.door }))).toBe("no-address-secret");
     expect(lend.asked).toEqual([]);
     // CONTROL: the secret landed again, the same cut answers.
     await landFaceAddressSecret(GROUP0, secretOf(31));
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
   });
 
   test("C4 — a face this vessel holds no root for refuses `face-not-held`", async () => {
-    expect(await refusalOf(cutFaceBundle({ face: 7, bundleKey: mintBundleKey(), door: door().door }))).toBe("face-not-held");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 7, bundleKey: mintBundleKey(), door: door().door }))).toBe("face-not-held");
   });
 
   test("C4 — a face the composition does not mount refuses `face-not-worn`: another face mounted, no face mounted, no composition", async () => {
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ mounted: 1 }).door }))).toBe("face-not-worn");
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ mounted: null }).door }))).toBe("face-not-worn");
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: null }))).toBe("face-not-worn");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ mounted: 1 }).door }))).toBe("face-not-worn");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ mounted: null }).door }))).toBe("face-not-worn");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: null }))).toBe("face-not-worn");
     // CONTROL: mounted, the same cut answers.
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
   });
 
   test("C4 — under its own shadow the cut refuses `own-edge-shadowed`: the shadow reads once, no island ask leaves and no root record opens", async () => {
@@ -233,17 +234,17 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     const holder = await openedCustody();
     const openCold = vi.spyOn(holder, "openColdRecord");
     const readHot = vi.spyOn(holder, "readRecord");
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
     expect(reads).toBe(1);
     expect(lend.asked).toEqual([]);
     expect(openCold).not.toHaveBeenCalled();
     expect(readHot, "no record opens under the shadow: not the roster, not a name").not.toHaveBeenCalled();
     // A shadowed vessel asked for a face it does not hold answers the shadow, and still opens no record.
-    expect(await refusalOf(cutFaceBundle({ face: 7, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 7, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
     expect(readHot).not.toHaveBeenCalled();
     // CONTROL: the clear cut reads the shadow once too, and does open the root record.
     let clearReads = 0;
-    await cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ ownEdgeShadowed: async () => { clearReads++; return false; } }).door });
+    await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ ownEdgeShadowed: async () => { clearReads++; return false; } }).door });
     expect(clearReads).toBe(1);
     expect(openCold).toHaveBeenCalled();
     expect(readHot).toHaveBeenCalled();
@@ -251,18 +252,18 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
 
   test("C4 — a board with no whole key history for the face refuses `key-history-unread`, before any island ask", async () => {
     const none = door({ kel: async () => [] });
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: none.door }))).toBe("key-history-unread");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: none.door }))).toBe("key-history-unread");
     expect(none.asked).toEqual([]);
     const bent = door({ kel: async () => [{ ...kel0[0]!, opKeyDid: `0x${keys.face1}` }] });
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: bent.door }))).toBe("key-history-unread");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: bent.door }))).toBe("key-history-unread");
     const foreign = door({ kel: async () => [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))] });
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: foreign.door }))).toBe("key-history-unread");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: foreign.door }))).toBe("key-history-unread");
   });
 
   test("C4 — a vessel that lacks a part of the circle refuses `circle-unread` and names the part; a fault passes through under its own words", async () => {
-    const lacking = await cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => ({ lacks: "the face's hive, lit" }) }).door }).catch((e: unknown) => e);
+    const lacking = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => ({ lacks: "the face's hive, lit" }) }).door }).catch((e: unknown) => e);
     expect(lacking).toMatchObject({ reason: "circle-unread", message: expect.stringContaining("the face's hive, lit") });
-    expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => { throw new Error("the port closed"); } }).door }))).toBe("threw: the port closed");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ circle: async () => { throw new Error("the port closed"); } }).door }))).toBe("threw: the port closed");
   });
 });
 
@@ -274,7 +275,7 @@ describe("the recovery contact set rides where the face's key history commits it
     await writeCustodyRecord("identity", recoveryContactSetFile(0), recordOf(kel0[0]!.prefix));
     // PENDING: the record stands and the head still stands one-of-one.
     let key = mintBundleKey();
-    let cut = await cutFaceBundle({ face: 0, bundleKey: key, door: door().door });
+    let cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: key, door: door().door });
     expect(opened(cut.sealedBody, key).body.recoveryContactSet).toBeNull();
     expect(cut.carries.recoveryContacts).toBe(0);
     // COMMITTED: the face's own key and its recovery key sign the typed first enrolment of that set.
@@ -283,13 +284,13 @@ describe("the recovery contact set rides where the face's key history commits it
     if (!minted.ok) throw new Error(`setup: the enrolment refused: ${minted.reason}`);
     const enrolled = [...kel0, minted.event];
     key = mintBundleKey();
-    cut = await cutFaceBundle({ face: 0, bundleKey: key, door: door({ kel: async () => enrolled }).door });
+    cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: key, door: door({ kel: async () => enrolled }).door });
     expect(opened(cut.sealedBody, key).body.recoveryContactSet).toEqual(JSON.parse(JSON.stringify(set)));
     expect(cut.carries.recoveryContacts).toBe(1);
     // A RECORD UNDER ANOTHER PREFIX stays, even beside a head that commits its digest.
     await writeCustodyRecord("identity", recoveryContactSetFile(0), recordOf("persona-" + "ee".repeat(32)));
     key = mintBundleKey();
-    cut = await cutFaceBundle({ face: 0, bundleKey: key, door: door({ kel: async () => enrolled }).door });
+    cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: key, door: door({ kel: async () => enrolled }).door });
     expect(opened(cut.sealedBody, key).body.recoveryContactSet).toBeNull();
   });
 });

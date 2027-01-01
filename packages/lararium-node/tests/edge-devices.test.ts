@@ -28,10 +28,10 @@ import * as record from "@lararium/mesh/face-devices-record";
 import { closedCircleOf } from "@lararium/mesh/face-devices";
 import { deviceKeyNamed, EdgeDeviceError, runEndDeviceSeat, runFaceDevices, runNameDevice } from "../src/commands/edge-devices.js";
 import * as init from "../src/commands/init.js";
-import { readFaceCircle } from "../src/face-circle-part.js";
+import { faceCircleHere } from "../src/face-circle-here.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { ownedStore, vesselPlace } from "../src/owned-store.js";
-import { larDataDir, larSealHome } from "../src/vessel-paths.js";
+import { larDataDir } from "../src/vessel-paths.js";
 import { wardCardCredential, wardCardOf, wardCredential } from "../src/ward-credential.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { direct } from "./direct-store.js";
@@ -99,7 +99,7 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
     for (const one of [lone, both]) { for (const own of [laptop, phone]) await own.meet(await one.card()); await phone.seat(store, one.id, "read"); }
     await laptop.hear(await phone.eventsFor(laptop.id)); await laptop.seat(store, both.id, "read");
     const founded = (await loadIdentityAnchors(0))!.circle!, ward = card()!;
-    const end = await runEndDeviceSeat({ repo, sealHome: larSealHome(), device: "blue phone", ward });
+    const end = await runEndDeviceSeat({ repo, device: "blue phone", ward });
     expect([end.did, end.device.key, end.device.aside, end.device.seated]).toEqual(["ended", phone.id, true, false]);
     expect(end.stays.map((d) => d.key).sort()).toEqual([laptop.id, tablet.id].sort());
     expect(end.went, "the act names whoever left, and only them").toEqual([{ guest: lone.id, face: null }]);
@@ -118,14 +118,14 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
     const kept = closedCircleOf((await faceDevicesRecord(repo, group)).doc())!;
     expect(kept.key).toBe(founded.key);
     expect(kept.archive).not.toBe(founded.archive);
-    const backup = await readFaceCircle(repo, 0, (await hiveHere(repo, 0)).key);
+    const backup = await faceCircleHere(repo, 0, (await hiveHere(repo, 0)).key);
     expect("lacks" in backup ? backup.lacks : backup.circle.archive).toBe(kept.archive);
   });
 });
 
 test("D3 — cut after any step, the same act finishes, and a finished one asks for no card", async () => {
   await household(async ({ repo, laptop, phone, tablet, group, card }) => {
-    const act = (ward = card()!) => runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id, ward });
+    const act = (ward = card()!) => runEndDeviceSeat({ repo, device: phone.id, ward });
     // Cut between the set-aside and the record.
     const keep = vi.spyOn(record, "keepClosedCircle").mockRejectedValueOnce(new Error("cut before the record"));
     await expect(act()).rejects.toThrow("cut before the record");
@@ -138,7 +138,7 @@ test("D3 — cut after any step, the same act finishes, and a finished one asks 
     expect((await act()).did).toBe("ended");
     expect((await laptop.seats(group)).has(phone.id)).toBe(false);
     expect((await laptop.seats(group)).has(tablet.id)).toBe(true);
-    expect((await runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id })).did).toBe("already-ended");
+    expect((await runEndDeviceSeat({ repo, device: phone.id })).did).toBe("already-ended");
   });
 });
 
@@ -157,13 +157,13 @@ test("D5 — the card ends the lost phone's seat at another person's Nexus too, 
     const store = await home.hive.storeBorn(home.circle);
     for (const hive of away) await hive.hear(await home.hive.eventsFor(hive.id));
 
-    const act = () => runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id, ward: card()! });
+    const act = () => runEndDeviceSeat({ repo, device: phone.id, ward: card()! });
     const hear = vi.spyOn(home.hive, "hear").mockRejectedValueOnce(new Error("cut before the far seat"));
     await expect(act()).rejects.toThrow("cut before the far seat");
     hear.mockRestore();
     expect((await laptop.seats(group)).has(phone.id)).toBe(false);
     expect((await home.hive.seats(home.circle)).has(phoneAway.id), "setup: the far seat still stands").toBe(true);
-    expect(await refusal(runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id })), "what still stands asks for the card").toContain("only the face's recovery card");
+    expect(await refusal(runEndDeviceSeat({ repo, device: phone.id })), "what still stands asks for the card").toContain("only the face's recovery card");
     expect((await act()).did).toBe("ended");
     expect([...(await home.hive.seats(home.circle)).keys()]).toEqual(expect.arrayContaining([home.key, tabletAway.id]));
     expect((await home.hive.seats(home.circle)).has(phoneAway.id)).toBe(false);
@@ -182,11 +182,11 @@ test("D5 — the card ends the lost phone's seat at another person's Nexus too, 
 
 test("D4 — neither a typed route nor another person's card moves anything", async () => {
   await household(async ({ repo, laptop, phone, group }) => {
-    const act = (ward: ReturnType<typeof wardCardCredential>) => runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id, ...(ward ? { ward } : {}) });
+    const act = (ward: ReturnType<typeof wardCardCredential>) => runEndDeviceSeat({ repo, device: phone.id, ...(ward ? { ward } : {}) });
     expect(await refusal(act(wardCredential([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }])))).toContain("only the face's recovery card ends a seat");
     const other = await testFaceCard(7);
     await expect(act(wardCardCredential({ rootSeed: hex(other.root.seed), circleSeed: hex(other.circle.seed) }))).rejects.toThrow("this card grows another root");
-    expect(await refusal(runEndDeviceSeat({ repo, sealHome: larSealHome(), device: laptop.id }))).toContain("the device you type on");
+    expect(await refusal(runEndDeviceSeat({ repo, device: laptop.id }))).toContain("the device you type on");
     expect((await runFaceDevices({ repo })).devices.find((d) => d.key === phone.id)).toMatchObject({ aside: false, seated: true });
     expect((await laptop.seats(group)).has(phone.id)).toBe(true);
     expect(wardCardCredential({ rootSeed: "ab".repeat(32), circleSeed: "cd".repeat(32), words: "x" }), "a card's keys and nothing beside them").toBeNull();

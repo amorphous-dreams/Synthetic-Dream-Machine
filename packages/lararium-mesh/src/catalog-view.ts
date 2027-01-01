@@ -114,7 +114,7 @@ export function facelessWikiWaits(input: {
 }
 
 /**
- * A BOOT FOUNDS NO WIKI: `wiki init` does. A boot asked for a wiki whose canon bag its catalog names nowhere refuses it here and
+ * A BOOT FOUNDS NO WIKI: a place made by its address does. A boot asked for a wiki whose canon bag its catalog names nowhere refuses it here and
  * mints nothing. The name may hold a typo, or the entry may still travel from the face's other device; a document made here would
  * then stand as that wiki's rival.
  */
@@ -122,7 +122,7 @@ export class UnfoundedWikiRefusal extends Error {
   override readonly name = "UnfoundedWikiRefusal";
   readonly reason = "wiki-not-founded";
   constructor(readonly wikiId: string) {
-    super(`wiki-not-founded: this vessel's catalog names no wiki ${wikiId}, and a boot founds none: run lares wiki init ${wikiId}, or wait for the catalog of your other device to arrive`);
+    super(`wiki-not-founded: this vessel's catalog names no wiki ${wikiId}, and a boot founds none: run lares put title=${wikiId}:lar:/// create=true, or wait for the catalog of your other device to arrive`);
   }
 }
 

@@ -19,22 +19,26 @@ import { JOIN_PREFIX, joinRoad, seatJoin, type JoinEngine } from "../src/page/jo
 
 const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-join";
 
-function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer" | "boot" }>; kept?: Map<string, string>; names?: Record<string, string>; refuses?: string } = {}) {
+function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer" | "boot" }>; kept?: Map<string, string>; names?: Record<string, string>; refuses?: string; people?: number | null; file?: string | null } = {}) {
   const $tw = createRequire(import.meta.url)("tiddlywiki").TiddlyWiki();
   $tw.boot.argv = ["--version"]; $tw.boot.boot();
   const body = houseTiddlers[PANE]!.text;
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body }));
-  const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], kept = o.kept ?? new Map<string, string>();
+  const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], saved: string[] = [], kept = o.kept ?? new Map<string, string>();
   const shelf = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
   const refuse = (): void => { if (o.refuses) throw new Error(o.refuses); };
   const send = joinRoad(() => ({
       joinOffer: async (text, name) => { refuse(); crossed.push(`offer ${text} as ${name}`); return { text: `reply to ${text}` }; },
       joinAnswer: async (text) => { refuse(); crossed.push(`answer ${text}`); },
       joinAbandon: async (face) => { crossed.push(`abandon ${face}`); },
+      returnFace: async (file, name) => { refuse(); crossed.push(`return ${new TextDecoder().decode(file)} as ${name ?? "its own name"}`); },
+      backUpFace: async (group) => { refuse(); return { file: new TextEncoder().encode(`sealed ${group}`), people: o.people ?? null }; },
       fleetRoot: { offer: async (group) => `invitation of ${group}`, answer: async (group, text) => JSON.stringify({ personaGroup: group, to: text }) },
       verb: async () => ({ faces: [{ mine: false, name: "newt" }, { mine: true, name: o.names?.[o.face ?? ""] }] }),
       session: () => ({ face: o.face ?? null, joins: o.joins ?? [] }),
     }), {
+    open: async () => o.file == null ? null : new TextEncoder().encode(o.file),
+    save: (name, bytes) => { saved.push(`${name}: ${new TextDecoder().decode(bytes)}`); },
     wear: (face) => { worn.push(face); }, readFace: () => "",
     keepHouse: (text) => keepFloorCarriage(() => shelf, "https://hearth.example", text), again: () => { worn.push("again"); },
     storage: () => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }),
@@ -44,7 +48,7 @@ function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer
   const at = (name: string): Record<string, unknown> | undefined => $tw.wiki.getTiddler(`${JOIN_PREFIX}${name}`)?.fields;
   const reads = (): string => $tw.wiki.renderTiddler("text/plain", PANE).replace(/\s+/g, " ");
   const html = (): string => $tw.wiki.renderTiddler("text/html", PANE);
-  return { $tw, seat, type, at, reads, html, crossed, worn, kept, listeners };
+  return { $tw, seat, type, at, reads, html, crossed, worn, saved, kept, listeners };
 }
 
 test("JP1 RED two people walk an invitation, a reply and a welcome, and the one who joins reads the pet name they chose — CONTROL: that name crosses to nobody", async () => {
@@ -132,4 +136,43 @@ test("JP4 RED a guest hands in a house's card and its key, and the page loads ag
   expect(guest.worn).toEqual(["again"]);
   expect(keptFloorCarriage(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: () => {} }), HOUSE)).toMatchObject({ anchor: { aid: place.aid, via: "transfer" } });
   expect(guest.crossed, "nothing went to the house").toEqual([]);
+});
+
+test("JP5 RED one press saves a face's backup under its pet name and says who comes back — CONTROL: a declined passphrase and a tab with no face save nothing", async () => {
+  const names = { "g-gecko": "kiwi" }, keeps = page({ face: "g-gecko", names, people: 2 });
+  await keeps.seat.standing;
+  expect(keeps.html()).toContain("Save a backup");
+  await keeps.seat.press("backup");
+  expect(keeps.saved).toEqual(["kiwi.bundle: sealed g-gecko"]);
+  expect(keeps.reads()).toContain("It brings back 2 people");
+
+  const early = page({ face: "g-gecko", names, people: null });
+  await early.seat.press("backup");
+  expect(early.reads(), "a book still on its way gets said, never counted as nobody").toContain("has not reached this browser");
+
+  const declined = page({ face: "g-gecko", names, refuses: "ward-needs-fresh-unlock: an empty route" }), bare = page();
+  await declined.seat.press("backup"); await bare.seat.press("backup");
+  expect([...declined.saved, ...bare.saved], "CONTROL").toEqual([]);
+  expect(declined.at("said")).toMatchObject({ outcome: "refused" });
+  expect(bare.at("said")).toMatchObject({ outcome: "refused", text: expect.stringMatching(/wears no face/) });
+});
+
+test("JP6 RED one press brings a face back from its file, and the page says who came once it loads again — CONTROL: no file, a refused file and a bad name send or note nothing", async () => {
+  const kept = new Map<string, string>(), back = page({ kept, file: "sealed kiwi" });
+  await back.seat.standing;
+  expect(back.html()).toContain("Bring it back");
+  await back.seat.press("return");
+  expect(back.crossed).toEqual(["return sealed kiwi as its own name"]);
+  const loaded = page({ kept, face: "g-gecko", names: { "g-gecko": "kiwi" } });
+  await loaded.seat.standing;
+  expect(loaded.at("state")).toMatchObject({ step: "in" });
+  expect(loaded.reads()).toContain("kiwi");
+  expect(loaded.reads()).toContain("came back with the file");
+  expect(loaded.reads(), "no lost device gets promised to send words later").not.toContain("arrives later");
+
+  const turned = page({ file: null }), refused = page({ file: "sealed kiwi", refuses: "card-declined" });
+  await turned.seat.press("return"); await refused.seat.press("return");
+  expect(turned.at("said")).toMatchObject({ outcome: "refused", text: expect.stringMatching(/chose no file/) });
+  expect(refused.at("said")).toMatchObject({ outcome: "refused", text: "card-declined" });
+  expect([...turned.crossed, ...turned.kept.keys(), ...refused.kept.keys()], "CONTROL").toEqual([]);
 });

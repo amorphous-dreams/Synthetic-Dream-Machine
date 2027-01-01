@@ -26,6 +26,15 @@ describe.skipIf(!!wikiSkip)(`a page's call${skipNote}`, () => {
     p.seated.close();
   });
 
+  test("RED a whole address whose card this wiki lacks runs at the house too, as spoken", async () => {
+    const p = await page(() => ({ status: "answered", answer: { human: "made" } }));
+    expect(await p.call("lar:///engine.place.makes", { title: "garden:lar:///", create: "true" })).toEqual({ human: "made" });
+    expect(p.heard).toEqual([["lar:///engine.place.makes", { title: "garden:lar:///", create: "true" }]]);
+    await expect(p.call("lar:///test.ghost.answers")).rejects.toMatchObject({ reason: "act-unlisted" });
+    expect(p.heard).toHaveLength(1);
+    p.seated.close();
+  });
+
   test("RED the house's own refusal reaches the caller by name, and a word this wiki refuses for another reason never leaves", async () => {
     const p = await page(() => ({ status: "refused", reason: "call-unrouted", detail: "nobody spells it" }));
     await expect(p.call("nonesuch")).rejects.toMatchObject({ reason: "call-unrouted", message: expect.stringContaining("nobody spells it") });

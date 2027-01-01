@@ -348,4 +348,5 @@ export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./s
 export { isPersonalTitle } from "./filters/lar-kind.js";
 export { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, HOUSE_FUNCTION_STEM, HOUSE_OPERATOR_NAMES, HOUSE_SKIN_CURE, filtersText, filtersTextOfWiki, functionPragmasOf, houseNamesOf, houseWidgetOf, registeredHouseOperatorsOf } from "./house-filters.js";
 export { startKairosBridge } from "./kairos-bridge.js";
+export { makePlace, turnPlace, type Place, type PlaceActs } from "./place-acts.js";
 export { seatHouseCards, type HouseAsk } from "./house-card-seat.js";

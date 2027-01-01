@@ -6,7 +6,7 @@
  * EVERY REALM CARRIES A PET NAME, so nothing waits and no plaintext mirror goes dark. A realm minted with no name takes its
  * wiki's slug (`ensureRealmLabel`: canon stands each wiki as its own realm, so the folder reads `realms/<slug>/wikis/<slug>/`),
  * and a vessel mints that label on first read for every realm standing with none. Naming stays the operator's act and never
- * gates flow: `lares realm rename <current> to=<new>` renames, `lares realm move <slug> to=<pet>` regroups, and the folders move
+ * gates flow: `lares rename title=<current>:lar:/// to=<new>:lar:///` renames, `lares rename title=<realm>:lar://<wiki>/ to=<other>:lar://<wiki>/` regroups, and the folders move
  * at a quiet point (`settleRealmMoves`), never half-moved.
  *
  * THE RECORD. `<root>/config/realm-labels/<pet name>.json` (0600):
@@ -145,7 +145,7 @@ export function realmPetNameRefusal(petName: string, others: readonly string[] =
   const face = faceSegmentRefusal(petName);
   if (face !== null) {
     const code = face.code.replace(/^face-segment-/, "realm-name-") as RealmRefusalCode;
-    return { code, why: face.code === "face-segment-empty" ? "a realm with no pet name makes no folder: give it one (`lares realm rename <current> to=<pet>`)" : face.why.replace("so it names no single folder", "so it names no single realm folder") };
+    return { code, why: face.code === "face-segment-empty" ? "a realm with no pet name makes no folder: give it one (`lares rename title=<realm id>:lar:/// to=<word>:lar:///`)" : face.why.replace("so it names no single folder", "so it names no single realm folder") };
   }
   if (RESERVED_REALM_NAMES.has(fold(petName))) return { code: "realm-name-reserved", why: `the pet name ${JSON.stringify(petName)} names a folder every face root holds itself (${[...RESERVED_REALM_NAMES].join(", ")}): pick another` };
   const twin = others.find((o) => fold(o) === fold(petName));
@@ -217,7 +217,7 @@ export function placeInRealm(projections: string, petName: string, named: { read
   const labels = readRealmLabels(projections);
   const owner = wikiOwnerIn(labels, wiki.slug), held = labels.flatMap((l) => l.realms).find((r) => r.slug === wiki.slug);
   const label = labels.find((l) => fold(l.petName) === fold(petName));
-  if (label === undefined) throw new RealmRefused("realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: gather a wiki into it first (\`lares realm move <slug> to=${petName}\`)`);
+  if (label === undefined) throw new RealmRefused("realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: make it first (\`lares put title=${petName}:lar:/// create=true\`)`);
   for (const other of labels) {
     if (other === label || !(other.realms.some((r) => r.slug === wiki.slug) || other.bags.includes(wiki.slug))) continue;
     writeRealmLabel(projections, { ...other, realms: other.realms.filter((r) => r.slug !== wiki.slug), bags: other.bags.filter((b) => b !== wiki.slug) });
@@ -295,7 +295,7 @@ export function renameWikiOwner(projections: string, from: string, to: string): 
 export interface RealmMove { readonly label: RealmLabel; readonly from: string | null; readonly minted: boolean; readonly dropped: readonly string[] }
 
 /**
- * MOVE A WIKI TO A REALM (`lares realm move <slug> to=<pet>`): the wiki (and its canon bag) leaves the label that holds it and
+ * MOVE A WIKI TO A REALM (`lares rename title=<realm>:lar://<wiki>/ to=<other>:lar://<wiki>/`): the wiki (and its canon bag) leaves the label that holds it and
  * joins the realm wearing `petName`, minted now under the pet-name rule where no label wears it. A label the move empties leaves, named in `dropped`. The folders follow at the next quiet point.
  */
 export function moveWikiToRealm(projections: string, slug: string, petName: string, opts: { readonly faceNames?: readonly string[]; readonly asks?: boolean } = {}): RealmMove {
@@ -354,8 +354,8 @@ export function ensureRealmLabel(projections: string, named: string, handed?: { 
   const label: RealmLabel = { schema: REALM_LABEL_SCHEMA, petName, realms: [realmEntry(slug, undefined, handed)], bags: [slug] };
   writeRealmLabel(projections, label);
   const line = petName === wanted
-    ? `${slug}: the realm takes its default pet name "${petName}" (its folder: realms/${petName}/); \`lares realm rename ${petName} to=<pet>\` renames it`
-    : `${slug}: the default pet name "${wanted}" names another realm, now or before, so this realm takes "${petName}" (that name plus the shortest counter that names it apart; its folder: realms/${petName}/); \`lares realm rename ${petName} to=<pet>\` renames it`;
+    ? `${slug}: the realm takes its default pet name "${petName}" (its folder: realms/${petName}/); \`lares rename title=${petName}:lar:/// to=<word>:lar:///\` renames it`
+    : `${slug}: the default pet name "${wanted}" names another realm, now or before, so this realm takes "${petName}" (that name plus the shortest counter that names it apart; its folder: realms/${petName}/); \`lares rename title=${petName}:lar:/// to=<word>:lar:///\` renames it`;
   return { label, minted: true, line };
 }
 

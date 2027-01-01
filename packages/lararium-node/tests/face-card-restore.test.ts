@@ -38,12 +38,11 @@ import { readSocialBootstrap } from "../src/social-bootstrap.js";
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import * as init from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
-import {
-  CARD_REFUSALS, CardRestoreRefused, buildCardBody, restoreFaceFromCard, type FaceNamed,
-} from "../src/face-card-restore.js";
+import { CARD_REFUSALS, CardRestoreRefused, buildCardBody, type FaceNamed } from "@lararium/keyhive/face-card-read";
+import { restoreFaceFromCard } from "../src/face-card-restore.js";
 import { FACE_PROOF_KEY_FILE } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
-import { RestoreRefused } from "../src/face-bundle-restore.js";
+import { RestoreRefused } from "@lararium/keyhive/face-restore-read";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { homesOf } from "@lararium/keyhive";
 import { hiveDir } from "../src/hive-files.js";

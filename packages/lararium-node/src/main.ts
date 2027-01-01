@@ -77,7 +77,8 @@ import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, type CustodyDoor } from "./custody-frames.js";
 import { SESSION_ACTS, runSealedAct, SEATED_ACTS, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
-import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "./face-bundle-cut.js";
+import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "./cut-shore-here.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
 import { FsCustodyIo } from "./custody-io.js";
 import { custodyTreeStands } from "./custody-session.js";
@@ -665,8 +666,8 @@ async function main(): Promise<void> {
     // A BACKUP'S CUT RUNS HERE TOO, against the same seated holder, once the frame's own route proves: the
     // standing composition lends it the mounted face, its own edge's shadow, the face's circle and the
     // board's key history (custody#/the-cut).
-    backup: async (face, bundleKey, ward) => { await seatWorn("a backup"); return cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }); },
-    backupBody: async (face) => { await seatWorn("a backup"); return cutFaceBundleBody({ face, door: composition?.backup ?? null, rootAtThePulama: true }); },
+    backup: async (face, bundleKey, ward) => { await seatWorn("a backup"); return cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, shore: cutShoreHere(ward) }); },
+    backupBody: async (face) => { await seatWorn("a backup"); return cutFaceBundleBody({ face, door: composition?.backup ?? null, shore: cutShoreHere("at-the-pulama") }); },
     standing: () => composition?.standing ?? "recomposing",
     floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,

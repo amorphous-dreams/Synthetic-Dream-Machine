@@ -22,6 +22,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
+import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import {
   type NeutralCall, AFFORD_SURFACES, type AffordSurface, type HasLine, addressMatcher, addressOfTitle, bareAddressOf, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf,
   parseHasLines, proseOf, renderCall, seatOf, seatsOf, skinOmits, skinLine, spellArg, switchOf, unfoldRead, usageOf,
@@ -215,6 +216,8 @@ export interface AffordRoutes {
    * call names none, the one line reading `default/true` (a bare `get meme=true` lists the families through the read).
    */
   readonly chosen: Record<AffordSurface, Record<string, ReadonlyArray<{ readonly address: string; readonly by: string; readonly default?: true }>>>;
+  /** Per surface: the address a shared word reaches where its title names a PLACE whole (`of/place`: a realm or a wiki), ahead of every other choice. */
+  readonly placed: Record<AffordSurface, Record<string, string>>;
 }
 
 /**
@@ -250,10 +253,11 @@ export function routesOf(textOf: TextOf, titles: Iterable<string>, carriers: Car
   const twice: RouteClaim[] = [];
   type Choice = { address: string; by: string; default?: true };
   const chosen = Object.fromEntries(AFFORD_SURFACES.map((s) => [s, {} as Record<string, Choice[]>])) as Record<AffordSurface, Record<string, Choice[]>>;
-  const claim = (surface: AffordSurface, spelling: string, address: string): void => {
-    const held = routes[surface][spelling];
+  const placed = Object.fromEntries(AFFORD_SURFACES.map((s) => [s, {} as Record<string, string>])) as Record<AffordSurface, Record<string, string>>;
+  const claim = (surface: AffordSurface, spelling: string, address: string, seats: Record<AffordSurface, Record<string, string>> = routes): void => {
+    const held = seats[surface][spelling];
     if (held !== undefined && held !== address) { twice.push({ surface, spelling, addresses: [held, address] }); return; }
-    routes[surface][spelling] = address;
+    seats[surface][spelling] = address;
   };
   const addresses = [...new Set(carrierRootsIn(titles).map((root) => addressOfTitle(root)!))].sort();
   for (const address of addresses) {
@@ -268,6 +272,8 @@ export function routesOf(textOf: TextOf, titles: Iterable<string>, carriers: Car
       if (!(AFFORD_SURFACES as readonly string[]).includes(surface)) continue;
       const spells = (line.params["spells"] ?? line.name).trim();
       const spelling = surface === "cli" ? spells.replace(/^lares\s+/, "") : spells;
+      // A WORD THAT WORKS A PAGE WORKS A PLACE BY ITS OWN CARD (`of/place`): the title's shape picks it, so the page's card keeps its refusals.
+      if (line.params["of"] === "place") { claim(surface, spelling, address, placed); continue; }
       // A SPELLING CHOSEN BY A PARAM (`by/title`) joins the shared word's choices and claims no route of its own.
       const by = line.params["by"]?.trim();
       if (by) { (chosen[surface][spelling] ??= []).push({ address, by, ...(line.params["default"] === "true" ? { default: true as const } : {}) }); continue; }
@@ -281,7 +287,7 @@ export function routesOf(textOf: TextOf, titles: Iterable<string>, carriers: Car
     }
     claim("console", bareAddressOf(address)!, address);
   }
-  return { routes, carriers: answered, own, part: part.sort(), twice, chosen };
+  return { routes, carriers: answered, own, part: part.sort(), twice, chosen, placed };
 }
 
 /** What a call's leading word reaches: the address, or the choices a shared word offers where no param of the call selects one. */
@@ -297,8 +303,10 @@ export type CallRoute =
 export function routeOfCall(routes: AffordRoutes, word: string, params: Readonly<Record<string, unknown>>): CallRoute | null {
   const address = addressOfTitle(word) ?? addressOfTitle(`lar:///${word.replace(/^lar:\/\/\//, "")}`);
   if (address !== null) return { address };
-  const spelled = word.trim().replace(/^lares\s+/, "");
+  const spelled = word.trim().replace(/^lares\s+/, ""), aPlace = namesWholeWiki(params["title"]);
   for (const surface of ["console", "cli", "mcp", "tw5"] as const) {
+    const place = aPlace ? routes.placed[surface][spelled] : undefined;
+    if (place !== undefined) return { address: place };
     const routed = routes.routes[surface][spelled];
     if (routed !== undefined) return { address: routed };
     const choices = routes.chosen[surface][spelled];

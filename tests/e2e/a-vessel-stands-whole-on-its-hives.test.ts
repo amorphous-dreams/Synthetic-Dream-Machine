@@ -78,8 +78,8 @@ describe.skipIf(gaps.length > 0)("a real vessel boots, wears, writes, restarts a
 
   test("W2: the steward stands a wiki and writes a word; the engineer, worn, reads no such word", async () => {
     await wear(0);
-    const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
-    say("h0 wiki init", init);
+    const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
+    say("h0 makes the wiki", init);
     expect(init.code, said(init)).toBe(0);
     const put = await lar.cli(["put", `title=${WORD}`, "create=true", "text=the steward planted this", "json=false"]);
     say("h0 put", put);

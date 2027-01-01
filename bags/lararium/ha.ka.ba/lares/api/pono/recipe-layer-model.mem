@@ -164,7 +164,7 @@ The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/larar
 | personal | `wikis/{slug}/personal` | CRDT | the face's own devices | the face root's `<realm>/wikis/{slug}/personal/` | the cascade's personal rule | where the face may not write `working` |
 | volatile | `wikis/{slug}/temp` | memory | device | none | the cascade's temp rules | no |
 
-''What stands'' (each red-first, each witnessed): the working slot holds the default writable office (mesh `slotLayerFlags`; witnesses in `composite-store.test.ts`); a hand's delete of a title beneath the working layer tombstones in working, or in the upper layer the cascade names for that title (`wiki-shore-save.test.ts`, `wiki-shore-delete.test.ts`); ONE slot-doc resolver, floor-falling (`slot-doc-resolver.test.ts`); `get title=lar://<wiki>/… aperture=arc` reads the stack, `put title=lar://<wiki>/…` writes the designated bag (`meme-verbs.test.ts`); the recipe record and the mount struct converge (`recipe-record.test.ts`); the daemon attaches its `working` layer or refuses the boot (two-vessel e2e); `wiki init` registers `wikis/{slug}/working` and the vessel's `registerBags` carries it, so the cap gate knows the working slot; the `.meta` sidecar merges OVER the deserialized record as TW5's loader rules (`action-handler.ts`, both doors).
+''What stands'' (each red-first, each witnessed): the working slot holds the default writable office (mesh `slotLayerFlags`; witnesses in `composite-store.test.ts`); a hand's delete of a title beneath the working layer tombstones in working, or in the upper layer the cascade names for that title (`wiki-shore-save.test.ts`, `wiki-shore-delete.test.ts`); ONE slot-doc resolver, floor-falling (`slot-doc-resolver.test.ts`); `get title=lar://<wiki>/… aperture=arc` reads the stack, `put title=lar://<wiki>/…` writes the designated bag (`meme-verbs.test.ts`); the recipe record and the mount struct converge (`recipe-record.test.ts`); the daemon attaches its `working` layer or refuses the boot (two-vessel e2e); `init-wiki` registers `wikis/{slug}/working` and the vessel's `registerBags` carries it, so the cap gate knows the working slot; the `.meta` sidecar merges OVER the deserialized record as TW5's loader rules (`action-handler.ts`, both doors).
 
 What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model#/owed`>>.
 
@@ -222,7 +222,7 @@ What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 !! Daemon wiki and domain wiki ~ two recipes, side by side
 
-''Two classes, one kernel.'' A ''daemon wiki'' (`recipe: "default"`, slug `daemon`) holds ONE face's memory across that face's own devices: every layer stays face-private at an address its private name computes, so two devices of one face hold one document of each and merge; it seeds, exports and imports per face (operator, 2026-11-14: //"daemon wikis should seed per-face"//). A ''domain wiki'' (a house wiki: `lararium`, `elyncia`, `sdm`, `crossroads`; or one `wiki init` mints, such as `notes`) holds a shared working layer in its realm, which every face its contract seats reads and writes: one document, one folder, one seed (//"most wikis should NOT seed per-face because shared crdts"//). The ''veil floor'' (a vessel wearing no face) stands either class in its own vessel-keyed documents. One `expandRecipe` (`packages/lararium-mesh/src/wiki-recipe.ts`) orders every stack: temp, personal, working, the wiki's canon, the libraries, the wiki's own bag where its canon follows a face, the oracle floor.
+''Two classes, one kernel.'' A ''daemon wiki'' (`recipe: "default"`, slug `daemon`) holds ONE face's memory across that face's own devices: every layer stays face-private at an address its private name computes, so two devices of one face hold one document of each and merge; it seeds, exports and imports per face (operator, 2026-11-14: //"daemon wikis should seed per-face"//). A ''domain wiki'' (a house wiki: `lararium`, `elyncia`, `sdm`, `crossroads`; or one a face makes by its address, such as `notes`) holds a shared working layer in its realm, which every face its contract seats reads and writes: one document, one folder, one seed (//"most wikis should NOT seed per-face because shared crdts"//). The ''veil floor'' (a vessel wearing no face) stands either class in its own vessel-keyed documents. One `expandRecipe` (`packages/lararium-mesh/src/wiki-recipe.ts`) orders every stack: temp, personal, working, the wiki's canon, the libraries, the wiki's own bag where its canon follows a face, the oracle floor.
 
 | layer (top wins) | daemon wiki (face `F` worn) | domain wiki (`<slug>`) | veil floor (no face) |
 |---|---|---|---|
@@ -358,6 +358,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4OjTnU8x8Hz3y8gjtfWYyBxZN_aYJLT-kcuJffch9uw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kkSJjFE_R0qHDeESa5BxP-W5gUcfCrHsl4hW5OtNJMU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

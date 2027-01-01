@@ -1214,7 +1214,7 @@ run_quorum_realm() {
 # rides the envelope. The canonical hash names the same bytes on both sides, or the crossing lied.
 #
 # THE BOOK A MINTS. System canon takes live writes from the Kahu alone, so the crossing rides a user book A
-# mints (`wiki init`), the shape `herm-reshares` walks: `lares put title=lar://<book>/…` lands in the book's working
+# mints (`lares put title=<word>:lar:/// create=true`), the shape `herm-reshares` walks: `lares put title=lar://<book>/…` lands in the book's working
 # layer, `act MOVE` promotes the carrier group into the book's canon through the island its live wiki switch mounts, and
 # `nexus realm-bag <book>` registers that canon on the realm at CONTRACT. A LOAD into canon refuses
 # (`load-into-canon`), so every write lands on working first.
@@ -1294,7 +1294,7 @@ run_meme() {
 
   step "A mints the witness book — a user wiki and its canon bag"
   local INIT
-  INIT=$($COMPOSE exec -T lararium-a $LARES wiki init "$BOOK" json=true 2>&1)
+  INIT=$($COMPOSE exec -T lararium-a $LARES put "title=$BOOK:lar:///" create=true json=true 2>&1)
   if grep -q '"ok":true' <<<"$INIT"; then ok
   else bad "A minted no book"; printf '%s\n' "$INIT" | tail -3 | sed 's/^/      /'; clear_all; return; fi
 
@@ -1359,7 +1359,7 @@ run_meme() {
   # B's read names a recipe of her own that stacks A's book: her shore wiki takes the book's canon bag as a layer.
   step "B stacks A's book on her own shore wiki"
   local SH
-  SH=$($COMPOSE exec -T lararium-b $LARES wiki init "$SHORE" json=true 2>&1)
+  SH=$($COMPOSE exec -T lararium-b $LARES put "title=$SHORE:lar:///" create=true json=true 2>&1)
   grep -q '"ok":true' <<<"$SH" && SH=$($COMPOSE exec -T lararium-b $LARES wiki add-bag "$SHORE" "$BOOK_BAG" json=true 2>&1)
   if grep -q '"ok":true' <<<"$SH"; then ok
   else bad "B's shore wiki never stacked A's book"; printf '%s\n' "$SH" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
@@ -1891,7 +1891,7 @@ run_wikis() {
   # lar:///engine.residency.resolves reads the layers; the mint directly names its write slot in writableBag.
   step "★ the mint names its write layer — the WORKING slot, never \`bags/\` alone ★"
   local INIT WRITABLE
-  INIT=$($COMPOSE exec -T lararium-a $LARES wiki init "$SLUG" json=true 2>&1)
+  INIT=$($COMPOSE exec -T lararium-a $LARES put "title=$SLUG:lar:///" create=true json=true 2>&1)
   WRITABLE=$(printf '%s' "$INIT" | grep -oE '"writableBag":"[^"]*"' | head -1 | cut -d'"' -f4)
   # A wiki's id comes by chance and holds no typed word, so each address below reads the id the mint answered.
   SLUG=$(printf '%s' "$INIT" | grep -oE '"slug":"[^"]*"' | head -1 | cut -d'"' -f4)

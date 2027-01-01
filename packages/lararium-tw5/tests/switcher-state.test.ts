@@ -93,12 +93,12 @@ describe.skipIf(wikiSkip)(`a wiki I made reads by my word${skipNote}`, () => {
     e.setTiddler({ title: `$:/lares/names/${HOME}`, names: "realm", caption: "Garden" });
     e.setTiddler({ title: `$:/lares/names/${NOTES}`, names: "wiki", caption: "notes" });
     await makeSwitcherStateReactor(e)({ wikis: `herm ${HOME} ${NOTES}`, recipeSlug: HOME }, CTX);
-    const typed = /tiddler="([^"]+)" field="slug"/.exec(body["text"]!)![1]!, draw = (word: string) => { e.setTiddler({ title: typed, slug: word }); return e.wiki.renderTiddler("text/html", body["title"]!); };
+    const typed = "$:/temp/lares/state/new-realm", draw = (word: string) => { e.setTiddler({ title: typed, slug: word }); return e.wiki.renderTiddler("text/html", body["title"]!); };
     const html = draw("seeds");
-    expect([...html.matchAll(/data-lares-wiki="([^"]*)"[^>]*>([^<]*)</g)].map((hit) => hit[2]!.trim())).toEqual(["herm", "Garden", "notes"]);
+    expect([...html.matchAll(/data-lares-wiki="([^"]*)"[^>]*>([^<]*)</g)].map((hit) => hit[2]!.trim())).toEqual(["herm", "notes", "Garden"]);
     expect(html).toMatch(/Recipe —\s*Garden/);
     expect(html, "CONTROL: a free word offers its buttons").toContain("data-lares-new-wiki");
-    for (const word of ["garden", "notes", "herm"]) { const taken = draw(word); expect(taken, word).not.toContain("data-lares-new-wiki"); expect(taken, word).toContain("stands already"); }
+for (const word of ["garden", "notes", "herm"]) { const taken = draw(word); expect(taken, word).not.toContain("data-lares-new-wiki"); expect(taken, word).toContain("stands already"); }
   });
   test("the Wikis tab shows my word for a wiki held beside", async () => {
     const e = await bootTestWiki(), tab = "lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher";
@@ -113,22 +113,34 @@ describe.skipIf(!!wikiSkip)(`the page makes a wiki in the realm its person press
   interface Drawn { readonly children?: readonly Drawn[]; readonly parseTreeNode?: { readonly type?: string }; getAttribute?(name: string): string | undefined; invokeActions?(by: unknown, event: unknown): boolean }
   const walk = (one: Drawn): Drawn[] => [one, ...(one.children ?? []).flatMap(walk)];
 
-  test("one button stands for each realm in the book and one for a new realm; each press names one realm, and a later press drops the earlier choice", async () => {
+  const WORK = "id-work", PLAY = "id-play", NOTES = "id-notes", LOOSE = "id-loose", book = (id: string, names: string, caption: string, realm?: string) => ({ title: `$:/lares/names/${id}`, names, caption, ...(realm ? { tags: `$:/lares/names/${realm}` } : {}) });
+  const stood = async () => {
     const e = await bootTestWiki(), tw = e.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }, verb = "lar:///lararium.local.vm/verb/init-wiki";
     const wiki = e.wiki as unknown as { makeTranscludeWidget(title: string, options: object): Drawn & { render(parent: unknown, next: null): void } };
     for (const tiddler of DAEMON_UI_TIDDLERS) e.setTiddler(tiddler as never);
-    const surface = DAEMON_UI_TIDDLERS.find((one) => String((one as unknown as { text?: unknown }).text).includes("lares-wiki-new-btn"))! as unknown as { title: string; text: string };
-    for (const [id, caption] of [["id-work", "work"], ["id-play", "play"]]) e.setTiddler({ title: `$:/lares/names/${id}`, names: "realm", caption: caption! });
-    e.setTiddler({ title: "$:/lares/names/id-old", names: "wiki", caption: "old" });
-    const typed = /tiddler="([^"]+)" field="slug"/.exec(surface.text)![1]!;
-    const buttons = (word: string): Drawn[] => {
-      e.setTiddler({ title: typed, slug: word });
-      const drawn = wiki.makeTranscludeWidget(surface.title, { document: tw.fakeDocument, parseAsInline: false });
-      drawn.render(tw.fakeDocument.createElement("div"), null);
-      return walk(drawn).filter((one) => one.parseTreeNode?.type === "button" && one.getAttribute?.("data-lares-new-wiki") !== undefined);
-    };
-    const pressed = (button: Drawn): unknown[] => { button.invokeActions!(button, {}); const { "arg-slug": slug, "arg-realm": realm, "arg-new-realm": fresh } = e.wiki.getTiddler(verb)!.fields; return [slug, realm, fresh]; };
-    expect(buttons("")).toEqual([]);
-    expect(buttons("garden").map(pressed)).toEqual([["garden", "id-play", ""], ["garden", "id-work", ""], ["garden", "", "garden"]]);
+    const surface = DAEMON_UI_TIDDLERS.find((one) => String((one as unknown as { text?: unknown }).text).includes("lares-wiki-new-btn"))! as unknown as { title: string };
+    for (const page of [book(WORK, "realm", "work"), book(PLAY, "realm", "play"), book(NOTES, "wiki", "notes", WORK), book(LOOSE, "wiki", "loose")]) e.setTiddler(page as never);
+    await makeSwitcherStateReactor(e)({ wikis: `herm ${WORK} ${PLAY} ${NOTES} ${LOOSE}` }, CTX);
+    const drawn = () => { const one = wiki.makeTranscludeWidget(surface.title, { document: tw.fakeDocument, parseAsInline: false }); one.render(tw.fakeDocument.createElement("div"), null); return walk(one); };
+    const offers = () => drawn().filter((one) => one.parseTreeNode?.type === "button" && one.getAttribute?.("data-lares-new-wiki") !== undefined);
+    const calls = (one: Drawn): Drawn[] => walk(one).filter((at) => at.parseTreeNode?.type === "action-call"), pressed = (button: Drawn): unknown[] => calls(button).map((at) => ["$word", "title", "create"].map((name) => at.getAttribute!(name)).join(" ")).concat(e.wiki.getTiddler(verb) === undefined ? [] : ["a second road"]);
+    return { e, offers, pressed, html: () => e.wiki.renderTiddler("text/html", surface.title), types: (word: string, realm = "") => e.setTiddler({ title: `$:/temp/lares/state/new-realm${realm === "" ? "" : `/${realm}`}`, slug: word }) };
+  };
+  test("each realm heads its own wikis, its home first; what stands in no realm comes before them", async () => {
+    const { html } = await stood(), text = html(), sections = text.split("data-lares-realm=").slice(1);
+    const wikisIn = (part: string): string[] => [...part.matchAll(/data-lares-wiki="([^"]*)"/g)].map((hit) => hit[1]!);
+    expect(wikisIn(text.split("data-lares-realm=")[0]!)).toEqual(["herm", LOOSE]);
+    expect(sections.map((part) => [/^"([^"]*)"/.exec(part)![1], wikisIn(part)])).toEqual([[PLAY, [PLAY]], [WORK, [WORK, NOTES]]]);
+    expect(sections.map((part) => /placeholder="([^"]*)"/.exec(part)![1]), "each box names the realm it makes in").toEqual(["a new wiki in play", "a new wiki in work"]);
+  });
+  test("a word typed under a realm makes a wiki there, and one typed at the foot founds a realm with its home", async () => {
+    const { offers, pressed, types } = await stood(); expect(offers()).toEqual([]);
+    types("seeds", WORK); expect(offers().map(pressed)).toEqual([[`lar:///engine.place.makes ${WORK}:lar://seeds/ true`]]);
+    types("", WORK); types("garden"); expect(offers().map(pressed)).toEqual([["lar:///engine.place.makes garden:lar:/// true"]]);
+  });
+  test("each realm may hold a wiki of one word; the word that stands in it already offers no button there", async () => {
+    const { offers, pressed, types, html } = await stood();
+    types("notes", PLAY); expect(offers().map(pressed)).toEqual([[`lar:///engine.place.makes ${PLAY}:lar://notes/ true`]]);
+    types("", PLAY); for (const word of ["notes", "work", "herm"]) { types(word, WORK); expect(offers(), word).toEqual([]); expect(html(), word).toContain("stands already"); }
   });
 });

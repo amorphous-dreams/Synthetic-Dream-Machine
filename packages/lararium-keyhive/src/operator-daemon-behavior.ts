@@ -734,7 +734,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // edit/action split, wiki-layer-ontology#write-law).
       // A new bag is born WITH its cap: register its Keyhive Document + hand the
       // operator's PersonaGroup the reach below, in the same act as the mint (the
-      // resolveOrMintBinding sequence). Shared by CREATE and wiki init — a mint
+      // resolveOrMintBinding sequence). Shared by CREATE and `init-wiki` — a mint
       // that only writes a catalog entry leaves the bag cap-denied until restart.
       // `kh` binds late — booted before dispatch.
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift

@@ -67,8 +67,11 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     const own = /^words: (.+)$/m.exec(shown)?.[1];
     const face = code !== "" && /every face of yours/.test(shown);
     if (face && kept === "") paper.card = code;
-    paper.heard.push(await ceremony.locator("#ceremony-label").textContent() ?? "");
-    const typed = (await form.getAttribute("data-kind")) === "card" ? own ?? (face ? paper.card : code || paper.card) : TEST_PASSPHRASE;
+    const asked = await ceremony.locator("#ceremony-label").textContent() ?? "";
+    paper.heard.push(asked);
+    // A BACKUP FILE'S PASSPHRASE comes through the card ask too, and the file got saved under the test route.
+    const ofFile = asked.startsWith("Type the passphrase this backup file got saved with");
+    const typed = !ofFile && (await form.getAttribute("data-kind")) === "card" ? own ?? (face ? paper.card : code || paper.card) : TEST_PASSPHRASE;
     for (const field of await form.locator('input[type="password"]:visible').all()) await field.fill(typed);
     await form.locator('button[type="submit"]').click();
   });

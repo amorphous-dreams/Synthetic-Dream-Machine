@@ -25,7 +25,7 @@ import { pulamaHandDoor } from "../src/pulama-hand.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
-import { ROOT_AT_THE_PULAMA } from "../src/face-bundle-cut.js";
+import { ROOT_AT_THE_KEEPER } from "@lararium/mesh/face-bundle";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
@@ -45,7 +45,7 @@ const SEED = randomBytes(32);
 
 /** The body a vessel cuts under a pūlama: the face's own root public key, the placeholder seed. */
 const bodyFor = (verifyingKey: string, handleIndex = 0): FaceBundleBody => ({
-  root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey }, rosterLine: { handleIndex, verifyingKey },
+  root: { signingKey: ROOT_AT_THE_KEEPER, verifyingKey }, rosterLine: { handleIndex, verifyingKey },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: { petname: "kiaʻi" },
   faceProofKeys: [], recoveryContactSet: null, personaGroup: null, addressSecret: "cd".repeat(32),
 });

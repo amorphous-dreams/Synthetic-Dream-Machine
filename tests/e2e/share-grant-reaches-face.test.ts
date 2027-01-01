@@ -72,8 +72,8 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
 
   test("CONTROL: the steward stands the wiki; before any share the referee reaches no such wiki", async () => {
     await wear(0);
-    const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
-    say("h0 wiki init", init);
+    const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
+    say("h0 makes the wiki", init);
     expect(init.code, said(init)).toBe(0);
     await wear(2);
     const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);

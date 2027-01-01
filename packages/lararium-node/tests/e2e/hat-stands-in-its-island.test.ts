@@ -164,10 +164,10 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     const book = addressOfDocument(parseAutomergeUrl(wikiLayers(secret.slice(), "daemon").personal as never).documentId);
     secret.fill(0);
     const selves = addressOfDocument(parseAutomergeUrl(selvesRecordOf(personaGroupId).url as never).documentId);
-    // Founding begins five planes, the promote board and the face's own book of names in the new face's own home. The first face takes the realm's register at the first
+    // Founding begins four planes, the promote board and the face's own book of names in the new face's own home. The first face takes the realm's register at the first
     // stand, and its first light writes its own pet name into its own selves record, so another device of that face reads the name.
     // Its light opens its catalog too, so whoever asks after the light reads which wikis the face holds.
-    expect(third, "a face never worn holds what its founding made, the register, its own name and its catalog, and nothing more").toHaveLength(10);
+    expect(third, "a face never worn holds what its founding made, the register, its own name and its catalog, and nothing more").toHaveLength(9);
     expect([founded.has(book), third!.includes(book)], "its founding opened its own book of names").toEqual([true, true]);
     expect(third!.filter((id) => !founded.has(id)).sort()).toEqual([catalog, register, selves].sort());
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);

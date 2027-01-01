@@ -74,8 +74,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import { faceWho } from "./face-who.js";
-import { encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "./face-bundle.js";
-import { hex } from "./crypto.js";
+import { sealBundleAtKeeper } from "./face-bundle.js";
 import { FaceAtomMissing } from "./face-atom-custody.js";
 import { FACE_ENACTS } from "./keeper-acts.js";
 import type { FaceActName, FaceActs } from "./named-act.js";
@@ -535,16 +534,13 @@ export function serveKeeper(a: {
         const grant = backupGrants.get(found.custodyId);
         if (grant === undefined || !found.unlocked || closedTo(s, found.custodyId)) return null;
         // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
-        const body = readFaceBundleBody(base64ToBytes(args["body"] as string));
-        if (body === null || body.root.verifyingKey !== grant.verifyingKey || body.rosterLine.handleIndex !== found.ordinal || !/^0{64}$/.test(body.root.signingKey)) {
+        const bundle = sealBundleAtKeeper(base64ToBytes(args["body"] as string), { seed: grant.seed, verifyingKey: grant.verifyingKey, handleIndex: found.ordinal }, grant.tree, grant.bundleKey);
+        if (bundle === null) {
           throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face ${faceWho(found.ordinal)}'s own root; this act sealed nothing, and the grant stands`);
         }
-        const whole = faceBundleBodyBytes({ ...body, root: { signingKey: hex(grant.seed), verifyingKey: body.root.verifyingKey } });
-        try {
-          const bundle = encodeFaceBundle(grant.tree, sealFaceBundleBody(whole, grant.bundleKey));
-          log(`backup: ${faceWho(found.ordinal)}'s bundle sealed for a vessel; the grant spent`);
-          return bytesToBase64(bundle);
-        } finally { whole.fill(0); forgetBackup(found.custodyId); }
+        forgetBackup(found.custodyId);
+        log(`backup: ${faceWho(found.ordinal)}'s bundle sealed for a vessel; the grant spent`);
+        return bytesToBase64(bundle);
       }
       case FACE_ENACTS: {
         const { face, act, record } = args;

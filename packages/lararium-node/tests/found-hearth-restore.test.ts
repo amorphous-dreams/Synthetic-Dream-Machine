@@ -27,7 +27,8 @@ import { mintBundleKey } from "@lararium/mesh/face-bundle";
 import { backupDoorHere, cardOfRoot } from "./support/face-circle-here.js";
 import { HearthFoundingRefused } from "../src/commands/found-hearth.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
-import { cutFaceBundle } from "../src/face-bundle-cut.js";
+import { cutFaceBundle } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "../src/cut-shore-here.js";
 import { readProvisionalMark } from "../src/face-provisional.js";
 import { aFaceBinds } from "../src/hearth-aid.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
@@ -77,7 +78,7 @@ async function cutAndDestroy(label: string, name: string): Promise<Bundle> {
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: backupDoorHere(withRepo),
+    door: backupDoorHere(withRepo), shore: cutShoreHere(undefined),
   });
   await leave();
   rmSync(root, { recursive: true, force: true });

@@ -32,7 +32,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a founded face sits besid
 
   beforeAll(async () => {
     desk = await stands("sits-desk", "alpha"); laptop = await stands("sits-laptop", "traveller");
-    await did(desk, "wiki", "init", "notes");
+    await did(desk, "put", "title=notes:lar:///", "create=true");
     await did(desk, "put", `title=lar://notes/${PAGE}`, "text=written at the desk", "create=true");
     await did(laptop, "put", `title=${OWN}`, "text=the traveller's own", "create=true");
     const file = (name: string): string => join(laptop.root, `fleet-${name}.json`);

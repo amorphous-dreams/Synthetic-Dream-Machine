@@ -65,7 +65,7 @@ const faceTries = (r: { readonly reading: string; readonly attemptsLeft?: number
   const left = r.reading === "no-slot-opens" && typeof r.attemptsLeft === "number" ? r.attemptsLeft : r.reading === "attempts-spent" ? 0 : undefined;
   return left === undefined ? {} : { attemptsLeft: left, warning: attemptWarning(left, "face", UNLOCK_ATTEMPTS_PER_BOOT) };
 };
-import { BackupRefused, type FaceBundleBodyCut, type FaceBundleCut } from "./face-bundle-cut.js";
+import { BackupRefused, type FaceBundleBodyCut, type FaceBundleCut } from "@lararium/keyhive/face-bundle-cut";
 import { faceBundleBodyBytes } from "@lararium/mesh/face-bundle";
 import { SESSION_ACTS, SealedActRefused, isSealedActName } from "./sealed-acts.js";
 import type { PeerKind } from "./uds-peer.js";
