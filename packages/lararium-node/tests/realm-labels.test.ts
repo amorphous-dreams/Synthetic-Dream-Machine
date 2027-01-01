@@ -27,7 +27,7 @@ import {
 } from "../src/realm-labels.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { writeFaceLabel } from "../src/face-labels.js";
-import { SyncedTree } from "../src/synced-tree.js";
+import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { realmRoot, REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 
 let p: string;
@@ -110,6 +110,19 @@ describe("the realm label", () => {
     expect(code(() => placeInRealm(p, "Forge", { slug: "daemon" }))).toBe("realm-slug-private");
   });
 
+  test("RED RL3e a folder whose agreements will not all come along stays where it stood, and the answer names it", () => {
+    nameRealm(p, "Garden"); placeInRealm(p, "Garden", { slug: "notes" });
+    const from = join(p, "realms", "Garden", "wikis", "notes"), at = join(from, "Leaf.tid");
+    mkdirSync(from, { recursive: true }); writeFileSync(at, "title: Leaf\n\nmoss");
+    const tree = new SyncedTree(null);
+    tree.set(syncedTreeKey("lar:///ha.ka.ba/wikis/notes/working", "Leaf"), at, "a");
+    const move = tree.movePaths.bind(tree);
+    tree.movePaths = (one, other) => one === from ? 0 : move(one, other);
+    nameRealm(p, "Forge"); placeInRealm(p, "Forge", { slug: "notes" });
+    const settled = settleRealmMoves(p, tree);
+    expect([settled.moved, existsSync(at)]).toEqual([[], true]);
+    expect(settled.held.join()).toMatch(/agreed file/);
+  });
   test("RL3d what the house last agreed with a file follows its folder, for one wiki moved and for a realm renamed whole", () => {
     const tree = new SyncedTree(null), at = (realm: string): string => join(realmRoot(p, realm), "wikis", "notes", "a.tid"), agreed = carrierHash("the words both sides held");
     nameRealm(p, "Garden"); nameRealm(p, "Forge"); placeInRealm(p, "Garden", { slug: "notes" });

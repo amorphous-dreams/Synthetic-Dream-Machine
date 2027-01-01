@@ -30,7 +30,7 @@
  */
 import { onceWore } from "@lararium/mesh/names-at-the-shore";
 import { renamedRealm, startingPlaceOf } from "@lararium/mesh/realm-label";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spellsId } from "@lararium/mesh/place-book";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
@@ -40,7 +40,7 @@ import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, faceSegment
 import { readFaceLabel, readFaceLabelsHere } from "./face-labels.js";
 import { folderWordOf, marksHere, type FolderFace } from "./folder-marks.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
-import type { SyncedTree } from "./synced-tree.js";
+import { carryFolder, type SyncedTree } from "./synced-tree.js";
 
 /** The folder, under the house's `config/`, the realm labels rest in. */
 export const REALM_LABELS_DIR = "realm-labels";
@@ -477,18 +477,19 @@ export function realmMoveWaits(projections: string): boolean {
  * bag folder standing under a realm other than the one its label names moves to the named realm's root in one rename, and each
  * realm tree on either side commits (`commitRealmMove`): the tree it leaves takes the removal, the tree it lands in takes the
  * files, each message naming both ends. A realm root left empty leaves; one whose tree stands stays with its history. A slug
- * whose folder stands in BOTH places moves nothing and names itself (never half-moved). What the house last agreed with each file moves
- * ahead of its folder (`movePaths`), so words typed while the house slept read as an edit, and a settle cut between the two finishes. Run it only where no vessel holds the
+ * whose folder stands in BOTH places moves nothing and names itself (never half-moved). Each folder
+ * takes its agreements along (`carryFolder`). Run it only where no vessel holds the
  * folders: the CLI at once while no vessel answers, the vessel at its re-stand (before any mount) and its lock (after its watches
  * stand down).
  */
-export function settleRealmMoves(projections: string, agreed: Pick<SyncedTree, "movePaths">): RealmSettle {
+export function settleRealmMoves(projections: string, agreed: SyncedTree): RealmSettle {
   const labels = readRealmLabels(projections).filter((l) => faceSegmentRefusal(l.petName) === null);
   const moved: Array<{ from: string; to: string }> = [], held: string[] = [];
   const realmsDir = join(projections, REALMS_PROJECTION_DIR);
-  const carry = (from: string, to: string): void => {
-    agreed.movePaths(from, to);
-    try { renameSync(from, to); } catch (e) { agreed.movePaths(to, from); throw e; }
+  const carry = (from: string, to: string): boolean => {
+    const { why } = carryFolder(agreed, from, to);
+    if (why !== null) held.push(`${from}: ${why}; it stays where it stood`); else moved.push({ from, to });
+    return why === null;
   };
   const ownerOf = (plane: string, slug: string): string | undefined =>
     labels.find((l) => (plane === REALM_PLANES.wikis ? l.realms.some((r) => r.slug === slug) : l.bags.includes(slug)))?.petName;
@@ -499,8 +500,7 @@ export function settleRealmMoves(projections: string, agreed: Pick<SyncedTree, "
     });
     const to = owners[0];
     if (to === undefined || owners.some((o) => o !== to) || existsSync(realmRoot(projections, to))) continue;
-    carry(join(realmsDir, f), realmRoot(projections, to));
-    moved.push({ from: join(realmsDir, f), to: realmRoot(projections, to) });
+    if (!carry(join(realmsDir, f), realmRoot(projections, to))) continue;
     try { retagRealmAuthor(realmRoot(projections, to), f, to); } catch (e) { held.push(`${realmRoot(projections, to)}: its tree kept the former author (${e instanceof Error ? e.message : String(e)})`); }
   }
   for (const l of labels) {
@@ -512,9 +512,7 @@ export function settleRealmMoves(projections: string, agreed: Pick<SyncedTree, "
         const from = join(realmsDir, f, plane, slug);
         if (!isDir(from)) continue;
         if (existsSync(to)) { held.push(`${from}: its label names ${to}, where a folder already stands; move one aside by hand`); continue; }
-        mkdirSync(join(realmRoot(projections, l.petName), plane), { recursive: true });
-        carry(from, to);
-        moved.push({ from, to });
+        if (!carry(from, to)) continue;
         const ends = { from, to, fromRealm: f, toRealm: l.petName };
         for (const root of [join(realmsDir, f), realmRoot(projections, l.petName)]) {
           try { commitRealmMove(root, plane, slug, ends); }

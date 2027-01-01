@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } f
 import { dirname, join, posix, sep } from "node:path";
 import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivateRel, faceSegmentRefusal, houseIgnored, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
 import { commitFaceMoves } from "./pool-tree.js";
-import { syncedPath, syncedTreeKey, type SyncedTree } from "./synced-tree.js";
+import { carryFolder, syncedPath, syncedTreeKey, type SyncedTree } from "./synced-tree.js";
 import { wikiHomeOf } from "./wiki-home.js";
 
 /** The realm folder a wiki's private layers rest under inside the root of `face`: the folder its realm stands at now, or null where
@@ -38,10 +38,6 @@ const dropEmpty = (p: string): boolean => {
   for (const d of dirs(p)) dropEmpty(join(p, d));
   try { rmdirSync(p); return true; } catch { return false; }
 };
-
-/** The agreements at or below `dir` whose file stands on disk, or stands at the same place below `files`. */
-const standingBases = (tree: SyncedTree, dir: string, files = dir): number =>
-  [...tree.entries(), ...tree.shadows().entries()].filter(({ base }) => (base.path === dir || base.path.startsWith(`${dir}/`)) && existsSync(files + base.path.slice(dir.length))).length;
 
 /** Every file below `dir`, posix paths, sorted. */
 const filesUnder = (dir: string, at = ""): string[] => readdirSync(join(dir, at), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)
@@ -99,17 +95,8 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
       if (to === rel) continue;
       const at = join(root, to);
       if (isDir(at) && !dropEmpty(at)) { held.push(`${from}: ${at} already stands, and one folder answers a layer; move one aside by hand`); continue; }
-      // A settle that stopped between its two moves leaves agreements naming the place ahead while their files stand here.
-      const before = standingBases(tree, from) + standingBases(tree, at, from);
-      const bases = tree.movePaths(from, at);
-      let why: string | null = null;
-      try {
-        mkdirSync(dirname(at), { recursive: true });
-        renameSync(from, at);
-        const after = standingBases(tree, at);
-        if (after !== before) { why = `${before} agreed file(s) stood before the move and ${after} after`; renameSync(at, from); }
-      } catch (e) { why = e instanceof Error ? e.message : String(e); }
-      if (why !== null) { tree.movePaths(at, from); held.push(`${from}: ${why}; it stays where it stood`); continue; }
+      const { bases, why } = carryFolder(tree, from, at);
+      if (why !== null) { held.push(`${from}: ${why}; it stays where it stood`); continue; }
       moved.push({ from, to: at, bases });
       if (layer !== TEMP_LAYER_DIR) pairs.push({ from: rel, to });
     }

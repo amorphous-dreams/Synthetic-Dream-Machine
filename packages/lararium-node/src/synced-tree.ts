@@ -78,8 +78,8 @@
  * re-asks a pending pin's rest whenever the vessel says that document's saves rested (`rested`), never on a timer.
  */
 
-import { readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, unlinkSync, statSync } from "fs";
-import { join, resolve, sep } from "path";
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, unlinkSync, statSync } from "fs";
+import { dirname, join, resolve, sep } from "path";
 import { randomBytes } from "crypto";
 import { tagDigest, formatDigest } from "@lararium/mesh/agile-digest";
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -747,4 +747,29 @@ export class SyncedTree {
 
   /** Per-process write counter — one half of the temp file's unique name. */
   private static writeSeq = 0;
+}
+
+/** The agreements at or below `dir` whose file stands on disk, or stands at the same place below `files`. */
+const standingBases = (tree: SyncedTree, dir: string, files = dir): number => {
+  const at = syncedPath(dir);
+  return [...tree.entries(), ...tree.shadows().entries()].filter(({ base }) => (base.path === at || base.path.startsWith(at + sep)) && existsSync(syncedPath(files) + base.path.slice(at.length))).length;
+};
+
+/**
+ * ONE ROAD MOVES A FOLDER THE HOUSE PROJECTS, a face's and a realm's alike: what the house last agreed with each file goes ahead of the
+ * folder, so words typed while the house slept read as an edit there. A move cut between the two finishes at the next settle, which finds
+ * agreements naming the place ahead while their files stand here. Where the agreements standing after differ in number from those before,
+ * the folder goes back and `why` says so. Answers how many agreements went along.
+ */
+export function carryFolder(tree: SyncedTree, from: string, to: string): { readonly bases: number; readonly why: string | null } {
+  const before = standingBases(tree, from) + standingBases(tree, to, from), bases = tree.movePaths(from, to);
+  let why: string | null = null;
+  try {
+    mkdirSync(dirname(to), { recursive: true });
+    renameSync(from, to);
+    const after = standingBases(tree, to);
+    if (after !== before) { why = `${before} agreed file(s) stood before the move and ${after} after`; renameSync(to, from); }
+  } catch (e) { why = e instanceof Error ? e.message : String(e); }
+  if (why !== null) tree.movePaths(to, from);
+  return { bases, why };
 }
