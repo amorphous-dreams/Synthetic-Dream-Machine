@@ -57,7 +57,9 @@ test("a face lit later names the register too, and every word still goes to the 
   await expect.poll(() => doc.doc()?.words).toEqual({ founded: "stands" });
   const before = [rest.pieces(0x61), rest.pieces(0x62), rest.pieces(0x63)];
   await write(doc, "second"); await repo.flush();
-  expect([rest.pieces(0x61), rest.pieces(0x62), rest.pieces(0x63)], "place, holder, later face").toEqual([before[0], before[1]! + 1, before[2]]);
+  // One change rests as one piece or two: an id that begins with a zero byte, one in 256, also closes a fragment.
+  expect(rest.pieces(0x62), "the holder").toBeGreaterThan(before[1]!);
+  expect([rest.pieces(0x61), rest.pieces(0x63)], "place, later face").toEqual([before[0], before[2]]);
   expect(faults).toEqual([]); await close();
 });
 
