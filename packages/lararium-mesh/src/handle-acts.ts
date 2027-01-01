@@ -1,5 +1,5 @@
 /**
- * handle-acts — the four acts a person takes on a public name of theirs: publish, rotate, burn, attest.
+ * handle-acts — the acts a person takes on a public name of theirs: publish, rotate, burn, attest, and take its claim down or put it back.
  *
  * ONE RULE, EVERY VESSEL. A node, a tab and a phone each hand in their own ground (`HandleGround`): the WHO board, the
  * custody the root opens from, the sealed anchor, the store of own names. What an act does with them stands here alone.
@@ -23,8 +23,10 @@ import type { DocHandle } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
 import type { LarDoc } from "./base-doc.js";
 import { ownerKeysOfChain, readNameCards, type NameReading, type OwnersRead, type StandingName } from "./board-claims.js";
+import { markClaim, readClaimMark } from "./claim-edge.js";
 import { hex, hexToBytes } from "./crypto.js";
 import { ed25519SignerFromSeed } from "./ed25519-door.js";
+import { landEdgeKapae, writeEdgeKapae, type EdgeKapae } from "./edge-kapae.js";
 import type { FaceAnchor } from "./face-anchor.js";
 import { readFaceOwner, type FaceOwner } from "./face-reading.js";
 import { readHandleAnnounces } from "./handle-announce.js";
@@ -42,6 +44,8 @@ type Signer = (bytes: Uint8Array) => Promise<string>;
 /** What a vessel hands in: the ground one act stands on, for one face. */
 export interface HandleGround {
   readonly handleIndex: number;
+  /** The Nexus whose board this ground names. */
+  readonly nexus: string;
   /** The WHO board of the Nexus this name stands on. */
   readonly board: () => Promise<DocHandle<LarDoc>>;
   /** The vessel's own record of the names it published. */
@@ -98,9 +102,13 @@ export interface HandleActs {
   burn(opts?: { readonly fromPersona?: boolean }): Promise<HandleCard>;
   /** Sign one structured claim under the name's current key. It writes nothing to the board. */
   attest(claim: HandleClaim): Promise<HandleAttestation>;
+  /** Take the claim down on this board alone; the name lives on. False where it stood down already. */
+  takeDown(): Promise<boolean>;
+  /** Put a claim back that this name took down. False where it stood shown already. */
+  putBack(): Promise<boolean>;
 }
 
-/** The four acts over one face's ground. */
+/** The acts over one face's ground. */
 export function handleActs(ground: HandleGround): HandleActs {
   const h = ground.handleIndex;
   const refuse = (verb: string, why: string): never => { throw new Error(`[handle ${verb}] persona h${h}: ${why}`); };
@@ -167,6 +175,17 @@ export function handleActs(ground: HandleGround): HandleActs {
     return card;
   };
 
+  const markOf = (on: { readonly board: DocHandle<LarDoc>; readonly name: StandingName }) =>
+    readClaimMark(on.board.doc() as LarDoc | undefined, ground.nexus, on.name.nym, on.name.chain.at(-1)!.handleKeyDid);
+  const mark = (verb: string, down: boolean): Promise<boolean> => onName(verb, async (on) => {
+    const stands = await markOf(on);
+    if (stands.down === down) return false;
+    const act = await markClaim({ nexus: ground.nexus, nym: on.name.nym, down, after: stands.heads, seatedKey: on.name.chain.at(-1)!.handleKeyDid, sign: await on.mine() });
+    await landEdgeKapae(on.board, [act]);
+    await ground.rest?.();
+    return true;
+  });
+
   return {
     publish: async (glamour) => {
       const read = await readOwner();
@@ -189,13 +208,23 @@ export function handleActs(ground: HandleGround): HandleActs {
       });
     },
 
+    takeDown: () => mark("take down", true),
+    putBack: () => mark("put back", false),
+
     rotate: () => onName("rotate", async (on) => {
       const hand = await on.ownerHand();
+      // The fresh key raises a standing marker again, in the card's own write, so no reader sees the claim return.
+      const { down } = await markOf(on);
+      let carried: EdgeKapae | null = null;
       const turned = await rotateOwnHandle({
         board: on.board, nym: on.name.nym, expectedHeadCid: on.name.chain.at(-1)!.eventCid,
         seed: on.seed, handleIndex: h, contextBase: on.base,
         ownerAuthMemberPrefix: hand.ownerAuthMemberPrefix, ownerHeadOpKeyDid: hand.ownerAuthKeyDid, sign: hand.sign, ...ownersIn(on.by),
-        buildCard: (_event, chain, fresh) => cardOver(on.name, chain, fresh),   // the fresh key certifies the renewed card
+        buildCard: async (_event, chain, fresh) => {   // the fresh key certifies the renewed card
+          if (down) carried = await markClaim({ nexus: ground.nexus, nym: on.name.nym, down: true, after: [], seatedKey: chain.at(-1)!.handleKeyDid, sign: fresh });
+          return cardOver(on.name, chain, fresh);
+        },
+        alongside: (draft) => { if (carried) writeEdgeKapae(draft, carried); },
       });
       return turned.ok ? kept(on.names, on.base, turned.card) : refuse("rotate", turned.reason);
     }),

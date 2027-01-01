@@ -9,14 +9,18 @@ import { hex } from "../src/crypto.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
 import { mintFaceAnchor } from "../src/face-anchor.js";
 import { handleActs, ownerHandOf, type HandleGround } from "../src/handle-acts.js";
+import { claimsOnBoard, ownerKeysOfChain } from "../src/board-claims.js";
 import { readHandleAnnounces, writeHandleAnnounce } from "../src/handle-announce.js";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { headsThisCallerPresents, resolveOwnHandleChain } from "../src/handle-orchestration.js";
+import { markClaim } from "../src/claim-edge.js";
+import { writeEdgeKapae } from "../src/edge-kapae.js";
 import { mintHandleBurn, resolvedHeadHandleKey, verifyAttestation, type HandleClaim } from "../src/handle-kel.js";
 import type { OwnPublicHandleStore, PersonaPublicHandleRecord } from "../src/persona-glamour.js";
 import { mintPersonaInception } from "../src/persona-kel.js";
 
 const didOf = async (seed: Uint8Array): Promise<string> => `0x${hex(await ed.getPublicKeyAsync(seed))}`;
+const NEXUS = "ab".repeat(32);
 const CLAIM: HandleClaim = { surface: "dns-control", domain: "example.net" };
 
 function namesStore(): OwnPublicHandleStore {
@@ -35,13 +39,15 @@ async function person(root = new Uint8Array(32).fill(5)) {
   const device = (over: Partial<HandleGround> = {}) => {
     const names = namesStore();
     return handleActs({
-      handleIndex: 0, board: async () => board as never, names: async () => names,
+      handleIndex: 0, nexus: NEXUS, board: async () => board as never, names: async () => names,
       rootSeed: async () => { const s = Uint8Array.from(root); handed.push(s); return s; },
       anchor: async () => anchor, ownerChain: async (p) => (p === inception.prefix ? [inception] : null), ...over,
     });
   };
   const heads = headsThisCallerPresents({ memberPrefix: inception.prefix, keyDid: did });
-  return { device, doc, heads, handed, chain: (nym: string) => resolveOwnHandleChain(doc, nym, heads) };
+  /** How a reader at some Nexus sees each claim on this board. */
+  const shown = async (nexus = NEXUS) => (await claimsOnBoard(doc, { nexus, owners: async (p) => (p === inception.prefix ? ownerKeysOfChain([inception]) : null) })).map((c) => [c.word ?? c.lastWord, c.stands]);
+  return { device, doc, heads, handed, shown, chain: (nym: string) => resolveOwnHandleChain(doc, nym, heads) };
 }
 
 describe("a public name after its key turned", () => {
@@ -181,5 +187,45 @@ describe("the owner's hand", () => {
     expect(turned.chain.map((e) => e.kind)).toEqual(["inception", "rotation"]);
     await plant(turned);
     expect((await laptop.burn({ fromPersona: true })).chain.at(-1)!.kind).toBe("burn");
+  });
+});
+
+describe("a claim taken down for now", () => {
+  test("it leaves this board alone, comes back by the same hand, and a second press writes nothing", async () => {
+    const mara = await person(), laptop = mara.device();
+    await laptop.publish("Kiln");
+    expect(await mara.shown()).toEqual([["Kiln", "stands"]]);
+    expect(await laptop.takeDown()).toBe(true);
+    expect([await mara.shown(), await mara.shown("cd".repeat(32))]).toEqual([[["Kiln", "down"]], [["Kiln", "stands"]]]);
+    const rested = Object.keys(mara.doc.tiddlers).length;
+    expect([await laptop.takeDown(), Object.keys(mara.doc.tiddlers).length]).toEqual([false, rested]);
+    expect([await laptop.putBack(), await mara.shown()]).toEqual([true, [["Kiln", "stands"]]]);
+    expect([await laptop.takeDown(), await mara.shown()]).toEqual([true, [["Kiln", "down"]]]);
+  });
+
+  test("the key turns and the claim stays down; the key it turned to puts it back", async () => {
+    const mara = await person(), laptop = mara.device();
+    await laptop.publish("Kiln");
+    await laptop.takeDown();
+    await laptop.rotate(); await laptop.rotate();
+    expect(await mara.shown()).toEqual([["Kiln", "down"]]);
+    expect([await laptop.putBack(), await mara.shown()]).toEqual([true, [["Kiln", "stands"]]]);
+    await laptop.rotate();
+    expect(await mara.shown(), "a claim that stood shown takes no marker from a turn").toEqual([["Kiln", "stands"]]);
+  });
+
+  test("a stranger's marker, and one by a key that turned away, take nothing down", async () => {
+    const mara = await person(), laptop = mara.device(), card = await laptop.publish("Kiln");
+    const mark = async (sign: (b: Uint8Array) => Promise<string>, seatedKey: string) =>
+      writeEdgeKapae(mara.doc, await markClaim({ nexus: NEXUS, nym: card.nym, down: true, after: [], seatedKey, sign }));
+    const thief = new Uint8Array(32).fill(9);
+    await mark((b) => ed.signAsync(b, thief).then(hex), await didOf(thief));
+    await mark((b) => ed.signAsync(b, thief).then(hex), card.chain.at(-1)!.handleKeyDid);
+    expect(await mara.shown()).toEqual([["Kiln", "stands"]]);
+    await laptop.takeDown();
+    const old = Object.entries(mara.doc.tiddlers).filter(([title]) => title.includes("/edge-kapae/"));
+    await laptop.putBack(); await laptop.rotate();
+    for (const [title, record] of old) mara.doc.tiddlers[title] = record;
+    expect(await mara.shown()).toEqual([["Kiln", "stands"]]);
   });
 });

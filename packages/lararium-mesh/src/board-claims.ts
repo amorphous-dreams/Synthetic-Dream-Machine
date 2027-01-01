@@ -21,6 +21,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/handle-card
  */
+import { readClaimMark } from "./claim-edge.js";
 import type { LarDoc } from "./base-doc.js";
 import { readHandleAnnounces } from "./handle-announce.js";
 import { foldHandleCardsDetailed, verifyHandleCard, type HandleCard } from "./handle-card.js";
@@ -115,18 +116,21 @@ export interface BoardClaim {
   readonly nym: string;
   readonly word?: string;
   readonly lastWord?: string;
-  /** `waits`: something this claim rests on has not arrived here yet. `unproven`: what arrived proves no claim. */
-  readonly stands: "stands" | "burned" | "refused" | "waits" | "unproven";
+  /** `down`: its holder took it down here, and may put it back (`claim-edge.ts`). `waits`: something this claim rests on has not arrived here yet. `unproven`: what arrived proves no claim. */
+  readonly stands: "stands" | "down" | "burned" | "refused" | "waits" | "unproven";
   readonly why?: string;
 }
 
-/** Every claim on a board, by word and then by id. */
-export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly owners?: OwnerKeysOf; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
+/** Every claim on a board, by word and then by id. `nexus` names whose board this reads, so a holder's own marker over a claim counts. */
+export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly owners?: OwnerKeysOf; readonly nexus?: string; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
   const byNym = new Map<string, HandleCard[]>();
   for (const card of doc ? readHandleAnnounces(doc) : []) if (typeof card.nym === "string") byNym.set(card.nym, [...byNym.get(card.nym) ?? [], card]);
   const claims = await Promise.all([...byNym].map(async ([nym, cards]): Promise<BoardClaim> => {
     const reading = await readNameCards(cards, at), refused = at.refused?.has(nym) === true;
-    if (reading.reads === "standing" && !refused) return { nym, word: reading.name.glamour, stands: "stands" };
+    if (reading.reads === "standing" && !refused) {
+      const { glamour, chain } = reading.name, marked = at.nexus !== undefined && (await readClaimMark(doc, at.nexus, nym, chain.at(-1)!.handleKeyDid)).down;
+      return marked ? { nym, lastWord: glamour, stands: "down" } : { nym, word: glamour, stands: "stands" };
+    }
     const lastWord = await provedWord(cards, headsOf(at)), last = lastWord === null ? {} : { lastWord };
     if (refused) return { nym, ...last, stands: "refused" };
     return reading.reads === "unread" ? { nym, ...last, stands: reading.waits ? "waits" : "unproven", why: reading.why } : { nym, ...last, stands: "burned" };
