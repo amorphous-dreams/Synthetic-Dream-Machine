@@ -186,3 +186,13 @@ test("RED a lost device's guests leave with it, and the ending names them before
   for (const one of [lost, ben, kai]) await one.hear(await laptop.eventsFor(one.id));
   expect([await read(kai, store, next.bytes), await read(ben, store, next.bytes), await read(lost, store, next.bytes)]).toEqual(["past the loss", null, null]);
 });
+
+test("RED a device that ends its own word for a guest hears that another device's word still seats them; the card ends both", async () => {
+  const { phone, laptop, kai, store, group, closed } = await shared(170);
+  await laptop.seat(store, kai.id, "read"); await phone.hear(await laptop.eventsFor(phone.id));
+  await expect(phone.unseat(store, kai.id)).rejects.toThrow("seat-held-by-another");
+  expect((await phone.seats(store)).has(kai.id)).toBe(true);
+  await laptop.hear(await phone.eventsFor(laptop.id));
+  const ended = await endGuest(seed(170), { ...closed, missed: await laptop.eventsFor(closed.key) }, group, [store], kai.id);
+  for (const one of [phone, laptop]) { await one.hear(ended.news.get(one.id)!); expect((await one.seats(store)).has(kai.id)).toBe(false); }
+});
