@@ -22,6 +22,7 @@ import { claimsOnBoard, ownerKeysFromBoard, type BoardClaim } from "./board-clai
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { HANDLE_ANNOUNCE_PREFIX, readHandleAnnounces, writeHandleAnnounce } from "./handle-announce.js";
 import { verifyHandleCard, type HandleCard } from "./handle-card.js";
+import type { HandleKelEvent } from "./handle-kel.js";
 import { PERSONA_KEL_ENTRY_PREFIX } from "./persona-kel-board.js";
 import type { StoredLarRecord } from "./stored-value.js";
 
@@ -72,6 +73,21 @@ export async function proofOf(nym: string, copies: readonly Copy[]): Promise<Rec
     if (rest !== null && prefixes.has(rest.split("/")[0]!)) proof.set(title, record);
   }
   return Object.fromEntries(proof);
+}
+
+/**
+ * The longest key history of this name that proves itself across every copy, an ending included; null where no card of theirs proves here. Each
+ * step past the first counts under any key its owner ever held, so a card an owner signed before turning their own key goes on counting.
+ */
+export async function chainHeard(nym: string, copies: readonly Copy[]): Promise<readonly HandleKelEvent[] | null> {
+  const board = joined(new Set([nym]), copies), owners = ownerKeysFromBoard(board);
+  let longest: readonly HandleKelEvent[] | null = null;
+  for (const card of readHandleAnnounces(board)) {
+    if (card.nym !== nym) continue;
+    const verdict = await verifyHandleCard(card, async (prefix, key) => (await owners(prefix))?.held.has(key.toLowerCase()) === true);
+    if ((verdict.ok || verdict.reject === "burned") && card.chain.length > (longest?.length ?? 0)) longest = card.chain;
+  }
+  return longest;
 }
 
 /**

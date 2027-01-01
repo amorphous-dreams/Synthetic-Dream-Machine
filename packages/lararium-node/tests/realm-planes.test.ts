@@ -71,6 +71,9 @@ import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 const peer = (id: string) => id as PeerId;
 
 const A = "a".repeat(64), B = "b".repeat(64);
@@ -107,7 +110,7 @@ async function makeHolder(repo: Repo, options: {
   wornNames?: (nexusAid: string) => Promise<readonly string[] | undefined>; leafAidOf?: (peerId: string) => string | null; dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null }; charter?: RealmCharterConsult;
 } = {}) {
   const registry = await repo.create<LarDoc>(emptyLarDoc());
-  const holder = makeRealmPlane({ repo, registry, membership: options.membership ?? noMembers,
+  const holder = makeRealmPlane({ sealReading: MET_NOBODY, repo, registry, membership: options.membership ?? noMembers,
     base: options.base ?? denyAll,
     // A bare name reads as a realm the ledger notes under no Nexus yet.
     ...(options.realms ? { realms: async () => (await options.realms!()).map((r) => typeof r === "string" ? { realm: r, nexus: null } : r) } : {}),

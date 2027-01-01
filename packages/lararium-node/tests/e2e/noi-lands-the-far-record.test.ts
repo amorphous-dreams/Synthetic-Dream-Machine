@@ -170,7 +170,7 @@ describe("noi lands the far record: the ask on a real vessel", () => {
       async () => ({ home: await fieldsIn(at, vessel, "forge", title), far: await fieldsIn(at, vessel, "default", title) }),
       (r) => typeof r.home?.["fired"] === "string" && r.home["crossed"] === r.home["fired"] && r.far?.["answered"] === r.home["fired"], 120_000);
     const head = String(home?.["fired"]);
-    expect(far, "default holds the arrived msg, answered").toMatchObject({ "from-space": "forge", "caused-by": head, answered: head });
+    expect(far, "default holds the arrived msg, answered").toMatchObject({ "from-space": outputOf(minted)["slug"], "caused-by": head, answered: head });
     expect(home, "forge's msg reads crossed at the head it fired, and keeps every field it laid").toMatchObject({ place: "default", fired: head, crossed: head, "caused-by": head });
     expect(await fieldsIn(at, vessel, "forge", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
   });

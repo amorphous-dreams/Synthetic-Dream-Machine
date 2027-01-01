@@ -482,11 +482,11 @@ lares vessel floor status                                                 # the 
 
 ''Wearing another face.'' To write as the referee: `lares wear 2`, then reconnect `/mcp`. A session wears any lit face with no route (#/found).
 
-''A shared working layer.'' The first share of a wiki you made asks for the name its readers will see: type one, or press enter to let them see your own word. `handle='<name>'` on the line answers ahead.
+''A shared working layer.'' Readers see the name you publish, and `handle=notes` on the line publishes one. Leave it off and the first share of a wiki you made asks for the name: type one, or press enter to let them see your own word. A script that answers nothing shares no name, and its readers open the wiki by its id alone.
 
 ```sh
-lares wear 0 && lares wiki init notes                     # the steward makes it, and owns its working layer
-lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'
+lares wear 0 && lares wiki init notes new-realm=notes                     # the steward makes it, and owns its working layer
+lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0' handle=notes
 lares wiki share notes list=true
 ```
 
@@ -632,6 +632,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3n-34jikyFspKKP6crUF6-vIRKQN3i_Ci1WYtiGGNKA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bVKtUxp6eiImT9SyfU8NCoDZLoZeiH8A9W-bcCU4BxE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

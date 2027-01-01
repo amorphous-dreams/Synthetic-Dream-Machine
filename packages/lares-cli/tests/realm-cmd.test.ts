@@ -10,17 +10,16 @@
  *   RC3 THE RENAME MOVE: `realm rename <cur> --to <new>` moves `realms/<cur>/` to `realms/<new>/` in one rename (its one tree with
  *       it) at once while no vessel answers;
  *       while one does, the label moves and the folder waits for the vessel's next lock or re-stand, and the line says so
- *   RC4 `wiki init <slug> --realm <pet>` places the wiki into an existing realm before the mint (an unknown realm refuses before
- *       anything mints); with no `--realm` the wiki takes its own realm under its slug
  *   RC5 the help: `realm` stands in the table with its accepts entry, and the top-level list keeps its 66-line ceiling
  *   RC6 `realm list` reads a label whose slug the catalog holds no entry for as `(no wiki stands here)`; a catalogued one draws no note
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, writeFaceLabel } from "@lararium/node";
-import { cmdRealm, ensureWikiRealm, placeWikiInRealm, type RealmDoors } from "../src/commands/realm.js";
+import { folderMarksBytes } from "@lararium/mesh/wiki-folder";
+import { cmdRealm, type RealmDoors } from "../src/commands/realm.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { heldWords } from "../src/commands/realm-doors.js";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -29,10 +28,14 @@ let p: string;
 let said: string[];
 let live: boolean;
 let doors: RealmDoors;
+let acts: [string, Record<string, unknown>][];
+let known: { id: string; word: string }[] | null;
 beforeEach(() => {
   p = mkdtempSync(join(tmpdir(), "lar-realm-cmd-"));
-  said = []; live = false;
+  said = []; live = false; acts = []; known = null;
   doors = {
+    realms: async () => known,
+    act: async (verb, ask) => { acts.push([verb, ask]); return live ? { ok: true, output: {}, error: null } : { ok: false, output: {}, error: "no vessel answers" }; },
     projections: () => p,
     seat: async () => ({ house: live ? "seated" : "asleep" }),
     wikis: async () => (live ? ["notes", "elyncia"] : null),
@@ -122,15 +125,17 @@ describe("lares realm", () => {
     expect(existsSync(join(p, "realms", "Garden"))).toBe(false);
   });
 
-  test("RC4 a wiki placed at init lays under an existing realm; an unknown realm refuses before the mint; no --realm takes the slug", async () => {
-    await run(["move", "lore"], { to: "Garden" });
-    expect((await placeWikiInRealm(doors, "works", "Garden")).petName).toBe("Garden");
-    expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "lore" }, { slug: "works" }]);
-    await expect(placeWikiInRealm(doors, "works", "Elsewhere")).rejects.toThrow(/realm-unnamed/);
-    expect(readFileSync(join(p, "config", "realm-labels", "Garden.json"), "utf8")).toContain("works");
-    live = true;
-    const own = await ensureWikiRealm(doors, "notes");
-    expect(own.label).toEqual({ schema: "lar-realm-label", petName: "notes", realms: [{ slug: "notes" }], bags: ["notes"] });
+  test("RC4 a wiki with a page in its face's book moves and renames by that page alone; with no vessel up, nothing turns", async () => {
+    const relation = "1b1b1b1b-0000-4000-8000-000000000001", id = `id-${"b".repeat(26)}`, realm = `id-${"c".repeat(26)}`;
+    writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, p); ensureRealmLabel(p, "notes");
+    mkdirSync(join(p, "config", "folder-marks"), { recursive: true }); writeFileSync(join(p, "config", "folder-marks", `${relation}.json`), folderMarksBytes(relation, [{ id, word: "notes" }]));
+    const labels = readRealmLabels(p);
+    expect(await run(["move", "notes"], { to: "play" })).toBe(1); expect(said.join("\n")).toMatch(/nothing moved.*needs the house up/s);
+    live = true; known = [{ id: realm, word: "notes" }];
+    expect(await run(["move", "notes"], { to: "play" })).toBe(0); expect(await run(["rename", "notes"], { to: "atelier" })).toBe(0);
+    expect(acts.slice(1)).toEqual([["init-wiki", { slug: id, word: "notes", "new-realm": "play", move: "yes" }], ["tiddler-put", { recipe: "default", bag: "personal", title: `$:/lares/names/${realm}`, fields: { caption: "atelier" } }]]);
+    known = null; expect(await run(["rename", "notes"], { to: "atelier" })).toBe(1); expect(acts.length).toBe(3);
+    expect(readRealmLabels(p), "the vessel turns the labels, never this line").toEqual(labels);
   });
 
   test("RC5 the help keeps its entry: one line for the door on the list, depth on the unfold", async () => {

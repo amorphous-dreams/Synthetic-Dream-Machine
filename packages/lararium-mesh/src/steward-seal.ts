@@ -14,7 +14,7 @@
  *
  * WHAT A HANDLE SEAL PROVES. The head key the carried chain seats signed this record under that chain state.
  * A reader that holds no owner heads trusts a chain that holds its inception alone (`headWithoutResolver`). A
- * reader that holds its own chain for the Handle (`heldChain`: its handle book) reads the seal against it: a
+ * reader that holds its own chain for the Handle (`heldChain`: off its boards and its names books) reads the seal against it: a
  * seal under a head the reader's chain moved past reads stale, and a seal under a name the reader saw burned
  * reads burned. A reader that holds neither learns of a later rotation or burn from a fresh seal alone.
  *
@@ -101,7 +101,7 @@ export interface StewardSealReading {
   /** The owners' heads, for a chain that carries a step past its inception. Absent, such a chain reads
    *  `handle-rotation-unverified`. */
   readonly ownerHeads?: OwnerHeadResolver;
-  /** The chain THIS reader holds for a Handle (its own handle book), or null where it holds none. One chain
+  /** The chain THIS reader holds for a Handle (off its boards and its names books), or null where it holds none. One chain
    *  per call, for the one prefix a seal names: no reading here takes a collection of Handles. A lookup that
    *  throws reads the seal `chain-invalid`: a book that will not open never falls back to the carried chain. */
   readonly heldChain?:  (prefix: string) => readonly HandleKelEvent[] | null | Promise<readonly HandleKelEvent[] | null>;

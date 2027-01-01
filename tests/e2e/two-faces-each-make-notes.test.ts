@@ -104,12 +104,19 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
     expect(lar.bootLog()).not.toContain(`realms/${SLUG}/wikis/${SLUG}: no road pours it`);
   });
 
+  test("T4b RED: a visit to the engineer's notes opens the engineer's, though the steward calls a wiki notes too", async () => {
+    await wear(0);
+    const theirs = await lar.cli(["get", `title=${PAGES[1]!.title.replace("lar://", "engineer:lar://")}`, "json=false"]);
+    say("h0 visits the engineer's notes", theirs);
+    expect(said(theirs)).toContain(PAGES[1]!.words);
+  });
+
   test.skipIf(seatLaunched)("T5: shared, both open to the engineer, and a word written in each stays in each", async () => {
     const theirs = (page: string): string => wikiTitle("steward-notes", `lar:///${PAGE}-${page}`), mine = (page: string): string => wikiTitle(SLUG, `lar:///${PAGE}-${page}`);
     const get = async (title: string): Promise<string> => said(await lar.cli(["get", `title=${title}`, "json=false"]));
     const put = async (title: string, words: string): Promise<void> => { const did = await lar.cli(["put", `title=${title}`, "create=true", `text=${words}`, "json=false"]); expect(did.code, said(did)).toBe(0); };
     await wear(0);
-    const shared = await lar.cli(["wiki", "share", SLUG, "read=h1", "write=h1", "json=false"]);
+    const shared = await lar.cli(["wiki", "share", SLUG, "read=h1", "write=h1", `handle=${SLUG}`, "json=false"]);
     say("h0 shares notes", shared);
     expect(shared.code, said(shared)).toBe(0);
     await wear(1);

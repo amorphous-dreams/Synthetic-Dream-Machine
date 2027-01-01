@@ -19,10 +19,13 @@ import { fleetFrontierCarriage } from "@lararium/mesh/fleet-frontier";
 import { sayMissedAbroad, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
 import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { homesOf } from "@lararium/keyhive/repo-homes";
+import { wikiLayers } from "@lararium/mesh/layer-address";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { larBootstrapPath } from "./vessel-paths.js";
 import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
 import { closedCirclesOf, faceDevicesRecord } from "@lararium/mesh/face-devices-record";
+import { readFaceAddressSecret } from "./fleet-join-custody.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { readLocalPersonaKelChain } from "./local-persona-kel.js";
 import { faceWays } from "./nexus-seats.js";
@@ -58,6 +61,13 @@ export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: s
     if (home) await sayMissedAbroad(ports, home);
   }
   planes[own.url] = bytesToBase64(stoodDocumentBytes(own));
+  // AND THE FACE'S NAMES BOOK, whole: the people it follows, its words for them, and the signed proofs beside them. A lone device gets all of
+  // it back, and a later meeting with another device merges as any two copies do.
+  const name = await readFaceAddressSecret(group);
+  if (!name) return { lacks: "the face's private name" };
+  const book = await findOrThrow(repo, wikiLayers(name, DAEMON_WIKI_SLUG).personal, "the face's names book").catch(() => null);
+  if (!book) return { lacks: "the face's names book" };
+  planes[book.url] = bytesToBase64(stoodDocumentBytes(book));
   const root = signerDid!.toLowerCase().replace(/^0x/, "");
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
   return {

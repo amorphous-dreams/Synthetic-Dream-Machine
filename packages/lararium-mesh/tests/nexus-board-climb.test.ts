@@ -167,7 +167,7 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
     // THE HARM, measured: the realm-announce board the island reads announces nothing, so the book is invisible.
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc())).toEqual([]);
 
-    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: island, realmId: CHARTER });
+    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: island, realm: { id: CHARTER, sealReading: { heldChain: () => null } } });
     expect(act.act, "a projection is RE-ANNOUNCED, never carried").toBe("re-announce");
     expect(act.landed).toBe(1);
 
@@ -188,7 +188,7 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
     const foreign = await publicBook("nexus-someotherrealm", "lar:///ha.ka.ba/books/another-realm");
     (await board(r, realmDocUrl(CHARTER))).change((d) => writeRealmBagRegistration(d, foreign));
 
-    await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: EXPLICIT, realmId: CHARTER });
+    await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: EXPLICIT, realm: { id: CHARTER, sealReading: { heldChain: () => null } } });
 
     const books = publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(EXPLICIT))).doc());
     expect(books, "a copy would launder the stale entry and the foreign realm's book; a re-derivation cannot")
@@ -199,7 +199,7 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
 
   test("CONTROL — a vessel in NO realm announces nothing (it registers nothing either)", async () => {
     const r = repo();
-    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: OWN, realmId: null });
+    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: OWN, realm:   null });
     expect(act).toEqual({ board: "realm-announce", act: "re-announce", landed: 0, from: [] });
     expect(await keysOn(r, realmAnnounceDocUrl(OWN))).toEqual([]);
   });
@@ -221,7 +221,7 @@ describe("④ WHO and carriage stay where they are", () => {
     }
 
     await climbNexusBoards({
-      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realmId: CHARTER,
+      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realm: { id: CHARTER, sealReading: { heldChain: () => null } },
     });
 
     expect(await keysOn(r, whoBoardDocUrl(EXPLICIT)),
@@ -256,7 +256,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     expect(island).toBe(OWN);
     expect(nexusIslandsBelow(at), "the bottom of the gradient offers no source").toEqual([]);
 
-    const climb = await climbNexusBoards({ repo: r, nexusPubkey: island, priorIslands: nexusIslandsBelow(at) });
+    const climb = await climbNexusBoards({ repo: r, nexusPubkey: island, priorIslands: nexusIslandsBelow(at), realm: null });
     expect(climb.landed).toBe(0);
     for (const url of [kapaeAntigenDocUrl(OWN), realmAnnounceDocUrl(OWN)]) {
       expect(await keysOn(r, url)).toEqual([]);
@@ -272,7 +272,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     expect(() => nexusScopeOrThrow(torn)).toThrow(/torn/i);
     expect(nexusIslandsBelow(at), "a torn standing names no island, so it offers no source").toEqual([]);
     // Even called directly (a caller that swallowed the refusal), the climb moves nothing.
-    const climb = await climbNexusBoards({ repo: r, nexusPubkey: OWN, priorIslands: nexusIslandsBelow(at) });
+    const climb = await climbNexusBoards({ repo: r, nexusPubkey: OWN, priorIslands: nexusIslandsBelow(at), realm: null });
     expect(climb.landed).toBe(0);
   });
 
@@ -284,7 +284,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     (await board(r, realmDocUrl(CHARTER))).change((d) => writeRealmBagRegistration(d, rec));
 
     const run = () => climbNexusBoards({
-      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realmId: CHARTER,
+      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realm: { id: CHARTER, sealReading: { heldChain: () => null } },
     });
 
     const first = await run();
@@ -309,7 +309,7 @@ describe("⑤ the climb runs every boot, and ratchets on INTENT alone", () => {
     const beforeAntigen = await keysOn(r, kapaeAntigenDocUrl(CHARTER));
 
     await climbNexusBoards({
-      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realmId: CHARTER,
+      repo: r, nexusPubkey: EXPLICIT, priorIslands: nexusIslandsBelow(AT_EXPLICIT), realm: { id: CHARTER, sealReading: { heldChain: () => null } },
     });
 
     expect(await keysOn(r, kapaeAntigenDocUrl(CHARTER))).toEqual(beforeAntigen);

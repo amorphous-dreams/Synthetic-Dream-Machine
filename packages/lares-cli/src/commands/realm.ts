@@ -20,13 +20,13 @@
  * stands, never half-moved.
  *   - `list`: each realm, its pet name, its wikis' folders and the canon realm ids it holds. Local alone.
  *
- * `lares wiki init <slug> realm=<pet>` places the wiki in an existing realm before it mints (`placeWikiInRealm`), so its first
- * mount lays under the realm.
+ * `lares wiki init <slug> realm=<pet>` makes the wiki in a realm that stands, and its folder follows (`init-wiki`).
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
+import { wordKey } from "@lararium/mesh/place-book";
 import { join } from "node:path";
-import { moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves, settleFaceFolders, openSyncedTree } from "@lararium/node";
+import { findRealmLabel, idMarkedAt, moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves, settleFaceFolders, openSyncedTree } from "@lararium/node";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -34,7 +34,7 @@ import { houseFaceNames, LIVE_REALM_DOORS, type RealmDoors } from "./realm-doors
 import { tableCovers } from "../verb-table.js";
 import { REALM_VERBS } from "../door-verbs.js";
 
-export { ensureWikiRealm, houseFaceNames, LIVE_REALM_DOORS, placeWikiInRealm, type RealmDoors, type RealmSeat } from "./realm-doors.js";
+export { houseFaceNames, LIVE_REALM_DOORS, type RealmDoors, type RealmSeat } from "./realm-doors.js";
 
 /**
  * THE QUIET POINT FOR A MOVE: where the house sleeps, settle now (the folders move in one rename each); otherwise a vessel may stand and its
@@ -53,6 +53,20 @@ function toOption(args: ParsedArgs): string | null {
   return typeof to === "string" && to !== "" ? to : null;
 }
 
+/**
+ * A WIKI WITH A PAGE IN ITS FACE'S BOOK OF NAMES MOVES BY THAT PAGE, and the vessel lays its folder after it. So the line needs a vessel up and
+ * the face worn: a label turned alone would read back to the page's realm at the next start. A wiki no mark holds an id for keeps its label as its one place.
+ */
+async function byThePage(args: ParsedArgs, doors: RealmDoors, verb: string, ask: Record<string, unknown>, done: string, said: Record<string, unknown>): Promise<number> {
+  const got = await doors.act(verb, ask);
+  if (!got.ok) {
+    emit(args, { ok: false, error: { code: got.named ?? "page-unmoved", message: got.error ?? "the vessel named no reason" }, human: () => doors.err(`lares realm: nothing moved (${got.error ?? "the vessel named no reason"}). Its place rests on a page in the face's book of names, so this line needs the house up and that face worn.`) });
+    return 1;
+  }
+  emit(args, { ok: true, data: said, human: () => { doors.out(done); doors.out("  its folder follows at the vessel's next lock or re-stand"); } });
+  return 0;
+}
+
 /** `lares realm rename <current pet> to=<new pet>`: the label moves at once; its folders follow at a quiet point. */
 async function cmdRename(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   const [current, ...rest] = args.positional.slice(1);
@@ -60,7 +74,11 @@ async function cmdRename(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   if (current === undefined || rest.length > 0 || to === null) {
     return refuseUsage(args, "realm rename", helpLines("realm rename"), rest.length > 0 ? `unknown word "${rest[0]}"` : "name the realm and its new pet name: `lares realm rename <current pet> to=<new pet>`");
   }
-  const projections = doors.projections();
+  const projections = doors.projections(), paged = findRealmLabel(projections, current)?.realms.some((one) => idMarkedAt(projections, one.slug) !== null) === true;
+  const held = paged ? (await doors.realms() ?? []).filter((one) => one.id === current || wordKey(one.word) === wordKey(current)) : [];
+  if (paged && held.length === 0) throw new RealmRefused("realm-unnamed", `the worn face's book of names holds no realm "${current}" it can read now; raise the house and wear the face that made it`);
+  if (held.length > 1) throw new RealmRefused("realm-unnamed", `this face calls ${held.length} realms "${current}"; name the one by its id: ${held.map((one) => one.id).join(", ")}`);
+  if (paged) return byThePage(args, doors, "tiddler-put", { recipe: "default", bag: "personal", title: `$:/lares/names/${held[0]!.id}`, fields: { caption: to } }, `lares realm rename: "${current}" now reads "${to}"`, { petName: to, did: "renamed", from: current });
   const r = nameRealm(projections, to, { from: current, faceNames: houseFaceNames(projections), asks: !args.flags["yes"] });
   const move = r.did === "renamed" ? await settleOrDefer(doors, r.label.realms[0]?.slug ?? r.label.bags[0] ?? "") : null;
   emit(args, {
@@ -83,7 +101,8 @@ async function cmdMove(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   if (slug === undefined || rest.length > 0 || to === null) {
     return refuseUsage(args, "realm move", helpLines("realm move"), rest.length > 0 ? `unknown word "${rest[0]}"` : "name the wiki and its realm: `lares realm move <wiki slug> to=<realm pet>`");
   }
-  const projections = doors.projections();
+  const projections = doors.projections(), id = idMarkedAt(projections, slug);
+  if (id !== null) return byThePage(args, doors, "init-wiki", { slug: id, word: slug, "new-realm": to, move: "yes" }, `lares realm move: "${slug}" stands in the realm "${to}"`, { slug, petName: to });
   const r = moveWikiToRealm(projections, slug, to, { faceNames: houseFaceNames(projections), asks: !args.flags["yes"] });
   const label = r.label;
   const move = await settleOrDefer(doors, slug);

@@ -7,11 +7,15 @@ let held: string[] = [];
 let budget = 3;
 let extra: Record<string, unknown> = {};
 let holdOut: Record<string, unknown> | null = null;
+let house: Record<string, unknown> = { wikis: [] };
+let asked: Record<string, unknown> = {};
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: () => null,
-  runVerb: async (name: string) => {
+  runVerb: async (name: string, args: Record<string, unknown>) => {
     sent.push(name);
+    if (name === "init-wiki") asked = args;
+    if (name === "list-wikis") return { status: "done", requestId: "r", results: { summary: { ok: true, output: house } } };
     const output = name === "init-wiki" ? { status: minted, ...extra, wikiUri: "u", wikiDocUrl: "d", recipeUri: "r" }
       : name === "wiki-active" ? { active: [], held, holdBudget: budget, activationCap: 4 }
       : holdOut ?? { held: true, holds: [...held, "fresh"], budget };
@@ -25,7 +29,7 @@ import { parseArgs } from "../src/parse-args.js";
 
 let text = "";
 beforeEach(() => {
-  sent.length = 0; text = ""; minted = "minted"; held = []; budget = 3; extra = {}; holdOut = null;
+  sent.length = 0; text = ""; minted = "minted"; held = []; budget = 3; extra = {}; holdOut = null; house = { wikis: [] }; asked = {};
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { text += a.join(" ") + "\n"; });
   vi.spyOn(process.stdout, "write").mockImplementation(((s: string | Uint8Array) => { text += String(s); return true; }) as typeof process.stdout.write);
 });
@@ -67,4 +71,21 @@ test("a hold the vessel refuses names its cause and its detail, and the mint sti
   expect(text).toContain("hold-full");
   expect(text).toContain("this face holds b");
   expect(text).not.toContain("face-0");
+});
+
+test("a making that picks no realm makes nothing, and prints one whole line for each realm and one for a new one", async () => {
+  house = { wikis: [], realms: [{ id: "id-a", word: "work" }, { id: "id-b", word: "play" }] };
+  const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  expect(await cmdWikiInit(parseArgs(["wiki", "garden", "json=false"]))).toBe(2);
+  expect(sent).not.toContain("init-wiki");
+  expect(err.mock.calls.flat().filter((line) => String(line).startsWith("  "))).toEqual(["  lares wiki init garden realm=play", "  lares wiki init garden realm=work", "  lares wiki init garden new-realm=garden"]);
+});
+test("the realm its maker picks rides the one act, and the answer says where the wiki stands", async () => {
+  house = { wikis: [], realms: [{ id: "id-a", word: "work" }] }; extra = { standsIn: ["work"] };
+  expect(await cmdWikiInit(parseArgs(["wiki", "garden", "realm=work", "json=false"]))).toBe(0);
+  expect(asked).toEqual({ slug: "garden", realm: "work" }); expect(text).toMatch(/realm: +work$/m);
+});
+test("a wiki that stands already asks for no realm", async () => {
+  house = { wikis: [{ slug: "id-g", called: "garden" }], realms: [] }; minted = "already-exists";
+  expect(await cmdWikiInit(parseArgs(["wiki", "garden", "json=false"]))).toBe(0); expect(asked).toEqual({ slug: "garden" });
 });

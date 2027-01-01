@@ -1,21 +1,19 @@
 /**
  * realm-doors — what `lares realm` and `lares wiki init` read of the house and the vessel for a realm: the local labels' home, the
- * vessel's working layer seat (the canon realm ids its ledger binds, and whether any vessel answers at all), and the two placements a
- * mint makes (into an existing realm, or the wiki's own realm under its slug). Apart from the verbs, so a door that places a wiki
- * reads no realm flag.
+ * vessel's working layer seat (the canon realm ids its ledger binds, and whether any vessel answers at all). A wiki's making places it by
+ * the one act every door presses (`init-wiki`), and its folder follows there.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, FACES_PROJECTION_DIR, findRealmLabel, labelledRelations, larHouseRoot, placeInRealm, readFaceLabel,
-  RealmRefused, setAsideRetiredWiki, type RealmEnsured, type RealmLabel,
+  FACES_PROJECTION_DIR, labelledRelations, larHouseRoot, readFaceLabel, setAsideRetiredWiki,
 } from "@lararium/node";
 import { vesselDid } from "../env.js";
 import { readFault, readRefusal, type HouseReading } from "../house-reading.js";
 import { runVerb } from "../verb-call.js";
-import { summaryOutput } from "../verb-result.js";
+import { readVerbOutcome, summaryOutput, type VerbOutcome } from "../verb-result.js";
 
 /** What the vessel answered a wiki's seat: `seated`, else how the house read. */
 export interface RealmSeat { readonly house: "seated" | HouseReading }
@@ -29,6 +27,10 @@ export interface RealmDoors {
   /** The words the vessel's catalog holds wikis under (`list-wikis`): each slug, and for a wiki another face handed over the word its
    *  maker chose, since a household realm keeps it by that word. Null where no vessel answers. */
   wikis(): Promise<readonly string[] | null>;
+  /** Every realm the worn face's book of names knows. Null where no vessel answers, or none wears a face. */
+  realms(): Promise<readonly { readonly id: string; readonly word: string }[] | null>;
+  /** Run one act the vessel holds (`init-wiki`, `tiddler-put`), and answer what came of it. */
+  act(verb: string, args: Record<string, unknown>): Promise<VerbOutcome>;
   out(line: string): void;
   err(line: string): void;
 }
@@ -40,6 +42,16 @@ export const heldWords = (wikis: readonly unknown[]): string[] =>
 /** The doors over the house LAR_ROOT names. */
 export const LIVE_REALM_DOORS: RealmDoors = {
   projections: () => larHouseRoot(),
+  realms: async () => {
+    try {
+      const listed = (summaryOutput(await runVerb("list-wikis", {}, await vesselDid())) as { realms?: unknown } | null)?.realms;
+      return Array.isArray(listed) ? listed as { id: string; word: string }[] : null;
+    } catch { return null; }
+  },
+  act: async (verb, args) => {
+    try { return readVerbOutcome(await runVerb(verb, args, await vesselDid())); }
+    catch (err) { return { ok: false, output: {}, error: err instanceof Error ? err.message : String(err) }; }
+  },
   seat: async (slug) => {
     try {
       const r = await runVerb("working-layer-seat", { slug }, await vesselDid());
@@ -77,22 +89,7 @@ export function houseFaceNames(projections: string): string[] {
   return [...names];
 }
 
-/**
- * PLACE A WIKI IN A NAMED REALM: the label takes the slug (and its canon bag), regrouping it from any other label. Throws {@link RealmRefused} by name (an unnamed realm, a private slug).
- */
-export async function placeWikiInRealm(doors: RealmDoors, slug: string, petName: string): Promise<RealmLabel> {
-  const projections = doors.projections();
-  if (findRealmLabel(projections, petName) === null) throw new RealmRefused("realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: \`lares realm list\` names them, and \`lares realm move <slug> to=${petName}\` gathers a wiki into a new one`);
-  return placeInRealm(projections, petName, { slug });
-}
-
 /** THE RETIRED FOLDER STEPS ASIDE: the workspace mirror folder of the wiki the worn face meant moves by rename, never deleted (null: nothing to move). */
 export function setAsideWikiFolder(doors: RealmDoors, slug: string, worn: string | null): { readonly from: string; readonly to: string } | null {
   return setAsideRetiredWiki(doors.projections(), slug, worn);
-}
-
-/** THE DEFAULT AT MINT: a wiki minted with no `realm=` takes its own realm label under its slug (or the collision rule's name);
- *  a wiki some label already holds keeps it. */
-export async function ensureWikiRealm(doors: RealmDoors, slug: string): Promise<RealmEnsured> {
-  return ensureRealmLabel(doors.projections(), slug);
 }

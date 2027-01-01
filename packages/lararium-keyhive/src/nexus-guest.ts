@@ -29,6 +29,7 @@ import { type RealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import type { HeldKeys } from "@lararium/mesh/signer-class";
 import type { FaceKeeping } from "./face-keeping.js";
+import { namesReading } from "./names-reading.js";
 import { bareId } from "./bare-id.js";
 import { bookMayMove, booksBeginAbroad, faceWays, goAbroad, heardAbroad, houseHands, opensAbroad, trueHomesAbroad, waysSaid, type FaceWays, type GuestWay } from "./face-ways.js";
 import { chooseHearthDial, fileHearthPins, hearthNameOf } from "./hearth-gate-pins.js";
@@ -97,6 +98,9 @@ export interface NexusGuest {
 
 const charterOf = (way: FaceAbroad | undefined): NexusDoc | null => way?.charter ? parseNexusDoc(way.charter) : null;
 
+/** The key a Nexus's boards stand under, as its keeper's answer pins it; none until the keeper answered. */
+const boardKeyOf = ({ admit }: FaceAbroad): string[] => { const bundle = admit ? readAdmitBundleText(admit) : null, pin = bundle && chooseHearthDial({ explicitUrl: bundle.syncUrl ?? null, kept: [bundle] }).pin; return pin ? [pin.nexus] : []; };
+
 export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   const { repo, hives, keeping, group, device, custody, catalog, pins } = ports, log = ports.log ?? (() => {});
   const ways: FaceWays = await faceWays(repo, keeping, group, device), record = await faceDevicesRecord(repo, group);
@@ -111,6 +115,8 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
     carried: () => [...ways.all().values()].flatMap((way) => charterOf(way) ?? []),
     contracted: async (nexus) => opensAbroad(homes.get(nexus)) === true,
     wornNames: async (nexus) => { if (!ways.all().has(nexus)) return []; const leaf = await custody.leaf(nexus); leaf.seed.fill(0); return [leaf.verifyingKey.toLowerCase()]; },
+    // A keeper's own boards may rest here too, so each Nexus this face went to answers beside its people's proofs.
+    sealReading: namesReading({ nexuses: () => [...ways.all().values()].flatMap(boardKeyOf), read: (url) => docAtRest(repo, url), privateNames: async () => (await ports.faces()).flatMap(({ secret }) => secret ?? []) }),
     onRefold: () => { void shelve(); }, onLog: (line) => log(`[realm] ${line}`),
   });
 

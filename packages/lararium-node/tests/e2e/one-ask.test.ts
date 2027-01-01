@@ -106,10 +106,11 @@ describe("one ask visits every wiki, on a real vessel", () => {
   test("the call answers from each wiki under an address that reads back, a card reads, and a slip refuses by name", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lararium");
-    const slugs = ["harbor", "notes", "quay", "yard"];
+    const slugs = ["harbor", "notes", "quay", "yard"], ids: Record<string, string> = {};
     for (const slug of slugs) {
       const minted = await askVerb(at, first.vessel, "init-wiki", { slug });
       expect(minted["status"], `the face mints ${slug}: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
+      ids[slug] = String(outputOf(minted)["slug"]);
     }
     await first.down();
 
@@ -154,7 +155,7 @@ describe("one ask visits every wiki, on a real vessel", () => {
     console.log(`[one-ask] ${cards.length} wikis cold ${Math.round(cold.ms)} ms; 6 wikis warm ${warm.map((ms) => Math.round(ms)).join(" ")} ms`);
 
     const card = outputOf(await call("get", { title: "lar:///ha.ka.ba/wikis/notes" }));
-    expect((card["tiddler"] as { fields: Record<string, string> }).fields).toMatchObject({ wiki: "notes", "writable-bag": "lar:///ha.ka.ba/wikis/notes/working" });
+    expect((card["tiddler"] as { fields: Record<string, string> }).fields).toMatchObject({ wiki: "notes", "writable-bag": `lar:///ha.ka.ba/wikis/${ids["notes"]}/working` });
     expect(JSON.stringify(await call("get", { filter: "[all[wikkis]] :visit[search[zephyrboat]]" }))).toContain("visit-no-wikis");
     expect(JSON.stringify(await call("put", { title: "lar:///ha.ka.ba/wikis/notes", text: "mine" }))).toContain("wiki-card-derived");
   });
