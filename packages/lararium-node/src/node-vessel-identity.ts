@@ -345,7 +345,7 @@ export async function rotatePlace(opts: { card: Uint8Array; placeFoundingCard: P
  * Causal-islands alignment: keypair generation runs as a device-local operation that
  * MUST complete before any Automerge doc opens. The verifyingKey flows into the
  * cold-boot ceremony, which lands the IdentityTiddler on IdentitiesDoc through mesh's
- * `landCeremonyTiddlers` door, never through a wiki's shore (another island).
+ * `landDeviceEntry` door, never through a wiki's shore (another island).
  */
 /** A vessel key that could not mint: no custody stands open, so no founding holds this place. */
 export class VesselKeyMintRefused extends Error {

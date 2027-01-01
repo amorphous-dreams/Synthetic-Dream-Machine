@@ -8,7 +8,7 @@
  * on a spaced `@name` literal in the sources that print one.
  *
  * These are LABELS — diagnostics, log lines, error text. The wire keys a face's founding log writes
- * (`persona`, `identities`, `circles`, `sessions`, `intents`: keyhive `ceremony-core.ts`) and the bag
+ * (`persona`, `identities`, `sessions`, `intents`: keyhive `ceremony-core.ts`) and the bag
  * ids (`bagUri("daemon")`) are their own identifiers and never read this table.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/grammar-watch
@@ -18,7 +18,6 @@ export const PLANE_LABELS = {
   crossroads: "crossroads-plane",
   catalog:    "catalog-plane",
   persona:    "persona-plane",
-  circles:    "circles-plane",
   identities: "identities-plane",
   sessions:   "sessions-plane",
   intents:    "intents-plane",
@@ -31,7 +30,7 @@ export const PLANE_LABELS = {
 
 export type PlaneName = keyof typeof PLANE_LABELS;
 
-/** A plane's label, or a per-tag plane's (`circles-plane-<tag>`, `intents-plane-<tag>`). */
+/** A plane's label, or a per-tag plane's (`sessions-plane-<tag>`, `intents-plane-<tag>`). */
 export function planeLabelOf(name: PlaneName, tag?: string): string {
   return tag ? `${PLANE_LABELS[name]}-${tag}` : PLANE_LABELS[name];
 }

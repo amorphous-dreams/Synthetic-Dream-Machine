@@ -4,7 +4,7 @@
  * never federates.
  *
  * ── THE FOLLOW GRAPH LIVES ELSEWHERE, IN ONE HOME ───────────────────────────────────────────────
- * "Adding to a circle IS the follow." The graph rests on the persona-scoped circles plane, reached through the
+ * A follow writes one page in the face's own names book (`people-book`), reached through the
  * daemon's circle verbs; this module holds no record of it and no file under the identity home carries an edge. The
  * handle-book stays here because it holds what a follow never publishes: which cards this vessel verified, and
  * what its reader calls them.

@@ -7,7 +7,7 @@
  * certifies itself with a key IT minted, never one the Herm supplied.
  *
  * SERVE FIRE, NEVER KEY (load-bearing, by PLACEMENT). The bulb carries genesis + engine + grammar — NEVER a signing
- * key. `generateOrLoadVesselIdentity` mints the device's OWN Ed25519 HERE, on the cold device; `buildCeremonyTiddlers`
+ * key. `generateOrLoadVesselIdentity` mints the device's OWN Ed25519 HERE, on the cold device; `landDeviceEntry`
  * runs on THAT verifying key. The Herm's process never mints, holds, or touches the kindled identity — placement
  * forbids it (no key rides the bulb to supply). So two devices kindling the SAME bulb become two DISTINCT sovereigns
  * (distinct did:keys), never one conscripted identity.
@@ -21,10 +21,10 @@
  *
  * OPEN PATH (bulb ⊥ stolon). Kindle births a STRANGER's own sovereign hearth (permissionless growth) — distinct from
  * the stolon, which invites a device into YOUR fleet (the closed path). Kindle joins no fleet: it seeds a FRESH
- * social plane (its own identities and circles docs), never the Herm's.
+ * social plane (its own identities doc), never the Herm's.
  *
- * SCOPE. `kindleFromBulb` runs the LIGHT cold-boot ceremony — oracle island + the device's own key + the identity/
- * circle tiddlers. It does not run `runFoundingCeremony` (the daemon doc + keyhive + sentinel seeding), write a
+ * SCOPE. `kindleFromBulb` runs the LIGHT cold-boot ceremony — oracle island + the device's own key + the
+ * device's own entry. It does not run `runFoundingCeremony` (the daemon doc + keyhive + sentinel seeding), write a
  * social bootstrap, or guard a device whose identity already stands; a hearth kindled here is not yet
  * `lares vessel stand foreground=true`-able.
  *
@@ -38,7 +38,7 @@ import { genesisCasManifestFromSeed, materializeGenesisDoc } from "@lararium/mes
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { materializeGenesisIsland, validateGenesisBytes } from "@lararium/mesh/genesis-intake";
-import { buildCeremonyTiddlers, landCeremonyTiddlers, didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
+import { landDeviceEntry, didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { assembleBulb, bulbSeed, bulbSeedInventory, type BulbArtifact } from "./bulb.js";
 import { parseGenesisSeed } from "./genesis-artifact.js";
@@ -150,8 +150,6 @@ export interface KindleResult {
   readonly floorUrl:          string;
   /** The fresh identities-plane doc url the ceremony seeded (a SOVEREIGN social plane, not the Herm's). */
   readonly identitiesUrl:      string;
-  /** The fresh circles doc url the ceremony seeded. */
-  readonly circlesUrl:         string;
 }
 
 /**
@@ -192,19 +190,15 @@ export async function kindleFromBulb(args: {
   //    key). A fresh storageDir → a fresh keypair → a NEW sovereign; the bulb supplies NO key to source it from.
   const identity = await generateOrLoadVesselIdentity(args.placeFoundingCard ? { placeFoundingCard: args.placeFoundingCard } : {});
 
-  // 4. build the cold-boot ceremony ON the device's own verifying key — the identity did:key derives from IT.
-  const ceremony = buildCeremonyTiddlers(identity.verifyingKey);
-
-  // 5. seed FRESH social docs (a SOVEREIGN plane — not the Herm's fleet) and write the ceremony tiddlers in.
+  // 4. seed a FRESH identities plane (a SOVEREIGN one, never the Herm's fleet) and land the device's entry on it, built ON its own
+  //    verifying key: the did:key derives from IT.
   const identitiesHandle: DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
-  const circlesHandle:    DocHandle<LarDoc> = await repo.create<LarDoc>(emptyLarDoc());
-  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremony);
+  await landDeviceEntry(identitiesHandle, identity.verifyingKey);
 
   return {
     did:                didKeyFromVerifyingKey(identity.verifyingKey),
     deviceVerifyingKey: identity.verifyingKey,
     floorUrl:          island.url,
     identitiesUrl:      identitiesHandle.url,
-    circlesUrl:         circlesHandle.url,
   };
 }

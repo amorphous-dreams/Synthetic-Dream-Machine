@@ -10,8 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/cold-boot-ceremony
  */
 
-import { identityTiddlerUri, circleTiddlerUri, IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE } from "./lar-uris.js";
-import { MEMBER_ADD_PREFIX } from "./social-tiddlers.js";
+import { identityTiddlerUri, IDENTITIES_NAMESPACE } from "./lar-uris.js";
 import { hexToBytes } from "./crypto.js";
 import type { LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -74,53 +73,33 @@ export interface CeremonyTiddler {
 }
 
 /**
- * Build void-start ceremony tiddlers.
- *
- * Returns [IdentityTiddler, CircleTiddler] keyed for IdentitiesDoc and CirclesDoc.
- * Caller writes each into the appropriate Automerge doc handle.
- *
- * Idempotency: `landCeremonyTiddlers` lands them, each only where its title stands absent.
+ * This device's own entry in its face's identities plane. It names the device by its key alone: a person's word for a device rests in
+ * the face's own list (`face-devices.ts`).
  */
-export function buildCeremonyTiddlers(
-  verifyingKeyHex: string,
-): CeremonyTiddler[] {
-  const did  = didKeyFromVerifyingKey(verifyingKeyHex);
-  const now  = new Date().toISOString();
-
-  // The record names the device by its key alone: a person's word for a device rests in the face's own list (`face-devices.ts`).
-  const identityTiddler: CeremonyTiddler = {
+export function deviceEntryOf(verifyingKeyHex: string): CeremonyTiddler {
+  const did = didKeyFromVerifyingKey(verifyingKeyHex);
+  return {
     title:     identityTiddlerUri(did),
     bag:       IDENTITIES_NAMESPACE,
     authority: "cold-boot-ceremony",
     fields: {
       did:          did,
-      createdAt:    now,
+      createdAt:    new Date().toISOString(),
       kind:         "device",   // the per-vessel device leaf; the operator identity is the PersonaGroup root that delegates to it
       verifyingKey: verifyingKeyHex,
       readPolicy:   "private",
     },
   };
-
-  // This device's own key stands in the founding group under one field of its own. Who a person follows rests in their names book (`people-book`).
-  const groupTiddler: CeremonyTiddler = {
-    title:     circleTiddlerUri("operators"),
-    bag:       CIRCLES_NAMESPACE,
-    authority: "cold-boot-ceremony",
-    fields: {
-      id:               "operators",
-      displayName:      "Operators",
-      createdAt:        now,
-      [`${MEMBER_ADD_PREFIX}${did}#${did}.0`]: "",
-      capabilityPolicy: "group:operators",
-    },
-  };
-
-  return [identityTiddler, groupTiddler];
 }
 
-/** The ceremony tiddlers land on their planes, one change each, a title already held left as it stands; an absent plane (not synced yet) takes none. */
-export async function landCeremonyTiddlers(identities: Landing<LarDoc> | null | undefined, circles: Landing<LarDoc> | null | undefined, tiddlers: readonly CeremonyTiddler[]): Promise<void> {
-  for (const [plane, bag] of [[identities, IDENTITIES_NAMESPACE], [circles, CIRCLES_NAMESPACE]] as const) {
-    if (plane) await landOn(plane, (doc) => { for (const t of tiddlers) if (t.bag === bag && !ownEntry(doc.tiddlers, t.title)) doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } }); });
-  }
+/** The device's entry lands on the identities plane in one change; an entry already standing stays as it stands. Answers whether it landed. */
+export async function landDeviceEntry(identities: Landing<LarDoc>, verifyingKeyHex: string): Promise<boolean> {
+  const { title, fields, authority } = deviceEntryOf(verifyingKeyHex);
+  let landed = false;
+  await landOn(identities, (doc) => {
+    if (ownEntry(doc.tiddlers, title)) return;
+    doc.tiddlers[title] = storedRecord({ tiddler: { title, ...fields }, meta: { authority } });
+    landed = true;
+  });
+  return landed;
 }

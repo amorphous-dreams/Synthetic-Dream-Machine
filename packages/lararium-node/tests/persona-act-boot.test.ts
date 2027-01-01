@@ -29,7 +29,7 @@ async function fixture() {
   const board = emptyLarDoc();
   writePersonaKelEvent(board, inception);
   const chain = personaKelChainForPrefix(board, inception.prefix)!;
-  const planes = { persona: handle.url as string, identities: "automerge:i", circles: "automerge:c", sessions: "automerge:s", intents: "automerge:t" };
+  const planes = { persona: handle.url as string, identities: "automerge:i", sessions: "automerge:s", intents: "automerge:t" };
   const log = await signFoundingLog({ group, personaKelPrefix: inception.prefix,
     rootCommitment: faceRootCommitment(did), epoch: 0, planes, deviceKey: rootKey, edgeDigest: "edge", vesselTag: await testVesselTag(1, group, rootKey) }, signer);
   const anchor = mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix,
@@ -45,8 +45,8 @@ describe("node face act boot carriage", () => {
   test("a founded face boots; a forged circles URL refuses by name", async () => {
     const f = await fixture();
     expect((await f.proof(f.rootKey)).ok).toBe(true);
-    expect(await f.proof(f.rootKey, { ...f.planes, circles: "automerge:forged" }))
-      .toEqual({ ok: false, refusal: { why: "plane", plane: "circles" } });
+    expect(await f.proof(f.rootKey, { ...f.planes, identities: "automerge:forged" }))
+      .toEqual({ ok: false, refusal: { why: "plane", plane: "identities" } });
     await f.repo.shutdown();
   });
   test("a coherent foreign persona document cannot found this group", async () => {

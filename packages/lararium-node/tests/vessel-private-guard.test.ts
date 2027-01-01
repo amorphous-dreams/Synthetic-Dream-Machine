@@ -23,10 +23,10 @@
  *   V5  RED (Copilot cold read, Q3): a bootstrap torn after a whole read reads `torn` until a whole re-read; CONTROL: an absent
  *       bootstrap, or one torn from the first read, tears nothing.
  *   V6  RED (Sonnet cold read, Q3): every growth of the book fires `onGrow`; CONTROL: no growth fires nothing.
- *   V7  RED (the train's Sol read, MEASURED HIGH): with two bootstrap faces, face A's session reads face B's circles plane
+ *   V7  RED (the train's Sol read, MEASURED HIGH): with two bootstrap faces, face A's session reads face B's identities plane
  *       once an ordinary catalog entry points at it (the worn face's bridge admits the alias). OWNERSHIP decides first: a
  *       vessel-private id carries its owning face (the vessel's own for the daemon doc and catalog, read as the worn face),
- *       and crosses only to a peer proven as that face. CONTROL: face B's own session still reads its circles; face A still
+ *       and crosses only to a peer proven as that face. CONTROL: face B's own session still reads its identities; face A still
  *       reads its own planes, the daemon doc and the catalog.
  *   V8  RED: the owner map names each face's five planes by their group and the daemon doc as the vessel's.
  * On the parent the class and the book do not exist, so V1–V4 read red at the missing module.
@@ -81,7 +81,7 @@ const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKey
 const idOf = (url: string): DocumentId => interpretAsDocumentId(url as never) as DocumentId;
 
 const G1 = "0x" + "11".repeat(16), G2 = "0x" + "22".repeat(16);
-const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
+const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
 const ONE = urls(G1), TWO = urls(G2);
 const DAEMON = generateAutomergeUrl();
 const CATALOG = generateAutomergeUrl();
@@ -92,7 +92,6 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
     out[sib!.identities] = { text: f.identities };
-    out[sib!.circles] = { text: f.circles };
     out[sib!.sessions] = { text: f.sessions };
     out[sib!.intents] = { text: f.intents };
   }
@@ -132,8 +131,8 @@ const verdict = (o: {
 
 /** The owner the composer reads for a fixture id: each face's planes by its group, the daemon doc and catalog by the vessel. */
 const ownerOfId = (id: string): string | null =>
-  [ONE.persona, ONE.identities, ONE.circles, ONE.sessions, ONE.intents].some((u) => String(idOf(u)) === id) ? G1
-    : [TWO.persona, TWO.identities, TWO.circles, TWO.sessions, TWO.intents].some((u) => String(idOf(u)) === id) ? G2
+  [ONE.persona, ONE.identities, ONE.sessions, ONE.intents].some((u) => String(idOf(u)) === id) ? G1
+    : [TWO.persona, TWO.identities, TWO.sessions, TWO.intents].some((u) => String(idOf(u)) === id) ? G2
     : [DAEMON, CATALOG].some((u) => String(idOf(u)) === id) ? "vessel" : null;
 
 /** The guard the composer seats: the vessel-private ids, decided by ownership (worn face G1) and the relation the peer proved. */
@@ -160,7 +159,7 @@ describe("no relation, registration or alias widens who reads a vessel's private
     const nymB = (await steward(seedB)).signer;
     const ids = new Set(vp!.vesselPrivateDocIds(bootstrap(ONE, TWO)));
     ids.add(idOf(CATALOG));
-    for (const url of [DAEMON, ONE.persona, ONE.circles, TWO.intents, CATALOG]) {
+    for (const url of [DAEMON, ONE.persona, ONE.identities, TWO.intents, CATALOG]) {
       expect(ids.has(idOf(url)), `classed: ${url}`).toBe(true);
       const gate = await realmGateOf(nymB, await aliasOf(url));
       expect(gate.holdsDoc(idOf(url)), "the realm gate alone would open it").toBe(true);
@@ -180,16 +179,16 @@ describe("no relation, registration or alias widens who reads a vessel's private
     views.seat("own-device", { personaGroup: G1 } as FaceGrantReading);
     views.seat("other-face", { personaGroup: G2 } as FaceGrantReading);
     const sameFace = (peerId: string) => ({ ...noRelation(), sameOperator: true, sessionFace: views.gateFor(peerId), peerFace: peerId === "own-device" ? G1 : peerId === "other-face" ? G2 : null });
-    for (const url of [DAEMON, ONE.persona, ONE.identities, ONE.circles, ONE.sessions, ONE.intents, CATALOG]) {
+    for (const url of [DAEMON, ONE.persona, ONE.identities, ONE.sessions, ONE.intents, CATALOG]) {
       expect(await verdict({ guard: seatedGuard(ids, sameFace), fed: null, peerClass: "same-operator", peerId: "own-device", sessionFace: views.gateFor("own-device"), documentId: idOf(url) }), `the worn face's session reads ${url}`).toBe(true);
     }
-    expect(await verdict({ guard: seatedGuard(ids, sameFace), fed: null, peerClass: "same-operator", peerId: "other-face", sessionFace: views.gateFor("other-face"), documentId: idOf(TWO.circles) }), "a carried face reads its own plane").toBe(true);
-    expect(await verdict({ guard: seatedGuard(ids, sameFace), fed: null, peerClass: "same-operator", peerId: "other-face", sessionFace: views.gateFor("other-face"), documentId: idOf(ONE.circles) }), "never a foreign plane").toBe(false);
+    expect(await verdict({ guard: seatedGuard(ids, sameFace), fed: null, peerClass: "same-operator", peerId: "other-face", sessionFace: views.gateFor("other-face"), documentId: idOf(TWO.identities) }), "a carried face reads its own plane").toBe(true);
+    expect(await verdict({ guard: seatedGuard(ids, sameFace), fed: null, peerClass: "same-operator", peerId: "other-face", sessionFace: views.gateFor("other-face"), documentId: idOf(ONE.identities) }), "never a foreign plane").toBe(false);
     // A sibling: the sibling gate opens the face's planes (never the daemon doc).
-    const planesOfOne = new Set([ONE.persona, ONE.identities, ONE.circles, ONE.sessions, ONE.intents].map((u) => String(idOf(u))));
+    const planesOfOne = new Set([ONE.persona, ONE.identities, ONE.sessions, ONE.intents].map((u) => String(idOf(u))));
     const siblingGate: FederationGate = { mayFederate: async (d) => planesOfOne.has(String(d)) };
     const asSibling = () => ({ ...noRelation(), sibling: true, siblingGate });
-    expect(await verdict({ guard: seatedGuard(ids, asSibling), fed: null, peerClass: "contracted", hasWsSocket: false, sibling: true, siblingGate, peerId: "sib", documentId: idOf(ONE.circles) }), "a sibling reads the face's plane").toBe(true);
+    expect(await verdict({ guard: seatedGuard(ids, asSibling), fed: null, peerClass: "contracted", hasWsSocket: false, sibling: true, siblingGate, peerId: "sib", documentId: idOf(ONE.identities) }), "a sibling reads the face's plane").toBe(true);
     expect(await verdict({ guard: seatedGuard(ids, asSibling), fed: null, peerClass: "contracted", hasWsSocket: false, sibling: true, siblingGate, peerId: "sib", documentId: idOf(DAEMON) }), "a sibling never reads the daemon doc").toBe(false);
     // A face-join grant holder: the ring opens the face's planes on the fed gate, and the guard lets that relation through.
     const faceGrant = { admitsPeer: async (d: DocumentId, p: PeerId) => p === "joinee" && planesOfOne.has(String(d)) };
@@ -222,8 +221,8 @@ describe("no relation, registration or alias widens who reads a vessel's private
     const path = join(dir, "social-bootstrap.json");
     writeBootstrap(path, bootstrap(ONE));
     const book = vp!.vesselPrivateBook({ bootstrapPath: path });
-    expect(book.has(String(idOf(DAEMON))) && book.has(String(idOf(ONE.circles)))).toBe(true);
-    expect(book.has(String(idOf(TWO.circles))), "a face the bootstrap does not carry yet").toBe(false);
+    expect(book.has(String(idOf(DAEMON))) && book.has(String(idOf(ONE.identities)))).toBe(true);
+    expect(book.has(String(idOf(TWO.identities))), "a face the bootstrap does not carry yet").toBe(false);
     book.add(CATALOG);
     expect(book.has(String(idOf(CATALOG))), "the catalog joins by its pointer").toBe(true);
     // A face added while the vessel runs: the next ask classes its planes.
@@ -232,7 +231,7 @@ describe("no relation, registration or alias widens who reads a vessel's private
     writeBootstrap(path, grown);
     const later = Date.now() / 1000 + 5;
     (await import("node:fs")).utimesSync(path, later, later);
-    expect(book.has(String(idOf(TWO.circles))), "the new face's plane classes").toBe(true);
+    expect(book.has(String(idOf(TWO.identities))), "the new face's plane classes").toBe(true);
     expect(book.has(String(idOf(DAEMON))), "the daemon doc keeps its class").toBe(true);
     // A torn bootstrap keeps every class standing.
     writeFileSync(path, "{\"text\": \"{\\\"tiddl");
@@ -254,7 +253,7 @@ describe("no relation, registration or alias widens who reads a vessel's private
     expect(book.torn!(), "a write that tore mid-way").toBe(true);
     writeBootstrap(path, bootstrap(ONE, TWO)); utimesSync(path, t + 5, t + 5);
     expect(book.torn!(), "a whole re-read clears it").toBe(false);
-    expect(book.has(String(idOf(TWO.circles))), "and classes the face that write added").toBe(true);
+    expect(book.has(String(idOf(TWO.identities))), "and classes the face that write added").toBe(true);
     // CONTROL: a vessel with no bootstrap, and one torn from its first read (the boot reads it as none), tear nothing.
     expect(vp!.vesselPrivateBook({ bootstrapPath: join(dir, "absent.json") }).torn!()).toBe(false);
     const firstTorn = join(dir, "first-torn.json");
@@ -277,24 +276,24 @@ describe("no relation, registration or alias widens who reads a vessel's private
     expect(grew, "CONTROL: an id already classed re-asks nothing").toBe(atStand + 1);
     writeBootstrap(path, bootstrap(ONE, TWO));
     const t = Date.now() / 1000 + 5; utimesSync(path, t, t);
-    expect(book.has(String(idOf(TWO.circles)))).toBe(true);
+    expect(book.has(String(idOf(TWO.identities)))).toBe(true);
     expect(grew, "a face added at runtime re-asks").toBe(atStand + 2);
     writeBootstrap(path, bootstrap(ONE, TWO)); utimesSync(path, t + 5, t + 5);
     book.ids();
     expect(grew, "CONTROL: a re-read that classes nothing new re-asks nothing").toBe(atStand + 2);
   });
 
-  test("V7 — RED: a catalog alias of face B's circles plane never opens it to face A's session; CONTROL: face B's own peer reads it", async () => {
+  test("V7 — RED: a catalog alias of face B's identities plane never opens it to face A's session; CONTROL: face B's own peer reads it", async () => {
     expect(vp, "vessel-private stands").not.toBeNull();
     const tiddlers = bootstrap(ONE, TWO);
     const ids = new Set(vp!.vesselPrivateDocIds(tiddlers));
     ids.add(idOf(CATALOG));
     const owner = (id: string): string | null =>
-      [ONE.persona, ONE.identities, ONE.circles, ONE.sessions, ONE.intents].some((u) => String(idOf(u)) === id) ? G1
-        : [TWO.persona, TWO.identities, TWO.circles, TWO.sessions, TWO.intents].some((u) => String(idOf(u)) === id) ? G2
+      [ONE.persona, ONE.identities, ONE.sessions, ONE.intents].some((u) => String(idOf(u)) === id) ? G1
+        : [TWO.persona, TWO.identities, TWO.sessions, TWO.intents].some((u) => String(idOf(u)) === id) ? G2
         : [DAEMON, CATALOG].some((u) => String(idOf(u)) === id) ? "vessel" : null;
     const aliased = { tiddlers: { ...(catalogDoc.tiddlers as object),
-      "lar:///ha.ka.ba/bags/borrowed": storedLarRecord("lar:///ha.ka.ba/bags/borrowed", { text: TWO.circles }, "alias") } } as unknown as LarDoc;
+      "lar:///ha.ka.ba/bags/borrowed": storedLarRecord("lar:///ha.ka.ba/bags/borrowed", { text: TWO.identities }, "alias") } } as unknown as LarDoc;
     let catalog: LarDoc = catalogDoc;
     const views = faceFleetViews(() => tiddlers, () => G1, () => bridgeBooks(catalog));
     views.seat("face-a", { personaGroup: G1 } as FaceGrantReading);
@@ -307,21 +306,21 @@ describe("no relation, registration or alias widens who reads a vessel's private
         owner: owner(documentId), wornFace: G1, peerFace: faces[peerId] ?? null, peerId, documentId }) },
     });
     const ask = (peerId: string, url: string) => verdict({ guard, fed: null, peerClass: "same-operator", peerId, sessionFace: views.gateFor(peerId), documentId: idOf(url) });
-    expect(await ask("face-a", TWO.circles), "MEASURE: denied with no alias").toBe(false);
+    expect(await ask("face-a", TWO.identities), "MEASURE: denied with no alias").toBe(false);
     catalog = aliased;
-    expect(await views.gateFor("face-a")!.mayFederate(idOf(TWO.circles)), "the bridge alone admits the alias").toBe(true);
-    expect(await ask("face-a", TWO.circles), "V7: the alias opens nothing").toBe(false);
-    expect(await ask("face-b", TWO.circles), "CONTROL: face B's own peer reads its circles").toBe(true);
-    for (const url of [ONE.circles, DAEMON, CATALOG]) expect(await ask("face-a", url), `CONTROL: face A reads ${url}`).toBe(true);
-    expect(await ask("face-b", ONE.circles), "never face A's plane").toBe(false);
+    expect(await views.gateFor("face-a")!.mayFederate(idOf(TWO.identities)), "the bridge alone admits the alias").toBe(true);
+    expect(await ask("face-a", TWO.identities), "V7: the alias opens nothing").toBe(false);
+    expect(await ask("face-b", TWO.identities), "CONTROL: face B's own peer reads its identities").toBe(true);
+    for (const url of [ONE.identities, DAEMON, CATALOG]) expect(await ask("face-a", url), `CONTROL: face A reads ${url}`).toBe(true);
+    expect(await ask("face-b", ONE.identities), "never face A's plane").toBe(false);
   });
 
   test("V8 — RED: the owner map names each face's planes by group and the daemon doc as the vessel's", async () => {
     expect(vp, "vessel-private stands").not.toBeNull();
     expect(typeof vp!.vesselPrivateOwners, "vesselPrivateOwners stands").toBe("function");
     const owners = vp!.vesselPrivateOwners!(bootstrap(ONE, TWO));
-    for (const u of [ONE.persona, ONE.identities, ONE.circles, ONE.sessions, ONE.intents]) expect(owners.get(String(idOf(u)))).toBe(G1);
-    for (const u of [TWO.persona, TWO.identities, TWO.circles, TWO.sessions, TWO.intents]) expect(owners.get(String(idOf(u)))).toBe(G2);
+    for (const u of [ONE.persona, ONE.identities, ONE.sessions, ONE.intents]) expect(owners.get(String(idOf(u)))).toBe(G1);
+    for (const u of [TWO.persona, TWO.identities, TWO.sessions, TWO.intents]) expect(owners.get(String(idOf(u)))).toBe(G2);
     expect(owners.get(String(idOf(DAEMON)))).toBe("vessel");
   });
 });

@@ -15,7 +15,7 @@ import type { PersonaProjection } from "./persona-act.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
 
 /** The planes of a face, by the name a `plane` act carries. */
-export const FACE_PLANE_NAMES = ["persona", "identities", "circles", "sessions", "intents"] as const;
+export const FACE_PLANE_NAMES = ["persona", "identities", "sessions", "intents"] as const;
 export type FacePlaneName = (typeof FACE_PLANE_NAMES)[number];
 
 export type FaceBootRefusal =
@@ -64,14 +64,13 @@ export function proveFaceFromLog(input: {
   return { ok: true, projection };
 }
 
-/** The four sibling planes a face carries, each a url or absent. */
-export type ProvenFacePlanes = { circles: string | null; identities: string | null; sessions: string | null; intents: string | null };
+/** The three sibling planes a face carries, each a url or absent. */
+export type ProvenFacePlanes = { identities: string | null; sessions: string | null; intents: string | null };
 
 /** Of the urls a vessel carries unsealed, only those the face's signed log names stand; a forged intents url voids all. */
 export function provenPlaneUrls(projection: { planes: Readonly<Record<string, string | undefined>> }, urls: ProvenFacePlanes): ProvenFacePlanes | null {
   if (!urls.intents || projection.planes.intents !== urls.intents) return null;
   return {
-    circles: urls.circles && projection.planes.circles === urls.circles ? urls.circles : null,
     identities: urls.identities && projection.planes.identities === urls.identities ? urls.identities : null,
     sessions: urls.sessions && projection.planes.sessions === urls.sessions ? urls.sessions : null,
     intents: urls.intents,

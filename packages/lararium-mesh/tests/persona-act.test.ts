@@ -49,7 +49,7 @@ describe("persona-act", () => {
   test("RED: a plane URL with no signed founding or admission act behind it never registers", async () => {
     const { root, log } = await honest();
     const pr = projectPersonaLog(log, { group: G, lineage: lineageOf([root.key]), authorize: () => true });
-    expect(registerablePlanes({ "persona": "automerge:p", "circles": "automerge:forged" }, pr)).toEqual({ "persona": "automerge:p" });
+    expect(registerablePlanes({ "persona": "automerge:p", "identities": "automerge:forged" }, pr)).toEqual({ "persona": "automerge:p" });
     const none = projectPersonaLog([], { group: G, lineage: lineageOf([root.key]), authorize: () => true });
     expect(registerablePlanes({ "persona": "automerge:p" }, none)).toEqual({});
   });

@@ -27,27 +27,6 @@ export interface IdentityTiddler {
   readonly readPolicy?:     string;
 }
 
-// ── Circle (group) ────────────────────────────────────────────────────────
-
-/** The field prefix the founding group names a device's key under (`cold-boot-ceremony`, `join-face-documents`). */
-export const MEMBER_ADD_PREFIX = "mbr+:";
-
-export interface CircleTiddler {
-  readonly id:                  string;
-  readonly displayName:         string;
-  readonly createdAt:           string;
-  readonly kind:                "Circle" | "System";
-  readonly nexusScope?:         "local" | "nexus";
-  /** Ed25519 signature over "id|name|nexusScope|sortedMemberDids". */
-  readonly memberSignature?:    string;
-  /** Space-separated burned nonces — anti-replay for inbound invites. */
-  readonly nonceBurnSet?:       string;
-  /** BeeKEM encrypted share hint (base64). Keyhive layer. */
-  readonly encryptedShareHint?: string;
-  readonly capabilityPolicy?:   string;
-  readonly readPolicy?:         string;
-}
-
 // ── Session ───────────────────────────────────────────────────────────────
 
 export interface SessionTiddler {

@@ -1,7 +1,7 @@
 /**
- * shared-face-docs — a face's circles and identities are the FACE's documents: minted once at founding, named by a signed
+ * shared-face-docs — a face's identities and intents are the FACE's documents: minted once at founding, named by a signed
  * `plane` act, carried in the admit bundle and adopted by every device the face admits; sessions stay per vessel (motion,
- * never a decision that crosses devices). Reds: a second device admitted into the group adopts the founder's circles and
+ * never a decision that crosses devices). Reds: a second device admitted into the group adopts the founder's intents and
  * identities (same urls), proves them from the bundle, and a document named by no act, or by a stranger's act, refuses.
  * Control: a vessel with no PersonaGroup holds only the floor, with no face documents.
  */
@@ -51,19 +51,19 @@ async function founderAndJoinee() {
   return { face, chain, applied, payload, signerSeed, joineeKey: key(joineeAtom), personaActs };
 }
 
-describe("a face's circles and identities follow the face", () => {
-  test("a second device admitted into the group adopts the founder's circles and identities, and proves them from the bundle", async () => {
+describe("a face's identities and intents follow the face", () => {
+  test("a second device admitted into the group adopts the founder's identities and identities, and proves them from the bundle", async () => {
     const f = await founderAndJoinee();
     expect(f.applied.identitiesUrl, "the founder's identities document, same url").toBe(f.face.identitiesUrl);
-    expect(f.applied.circlesUrl, "the founder's circles document, same url").toBe(f.face.circlesUrl);
+    expect(f.applied.identitiesUrl, "the founder's identities document, same url").toBe(f.face.identitiesUrl);
     expect(f.applied.intentsUrl, "the founder's intents document, same url").toBe(f.face.intentsUrl);
     expect(f.applied.sessionsUrl, "sessions stay per vessel").not.toBe(f.face.sessionsUrl);
     const anchor = mintFaceAnchor({ personaGroup: f.face.personaGroupId, personaKelPrefix: f.face.personaKelPrefix, personaRootDid: f.face.founderEdge.personaRootDid, edge: f.applied.deviceEdge, leaseEpoch: 0 });
     const proof = (planes: Record<string, string>, records = f.personaActs) => proveFaceFromLog({ records, chain: f.chain, group: f.face.personaGroupId, anchor, deviceKey: f.joineeKey, planes });
-    const shared = { persona: f.applied.personaUrl, identities: f.applied.identitiesUrl, circles: f.applied.circlesUrl, intents: f.applied.intentsUrl };
+    const shared = { persona: f.applied.personaUrl, identities: f.applied.identitiesUrl, intents: f.applied.intentsUrl };
     expect(proof(shared).ok).toBe(true);
     // RED: a document named by no act refuses
-    expect(proof({ ...shared, circles: "automerge:forged" })).toEqual({ ok: false, refusal: { why: "plane", plane: "circles" } });
+    expect(proof({ ...shared, identities: "automerge:forged" })).toEqual({ ok: false, refusal: { why: "plane", plane: "identities" } });
     expect(proof({ ...shared, identities: "automerge:forged" })).toEqual({ ok: false, refusal: { why: "plane", plane: "identities" } });
     expect(proof({ ...shared, intents: "automerge:forged" })).toEqual({ ok: false, refusal: { why: "plane", plane: "intents" } });
   });
@@ -71,29 +71,29 @@ describe("a face's circles and identities follow the face", () => {
   test("RED: a document named only by a stranger's act refuses", async () => {
     const f = await founderAndJoinee();
     const stranger = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(99)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(99)) };
-    // the founder's whole log, and a stranger's plane act after it naming a forged circles url
+    // the founder's whole log, and a stranger's plane act after it naming a forged identities url
     const head = (f.personaActs as Array<{ body: { seq: number } }>).reduce((m, a) => Math.max(m, a.body.seq), 0);
     expect(head).toBeGreaterThan(0);
     const forgedAct = await signPersonaAct({ seq: head, cid: actCid((f.personaActs as Array<{ body: never }>).find((a) => (a.body as { seq: number }).seq === head)!.body) },
-      { group: f.face.personaGroupId, act: "plane", epoch: 0, fields: { plane: "circles", url: "automerge:forged" } }, stranger);
+      { group: f.face.personaGroupId, act: "plane", epoch: 0, fields: { plane: "identities", url: "automerge:forged" } }, stranger);
     const anchor = mintFaceAnchor({ personaGroup: f.face.personaGroupId, personaKelPrefix: f.face.personaKelPrefix, personaRootDid: f.face.founderEdge.personaRootDid, edge: f.applied.deviceEdge, leaseEpoch: 0 });
     const r = proveFaceFromLog({ records: [...f.personaActs, forgedAct], chain: f.chain, group: f.face.personaGroupId, anchor, deviceKey: f.joineeKey,
-      planes: { persona: f.applied.personaUrl, circles: "automerge:forged" } });
-    expect(r).toEqual({ ok: false, refusal: { why: "plane", plane: "circles" } });
-    // CONTROL: the founder's own circles url, with the stranger's act present, still proves
-    expect(proveFaceFromLog({ records: [...f.personaActs, forgedAct], chain: f.chain, group: f.face.personaGroupId, anchor, deviceKey: f.joineeKey, planes: { persona: f.applied.personaUrl, circles: f.applied.circlesUrl } }).ok).toBe(true);
+      planes: { persona: f.applied.personaUrl, identities: "automerge:forged" } });
+    expect(r).toEqual({ ok: false, refusal: { why: "plane", plane: "identities" } });
+    // CONTROL: the founder's own identities url, with the stranger's act present, still proves
+    expect(proveFaceFromLog({ records: [...f.personaActs, forgedAct], chain: f.chain, group: f.face.personaGroupId, anchor, deviceKey: f.joineeKey, planes: { persona: f.applied.personaUrl, identities: f.applied.identitiesUrl } }).ok).toBe(true);
   });
 
   test("RED: a forged unsigned plane act ahead of the founder's never picks the adopted urls, and a malformed act refuses the bundle before any side effect", async () => {
     const f = await founderAndJoinee();
-    const forged = { body: { act: "plane", plane: "circles", url: "automerge:forged", group: f.face.personaGroupId, seq: 99 }, sig: "00", signer: "00" };
+    const forged = { body: { act: "plane", plane: "identities", url: "automerge:forged", group: f.face.personaGroupId, seq: 99 }, sig: "00", signer: "00" };
     const joineeAtom = new Uint8Array(32).fill(84);
     const adopt = async (personaActs: unknown[]) => {
       const r = repo();
       return { r, run: runApplyAdmitPayload({ lightHome: homeOnRepo(r), repo: r, daemonHandle: await seedDaemonDoc(r), secretHandle: await seedDaemonDoc(r), atomSeed: joineeAtom,         payload: { ...f.payload, personaActs: personaActs as never }, nexusPubkey: key(new Uint8Array(32).fill(81)) }) };
     };
     const forgedFirst = await (await adopt([forged, ...(f.personaActs as unknown[])])).run;
-    expect(forgedFirst.circlesUrl, "the verified projection names the url, not the first raw record").toBe(f.face.circlesUrl);
+    expect(forgedFirst.identitiesUrl, "the verified projection names the url, not the first raw record").toBe(f.face.identitiesUrl);
     expect(forgedFirst.intentsUrl).toBe(f.face.intentsUrl);
     const noIntents = (f.personaActs as Array<{ body: { act: string; plane?: string } }>).filter((a) => a.body.act !== "plane" || a.body.plane !== "intents");
     await expect((await adopt(noIntents)).run).rejects.toThrow(/no signed intents plane; re-admit the face/);
