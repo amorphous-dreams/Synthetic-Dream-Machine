@@ -11,6 +11,8 @@ import { join } from "node:path";
 type Env = Readonly<Record<string, string | undefined>>;
 export interface LockHolder { readonly pid: number; readonly cmdline: string }
 export type Release = () => Promise<void>;
+/** A taken lock: calling it lets go, and `held` answers whether its helper still holds it. */
+export interface HeldLock extends Release { held(): boolean }
 
 /** The host's LARES_HOUSE as the surface env file names it (`~/.lares/lares-surface.env`), or "" where none stands. */
 export function surfaceHouse(env: Env): string {
@@ -64,7 +66,7 @@ export function kernelLockHolder(file: string, proc = "/proc"): LockHolder | nul
 
 /** Take the flock with `flock` (one try where `wait` stands false), holding it until the release closes the helper's stdin. Null
  *  reads held, or no `flock` on this host; `bare` answers the second with an empty release, for a caller that runs unlocked there. */
-export function flockOn(file: string, wait: boolean, as: string, bare = false): Promise<Release | null> {
+export function flockOn(file: string, wait: boolean, as: string, bare = false): Promise<HeldLock | null> {
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });
@@ -75,13 +77,13 @@ export function flockOn(file: string, wait: boolean, as: string, bare = false): 
   const closed = new Promise<void>((done) => child.once("close", () => { left = true; done(); }));
   child.stdin.on("error", () => undefined);   // a helper that left takes no more words
   return new Promise((resolve) => {
-    child.once("error", () => resolve(bare ? async () => {} : null));
-    child.stdout.once("data", () => resolve(async () => {
+    child.once("error", () => resolve(bare ? Object.assign(async () => {}, { held: () => true }) : null));
+    child.stdout.once("data", () => resolve(Object.assign(async () => {
       // A lock its helper dropped may stand in another holder's name by now, so the file stays theirs.
       if (!left) try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
       child.stdin.end();
       await closed;
-    }));
+    }, { held: () => !left })));
     child.once("exit", () => resolve(null));
   });
 }
