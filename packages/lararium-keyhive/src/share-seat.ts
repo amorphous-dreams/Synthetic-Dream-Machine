@@ -71,6 +71,14 @@ export async function seatGrantee({ url, owner, grantee, access }: SharedSeat & 
   return { fresh, locks };
 }
 
+/** What the grantee's circle may do on the bag, by the owner's own hive: its right on the first lock that seats it, or null. */
+export async function granteeSits({ url, owner, grantee }: SharedSeat): Promise<"read" | "edit" | null> {
+  const documentId = documentOf(url), circle = bareId(grantee.circle);
+  if (!(await owner.door.holds(documentId))) return null;
+  for (const lock of await owner.door.locks(documentId)) { const power = (await owner.door.seats(lock)).get(circle); if (power !== undefined) return power === "read" ? "read" : "edit"; }
+  return null;
+}
+
 /** End the grantee circle's seat on the bag. Answers whether a seat ended. */
 export async function unseatGrantee({ url, owner, grantee }: SharedSeat): Promise<boolean> {
   const documentId = documentOf(url), circle = bareId(grantee.circle);

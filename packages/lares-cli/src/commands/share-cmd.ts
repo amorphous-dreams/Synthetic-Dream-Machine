@@ -136,6 +136,16 @@ export function shareListLines(entries: readonly ShareEntry[], faces: readonly S
   return out;
 }
 
+/** What other devices did to the seats this device's lines name, and what a hand still owes: one line each. */
+export function seatsElsewhereLines(applied: Record<string, unknown> | null, faces: readonly ShareFace[]): string[] {
+  const pairs = (key: string): Array<{ slug: string; grantee: number }> => Array.isArray(applied?.[key]) ? applied[key] as Array<{ slug: string; grantee: number }> : [];
+  const word = (slug: string): string => slug.slice(slug.lastIndexOf("/") + 1);
+  return [
+    ...pairs("endedElsewhere").map(({ slug, grantee }) => `another device ended ${shareWho(faces, grantee)}'s seat on ${word(slug)}, and it stays ended; to give it back, run \`lares wiki share ${word(slug)} read=<name>\``),
+    ...pairs("endingsOwed").map(({ slug, grantee }) => `${shareWho(faces, grantee)} left the line for ${word(slug)} in config/${SHARE_CONFIG_FILE} and reads it still; run \`lares wear\` at your own terminal to end that seat`),
+  ];
+}
+
 export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DOORS): (args: ParsedArgs) => Promise<number> {
   return async (args) => {
     const text = doors.file.read();
@@ -263,7 +273,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 0;
     }
     // THE OPERATOR'S HAND LANDS IT: each lit grantee takes the entry by reference and a delegation from the owner's hive.
-    const applied = await landShares(doors, faces, retract.length > 0 ? { retract: retract.map((grantee) => ({ slug: shareEntryKey(entry), grantee })) } : undefined);
+    // EACH FACE THIS LINE NAMES takes its seat afresh, though another device ended it since.
+    const typedNow = ["read", "write"].map((option) => parseShareFilter(faceKeysOf(args.options[option] ?? "", faces, parseShareFilter(option === "read" ? entry.read : entry.write).names, unread))), namesNow = (key: string | null): boolean => typedNow.some((t) => t.all || (key !== null && t.names.includes(key)));
+    const pairs = (of: readonly number[]): Array<{ slug: string; grantee: number }> => of.map((grantee) => ({ slug: shareEntryKey(entry), grantee })), afresh = faces.filter((f) => namesNow(f.key)).map((f) => f.handleIndex);
+    const applied = await landShares(doors, faces, { ...(retract.length > 0 ? { retract: pairs(retract) } : {}), ...(afresh.length > 0 ? { afresh: pairs(afresh) } : {}) });
     if (retract.length > 0 && applied !== null) {
       const still = (Array.isArray(applied["stillGranted"]) ? applied["stillGranted"] as Array<{ slug?: unknown; grantee?: unknown }> : [])
         .filter((g) => g.slug === shareEntryKey(entry) && typeof g.grantee === "number").map((g) => g.grantee as number);
@@ -285,6 +298,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // A FACE THAT LOST ITS PEN names itself: it reads the wiki on, and its writes refuse from this landing.
     const demoted = demotedLine(applied, faces);
     if (demoted !== null) doors.out(`  ${demoted}`);
+    for (const line of seatsElsewhereLines(applied, faces)) doors.out(`  ${line}`);
     if (applied !== null) {
       const pending = Number(applied["pending"] ?? 0);
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`

@@ -22,7 +22,7 @@ import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { setFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
-import { applyShares, handedEntry, handedLocks, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
+import { applyShares, handedEntry, handedLocks, madeItsOwn, type LandedShare, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 /** Where a reader's catalog names the owner's `notes`: under the slug its key computes. */
@@ -433,18 +433,6 @@ describe("the share config lands", () => {
     await run();
     expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDocTwo");
   });
-
-  test("a named face that stands shut keeps its working layer seat: the landing says it went unheard; CONTROL: with every face lit nobody goes unheard", async () => {
-    const said: Array<[number, boolean]> = [];
-    const land = (lit: boolean) => applyShares({
-      entries: async () => [{ slug: "notes", kind: "wiki", read: "*", write: "*", owner: "owner" }], salt: "salt",
-      flag: { set: async () => {}, clear: async () => {} }, grant: async () => {},
-      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, key: "second", petname: "the second", group: lit ? "g1" : null, catalog: async () => null }],
-      workingLayer: async (entry, _owner, members, unheard) => { said.push([members.length, unheard]); return { slug: entry.slug, members: members.length, seated: 0, removed: [], demoted: [], realmId: "r", founded: false }; },
-    });
-    await land(false); await land(true);
-    expect(said).toEqual([[0, true], [1, false]]);
-  });
 });
 
 describe("a bag's grant rests its locks in the grantee's entry, and only the owner gives a seat", () => {
@@ -496,15 +484,52 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(asked).toEqual([]);
   });
 
-  test("a named face that stands shut keeps its layer seat: the landing says it went unheard; CONTROL: with every face lit, or none left named, nobody goes unheard", async () => {
-    const said: Array<[number, boolean]> = [];
-    const land = (lit: boolean, unshare?: readonly string[]) => applyShares({
-      entries: async () => [{ slug: "notes", kind: "wiki", read: "*", write: "*", owner: "owner" }], salt: "salt", flag, grant: async () => {}, ...(unshare ? { unshare } : {}),
-      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, key: "second", petname: "the second", group: lit ? "g1" : null, catalog: async () => null }],
-      workingLayer: async (entry, _owner, members, unheard) => { said.push([members.length, unheard]); return { slug: entry.slug, members: members.length, seated: 0, removed: [], demoted: [] }; },
+  /** One device's landings over one lock: its memory, and the lock itself, which other devices move too. */
+  const device = (lock: Map<number, "read" | "edit">, lines: ShareEntry[]) => {
+    const memory = new Map<string, LandedShare>(), at = { lines, hand: true }, ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), halves = [ownerHalf, half(), half()];
+    const layered: Array<"all" | readonly string[]> = [];
+    const land = (more: Partial<Parameters<typeof applyShares>[0]> = {}) => applyShares({
+      entries: async () => at.lines, salt: "salt", flag, faces: ["owner", "ben", "cy"].map((key, n) => ({ handleIndex: n, key, petname: key, group: `g${n}`, catalog: async () => halves[n]! })),
+      grant: async (g) => { lock.set(g.grantee, g.access); }, revoke: async (g) => { lock.delete(g.grantee); }, sits: async (g) => lock.get(g.grantee) ?? null,
+      workingLayer: async (entry, _owner, members, ends) => { layered.push(ends); return { slug: entry.slug, members: members.length, removed: [] }; },
+      landed: { read: async () => new Map(memory), rest: async (share, one) => void memory.set(share, one), line: () => true, goesOn: () => false, hand: at.hand }, ...more,
     });
-    await land(false); await land(true); await land(false, ["notes"]);
-    expect(said).toEqual([[0, true], [1, false], [0, false]]);
+    return { at, land, layered };
+  };
+  const line = (read: string, write = ""): ShareEntry => ({ slug: "notes", kind: "wiki", owner: "owner", read, write });
+
+  test("one device ends a guest, and the other lands its unchanged line: the guest stays out until a person names them", async () => {
+    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben")]);
+    await desktop.land(); expect([...lock]).toEqual([[1, "read"]]);
+    lock.delete(1);
+    expect(await desktop.land()).toMatchObject({ endedElsewhere: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock]).toEqual([]);
+    expect(await desktop.land(), "and at every landing after").toMatchObject({ endedElsewhere: [{ grantee: 1 }] });
+    await desktop.land({ afresh: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock]).toEqual([[1, "read"]]);
+  });
+
+  test("a right another device turned stays as the lock gives it", async () => {
+    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben")]);
+    await desktop.land(); lock.set(1, "edit"); await desktop.land();
+    expect(lock.get(1)).toBe("edit");
+    desktop.at.lines = [line("", "ben")]; await desktop.land(); desktop.at.lines = [line("ben")]; await desktop.land();
+    expect(lock.get(1), "a line a person turned acts").toBe("read");
+  });
+
+  test("a name a hand took out of the file ends that seat, and a landing with no hand says it waits", async () => {
+    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben cy")]);
+    await desktop.land(); desktop.at.lines = [line("cy")]; desktop.at.hand = false;
+    expect(await desktop.land()).toMatchObject({ endingsOwed: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock.keys()]).toEqual([1, 2]);
+    desktop.at.hand = true; desktop.layered.length = 0;
+    const out = await desktop.land(); expect(out.endingsOwed).toBeUndefined(); expect([...lock.keys()]).toEqual([2]); expect(desktop.layered).toEqual([["g1"]]);
+    desktop.at.lines = []; await desktop.land(); expect([...lock], "a whole line taken out").toEqual([]); expect(desktop.layered.at(-1)).toBe("all");
+  });
+
+  test("a device with no memory of a guest ends nobody, and an entry that went on under another name ends nobody", async () => {
+    const lock = new Map<number, "read" | "edit">([[1, "read"]]), laptop = device(lock, [line("cy")]);
+    await laptop.land(); expect([...lock.keys()].sort()).toEqual([1, 2]);
+    laptop.at.lines = [];
+    await laptop.land({ landed: { read: async () => new Map([["owner/notes", { entry: { slug: "notes", kind: "wiki", owner: "owner" }, line: true, seats: new Map([["cy", "read"]]) }]]), rest: async () => {}, line: () => true, goesOn: () => true, hand: true } });
+    expect([...lock.keys()].sort()).toEqual([1, 2]);
   });
 
   test("RED SA15 — the landing grants the face whose key the entry names, whatever word it wears today, and never the face that took its old word", async () => {

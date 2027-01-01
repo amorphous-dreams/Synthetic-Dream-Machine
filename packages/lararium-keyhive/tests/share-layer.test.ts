@@ -79,7 +79,7 @@ test("a writer turned reader keeps reading and loses the pen; an ended share end
   await share(owner, [guest(reader, "write")]);
   expect(await share(owner, [guest(reader, "read")])).toMatchObject({ seated: [], removed: [], demoted: [reader.circle] });
   expect((await reader.stands("recipes")).stands).toMatchObject({ owner: owner.circle, writes: false });
-  const ended = await share(owner, [], { catalogOf: async (circle) => (circle === reader.circle ? reader.catalog : null) });
+  const ended = await share(owner, [], { ends: "all", catalogOf: async (circle) => (circle === reader.circle ? reader.catalog : null) });
   expect(ended).toMatchObject({ seated: [], removed: [reader.circle], demoted: [] });
   await reader.hive.hear(await owner.hive.eventsFor(reader.hive.id));
   expect(sharedWikiStores(reader.catalog.doc(), "recipes").size).toBe(0);
@@ -114,4 +114,24 @@ test("a circle named with its 0x prefix reads as the same circle: the share seat
   const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: owner.own("recipes"), owner: { circle: `0x${owner.circle}`, door: owner.door }, guests: [{ ...guest(reader, "read"), circle: `0x${reader.circle}` }] });
   expect(landed).toMatchObject({ seated: [reader.circle], removed: [], demoted: [] });
   expect((await share(owner, [guest(reader, "read")])).seated).toEqual([]);
+});
+
+/** A second device of a face, seated in its circle, reading the same lock. Its own share list starts blank. */
+async function besides(owner: Face, seed: number): Promise<{ hive: Hive; door: Face["door"] }> {
+  const hive = await open(seed);
+  await hive.meet(await owner.hive.card()); await owner.hive.meet(await hive.card());
+  await owner.hive.seat(owner.circle, hive.id, "edit");
+  await hive.hear(await owner.hive.eventsFor(hive.id));
+  return { hive, door: { ...owner.door, id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events) => hive.hear(events),
+    seat: (on, who, power) => hive.seat(on, who, power), unseat: (on, who, keeping) => hive.unseat(on, who, keeping), seats: (on) => hive.seats(on) } };
+}
+
+test("the desktop shares with a reader, and the laptop whose list never heard of them lands its own and leaves them be", async () => {
+  const desktop = await face(0x41), ben = await face(0x51);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, [guest(ben, "read")]);
+  const laptop = await besides(desktop, 0x61);
+  expect(await laptop.hive.seats(locks[0]!), "the lock tells the laptop who reads").toSatisfy((seats: Map<string, unknown>) => seats.has(ben.circle.replace(/^0x/, "")));
+  const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: desktop.own("recipes"), owner: { circle: desktop.circle, door: laptop.door }, guests: [] });
+  expect(landed).toMatchObject({ removed: [], beside: [ben.circle.replace(/^0x/, "")] });
 });
