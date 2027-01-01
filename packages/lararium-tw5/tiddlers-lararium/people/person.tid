@@ -9,10 +9,10 @@ caption: the circles a person stands in
 \whitespace trim
 <%if [all[current]prefix[$:/lares/names/handle-]] %>
 <div class="lar-person">
-<%if [all[current]tag[$:/lares/names/blocked]] %>
+<%if [all[current]tags[]has[covers]] %>
 <p class="lar-person-beneath"><%if [all[current]function[people.beneath]] %>Blocked. Lifting this brings them back into the circles ticked here.<%else%>Blocked. Lifting this brings them back into no circle.<%endif%>&#32;Whatever you shared with them stays shared until you end that share.</p>
 <%endif%>
-<$list filter="[function[people.circles]] :except[<people.blocked>]" variable="circle"><$checkbox tag=<<circle>> class="lar-person-circle">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox>&#32;</$list>
-<$checkbox tag=<<people.blocked>> class="lar-person-block">&#32;blocked</$checkbox>
+<$list filter="[function[people.circles]!has[covers]]" variable="circle"><$checkbox tag=<<circle>> class="lar-person-circle">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox>&#32;</$list>
+<$list filter="[function[people.circles]has[covers]]" variable="circle"><$checkbox tag=<<circle>> class="lar-person-block">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox></$list>
 </div>
 <%endif%>

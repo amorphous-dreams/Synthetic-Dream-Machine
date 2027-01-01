@@ -9,16 +9,17 @@ type: text/vnd.tiddlywiki
      A circle   a page tagged `$:/tags/lares/Circle` with my word for it in its text. The house ships following, muted and blocked.
      A tag      a person's page wears the title of each circle they stand in, so a circle under a new word keeps its people.
 
-     BLOCKED LIES OVER THE REST. It adds one tag and takes none off. While it stands no other circle counts, and lifting it gives back what
+     A CIRCLE WITH `covers: yes` LIES OVER THE REST, as blocked does. It adds one tag and takes none off. While it stands no other circle counts, and lifting it gives back what
      lay beneath. So a reader asks `people.in`, never a bare `tagging[]`, which would miss the block.
 
      A CIRCLE'S TITLE DIGESTS ITS FIRST WORD, so two devices that each make "family" apart meet on one page, and a rename turns the text alone. -->
 \function people.shelf() $:/lares/names/
-\function people.blocked() $:/lares/names/blocked
 \function people.all() [all[tiddlers]prefix[$:/lares/names/handle-]]
 \function people.circles() [all[shadows+tiddlers]tag[$:/tags/lares/Circle]!is[draft]]
+\function people.covers() [function[people.circles]has[covers]]
+\function people.covered() [function[people.covers]tagging[]]
 \function people.folded() [<word>trim[]lowercase[]]
 \function people.called(word) [function[people.circles]] :filter[get[text]trim[]lowercase[]match<people.folded>]
-\function people.in(word) [function[people.called],<word>!match<people.blocked>tagging[]!tag[$:/lares/names/blocked]] [function[people.called],<word>match<people.blocked>tagging[]] +[prefix[$:/lares/names/handle-]]
-\function people.beneath() [tags[]] :intersection[function[people.circles]] :except[<people.blocked>]
+\function people.in(word) [function[people.called],<word>!has[covers]tagging[]] :except[function[people.covered]] [function[people.called],<word>has[covers]tagging[]] +[prefix[$:/lares/names/handle-]]
+\function people.beneath() [tags[]] :intersection[function[people.circles]] :filter[!has[covers]]
 \function people.circle.title(word) [<people.folded>!is[blank]sha256[26]addprefix[ring-]addprefix<people.shelf>]
