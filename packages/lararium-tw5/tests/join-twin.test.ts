@@ -1,6 +1,6 @@
 /**
- * join-twin: one person's "camp" made on two devices apart reads as one wiki, and no word of either
- * crosses into the other, so a share nobody had heard of opens one camp alone.
+ * join-twin: one person's "camp" made on two devices apart goes on as one, in a third camp that
+ * gathers both, so a share nobody had heard of opens one camp alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/begin-layer
  */
@@ -9,6 +9,8 @@ import { openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@larariu
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { beginLayer, joinLayer } from "@lararium/mesh/begin-layer";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { gatheredThing } from "@lararium/mesh/gather-twins";
+import { retiredCanonEntry } from "../src/canon-home.js";
 import { joinAtMeeting, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
@@ -17,7 +19,6 @@ import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
@@ -33,7 +34,7 @@ async function device() {
   const repo = openRepo({ backend: new MemoryBackend() }), held = new Map<string, DocHandle<LarDoc>>(); repos.push(repo);
   const open = async (url: string) => held.get(url) ?? (held.set(url, await beginLayer(repo, url as AutomergeUrl)), held.get(url)!);
   const catalog = await open(faceCatalogDocUrl(name())), url = (id: string, kind: TwinLayer) => wikiLayers(name(), id)[kind];
-  const ports: TwinPorts = { catalog, shared: () => false, address: url };
+  const ports: TwinPorts = { catalog, shared: () => false, address: url, open: async (at, begin) => (begin ? open(at) : held.get(at) ?? null) };
   const write = async (id: string, kind: TwinLayer, title: string, text = title) => landRecords(await open(url(id, kind)), { [title]: storedLarRecord(title, { text }, "test") });
   const make = async (id: string, ...bags: string[]) => {
     const fields = recipeRecordFields({ wikiSlug: id });
@@ -58,77 +59,73 @@ async function device() {
 }
 type Device = Awaited<ReturnType<typeof device>>;
 const meet = async (a: Device, b: Device) => { for (const url of new Set([...a.held.keys(), ...b.held.keys()])) { await joinLayer(await a.open(url), await b.open(url)); await joinLayer(await b.open(url), await a.open(url)); } };
-/** One person's two devices and their book: each made "camp" alone with words in every layer, and a meeting brings both catalogs, layers and books together. */
-const camps = async () => {
-  const home = mintCircle("own"), [low, high] = [mintThing(home.id), mintThing(home.id)].sort((a, b) => (a.id < b.id ? -1 : 1)) as [ReturnType<typeof mintThing>, ReturnType<typeof mintThing>];
-  const phone = await device(), laptop = await device(), shelves = [low, high].map((thing) => { const page = nameThing({ ...thing, word: "camp", names: "wiki" }); return new Map<string, PageToSave>([[page.title, page]]); });
-  await phone.make(high.id, PEARS); await laptop.make(low.id);
-  for (const kind of KINDS) { await phone.write(high.id, kind, `phone ${kind}`); await laptop.write(low.id, kind, `laptop ${kind}`); }
-  const shelfOf = (at: Device) => shelves[at === laptop ? 0 : 1]!, bookOf = (at: Device) => ({ titles: () => shelfOf(at).keys(), page: (title: string) => shelfOf(at).get(title) });
-  const save = (at: Device) => (page: PageToSave) => void shelfOf(at).set(page.title, page);
-  const met = async () => { await meet(phone, laptop); for (const page of [...shelves[0]!.values(), ...shelves[1]!.values()]) for (const shelf of shelves) { const held = shelf.get(page.title); if (!held || (page["joined-to"] !== undefined && held["joined-to"] === undefined)) shelf.set(page.title, page); } };
-  const tend = (at: Device, heard: readonly string[] = []) => joinAtMeeting({ ...at.ports, shared: (id) => heard.includes(id) }, { book: bookOf(at), own: (circle) => circle === home.id, save: save(at) });
-  const opens = (at: Device) => walk(() => bookOf(at), "daemon", [{ names: "wiki", word: "camp" }]);
-  return { phone, laptop, low: low.id, high: high.id, met, tend, opens, save, bookOf };
+/** One person's devices and their book: each made "camp" alone with words in every layer, and a meeting of two brings their catalogs, layers and books together. */
+const camps = async (...who: string[]) => {
+  const home = mintCircle("own"), at: Device[] = [], ids: string[] = [], shelves: Map<string, PageToSave>[] = [];
+  for (const one of who) {
+    const thing = mintThing(home.id), device_ = await device(), page = nameThing({ ...thing, word: "camp", names: "wiki" });
+    await device_.make(thing.id, ...(one === "phone" ? [PEARS] : [])); for (const kind of KINDS) await device_.write(thing.id, kind, `${one} ${kind}`);
+    at.push(device_); ids.push(thing.id); shelves.push(new Map([[page.title, page]]));
+  }
+  const bookOf = (n: number) => ({ titles: () => shelves[n]!.keys(), page: (title: string) => shelves[n]!.get(title) }), save = (n: number) => (page: PageToSave) => void shelves[n]!.set(page.title, page);
+  const met = async (a = 0, b = 1) => { await meet(at[a]!, at[b]!); for (const [x, y] of [[a, b], [b, a]] as const) for (const page of [...shelves[x]!.values()]) { const held = shelves[y]!.get(page.title); if (!held || (page["joined-to"] !== undefined && held["joined-to"] === undefined)) save(y)(page); } };
+  const ports = (n: number, heard: readonly string[] = []): TwinPorts => ({ ...at[n]!.ports, shared: (id) => heard.includes(id) }), held = (n: number) => ({ book: bookOf(n), own: (circle: string) => circle === home.id, save: save(n) });
+  const tend = (n: number, heard: readonly string[] = []) => joinAtMeeting(ports(n, heard), held(n)), opens = (n: number) => walk(() => bookOf(n), "daemon", [{ names: "wiki", word: "camp" }]);
+  return { at, ids, home: home.id, met, tend, opens, save, bookOf, ports, held, both: async () => { await met(); await tend(0); await tend(1); await met(); } };
 };
-const ALL = KINDS.flatMap((kind) => [`laptop ${kind}`, `phone ${kind}`]).sort();
+const TWO = ["phone", "laptop"], of = (...who: string[]) => who.flatMap((one) => KINDS.map((kind) => `${one} ${kind}`)).sort(), titles = (at: Device, id: string) => [...at.reads(id).keys()].sort();
 
-test("the word opens one camp on both devices, which shows every page and every bag of both", async () => {
-  const { phone, laptop, low, met, tend, opens } = await camps(); await met(); await tend(phone); await tend(laptop); await met(); await tend(phone); await tend(laptop);
-  for (const at of [phone, laptop]) {
-    expect(opens(at)).toEqual({ route: ["daemon", low] }); expect([...at.reads(low).keys()].sort()).toEqual(ALL);
-    expect(at.stack(low).filter((bag) => bag === PEARS), "laid once by two devices").toHaveLength(1);
-  }
-  expect(phone.stack(low)).toEqual(laptop.stack(low));
-  const before = phone.catalog.doc(); await tend(phone); expect(phone.catalog.doc(), "one more run writes nothing").toBe(before);
+test("the word opens one camp on both devices, which holds every page and every bag of both, one document for each layer", async () => {
+  const { at, ids, home, tend, opens, both } = await camps(...TWO), third = gatheredThing(ids, home).id; await both();
+  for (const n of [0, 1]) { expect(opens(n)).toEqual({ route: ["daemon", third] }); expect(titles(at[n]!, third)).toEqual(of(...TWO)); expect(at[n]!.stack(third).filter((bag) => bag === PEARS)).toHaveLength(1); for (const kind of KINDS) expect(await at[n]!.pages(third, kind)).toEqual([`laptop ${kind}`, `phone ${kind}`]); }
+  const before = at[0]!.catalog.doc(); await tend(0); expect(at[0]!.catalog.doc(), "one more run writes nothing").toBe(before);
 });
-test("no word crosses, so a guest in either camp reads that camp alone though the other device joined the two before it heard of them", async () => {
-  const { phone, laptop, low, high, met, tend } = await camps(); await met(); await tend(phone); await tend(laptop); await met();
-  for (const at of [phone, laptop]) for (const kind of KINDS) { expect(await at.pages(low, kind)).toEqual([`laptop ${kind}`]); expect(await at.pages(high, kind)).toEqual([`phone ${kind}`]); }
+test("a guest in either camp reads that camp alone, though the other device gathered before it heard of them", async () => {
+  const { at, ids, both } = await camps(...TWO); await both();
+  for (const device of at) for (const [n, one] of TWO.entries()) expect(titles(device, ids[n]!)).toEqual(of(one));
 });
-test("a share heard late parts the two, whichever camp the guest came to: the word names both, and each opens with its own pages", async () => {
-  for (const which of ["low", "high"] as const) {
-    const c = await camps(), { phone, laptop, low, high, met, tend, opens } = c, guest = [c[which]]; await met(); await tend(phone); await tend(laptop); await met();
-    for (const at of [phone, laptop]) {
-      await tend(at, guest); await tend(at, guest);
-      expect(opens(at)).toMatchObject({ stopped: "several", ids: [low, high] });
-      expect([...at.reads(low).keys()].filter((title) => title.startsWith("phone"))).toEqual([]); expect([...at.reads(high).keys()].sort()).toEqual(KINDS.map((kind) => `phone ${kind}`).sort());
-    }
+test("a share heard late stops the feed: the word names the shared camp and the gathered one, and a guest's delete reaches nothing of mine", async () => {
+  for (const n of [0, 1]) {
+    const { at, ids, home, met, tend, opens, both } = await camps(...TWO), third = gatheredThing(ids, home).id, guest = [ids[n]!]; await both();
+    await tend(0, guest); await tend(1, guest); await landRecords(await at[n]!.open(wikiLayers(name(), ids[n]!).working), {}, [`${TWO[n]} working`]); await met(); await tend(0, guest); await tend(1, guest);
+    for (const m of [0, 1]) { expect(opens(m)).toMatchObject({ stopped: "several", ids: [third, ids[n]!].sort() }); expect(titles(at[m]!, third)).toEqual(of(...TWO)); }
   }
 });
-test("a word written late in the camp beneath shows through with no second join, and the camp on top answers for a page both hold", async () => {
-  const { phone, laptop, low, high, met, tend } = await camps(); await met(); await tend(laptop);
-  await phone.write(high, "working", "a late word"); await phone.write(high, "working", "both", "from the phone"); await laptop.write(low, "working", "both", "from the laptop"); await met();
-  expect(laptop.reads(low).get("a late word")).toBe("a late word"); expect(laptop.reads(low).get("both")).toBe("from the laptop"); expect(phone.held.size).toBeGreaterThan(0);
+test("a camp already known to be shared gathers with nothing", async () => {
+  const { ids, met, tend, opens, bookOf } = await camps(...TWO); await met(); await tend(0, [ids[1]!]); expect(opens(0)).toMatchObject({ stopped: "several", ids: [...ids].sort() }); expect(linksOf(bookOf(0)).some((link) => link.joinedTo)).toBe(false);
 });
-test("either camp may turn its canon, before the two meet or after: every canon's pages show, and nothing stands twice", async () => {
-  for (const when of ["before", "after"] as const) for (const which of ["low", "high"] as const) {
-    const c = await camps(), { phone, laptop, low, met, tend, opens } = c, at = which === "low" ? laptop : phone;
-    if (when === "after") { await met(); await tend(phone); await tend(laptop); await met(); }
-    const fresh = await at.rotate(c[which]); await landRecords(await at.open(fresh), { "after the turn": storedLarRecord("after the turn", { text: "x" }, "test") });
-    for (let round = 0; round < 3; round++) { await met(); await tend(phone); await tend(laptop); } await met();
-    for (const device of [phone, laptop]) { expect([...device.reads(low).keys()].sort(), `${which} turned ${when}`).toEqual(["after the turn", ...ALL].sort()); expect(opens(device)).toEqual({ route: ["daemon", low] }); expect(new Set(device.stack(low)).size).toBe(device.stack(low).length); }
+test("a word a device writes late in its first camp arrives, and a page deleted from the gathered camp stays deleted", async () => {
+  const { at, ids, home, met, tend, both } = await camps(...TWO), third = gatheredThing(ids, home).id; await both();
+  await landRecords(await at[1]!.open(wikiLayers(name(), third).working), {}, ["phone working"]); await at[0]!.write(ids[0]!, "working", "a late word"); await met(); await tend(0); await tend(1); await met();
+  for (const device of at) { expect(titles(device, third)).toContain("a late word"); expect(titles(device, third)).not.toContain("phone working"); }
+});
+test("either camp may turn its canon, before the two meet or after: every canon's pages show", async () => {
+  for (const when of ["before", "after"]) for (const n of [0, 1]) {
+    const { at, ids, home, met, tend, both } = await camps(...TWO), third = gatheredThing(ids, home).id; if (when === "after") await both();
+    const fresh = await at[n]!.rotate(ids[n]!); await landRecords(await at[n]!.open(fresh), { "after the turn": storedLarRecord("after the turn", { text: "x" }, "test") });
+    for (let round = 0; round < 2; round++) await both(); await met(); await tend(0); await tend(1);
+    for (const device of at) { expect(titles(device, third), `${TWO[n]} turned ${when}`).toEqual(["after the turn", ...of(...TWO)].sort()); expect(new Set(device.stack(third)).size).toBe(device.stack(third).length); }
   }
 });
-test("a bag the person takes out of the joined camp stays out", async () => {
-  const { phone, laptop, low, met, tend } = await camps(); await met(); await tend(phone);
-  const title = recipeUri("catalog", low), standing = plainRecordOrNull(ownEntry(phone.catalog.doc()!.tiddlers, title) as never)!;
-  await landRecords(phone.catalog, { [title]: storedLarRecord(title, { ...standing.tiddler, "bag-stack": phone.stack(low).filter((bag) => bag !== PEARS).join(" ") }, "test") });
-  await tend(phone); expect(phone.stack(low)).not.toContain(PEARS); expect(laptop.held.size).toBeGreaterThan(0);
+test("three devices that meet in different pairs come to one camp that holds all three", async () => {
+  const who = ["phone", "laptop", "tablet"], { at, met, tend, opens } = await camps(...who);
+  for (let round = 0; round < 4; round++) for (const [a, b] of [[0, 1], [1, 2], [0, 2]] as const) { await met(a, b); await tend(a); await tend(b); await met(a, b); }
+  const one = opens(0); if (!("route" in one)) throw new Error(one.stopped);
+  for (const n of [0, 1, 2]) { expect(opens(n)).toEqual(one); expect(titles(at[n]!, one.route.at(-1)!)).toEqual(of(...who)); }
 });
-test("while the other camp's entries have not come, or a person renamed one, no page says a join", async () => {
-  const { phone, laptop, low, high, met, tend, bookOf, save } = await camps(); await tend(laptop); await met();
-  save(laptop)(renameThing(bookOf(laptop), high, "summer camp")!); await tend(laptop);
-  expect(linksOf(bookOf(laptop)).filter((link) => link.joinedTo)).toEqual([]); expect([...laptop.reads(low).keys()]).toHaveLength(3); expect(phone.held.size).toBeGreaterThan(0);
+test("a meeting cut short ends at the next one, and a gathered camp somebody put away stays away", async () => {
+  const { at, ids, home, met, tend, ports, held, both } = await camps(...TWO), third = gatheredThing(ids, home).id; await met();
+  await expect(joinAtMeeting({ ...ports(0), open: async () => { throw new Error("the lights went out"); } }, held(0))).rejects.toThrow("lights");
+  await tend(0); expect(titles(at[0]!, third)).toEqual(of(...TWO)); await both();
+  await landRecords(at[0]!.catalog, retiredCanonEntry(at[0]!.catalog.doc(), bagUri(third), wikiLayers(name(), third).canon, null, "test"), [bagUri(third), recipeUri("catalog", third)]); await tend(0);
+  expect(ownEntry(at[0]!.catalog.doc()!.tiddlers, bagUri(third))).toBeUndefined();
 });
-test("on the house's own store, an edit or a delete of a page that shows through rests in the camp on top and leaves the camp beneath as it stood", async () => {
-  const { phone, laptop, low, high, met, tend } = await camps(); await phone.write(high, "working", "a page to delete"); await met(); await tend(laptop);
-  const view = new CompositeStore(), entry = (title: string) => String(plainRecordOrNull(ownEntry(laptop.catalog.doc()!.tiddlers, title) as never)!.tiddler["text"]);
-  for (const bag of [...laptop.stack(low).filter((one) => one.includes(high)), bagUri(low), wikiSlotUri(low, "working")])
-    await view.addLayer({ bagId: bag, writable: true, defaultWritable: bag === wikiSlotUri(low, "working"), store: new AutomergeDocStore(await laptop.open(bag === wikiSlotUri(low, "working") ? wikiLayers(name(), low).working : entry(bag)), bag) });
-  const says = async (title: string) => (await view.get(title))?.tiddler["text"], beneath = () => laptop.pages(high, "working");
-  expect(await says("phone working")).toBe("phone working"); const before = await beneath();
-  await view.put(plainRecordOrNull(storedLarRecord("phone working", { text: "edited on the laptop" }, "test"))!, "test" as never); await view.tombstone("a page to delete", "test" as never);
-  expect(await says("phone working")).toBe("edited on the laptop"); expect((await view.getLive?.("a page to delete")) ?? null).toBeNull();
-  expect(await beneath()).toEqual(before); expect(laptop.reads(high).get("phone working")).toBe("phone working");
+test("a bag the person takes out of the gathered camp stays out", async () => {
+  const { at, ids, home, tend, both } = await camps(...TWO), third = gatheredThing(ids, home).id, device = at[0]!, title = recipeUri("catalog", third); await both(); expect(device.stack(third)).toContain(PEARS);
+  const standing = plainRecordOrNull(ownEntry(device.catalog.doc()!.tiddlers, title) as never)!;
+  await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...standing.tiddler, "bag-stack": device.stack(third).filter((bag) => bag !== PEARS).join(" ") }, "test") }); await tend(0); expect(device.stack(third)).not.toContain(PEARS);
+});
+test("while the other camp's entries have not come, or a person renamed one, nothing gathers", async () => {
+  const { ids, met, tend, bookOf, save } = await camps(...TWO); save(1)({ ...bookOf(0).page([...bookOf(0).titles()][0]!)! } as PageToSave); await tend(1); expect(linksOf(bookOf(1)).some((link) => link.joinedTo)).toBe(false);
+  await met(); save(1)(renameThing(bookOf(1), ids[0]!, "summer camp")!); await tend(1); expect(linksOf(bookOf(1)).some((link) => link.joinedTo)).toBe(false);
 });

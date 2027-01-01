@@ -29,9 +29,9 @@
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there
  *
- * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` lets the id that sorts first
- * go on, so every device settles alike whoever hears first, and no clock decides. A renamed thing wears its word by
- * choice, and a thing of another circle serves other people: neither joins.
+ * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` (`gather-twins`) gathers
+ * both into a third whose id grows from theirs, so every device settles alike whoever hears first, and no clock decides. A renamed thing
+ * wears its word by choice, and a thing of another circle serves other people: neither joins.
  *
  * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
  * name nobody wrote.
@@ -163,25 +163,4 @@ export const listThing = (thing: { readonly id: string; readonly names: ThingKin
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
   return link && saves(link.title, link.fields, { text: word, ...(link.madeAs ? { "made-as": "" } : {}) });
-}
-
-/** One join two devices owe: `from` goes on inside `into`, and `page` says so in the book. */
-export interface TwinJoin { readonly into: string; readonly from: string; readonly page: PageToSave }
-
-/**
- * Settle each word one holder made on two devices apart. The id that sorts first answers the word; the caller saves each page and lays
- * the layers of `from` beneath `into` (`joinAtMeeting`), so no word crosses between the two. `own` says which
- * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one private name finds both.
- * `apart` says which things stay apart: one that somebody else reads, or one a person put away. Such a one settles with nothing.
- */
-export function settleTwins(book: PlaceBook, own: (circle: string) => boolean, apart: (id: string) => boolean = () => false): readonly TwinJoin[] {
-  const wishes = new Map<string, HolderLink[]>();
-  const links = linksOf(book);
-  for (const link of links) {
-    if (link.names === "circle" || link.circle === undefined || livingLink(links, link.id) !== link || link.madeAs === undefined || link.word !== link.madeAs || apart(link.id)) continue;
-    const wish = JSON.stringify([link.names, fold(link.madeAs), own(link.circle) || link.circle]);
-    wishes.set(wish, [...(wishes.get(wish) ?? []), link]);
-  }
-  return [...wishes.values()].flatMap(([into, ...rest]) =>
-    rest.map((from) => ({ into: into!.id, from: from.id, page: saves(from.title, from.fields, { "joined-to": into!.id }) })));
 }

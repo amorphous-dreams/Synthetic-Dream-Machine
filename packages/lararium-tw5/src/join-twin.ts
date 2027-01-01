@@ -1,33 +1,40 @@
 /**
- * join-twin: one wiki a person made on two devices apart reads as one.
+ * join-twin: one wiki a person made on two devices apart goes on as one, in a third camp of their own (`gather-twins`).
  *
- * Each device gave its "camp" an id by chance, so a meeting brings two. The book picks which one the word opens (`settleTwins`), and that
- * camp's recipe stacks the other's layers beneath its own. New words go to the camp on top; the other's pages show through.
+ * ONE RELATION KEEPS ONE BAG. Each layer of the third camp joins the same layer of both, so one document stands for each layer on every
+ * device of the holder, as a layer made once has it.
  *
- * NO WORD CROSSES FROM ONE CAMP INTO THE OTHER. A device may join the two before it hears that the person shared one of them, and nobody
- * can take back what a guest has read. A share opens one id's layers and no bag its recipe stacks (`share-apply`), so a guest reads the
- * camp they came to, whichever device heard first. Once the share arrives the two part by the same road, and each opens by its own id.
+ * NO WORD GOES BACK. The camps it gathers stand as they stood, and a guest in one reads that one alone, whichever device gathered first.
  *
- * NOTHING LEAVES THE CATALOG. The other camp's entries stand, its canon goes on turning, and a word that reaches it late shows through.
+ * A SHARE HEARD LATE STOPS THE FEED. A guest's delete would reach pages the holder wrote since. The shared camp then answers the word
+ * beside the gathered one, and a person says whether to share the gathered one or keep two.
+ *
+ * A canon left beneath a turn keeps its own document and lies under the gathered canon: pouring an earlier page over a later one would let
+ * either win.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/begin-layer
  */
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
+import { joinLayer } from "@lararium/mesh/begin-layer";
+import { settleTwins } from "@lararium/mesh/gather-twins";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { linksOf, livingLink, settleTwins, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { structuralSlots, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { joinCanonChains } from "./canon-home.js";
+import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
+import { recipeRecordFields, structuralSlots } from "@lararium/mesh/wiki-recipe";
+import { joinCanonChains, retiredWikis } from "./canon-home.js";
 
-const SLOTS = ["working", "personal"] as const;
+export type TwinLayer = "canon" | "working" | "personal";
 export interface TwinPorts {
   readonly catalog: DocHandle<LarDoc>;
-  /** Where a wiki's own working or private layer stands, by its id. */
-  address(id: string, kind: (typeof SLOTS)[number]): string;
+  /** Where a wiki's own layer stands, by its id. A canon that turned stands where the catalog says. */
+  address(id: string, kind: TwinLayer): string;
+  /** The layer at an address as this device holds it: null where none rests here. With `begin`, one that never stood begins. */
+  open(url: string, begin?: true): Promise<DocHandle<LarDoc> | null>;
   /** Whether anybody beside its holder reads that wiki, as far as this device has heard. */
   shared(id: string): boolean | Promise<boolean>;
 }
@@ -41,44 +48,55 @@ const entryAt = (catalog: DocHandle<LarDoc>, title: string): StoredLarRecord | u
 const stands = (catalog: DocHandle<LarDoc>, id: string): boolean => entryAt(catalog, bagUri(id)) !== undefined && entryAt(catalog, recipeUri("catalog", id)) !== undefined;
 
 /**
- * Lay the layers of `from` beneath the camp `into`, or with `part` lift them out. The libraries `from` stacked come along at the first
- * laying alone, so one a person removes later stays out. Run again it changes nothing.
+ * Bring every word of the camps `from` into the camp `into`, which begins here where no device began it. The libraries they stacked come
+ * along at that beginning alone, so one a person takes out later stays out. Run again it takes what came late and changes nothing else.
  */
-export async function layTwin({ catalog, address }: TwinPorts, { into, from }: { readonly into: string; readonly from: string }, part = false): Promise<void> {
-  if (into === from || !stands(catalog, into) || !stands(catalog, from)) return;
-  const title = recipeUri("catalog", into), ours = entryAt(catalog, title)!, standing = plainRecordOrNull(ours)!, stack = bagStackFromRec(standing);
-  const theirs = bagStackFromRec(plainRecordOrNull(entryAt(catalog, recipeUri("catalog", from))!)!), slots = SLOTS.map((kind) => wikiSlotUri(from, kind));
-  const its = (bag: string): boolean => bag === bagUri(from) || bag.startsWith(`${bagUri(from)}/canon/`) || slots.includes(bag);
-  const kept = stack.filter((bag) => !its(bag)), structural = structuralSlots(from);
-  const libraries = part || stack.includes(bagUri(from)) ? [] : theirs.filter((bag) => !its(bag) && !structural.has(bag) && !kept.includes(bag));
-  const laid = part ? [] : [...libraries, ...theirs.filter((bag) => its(bag) && !slots.includes(bag) && bag !== bagUri(from)), bagUri(from), ...slots];
-  kept.splice(Math.max(kept.indexOf(bagUri(into)), 0), 0, ...laid);
-  const puts: Record<string, StoredLarRecord> = {};
-  if (!part) for (const [n, kind] of SLOTS.entries()) if (!entryAt(catalog, slots[n]!)) puts[slots[n]!] = storedRecord(catalogEntryFor(null, slots[n]!, address(from, kind), { kind: "registry" }, "join-twin")!);
-  const moves = kept.join(" ") === stack.join(" ") ? {} : { [title]: movedFields(ours, { ...standing, tiddler: { ...standing.tiddler, "bag-stack": kept.join(" ") } }) };
-  if (Object.keys(puts).length || Object.keys(moves).length) await landRecords(catalog, puts, [], moves);
+export async function gatherInto({ catalog, address, open }: TwinPorts, { into, from }: { readonly into: string; readonly from: readonly string[] }): Promise<void> {
+  const here = from.filter((id) => stands(catalog, id));
+  if (retiredWikis(catalog).some(({ slug }) => slug === into) || (!stands(catalog, into) && here.length < from.length)) return;
+  const canonOf = (id: string): string => { const entry = entryAt(catalog, bagUri(id)); return entry ? String(plainRecordOrNull(entry)!.tiddler["text"]) : address(id, "canon"); };
+  for (const id of here) for (const kind of ["canon", "working", "personal"] as const) {
+    const words = await open(kind === "canon" ? canonOf(id) : address(id, kind));
+    if (words) await joinLayer((await open(kind === "canon" ? canonOf(into) : address(into, kind), true))!, words);
+  }
+  const title = recipeUri("catalog", into), ours = entryAt(catalog, title), fields = recipeRecordFields({ wikiSlug: into });
+  const standing = ours ? plainRecordOrNull(ours)! : mutableLarRecord(title, fields, "join-twin"), stack = bagStackFromRec(standing), more = new Set<string>();
+  for (const id of here) {
+    const structural = structuralSlots(id);
+    for (const bag of bagStackFromRec(plainRecordOrNull(entryAt(catalog, recipeUri("catalog", id))!)!)) if (!structural.has(bag) && !stack.includes(bag) && (!ours || bag.includes("/canon/"))) more.add(bag);
+  }
+  stack.splice(Math.max(stack.indexOf(bagUri(into)), 0), 0, ...more);
+  const next = { ...standing, tiddler: { ...standing.tiddler, "bag-stack": stack.join(" ") } }, puts: Record<string, StoredLarRecord> = ours ? {} : { [title]: storedRecord(next) };
+  if (!entryAt(catalog, bagUri(into))) puts[bagUri(into)] = storedRecord(catalogEntryFor(null, bagUri(into), address(into, "canon"), { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "join-twin")!);
+  const moves = ours && more.size ? { [title]: movedFields(ours, next) } : {};
+  if (Object.keys(puts).length || more.size) await landRecords(catalog, puts, [], moves);
 }
 
 /**
- * What a daemon does at every change of its catalog or its book: turn each wiki's canons into one chain, then lay what two devices made
- * apart as one. With no book it tends the canons alone. A share heard late parts the two, and the word names both from then on.
+ * What a daemon does at every change of its catalog or its book: turn each wiki's canons into one chain, then gather what two devices made
+ * apart. With no book it tends the canons alone.
+ *
+ * The pages that say a gathering rest BEFORE any layer moves, so a meeting cut short ends at the next one, which reads those pages.
  */
 export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null): Promise<void> {
   await joinCanonChains(ports.catalog);
   if (!held) return;
   const apart = new Set<string>();
-  for (const { id, names } of linksOf(held.book)) if (names === "wiki" && (!stands(ports.catalog, id) || await ports.shared(id))) apart.add(id);
-  const joined = linksOf(held.book).filter((link) => link.names === "wiki" && link.joinedTo);
-  for (const { id, title, fields } of joined) {
-    const into = livingLink(linksOf(held.book), id)?.id;
-    if (!into || into === id || !(await ports.shared(id) || await ports.shared(into))) continue;
-    await layTwin(ports, { into, from: id }, true);
-    await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
+  for (const { id, title, names, joinedTo, fields } of linksOf(held.book)) {
+    if (names !== "wiki") continue;
+    const guests = await ports.shared(id);
+    if (guests || !stands(ports.catalog, id)) apart.add(id);
+    if (guests && joinedTo) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
   }
-  for (const twin of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) await held.save(twin.page);
-  const links = linksOf(held.book);
-  for (const { id, names, joinedTo } of links) {
-    const into = names === "wiki" && joinedTo ? livingLink(links, id)?.id : undefined;
-    if (into) await layTwin(ports, { into, from: id });
-  }
+  for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (pages[0]!["names"] === "wiki") for (const page of pages) await held.save(page);
+  const links = linksOf(held.book), feeds = new Map<string, string[]>();
+  for (const { id, names, joinedTo } of links) if (names === "wiki" && joinedTo && livingLink(links, id)?.id !== id) feeds.set(joinedTo, [...(feeds.get(joinedTo) ?? []), id]);
+  // A gathered camp may feed another one: what feeds it goes first.
+  const fed = new Set<string>(), feed = async (into: string): Promise<void> => {
+    const from = feeds.get(into);
+    if (!from || fed.has(into)) return;
+    fed.add(into); for (const id of from) await feed(id);
+    await gatherInto(ports, { into, from: from.sort() });
+  };
+  for (const into of feeds.keys()) await feed(into);
 }
