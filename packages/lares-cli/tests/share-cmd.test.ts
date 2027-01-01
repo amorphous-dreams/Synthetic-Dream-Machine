@@ -471,6 +471,33 @@ describe("a share names a face by its key, never by the word it wears today", ()
     const diary = parseShareFile(f.file()!).find((r) => r.slug === "diary" && r.owner === HUMAN)!;
     expect(resolveShare({ bag: bagUri("diary"), entries: [diary], faces: FACES, owner: 0 })).toMatchObject({ read: [0], write: [0] });
   });
+  describe("a share laid again after a founding takes the place of the one nobody matched", () => {
+    const [oldAna, oldBen] = ["3d3d3d3d-0000-4000-8000-000000000003", "4e4e4e4e-0000-4000-8000-000000000004"];
+    const keys = ["5a5a5a5a-0000-4000-8000-000000000005", "6b6b6b6b-0000-4000-8000-000000000006", "7c7c7c7c-0000-4000-8000-000000000007"] as const;
+    const first: ShareFace[] = [{ handleIndex: 0, petname: "ana", key: oldAna }, { handleIndex: 1, petname: "ben", key: oldBen }, { handleIndex: 2, petname: "cy", key: keys[2] }];
+    const swapped: ShareFace[] = [{ handleIndex: 0, petname: "ben", key: keys[0] }, { handleIndex: 1, petname: "ana", key: keys[1] }, { handleIndex: 2, petname: "cy", key: keys[2] }];
+    const house = (slugs: readonly string[] = ["garden"]) => {
+      const named = (key: string) => { const f = first.find((one) => one.key === key); return f ? { petname: f.petname!, handleIndex: f.handleIndex } : null; };
+      const f = fake({ file: serializeShareFile([...slugs.map((slug) => ({ slug, kind: "wiki" as const, read: "", write: oldBen, owner: oldAna })), { slug: "garden", kind: "wiki", read: "", write: keys[2], owner: oldBen }], named) });
+      return { ...f, doors: { ...f.doors, faces: async () => swapped, maker: async () => keys[1] } as ShareDoors };
+    };
+    const owners = (text: string) => parseShareFile(text).map((r) => `${r.owner}/${r.slug}`).sort();
+
+    test("RED: her new share leaves no old entry of hers for a later founding to wake, and another maker's stays", async () => {
+      const f = house(["garden", "diary"]);
+      expect(await cmdShare("wiki", f.doors)(args(["garden"], { write: "cy" })), f.err.join("\n")).toBe(0);
+      expect(owners(f.file()!)).toEqual([`${keys[1]}/garden`, `${oldAna}/diary`, `${oldBen}/garden`].sort());
+      expect(f.verbs).toContainEqual({ name: "share-set", args: { slug: "garden", owner: oldAna, remove: true } });
+      expect(f.out.join("\n")).toContain("an earlier founding");
+    });
+
+    test("RED: unsharing takes the entry nobody matches with it", async () => {
+      const f = house();
+      expect(await cmdShare("wiki", f.doors)(args(["garden"], {}, { remove: true })), f.err.join("\n")).toBe(0);
+      expect(owners(f.file()!)).toEqual([`${oldBen}/garden`]);
+    });
+  });
+
   test("RED: a face named again crosses a founding by its new word, and the face that took the old word gains nothing", async () => {
     const h = house();
     expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "joshua-fontany-engineer" }))).toBe(0);

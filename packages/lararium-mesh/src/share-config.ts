@@ -118,10 +118,34 @@ export function keyedShareEntry(entry: ShareEntry, faces: readonly ShareFace[], 
   return read === entry.read && write === entry.write && owner === entry.owner ? entry : { ...entry, read, write, ...(owner ? { owner } : {}) };
 }
 
+/** Every entry keyed. Two that then speak for one maker's wiki contradict each other, so they refuse by name and neither wins. */
+export function keyedShareEntries(entries: readonly ShareEntry[], faces: readonly ShareFace[], former?: FormerFaceOf): ShareEntry[] {
+  const keyed = entries.map((entry) => keyedShareEntry(entry, faces, former));
+  assertSharesOnce(keyed);
+  return keyed;
+}
+function assertSharesOnce(entries: readonly ShareEntry[]): void {
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const key = shareEntryKey(entry);
+    if (seen.has(key)) throw new ShareConfigRefusal("share-entry-twice", `two entries share one maker's "${entry.slug}"; take out the one that no longer holds`);
+    seen.add(key);
+  }
+}
+
+/**
+ * The entries one maker's next word on a wiki replaces: of that wiki, under an owner no face here matches, who went by the maker's own
+ * pet name. Left standing, a later founding could match one again and open the wiki past the maker's newer word.
+ */
+export function orphanedShares(entries: readonly ShareEntry[], maker: ShareFace, slug: string, faces: readonly ShareFace[], former: FormerFaceOf = () => null): ShareEntry[] {
+  return entries.filter((entry) => entry.slug === slug && entry.owner !== undefined && !faces.some((f) => f.key === entry.owner)
+    && faceNamedHere(former(entry.owner)?.petname ?? entry.owner, [maker]).found === "one");
+}
+
 /** A share entry whose filter reads outside the title-list subset refuses by name, never a guess. */
 export class ShareConfigRefusal extends Error {
   override readonly name = "ShareConfigRefusal";
-  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing", detail: string) { super(`${reason}: ${detail}`); }
+  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing" | "share-entry-twice", detail: string) { super(`${reason}: ${detail}`); }
 }
 
 /** A BAG's slug: a bag rests at a path (`bags/<slug>`) and never fills an authority, so its dots stay. A wiki's slug reads the one wiki word. */
@@ -394,6 +418,7 @@ export function parseShareFile(text: string): ShareEntry[] {
     shareEntryWorkspace(entry);
     entries.push(entry);
   });
+  assertSharesOnce(entries);
   return entries;
 }
 
