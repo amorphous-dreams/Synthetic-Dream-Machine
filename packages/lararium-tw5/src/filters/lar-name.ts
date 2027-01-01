@@ -25,6 +25,8 @@ module-type: filteroperator
  * Every title answers exactly one name, so a list keeps its length. A title outside the address grammar, a `$:/` title and a
  * title that holds no page each answer themselves; an address that holds no page still answers its last segment.
  *
+ * A SENTENCE OF THE HOUSE (`[<words>lar.name:said[]]`) stays whole, and each wiki it names by id goes by the reader's own word.
+ *
  * COST. Two field reads, a third for a draft, and one pass of the one address reader over the title. No draw scans the store or parses a text.
  *
  * DAM: no clock, no state; imports the one address reader through lar-uri.
@@ -32,7 +34,7 @@ module-type: filteroperator
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { nameOf } from "./lar-uri.js";
 import { isFarPage, placeOfAddress } from "../beside-scope.js";
-import { wikiNameHere, type PageNamesWiki } from "../page-names.js";
+import { sentenceShown, wikiNameHere, type PageNamesWiki } from "../page-names.js";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
 /** What a wiki must answer for a name: one tiddler's fields, and the page's book of wikis for a page that stands elsewhere. */
@@ -68,9 +70,10 @@ function ownName(wiki: Pick<NamingWiki, "getTiddler">, title: string): string {
   return name === "" ? title : `${name}${lar.fragment ? `#${lar.fragment}` : ""}`;
 }
 
-export function larName(source: TW5FilterSource, _operator: TW5FilterOperator, options: { wiki: NamingWiki }): string[] {
+export function larName(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: NamingWiki }): string[] {
   const results: string[] = [];
-  source((_tiddler, title: string) => { results.push(nameOfTitle(options.wiki, title)); });
+  const read = operator.suffix === "said" ? sentenceShown : (title: string, wiki: NamingWiki): string => nameOfTitle(wiki, title);
+  source((_tiddler, title: string) => { results.push(read(title, options.wiki)); });
   return results;
 }
 
