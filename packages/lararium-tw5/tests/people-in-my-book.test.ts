@@ -28,8 +28,8 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     return said === "" ? [] : said.split("|").sort();
   };
   const inside = (word: string): string[] => asked(`[function[people.in],[${word}]]`);
-  const titleFor = (word: string): string => asked(`[function[people.circle.title],[${word}]]`)[0]!;
-  const circle = (word: string): string => { const title = titleFor(word); page(title, ["$:/tags/lares/Circle"], word); return title; };
+  let made = 0;
+  const circle = (word: string): string => { const title = `${SHELF}people-${"a".repeat(25)}${"bcdefg"[made++ % 6]}`; page(title, ["$:/tags/lares/Circle"], word); return title; };
   /** The person's page as drawn: its words, and a press on one box. */
   const drawn = (title: string) => {
     const at = doc.createElement("div"), widget = wiki.makeTranscludeWidget("lar:///ha.ka.ba/lararium/tw5/ui/person", { document: doc, variables: { currentTiddler: title }, importPageMacros: true });
@@ -54,12 +54,17 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     expect(drawn(BEN).html).not.toContain("Blocked.");
   });
 
-  test("a renamed circle keeps its people, and one word leads two devices to one title", () => {
+  test("a renamed circle keeps its people, and the next circle under its old word starts empty", () => {
     const family = circle("family");
     page(BEN, [family]);
-    expect([titleFor("Family "), family.startsWith(`${SHELF}ring-`), family.includes("family")]).toEqual([family, true, false]);
-    page(family, ["$:/tags/lares/Circle"], "ʻohana");
-    expect([inside("family"), inside("ʻohana")]).toEqual([[], [BEN]]);
+    page(family, ["$:/tags/lares/Circle"], "the cousins");
+    circle("family");
+    expect([inside("family"), inside("the cousins")]).toEqual([[], [BEN]]);
+  });
+
+  test("two devices that each made family apart hold two circles, and a read by word takes the people of both", () => {
+    page(BEN, [circle("family")]); page(CY, [circle("Family")]);
+    expect(inside("family")).toEqual([BEN, CY]);
   });
 
   test("one box writes one tag and leaves the rest of the page, and no other page draws the boxes", () => {

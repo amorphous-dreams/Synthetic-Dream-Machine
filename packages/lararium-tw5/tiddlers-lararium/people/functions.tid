@@ -12,8 +12,8 @@ type: text/vnd.tiddlywiki
      A CIRCLE WITH `covers: yes` LIES OVER THE REST, as blocked does. It adds one tag and takes none off. While it stands no other circle counts, and lifting it gives back what
      lay beneath. So a reader asks `people.in`, never a bare `tagging[]`, which would miss the block.
 
-     A CIRCLE'S TITLE DIGESTS ITS FIRST WORD, so two devices that each make "family" apart meet on one page, and a rename turns the text alone. -->
-\function people.shelf() $:/lares/names/
+     A CIRCLE'S TITLE HOLDS NO WORD: `$:/lares/names/people-…`, by chance, once, at its making. A title grown from "family" would hand the old
+     circle's people to the next one called "family" after a rename. Two devices that each make "family" apart hold two, and every read by word takes both. -->
 \function people.all() [all[tiddlers]prefix[$:/lares/names/handle-]]
 \function people.circles() [all[shadows+tiddlers]tag[$:/tags/lares/Circle]!is[draft]]
 \function people.covers() [function[people.circles]has[covers]]
@@ -22,4 +22,3 @@ type: text/vnd.tiddlywiki
 \function people.called(word) [function[people.circles]] :filter[get[text]trim[]lowercase[]match<people.folded>]
 \function people.in(word) [function[people.called],<word>!has[covers]tagging[]] :except[function[people.covered]] [function[people.called],<word>has[covers]tagging[]] +[prefix[$:/lares/names/handle-]]
 \function people.beneath() [tags[]] :intersection[function[people.circles]] :filter[!has[covers]]
-\function people.circle.title(word) [<people.folded>!is[blank]sha256[26]addprefix[ring-]addprefix<people.shelf>]
