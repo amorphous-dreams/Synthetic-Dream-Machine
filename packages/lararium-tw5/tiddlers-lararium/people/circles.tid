@@ -1,0 +1,32 @@
+title: $:/lares/ui/circle-surface
+tags: $:/tags/Lares/Surface
+type: text/vnd.tiddlywiki
+caption: Following
+
+<!-- MY CIRCLES AND WHO STANDS IN THEM, drawn from the pages of my own names book. A press turns TiddlyWiki's own tag on a person's page, as the boxes
+     on that page do, and a follow by lasting id writes the page where none stands. My own devices alone hold any of it. -->
+\whitespace trim
+\procedure lar-circle-typed() $:/temp/lares/circles/typed
+\procedure lar-circle-whole-id() ^handle-[0-9a-f]{64}$
+\procedure lar-circle-person(circle)
+<div class="lares-circle-entry">
+<$link><$text text={{{ [function[people.reads],<currentTiddler>] }}}/></$link>&#32;<$list filter="[<currentTiddler>get[caption]trim[]!is[blank]]" variable="mine"><$list filter="[function[people.goes],<currentTiddler>]" variable="word"><span class="lares-circle-word">goes by&#32;<$text text=<<word>>/></span>&#32;</$list></$list>
+<$button class="lares-circle-unfollow"><$list filter="[function[people.gathers],<circle>]" variable="one"><$action-listops $tags="-[<one>]"/></$list>take out</$button>
+</div>
+\end
+\procedure lar-circle-people(circle)
+<%if [<circle>has[covers]] %><$list filter="[function[people.worn],<circle>]" emptyMessage="<p class='lares-empty'>nobody yet</p>"><$transclude $variable="lar-circle-person" circle=<<circle>>/></$list>
+<%else%><$list filter="[function[people.worn],<circle>] :except[function[people.covered]]" emptyMessage="<p class='lares-empty'>nobody yet</p>"><$transclude $variable="lar-circle-person" circle=<<circle>>/></$list>
+<%endif%>
+\end
+<div class="lares-circle-surface">
+<$list filter="[function[people.living]]" variable="circle">
+<h2 class="lares-circle-title"><$text text={{{ [<circle>get[caption]] }}}/></h2>
+<$transclude $variable="lar-circle-people" circle=<<circle>>/>
+</$list>
+<p>Follow somebody by their lasting id:&#32;<$edit-text tiddler=<<lar-circle-typed>> tag="input" default="" placeholder="handle-…" class="lares-circle-id"/>&#32;
+<$let nym={{{ [<lar-circle-typed>get[text]trim[]regexp<lar-circle-whole-id>] }}}>
+<$button class="lares-circle-follow" disabled={{{ [<nym>is[blank]then[yes]else[no]] }}}><$action-listops $tiddler={{{ [<nym>addprefix<people.shelf>] }}} $tags="[[$:/lares/names/following]]"/><$action-deletetiddler $tiddler=<<lar-circle-typed>>/>follow</$button>
+</$let></p>
+<p class="lares-circle-note">Only your own devices hold this. A friend's signed card comes in with&#32;<code>lares circle add card=…</code>.</p>
+</div>

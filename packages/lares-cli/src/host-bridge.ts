@@ -230,7 +230,6 @@ const PATH_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   fleet:   ["out"],
   nexus:   ["out", "carry", "from", "source"],      // from=<partial|anchor file>; publish source=<dir>
   edge:    ["from"],                                // cosign from=<file>
-  circle:  ["card"],
   handle:  ["card"],
   found:   ["genesis", "root", "restore", "storage"],
   vessel:  ["genesis", "root", "storage"],
@@ -253,7 +252,7 @@ const hostlessHead = (head: string): string => (isAddressWord(head) ? head.repla
 const URL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
 
 /** Options that take a path OR inline text: a value translates only when a host file stands there. */
-const PATH_OR_TEXT_OPTIONS: Readonly<Record<string, readonly string[]>> = { cabal: ["bundle"] };
+const PATH_OR_TEXT_OPTIONS: Readonly<Record<string, readonly string[]>> = { cabal: ["bundle"], circle: ["card"] };
 
 /** The positional indexes (past the command) that name paths, and those that take an `@file` carriage. */
 function pathPositions(args: ParsedArgs): { paths: number[]; atFiles: number[] } {
@@ -265,7 +264,6 @@ function pathPositions(args: ParsedArgs): { paths: number[]; atFiles: number[] }
     case "fleet":     return { paths: p0 === "join" && (p1 === "request" || p1 === "answer" || p1 === "land") ? [2] : [], atFiles: [] };
     case "meme":      return { paths: p0 === "project" && !(p1 ?? "").startsWith("lar:") ? [1] : [], atFiles: [] };
     case "handle":    return { paths: [], atFiles: p0 === "verify-attestation" ? [1] : [] };
-    case "circle":    return { paths: [], atFiles: p0 === "card" ? [1] : [] };
     case "nexus":
       if (p0 === "admit-take" || p0 === "carry-take") return { paths: [1], atFiles: [] };
       if (p0 === "seal" && p1 === "cofound" && (p2 === "join" || p2 === "seal")) return { paths: [3], atFiles: [] };

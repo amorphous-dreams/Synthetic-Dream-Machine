@@ -1,0 +1,6 @@
+title: $:/lares/ui/PageControls/circles
+tags: $:/tags/PageControls
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+<$button class="tc-btn-invisible lares-pagecontrol" tooltip="Open the people I follow"><$action-setfield $tiddler="$:/temp/lares/surface" text="$:/lares/ui/circle-surface"/>{{$:/core/images/permalink-button}}&#32;Following</$button>

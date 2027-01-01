@@ -1595,7 +1595,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.stood.push({ what: "the faces' names", down: () => { names.stop(); } });
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
-    pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session); pushNexusState(session);
+    pushSwitcherState("", face, session); void pushPersonaState("", session); pushNexusState(session);
     if (unrested().files > 0) paintPanel(face, UNRESTED_VERB, unrested(), session);
     if (face !== null) { names.push(face, session); void promotePanels.get(face)?.refresh(true).catch(console.warn); }
   };
@@ -1661,21 +1661,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let guest: NexusGuest | null = null;
   const pushNexusState = (session?: string): void => {
     void guest?.ways().then((ways) => { paintPanel(wornFace(), "nexus-state", { ways }, session); }).catch((err: unknown) => { console.warn(`[nexus-join] the ways to other Nexuses stay undrawn: ${err instanceof Error ? err.message : String(err)}`); });
-  };
-  // The default circle the daemon follow panel paints — the primary system circle seedCirclesDoc plants.
-  const CIRCLE_PANEL_DEFAULT = "following";
-  // RENDER the daemon follow surface FROM the sovereign circles doc (the follow-graph's SOURCE OF TRUTH). The
-  // daemon WORKER holds the circles doc by access, so `circle-list` reads the membership there and writes the volatile
-  // $:/temp/lares/circles itself — main only TRIGGERS. The circles doc is PRIVATE + fleet-synced same-operator (a follow
-  // shows on ALL the operator's own devices) and NEVER federates. Petname/glamour ride blank until the handle-
-  // book co-moves onto the circles doc (the open fork). Fired on a follow/unfollow + daemon summon; fire-and-forget.
-  const pushCircleState = (circleId = CIRCLE_PANEL_DEFAULT, only?: SessionFace, session?: string): void => {
-    for (const face of only === undefined ? facesOnPages() : [only]) {
-      const hat = islands.hatOf(face), key = hat?.atom?.key;
-      if (!key) continue;                                  // no face, no follows
-      void calls.run(key, "circle-list", { circle: circleId }).then((said) => { paintPanel(face, "circle-state", { circle: circleId, members: said["members"] ?? [] }, session); },
-        (err: unknown) => { console.warn(`[vessel] the follows of ${face?.slice(0, 12) ?? "no face"}… stay unpainted: ${err instanceof Error ? err.message : String(err)}`); });
-    }
   };
   // The ONE residency collector + pool-wiring, composed through the SHARED factory (both vessels
   // call it). Browser advertises the MINIMAL grant (a small live-wiki set + one held wiki
@@ -2463,20 +2448,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (!claim) throw new Error(`[face-attest] no adapter answers that claim — name a surface (${HANDLE_CLAIM_SURFACES.join(" · ")}) and its subject.`);
         const statement = await (await handleActsFor("attest", "attest under", args, context.invocation.requestedBy)).attest(claim);
         return { verb: "face-attest", prefix: statement.prefix, headEventCid: statement.headEventCid, claim: statement.claim, sig: statement.sig };
-      });
-
-      // ── The FOLLOW surface (the IoC social-graph door) ──────────────────────────
-      // The follow graph rests in the sovereign circles doc, which this worker holds, so circle-add, circle-remove and circle-list run
-      // here (`house-verbs`). The doc stays PRIVATE and fleet-synced same-operator (a follow shows on ALL the operator's own devices) and
-      // NEVER federates. A projected unfollow click carries the nym and the circle here by the call road,
-      // and the face's page paints from the answer. FOLLOWING a NEW nym needs a nym and a self-certifying card (recognition, fail-
-      // closed) — the `lares circle` CLI / the exported composeFollow, never a projected text field.
-
-      // circle-refresh — repaint the follow surface FROM the circles doc (a page paints what `circle-list` answers).
-      registry.register("circle-refresh", async (args) => {
-        const circleId = String(args["circle"] ?? CIRCLE_PANEL_DEFAULT) || CIRCLE_PANEL_DEFAULT;
-        pushCircleState(circleId);
-        return { verb: "circle-refresh", circle: circleId, federated: false };
       });
 
       // wiki-sense (the supervision reads) — the daemon's supervision READ-verbs over the islands this vessel's pool

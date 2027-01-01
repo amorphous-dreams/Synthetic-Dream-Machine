@@ -62,7 +62,7 @@ import type { JoinedWikis } from "./wiki-grants.js";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 
 /** What a binding reads of the place that stands it: its documents and its fixed-title records, and no engine. */
-export type BindingContext = Pick<IslandContext, "repo" | "composite" | "catalogUrl" | "faceCatalogUrl" | "floorUrl" | "vesselState" | "secretStore" | "placeDaemonUrl" | "floorKey">;
+export type BindingContext = Pick<IslandContext, "repo" | "composite" | "catalogUrl" | "faceCatalogUrl" | "floorUrl" | "vesselState" | "secretStore" | "placeDaemonUrl" | "floorKey" | "nexus">;
 type DaemonAuth = NonNullable<IslandMsg_Manifest["daemonAuth"]>;
 type BoundSlots = Awaited<ReturnType<NonNullable<DaemonBehaviorOptions["resolveBinding"]>>>;
 

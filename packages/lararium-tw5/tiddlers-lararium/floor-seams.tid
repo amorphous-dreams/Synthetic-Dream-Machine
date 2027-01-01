@@ -302,8 +302,8 @@ MOVES face-lifecycle c ashes* face-labels* face-route-prompt* vessel-faces*
 
 MOVES persona-kel-ring m place-founding-card* roll-circle* hand-lineage* charter-hand-lineage* lineage-rank*
 MOVES persona-kel-ring n after-roll-chain* place-rotation* place-session-cell* held-quorum* reserve-transition*
-MOVES persona-kel-ring t circle-verbs* persona-selves*
-MOVES persona-kel-ring c commands/rotate-place* daemon-circle-store* daemon-persona-store*
+MOVES persona-kel-ring t persona-selves*
+MOVES persona-kel-ring c commands/rotate-place* daemon-persona-store*
 
 MOVES nexus-cabal-realm m kahu-cabal-admission* kahu-canon-reach* held-nexus-root* walk-* walker-grant* cadence-*
 MOVES nexus-cabal-realm n pronaos-* commands/walk* node-walk-store*
@@ -347,7 +347,7 @@ MOVES verb-dispatch n lar-event-bus-impl*
 MOVES verb-dispatch t modules/nalu-core* modules/nalu-engine* modules/reaction-router* nalu-form*
 MOVES verb-dispatch c commands/events* commands/receipt-cmd*
 
-MOVES recipe-wiki-bag m compose-follow* library-tier* shell-leaving-record* mint-census*
+MOVES recipe-wiki-bag m library-tier* shell-leaving-record* mint-census*
 MOVES recipe-wiki-bag t recipe-planes* catalog-accessor* default-story* filter-page* modules/face-story-bridge* face-story-bridge*
 MOVES recipe-wiki-bag c commands/library*
 

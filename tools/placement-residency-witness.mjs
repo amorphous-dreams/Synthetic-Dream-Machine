@@ -165,7 +165,7 @@ for (const [path, needle] of [
 const whoResolver = /const resolveWhoBoard = [\s\S]*?materializeSharedLarDoc\(repo, (\w+)\(/.exec(read("packages/lararium-browser/src/open-browser-vessel.ts"));
 if (whoResolver?.[1] !== "whoBoardDocUrl") throw new Error(`open-browser-vessel: the face verbs write handle cards onto ${whoResolver?.[1] ?? "no board"}, not the WHO board`);
 // The daemon's born-from-source seeds rest in the shadow layer: each seed module lays its records through `seedShadows`.
-for (const path of ["daemon-ui-tiddlers", "promote-ui-tiddlers", "daemon-persona-tiddlers", "daemon-circle-tiddlers", "daemon-roster-tiddlers", "daemon-intent-tiddlers", "daemon-flow-tiddlers"]) {
+for (const path of ["daemon-ui-tiddlers", "promote-ui-tiddlers", "daemon-persona-tiddlers", "daemon-roster-tiddlers", "daemon-intent-tiddlers", "daemon-flow-tiddlers"]) {
   if (!/seedShadows\(tw5, "/.test(read(`packages/lararium-tw5/src/${path}.ts`))) throw new Error(`${path}: a daemon seed writes outside the shadow layer`);
 }
 console.log("placement-residency-witness: projection and ingest decisions read placement, not title patterns; every verb answer rests in the unmirrored answer home (memory alone); no house-minted announce, offering, release, handle card or seed writes into a mirrored document");
