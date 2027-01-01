@@ -104,6 +104,12 @@ export const FLOOR_ACCEPT_ACT = "floor accept";
  *  a digest cut short lets a second build that opens alike ride the first one's yes. */
 export const buildTakeAct = (image: string): string => `build take ${image}`;
 
+/** The act a `pulama admit floor` hand ask paints: it names the one floor the pass may admit (`floor.take`), by its whole manifest. */
+export const floorAdmitAct = (manifest: string): string => `pulama admit floor ${manifest}`;
+
+/** The act an invite's hand ask paints: it names the build, the floor and the Nexus the pass may admit (`invite.take`), each whole. */
+export const inviteAct = (seed: { readonly nexus: string; readonly floor: string; readonly bundle: string }): string => `pulama invite ${seed.bundle} ${seed.floor} ${seed.nexus}`;
+
 /** The act label a browser `vault rekey` paints on each of its three asks (the current passphrase, the new one, the new one
  *  again): the keeper's `hand.rekey` reads only routes its windows painted with it. */
 export const VAULT_REKEY_ACT = "vault rekey";

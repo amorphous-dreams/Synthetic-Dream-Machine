@@ -23,10 +23,14 @@ export interface KeeperScope {
 type Hand = (verb: string, args: unknown, reply: MessagePort) => void;
 type Door = { readonly port: MessagePort; readonly mounted: string | null };
 
+/** The floor's reader loads at the first ask, never beside this file's own imports: a scope must listen before any chain evaluates, or
+ *  the door its page hands it early gets lost. */
+const readFloorAtAsk = (manifest: string) => import("@lararium/browser/rested-floor").then(({ readRestedFloor }) => readRestedFloor(manifest));
+
 /** Stand the thread's one keeper; answers the attach of one page's scope. `spawnWard` starts a ward act's worker where this scope offers none. */
 export function standKeeperDoors({ spawnWard }: { readonly spawnWard?: WardWorkerSpawn } = {}): (scope: KeeperScope) => void {
   const standing = import("@lararium/browser/keeper").then(({ standBrowserKeeper }) =>
-    standBrowserKeeper({ readBuild: readKeptBuild, readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port), ...(spawnWard ? { spawnWard } : {}) }));
+    standBrowserKeeper({ readBuild: readKeptBuild, readFloor: readFloorAtAsk, readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port), ...(spawnWard ? { spawnWard } : {}) }));
   standing.catch((e: unknown) => console.error("[keeper-worker] run-threw", e instanceof Error ? e.stack ?? e.message : String(e)));
 
   return (scope) => {

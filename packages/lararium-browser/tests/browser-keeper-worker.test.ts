@@ -51,7 +51,7 @@ import {
 import { dialBrowserKeeper, type BrowserKeeperClient } from "../src/browser-keeper-client.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
 import { placeSeed } from "./browser-place-seed.fixture.js";
-import { buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { buildTakeAct, FLOOR_ACCEPT_ACT, floorAdmitAct, inviteAct, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
 import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 import { BROWSER_WORN_HOME_DB, readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
 import { faceGroupDigest } from "../src/browser-face-custody.js";
@@ -101,6 +101,15 @@ const hand = (keeper: Worker, verb: string, args: Record<string, unknown> = {}):
   });
   keeper.postMessage({ t: "hand", verb, args }, [port2]);
   return answer;
+};
+/** One hand act's pass at `client`: the keeper's own painted ask, answered with `say`, proved against the slot trees. */
+const passAt = async (client: BrowserKeeperClient, act: string, say: string = ROUTE.passphrase): Promise<string> => {
+  const askId = crypto.randomUUID();
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, "hand", act]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.postMessage({ passphrase: say }); port1.close(); };
+  const ticket = await client.route({ t: "ask", askId, kind: "hand", act, digest }, port2);
+  return (await client.act<HandPass>("hand.prove", [ticket])).pass;
 };
 const refusal = (p: Promise<unknown>): Promise<string> => p.then(() => "landed", (e: unknown) => (e as { reading?: string }).reading ?? String(e));
 
@@ -329,16 +338,25 @@ describe("the browser keeper worker", () => {
     const unverified = dial(keeper, idbName, null);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an unverified closure").toBe("sealed-locked");
     unverified.dispose();
-    // THE HAND ADMITS the image the newest door reported; the next dial of that bundle reads its place.
+    // THE PAGE'S HAND ADMITS NOTHING: its door carries no proof of the person, and the place stands unlocked here.
     const asked = dial(keeper, idbName, OTHER);
     await asked.opened;
-    expect(await hand(keeper, "admit")).toMatchObject({ reading: "admitted", image: OTHER });
+    expect(await refusal(hand(keeper, "admit")), "an admission with no passphrase").toBe("needs-the-human");
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "and nothing got admitted").toBe("sealed-locked");
+    // THE PASSPHRASE ADMITS the build the keeper read for this door, and a pass for another build admits nothing.
+    expect(await asked.act("roots.served", [])).toEqual({ image: OTHER, floor: FLOOR });
+    expect(await refusal(asked.act("bundle.admit", [await passAt(asked, buildTakeAct(IMAGE)), OTHER])), "a pass for another build").toBe("hand-pass-other-act");
+    expect(await asked.act("bundle.admit", [await passAt(asked, buildTakeAct(OTHER)), OTHER])).toMatchObject({ reading: "admitted", image: OTHER });
     asked.dispose();
     const admitted = dial(keeper, idbName, OTHER);
-    expect(await readKeystoreRecord(idbName, "secret-home"), "the hand's admission serves the bundle").toEqual(KEY);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the admission serves the bundle").toEqual(KEY);
     admitted.dispose();
+    // THE BUILD NO TAB RUNS AND NO SHELF KEEPS LEFT with that admission.
+    const left = dial(keeper, idbName);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "the build left behind").toBe("sealed-locked");
+    left.dispose();
     // NO SESSION REACHES THE ADMISSIONS: a vessel that could write them would admit itself.
-    const vessel = dial(keeper, idbName);
+    const vessel = dial(keeper, idbName, OTHER);
     expect(await refusal(readKeystoreRecord(idbName, "admitted-roots")), "the session refuses the keeper's own record").toBe("needs-the-human");
     vessel.dispose();
     // THE HAND ENDS AN ADMISSION: the bundle's next dial gets no session.
@@ -346,10 +364,11 @@ describe("the browser keeper worker", () => {
     const ended = dial(keeper, idbName, OTHER);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an ended admission").toBe("sealed-locked");
     ended.dispose();
-    // CONTROL: locked, the hand admits nothing.
-    dial(keeper, idbName);
+    // CONTROL: locked, a true pass admits nothing.
+    const locked = dial(keeper, idbName);
+    const pass = await passAt(locked, buildTakeAct(IMAGE));
     expect(await hand(keeper, "lock")).toEqual({ reading: "locked", place: true });
-    expect(await refusal(hand(keeper, "admit", { image: OTHER })), "a locked place").toBe("pulama-locked");
+    expect(await refusal(locked.act("bundle.admit", [pass, IMAGE])), "a locked place").toBe("pulama-locked");
   });
 
   it("KW10: the floor stands admission's second root — the founding pins the served floor innermost, Nexus pins stack outward, the mirror carries them", async () => {
@@ -371,10 +390,13 @@ describe("the browser keeper worker", () => {
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "no floor read").toBe("sealed-locked");
     unread.dispose();
     // A NEXUS PIN naming that floor admits it; the pins stack innermost-first, one per Nexus, a second at one Nexus in place.
-    expect(await hand(keeper, "admit", { floor: NEXT, nexus: NEXUS_A })).toMatchObject({ reading: "admitted", nexus: NEXUS_A, floor: NEXT });
-    const pinned = await hand(keeper, "admit", { floor: FLOOR, nexus: NEXUS_B }) as { admitted: { floors: unknown[] } };
+    expect(await refusal(hand(keeper, "admit", { floor: NEXT, nexus: NEXUS_A })), "a floor with no passphrase").toBe("needs-the-human");
+    const pinner = dial(keeper, idbName);
+    const pin = async (floor: string, nexus: string | null): Promise<unknown> => pinner.act("floor.admit", [await passAt(pinner, FLOOR_ACCEPT_ACT), nexus, floor]);
+    expect(await pin(NEXT, NEXUS_A)).toMatchObject({ reading: "admitted", nexus: NEXUS_A, floor: NEXT });
+    const pinned = await pin(FLOOR, NEXUS_B) as { admitted: { floors: unknown[] } };
     expect(pinned.admitted.floors.map((f) => (f as { nexus: string | null }).nexus)).toEqual([null, NEXUS_A, NEXUS_B]);
-    const replaced = await hand(keeper, "admit", { floor: NEXT, nexus: NEXUS_B }) as { admitted: { floors: Array<{ nexus: string | null; manifest: string }> } };
+    const replaced = await pin(NEXT, NEXUS_B) as { admitted: { floors: Array<{ nexus: string | null; manifest: string }> } };
     expect(replaced.admitted.floors.map((f) => [f.nexus, f.manifest])).toEqual([[null, FLOOR], [NEXUS_A, NEXT], [NEXUS_B, NEXT]]);
     const served = dial(keeper, idbName, IMAGE, NEXT);
     expect(await readKeystoreRecord(idbName, "secret-home"), "a Nexus pin's floor serves").toEqual(KEY);
@@ -387,7 +409,7 @@ describe("the browser keeper worker", () => {
     served.dispose();
     // THE STATUS READS THE ROOTS while the place stands unlocked; a malformed Nexus refuses by name.
     expect((await hand(keeper, "status") as { roots?: { floors: unknown[] } }).roots?.floors.length).toBe(2);
-    expect(await refusal(hand(keeper, "admit", { floor: NEXT, nexus: "not-a-nexus" })), "a malformed Nexus").toBe("pulama-frame-malformed");
+    expect(await refusal(hand(keeper, "unadmit", { nexus: "not-a-nexus" })), "a malformed Nexus").toBe("pulama-frame-malformed");
     // THE ANON PIN ENDS by hand; the served floor then stands among no pin, and its dial gets no session.
     expect(await hand(keeper, "unadmit", { nexus: null })).toMatchObject({ reading: "unadmitted", nexus: null });
     const bare = dial(keeper, idbName, IMAGE, FLOOR);
@@ -395,7 +417,7 @@ describe("the browser keeper worker", () => {
     bare.dispose();
   });
 
-  it("KW11: an invite carried in at the glass admits its Nexus floor pin and bundle; the anon pin stands first and stays; a link refuses", async () => {
+  it("KW11: an invite carried in asks the passphrase, then admits its Nexus floor pin and bundle; the anon pin stands first and stays; a link refuses", async () => {
     const { idbName } = await foundedStore();
     const keeper = await keeperWorker();
     const NEXUS = `nexus-${"3".repeat(64)}`, NEXT = "d".repeat(64), BUNDLE = "c".repeat(64);
@@ -408,9 +430,14 @@ describe("the browser keeper worker", () => {
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "uninvited").toBe("sealed-locked");
     before.dispose();
     const seed = JSON.stringify({ schema: "lararium-invite-seed", nexus: NEXUS, floor: NEXT, bundle: BUNDLE });
-    expect(await refusal(hand(keeper, "invite", { seed: `https://elyncia.app/?invite=${encodeURIComponent(seed)}` })), "a link").toBe("invite-seed-url");
-    expect(await refusal(hand(keeper, "invite", { seed: "{}" })), "a record naming no invite").toBe("invite-seed-malformed");
-    const invited = await hand(keeper, "invite", { seed }) as { reading: string; admitted: { images: Array<{ image: string; act: string }>; floors: Array<{ nexus: string | null; act: string }> } };
+    expect(await refusal(hand(keeper, "invite", { seed })), "an invite with no passphrase").toBe("needs-the-human");
+    const at = dial(keeper, idbName);
+    const act = inviteAct({ nexus: NEXUS, floor: NEXT, bundle: BUNDLE });
+    expect(await refusal(at.act("invite.take", ["no pass", seed])), "a seed with no pass").toBe("hand-pass-unknown");
+    expect(await refusal(at.act("invite.take", [await passAt(at, inviteAct({ nexus: NEXUS, floor: NEXT, bundle: "b".repeat(64) })), seed])), "a pass for another invite").toBe("hand-pass-other-act");
+    expect(await refusal(at.act("invite.take", ["no pass", `https://elyncia.app/?invite=${encodeURIComponent(seed)}`])), "a link").toBe("invite-seed-url");
+    expect(await refusal(at.act("invite.take", ["no pass", "{}"])), "a record naming no invite").toBe("invite-seed-malformed");
+    const invited = await at.act("invite.take", [await passAt(at, act), seed]) as { reading: string; admitted: { images: Array<{ image: string; act: string }>; floors: Array<{ nexus: string | null; act: string }> } };
     expect(invited.reading).toBe("invited");
     expect(invited.admitted.floors.map((f) => [f.nexus, f.act]), "the anon pin stands first").toEqual([[null, "founding"], [NEXUS, "invite"]]);
     expect(invited.admitted.images.find((i) => i.image === BUNDLE)?.act).toBe("invite");
@@ -418,9 +445,10 @@ describe("the browser keeper worker", () => {
     expect(await readKeystoreRecord(idbName, "secret-home"), "the invited roots serve").toEqual(KEY);
     after.dispose();
     // CONTROL: locked, an invite admits nothing.
-    dial(keeper, idbName);
+    const locked = dial(keeper, idbName);
+    const pass = await passAt(locked, act);
     await hand(keeper, "lock");
-    expect(await refusal(hand(keeper, "invite", { seed })), "a locked place").toBe("pulama-locked");
+    expect(await refusal(locked.act("invite.take", [pass, seed])), "a locked place").toBe("pulama-locked");
   });
 
   it("KW12: a hand ask's password proves at the keeper and mints one pass for its painted act; the pass spends once; a floor accept's pass admits its pin", async () => {
@@ -494,6 +522,26 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(await refusal(second.act("hand.spend", [held.pass, "shore remove"])), "another door's pass").toBe("hand-pass-unknown");
     expect(await refusal(first.act("hand.spend", [held.pass, "shore remove"])), "the older vessel's pass went with its life").toBe("hand-pass-unknown");
+  });
+
+  it("KW10c: the floor this page mounts enters by the passphrase, once the keeper reads its manifest itself", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const RESTED = "d1".repeat(32), LACKED = "0c".repeat(32);
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the founding floor reads its place").toEqual(KEY);
+    first.dispose();
+    const at = dial(keeper, idbName, IMAGE, RESTED);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an unadmitted floor").toBe("sealed-locked");
+    expect(await refusal(at.act("floor.take", ["no pass", RESTED])), "a digest with no pass").toBe("hand-pass-unknown");
+    expect(await refusal(at.act("floor.take", [await passAt(at, FLOOR_ACCEPT_ACT), RESTED])), "an accept's pass").toBe("hand-pass-other-act");
+    expect(await refusal(at.act("floor.take", [await passAt(at, floorAdmitAct(LACKED)), RESTED])), "a pass for another floor").toBe("hand-pass-other-act");
+    expect(await refusal(at.act("floor.take", [await passAt(at, floorAdmitAct(LACKED)), LACKED])), "a floor the keeper read no manifest for").toBe("pulama-floor-unverified");
+    expect(await at.act("floor.take", [await passAt(at, floorAdmitAct(RESTED)), RESTED])).toMatchObject({ reading: "admitted", nexus: null, floor: RESTED });
+    at.dispose();
+    dial(keeper, idbName, IMAGE, RESTED);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the admitted floor serves").toEqual(KEY);
   });
 
   it("KW10b: a canon take's password act admits the floor the next boot mounts; unadmitted, that floor refuses by code", async () => {
