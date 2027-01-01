@@ -564,10 +564,9 @@ lares wear 0 && lares get title=lar://lararium/ha.ka.ba/walk/offered aperture=ar
 
 Each face's memories read back through `/mcp` at that face's own wear. The canon source carried the offered page, and the floor cut serves it. A final wear pours nothing.
 
-Last, take the practice page back out of the herm and out of the checkout, so no commit carries it into canon:
+Last, take the practice page back out of the checkout, so no commit carries it into canon. The herm needs no delete: its copy left by itself once canon carried the same words, and an edit canon lacks stays there.
 
 ```sh
-lares wear 0 && lares delete title=lar://herm/ha.ka.ba/walk/offered
 git rm -qf bags/lararium/ha.ka.ba/walk/offered.mem
 ```
 
@@ -633,6 +632,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LHcr3JJwEOlUilWB1cU5Vz6jEwpAzwlfDSWr9Gf-jho`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3n-34jikyFspKKP6crUF6-vIRKQN3i_Ci1WYtiGGNKA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

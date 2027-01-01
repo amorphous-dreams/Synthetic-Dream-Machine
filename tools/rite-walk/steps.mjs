@@ -492,8 +492,8 @@ export const STEPS = Object.freeze([
       const back = await ctx.wear(2);
       return back?.wears === 2 ? { ok: true, answer: `the engineer's daemon wiki reads ${ENGINEER_WORD}; the referee wears again` } : { ok: false, answer: `the referee never stood worn: ${JSON.stringify(back)}` };
     } },
-  { id: "take-back", via: SC, needs: ["read-back"], expect: "the practice page leaves the herm and the checkout", run: typed, lines: [
-    ["lares wear 0"], ["lares delete title=lar://herm/ha.ka.ba/walk/offered"], [`git rm -qf ${OFFERED_FILE}`],
+  { id: "take-back", needs: ["read-back"], expect: "the practice page leaves the checkout", run: typed, lines: [
+    [`git rm -qf ${OFFERED_FILE}`],
   ] },
   { id: "pin-at-genesis", prose: "''The floor pin starts again at genesis.''", needs: ["up-refounded"], expect: "pinSource: genesis · board: absent",
     quoted: ["`pinSource: genesis`, `board: absent`"],
