@@ -29,9 +29,6 @@ export const PORT_CHANGES  = "port:changes";
 export const PORT_RESET    = "port:reset";
 export const PORT_ANSWER   = "port:answer";
 
-export type PortVesselKind = typeof PORT_OPEN | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_LEASE | typeof PORT_GONE;
-export type PortIslandKind = typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_ANSWER | typeof PORT_PRESENCE;
-
 export type PortWidthName = "full" | "skinny" | "story" | "none";
 export type PortAskKind = "filter" | "render" | "load" | "verb" | "call" | "cas" | "invoke";
 export type PortRenderForm = "html" | "text" | "blocks" | "label-html";
