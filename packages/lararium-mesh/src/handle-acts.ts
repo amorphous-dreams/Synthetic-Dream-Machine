@@ -22,12 +22,13 @@
 import type { DocHandle } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
 import type { LarDoc } from "./base-doc.js";
+import { readNameCards, type NameReading, type StandingName } from "./board-claims.js";
 import { hex, hexToBytes } from "./crypto.js";
 import { ed25519SignerFromSeed } from "./ed25519-door.js";
 import type { FaceAnchor } from "./face-anchor.js";
 import { readFaceOwner, type FaceOwner } from "./face-reading.js";
 import { readHandleAnnounces } from "./handle-announce.js";
-import { foldHandleCardsDetailed, signHandleCard, verifyHandleCard, type HandleCard } from "./handle-card.js";
+import { signHandleCard, type HandleCard } from "./handle-card.js";
 import { attestUnderHead, normalizeHandleClaim, type HandleAttestation, type HandleClaim, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
 import { burnOwnHandle, headsThisCallerPresents, rotateOwnHandle, seatedRung } from "./handle-orchestration.js";
 import { didFromVerifyingKey } from "./lar-did.js";
@@ -83,32 +84,9 @@ export async function ownerHandOf(opts: {
   return { ok: false, reason: "the persona rotated its own key, and this vessel holds no custody of the current one; a self-burn still closes the name" };
 }
 
-/** A name as its board stands: the chain, what it shows, and the card heads the next card links. */
-interface StandingName { readonly nym: string; readonly chain: HandleKelEvent[]; readonly glamour: string; readonly heads: readonly string[] }
-type NameReading =
-  | { readonly reads: "absent" }
-  | { readonly reads: "buried" }
-  | { readonly reads: "standing"; readonly name: StandingName }
-  | { readonly reads: "unread"; readonly why: string; /** Cards that part over one same chain: the next publish joins them. */ readonly parted?: StandingName };
-
 async function readName(board: DocHandle<LarDoc>, nym: string, heads: OwnerHeadResolver | undefined): Promise<NameReading> {
   const doc = board.doc() as LarDoc | undefined;
-  if (!doc) return { reads: "unread", why: "the WHO board reads as nothing yet" };
-  const cards = readHandleAnnounces(doc).filter((c) => c.nym === nym);
-  if (cards.length === 0) return { reads: "absent" };
-  const verdicts = await Promise.all(cards.map((c) => verifyHandleCard(c, heads)));
-  if (verdicts.some((v) => v.reject === "burned")) return { reads: "buried" };
-  const folded = await foldHandleCardsDetailed(cards, heads);
-  const nameOf = (card: HandleCard): StandingName => ({ nym, chain: [...card.chain] as HandleKelEvent[], glamour: card.glamour, heads: folded.heads });
-  if (folded.status === "held" && folded.card) return { reads: "standing", name: nameOf(folded.card) };
-  const tops = folded.cards.filter((c) => folded.heads.includes(c.actCid));
-  const oneChain = tops.length > 1 && new Set(tops.map((c) => c.chain.at(-1)!.eventCid)).size === 1;
-  const refusals = [...new Set(verdicts.flatMap((v) => v.reject ?? []))];
-  return {
-    reads: "unread",
-    why: `its cards on the WHO board read ${folded.status}${refusals.length > 0 ? ` (${refusals.join(", ")})` : ""}`,
-    ...(oneChain ? { parted: nameOf(tops[0]!) } : {}),
-  };
+  return doc ? readNameCards(readHandleAnnounces(doc).filter((c) => c.nym === nym), heads) : { reads: "unread", waits: true, why: "the WHO board reads as nothing yet" };
 }
 
 export interface HandleActs {
