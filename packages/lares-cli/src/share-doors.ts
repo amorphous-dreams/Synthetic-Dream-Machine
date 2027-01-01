@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
+import { canPromptSecret, promptLine } from "./prompt-secret.js";
 import { SHARE_CONFIG_FILE, faceByKey, namesTurned, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
@@ -33,6 +34,8 @@ export interface ShareDoors {
   readonly hand?: () => HandReading;
   /** The worn face's key where that face made the bag or wiki of this word itself; null where it did not, or no vessel answers. */
   readonly maker?: (slug: string) => Promise<string | null>;
+  /** Ask the person for the name readers will see, their own word offered; empty keeps it. Absent where nobody sits at a terminal. */
+  readonly askName?: (word: string) => Promise<string>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
@@ -43,7 +46,7 @@ const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
-    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
 }
 
@@ -145,6 +148,7 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
     const said = await LIVE_SHARE_DOORS.verb("share-list", { slug });
     return typeof said?.["maker"] === "string" ? said["maker"] : null;
   },
+  ...(canPromptSecret() ? { askName: (word: string) => promptLine(`The name they will see [${word}]: `) } : {}),
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };

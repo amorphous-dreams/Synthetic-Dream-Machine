@@ -8,7 +8,7 @@
  * layer ledger, which binds every slug a face of this vessel ever stood.
  */
 import { effectiveRecipeOf, makeCatalogAccessor, RECIPE_PLANES, recipeSlugsOf, type ReachedWiki, type WikiDirectory } from "@lararium/tw5";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedSlugOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { spokenName } from "@lararium/mesh/names-at-the-shore";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
@@ -151,7 +151,7 @@ export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wiki
   const same = {
     id: (face: number | null, slug: string) => { const relation = face === null ? null : shelves.get(face)?.relation ?? null, made = relation === null ? "" : handedSlugOf(relation, slug); return madeWords.has(made) ? made : slug; },
     at: (face: number | null, id: string) => { const made = madeWords.get(id); return made !== undefined && face !== null && shelves.get(face)?.relation === made.relation ? made.slug : id; },
-    word: (id: string) => madeWords.get(id)?.slug ?? handedAll.get(id)?.word ?? id,
+    word: (id: string) => { const one = handedAll.get(id); return madeWords.get(id)?.slug ?? (one === undefined ? id : calledOf(one)); },
   };
   return {
     realms,

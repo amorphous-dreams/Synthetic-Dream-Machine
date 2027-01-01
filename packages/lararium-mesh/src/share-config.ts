@@ -38,6 +38,7 @@
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
+import { handleWord } from "./island.js";
 import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
@@ -67,6 +68,8 @@ export interface ShareEntry {
    * published to another member or vessel. A seed reads it after a re-founding: the wiki re-stands at its owner's wear.
    */
   readonly owner?: string;
+  /** A wiki entry's PUBLISHED NAME, as its maker typed it: what its readers see. Renaming the wiki at home never moves it. */
+  readonly handle?: string;
 }
 
 /**
@@ -163,7 +166,7 @@ export function orphanedShares(entries: readonly ShareEntry[], maker: ShareFace,
 /** A share entry whose filter reads outside the title-list subset refuses by name, never a guess. */
 export class ShareConfigRefusal extends Error {
   override readonly name = "ShareConfigRefusal";
-  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing" | "share-entry-twice", detail: string) { super(`${reason}: ${detail}`); }
+  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing" | "share-name-wordless" | "share-entry-twice", detail: string) { super(`${reason}: ${detail}`); }
 }
 
 /** A BAG's slug: a bag rests at a path (`bags/<slug>`) and never fills an authority, so its dots stay. A wiki's slug reads the one wiki word. */
@@ -210,6 +213,17 @@ export function shareEntryWorkspace(entry: Pick<ShareEntry, "workspace">): strin
   if (name === "") return null;
   if (!WORKSPACE_NAME_RE.test(name)) throw new ShareConfigRefusal("share-workspace-malformed", `"${name}" names no workspace (lower-case letters, digits, '.', '_' and '-')`);
   return name;
+}
+
+/**
+ * The name an entry publishes for its wiki, checked: absent or empty reads none. An address spells it by a plain word (`handleWord`),
+ * so a name that grows none refuses `share-name-wordless`, and a reader never falls back on the maker's own word in silence.
+ */
+export function shareEntryHandle(entry: Pick<ShareEntry, "handle">): string | null {
+  const handle = (entry.handle ?? "").trim();
+  if (handle === "") return null;
+  if (/\p{Cc}/u.test(handle) || handleWord(handle) === null) throw new ShareConfigRefusal("share-name-wordless", `${JSON.stringify(handle)} gives an address no plain word; a shared name needs at least one letter a-z or a digit, and no letter an address cannot spell`);
+  return handle;
 }
 
 /** The bag an entry shares: a wiki's entry shares its canon bag. */
@@ -368,6 +382,7 @@ export function shareEntryFields(entry: ShareEntry): Record<string, string> {
     title: shareEntryTitle(entry.slug, entry.kind, entry.owner), kind: entry.kind, read: entry.read, write: entry.write,
     ...(shareEntryWorkspace(entry) !== null ? { workspace: shareEntryWorkspace(entry)! } : {}),
     ...(entry.owner ? { owner: entry.owner } : {}),
+    ...(shareEntryHandle(entry) !== null ? { handle: shareEntryHandle(entry)! } : {}),
     ...(entry.note ? { text: entry.note } : {}), type: "text/vnd.tiddlywiki",
   };
 }
@@ -389,8 +404,8 @@ export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEn
   // A face-private slug reads as no entry: whatever a hand wrote under its title shares nothing.
   if (isFacePrivateSlug(slug)) return null;
   const note = str("text");
-  const workspace = str("workspace").trim(), owner = str("owner").trim() || titled;
-  return { slug, kind: str("kind") === "wiki" ? "wiki" : "bag", read: str("read"), write: str("write"), ...(workspace ? { workspace } : {}), ...(owner ? { owner } : {}), ...(note ? { note } : {}) };
+  const workspace = str("workspace").trim(), owner = str("owner").trim() || titled, handle = str("handle").trim();
+  return { slug, kind: str("kind") === "wiki" ? "wiki" : "bag", read: str("read"), write: str("write"), ...(workspace ? { workspace } : {}), ...(owner ? { owner } : {}), ...(handle ? { handle } : {}), ...(note ? { note } : {}) };
 }
 
 /**
@@ -406,7 +421,7 @@ export function serializeShareFile(entries: readonly ShareEntry[], nameOf: Forme
   const sorted = [...entries].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : (a.owner ?? "") < (b.owner ?? "") ? -1 : 1));
   return sorted.map((r) => {
     const f: Record<string, string> = { ...shareEntryFields(r), faces: spelled(r) };
-    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), ...(f["faces"] ? ["faces"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
+    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), ...(f["handle"] ? ["handle"] : []), ...(f["faces"] ? ["faces"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
     return `${head}\n\n${r.note ?? ""}\n`;
   }).join("---\n");
 }
@@ -434,6 +449,7 @@ export function parseShareFile(text: string): ShareEntry[] {
     parseShareFilter(entry.read);
     parseShareFilter(entry.write);
     shareEntryWorkspace(entry);
+    shareEntryHandle(entry);
     entries.push(entry);
   });
   assertSharesOnce(entries);

@@ -17,7 +17,7 @@ import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { catalogViewOf } from "@lararium/mesh/catalog-view";
-import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
 import { bagUri, recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { handedSlugsMeant, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy } from "@lararium/mesh/left-wiki";
 import { landRecords, movedFields, storedRecord, type MovedFields } from "@lararium/mesh/stored-record";
@@ -65,7 +65,7 @@ async function standOnOwnWords(ports: GuestWikiPorts, half: Half, slug: string, 
     const { canon } = await standNextCanon(ports.canonHome, half.doc(), bag);
     const entry = catalogEntryFor(null, bag, canon.url, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "share-ended")!;
     // It bears no hand-over's stamp, since the guest's own hive answers for this document.
-    next[bag] = { ...entry, meta: { ...entry.meta, shareEnded: "yes", ...(meta["shareWord"] ? { shareWord: meta["shareWord"] } : {}), ...(meta["shareMaker"] ? { shareMaker: meta["shareMaker"] } : {}) } } as LarTiddlerRecord;
+    next[bag] = { ...entry, meta: { ...entry.meta, shareEnded: "yes", ...(meta["shareWord"] ? { shareWord: meta["shareWord"] } : {}), ...(meta["shareMaker"] ? { shareMaker: meta["shareMaker"] } : {}), ...(meta["shareHandle"] ? { shareHandle: meta["shareHandle"] } : {}) } } as LarTiddlerRecord;
   }
   const puts: Record<string, unknown> = {}, moves: Record<string, MovedFields> = {};
   for (const [at, record] of Object.entries(next)) { const held = entryAt(half, at); if (held === undefined) puts[at] = storedRecord(record); else moves[at] = movedFields(held, record); }
@@ -76,7 +76,8 @@ async function standOnOwnWords(ports: GuestWikiPorts, half: Half, slug: string, 
 async function takeOffList(half: Half, slug: string, by: LeftBy): Promise<void> {
   const titles = [bagUri(slug), recipeUri("catalog", slug)], recipe = entryAt(half, titles[1]!), from = titles.map((title) => handedWikiOf(slug, entryAt(half, title))).find(Boolean);
   const standing = leftWikiOf(half.doc(), slug), maker = from?.maker ?? metaOf(recipe)["shareMaker"] ?? standing?.maker;
-  const record = leftWikiRecord({ slug, by, word: from?.word ?? standing?.word ?? slug, maker: typeof maker === "string" ? maker : null, recipe: (recipe ? plainRecordOrNull(recipe) : null) ?? standing?.recipe ?? null });
+  const handle = from === undefined || from === null ? standing?.handle : from.handle;
+  const record = leftWikiRecord({ slug, by, word: from?.word ?? standing?.word ?? slug, ...(handle ? { handle } : {}), maker: typeof maker === "string" ? maker : null, recipe: (recipe ? plainRecordOrNull(recipe) : null) ?? standing?.recipe ?? null });
   await landRecords(half, { [leftWikiUri(slug)]: storedRecord(record) }, [...titles.filter((title) => entryAt(half, title) !== undefined), ...storesOf(half, slug)]);
 }
 
@@ -156,7 +157,7 @@ export function makeLeaveWikiReactor(ports: GuestWikiPorts): VerbReactor {
       throw new VerbRefusal("no-such-wiki", `no-such-wiki: no face shared a "${said}" with this one`);
     }
     const at = slug ?? said, standing = leftWikiOf(half.doc(), at), ownWords = await guestHasWords(ports, at);
-    const answer = (status: string) => ({ slug: at, word: leftWikiOf(half.doc(), at)?.word ?? handedWikiOf(at, entryAt(half, recipeUri("catalog", at)))?.word ?? standing?.word ?? at, status, ownWords });
+    const answer = (status: string) => ({ slug: at, word: calledOf(leftWikiOf(half.doc(), at) ?? handedWikiOf(at, entryAt(half, recipeUri("catalog", at))) ?? standing ?? { word: at }), status, ownWords });
     if (args["back"] === true) {
       if (standing?.by !== "guest") return answer("not-left");
       if (ownWords && standing.recipe) await standOnOwnWords(ports, half, at, standing.recipe); else await landRecords(half, {}, [leftWikiUri(at)]);
