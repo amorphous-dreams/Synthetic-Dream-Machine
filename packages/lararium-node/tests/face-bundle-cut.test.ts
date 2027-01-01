@@ -133,7 +133,7 @@ function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { d
     door: {
       mountFace: () => (over.mounted === undefined ? 0 : over.mounted),
       ownEdgeShadowed: over.ownEdgeShadowed ?? (async () => false),
-      circle: over.circle ?? (async () => { asked.push(1); return CIRCLE; }),
+      circle: over.circle ?? (async () => { asked.push(1); return { circle: CIRCLE, people: 2 }; }),
       kel: over.kel ?? (async () => kel0),
     },
   };
@@ -167,7 +167,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(body.handleBook.records.map((r) => (r as { petname: string }).petname)).toEqual(["Ana"]);
     expect(body.personaGroup).toEqual(CIRCLE);
     expect(cut.face).toEqual({ handleIndex: 0, verifyingKey: keys.face0 });
-    expect(cut.carries).toEqual({ keyEvents: 1, faceProofKeys: 1, handleBookRecords: 1, petname: true, handle: true, recoveryContacts: 0 });
+    expect(cut.carries).toEqual({ keyEvents: 1, faceProofKeys: 1, people: 2, petname: true, handle: true, recoveryContacts: 0 });
     expect(body.recoveryContactSet, "a one-of-one face carries no recovery contact set").toBeNull();
     expect(body.addressSecret, "the face's address secret rides, so its working documents follow it").toBe(hex(secretOf(31)));
     // Another bundle's key opens nothing.

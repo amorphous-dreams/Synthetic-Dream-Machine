@@ -24,6 +24,7 @@ import { landStoodDocument } from "@lararium/mesh/stood-document";
 import { mintJoiningHive, runDeviceAdmitEdge, seatFromCard } from "@lararium/keyhive";
 import { seatAbroadByCard, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
 import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
+import { homesOf } from "@lararium/keyhive/repo-homes";
 import { runInit } from "./commands/init.js";
 import { bindFaceCustody, faceStandingCustody } from "./custody-seat.js";
 import { standFaceAtom } from "./face-atom-store.js";
@@ -98,8 +99,8 @@ export async function rejoinFaceByCard(args: FaceRejoin): Promise<void> {
       // The face lands on this vessel's own hearth, so its key history seats on this hearth's own board.
       admitPayload: { ...payload, hearthIslandKind: "charter", hearthIslandScope: hearthTrueName },
     });
-    // The join named each plane to the face's home. Its own history lands there, and merges with whatever another device sends.
-    for (const [url, bytes] of Object.entries(circle.planes)) await landStoodDocument(repo, url, base64ToBytes(bytes));
+    // Each document rests in the face's own home, its whole history with it, and merges with whatever another device sends.
+    for (const [url, bytes] of Object.entries(circle.planes)) { await homesOf(repo).hives.begins(documentIdOfUrl(url)!, deviceKey); await landStoodDocument(repo, url, base64ToBytes(bytes)); }
     // Every later act of the card wakes the circle key as this seat closed it.
     await keepClosedCircle(repo, group, { key: closed.key, archive: bytesToBase64(closed.archive) });
     await takeSeatsAbroad(repo, group, deviceKey, hearthTrueName, circleSeed);

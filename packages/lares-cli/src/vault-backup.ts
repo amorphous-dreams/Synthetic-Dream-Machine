@@ -29,15 +29,16 @@ export interface BackupLanded {
   readonly bytes:   number;
   readonly face:    { readonly handleIndex: number; readonly verifyingKey: string };
   readonly slots:   number;
-  readonly carries: { readonly keyEvents: number; readonly faceProofKeys: number; readonly handleBookRecords: number; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
+  readonly carries: { readonly keyEvents: number; readonly faceProofKeys: number; readonly people: number | null; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
 }
 /** A cut that refused, under the name the vessel or this command gave it. No file was written. */
 export interface BackupRefusal { readonly ok: false; readonly reason: string; readonly message: string; readonly attemptsLeft?: number }
 
 /** What the house says at every cut and again at every restore (custody#/the-bundle). */
 export const SEALED_BYTES_LINE =
-  "A face comes back from this file AND its card together. Its notes come back from wherever their sealed words still rest: " +
-  "another device of this face, a relay that carries them, or the files on disk. This file holds none of them.";
+  "A face comes back from this file AND its card together. Its names book and the private pages of its daemon wiki ride here. " +
+  "Every other note comes back from wherever its sealed words still rest: " +
+  "another device of this face, a relay that carries them, or the files on disk.";
 
 /**
  * Cut face `face`'s bundle through the standing vessel's custody door and write it to `out`. `send` carries the
@@ -105,12 +106,15 @@ export async function cutBundleAtPulama(args: {
 export function backupLines(landed: BackupLanded): string[] {
   const lines = [
     `cut: ${faceWho(landed.face.handleIndex)} (root ${landed.face.verifyingKey.slice(0, 16)}…) rests sealed in ${landed.out} (${landed.bytes} bytes, ${landed.slots} route(s)).`,
-    `  standing: the root, its roster line, ${landed.carries.keyEvents} key event(s), ${landed.carries.faceProofKeys} face proof key(s), ${landed.carries.handleBookRecords} handle-book record(s)` +
+    `  standing: the root, its roster line, ${landed.carries.keyEvents} key event(s), ${landed.carries.faceProofKeys} face proof key(s)` +
       `${landed.carries.petname ? ", its pet-name" : ""}${landed.carries.handle ? ", its declared Handle" : ""}` +
       `${landed.carries.recoveryContacts > 0 ? `, the recovery-contact set its key history commits (${landed.carries.recoveryContacts} recovery contact key(s))` : ""}.`,
     "  never in a bundle: a veil key, a vessel key, a seat, or a record of another face. A restore takes a NEW seat.",
   ];
   lines.push("  circle: the face's circle key, closed, and what it needs to seat a new device. The card opens it; this file alone seats nobody.");
+  lines.push(landed.carries.people === null
+    ? "  PEOPLE: this face's names book has not reached this device, so this file brings back nobody it follows. Cut again once the book arrives, or on a device that holds it."
+    : `  people: ${landed.carries.people} the face follows or keeps in a circle, with its own word for each.`);
   lines.push(`  ${SEALED_BYTES_LINE}`);
   lines.push("  whoever holds this file, one of its routes and the card takes this face. Keep the card apart from both.");
   return lines;

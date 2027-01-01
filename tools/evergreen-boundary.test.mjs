@@ -442,6 +442,9 @@ test("E16 retired-name: a name the operator ruled out reads in an identifier, a 
   for (const line of ["const ear = open();", "function parkEar() {}", "const earFilter = 1;", "// the seat's ears", "say(`goes deaf`);", "eared(door)", "ONE EAR PER WIKI"]) assert.equal(scanRetiredNames("a.mjs", line).length, 1, line);
   const lawful = "the year ends; clear the wear; hear the search; learned near the pearl; nuclearFamily; earlier, early, earned; the ewer pours, the watch wakes, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo";
   assert.deepEqual(scanRetiredNames("a.mjs", lawful), []);
+  const packed = `${"AGFzbQEAAAA+".repeat(40)}/ear+`;
+  assert.deepEqual(scanRetiredNames("a.mjs", `export const WALK = "${packed}";`), [], "packed bytes name nothing");
+  assert.equal(scanRetiredNames("a.mjs", `const ear = "${packed}";`).length, 1, "CONTROL: a name beside them still counts");
   for (const file of ["packages/a/src/a.ts", "packages/a/tests/a.test.ts", "packages/a/tiddlers/a.tid", "packages/a/.claude-plugin/hooks/a.mjs", "bags/a/ha.ka.ba/shrine/sprite/a.mem"]) {
     const r = fixture({ [file]: "the ear hears\n", "tools/a.mjs": "const x = 1;" });
     assert.equal(r.status, 1, file); assert.match(r.stdout, /retired-name +(?:packages|bags)\/a.*ewer, pour, watch.*the-ewer-marks-a-tideline/);

@@ -16,21 +16,28 @@ import { bytesToBase64 } from "@lararium/mesh/keeper-wire";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { FaceBundleCircle } from "@lararium/mesh/face-bundle";
 import { fleetFrontierCarriage } from "@lararium/mesh/fleet-frontier";
+import { peopleInLayer } from "@lararium/keyhive/face-book";
 import { sayMissedAbroad, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
 import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { homesOf } from "@lararium/keyhive/repo-homes";
+import { wikiLayers } from "@lararium/mesh/layer-address";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { larBootstrapPath } from "./vessel-paths.js";
 import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
 import { closedCirclesOf, faceDevicesRecord } from "@lararium/mesh/face-devices-record";
+import { readFaceAddressSecret } from "./fleet-join-custody.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { readLocalPersonaKelChain } from "./local-persona-kel.js";
 import { faceWays } from "./nexus-seats.js";
 import { openVesselSecretHomeIfNamed } from "./secret-home-store.js";
 import { readSocialBootstrap } from "./social-bootstrap.js";
 
+/** A face's circle for its backup, and how many people the names book in it names: null where that book has not reached this device. */
+export interface FaceCircleRead { readonly circle: FaceBundleCircle; readonly people: number | null }
+
 /** The circle of the face at `handleIndex`, or the name of the part this device lacks. `wornKey` names the hive the face stands on. */
-export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: string): Promise<FaceBundleCircle | { readonly lacks: string }> {
+export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: string): Promise<FaceCircleRead | { readonly lacks: string }> {
   const anchors = await loadIdentityAnchors(handleIndex);
   if (!anchors?.circle) return { lacks: "the face's closed circle key" };
   const { personaGroupId: group, meshCabalDocIdHex: meshCabal, signerDid } = anchors, circle = (await closedCirclesOf(repo, group, anchors.circle))[0]!;
@@ -58,11 +65,18 @@ export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: s
     if (home) await sayMissedAbroad(ports, home);
   }
   planes[own.url] = bytesToBase64(stoodDocumentBytes(own));
+  // AND THE FACE'S PRIVATE LAYER, whole, where its names book rests: the people it follows, its words for them, and the signed proofs beside
+  // them. A lone device gets all of it back, and a later meeting with another device merges as any two copies do. A book that has not
+  // reached this device holds no backup up: the root weighs more, and the cut says what it lacks.
+  const name = await readFaceAddressSecret(group);
+  if (!name) return { lacks: "the face's private name" };
+  const book = await findOrThrow(repo, wikiLayers(name, DAEMON_WIKI_SLUG).personal, "the face's names book").catch(() => null);
+  if (book) planes[book.url] = bytesToBase64(stoodDocumentBytes(book));
   const root = signerDid!.toLowerCase().replace(/^0x/, "");
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
-  return {
+  return { people: book && peopleInLayer(book), circle: {
     ...circle, missed: (await hive.eventsFor(circle.key)).map(bytesToBase64), group, meshCabal, personaUrl, planes,
     acts: JSON.parse(JSON.stringify(acts)) as unknown[], leaseEpoch: accepted.frontier.leaseEpoch,
     frontier: JSON.parse(JSON.stringify(fleetFrontierCarriage(board.doc(), root))) as FaceBundleCircle["frontier"],
-  };
+  } };
 }
