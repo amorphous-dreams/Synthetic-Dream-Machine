@@ -57,6 +57,7 @@ import { hatLayersOf, makeLitFaceDocs, type DaemonLayerKind, type LitFace } from
 import { seatGrantsReader } from "./carried-seat.js";
 import { type SlotNoticeDoor, slotAnnouncer } from "./slot-announcer.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
+import type { JoinedWikis } from "./wiki-grants.js";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 
 /** What a binding reads of the place that stands it: its documents and its fixed-title records, and no engine. */
@@ -154,6 +155,21 @@ export function faceBindings(ports: FaceBindingPorts) {
   const canonHomeAt = (ctx: BindingContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome; book: FaceBook } => {
     const home = homeOf(ctx, key), privateName = privateNameOf(secretOf);
     return { canonHome: canonHomeOver(home, privateName), book: bookOfFace(home, privateName) };
+  };
+  const joins = new Map<string, ReadonlyMap<string, string>>();
+  /**
+   * What each lit face's own book says of its gathered wikis (`JoinedWikis`), heard afresh as that book moves. The first ask opens the
+   * book, and until its words come the answer stands empty: a page then reads as signed by nobody known, never by somebody else.
+   */
+  const joinedOf = (ctx: BindingContext): JoinedWikis => (handleIndex) => {
+    const face = [daemonAuth, ...ports.siblings().values()].find((one) => one.handleIndex === handleIndex);
+    if (!hiveDoor || !face?.atom || !face.faceAddressSecret) return new Map();
+    const key = bareKey(face.atom.key), held = joins.get(key);
+    if (held) return held;
+    const none = new Map<string, string>(); joins.set(key, none);
+    const { book } = canonHomeAt(ctx, face.atom.key, () => face.faceAddressSecret), fault = (error: unknown): void => { console.warn(`[names] a face's book opened for no gathered wiki: ${String(error)}`); };
+    void book.watch(() => { void book.joined().then((now) => { joins.set(key, now); }).catch(fault); }).catch((error: unknown) => { joins.delete(key); fault(error); });
+    return none;
   };
   /** The worn face's road to its canon documents, or nothing where no face stands: the floor's canon begins at random. */
   const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome; book?: FaceBook } => {
@@ -621,7 +637,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },
