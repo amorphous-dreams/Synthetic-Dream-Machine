@@ -85,3 +85,15 @@ describe("a house founded before a place wiki existed", () => {
     expect(effectiveRecipe("crossroads", planes({ catalog: { [own]: rec(own, "own") }, floor }))?.title).toBe(own);
   });
 });
+
+describe("a plane nobody could read", () => {
+  const shut = { recordOf: async () => { throw new Error("the face's catalog does not open here"); } } as unknown as CatalogAccessor;
+  const plane = (slug?: string) => ({ recordOf: async (title: string) => (slug !== undefined && title === recipeUri("floor", slug) ? { tiddler: { title, text: "" } } : null) }) as unknown as CatalogAccessor;
+  test("RED: never reads as a wiki nobody named", async () => {
+    await expect(effectiveRecipeOf("garden", { catalog: shut, floor: plane() })).rejects.toThrow("does not open here");
+    expect(await effectiveRecipeOf("garden", { catalog: plane(), floor: plane() }), "the control: both read, and neither names it").toBeNull();
+  });
+  test("holds back no plane beneath it", async () => {
+    expect((await effectiveRecipeOf("garden", { catalog: shut, floor: plane("garden") }))?.plane).toBe("floor");
+  });
+});
