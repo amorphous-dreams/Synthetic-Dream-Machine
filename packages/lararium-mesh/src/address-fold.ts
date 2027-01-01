@@ -420,8 +420,9 @@ const DOOR_SPACE = "default";
 /** Where an answer's reader stands and what it can reach: the reader's own names, each face's daemon space, and the reader's own space. */
 export interface AddressReach extends AddressFoldContext { readonly names: BookReader }
 
-/** A place an address names whole, by the words its speaker typed (`""` where they left one blank), and the id that stands there now. */
-export interface PlaceAsked { readonly realm: string; readonly wiki: string; readonly id: string | null }
+/** A place an address names whole, by the words its speaker typed (`""` where they left one blank), and the id that stands there now. `beside`: where
+ * nothing of mine stands, the address of each wiki another face of this house made under that word. */
+export interface PlaceAsked { readonly realm: string; readonly wiki: string; readonly id: string | null; readonly beside?: readonly string[] }
 
 /**
  * A PLACE NAMED WHOLE, FOR AN ACT THAT MAKES, MOVES OR RENAMES ONE: `garden:lar:///` a realm, `garden:lar://notes/` a wiki in it. It reads by
@@ -440,7 +441,8 @@ export function placeAsked(title: string, names: BookReader, ctx: AddressFoldCon
   const makersOf = (one: RealmWord): readonly string[] => realms.flatMap((made) => (made.maker === true && runs(made) === runs(one) ? [wordKey(made.owner)] : []));
   const anothers = (one: RealmWord): boolean => { const makers = makersOf(one); return makers.length > 0 && !makers.some((who) => mine.has(who)); };
   const labelled = realms.some((one) => one.maker !== true && one.owner === owner && (slug === null || one.slug === slug) && !anothers(one));
-  if (fold.refusal !== undefined) return NOTHING_THERE.has(fold.refusal.reason) && who === null && !labelled ? { place: { ...words, id: null } } : { refusal: fold.refusal };
+  const word = wordKey(words.wiki || words.realm), beside = [...new Set(realms.flatMap((one) => (one.maker === true && wordKey(one.slug) === word && !mine.has(wordKey(one.owner)) ? [`${one.owner}:lar://${one.slug}/`] : [])))].sort();
+  if (fold.refusal !== undefined) return NOTHING_THERE.has(fold.refusal.reason) && who === null && !labelled ? { place: { ...words, id: null, ...(beside.length > 0 ? { beside } : {}) } } : { refusal: fold.refusal };
   if (fold.visit !== undefined || who !== null) return { refusal: { reason: "address-target-crossed", detail: `title=${said} names another face's own place; wear that face to make or move one there` } };
   return { place: { ...words, id: blank(fold.params["recipe"]) ? ctx.here ?? DOOR_SPACE : String(fold.params["recipe"]) } };
 }

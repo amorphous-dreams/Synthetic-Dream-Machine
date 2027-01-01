@@ -73,6 +73,7 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
       const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
       say(`h${face} makes the wiki notes`, init);
       expect(init.code, said(init)).toBe(0);
+      if (face === 1) expect(said(init), "the second maker hears of the first, and gets one of its own").toContain("steward:lar://notes/ goes by this word too; yours stands beside it");
       const put = await lar.cli(["put", `title=${PAGES[face]!.title}`, "create=true", `text=${PAGES[face]!.words}`, "json=false"]);
       say(`h${face} put`, put);
       expect(put.code, said(put)).toBe(0);
