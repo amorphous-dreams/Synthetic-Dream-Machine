@@ -31,7 +31,7 @@
  *   cabal-face                                   the acting face's key in one realm (`commands/cabal-face`)
  *   fleet-join-offer · fleet-join-answer         the root holder's half of the fleet-join door (`commands/fleet-join`)
  *   fleet-join-request · -land · -abandon        the joinee's half, as the place: its keys mint inside its own vessel
- *   handle-publish · handle-burn · handle-rotate · handle-attest
+ *   handle-publish · handle-burn · handle-rotate · handle-attest · handle-take-down · handle-put-back
  *                                                the WHO board (`commands/handle`)
  *   persona-new                                  a face onto a standing place (`commands/init`)
  *   persona-lease                                a signed lease advance for a face (`commands/persona-lease`)
@@ -119,6 +119,7 @@ import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
 import { runNexusContract, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, runNexusRollPriorAnchorCheck, runNexusMembersList, NexusContractError } from "./commands/nexus-contract.js";
 import { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
+import { runEndGuestSeat } from "./commands/guest-seat.js";
 import { deviceKeyNamed, EdgeDeviceError, runEndDeviceSeat, runFaceDevice, runFaceDevices, runNameDevice, runPassDevices } from "./commands/edge-devices.js";
 import { runPersonaLease, PersonaLeaseError } from "./commands/persona-lease.js";
 import { runIntentCommand, runKeeperCosign, IntentRefused, type IntentCommandOptions } from "./commands/intent.js";
@@ -245,10 +246,10 @@ export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
   "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
-  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
   "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
-  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-new", "persona-lease", "persona-kel-head",
+  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-new", "persona-lease", "persona-kel-head",
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
@@ -269,9 +270,9 @@ export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
  * of what the place holds, and a rite's receipt, which the place signs over a tree.
  */
 export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
-  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
-  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
+  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
   "face-relation",
@@ -755,6 +756,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "edge-seat-end": (args) => answer("edge-seat-end", async () => ({
       ...(await runEndDeviceSeat({ repo, sealHome, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-seat-end", args, "device"), ...opt("ward", wardOf(args)) })),
     })),
+    // THE CARD'S ACT OVER A GUEST another device let in (`commands/guest-seat`).
+    "guest-seat-end": (args) => answer("guest-seat-end", async () => ({
+      ...(await runEndGuestSeat({ repo, ...wornOf(), ...opt("face", int(args["face"])), guest: need("guest-seat-end", args, "guest"), locks: strs(args["locks"]) ?? [], ...opt("ward", wardOf(args)) })),
+    })),
     // THE KEY SIDE OF A REMOVAL, the vessel's two short acts around the island's `seat-duties` verb (kapae#/keys).
     "edge-seat-facts": (args) => answer("edge-seat-facts", async () => ({
       ...(await runEdgeSeatFacts({ repo, ...opt("fleetRoot", str(args["fleetRoot"])), ...wornOf() })),
@@ -846,6 +851,9 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "handle-publish": (args) => answer("handle-publish", async () => ({ card: await (await handleActsOf(args)).publish(need("handle-publish", args, "glamour")) })),
     "handle-burn":    (args) => answer("handle-burn",    async () => ({ card: await (await handleActsOf(args)).burn({ fromPersona: args["fromPersona"] === true }) })),
     "handle-rotate":  (args) => answer("handle-rotate",  async () => ({ card: await (await handleActsOf(args)).rotate() })),
+    // The claim alone moves, on this Nexus's board; `moved` reads false where it already stood so.
+    "handle-take-down": (args) => answer("handle-take-down", async () => ({ moved: await (await handleActsOf(args)).takeDown() })),
+    "handle-put-back":  (args) => answer("handle-put-back",  async () => ({ moved: await (await handleActsOf(args)).putBack() })),
     "handle-attest":  (args) => answer("handle-attest",  async () => ({ statement: await (await handleActsOf(args)).attest(args["claim"] as HandleClaim) })),
     // A SIGNED LEASE ADVANCE for a face (`lares persona lease`): the root signs effective + 1 into its own slot and the
     // sealed anchor's frontier rises to what verified.

@@ -18,7 +18,7 @@ import { projectPersonaLog } from "@lararium/mesh/persona-act";
 import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { actCid } from "@lararium/mesh/signed-act";
-import { FACE_PLANE, faceRelationOf } from "@lararium/mesh/face-relation";
+import { FACE_PLANE, faceRelationOf, faceRelationOfName } from "@lararium/mesh/face-relation";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { foundTheFace, foundThePlace, runApplyAdmitPayload, runDeviceAdmitEdge } from "../src/index.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
@@ -31,9 +31,9 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const RECOVERED = "5d2c9e70-1b3a-4f68-8a47-c0e91d3b7a25";
+const NAME = `0x${"5d".repeat(32)}`, RECOVERED = faceRelationOfName(NAME);
 
-async function founded(n: number, relation?: string) {
+async function founded(n: number, privateName?: string) {
   const repo = memoryRepo();
   const vesselSeed = new Uint8Array(32).fill(80 + n), signerSeed = new Uint8Array(32).fill(90 + n), atomSeed = new Uint8Array(32).fill(100 + n);
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
@@ -41,7 +41,7 @@ async function founded(n: number, relation?: string) {
     vesselTag: testVesselTagDoor(1),
     lightHome: homeOnRepo(repo), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",
     binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed,
-    ...(relation ? { faceRelation: relation } : {}),
+    ...(privateName ? { privateName } : {}),
   };
   const face = await foundTheFace(input);
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(key(vesselSeed)), "board:persona-kel");
@@ -72,7 +72,7 @@ describe("the founding pins the face's relation id", () => {
   });
 
   test("RED: a recovery onto a new group pins the id it carries, so the folder survives; CONTROL: its group differs from the first face's", async () => {
-    const first = await founded(4, RECOVERED), second = await founded(5, RECOVERED);
+    const first = await founded(4, NAME), second = await founded(5, NAME);
     expect(faceRelationOf(first.project())).toBe(RECOVERED);
     expect(faceRelationOf(second.project())).toBe(RECOVERED);
     expect(first.face.personaGroupId).not.toBe(second.face.personaGroupId);

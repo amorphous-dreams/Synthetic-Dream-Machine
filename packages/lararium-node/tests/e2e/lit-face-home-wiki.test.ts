@@ -123,10 +123,11 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
   finally { await front.close(); }
 }
 
-/** Mint `slug` over the composition's served front, as `lares wiki init` asks it. */
-async function mintWiki(at: Staged, vessel: NodeVesselResult, slug: string): Promise<void> {
+/** Make a wiki by its word over the composition's served front, as `lares wiki init` asks it; answers the id it runs under, which a setting holds so no rename moves it. */
+async function mintWiki(at: Staged, vessel: NodeVesselResult, slug: string): Promise<string> {
   const minted = await askVerb(at, vessel, "init-wiki", { slug });
   expect(minted["status"], `the face mints its wiki: ${JSON.stringify(minted)}`).toBe("done");
+  return String(((minted["results"] as { summary?: { output?: Record<string, unknown> } } | undefined)?.summary?.output ?? minted["output"] as Record<string, unknown>)["slug"]);
 }
 
 /** The face writes one record into its own daemon wiki's working layer through the `call` verb, as `lares put title=…` does. */
@@ -149,12 +150,12 @@ describe("a lit face lands on its own home wiki", () => {
   test("H1 RED: the face's home preference opens its wiki once the face lights", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lararium");
-    await mintWiki(at, first.vessel, "home-own");
-    await putHome(at, first.vessel, "home-own");
+    const home = await mintWiki(at, first.vessel, "home-own");
+    await putHome(at, first.vessel, home);
     await first.down();
     const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
-    expect(vessel.activeWikiId, "the lit face lands on its home wiki").toBe("home-own");
+    expect(vessel.activeWikiId, "the lit face lands on its home wiki").toBe(home);
     expect(vessel.activeWikiSource).toBe("home-preference");
   });
 
@@ -180,12 +181,12 @@ describe("a lit face lands on its own home wiki", () => {
   test("K1 RED: the lit face's close frees its holds at the budget, where its hold list seated them at light", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lararium");
-    await mintWiki(at, first.vessel, "holds-own");
-    await putHoldList(at, first.vessel, ["holds-own"]);
+    const held = await mintWiki(at, first.vessel, "holds-own");
+    await putHoldList(at, first.vessel, [held]);
     await first.down();
     const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
-    expect(await heldNow(at, vessel), "the hold list seats its hold at light").toContain("holds-own");
+    expect(await heldNow(at, vessel), "the hold list seats its hold at light").toContain(held);
     const ordinal = vessel.mountOrdinal();
     expect(ordinal, "the worn face stands lit").not.toBeNull();
     await vessel.dropFace(ordinal!);

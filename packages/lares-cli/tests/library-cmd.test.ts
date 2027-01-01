@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { dispatch } from "../src/bin/lares.js";
 import * as houseDoor from "../src/house-door.js";
-import { landLibraryPage } from "../src/commands/library.js";
+import { landLibraryPage, libraryDoor } from "../src/commands/library.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = []; const err: string[] = [];
@@ -41,8 +41,11 @@ const pageAt = (title: string): string => join(root, "realms", "library", "bags"
 const titleOf = (kind: string): string => `lar:///ha.ka.ba/lares/library/${kind}`;
 const git = (...args: string[]): string => execFileSync("git", ["-C", join(root, "realms", "library"), ...args], { encoding: "utf8" }).trim();
 /** A house in miniature: two layers, and a projector that draws a page under its own head, or drops the file of a record that left. */
+/** The id the house runs its library under: each ask after the first names it. */
+const WIKI = `id-${"a".repeat(26)}`;
 const house: houseDoor.HouseAsk = async (verb, args) => {
-  let output: Record<string, unknown> = {};
+  let output: Record<string, unknown> = { recipe: WIKI };
+  if (args["bag"] !== undefined) expect(args).toMatchObject({ recipe: WIKI, bag: expect.stringContaining(`/${WIKI}`) });
   const title = String(args["title"] ?? ""), inner = (args["args"] ?? {}) as Record<string, unknown>;
   if (verb !== "tiddler-get" && args["verb"] !== "shore") writes.push(verb);
   if (verb === "tiddler-get" && args["meme"] === true) output = { meme: { canonicalHash: "sha256:fixture" } };
@@ -51,7 +54,7 @@ const house: houseDoor.HouseAsk = async (verb, args) => {
     output = { tiddler: value === undefined ? null : { fields: value } };
   } else if (verb === "tiddler-put") { working.set(title, { ...(args["fields"] as Fields), text: String(args["text"]) }); output = { decision: "put" }; }
   else if (verb === "tiddler-delete") {
-    expect(args).toMatchObject({ recipe: "library", bag: "lar:///ha.ka.ba/bags/library", because: "custody" });
+    expect(args).toMatchObject({ recipe: WIKI, bag: `lar:///ha.ka.ba/bags/${WIKI}`, because: "custody" });
     output = { decision: bag.delete(title) ? "removed" : "absent", tombstoned: [] };
   } else if (verb === "wiki-act" && args["verb"] === "shore") {
     if (inner["op"] === "sense") for (const uri of inner["uris"] as string[]) if (!bag.has(uri)) rmSync(pageAt(uri), { force: true });
@@ -181,7 +184,7 @@ describe("lares library reads the realm", () => {
     let projectionDone = (): void => {};
     const projected = new Promise<void>((resolve) => { projectionDone = resolve; });
     vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
-      let output: Record<string, unknown> = {};
+      let output: Record<string, unknown> = { recipe: WIKI };
       if (verb === "tiddler-get" && args["bag"] !== undefined) {
         const fields = String(args["bag"]).endsWith("/working") ? working : bag;
         output = { tiddler: fields === null ? null : { fields } };
@@ -262,7 +265,7 @@ describe("lares library reads the realm", () => {
     vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => {
       if (verb !== "tiddler-get") writes.push(verb);
       const text = args["bag"] === undefined || String(args["bag"]).endsWith("/working") ? null : "the hand's words";
-      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { tiddler: text === null ? null : { fields: { text } } } } } };
+      return { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { recipe: WIKI, tiddler: text === null ? null : { fields: { text } } } } } };
     });
     const result = await run(["library", "index", "x/c", `manifest=${manifest}`, "json=true"]);
     expect(JSON.parse(result.out).error.code).toBe("library-page-conflict");
@@ -419,21 +422,21 @@ describe("the library page crosses the door", () => {
     let bag: Record<string, string> | null = null, working: Record<string, string> | null = null;
     const ask: houseDoor.HouseAsk = async (verb, args) => {
       calls.push(verb);
-      let output: Record<string, unknown> = {};
+      let output: Record<string, unknown> = { recipe: WIKI };
       if (verb === "tiddler-get") {
         const text = String(args["bag"]).endsWith("/working") ? working : bag;
         output = { tiddler: text === null ? null : { fields: text } };
       } else if (verb === "tiddler-put") { expect(args["fields"]).toMatchObject({ kind: "x/c", entries: "1", bytes: "4", type: "text/memetic-wikitext+tiddlywiki" }); working = { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }; output = { decision: "put" }; }
       else if (verb === "wiki-act") {
-        expect(args).toMatchObject({ wiki: "library", verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/library/working", "to-bag": "lar:///ha.ka.ba/bags/library" } });
+        expect(args).toMatchObject({ wiki: WIKI, verb: "MOVE", args: { "from-bag": `lar:///ha.ka.ba/wikis/${WIKI}/working`, "to-bag": `lar:///ha.ka.ba/bags/${WIKI}` } });
         bag = working; working = null;
       }
       return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
     };
-    expect(await landLibraryPage(ask, "x/c", "new words", null, { kind: "x/c", entries: "1", bytes: "4" })).toBe("moved");
+    expect(await landLibraryPage(libraryDoor(ask, WIKI), "x/c", "new words", null, { kind: "x/c", entries: "1", bytes: "4" })).toBe("moved");
     expect(bag).toMatchObject({ text: "new words", kind: "x/c", entries: "1", bytes: "4" });
     calls.length = 0;
-    expect(await landLibraryPage(ask, "x/c", "new words", "new words")).toBe("held");
+    expect(await landLibraryPage(libraryDoor(ask, WIKI), "x/c", "new words", "new words")).toBe("held");
     expect(calls).toEqual(["tiddler-get", "tiddler-get"]);
   });
 
@@ -441,7 +444,7 @@ describe("the library page crosses the door", () => {
     const old = "the prior page", digest = createHash("sha256").update(old).digest("hex");
     let bag: Record<string, string> = { text: old, "lar-library-page-digest": digest }, working: Record<string, string> | null = null;
     const ask: houseDoor.HouseAsk = async (verb, args) => {
-      let output: Record<string, unknown> = {};
+      let output: Record<string, unknown> = { recipe: WIKI };
       if (verb === "tiddler-get") {
         const fields = String(args["bag"]).endsWith("/working") ? working : bag;
         output = { tiddler: fields === null ? null : { fields } };
@@ -451,7 +454,7 @@ describe("the library page crosses the door", () => {
       } else if (verb === "wiki-act" && working !== null) { bag = working; working = null; }
       return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
     };
-    expect(await landLibraryPage(ask, "x/c", "new page", "already advanced catalogue")).toBe("moved");
+    expect(await landLibraryPage(libraryDoor(ask, WIKI), "x/c", "new page", "already advanced catalogue")).toBe("moved");
     expect(bag.text).toBe("new page");
   });
 
@@ -462,7 +465,7 @@ describe("the library page crosses the door", () => {
       const text = String(args["bag"]).endsWith("/working") ? null : "hand words";
       return { status: "done", requestId: "scratch", results: { summary: { ok: true, output: { tiddler: text === null ? null : { fields: { text } } } } } };
     };
-    await expect(landLibraryPage(ask, "x/c", "new words", "old words")).rejects.toMatchObject({ code: "library-page-conflict" });
+    await expect(landLibraryPage(libraryDoor(ask, WIKI), "x/c", "new words", "old words")).rejects.toMatchObject({ code: "library-page-conflict" });
     expect(calls).toEqual(["tiddler-get", "tiddler-get"]);
   });
 });

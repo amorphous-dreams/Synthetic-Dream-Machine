@@ -31,6 +31,10 @@
       "import": "./dist/browser-bundle-closure.js",
       "types": "./dist/browser-bundle-closure.d.ts"
     },
+    "./rested-floor": {
+      "import": "./dist/browser-rested-floor.js",
+      "types": "./dist/browser-rested-floor.d.ts"
+    },
     "./keeper": {
       "import": "./dist/browser-keeper-host.js",
       "types": "./dist/browser-keeper-host.d.ts"

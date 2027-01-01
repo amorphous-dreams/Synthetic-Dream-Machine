@@ -219,6 +219,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly realmLabels?: () => ReadonlyArray<import("@lararium/mesh/island").RealmWord>;
   /** The wikis the asking face's own catalog names, where that face stands lit beside the one this engine wears; null for the worn face. */
   readonly wikisOf?: (ctx: VerbContext) => Promise<FaceWikis | null>;
+  /** Whether a bag of this very address stands in a catalog this island reads. Absent: none does. */
+  readonly bagStands?: (uri: string) => Promise<boolean>;
   /** Whether the face that asks wears this engine's own book of names, read off its proven presenter. Absent: one face alone asks here. */
   readonly wearsBook?: (ctx: VerbContext) => boolean;
   /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): the island that holds the faces vows it to that face's own hand and answers by the drain. */
@@ -4249,6 +4251,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     // THE ISLAND BOOK: the label records the worn face's daemon wiki holds (`ISLAND_LABELS_FILTER`), read at each call so a space
     // added as a record reads reachable at once; no engine reads an empty book.
     islandBook: (ctx) => addressBookFor(opts, ctx),
+    ...(opts.bagStands ? { bagStands: opts.bagStands } : {}),
     keysOf: (ctx) => (name) => {
       const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
       if (!wiki || opts.wearsBook?.(ctx) === false) return [];

@@ -23,8 +23,9 @@ import { CROSSROADS_DOC_URI } from "./lar-uris.js";
 import { writeHandleAnnounce } from "./handle-announce.js";
 import { crossroadsDocUrl, materializeSharedLarDoc } from "./deterministic-doc.js";
 import type { HandleCard } from "./handle-card.js";
+import { isNexusScope } from "./nexus-identity.js";
 import { storedLarRecord } from "./stored-record.js";
-import { ownEntry } from "./stored-value.js";
+import { ownEntry, plainField, type StoredLarRecord } from "./stored-value.js";
 
 /**
  * Announce a card onto a resolved WHO board. Each semantic act receives its own key, so concurrent
@@ -32,6 +33,19 @@ import { ownEntry } from "./stored-value.js";
  */
 export function announceToWhoFace(whoFaceHandle: DocHandle<LarDoc>, card: HandleCard): Promise<void> {
   return whoFaceHandle.change((d) => writeHandleAnnounce(d, card));
+}
+
+/** The field of the catalog's crossroads entry that names the Nexus, so a wiki's own engine can compute its public boards. */
+export const CROSSROADS_NEXUS_FIELD = "nexus";
+
+/** The Nexus a vessel's catalog names beside its crossroads; null where it names none. */
+export function crossroadsNexus(catalog: LarDoc | null | undefined): string | null {
+  return nexusOfCrossroads(ownEntry(catalog?.tiddlers, CROSSROADS_DOC_URI));
+}
+/** The same, from the catalog's crossroads entry alone. */
+export function nexusOfCrossroads(entry: StoredLarRecord | null | undefined): string | null {
+  const key = plainField(entry, CROSSROADS_NEXUS_FIELD);
+  return isNexusScope(key) ? key : null;
 }
 
 /**
@@ -49,9 +63,10 @@ export async function registerCrossroadsPointer(
 ): Promise<AutomergeUrl> {
   const url = crossroadsDocUrl(nexusPubkey);
   await materializeSharedLarDoc(repo, url, "board:crossroads");
-  if (tiddlerText(ownEntry(registry.doc()?.tiddlers, CROSSROADS_DOC_URI)) !== url) {
+  const held = ownEntry(registry.doc()?.tiddlers, CROSSROADS_DOC_URI);
+  if (tiddlerText(held) !== url || plainField(held, CROSSROADS_NEXUS_FIELD) !== nexusPubkey) {
     await registry.change((doc) => {
-      doc.tiddlers[CROSSROADS_DOC_URI] = storedLarRecord(CROSSROADS_DOC_URI, { text: url }, "vessel-boot");
+      doc.tiddlers[CROSSROADS_DOC_URI] = storedLarRecord(CROSSROADS_DOC_URI, { text: url, [CROSSROADS_NEXUS_FIELD]: nexusPubkey }, "vessel-boot");
     });
   }
   return url;

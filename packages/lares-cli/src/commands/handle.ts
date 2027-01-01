@@ -1,5 +1,5 @@
 /**
- * `lares handle {publish|rotate|burn|attest|verify-attestation}` — the Handle's verb family.
+ * `lares handle {publish|take-down|put-back|rotate|burn|attest|verify-attestation}` — the Handle's verb family.
  *
  * A Handle names a persona's public "here I am" note: a self-certifying card announced onto the Nexus WHO
  * board. Its lifecycle rides the handle-KEL (a sibling grammar to the persona-KEL): publish · rotate · burn ·
@@ -245,6 +245,14 @@ export async function cmdHandle(args: ParsedArgs): Promise<number> {
     case "rotate": {
       const card = (await storeVerb("handle-rotate", { ...personaOf(args) })).output["card"] as HandleCard;
       console.log(`[lares handle] rotated "${card.glamour}" — nym ${card.nym.slice(0, 24)}… seats a fresh key (act ${card.actCid.slice(0, 16)}…, ${card.parents.length} parent(s))`);
+      return 0;
+    }
+    case "take-down":
+    case "put-back": {
+      const down = sub === "take-down", moved = (await storeVerb(`handle-${sub}`, { ...personaOf(args) })).output["moved"] === true;
+      console.log(`[lares handle] ${down
+        ? moved ? "your claim came down on this Nexus's board. The name lives on, here and everywhere else; `lares handle put-back` shows it again" : "your claim stood taken down already; nothing moved"
+        : moved ? "your claim shows again on this Nexus's board" : "your claim showed already; nothing moved"}`);
       return 0;
     }
     case "burn": {

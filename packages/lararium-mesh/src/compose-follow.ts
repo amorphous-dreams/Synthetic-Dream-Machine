@@ -46,7 +46,7 @@ export interface CircleStore {
 
 /** The outcome of one follow — a follow leaves this, and NOTHING on any board. */
 export interface FollowResult {
-  /** The nym followed — the other's verifying key (hex). */
+  /** The nym followed: the other name's lasting id, which no turn of its key changes. */
   readonly nym:        string;
   /** The circle the nym landed in. */
   readonly circleId:   string;

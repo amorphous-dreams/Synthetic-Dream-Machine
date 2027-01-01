@@ -46,7 +46,7 @@ const browserNode = {
       "tests/face-surfaces.test.ts",
       "tests/one-engine.test.ts", "tests/unseated-pages.test.ts",
       "tests/kept-spec-follows-seat.test.ts",
-      "tests/page-notices.test.ts",
+      "tests/page-notices.test.ts", "tests/names-on-pages.test.ts",
       "tests/address-in-vessel.test.ts",
       "tests/browser-canon-floor.test.ts",
       "tests/browser-connection-state.test.ts",

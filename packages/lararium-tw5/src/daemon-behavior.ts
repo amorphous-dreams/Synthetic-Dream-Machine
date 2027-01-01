@@ -16,6 +16,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-behavior
  */
 
+import { hasClaimsBoard } from "./claims-board-cap.js";
 import { reasonOf } from "@lararium/mesh/verb-refusal";
 import { makeDelegationBook } from "./delegation-book.js";
 import { seatRepoReach, turnRepoReach } from "@lararium/mesh/repo-wear";
@@ -429,6 +430,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     // The triad stands here as in every wiki: the `wire` pass delivers and crosses by grant; this island answers to `default`.
     hasTriad({ space: "default" }),
     hasIslandBook(),
+    // The worn face's own public names, for the page that claims, rests and ends them.
+    hasClaimsBoard(true),
     // The daemon's own roads publish their waves to the herm, as a pool wiki's do.
     hasWaveShore(),
     hasCapture({

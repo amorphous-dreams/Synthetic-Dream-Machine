@@ -8,6 +8,7 @@
  *   H3  a new face lands beside the joined one, though place 0 stands empty
  *   H4  RED: the boards this hearth keeps, and the key its chair signs by, go on with the joined face
  *   H5  RED: without a typed passphrase nothing moves; with it the root crosses first, so this device still signs for the face
+ *   H7  RED: a folder she kept on the desktop, wearing its plain word, goes on holding its one wiki and its page in the joined garden
  *   H6  RED: with the keys in a keeper apart, its light carries the root; the house takes the half over and hears no passphrase
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -30,6 +31,7 @@ import {
 import { faceStandingCustody } from "../../dist/src/custody-seat.js";
 import { loadFaceAtomOfGroup } from "../../dist/src/face-atom-store.js";
 import { readFaceLabelsHere } from "../../dist/src/face-labels.js";
+import { marksHere } from "../../dist/src/folder-marks.js";
 import { readFaceAddressSecret } from "../../dist/src/fleet-join-custody.js";
 import { listFaceOrdinals, loadIdentityAnchors } from "../../dist/src/identity-anchors.js";
 import { makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "../../dist/src/node-vessel-identity.js";
@@ -90,10 +92,14 @@ const alone = (group: string): Promise<Page | null> => at(desktop, () => holdSto
 /** The desktop's house stands and rests again; answers the face it wore. */
 const stands = (bootWard?: WardCredential, v = desktop): Promise<number | undefined> => at(v, async () => {
   const vessel = await openNodeVessel({ hostId: "two-halves", wikiId: "lararium", storageDir: v.storage, genesisDir: v.genesis, ...(bootWard ? { bootWard } : {}) });
-  try { await vessel.daemon.workerEa; return mountedFaceOrdinal(); } finally { await vessel.teardown(); setMountedFace(undefined); }
+  try { await vessel.daemon.workerEa; await vessel.poolSettled(); return mountedFaceOrdinal(); } finally { await vessel.teardown(); setMountedFace(undefined); }
 });
 const labels = () => readFaceLabelsHere(desktop.root).map(({ petname, handleIndex, group }) => ({ petname, handleIndex, group }));
 let labelled: ReturnType<typeof labels> = [];
+const RECIPES = join("faces", "garden", "wikis", "recipes");
+/** Which wiki this house's folder "recipes" holds, by every mark that names it. */
+const marked = (): string[] => marksHere(desktop.root).filter((one) => one.word === "recipes").map((one) => one.id);
+let recipes: string[] = [];
 
 let notes: AutomergeUrl, older = "", newer = "", olderId = "", before: Page | null, worn: number | undefined, chair: readonly string[] = [], waited: readonly number[] = [];
 beforeAll(async () => {
@@ -120,8 +126,11 @@ beforeAll(async () => {
       await repo.flush([docId]);
     });
   });
+  mkdirSync(join(desktop.root, RECIPES), { recursive: true });
+  writeFileSync(join(desktop.root, RECIPES, "Bread.tid"), "title: Bread\n\nflour and water\n");
   // She used the desktop before the join: its house stood, so the garden's folder and label stand.
   await stands();
+  recipes = marked();
   expect(labels()).toEqual([{ petname: "garden", handleIndex: 0, group: older }]);
   before = await alone(older);
   const wired = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -155,6 +164,18 @@ test("H1 RED: the joined garden takes the older one's page, its pet name and its
     expect(labelled, "one label, turned to the joined face").toEqual([{ petname: "garden", handleIndex: 1, group: newer }]);
     expect(readdirSync(join(desktop.root, "faces")), "and one folder").toEqual(["garden"]);
   });
+});
+
+test("H7 RED: the folder keeps its word, its one wiki and its page, and the joined home opens that wiki", async () => {
+  expect(recipes, "CONTROL: one wiki began for the folder before the join").toEqual([expect.stringMatching(/^id-[a-z2-7]{26}$/)]);
+  expect(marked(), "the joined face holds the same one").toEqual(recipes);
+  expect(readFileSync(join(desktop.root, RECIPES, "Bread.tid"), "utf8")).toContain("flour and water");
+  expect(readdirSync(join(desktop.root, "faces", "garden", "wikis")).filter((name) => name.startsWith("id-"))).toEqual([]);
+  const held = await at(desktop, () => holdStore(desktop.storage, async (repo) => {
+    const reader = openRepo({ backend: homesOf(repo).hives.face(await lit(repo, newer))!.backend });
+    try { return ownEntry((await reader.find<LarDoc>(layerDocUrl(wikiAddressKey((await readFaceAddressSecret(newer))!, recipes[0]!), "working") as AutomergeUrl)).doc()?.tiddlers, "Bread"); } finally { await reader.shutdown(); }
+  }));
+  expect(JSON.stringify(held), "the joined home alone opens the page").toContain("flour and water");
 });
 
 test("H2 the older garden's files rest where they lay, and the act run again takes nothing", async () => {

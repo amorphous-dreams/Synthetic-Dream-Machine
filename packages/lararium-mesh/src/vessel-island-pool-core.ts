@@ -313,7 +313,7 @@ export function resolveDiskMirrors(
       const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, faceRealm: _faceRealm, placeRoot: _place, realmBase: _realm, folderOf: _folder, ...held } = g;
       if (g.faceFolder !== undefined) {
         const place = g.placeRoot?.(wikiSlug);
-        const at = place ? `${place}/${g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${wikiSlug}/${g.wikiSlot}`;
+        const at = place ? `${place}/${g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${g.folderOf?.(wikiSlug) ?? wikiSlug}/${g.wikiSlot}`;
         return { ...held, bagId: perWikiBag(g), mirrorRoot: at, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
       }
       if (g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) return { ...held, bagId: perWikiBag(g), mirrorRoot: g.workspaceRoots![wikiSlug]! };
@@ -1163,7 +1163,7 @@ export class VesselIslandPoolCore {
         ...(resolved.aside?.length ? { aside: resolved.aside } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: plan.hat ? plan.hat.hearth : this._hearth(),
-        ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
+        ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe), ...(plan.surface.mount.recipe.nexus ? { nexus: plan.surface.mount.recipe.nexus } : {}) } : {}),
       },
     );
 

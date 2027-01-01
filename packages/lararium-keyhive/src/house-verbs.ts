@@ -12,6 +12,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
+import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
@@ -21,7 +22,8 @@ import {
 import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
-import { householdShareEntries } from "@lararium/mesh/share-config";
+import { householdShareEntries, shareEntryKey } from "@lararium/mesh/share-config";
+import { spellsId } from "@lararium/mesh/place-book";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -45,6 +47,8 @@ import { watchLateWords } from "./late-words.js";
 import { stateLayerOf } from "./lease-frontier.js";
 import { applyShares, madeItsOwn, mintedWiki, wasHanded } from "./share-apply.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
+import { bareId } from "./bare-id.js";
+import { readLandedShares, restLandedShare, sharesToEnd } from "./landed-shares.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import type { SlotNoticeDoor } from "./slot-announcer.js";
 import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
@@ -130,7 +134,7 @@ export interface HouseVerbPorts {
 /** Register every verb of `HOUSE_VERBS`, and stand the watches that keep a face's catalog true. */
 export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): void {
   const { ctx, auth, bindings, slotNotices } = ports;
-  const { callingFace, canonHomeAt, wornCanonHome, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
+  const { callingFace, canonHomeAt, wornCanonHome, wornMeeting, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
   const register = (verb: HouseVerb, run: VerbReactor): void => {
     registry.register(verb, async (args, vctx) => {
       const answer = await run(args, vctx);
@@ -298,7 +302,10 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         }),
       })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
       // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
-      if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ports.post(mkDaemonWikiSeatsMoved([], [], [wikiIdAt(auth, beside?.lit ?? auth, made.slug)]));
+      if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) {
+        const id = wikiIdAt(auth, beside?.lit ?? auth, made.slug), word = typeof args["slug"] === "string" && args["slug"] !== made.slug ? { [id]: args["slug"] } : {};
+        ports.post(mkDaemonWikiSeatsMoved([], [], [id], word));
+      }
       return made;
     }, makeInitWikiReactor(veilMintOpts)));
     /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
@@ -352,7 +359,11 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
-      return (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx);
+      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<{ slug: string }> };
+      // `called`: what the face's own book of names calls a wiki that runs under an id.
+      const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
+      const words = await book?.words().catch(() => null) ?? new Map<string, string>();
+      return { ...listed, wikis: listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)! } : wiki) };
     });
     // Recipe composition — write the catalog recipe. NO
     // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.
@@ -368,8 +379,12 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     // THE CENSUS: which records hold the bag's history, ranked by the load they cost. Read-only; it
     // resolves a daemon layer at its face's computed address and every other bag through the catalog.
     register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slotUrl }));
-    // A meeting with the face's other device joins each wiki's canons into one chain (`joinCanonChains`), now and at every catalog change.
-    void catalog.handle().then((handle) => {
+    // A meeting with the face's other device joins each wiki's canons into one chain, and two wikis made apart into one (`wiki-meeting`).
+    // Where no home of the face stands, the chains join by themselves (`joinCanonChains`), now and at every catalog change.
+    void catalog.handle().then(async (handle) => {
+      const waits = (error: unknown): void => { console.warn(`[wikis] a wiki two devices made waits to go on as one: ${String(error)}`); };
+      const stop = await wornMeeting(ctx, handle, waits).catch((error: unknown) => { waits(error); return null; });
+      if (stop) { ports.onStop(stop); return; }
       const join = (): void => { void joinCanonChains(handle).catch((error: unknown) => { console.warn(`[canon] a wiki's canon chain waits: ${String(error)}`); }); };
       handle.on("change", join);
       ports.onStop(() => { handle.off("change", join); });
@@ -389,7 +404,10 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     // `slug` asks one more thing: whether the asking face made a bag or wiki of that word itself, so a share line names the right owner.
     const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "", asker = askerOf(context), key = asker.faceRelation;
     const half = slug !== "" && key && typeof asker.handleIndex === "number" && !isHouseCanonBag(meshBagUri(slug)) ? (await catalogOfFace(ctx, litFaceOf(ctx, asker.handleIndex)))?.doc() ?? null : null;
-    return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, slug) || mintedWiki(half, slug)) ? { maker: key } : {}) };
+    // The word means what the asking face's own book says; a bag, and a word that book gives to no wiki or to two, reads as typed.
+    const own = half && typeof asker.handleIndex === "number" ? litFaceOf(ctx, asker.handleIndex) : null;
+    const runs = own?.secret ? idOfWord(await canonHomeAt(ctx, own.key, () => own.secret).book.words(), slug) ?? slug : slug;
+    return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, runs) || mintedWiki(half, runs)) ? { maker: key } : {}) };
   });
   // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
   // this island, and the grantee's hive hears of it. An owner or grantee that stands shut refuses by name, and the vessel keeps
@@ -441,6 +459,12 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return o && typeof o.slug === "string" && typeof o.grantee === "number" && Number.isSafeInteger(o.grantee) ? [{ slug: o.slug, grantee: o.grantee }] : [];
       })
       : [];
+    // BEFORE A LOST DEVICE LOSES ITS SEAT, this one vouches for each guest its own file names, so they stay (`circle-founding` ends the rest).
+    const vouch = args["vouch"] === true;
+    // THE NAMES A PERSON TYPED ON THIS LINE: each takes its seat afresh, whichever device ended it.
+    const afresh = Array.isArray(args["afresh"])
+      ? (args["afresh"] as unknown[]).flatMap((a) => { const o = a as { slug?: unknown; grantee?: unknown } | null; return o && typeof o.slug === "string" && typeof o.grantee === "number" ? [{ slug: o.slug, grantee: o.grantee }] : []; })
+      : [];
     const ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
     // HOUSEHOLD SCOPE BY DEFAULT: the realm wikis the hand names (`household`, off the house's realm labels) each land a
     // default entry seating every face, unless an entry of the share config narrows that wiki. The entry names its owner, the lit
@@ -451,10 +475,22 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       for (const f of faces) if (f.group !== null && f.key !== null) minted.push({ key: f.key, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
       return (slug) => minted.find((face) => mintedWiki(face.catalog, slug))?.key ?? null;
     };
+    // Each lit face's own book says which wiki its words mean. A book that has not come says nothing, and its shares wait as typed.
+    const makers: MakerWords[] = [];
+    for (const f of faces) {
+      if (f.group === null || f.key === null) continue;
+      const own = litFaceOf(ctx, f.handleIndex);
+      if (!own.secret) continue;
+      const { book } = canonHomeAt(ctx, own.key, () => own.secret);
+      makers.push({ key: f.key, words: await book.words(), joined: await book.joined(), oneSpace: await book.oneSpace() });
+    }
+    const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
+    const { ends, among } = unshare.length === 0 ? { ends: [], among: [] } : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);
+    const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
       ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
-      entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner(), faces), faces,
+      entries: async () => shared, faces,
       salt: auth.placeVerifyingKey,
       log: (line) => console.log(line),
       flag: {
@@ -465,7 +501,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       lander: askerOf(context).handleIndex ?? auth.handleIndex ?? null,
       // A WIKI ENTRY'S WORKING LAYER (`share-layer`): the owner's own hive seats each lit member face's circle on the owner's
       // own layer and ends the seat of each face the entry stopped naming; each member's catalog names the layer.
-      workingLayer: async (entry, owner, members, unheard) => {
+      workingLayer: async (entry, owner, members, ends) => {
         requireWorkingLayerShareable({ slug: entry.slug, checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)), ...(entry.workspace !== undefined ? { workspace: entry.workspace } : {}) });
         const own = litFaceOf(ctx, owner.handleIndex);
         if (!own.secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for ${faceWho(owner.handleIndex)}, so its layer of "${entry.slug}" has no address`);
@@ -473,30 +509,44 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         for (const m of members) {
           const lit = litFaceOf(ctx, m.handleIndex), catalog = await catalogOfFace(ctx, lit);
           if (!catalog) throw new WorkingLayerRefusal("face-name-absent", `this island holds no catalog address for ${faceWho(m.handleIndex)}, so a share of "${entry.slug}" could not tell it the layer's name; nothing moved`);
-          guests.push({ circle: m.group, access: m.access, door: await doorOf(lit.key), catalog });
+          guests.push({ circle: m.group, access: m.access, ...(m.landed ? { landed: m.landed } : {}), door: await doorOf(lit.key), catalog });
         }
         const sameCircle = (a: string, b: string): boolean => a.replace(/^0x/i, "").toLowerCase() === b.replace(/^0x/i, "").toLowerCase();
         const landed = await landSharedLayer({
-          slug: entry.slug, handedAs: owner.handedAs, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
+          slug: entry.slug, handedAs: owner.handedAs, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, ends, ...(vouch ? { vouch } : {}),
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
-          ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
+          ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${shares.said(entry.slug)}\`` }),
         });
-        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed,
+        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, locks: landed.locks, gone: landed.gone, beside: landed.beside, held: landed.held,
           demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
       },
       // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);
       // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
-      ...(unshare.length > 0 ? { unshare } : {}),
-      ...(retract.length > 0 ? { retract } : {}),
+      ...(unshare.length > 0 ? { unshare: ends } : {}),
+      ...(retract.length > 0 ? { retract: retract.map((r) => ({ ...r, slug: shares.keyOf(r.slug) })) } : {}),
       ended: async (grantee, slug, maker) => {
         const who = litAt(grantee);
         if (!who) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
         return endHandedWiki(guestAt(who, () => catalogOfFace(ctx, litFaceOf(ctx, grantee))), slug, maker);
       },
       standsAgain: (grantee, slug) => { const who = litAt(grantee); if (who) ports.left(wikiIdAt(auth, who, slug)); },
-      revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
-      grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access }),
+      revoke: async (g) => unseatGrantee(await seatOf(g)),
+      grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access, ...(g.landed ? { landed: g.landed } : {}), ...(vouch ? { vouch } : {}) }),
+      sits: async (owner, grantee, locks) => {
+        let own: ReturnType<typeof litFaceOf>, to: ReturnType<typeof litFaceOf>;
+        try { own = litFaceOf(ctx, owner); to = litFaceOf(ctx, grantee); } catch { return null; }
+        const door = await doorOf(own.key), who = bareId(to.group);
+        return (await Promise.all(locks.map((lock) => door.seats(lock).then((held) => held.has(who), () => false)))).some(Boolean);
+      },
+      ...(afresh.length > 0 ? { afresh: afresh.map((a) => ({ ...a, slug: shares.keyOf(a.slug) })) } : {}),
+      landed: {
+        read: () => readLandedShares(state), rest: (share, landed) => restLandedShare(state, share, landed),
+        line: (entry) => shares.entries.includes(entry),
+        // A wiki its maker joined to another goes on there, and a line whose id no book gave yet may mean any of its maker's wikis.
+        goesOn: (share) => shares.entries.some((entry) => shares.before(entry).some((was) => shareEntryKey(was) === share)
+          || (entry.kind === "wiki" && !spellsId(entry.slug) && share.startsWith(`${entry.owner ?? ""}/`))),
+      },
     }));
-    return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
+    return { wikis: shares.wikis, ...shares.said({ ok: true, ...applied, ...(unshare.length > 0 ? { unshares: [...ends], ...(among.length > 0 ? { unsharesAmong: [...among] } : {}) } : {}), waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) }) };
   });
 }

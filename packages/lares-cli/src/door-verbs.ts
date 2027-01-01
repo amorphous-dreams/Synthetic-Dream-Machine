@@ -18,7 +18,7 @@ export const EDGE_VERBS = ["settle", "cosign", "kapae", "un-kapae", "devices"] a
 /** The fleet door answers one group, `join`, and the group its acts. */
 export const FLEET_VERBS = { join: ["offer", "request", "answer", "land", "abandon"] } as const;
 /** Every verb the handle door answers. */
-export const HANDLE_VERBS = ["publish", "rotate", "burn", "verify-attestation", "attest"] as const;
+export const HANDLE_VERBS = ["publish", "take-down", "put-back", "rotate", "burn", "verify-attestation", "attest"] as const;
 /** The one verb the herm door answers (bare, it stands the herm). */
 export const HERM_VERBS = ["relay-rotate"] as const;
 /** Every verb the hooks door answers. */

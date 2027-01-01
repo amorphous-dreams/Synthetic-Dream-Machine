@@ -112,6 +112,8 @@ export interface IslandMsg_Manifest {
    * carries it lays exactly these documents and never re-resolves: a recipe write reaches the next mount.
    */
   resolved?: Readonly<Record<string, string>>;
+  /** Beside `resolved`, for the crossroads alone: the Nexus whose public boards this mount may read. */
+  nexus?: string;
   /**
    * Serializable disk mirror configs for island-hosted LarDiskProjector.
    * Each entry carries `bagId`, `mirrorRoot` (absolute path), and `scope`
