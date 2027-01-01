@@ -161,7 +161,7 @@ import { CALL_MESSAGE, wornOrigin, callHostNow, speakerIn, speaksFrom, watchWith
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
-import { HERM_UNANSWERED, hermTitle, hermUnansweredWords, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
+import { titleUnder, HERM_UNANSWERED, hermTitle, hermUnansweredWords, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, reachAskingWho, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -1068,7 +1068,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
       const ask = road.ask ?? ((asked) => visitedHere(road.opts, road.cap, { recipe: road.opts.wiki?.slug ?? "default", ...asked }));
       const { found, withheld } = await ask({ filter: visit.body }) as unknown as { found: VisitFound[]; withheld: number };
       const hits = new Map<string, VisitFound>();
-      for (const hit of found) hits.set(hit.built ? hit.title : addressOf(hit.title, road.space, road.visited === undefined ? nowhere : abroad, road.visited) ?? `${wiki.place}#${encodeURIComponent(hit.title)}`, hit);
+      for (const hit of found) hits.set(hit.built ? hit.title : addressOf(hit.title, road.space, road.visited === undefined ? nowhere : abroad, road.visited) ?? titleUnder(wiki.place, hit.title), hit);
       answered.push({ wiki, face, ask, hits, withheld });
     } catch (fault) {
       failed.push({ wiki: wiki.place, reason: fault instanceof Error ? fault.message : String(fault) });

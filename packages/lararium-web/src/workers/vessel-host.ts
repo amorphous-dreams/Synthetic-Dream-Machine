@@ -25,10 +25,9 @@
  * INBOUND SURFACE ACTS WEAR THEIR SESSION'S FACE: a surface switch, a port and an address read each reach the
  * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`.
  *
- * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): the wiki a daemon surface button presses in
- * names its session with the ask, and the vessel holds that connection until its callback for the ask (rekey, wear, hand
- * act) takes it. That tab alone hears the answer. An ask no session named, one whose tab left, or one two tabs hold at once
- * reaches no tab: the vessel never guesses.
+ * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): every ask a page sends carries its own session
+ * through the act, so each window the act raises (password, card, rekey, hand act) opens on that tab, and a wear turns that tab
+ * alone. An ask no page sent, and one whose tab left, reaches no tab: the vessel never guesses.
  *
  * EVERY ASK NAMES ITS FACE: each custody and ward ask carries the face its session wears to the ceremony
  * (the PersonaGroup; null names this browser itself, the place custody a fresh browser binds at its founding), and the door
@@ -148,24 +147,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const bindings = new Map<string, string>();
   /** The last placement each binding still waits on (`port:place`). */
   const placing = new Map<string, Promise<void>>();
-  /** THE PRESSES THAT WAIT: each ask that named a tab's session, until the callback for that ask takes it.
-   *  A closed tab's press stays, so its own ask takes it and reaches nobody. */
-  let presses: Array<{ readonly key: string; readonly conn: Conn; readonly face: SessionFace }> = [];
-  /** One ask's name: its verb and args, as the summon writes them and the vessel's callback hands them back. */
-  const askKey = (verb: string, args: Record<string, unknown> = {}): string =>
-    JSON.stringify([verb, Object.entries(args).map(([k, v]) => [k, String(v)]).sort()]);
-  /** Remember whose tab pressed. A tab's later press of the same ask takes the place of its earlier one. */
-  const pressedBy = (conn: Conn, face: SessionFace, key: string): void => { presses = [...presses.filter((p) => p.conn !== conn || p.key !== key), { key, conn, face }]; };
-  /** THE TAB THAT ASKED, taken once: the one connection holding a press of this ask whose session wears `pressed`, the face whose
-   *  own surface raised it, while that face stands lit. Two connections holding one name it for neither, and both presses leave.
-   *  Another face's press of the same ask stays with its own. */
-  const askingTab = (key: string, pressed: SessionFace): Conn | null => {
-    const held = presses.filter((p) => p.key === key && p.face === pressed);
-    const first = held[0];
-    if (!first) return null;
-    const alone = held.every((p) => p.conn === first.conn);
-    presses = presses.filter((p) => (alone ? p !== first : !held.includes(p)));
-    return alone && servesLitFace(first.conn) ? first.conn : null;
+  /** THE TAB THAT ASKED: the one connection whose page sent the ask, by the session the ask itself carries, while that session still
+   *  wears `pressed` and its face stands lit. Null for an ask no page sent and for a page that left: no other tab ever stands in. */
+  const askingTab = (page: string | undefined, pressed: SessionFace): Conn | null => {
+    const conn = page === undefined ? undefined : conns.get(page);
+    return conn?.session && conn.session.face === pressed && servesLitFace(conn) ? conn : null;
   };
   /** The light the vessel's surface callbacks belong to: a vessel the lock closed calls back under none, so it reaches no
    *  session and no fold. */
@@ -176,7 +162,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  listener and its fold together, so a relight (another face on the same surface slug) hands no late session what the last
    *  vessel showed. */
   const retire = (): void => {
-    lightNow = null; litVessel = null; presses = [];
+    lightNow = null; litVessel = null;
     offPoolWaits?.(); offPoolWaits = null; waits.moved();
     const end = endConnection;
     endConnection = null;
@@ -354,11 +340,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     return keeperAct<unknown>(keeper, "hand.rekey", [current, next, again]);
   };
   /** The rekey a daemon surface `<$button>` raised: it rises on the tab that pressed, and its states land as tiddlers. */
-  const glassRekey = async (pressed: SessionFace): Promise<unknown> => {
+  const glassRekey = async (pressed: SessionFace, page?: string): Promise<unknown> => {
     const lit = litVessel;
     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel");
     const { state, refused } = handStatePainter((args) => lit.paintPanel(pressed, "hand-state", args), VAULT_REKEY_ACT);
-    const conn = askingTab(askKey("custody-rekey"), pressed);
+    const conn = askingTab(page, pressed);
     try {
       if (!conn) throw new ConsoleRefused("hand-no-glass", `no one tab wearing this face asked ${VAULT_REKEY_ACT}, so no ceremony window can take the password`);
       state("asking", `${VAULT_REKEY_ACT} waits on your current and new passphrase in the ceremony window`);
@@ -369,8 +355,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   /** The wear a daemon surface `<$button>` raised: the pressing tab alone loads again under the face, since it alone knows its waiting writes. */
-  const glassWear = async (face: string, pressed: SessionFace): Promise<void> => {
-    const conn = askingTab(askKey("persona-wear", { face }), pressed);
+  const glassWear = async (face: string, pressed: SessionFace, page?: string): Promise<void> => {
+    const conn = askingTab(page, pressed);
     if (conn) await turnTab(conn, face);
     else console.warn("[vessel] a wear reached no tab: no one tab wearing this face asked it");
   };
@@ -396,10 +382,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     });
   };
 
-  const glassHand = async (ask: GlassHandAsk, pressed: SessionFace): Promise<void> => {
+  const glassHand = async (ask: GlassHandAsk, pressed: SessionFace, page?: string): Promise<void> => {
     const lit = litVessel;
     if (!lit) return;
-    const conn = askingTab(askKey(ask.verb, ask.args), pressed);
+    const conn = askingTab(page, pressed);
     const surface = lit.surfaceOf(pressed);
     if (!surface) return;
     const paint = (args: Record<string, unknown>): void => { lit.paintPanel(pressed, "hand-state", args); };
@@ -407,7 +393,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     await runGlassHand(ask, {
       glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
-      run: (verb, args) => surface.proven(verb, args),
+      run: (verb, args) => surface.proven(verb, args, page),
       paint,
     });
   };
@@ -446,6 +432,13 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const ofThisLight = <A extends unknown[]>(f: (...args: A) => void) => (...args: A): void => { if (lightNow === mine) f(...args); };
     lighting = conn;
     lightingFace = first.face;
+    /** Where a password or card window opens: at the page that pressed. Until this light stands, the boot asks at the tab that lights it. */
+    const windowTab = (page: string | undefined): Conn => {
+      if (page === undefined && lighting === conn) return conn;
+      const asked = page === undefined ? undefined : conns.get(page), tab = askingTab(page, asked?.session?.face ?? null);
+      if (!tab) throw new ConsoleRefused("hand-no-glass", "the page that asked stands open no longer, so no window can take the password");
+      return tab;
+    };
     let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
     // The faces that stand before a founding beside them: the one this light adds is the one its tab turns to.
@@ -458,7 +451,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     result = await (env.openVessel ?? openBrowserVessel)({
       face: first.face,
       askCustody: askCustodyOf(conn, "vessel"),
-      askWardRoute: askWardOf(conn),
+      askWardRoute: async (act, kind, page) => askWardOf(windowTab(page))(act, kind),
       hostId: b.hostId,
       wikiId: b.wikiId,
       idbName: b.idbName,
@@ -479,13 +472,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       placeFoundingCard: ceremonyPlaceCard(conn.door),
       // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
       faceCard: ceremonyFaceCard(conn.door, standingFaces),
-      askNameRoot: (act, prefix) => askForName(conn.door, act, prefix),
-      onPagePress: ofThisLight((session: string, verb: string, args: Record<string, unknown>) => {
-        const conn = conns.get(session);
-        if (conn) pressedBy(conn, conn.session?.face ?? null, askKey(verb, args));
-      }),
-      glassWear: ofThisLight((face: string, pressed: SessionFace) => { void glassWear(face, pressed); }),
-      glassHand: ofThisLight((ask: GlassHandAsk, pressed: SessionFace) => { void glassHand(ask, pressed); }),
+      askNameRoot: async (act, prefix, page) => askForName(windowTab(page).door, act, prefix),
+      glassWear: ofThisLight((face: string, pressed: SessionFace, page?: string) => { void glassWear(face, pressed, page); }),
+      glassHand: ofThisLight((ask: GlassHandAsk, pressed: SessionFace, page?: string) => { void glassHand(ask, pressed, page); }),
       ...(keeperSeatOf(b.idbName) ? { glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),

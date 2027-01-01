@@ -41,3 +41,18 @@ describe("a running call asks who signs by an id", () => {
     expect(h.outside).toEqual([WHO_SIGNS]);
   });
 });
+
+describe("an act hears which page asked", () => {
+  /** A road over a house that holds one verb, which answers the page its context names. */
+  const pages = () => standCallRoad({
+    repo: {}, composite: {}, gate: { settled: async () => {}, admitRouted: () => {} }, verifier: () => null, grants: {}, asksItself: () => false,
+    house: { get: () => async (_args: unknown, context: { readonly page?: string }) => ({ page: context.page ?? null }), has: () => true },
+  } as unknown as CallRoadPorts);
+  it("names the page of the asker, and none where no page asked", async () => {
+    expect(await pages().run({ ...who, page: "tab-b" }, "face-publish", {})).toEqual({ page: "tab-b" });
+    expect(await pages().run(who, "face-publish", {})).toEqual({ page: null });
+  });
+  it("takes no page off the arguments", async () => {
+    expect(await pages().run(who, "face-publish", { page: "tab-b" })).toEqual({ page: null });
+  });
+});

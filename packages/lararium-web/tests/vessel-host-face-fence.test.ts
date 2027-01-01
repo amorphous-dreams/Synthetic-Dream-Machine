@@ -21,7 +21,7 @@ import { boundFace, fakeVessel, hostOver, nameFaces, until } from "./vessel-host
 
 type Asked = { type: string; portId: string; askId?: string; kind?: string; subject?: string };
 
-type Hooks = { onPagePress: (session: string, verb: string, args: Record<string, unknown>) => void; onCoherence: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; glassWear: (face: string, pressed: string | null) => void };
+type Hooks = { onCoherence: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; glassWear: (face: string, pressed: string | null, page?: string) => void };
 
 /** Two faces, one worn and one lit beside it, over a vessel whose ports keep each placement by surface. */
 async function twoLit(label: string) {
@@ -138,13 +138,14 @@ describe("each face's words reach its own tab", () => {
     expect([s.a.all("home").length, s.b.all("home").length]).toEqual([0, 1]);
   });
 
-  test("FF5 RED one ask pressed under two faces answers the tab whose face raised it", async () => {
+  test("FF5 RED a wear answers the page that asked, and only under the face that page wears", async () => {
     const s = await twoLit("pressed");
-    for (const t of [s.a, s.b]) s.hooks().onPagePress(t.all("greeting").at(-1)!.sessionId, "persona-wear", { face: "third" });
-    s.hooks().glassWear("third", s.sibling);
+    const pageOf = (t: Tab): string => t.all("greeting").at(-1)!.sessionId;
+    s.hooks().glassWear("third", s.sibling, pageOf(s.a));
+    s.hooks().glassWear("third", s.sibling, pageOf(s.b));
     await until("the sibling's tab turns", () => turns(s.b).length > 0);
     expect([turns(s.a), turns(s.b)]).toEqual([[], ["third"]]);
-    s.hooks().glassWear("third", s.worn);
+    s.hooks().glassWear("third", s.worn, pageOf(s.a));
     await until("the booted face's tab turns by its own press", () => turns(s.a).length > 0);
   });
 

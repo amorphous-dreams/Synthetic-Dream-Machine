@@ -104,6 +104,8 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
+  /** The page this ask came from, by the session its vessel opened for it: whatever window the act raises opens there. Absent where no page asked; never read off args. */
+  readonly page?: string;
   /**
    * The call a carrier's act may send (`<$action-call>` under an act): the same door that took the outer call, under the same
    * asker and face. The call reactor seats it one deep, so a call an act sends carries none and no act loops through itself.

@@ -61,12 +61,12 @@ describe("the host reads each session's face from its hello", () => {
   test("HF1b RED a window calls a locked face by its place and an open face by its pet name", async () => {
     const idbName = `host-named-${crypto.randomUUID()}`, face = await boundFace(idbName);
     await (await makeBrowserPersonaPetnameStore(idbName)).set(0, "gecko — of the wall");
-    let ward: ((act: string) => Promise<unknown>) | undefined;
+    let ward: ((act: string, kind: "open", page?: string) => Promise<unknown>) | undefined;
     const light = fakeVessel([]);
     const t = hostOver(idbName, (o: { idbName: string; face?: string | null; askWardRoute: typeof ward }) => { ward = o.askWardRoute; return light(o); })({ face });
     await until("the face stands", () => stoodIn(t));
     expect(t.called, "the boot's window meets a locked face").toEqual(["face h0"]);
-    await ward!("a small act");
+    await ward!("a small act", "open", t.all("greeting").at(-1)!.sessionId);
     expect(t.called.at(-1), "the same face, open: its own name, whatever marks it holds").toBe("gecko — of the wall");
     expect(JSON.stringify(t.heard), "the page's messages carry no pet name").not.toContain("gecko");
   });
