@@ -1011,7 +1011,7 @@ export function makeCustodyHolder(a: {
         if (found === null) return;
         for (const face of [custodyId, into]) if (!faces.has(face)) throw new FaceLocked(face);
         // THE KEYS IT SIGNS A CHAIR WITH CROSS FIRST, sealed again under the face that stays: no secret leaves this holder. Its root
-        // rests behind a passphrase, so that one stays with the card.
+        // rests behind a passphrase, and crossed before this act (`older-home`).
         const io = heldPort(a.io), stays = (await resolveFace({ custodyId: into }))!.ordinal, chair = `seat-key-h${found.ordinal}-`;
         for (const [owner, file] of listFaceFiles(a.homes.identity, await readFaceIndex(io, a.homes.identity))) {
           if (owner !== custodyId || !file.startsWith(chair)) continue;

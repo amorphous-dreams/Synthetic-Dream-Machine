@@ -365,7 +365,8 @@ import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
 import { holderJobWaitRoad, listContentDrawers, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, } from "./repo-helpers.js";
-import { homeTakenWords, takeOlderHomes } from "./older-home.js";
+import { homeTakenWords } from "@lararium/mesh/older-home";
+import { takeOlderHomes } from "./older-home.js";
 import { listFaceOrdinals, listAnchoredPersonas, loadAnchorsOfGroup, loadIdentityAnchors } from "./identity-anchors.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readFaceMount } from "./worn-mount.js";
@@ -1458,7 +1459,7 @@ async function prepareNodeBootOn(
   // before any face lights. A house that wore the older half wears the joined one from here on. A takeover that stops leaves both homes
   // as they stood, says why, and the next standing asks again.
   if (sovereign) try {
-    for (const home of await takeOlderHomes(repo)) {
+    for (const home of await takeOlderHomes(repo, bootWard)) {
       for (const line of homeTakenWords(home)) console.log(`[faces] ${line}`);
       if (home.stuck.length > 0 || hats.worn()?.mount?.handleIndex !== home.older) continue;
       setMountedFace(home.newer);

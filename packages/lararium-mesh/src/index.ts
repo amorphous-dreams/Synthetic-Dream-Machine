@@ -10,8 +10,7 @@
  *   · TRANSPORT LAW — `mu-void` states the deny-void law the transport itself must hold, true for
  *     every platform that speaks it, never one reader's concern.
  *   · MEME-NAMED — a canon meme already names the module as its own mesh source-file: `offering-antigen`,
- *     `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`, `crossroads-cry`,
- *     `holdings-witness`.
+ *     `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`, `holdings-witness`.
  *   · SENSORIUM-DEFERRED — `bures-metric`, `rank-te`, `windowed-coupling`, `partition-monitor`,
  *     `self-coupling`, `synthetic-drift`, `linearity-gate`, `independence-reading` carry an instrument
  *     the Sensorium wiring has not reached yet; no package reads them as a sole consumer today.
@@ -436,6 +435,8 @@ export { requestCertificate, issueCertificate, mintVesselFaceKey, checkVesselCha
 export type { VesselFaceKeyCustody, MintedKey, VesselChainVerdict } from "./face-authority.js";
 export type { VesselFaceCertificate, VesselFaceCertificateRequest, VesselFaceKey, FaceKey } from "./face-proof-subjects.js";
 export * from "./fleet-join.js";
+// ONE FACE IN TWO HOMES: the order in which a joined home takes the older one over, for every vessel (`older-home`).
+export * from "./older-home.js";
 // THE SEAT a face's root holder gives one joining device (the tag law, the admission, the edge): one core for the node's
 // `device-admit` and the browser's `browser-fleet-root`.
 export * from "./device-seat.js";
@@ -544,6 +545,7 @@ export * from "./admission-price.js";
 export * from "./vouch-dag.js";
 export * from "./handle-card.js";
 export * from "./handle-acts.js";
+export * from "./board-claims.js";
 export * from "./handle-orchestration.js";
 export * from "./ahi-ka.js";
 export * from "./cas-caps.js";
@@ -653,7 +655,6 @@ export * from "./persona-scope.js";
 export * from "./persona-planes.js";
 export * from "./persona-selves.js";
 export * from "./holdings-witness.js";
-export * from "./crossroads-cry.js";
 
 export { nexusIdentity, nexusScopeOrThrow, nexusScopeMoved, nexusIslandsBelow, admittedJoineeIsland,
          type NexusIdentity, type NexusIdentityAt } from "./nexus-identity.js";

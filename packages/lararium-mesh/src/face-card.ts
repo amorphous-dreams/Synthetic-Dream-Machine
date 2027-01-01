@@ -113,7 +113,7 @@ const inceptionOf = (root: string, recovery: string): [opKeyDid: string, recover
 /**
  * THE NAME A PERSON FIRST GIVES A FACE CHOOSES ITS PLACE ON THE CARD. So a person with nothing but the paper brings each face back by
  * naming it again, and two devices grow two faces wherever their person gave two names. One name given on two devices means one face,
- * founded apart, and a join between them says so (`face-founded-here`). The first face takes place 0 under any name, where the card
+ * founded apart; once they join, the joined home takes the other over (`older-home`). The first face takes place 0 under any name, where the card
  * alone finds it. The name picks a branch and opens nothing: the keys grow from the card's seed.
  */
 export const FACE_PLACES = 4096;

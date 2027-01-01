@@ -312,8 +312,9 @@ const nodeOnly = test.skipIf(typeof window !== "undefined");
 const FORGET_PRESS = "Drop this tab's choice of face and load again";
 const FACE_GONE = "This tab's face did not open in this browser. The face itself stays here: load the page again to try once more, or let this tab go on without it.";
 
-/** `bootVessel` over fake workers: the vessel worker says whatever the case hands it, once the page's hello reaches it. */
-async function bootOverFakeWorkers() {
+/** `bootVessel` over fake workers: the keeper starts or fails as the case says, and the vessel worker says whatever the case hands it, once
+ *  the page's hello reaches it. A boot that ends ahead of its hello answers `say: null`, so no case waits on a worker that never stood. */
+async function bootOverFakeWorkers(keeper: "starts" | "fails" = "starts") {
   vi.resetModules();
   vi.doMock("../src/ceremony-page.js", () => ({ standCeremonyBroker: () => Promise.resolve({ refusal: "no-broker" }) }));
   vi.doMock("../src/page/seeding-peer.js", () => ({
@@ -327,7 +328,9 @@ async function bootOverFakeWorkers() {
     constructor(_url: URL, private readonly options: { name: string }) {}
     addEventListener(type: string, listener: (e: never) => void): void {
       if (type === "message") this.heard.push(listener as (e: MessageEvent) => void);
-      else if (this.options.name === "lares-keeper") queueMicrotask(() => (listener as () => void)());
+      if (this.options.name !== "lares-keeper") return;
+      if (type === "message" && keeper === "starts") queueMicrotask(() => (listener as (e: MessageEvent) => void)(new MessageEvent("message", { data: { t: "bundle", image: "a".repeat(64), floor: "b".repeat(64) } })));
+      if (type === "error" && keeper === "fails") queueMicrotask(() => (listener as () => void)());
     }
     postMessage(msg: { t?: string }): void {
       if (msg.t === "hello") greeted((said) => { for (const l of this.heard) l(new MessageEvent("message", { data: said })); });
@@ -343,14 +346,22 @@ async function bootOverFakeWorkers() {
     fetch: () => Promise.reject(new Error("no house")),
   });
   const ended = new Promise<unknown>((resolve) => { boot.on((event) => { if (event.kind === "ended") resolve(event); }); });
-  return { boot, ended, say: await hello };
+  return { boot, ended, say: await Promise.race([hello, ended.then(() => null)]) };
 }
 
 nodeOnly("RED: an ended vessel keeps its refusal's code in the `ended` event and in `state().ended`", async () => {
   const t = await bootOverFakeWorkers();
-  t.say({ t: "ended", why: "refused in words", stage: "open", refusal: "face-not-worn" });
+  expect(t.say, "the page greeted its vessel").not.toBeNull();
+  t.say!({ t: "ended", why: "refused in words", stage: "open", refusal: "face-not-worn" });
   await expect(t.ended).resolves.toEqual({ kind: "ended", stage: "open", why: "refused in words", refusal: "face-not-worn" });
   expect(t.boot.state().ended).toEqual({ stage: "open", why: "refused in words", refusal: "face-not-worn" });
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("a keeper that fails to start ends the boot by name, and no vessel gets greeted", async () => {
+  const t = await bootOverFakeWorkers("fails");
+  await expect(t.ended).resolves.toMatchObject({ kind: "ended", stage: "open", refusal: "keeper-failed" });
+  expect(t.say).toBeNull();
   vi.unstubAllGlobals();
 });
 

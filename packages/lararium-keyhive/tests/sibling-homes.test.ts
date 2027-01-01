@@ -86,7 +86,7 @@ test("RED: a layer its own face shared outward answers for that face first on a 
     auth: { atom: { key: "engineer" }, faceAddressSecret: "11".repeat(32) }, siblings: () => new Map(), onStop: () => {}, owns: () => {},
     hiveDoor: async (key: string) => ({ holds: (id: string) => laptop.face(key)!.backend.holds(addressOfDocument(id)), begins: (id: string) => laptop.begins(id, key) }) as unknown as HiveDoor,
   } as unknown as FaceBindingPorts);
-  const layer = await bindings.layerOfFace({ repo } as unknown as BindingContext, { key: "steward", secret: "7a".repeat(32), catalogUrl: null })("notes");
+  const layer = await bindings.layerOfFace({ repo } as unknown as BindingContext, { group: undefined, key: "steward", secret: "7a".repeat(32), catalogUrl: null })("notes");
   expect(layer).toMatchObject({ url, owner: null });
   await expect.poll(async () => (await repo.find<Note>(url as never).catch(() => null))?.doc()?.["bread"] ?? null).toBe("the steward's");
   await repo.shutdown(); await wrote.shutdown();

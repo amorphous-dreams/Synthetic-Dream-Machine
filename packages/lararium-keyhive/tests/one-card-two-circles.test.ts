@@ -5,8 +5,8 @@
  * seals under keys the other never held. These tests say what she keeps, and what anybody tells her.
  *
  * A JOIN BESIDE THE FACE FOUNDED ALONE LOSES WORDS: the page keeps two homes, a word saved in the older reaches nobody, and the joined
- * face shows none of what the browser wrote alone. So the join's own doors refuse there (`faceFoundedApart`), and the last tests here say
- * what a join that carries the older home's words over could stand on.
+ * face shows none of what the browser wrote alone. So the joined home takes the older one over (`older-home`), and the last tests here say
+ * what that stands on.
  */
 import { afterEach, expect, test } from "vitest";
 import { getConflicts } from "@automerge/automerge";
@@ -266,7 +266,7 @@ async function standsLayer(vessel: VesselHives, key: string, repo: Repo, one: La
     auth: { atom: { key }, faceAddressSecret: secret }, siblings: () => new Map(), onStop: () => {}, owns: () => {},
     hiveDoor: async (face: string) => ({ holds: (id: string) => vessel.face(face)!.backend.holds(addressOfDocument(id)), begins: (id: string) => vessel.begins(id, face) }) as unknown as HiveDoor,
   } as unknown as FaceBindingPorts);
-  expect(await bindings.layerOfFace({ repo } as unknown as BindingContext, { key, secret, catalogUrl: null })("notes")).toMatchObject({ url: one.url, owner: null });
+  expect(await bindings.layerOfFace({ repo } as unknown as BindingContext, { group: undefined, key, secret, catalogUrl: null })("notes")).toMatchObject({ url: one.url, owner: null });
 }
 
 test("CONTROL: with the page open in the face founded alone while the joined face takes it over, its words go along and reach the laptop, also after a restart", async () => {

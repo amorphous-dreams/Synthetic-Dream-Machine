@@ -1108,7 +1108,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const word = typeof args["slug"] === "string" ? args["slug"].trim() : "", slug = typeof daemonAuth.handleIndex === "number" ? await slugAtFace(ctx, daemonAuth.handleIndex, word) : word;
         if (slug === "") throw new VerbRefusal("working-layer-seat-incomplete", "working-layer-seat-incomplete: name the wiki (`slug`)");
         // `bound`: whether the worn face stands in a layer of this wiki here already, its own with a word in it or one a share seats it on.
-        const stands = daemonAuth.atom ? await layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null })(slug).catch(() => null) : null;
+        const stands = daemonAuth.atom ? await layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null })(slug).catch(() => null) : null;
         const bound = stands !== null && (stands.owner !== null || await restsWith(daemonAuth.atom!.key)(stands.url));
         return { ok: true, slug, writeSlot: await slotDocsOf(ctx).writeSlot(slug), bound };
       }, { summary: "Read the worn face's write layer for a wiki (`working` where it writes the layer it stands in, `personal` otherwise), and whether it stands in a layer of that wiki here already.", surfaces: [VERB_SURFACE.cli] });

@@ -267,6 +267,8 @@ export function pulamaHandDoor(a: {
   readonly publish?: PulamaPublishHand;
   /** The face root the `sign` act signs one record of the closed set under (`pulama-sign`). Absent, `sign` refuses `sign-unavailable`. */
   readonly sign?: PulamaSignHand;
+  /** Lays the root an older half holds under its joined face, by the route just typed (`older-root`); answers the faces that took one. */
+  readonly roots?: (credentials: readonly Credential[]) => Promise<readonly number[]>;
   /** THE BACKUP HAND: opens face N's root under its own route and binds a bundle under that same route. Absent, `backup` refuses `backup-unavailable`. */
   readonly backup?: { grant(ordinal: number, credentials: readonly Credential[]): Promise<PulamaBackupGrant> };
   /** The vessel socket: whether this keeper holds the fire, and the claim a lit successor takes. Absent, `take-fire` refuses `fire-unavailable`. */
@@ -408,6 +410,11 @@ export function pulamaHandDoor(a: {
         lived = true;
         server.refresh();
         log(`lit: ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} face(s) open${named.length > 0 ? ` (named: ${named.map((n) => faceWho(n)).join(", ")})` : ""}`);
+        // A JOINED FACE TAKES ITS OLDER HALF'S ROOT while the route stands typed. A crossing that fails leaves both halves and the light as they stand.
+        if (a.roots && !passing) {
+          try { for (const n of await a.roots(credentials)) log(`${faceWho(n)} holds its root now; its older home gets taken over as the house next stands`); }
+          catch (err) { log(`a face's root stayed with its older home: ${err instanceof Error ? err.message : String(err)}`); }
+        }
         // THE STRUCK FIRE IS ONE PROOF: `admit: true` admits the reported IMAGE under the route that just lit, so a moved closure
         // asks the passphrase once. An image already admitted stays as it stands. Admission trusts the image and reaches no face:
         // the faces a vessel wears are the faces lit here.

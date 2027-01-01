@@ -22,12 +22,13 @@
 import type { DocHandle } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
 import type { LarDoc } from "./base-doc.js";
+import { ownerKeysOfChain, readNameCards, type NameReading, type OwnersRead, type StandingName } from "./board-claims.js";
 import { hex, hexToBytes } from "./crypto.js";
 import { ed25519SignerFromSeed } from "./ed25519-door.js";
 import type { FaceAnchor } from "./face-anchor.js";
 import { readFaceOwner, type FaceOwner } from "./face-reading.js";
 import { readHandleAnnounces } from "./handle-announce.js";
-import { foldHandleCardsDetailed, signHandleCard, verifyHandleCard, type HandleCard } from "./handle-card.js";
+import { signHandleCard, type HandleCard } from "./handle-card.js";
 import { attestUnderHead, normalizeHandleClaim, type HandleAttestation, type HandleClaim, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
 import { burnOwnHandle, headsThisCallerPresents, rotateOwnHandle, seatedRung } from "./handle-orchestration.js";
 import { didFromVerifyingKey } from "./lar-did.js";
@@ -83,32 +84,9 @@ export async function ownerHandOf(opts: {
   return { ok: false, reason: "the persona rotated its own key, and this vessel holds no custody of the current one; a self-burn still closes the name" };
 }
 
-/** A name as its board stands: the chain, what it shows, and the card heads the next card links. */
-interface StandingName { readonly nym: string; readonly chain: HandleKelEvent[]; readonly glamour: string; readonly heads: readonly string[] }
-type NameReading =
-  | { readonly reads: "absent" }
-  | { readonly reads: "buried" }
-  | { readonly reads: "standing"; readonly name: StandingName }
-  | { readonly reads: "unread"; readonly why: string; /** Cards that part over one same chain: the next publish joins them. */ readonly parted?: StandingName };
-
-async function readName(board: DocHandle<LarDoc>, nym: string, heads: OwnerHeadResolver | undefined): Promise<NameReading> {
+async function readName(board: DocHandle<LarDoc>, nym: string, by: OwnersRead): Promise<NameReading> {
   const doc = board.doc() as LarDoc | undefined;
-  if (!doc) return { reads: "unread", why: "the WHO board reads as nothing yet" };
-  const cards = readHandleAnnounces(doc).filter((c) => c.nym === nym);
-  if (cards.length === 0) return { reads: "absent" };
-  const verdicts = await Promise.all(cards.map((c) => verifyHandleCard(c, heads)));
-  if (verdicts.some((v) => v.reject === "burned")) return { reads: "buried" };
-  const folded = await foldHandleCardsDetailed(cards, heads);
-  const nameOf = (card: HandleCard): StandingName => ({ nym, chain: [...card.chain] as HandleKelEvent[], glamour: card.glamour, heads: folded.heads });
-  if (folded.status === "held" && folded.card) return { reads: "standing", name: nameOf(folded.card) };
-  const tops = folded.cards.filter((c) => folded.heads.includes(c.actCid));
-  const oneChain = tops.length > 1 && new Set(tops.map((c) => c.chain.at(-1)!.eventCid)).size === 1;
-  const refusals = [...new Set(verdicts.flatMap((v) => v.reject ?? []))];
-  return {
-    reads: "unread",
-    why: `its cards on the WHO board read ${folded.status}${refusals.length > 0 ? ` (${refusals.join(", ")})` : ""}`,
-    ...(oneChain ? { parted: nameOf(tops[0]!) } : {}),
-  };
+  return doc ? readNameCards(readHandleAnnounces(doc).filter((c) => c.nym === nym), by) : { reads: "unread", waits: true, why: "the WHO board reads as nothing yet" };
 }
 
 export interface HandleActs {
@@ -134,6 +112,14 @@ export function handleActs(ground: HandleGround): HandleActs {
   const headsOf = (owner: FaceOwner | null): OwnerHeadResolver | undefined =>
     owner ? headsThisCallerPresents({ memberPrefix: owner.personaKelPrefix, keyDid: owner.headOpKeyDid }) : undefined;
 
+  /** What this vessel can weigh an owner's acts against: its own persona's head, and the keys that persona ever seated. */
+  const readingBy = (owner: FaceOwner | null): OwnersRead => {
+    const heads = headsOf(owner);
+    return owner && heads ? { heads, owners: async (prefix) => prefix === owner.personaKelPrefix ? ownerKeysOfChain(await ground.ownerChain(prefix)) : null } : {};
+  };
+
+  const ownersIn = ({ owners }: OwnersRead): Pick<OwnersRead, "owners"> => owners ? { owners } : {};
+
   /** The key seated at the chain's rung; `holds` says whether the chain's head names it. */
   const seatedKey = async (seed: Uint8Array, base: number, chain: readonly HandleKelEvent[]): Promise<{ readonly sign: Signer; readonly holds: boolean }> => {
     const key = await deriveVeiledUserKey(seed, h, seatedRung(chain, base));
@@ -149,21 +135,21 @@ export function handleActs(ground: HandleGround): HandleActs {
   /** Open the standing name for one act on it. */
   const onName = <T>(verb: string, act: (on: {
     readonly board: DocHandle<LarDoc>; readonly names: OwnPublicHandleStore; readonly seed: Uint8Array; readonly base: number; readonly name: StandingName;
-    readonly heads: OwnerHeadResolver | undefined; readonly ownerHand: () => Promise<OwnerHand>; readonly mine: () => Promise<Signer>;
+    readonly by: OwnersRead; readonly ownerHand: () => Promise<OwnerHand>; readonly mine: () => Promise<Signer>;
   }) => Promise<T>): Promise<T> => withSeed(async (seed) => {
     const [board, names, read] = [await ground.board(), await ground.names(), await readOwner()];
     const owner = read.ok ? read.owner : null;
     const record = await names.load(h);
     const base = record?.contextIndex ?? PERSONA_GLAMOUR_CONTEXT;
     const nym = record?.nym ?? (owner ? (await mintPersonaGlamour({ seed, handleIndex: h, glamour: "-", store: names, ownerPersonaKelPrefix: owner.personaKelPrefix })).record.nym : null);
-    const heads = headsOf(owner);
-    const found: NameReading = nym === null ? { reads: "absent" } : await readName(board, nym, heads);
+    const by = readingBy(owner);
+    const found: NameReading = nym === null ? { reads: "absent" } : await readName(board, nym, by);
     if (found.reads === "absent") return refuse(verb, record ? "the WHO board holds no card of this name; publish it here first" : "no published face stands here; publish one first");
     if (found.reads === "buried") return refuse(verb, "the name lies buried, and a burial stands for good");
     if (found.reads === "unread") return refuse(verb, `${found.why}${read.ok ? "" : `; ${read.reason}`}`);
     const { name } = found;
     return act({
-      board, names, seed, base, name, heads,
+      board, names, seed, base, name, by,
       ownerHand: async () => {
         if (!read.ok) return refuse(verb, read.reason);
         const hand = await ownerHandOf({ personaKelPrefix: read.owner.personaKelPrefix, headOpKeyDid: read.owner.headOpKeyDid, rootSeed: seed, ...(ground.opKeyCustody ? { opKeyCustody: ground.opKeyCustody } : {}) });
@@ -191,7 +177,7 @@ export function handleActs(ground: HandleGround): HandleActs {
         // The board alone names the cards a new one links: a first card on this board links none, whatever another board holds.
         const first = { seed, handleIndex: h, glamour, contextIndex: base, ownerPersonaKelPrefix: read.owner.personaKelPrefix, store: { ...names, load: async () => null, save: (r) => names.save(r), list: () => names.list() } satisfies OwnPublicHandleStore };
         const shown = await mintPersonaGlamour(first);
-        const found = await readName(board, shown.record.nym, headsOf(read.owner));
+        const found = await readName(board, shown.record.nym, readingBy(read.owner));
         if (found.reads === "buried") return refuse("publish", "the name lies buried, and a burial stands for good");
         if (found.reads === "absent") { const card = await publishPersonaGlamour({ ...first, board }); await ground.rest?.(); return card; }
         const name = found.reads === "standing" ? found.name : found.parted ?? refuse("publish", found.why);
@@ -208,16 +194,16 @@ export function handleActs(ground: HandleGround): HandleActs {
       const turned = await rotateOwnHandle({
         board: on.board, nym: on.name.nym, expectedHeadCid: on.name.chain.at(-1)!.eventCid,
         seed: on.seed, handleIndex: h, contextBase: on.base,
-        ownerAuthMemberPrefix: hand.ownerAuthMemberPrefix, ownerHeadOpKeyDid: hand.ownerAuthKeyDid, sign: hand.sign,
+        ownerAuthMemberPrefix: hand.ownerAuthMemberPrefix, ownerHeadOpKeyDid: hand.ownerAuthKeyDid, sign: hand.sign, ...ownersIn(on.by),
         buildCard: (_event, chain, fresh) => cardOver(on.name, chain, fresh),   // the fresh key certifies the renewed card
       });
       return turned.ok ? kept(on.names, on.base, turned.card) : refuse("rotate", turned.reason);
     }),
 
     burn: (opts = {}) => onName("burn", async (on) => {
-      const hand = opts.fromPersona ? { ownerBurn: await on.ownerHand() } : { sign: await on.mine(), ...(on.heads ? { ownerHeadResolver: on.heads } : {}) };
+      const hand = opts.fromPersona ? { ownerBurn: await on.ownerHand() } : { sign: await on.mine(), ...(on.by.heads ? { ownerHeadResolver: on.by.heads } : {}) };
       const buried = await burnOwnHandle({
-        board: on.board, nym: on.name.nym, expectedHeadCid: on.name.chain.at(-1)!.eventCid, ...hand,
+        board: on.board, nym: on.name.nym, expectedHeadCid: on.name.chain.at(-1)!.eventCid, ...hand, ...ownersIn(on.by),
         // A reader refuses a buried chain ahead of the card's signature, so the seated key signs whoever buried the name.
         buildCard: async (_event, chain) => cardOver(on.name, chain, (await seatedKey(on.seed, on.base, on.name.chain)).sign),
       });
