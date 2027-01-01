@@ -5,7 +5,7 @@
  * beside the verb (`wiki-grant`). So each check runs where it always ran and refuses in its own words. The grant arrives on the
  * message alone: nothing in `args` reads as one, and a verb that arrives without one refuses by name.
  */
-import { WHO_SIGNS } from "@lararium/mesh/repo-wear";
+import { WHERE_LEADS, WHO_SIGNS } from "@lararium/mesh/repo-wear";
 import type { WikiGrant, WikiGrantBags, WikiGrantCards, WikiGrantStanding, WikiGrantVerdict, WikiMsg_CallAnswer, WikiMsg_CallAsk, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
@@ -13,7 +13,7 @@ import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { bookReader } from "@lararium/mesh/book-reader";
+import { bookReader, type LeadAsked, type Led } from "@lararium/mesh/book-reader";
 import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type LeaveAnswer, type LeaveInput, type VerbContext, type VerbReactor, speaksFrom } from "./verb-dispatcher.js";
@@ -102,6 +102,12 @@ const whoPast = (past: PastThisWiki) => async (id: string, wiki: string): Promis
   return typeof name === "string" ? name : null;
 };
 
+/** Where one word leads by the asker's own book, asked of the house that placed this call. */
+const wordPast = (past: PastThisWiki) => async (asked: LeadAsked): Promise<Led> => {
+  const { ids, several, waits } = await past(WHERE_LEADS, { ...asked }) as Partial<Led>;
+  return { ids: Array.isArray(ids) ? ids : [], ...(Array.isArray(several) && several.length > 0 ? { several } : {}), ...(waits === true ? { waits } : {}) };
+};
+
 /**
  * THE CENSUS THE VESSEL TOOK, as this island walks it: a visit asks each wiki through the vessel (`past`), which opens it from the seat its
  * card names, so no second engine of any wiki stands here. The vessel spelled each card's address by the asker's own book.
@@ -171,8 +177,8 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string)
   const base = tiddlerCallSource(opts), own = slug;
   // THE COMMANDS READ OFF THIS ISLAND'S OWN STACK, whatever wiki a call names: that wiki does the work and lends no words, so a call the
   // herm's door hears for the daemon wiki finds its card here, and its act runs there (`runsElsewhere`).
-  // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: it names its own word alone.
-  const names: typeof base.names = own !== undefined && isHermWiki(own) ? () => bookReader({ mine: null, house: [own] }) : base.names;
+  // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: it names its own word alone, and asks the house about any other.
+  const names: typeof base.names = own !== undefined && isHermWiki(own) ? () => ({ ...bookReader({ mine: null, house: [own] }), ask: opts.leads }) : base.names;
   return makeCallReactor(table, own === undefined ? base
     : { ...base, ...(names ? { names } : {}), readerOf: (ctx) => base.readerOf(ctx, { recipe: own }) });
 }
@@ -366,6 +372,7 @@ export async function serveGranted(
       askWho: whoPast(past),
     }) }) } : {}),
     ...(past === null ? {} : {
+      leads: wordPast(past),
       // THE HERM READS EVERY COMMAND: its cards cross once and stand here until they move (`kept-packs`).
       wikis: {
         of: async () => null,

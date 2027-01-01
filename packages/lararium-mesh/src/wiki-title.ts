@@ -15,15 +15,19 @@ const ROOTED_TITLE = /^lar:\/\/\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0
 export const titleFragment = (title: string): string => encodeURIComponent(title).replace(/%2F/g, "/").replace(/%24/g, "$")
   .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
+/** The address of `title` under a wiki's whole one, `place`, which ends in `/` and may lead with a realm or a face (`birch:lar:///`). */
+export const titleUnder = (place: string, title: string): string =>
+  title === "" ? place : ROOTED_TITLE.test(title) ? `${place}${title.slice("lar:///".length)}` : `${place}#${titleFragment(title)}`;
+
 /** The address of `title` in the wiki `word` names, or of that wiki whole where no title rides. */
 export function wikiTitle(word: string | null | undefined, title = ""): string {
   if (word === null || word === undefined || word === "" || word === "default") return title === "" ? "lar:///" : title;
   if (title === "") return `lar://${word}/`;
-  return ROOTED_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
+  return titleUnder(`lar://${word}/`, title);
 }
 
 /** The herm's address for a title, from any wiki: a rooted title rides the path, a plain one the fragment. */
-export const hermTitle = (title: string): string => (ROOTED_TITLE.test(title) ? `herm:${title}` : `herm:lar:///#${titleFragment(title)}`);
+export const hermTitle = (title: string): string => titleUnder("herm:lar:///", title);
 
 /** The refusal of a rename no herm answered for, and the one line that says it: `lacks` names why the herm's answer falls short. */
 export const HERM_UNANSWERED = "herm-unanswered";

@@ -29,7 +29,8 @@ import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
 import { handedWikisOf } from "@lararium/mesh/handed-wiki";
-import { bookReader, landsOn, sharersSaid } from "@lararium/mesh/book-reader";
+import { bookReader, landsOn, sharersSaid, type BookReader } from "@lararium/mesh/book-reader";
+import { PLACE_WIKIS } from "@lararium/mesh/recipe-planes";
 import { wordsOfWikis } from "@lararium/mesh/wiki-by-word";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
@@ -340,6 +341,11 @@ export function faceBindings(ports: FaceBindingPorts) {
     const mine = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.pages().catch(() => null) : null;
     return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), mine, words: wordsOfWikis(mine) };
   };
+  /** One lit face's own names, read as a terminal's door reads them, and whether its book still travels to this device. Null where it lists no wikis here. */
+  const bookOfLit = async (ctx: BindingContext, handleIndex: number): Promise<{ readonly names: BookReader; readonly waits: boolean } | null> => {
+    const held = await wikisOfFace(ctx, handleIndex);
+    return held && { names: bookReader({ mine: held.mine ?? null, handed: held.handed, house: ["default", ...PLACE_WIKIS, ...held.slugs] }), waits: !held.mine };
+  };
   /** What each face standing here calls its own wikis, by id: for a sentence this house says to its own person, never for another house. */
   const wordsOfFaces = async (ctx: BindingContext): Promise<Record<string, string>> => {
     const faces = [daemonAuth, ...ports.siblings().values()].flatMap(({ handleIndex }) => typeof handleIndex === "number" ? [handleIndex] : []);
@@ -640,7 +646,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, bookOfLit, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

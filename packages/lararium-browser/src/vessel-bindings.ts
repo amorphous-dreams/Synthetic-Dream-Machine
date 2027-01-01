@@ -212,6 +212,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         return face === undefined ? { slug } : { slug, hat: hearthName(key) };
       },
       faceAt: (handleIndex) => faceAt(handleIndex),
+      bookOf: async (who) => { const face = bindings.callingFace(who)?.handleIndex; return typeof face === "number" ? bindings.bookOfLit(ctx, face) : null; },
       // EACH CARD SAYS HOW TO ASK FOR ITS WIKI: the slug each seated face runs it under, and that face where another one asks.
       census: async (who) => {
         const caller = bindings.callingFace(who)?.handleIndex ?? null, worn = auth.handleIndex ?? null;

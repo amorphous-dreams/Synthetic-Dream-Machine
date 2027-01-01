@@ -53,7 +53,7 @@ import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { addressOf, foldAddressParams, placeAsked, type PlaceAsked, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, placeAsked, type PlaceAsked, foldRenameTarget, addressedParams, reachAsking, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { namesWholeWiki, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -104,6 +104,8 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
+  /** The page this ask came from, by the session its vessel opened for it: whatever window the act raises opens there. Absent where no page asked; never read off args. */
+  readonly page?: string;
   /**
    * The call a carrier's act may send (`<$action-call>` under an act): the same door that took the outer call, under the same
    * asker and face. The call reactor seats it one deep, so a call an act sends carries none and no act loops through itself.
@@ -607,11 +609,11 @@ async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReac
   // book leads nowhere stands, and the act refuses by naming it. A visit's word waits for the visited face's own book (`target`).
   const home = params["recipe"];
   if (params["target"] === undefined && typeof home === "string" && home !== "" && home !== "default" && !spellsId(home)) {
-    const heard = wikiNamed(home, reach);
+    const heard = wikiNamed(home, await reachAsking(reach, (asking) => wikiNamed(home, asking)));
     if ("space" in heard) params["recipe"] = heard.space;
   }
   for (const name of named) {
-    const word = String(params[name]), heard = wikiNamed(word, await reachAskingWho(reach, (asking) => wikiNamed(word, asking)));
+    const word = String(params[name]), heard = wikiNamed(word, await reachAsking(reach, (asking) => wikiNamed(word, asking)));
     if ("refusal" in heard) throw new CallRefusal(heard.refusal.reason, heard.refusal.detail);
     params[name] = heard.space;
   }
@@ -703,7 +705,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
   let reach: AddressReach = { names: source.names !== undefined ? await source.names(ctx) : bookReader({ mine: null }), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
-  reach = await reachAskingWho(reach, (asking) => {
+  reach = await reachAsking(reach, (asking) => {
     for (const said of [params["title"], params["to"], verb]) if (typeof said === "string") foldAddressParams({ title: said }, asking.names, { ...asking, leaving: true, whole: true });
   });
   const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";

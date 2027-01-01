@@ -69,6 +69,12 @@ const callRoads = new WeakMap<object, CallRoad>();
  * face signs by it there. The ids stay with the vessel, one answer at a time, and no door outside a running call hears the word.
  */
 export const WHO_SIGNS = "who-signs";
+/**
+ * What a call that runs asks its vessel when a word leads nowhere in its wiki: `{ wiki }` beside the `realm` or the `who` it stood with, answered
+ * by where that one word leads in the asker's own names book (`ledBy`). The book stays with the vessel. The road reads who asks off the call it
+ * placed, so a field that names a face changes nothing.
+ */
+export const WHERE_LEADS = "where-leads";
 
 /** Seat the road a wiki island's calls take out of their wiki, on the vessel's Repo. Answers the unseat. */
 export function seatCallRoad(repo: object, road: CallRoad): () => void {

@@ -48,7 +48,7 @@ export interface GuestCustody {
   /** The face's key at a Nexus, minted at its first asking and the same one ever after. */
   leaf(nexus: string): Promise<{ readonly verifyingKey: string; readonly seed: Uint8Array }>;
   /** Certify this vessel's own key at a Nexus by the face's root. One that stands answers without asking the person. */
-  certify(nexus: string, leaf: { readonly verifyingKey: string; readonly seed: Uint8Array }): Promise<void>;
+  certify(nexus: string, leaf: { readonly verifyingKey: string; readonly seed: Uint8Array }, page?: string): Promise<void>;
   /** What this vessel presents at a gate for the face, over the way its record holds. */
   present(pin: GateBundlePin, way: AdmittedWay): Promise<{ readonly presentation: FacePresentation } | PresentationRefusal>;
   /** This vessel's own keys by class, so no seal ever names a root. */
@@ -84,7 +84,8 @@ export interface GuestPorts {
 export interface NexusGuest {
   /** Answers once the first turn stood each home this face keeps elsewhere and named its books, or failed at it: a wiki that mounts after it opens a shared book where it rests. */
   readonly stood: Promise<void>;
-  accept(charter: string): Promise<{ readonly nexus: string; readonly nym: string; readonly contract: string }>;
+  /** `page` names the page that asked, for the custody's own window. */
+  accept(charter: string, page?: string): Promise<{ readonly nexus: string; readonly nym: string; readonly contract: string }>;
   take(bundle: string): Promise<{ readonly nexus: string; readonly nym: string }>;
   book(args: Record<string, unknown>): Promise<RealmBagVerbResult>;
   books(args?: Record<string, unknown>): ReturnType<typeof runRealmBags>;
@@ -171,7 +172,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
 
   return {
     stood, refresh: again,
-    async accept(text) {
+    async accept(text, page) {
       const charter = parseNexusDoc(text), head = foundingRoster(charter).sealEpochCid, nexus = nexusAidOf(charter);
       if (!charter || head.length === 0 || !nexus || !namesANexus(nexus)) throw new GuestRefused("charter-unread", "this text holds no charter a Nexus signed: ask for the invitation again, whole");
       const held = charterOf(ways.all().get(nexus)), heldHead = foundingRoster(held).sealEpochCid;
@@ -179,7 +180,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
       const leaf = await custody.leaf(nexus);
       try {
         const consent = await consentTo(charter, leaf);
-        await custody.certify(nexus, leaf);   // the one act that asks the person
+        await custody.certify(nexus, leaf, page);   // the one act that asks the person
         const card = await goAbroad(ways.at(nexus), { charter: text, consent: consent!, signs: signsForCircle(nexus, leaf), cardKey: ports.cardKey });
         await again();
         return { nexus, nym: consent!.nym, contract: contractInText(consent!.contractSig, card) };

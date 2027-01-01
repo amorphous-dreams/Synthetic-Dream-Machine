@@ -5,7 +5,7 @@ import { wikiGrantOf } from "../src/wiki-grant.js";
 import { callRig, rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
-const GET = "lar:///engine.record.reads", MUM = "bf7c7adfb525", STRANGER = "0123456789ab", PAGE = "ha.ka.ba/soup";
+const GET = "lar:///engine.record.reads", MUM = "bf7c7adfb525", STRANGER = "0123456789ab", PAGE = "ha.ka.ba/soup", NOTES = `id-${"a".repeat(26)}`;
 
 describe.skipIf(wikiSkip)(`an id asks the house${skipNote}`, () => {
   let herm: Awaited<ReturnType<typeof rig>>;
@@ -17,6 +17,7 @@ describe.skipIf(wikiSkip)(`an id asks the house${skipNote}`, () => {
       face: { group: "gecko", under: "reach", locked: false, presenter: "gecko", cap: async () => ({ ok: true }) } });
     const run = async ({ verb, args }: { verb: string; args: Record<string, unknown> }) => {
       crossed.push({ verb, args });
+      if (verb === "where-leads") return { ids: args["wiki"] === "my-notes" ? [NOTES] : [] };
       return verb === "who-signs" ? { name: args["id"] === MUM ? "mum" : null } : { visit: true, title: PAGE, text: "mum's soup", fields: {} };
     };
     const args = { verb: GET, params: { title }, surface: "mcp", here: "herm" };
@@ -40,5 +41,15 @@ describe.skipIf(wikiSkip)(`an id asks the house${skipNote}`, () => {
     expect(crossed.map(({ verb }) => verb)).toEqual(["who-signs"]);
     expect(said).toContain("address-who-unknown");
     expect(said).not.toMatch(/mum|aunt/);
+  });
+
+  test("a word of the asker's own book leads to its wiki, and the thread hears that one id", async () => {
+    const { crossed, said } = await ask(`lar://my-notes/${PAGE}`);
+    expect(crossed[0], said).toEqual({ verb: "where-leads", args: { wiki: "my-notes" } });
+    expect(crossed.slice(1).map(({ args }) => args)).toEqual(expect.arrayContaining([expect.objectContaining({ recipe: NOTES })]));
+  });
+  test("a word nobody wears refuses, listing what this thread lists today", async () => {
+    const { said } = await ask(`lar://orchard/${PAGE}`);
+    expect(said).toContain("address-out-of-reach"); expect(said).not.toContain("my-notes");
   });
 });

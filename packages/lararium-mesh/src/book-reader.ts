@@ -55,6 +55,35 @@ export interface BookReader {
   from(who: string, wiki: string): readonly string[];
   wordOf(id: string): IslandWord | null;
   near(): readonly string[];
+  /** Where this reader holds no book itself: put one word to whoever does. `reachAsking` hears it. */
+  readonly ask?: ((asked: LeadAsked) => Promise<Led>) | undefined;
+}
+
+/** One word as somebody typed it, with the realm or the person it stood beside. */
+export interface LeadAsked { readonly realm?: string; readonly who?: string; readonly wiki: string }
+/** Where one word leads by a face's own book: one id, the several that share it, or none. `waits` says the book itself has not reached this device. */
+export interface Led { readonly ids: readonly string[]; readonly several?: readonly Sharer[]; readonly waits?: true }
+
+/** What a holder of names answers for one typed word: where that word leads, and nothing of any other. `waits` rides a miss alone. */
+export function ledBy(names: BookReader, { realm = "", who = "", wiki }: LeadAsked, waits = false): Led {
+  const at = who === "" ? landsOn(names.lead({ realm, wiki })) : null, ids = who === "" ? (at === null ? [] : [at]) : names.from(who, wiki), several = who === "" && at === null ? names.shared({ realm, wiki }) : [];
+  return { ids, ...(several.length > 0 ? { several } : {}), ...(waits && ids.length === 0 && several.length === 0 ? { waits } : {}) };
+}
+
+/** `names` with what its holder answered so far: each word nobody asked about yet goes to `owes`. What `names` leads to by itself stands. */
+export function readerHearing(names: BookReader, heard: (asked: LeadAsked) => Led | undefined, owes: (asked: LeadAsked) => void): BookReader {
+  const led = (asked: LeadAsked): Led | undefined => { const got = heard(asked); if (got === undefined) owes(asked); return got; };
+  const over = ({ realm = "", wiki = "" }: WordsAsked): Led | undefined => (landsOn(names.lead({ realm, wiki })) === null && (realm !== "" || wiki !== "") ? led({ ...(realm === "" ? {} : { realm }), wiki }) : undefined);
+  return {
+    ...names,
+    lead: (asked) => {
+      const got = over(asked);
+      if (got?.ids.length === 1) return { route: [MY_BOOK, got.ids[0]!] };
+      return got?.several === undefined ? names.lead(asked) : { stopped: "several", step: 0, route: [MY_BOOK], ids: [] };
+    },
+    shared: (asked) => over(asked)?.several ?? names.shared(asked),
+    from: (who, wiki) => { const own = names.from(who, wiki); return own.length > 0 ? own : led({ who, wiki })?.ids ?? []; },
+  };
 }
 
 /** The word a handed wiki arrives under: the one its maker published, or its id where the house keeps that word. */
