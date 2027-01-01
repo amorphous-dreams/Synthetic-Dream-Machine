@@ -5876,7 +5876,8 @@ async function prepareNodeBootOn(
             for (const leaf of wikiLeavesOf(houseRoot, poolFolder)) {
               if (leaf.owner !== "face" || leaf.malformed === true || !laidFolders.has(leaf.dir) || watched.has(leaf.dir)) continue;
               watched.add(leaf.dir);
-              pouring.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, leafOf(leaf.dir), pool) });
+              const runs = runsAs(leaf);   // the id its mark holds, as at the arm: a bag answers to no folder's word
+              pouring.push({ leaf: leafOf(leaf.dir), slug: runs, watch: armWorkspace(runs, leaf.dir, leafOf(leaf.dir), pool) });
             }
           };
           folderLaid();

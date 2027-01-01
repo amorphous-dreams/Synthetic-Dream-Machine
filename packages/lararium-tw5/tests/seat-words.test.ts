@@ -32,3 +32,12 @@ test("words this vessel already keeps sealed hold no turn, and the next lock nam
   const read = await askHeldWords(asks, () => {});
   expect(wordsLeftWaiting(read, read, 1)).toBe(`The disk took no word (${WHY}), so some wait here, sealed: garden holds "Beside". They land once the disk has room. Ending this vessel before that loses them.`);
 });
+
+test("a wiki speaks by its person's word where an island says it, and two under one word stay two", async () => {
+  const asks = [
+    { island: "daemon", ask: async () => ({ owed: [{ wiki: "id-a", titles: ["Late"], why: WHY }, { wiki: "id-b", titles: ["Leaf"], why: WHY }, { wiki: "id-c", titles: ["Lone"], why: WHY }], words: { "id-a": "garden", "id-b": "garden" } }) },
+  ];
+  expect(await wordsHoldTheTurn(asks, () => {})).toContain('garden holds "Late"; garden holds "Leaf"; id-c holds "Lone"');
+  const read = await askHeldWords(asks, () => {});
+  expect(wordsLeftWaiting(read, { held: new Map(), waiting: new Map(), whys: new Set() }, 1)).toContain('sealed: garden holds "Late"');
+});
