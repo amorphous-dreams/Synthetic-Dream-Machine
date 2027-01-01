@@ -39,13 +39,16 @@ export const REBOOT_ALERT_TITLE = "$:/temp/lares/alert/reboot-pending";
 /** Every other notice the vessel lays in a wiki (`system-alert`): `<prefix><kind>`, or `<prefix><kind>/<key>` for one instance. */
 export const HOUSE_SAYS_PREFIX = "$:/temp/lares/alert/house/";
 
+/** Who claims which word, as the crossroads wiki reads its Nexus's boards (`claims-board-cap.ts`): the list, and one tiddler a claim beneath it. */
+export const CLAIMS_TITLE = "$:/temp/lares/crossroads/claims";
+
 /**
  * WHAT THE ISLAND SAYS OF ITS ENGINE, ITS PLUGINS AND ITS COVERED PAGES CROSSES TO THE PAGE. The watches rest these words in the island's temp layer,
  * and a person reads only the page, so these families pass the device-local filter outward. They cross one way: the page shows
  * them and lets a person close them, and no save of such a title leaves the page. Every other temp title stays home.
  */
 const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, LEFT_DRAFT_ALERT_PREFIX, HOUSE_SAYS_PREFIX];
-export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || title === REBOOT_ALERT_TITLE || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
+export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || title === REBOOT_ALERT_TITLE || title === CLAIMS_TITLE || title.startsWith(`${CLAIMS_TITLE}/`) || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
 
 export function projectRecord(record: PortRecord, shape: PortShape): PortRecord {
   if (shape.width === "full") return { title: record.title, fields: record.fields };
