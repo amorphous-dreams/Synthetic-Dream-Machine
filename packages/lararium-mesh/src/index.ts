@@ -734,6 +734,7 @@ export * from "./promote-panel-api.js";
 
 export * from "./promote-main-verbs.js";
 export * from "./share-config.js";
+export * from "./share-acts.js";
 export * from "./face-label.js";
 export * from "./face-who.js";
 export * from "./secret-shapes.js";
