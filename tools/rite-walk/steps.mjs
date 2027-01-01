@@ -455,7 +455,7 @@ export const STEPS = Object.freeze([
   // Carry across a re-founding.
   { id: "hold-referee", lines: [["lares wear 2"], ["lares wiki hold notes"]], via: SC, needs: ["unlock-all", "notes-share"], run: typed },
   { id: "hold-steward", lines: [["lares wear 0"], ["lares wiki hold notes"]], via: SC, needs: ["unlock-all", "notes-share"], run: typed },
-  // The founding day's own lines, typed while the old house still answers.
+  // The founding day's own lines, typed before the house rests.
   { id: "before-the-rest", slot: FOUND_SLOT, needs: ["hold-steward"], expect: "every pet name; each wiki, and nothing unwritten", run: typed, lines: [
     ["lares persona list", FACES.referee], ["lares wiki status", "notes"], ["lares get title=lar://notes/ filter='[tag[none]]'"], ["lares shore flush", "0 unwritten"],
   ] },
