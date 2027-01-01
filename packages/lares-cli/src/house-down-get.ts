@@ -24,7 +24,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { addressedParams } from "@lararium/mesh/address-fold";
-import { islandBookOf } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { readQualifiedLar, titleOfLar } from "@lararium/mesh/realm-prefix";
 import { splitCall, type CallLine } from "./parse-args.js";
 /** The owner sub-roots the mirrors project into (`bag-paths.ts` `FACES_PROJECTION_DIR`, `REALMS_PROJECTION_DIR`), named here so this door
@@ -161,13 +161,13 @@ export function houseDownData(answer: HouseDownAnswer): Record<string, unknown> 
     : { "house-down": true, await: { read: answer.read, command: answer.command, why: answer.why } };
 }
 
-/** The refusal a `get` line naming `recipe=` draws with no vessel to ask: the one the vessel speaks, over no island book, so the word rides as the wiki's own. */
+/** The refusal a `get` line naming `recipe=` draws with no vessel to ask: the one the vessel speaks, over no names book, so the word rides as the wiki's own. */
 function recipeUnspokenDown(argv: readonly string[]): string | null {
   let line: CallLine;
   try { line = splitCall(argv); } catch { return null; }
   const word = line.params["recipe"];
   if (line.words.length !== 1 || word === undefined) return null;
-  const said = addressedParams(line.params, { book: islandBookOf({ labels: word === "" || word === "default" ? {} : { [word]: word } }) });
+  const said = addressedParams(line.params, { names: bookReader({ mine: null, house: ["default", word] }) });
   return `recipe-unspoken: lares get takes no recipe; the address in title= names the wiki; cure: lares get ${Object.entries(said).map(([k, v]) => shellWord(`${k}=${String(v)}`)).join(" ")}`;
 }
 

@@ -74,9 +74,6 @@ export async function cmdSenseAnalyze(args: ParsedArgs): Promise<number> {
   if (lens === undefined) {
     return refuseUsage(args, "sense analyze", helpLines("sense analyze"), `no lens named '${asked}'; the lenses: ${names}`);
   }
-  if (args.positional.length > 0) {
-    return refuseUsage(args, "sense analyze", helpLines("sense analyze"), `lens=${lens} takes no word after it (got '${args.positional.join(" ")}')`);
-  }
   // A param the lens does not read never reaches here: the door's fold (senseFoldTakes) refuses it by name.
   return await SENSE_LENSES[lens]!.run(args);
 }

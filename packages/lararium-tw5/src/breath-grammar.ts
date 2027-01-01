@@ -39,8 +39,8 @@ export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
  * True where a `to` names a PLACE by its `lar:` address (msg.names.another-island): a hostless `lar:///<root>/…` (here), an
  * island's space `lar://<slug>/<root>/…` or `lar://<who>@<slug>/…`, or a realm-prefixed crossing `<realm>:lar://<slug>/…`, its
  * path opening on a three-term bearing root (the parser reads looser ones; a msg's end keeps three), read through the one parser (`@lararium/mesh` `readQualifiedLar`). A speaker's
- * session form (`lar://alias:grant@host/…`) names a turn's speaker, never a place, and reads as none. Kilo's `wire` pass reads the
- * space through the island book when the entry lands; this reads the grammar alone.
+ * session form (`lar://alias:grant@host/…`) names a turn's speaker, never a place, and reads as none. The vessel reads
+ * the word by the caller's own names; this reads the grammar alone.
  */
 export function isPlaceAddress(raw: string): boolean {
   const lar = qualifiedLarOf(raw.trim());

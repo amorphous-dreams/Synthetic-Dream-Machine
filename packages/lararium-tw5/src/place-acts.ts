@@ -40,13 +40,15 @@ async function realmThere(book: RealmBook, { realm, wiki }: Place): Promise<{ re
 
 /**
  * Make a place, once. `init` runs the one act that stands a wiki, and founds the realm where the place reads as its home. Asked of a place that
- * stands, that act finishes a making cut short or answers `already-exists`, and makes nothing beside it.
+ * stands, that act finishes a making cut short or answers `already-exists`, and makes nothing beside it. `decision` speaks as every write's
+ * does (`put`, `renamed`, `noop`), so a terminal holding the line knows that it landed and never sends it again.
  */
 export async function makePlace(book: PlaceActs, at: Place, init: (args: Record<string, unknown>) => Promise<Made>): Promise<Made> {
   if (at.realm === "") return at.wiki === "" ? Promise.reject(new VerbRefusal("place-unsaid", "place-unsaid: lar:/// names the place you stand in, which stands already, so nothing got made.")) : unsaid(book, at, (realm) => makingLine(realm, at.wiki));
   const home = atHome(at);
   if (!home) await realmThere(book, at);
-  return { ...await init({ slug: home ? at.realm : at.wiki, realm: at.realm }), place: placeSaid(at.realm, home ? "" : at.wiki) };
+  const made = await init({ slug: home ? at.realm : at.wiki, realm: at.realm });
+  return { ...made, decision: made["status"] === "already-exists" ? "noop" : "put", place: placeSaid(at.realm, home ? "" : at.wiki) };
 }
 
 /** Turn a place to the one `to` names: a realm takes a new word; a wiki moves to another realm, takes a new word, or both at once. */
@@ -61,5 +63,5 @@ export async function turnPlace(book: PlaceActs, from: Place, to: Place): Promis
   if (to.id !== null && to.id !== from.id) throw new VerbRefusal("exists", `exists: ${now} stands already, as ${to.id}, so nothing moved.`);
   const turned = await book.turn(from.id, realm ? { word: to.realm } : { word: to.wiki, realm: (await realmThere(book, to)).id });
   if ("refusal" in turned) throw new VerbRefusal(turned.refusal, `${turned.refusal}: this face's book of names could not turn ${was}, so nothing moved.`);
-  return { id: turned.id, from: was, place: now, status: turned.moved ? "moved" : "unmoved" };
+  return { id: turned.id, from: was, place: now, status: turned.moved ? "moved" : "unmoved", decision: turned.moved ? "renamed" : "noop" };
 }

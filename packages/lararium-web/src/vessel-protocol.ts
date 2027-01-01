@@ -19,7 +19,6 @@
  *                                     or `ceremony:refused{askId, refusal}`
  *   pageLife                          page → vessel  `page:life`
  *   openWiki                          page → vessel  `open-wiki`, answered by `reply` (null, or why the wiki stays shut)
- *   readAddress                       page → vessel  `read:address`, answered by `reply` (the wiki and title it names, or why none answers)
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (a page's port road)
  *   readFloor                         page → vessel  `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
@@ -154,7 +153,6 @@ export type PageToVessel =
   | { readonly t: "wiki:stand"; readonly callId: string; readonly surface: string; readonly port: MessagePort }
   | { readonly t: "wiki:call"; readonly callId: string; readonly surface: string; readonly subject: string; readonly args: Readonly<Record<string, unknown>> }
   | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
-  | { readonly t: "read:address"; readonly callId: string; readonly address: string }
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
   | { readonly t: "join:offer"; readonly callId: string; readonly text: string; readonly name?: string }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
@@ -236,7 +234,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
     "wiki:stand": { callId: 1, surface: 1, port: 1 }, "wiki:call": { callId: 1, surface: 1, subject: 1, args: 1 },
-    "open-wiki": { callId: 1, surface: 1 }, "read:address": { callId: 1, address: 1 },
+    "open-wiki": { callId: 1, surface: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
     "join:offer": { callId: 1, text: 1, name: 0 },
     "join:answer": { callId: 1, text: 1 },

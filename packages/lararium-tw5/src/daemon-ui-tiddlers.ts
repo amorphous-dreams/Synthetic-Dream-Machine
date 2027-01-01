@@ -238,6 +238,7 @@ export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
       ...Object.fromEntries([...names, ...userIds]) as Record<string, string>,
       title:      SWITCHER_STATE_TITLE,
       list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
+      handed:        JSON.stringify(Array.isArray(args["handed"]) ? args["handed"] : []), // the wikis somebody handed over, each with its maker and that maker's words
       awake:         str("active"),      // the ones whose island stands now
       held:          str("held"),
       surface:       str("surface"),

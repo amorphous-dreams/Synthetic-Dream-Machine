@@ -9,7 +9,7 @@
  * house for each pinned `.mem` body by its cid (`resolveByCid`: the vessel serves it out of the library realm's git at the commit the line
  * pins, `libraryBlobReader`), checks the bytes against the line's anchor and byte count, and splits each body that declares a carrier
  * frame into its records (`deserializeCarrier`: the root under the title its own meta declares, and each `#/slot`). It lays them into
- * TiddlyWiki's SHADOW layer as one volatile plugin (`LIBRARY_SHELF_PLUGIN`, the island book's road): the wiki renders a reading and a
+ * TiddlyWiki's SHADOW layer as one volatile plugin (`LIBRARY_SHELF_PLUGIN`): the wiki renders a reading and a
  * cast record's `{{…#/reading}}` transclusion from the shelf, and no store, bag or CRDT document holds a copy. A record a hand
  * authors under the same title overrides its shadow, as TiddlyWiki lets any tiddler do.
  *

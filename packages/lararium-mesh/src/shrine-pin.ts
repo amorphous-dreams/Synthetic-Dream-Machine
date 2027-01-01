@@ -4,7 +4,6 @@
  * no state; imports the address reader and the shrine's names. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
 import { islandWordOf, qualifiedLarOf, titleOfLar } from "./realm-prefix.js";
-import type { IslandBook } from "./island.js";
 import { streamPartsOf, type StreamParts } from "./wake-line.js";
 export * from "./wake-line.js";
 
@@ -37,22 +36,6 @@ export function streamRefOf(address: string | null | undefined): StreamRef | nul
  * stands in the authority: it keeps custody (bags, repos, keys) and leaves the address (lar:///ha.ka.ba/memory/rulings/who-at-island).
  */
 export const HOME_SPACE = "default";
-/**
- * THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title, the summons' stream
- * address, kilo's `wire` pass crossing in the wiki VM) reads the word through the island book alone (`spaceOfIsland`), never
- * through a realm's index. The book's DATA rests as records in each wiki (`ISLAND_LABEL_PREFIX`, `islandBookOfRecords`): the wiki
- * VM reads its own wiki's records, a Node seat reads the daemon wiki's through the door. No book stands in code.
- */
-export { ISLAND_LABEL_PREFIX, ISLAND_RING_TITLE, WORN_OWNER, derivedIslandLabels, islandBookOfRecords, islandLabelOf, islandLabelTitle, islandRingOf, islandRingRecord, type IslandLabel } from "./island.js";
-/** The filter a reader runs to read the book's records (the shipped shadows and every authored label). */
-export const ISLAND_LABELS_FILTER = "[all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lararium/islands/]sort[title]]";
-/**
- * The space (recipe) a reader runs to reach an island: hostless reads `here` (the reader's own space); a petname or a key the book
- * holds reads its space; any other island reads null, OUT OF REACH from this reader.
- */
-export const spaceOfIsland = (island: string | null | undefined, here: string, book: IslandBook): string | null =>
-  book.spaceOf(island, here);
-
 /** `<head>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare head pins nothing. */
 export function refSplit(raw: string): { readonly head: string; readonly hash: string | null } {
   const word = raw.trim();

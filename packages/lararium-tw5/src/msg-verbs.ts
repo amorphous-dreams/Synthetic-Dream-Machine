@@ -107,7 +107,7 @@ async function spokenBy(args: Record<string, unknown>, ctx: VerbContext): Promis
 export function restsWhereAddressed(params: Readonly<Record<string, unknown>>, reach: AddressReach): Readonly<Record<string, unknown>> {
   const to = textArg(params, "to");
   if (to === null || !isPlaceAddress(to) && !/^[a-z0-9-]+:lar:\/\/\//i.test(to)) return params;
-  const folded = foldAddressParams({ title: to }, reach.book, reach);
+  const folded = foldAddressParams({ title: to }, reach.names, reach);
   if (folded.refusal !== undefined || folded.visit !== undefined) return params;
   const read = folded.params, there = read["recipe"], here = textArg(params, "recipe") ?? "default";
   if (typeof there !== "string") return params;

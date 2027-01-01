@@ -217,7 +217,7 @@ export type { MemeVerbOptions } from "./meme-verbs.js";
 export {
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
-  TIDDLER_CALL_SEATS, addressBookFor, asksAVisit, askedAtDoor, asksForCards, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
+  TIDDLER_CALL_SEATS, namesFor, carriesCrossings, asksAVisit, askedAtDoor, asksForCards, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
@@ -258,7 +258,7 @@ export type { ResidencyHandlerOptions } from "./residency-handlers.js";
 export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanonAddress } from "./catalog-accessor.js";
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
-export { nameWikis, recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
+export { recipeSlugsOf, type FaceWikis } from "./face-wikis.js";
 export { reachSent, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {

@@ -6,7 +6,7 @@
  * messages read in `vessel-protocol.ts`. Nothing here holds a key, a store or a ceremony.
  */
 import type { GlassCallAnswer } from "@lararium/tw5/page";
-import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife } from "@lararium/browser/page";
+import type { BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife } from "@lararium/browser/page";
 import type { WaitingFleetJoin } from "@lararium/browser";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
@@ -226,7 +226,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       finally { openCalls.delete(mine); }
     },
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
-    readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
     joinOffer: (text: string, name?: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, ...(name !== undefined ? { name } : {}) })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),

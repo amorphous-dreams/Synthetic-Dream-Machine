@@ -14,6 +14,9 @@
  * AN EARLIER WORD ANSWERS LAST, where nothing wears it now and one thing alone wore it (`lar-uri` #/naming): a link typed by word outlives
  * a rename. It opens nothing for a making, which asks the walk and hears that the word stands free.
  *
+ * NOBODY TAKES AN OLD LINK BY PUBLISHING ITS WORD. Where the word leads to something that arrived under its publisher's word alone (`arrived`),
+ * each thing that wore it before counts beside it, and a person chooses. A word of my own wins, so my renames part nothing.
+ *
  * A PAGE SOMEBODY HANDED ME READS AS THEY WROTE IT. Ben's page says `garden` and means his, though I have a garden too (`within`).
  *
  * WHAT A REALM OFFERS stands on the list its members read (`listed`), and my own page for the same thing wins over that list's word. Where
@@ -42,6 +45,8 @@ export interface ReadWith {
   readonly names?: ThingKind;
   /** The page in hand came from somebody else, and these wikis came from them too: a word typed there means what its writer meant. */
   readonly within?: readonly MakersWiki[];
+  /** The ids that stand here under their publisher's word alone, with no page of the reader's own. */
+  readonly arrived?: ReadonlySet<string>;
 }
 
 /** The pages of `mine` that stand in one realm, beside whatever the realm lists. */
@@ -58,8 +63,24 @@ function asWritten(within: readonly MakersWiki[], word: string): string | null {
   return meant.length === 1 ? meant[0]!.id : null;
 }
 
+/** Where a bare word leads to something that arrived, or to nothing now, each thing that wore it before counts too. */
+function besideEarlier(got: Walked, word: string, book: PlaceBook | null, { arrived, names = "wiki" }: ReadWith): Walked {
+  if (arrived === undefined || book === null) return got;
+  const now = "stopped" in got ? null : got.route.at(-1)!;
+  if (now !== null ? !arrived.has(now) || now === word : !("stopped" in got) || got.stopped !== "no-such-name") return got;
+  const links = linksOf(book), before = links.filter((link) => answersFor(link, names) && link.wore.some((one) => wordKey(one) === wordKey(word))).map((link) => livingLink(links, link.id)!.id);
+  const ids = [...new Set([...(now === null ? [] : [now]), ...before])].sort();
+  return ids.length > 1 ? { stopped: "several", step: 0, route: [MY_BOOK], ids } : got;
+}
+
 /** Where an address's words lead: the route to one id, or why no single id answers. */
-export function thingAt(book: PlaceBook | null, { realm = "", wiki = "" }: WordsAsked, reading: ReadWith = {}): Walked {
+export function thingAt(book: PlaceBook | null, asked: WordsAsked, reading: ReadWith = {}): Walked {
+  const { realm = "", wiki = "" } = asked;
+  // A word their own page types means what its writer meant, so nothing parts it.
+  if (realm !== "" || wiki === "" || ((reading.names ?? "wiki") === "wiki" && asWritten(reading.within ?? [], wiki) !== null)) return walked(book, asked, reading);
+  return besideEarlier(walked(book, asked, reading), wiki, book, reading);
+}
+function walked(book: PlaceBook | null, { realm = "", wiki = "" }: WordsAsked, reading: ReadWith): Walked {
   const { listed = () => undefined, names = "wiki", within = [] } = reading;
   if (realm === "" && names === "wiki" && houseWiki(wiki)) return { route: [MY_BOOK, wiki] };
   const written = realm === "" && names === "wiki" ? asWritten(within, wiki) : null;
@@ -74,7 +95,7 @@ export function thingAt(book: PlaceBook | null, { realm = "", wiki = "" }: Words
   if (got.stopped === "no-such-name" && last !== undefined) {
     const at = got.route[1], pages = at === undefined ? links : linksOf(bookIn(mine, at, undefined));
     const before = new Set(pages.filter((link) => answersFor(link, last.names) && link.wore.some((one) => wordKey(one) === wordKey(last.word))).map((link) => livingLink(links, link.id)!.id));
-    if (before.size === 1) return thingAt(book, got.step === steps.length - 1 && last.names !== "realm" ? { realm: at ?? "", wiki: [...before][0]! } : { realm: [...before][0]!, wiki }, reading);
+    if (before.size === 1) return walked(book, got.step === steps.length - 1 && last.names !== "realm" ? { realm: at ?? "", wiki: [...before][0]! } : { realm: [...before][0]!, wiki }, reading);
   }
   const waits = got.stopped === "no-such-name" && got.step === 1 && listed(got.route[1]!) === null;
   return waits ? { ...got, stopped: "not-here-yet" } : got;

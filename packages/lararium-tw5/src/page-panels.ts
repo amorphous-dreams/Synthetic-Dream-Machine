@@ -9,9 +9,6 @@
  */
 import type { WikiBehaviorOptions } from "./wiki-behavior.js";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
-import type { HandedWiki } from "@lararium/mesh/handed-wiki";
-import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { nameWikis } from "./island-book-cap.js";
 import { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 import { makeSwitcherStateReactor } from "./daemon-ui-tiddlers.js";
 import { makePersonaStateReactor } from "./daemon-persona-tiddlers.js";
@@ -26,17 +23,7 @@ import { seatUnrested, UNRESTED_VERB, type SealedHere } from "./page-unrested.js
 /** Seed the panels in this page's wiki, and seat the verbs the vessel paints them by. */
 export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (registry, ctx) => {
   seedDaemonProtocol(ctx.tw5, HULLS_TS_ONLY);
-  // THE LIST THE SWITCHER DRAWS NAMES THE BOOK'S WIKIS TOO, so a save here reaches each wiki by the word its person reads.
-  const drawSwitcher = makeSwitcherStateReactor(ctx.tw5);
-  registry.register("switcher-state", async (args, at) => {
-    const word = (value: unknown): value is string => typeof value === "string" && value !== "";
-    nameWikis(ctx.tw5, {
-      words: new Map(Object.entries((args["words"] ?? {}) as Record<string, unknown>).filter((one): one is [string, string] => word(one[1]))),
-      slugs: (word(args["wikis"]) ? args["wikis"].split(/\s+/) : []).filter((slug) => slug !== "" && slug !== DAEMON_WIKI_SLUG),
-      handed: (Array.isArray(args["handed"]) ? args["handed"] as Partial<HandedWiki>[] : []).flatMap(({ slug, maker, handle, wore } = {}) => (word(slug) && word(maker) ? [{ slug, maker, ...(word(handle) ? { handle } : {}), ...(Array.isArray(wore) ? { wore: wore.filter(word) } : {}) }] : [])),
-    });
-    return drawSwitcher(args, at);
-  });
+  registry.register("switcher-state", makeSwitcherStateReactor(ctx.tw5));
   registry.register("persona-state", makePersonaStateReactor(ctx.tw5));
   registry.register("promote-state", makePromoteStateReactor(ctx.tw5));
   registry.register("hand-state", makeHandStateReactor(ctx.tw5));

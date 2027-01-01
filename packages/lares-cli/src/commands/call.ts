@@ -141,7 +141,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const word = MSG_HEADS.has(verb) && given["summoned"] === undefined ? sources.summoned?.() ?? null : null;
   const named = word === null ? { ...given } : { ...given, summoned: word };
   // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
-  // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
+  // verb folds it by the caller's own names (`foldAddressParams`), so the CLI and the MCP seat share one fold.
   const crossed = await crossHost(named as Record<string, string>, sources);
   // A MSG SPEAKS IN ITS NOTE: a file's words fill it, as they fill a put's text.
   if (MSG_HEADS.has(verb) && given["file"] !== undefined) {

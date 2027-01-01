@@ -65,10 +65,10 @@ describe("L1 · an unknown door, verb or flag refuses by name, exit 2", () => {
         expect(asked).toEqual([argv.filter((w) => !w.includes("="))]);
       } finally { seatLineBinder(was); }
     });
-    test("CONTROL: a line with no params asks no binder", async () => {
+    test("CONTROL: a line with no params and no word past its verb asks no binder", async () => {
       let asked = 0;
       const was = seatLineBinder(async () => { asked++; return null; });
-      try { await door(["vessel", UNKNOWN]); } finally { seatLineBinder(was); }
+      try { await door(["repo", "read"]); } finally { seatLineBinder(was); }
       expect(asked).toBe(0);
     });
   });

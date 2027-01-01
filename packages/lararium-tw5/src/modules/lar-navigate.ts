@@ -12,9 +12,9 @@ module-type: startup
  * vessel through the page's `route` door, which walks there or says on the alert rail why nothing opened; a title outside the address
  * grammar (`$:/config/x`, `Room 4`) reads as written, in the wiki the person stands in. No second reader stands in the glass.
  *
- * DAM: no clock, no state beyond the hook; the wiki's own island labels spell the book.
+ * DAM: no clock, no state beyond the hook; a wiki knows the one word it runs under.
  */
-import { landingOf, type NavWiki } from "../navigate-landing.js";
+import { landingOf } from "../navigate-landing.js";
 import { addressIn, scopeOf } from "../beside-scope.js";
 
 export const name = "lar-navigate";
@@ -24,13 +24,13 @@ export const synchronous = true;
 interface ServiceDoor { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }
 
 /** Stand the hook on a TiddlyWiki instance. */
-export function stand(tw: { wiki: NavWiki; hooks: { addHook(name: string, fn: (event: Record<string, unknown>) => Record<string, unknown>): void }; lares?: { here?: string; serviceDoor?: ServiceDoor } }): void {
+export function stand(tw: { wiki: { addTiddler(fields: Record<string, unknown>): void }; hooks: { addHook(name: string, fn: (event: Record<string, unknown>) => Record<string, unknown>): void }; lares?: { here?: string; serviceDoor?: ServiceDoor } }): void {
   tw.hooks.addHook("th-navigating", (event) => {
     const asked = event["navigateTo"];
     if (typeof asked !== "string" || asked === "") return event;
     // THE LINK SPEAKS FROM ITS OWN WIKI: one that sits in a wiki beside the face (`<$lar-wiki>`) reads "here" as that wiki.
     const scope = scopeOf(event["navigateFromNode"]);
-    const landing = landingOf(scope ? scope.wiki as NavWiki : tw.wiki, asked, scope ? scope.word : tw.lares?.here);
+    const landing = landingOf(asked, scope ? scope.word : tw.lares?.here);
     const alert = (text: string): void => tw.wiki.addTiddler({ title: "$:/temp/lares/alert/refused/navigate", text, tags: ["$:/tags/Alert"] });
     const door = tw.lares?.serviceDoor;
     // Where the link sat in the story: the door opens the new entry beside it.

@@ -9,7 +9,7 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 export async function promotionDoor(args: ParsedArgs, command: "trust" | "kapae"): Promise<number> {
   const [act, second, third] = args.positional;
   const digest = act === "list" ? undefined : second;
-  const address = act === "list" ? second : third;
+  const address = args.options["address"] ?? (act === "list" ? second : third);
   const acts: readonly string[] = command === "trust" ? TRUST_VERBS : KAPAE_VERBS;
   if (!act || !acts.includes(act)) return refuseUsage(args, command, helpLines(command), act ? `unknown sub-verb "${act}"` : "name a sub-verb");
   try {

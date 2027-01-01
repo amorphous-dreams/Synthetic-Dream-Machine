@@ -975,7 +975,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             }); return;
             case "wiki:call": reply(msg.callId, async () => (await ownSurface()).call(msg.surface, msg.subject, msg.args)); return;
             case "open-wiki": reply(msg.callId, async () => (await ownSurface()).openWiki(msg.surface)); return;
-            case "read:address": reply(msg.callId, async () => (await ownSurface()).readAddress(msg.address)); return;
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;
             case "join:offer": reply(msg.callId, async () => { const { h, s } = await own(); return join.offer(conn, h, s, msg.text, msg.name); }); return;
             case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(conn, h, s, msg.text); }); return;

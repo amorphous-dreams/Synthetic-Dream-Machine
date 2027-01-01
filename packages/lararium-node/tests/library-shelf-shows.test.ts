@@ -18,7 +18,7 @@ import { SHELF_REFUSED_FIELD, SHELF_RESTS_FIELD, layLibraryShelf, readShelves, s
 import { libraryIndexTitle } from "@lararium/mesh/library-tier";
 import { deserializeCarrier } from "@lararium/tw5";
 import { bootTestWiki, renderWikitext, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
-import { landingOf, type NavWiki } from "../../lararium-tw5/src/navigate-landing.js";
+import { landingOf } from "../../lararium-tw5/src/navigate-landing.js";
 import { acquireAllIntoLibrary, acquireIntoLibrary, folderBodies, readFolderManifest, libraryBagHome, libraryBlobReader, libraryIndexPath, libraryShelfDir } from "../src/library-store.js";
 import { makeNodeCasResolver } from "../src/node-cas.js";
 
@@ -81,9 +81,9 @@ describe("the library wiki's shelf bodies read out of the realm's git", () => {
       // The game wiki holds a page at the old title; its link names the library wiki, and the library reads that address as the chapter.
       const link = /href="#([^"]+)"/.exec(renderWikitext(game, `{{${old}}}`))?.[1];
       const address = decodeURIComponent(link ?? "");
-      expect(landingOf(game.$tw.wiki as unknown as NavWiki, address, "game")).toEqual({ elsewhere: address });
+      expect(landingOf(address, "game")).toEqual({ elsewhere: address });
       const title = shelfLineTitle("books/sdm", "one-quickstart.md");
-      expect(landingOf(library.$tw.wiki as unknown as NavWiki, address, "library")).toEqual({ to: title });
+      expect(landingOf(address, "library")).toEqual({ to: title });
       expect(library.$tw.wiki.getTiddler(title)?.fields).toMatchObject({ text: words, "original-title": old, order: "3", author: "Someone", licence: "CC0" });
       // Nothing entered the bytes: git still answers the file as written, under its own cid.
       expect(Buffer.from(libraryBlobReader(join(root, "realms"))(sha256HexBytesSync(Buffer.from(words)))!).toString("utf8")).toBe(words);

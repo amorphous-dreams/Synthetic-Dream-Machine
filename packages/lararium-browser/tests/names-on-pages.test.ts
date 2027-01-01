@@ -4,6 +4,7 @@
  *   N1 a page that arrives hears its face's names, and a page that arrives later hears the same reading
  *   N2 a face this browser holds no anchor for reads unheard, and a stopped vessel paints nothing more
  *   N5 a page hears the people in its own face's book, late pages too, and no other face's
+ *   N6 the same book answers an address, once it came, and a page turned a moment ago answers by its new word
  *   N3 an act says done, unmoved or refused to the page, and a refusal still reaches its caller
  *   N4 an act speaks for the face whose page pressed it, ahead of the one the browser wears
  */
@@ -12,6 +13,8 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameThing } from "@lararium/mesh/place-book";
+import { mintFace } from "@lararium/mesh/thing-id";
 import { nameActIndex, namesOnPages, sayNameAct } from "../src/names-on-pages.js";
 
 test("N1+N2 each page hears its own face, late pages too, and a face unknown here reads unheard", async () => {
@@ -64,4 +67,19 @@ test("N3 an act says what came of it, and a refusal still reaches its caller", a
 test("N4 an act speaks for the face whose page pressed it", async () => {
   const worn = async (): Promise<number> => 0;
   expect([await nameActIndex({}, 1, worn), await nameActIndex({}, undefined, worn), await nameActIndex({ persona: "2" }, 1, worn)]).toEqual([1, 0, 2]);
+});
+
+test("N6 the book a page hears answers by what it holds now, and reads as not come until the face's own page stands in it", async () => {
+  const repo = openRepo({ backend: new MemoryBackend() }), face = mintFace(), mine = nameThing({ ...face, word: "ana", names: "face" });
+  const layer = await repo.create<LarDoc>(emptyLarDoc());
+  const names = namesOnPages({ repo, nexus: "a1".repeat(32), prefixOf: async () => null, bookOf: async () => layer.url, paint: () => {} });
+  expect(names.placeBook("ana"), "no page of hers drew yet").toBeNull();
+  names.push("ana");
+  await new Promise((done) => setTimeout(done, 20));
+  expect(names.placeBook("ana"), "a blank layer reads as a book that has not come").toBeNull();
+  layer.change((doc) => { doc.tiddlers[mine.title] = storedLarRecord(mine.title, { ...mine }, "test"); });
+  await expect.poll(() => names.placeBook("ana") === null ? [] : [...names.placeBook("ana")!.titles()]).toEqual([mine.title]);
+  expect(names.placeBook("ben")).toBeNull();
+  names.stop();
+  await repo.shutdown();
 });
