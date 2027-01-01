@@ -119,9 +119,9 @@ on:
 # another. Its dispatched runs share ONE group per branch with `cancel-in-progress: false`, which is the one place that
 # law needs the flag false and the group shared: one run flies, the newest waits, and an older waiting run reads `cancelled`
 # with no job begun (tools/ci-graph.test.mjs G1 and GP7). A dispatch on any other ref keeps the group its lane holds.
-# THE FOUNDING LINE'S TRUNK (`one-hive.one-mesh.stands`) takes a landing every few minutes, and each used to cut the run before it, so
-# no head of it reached a verdict. Its runs share the one group and cut nobody: one flies, the newest waits. The name leaves
-# with the line.
+# THE FOUNDING LINE'S TRUNK (`one-hive.one-mesh.stands`) takes a landing every few minutes. Were each to cut the run
+# in flight, no head would reach a verdict. So its runs share the one group and cut nobody: one flies, the newest waits. The
+# name leaves with the line.
 concurrency:
   group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/main' || ((github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/gate-proof/')) && github.event_name != 'workflow_dispatch')) && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/one-hive.one-mesh.stands' && !startsWith(github.ref, 'refs/heads/gate-proof/') }}
