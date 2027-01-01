@@ -1457,7 +1457,7 @@ async function prepareNodeBootOn(
   // before any face lights. A house that wore the older half wears the joined one from here on. A takeover that stops leaves both homes
   // as they stood, says why, and the next standing asks again.
   if (sovereign) try {
-    for (const home of await takeOlderHomes(repo)) {
+    for (const home of await takeOlderHomes(repo, bootWard)) {
       for (const line of homeTakenWords(home)) console.log(`[faces] ${line}`);
       if (home.stuck.length > 0 || hats.worn()?.mount?.handleIndex !== home.older) continue;
       setMountedFace(home.newer);
