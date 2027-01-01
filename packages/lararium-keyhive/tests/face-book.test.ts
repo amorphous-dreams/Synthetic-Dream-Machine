@@ -1,0 +1,54 @@
+/**
+ * face-book: a founding opens a face's own book of names, once, and a device that only joined begins none.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import { expect, test } from "vitest";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { hexToBytes } from "@lararium/mesh/crypto";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
+import { NAMES_BOOK } from "@lararium/mesh/place-book";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { bookOfFace } from "../src/face-book.js";
+import { faceHomeOver } from "../src/face-home.js";
+import { foundTheFace, foundThePlace } from "../src/index.js";
+import { homeOnRepo } from "./face-home-fixture.js";
+import { memoryRepo } from "./memory-repo.js";
+import { testFaceCard } from "./test-face-card.js";
+
+const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey, NAME = "5a".repeat(32), name = () => hexToBytes(NAME);
+const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey, filled = (fill: number) => new Uint8Array(32).fill(fill);
+
+async function founded() {
+  const repo = memoryRepo(), begun = new Map<string, string>(), place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
+  const found = () => foundTheFace({
+    vesselTag: testVesselTagDoor(1), lightHome: homeOnRepo(repo, begun), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(filled(81)),
+    vesselDisplayName: "founder", binding: { signerSeed: filled(91), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: filled(0xc1) }, hearthTrueName: "hearth", nexusPubkey: key(filled(81)), atomSeed: filled(101),
+    privateName: `0x${NAME}`,
+  });
+  await found();
+  const home = faceHomeOver(repo, { begins: (id) => { begun.set(id, "face"); }, holds: async (id) => begun.has(id) });
+  const pages = async () => Object.keys((await repo.find<LarDoc>(wikiLayers(name(), DAEMON_WIKI_SLUG).personal)).doc()!.tiddlers).filter((title) => title.startsWith(NAMES_BOOK));
+  return { found, pages, book: bookOfFace(home, name) };
+}
+
+test("a founding opens the book with one circle, and the same founding run again opens no second", async () => {
+  const face = await founded(); expect(await face.pages()).toHaveLength(1);
+  await face.found(); expect(await face.pages()).toHaveLength(1);
+});
+test("a making rests its page and answers that id ever after, and the book says what its person calls it", async () => {
+  const { book, pages } = await founded(), made = await book.make("garden");
+  expect(made).toMatchObject({ id: expect.stringMatching(/^id-/) }); expect(await book.make("garden")).toMatchObject({ id: (made as { id: string }).id, page: null });
+  expect([...await book.words()]).toEqual([[(made as { id: string }).id, "garden"]]); expect(await pages()).toHaveLength(2);
+});
+test("two asks at once for one word make one wiki", async () => {
+  const { book, pages } = await founded(), [a, b] = await Promise.all([book.make("garden"), book.make("garden")]);
+  expect((a as { id: string }).id).toBe((b as { id: string }).id); expect(await pages()).toHaveLength(2);
+});
+test("a device that joined and has heard no page makes nothing, and begins no book", async () => {
+  const repo = memoryRepo(), begun = new Set<string>(), book = bookOfFace(faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }), name);
+  expect(await book.make("garden")).toMatchObject({ shut: "not-here-yet" }); expect([...await book.words()]).toEqual([]);
+});

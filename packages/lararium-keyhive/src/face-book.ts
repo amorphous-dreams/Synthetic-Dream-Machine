@@ -1,0 +1,73 @@
+/**
+ * face-book: where a face's own book of names rests, who opens it, and the act that writes a page in it.
+ *
+ * THE BOOK RESTS IN THE DAEMON WIKI'S PRIVATE LAYER, at the address the face's private name computes (`wikiLayers`), sealed in the
+ * face's own home. So every device of the face finds one book, and nobody else holds a key to it.
+ *
+ * A FOUNDING OPENS IT (`openFaceBook`), and no later act does. A device that joined holds the layer blank until its pages travel, and a
+ * blank layer reads as a book that has not come (`comeBook`): a device that opened one there would let a person make a wiki twice.
+ *
+ * A MAKING RESTS ITS PAGE BEFORE IT ANSWERS (`bookOfFace().make`), so a making cut short finds the same id when it runs once more.
+ * Two makings on one device take turns, since each reads the book and then writes it.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import type { DocHandle } from "@lararium/mesh/automerge-repo";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+
+import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import type { PageToSave, PlaceBook } from "@lararium/mesh/place-book";
+import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import type { FaceHome } from "./face-home.js";
+
+/** What a person calls the circle of their own things, until they say otherwise. */
+const OWN_CIRCLE_WORD = "mine";
+
+/** The pages a private layer holds, read as a book: a deleted page names nothing. */
+const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => {
+  const tiddlers = layer.doc()?.tiddlers;
+  const standing = (title: string) => { const held = ownEntry(tiddlers, title) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held) ? plainRecordOrNull(held)?.tiddler ?? null : null; };
+  return { titles: () => Object.keys(tiddlers ?? {}).filter((title) => standing(title) !== null), page: standing };
+};
+
+/** `privateName` hands over a fresh copy of the face's private name; each call spends one (`wikiLayers` wipes it). */
+const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): Promise<DocHandle<LarDoc>> =>
+  home.stand<LarDoc>(documentIdOfUrl(wikiLayers(privateName(), DAEMON_WIKI_SLUG).personal)!, emptyLarDoc());
+
+const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, page: PageToSave): Promise<void> => {
+  await layer.change((doc) => { doc.tiddlers[page.title] = storedLarRecord(page.title, { ...page }, "face-book"); });
+  await home.flush([layer.documentId]);
+};
+
+/** Open a face's book at its founding: its own circle's page, written once. A founding that runs again finds the page and writes none. */
+export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): Promise<void> {
+  const layer = await layerOf(home, privateName), page = openBook(bookOfLayer(layer), OWN_CIRCLE_WORD);
+  if (page !== null) await rest(home, layer, page);
+}
+
+/** One face's book, as its vessel reads and writes it. No engine opens it: the vessel hands out the words (`words`). */
+export interface FaceBook {
+  make(word: string): Promise<WikiMaking>;
+  words(): Promise<ReadonlyMap<string, string>>;
+}
+
+const turns = new WeakMap<object, Promise<unknown>>();
+export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): FaceBook {
+  return {
+    make: async (word) => {
+      const layer = await layerOf(home, privateName);
+      const turn = (turns.get(layer) ?? Promise.resolve()).then(async () => {
+        const made = makeThing(bookOfLayer(layer), "wiki", word);
+        if ("page" in made && made.page !== null) await rest(home, layer, made.page);
+        return made;
+      });
+      turns.set(layer, turn.catch(() => undefined));
+      return turn;
+    },
+    words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+  };
+}

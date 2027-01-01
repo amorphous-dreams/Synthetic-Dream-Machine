@@ -43,6 +43,7 @@ import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import { homeStoreOf } from "./home-store.js";
 import { faceHomeOver, type FaceHome } from "./face-home.js";
+import { bookOfFace, type FaceBook } from "./face-book.js";
 import { canonHomeOver } from "./canon-home.js";
 import { FacelessIdentityRefused, standFaceIdentity } from "./face-identity-gate.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
@@ -144,15 +145,16 @@ export function faceBindings(ports: FaceBindingPorts) {
     holds: async (documentId) => (await doorOf(key)).holds(documentId),
   });
   /** One face's road to its canon documents (`canon-home`), under its own key and its own private name. */
-  const canonHomeAt = (ctx: BindingContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome } => ({
-    canonHome: canonHomeOver(homeOf(ctx, key), () => {
+  const canonHomeAt = (ctx: BindingContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome; book: FaceBook } => {
+    const home = homeOf(ctx, key), privateName = (): Uint8Array => {
       const secret = secretOf();
       if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for that face, so its canon has no address");
       return meshHexToBytes(secret);
-    }),
-  });
+    };
+    return { canonHome: canonHomeOver(home, privateName), book: bookOfFace(home, privateName) };
+  };
   /** The worn face's road to its canon documents, or nothing where no face stands: the floor's canon begins at random. */
-  const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome } => {
+  const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome; book?: FaceBook } => {
     const { atom } = daemonAuth;
     return !hiveDoor || !atom ? {} : canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
   };

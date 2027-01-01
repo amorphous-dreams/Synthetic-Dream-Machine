@@ -110,6 +110,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
         await waitHandle(repo, floorDaemon.url);
         made = { daemonUrl: floorDaemon.url as string, secretUrl: secret.handle.url as string, ...await foundTheFace({
           repo,
+          privateName: card.name,
           daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
           secretHandle: secret.handle,
           placeVerifyingKey: seat.vesselVerifyingKey,
