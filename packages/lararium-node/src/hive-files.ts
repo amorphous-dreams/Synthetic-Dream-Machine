@@ -9,7 +9,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { Fold } from "@lararium/keyhive/hive-backend";
 import { pieceName } from "@lararium/mesh/piece-trade";
 import { ownerOnlyDir, stageAtomicWrite } from "./fs-atomic.js";
-import { flockOn } from "./kernel-lock.js";
+import { flockOn, type HeldLock } from "./kernel-lock.js";
 
 
 export function hiveDir(vesselDir: string, key: string): string {
@@ -36,21 +36,29 @@ async function openFolder(dir: string): Promise<HiveRests> {
   ownerOnlyDir(dir);
   const lockFile = join(dir, "lock");
   closeSync(openSync(lockFile, "a", 0o600)); chmodSync(lockFile, 0o600);
-  const leave = await flockOn(lockFile, false, `hive:${dir}`);
-  if (!leave) throw new Error(`hive-files-held: ${dir}`);
+  const take = async (): Promise<HeldLock> => { const lock = await flockOn(lockFile, false, `hive:${dir}`); if (!lock) throw new Error(`hive-files-held: ${dir}`); return lock; };
+  let lock = await take(), taking: Promise<void> | null = null, closing: Promise<void> | undefined;
+  /** NO WRITE WITHOUT THE LOCK. Its helper may die while this hive stands, and the kernel then frees the folder to anybody. So each write
+   *  asks first and takes a dropped lock back; where another opener holds it by now, the write refuses and its caller still owes the word.
+   *  A helper that dies between this asking and the write goes unheard until the next one. */
+  const mine = async (): Promise<void> => {
+    if (lock.held()) return;
+    if (closing) throw new Error(`hive-files-closed: ${dir}`);
+    await (taking ??= take().then((again) => { lock = again; console.warn(`[hive] the lock on ${dir} dropped, and this house took it back`); }).finally(() => { taking = null; }));
+  };
   const shelf = (kind: string, store: string): string => join(dir, kind, name(store));
   const archive = join(dir, "archive");
   /** Rest one file, its shelf made first. */
-  const put = async (path: string, bytes: string | Uint8Array, ...shelves: readonly string[]): Promise<void> => { for (const one of shelves) ownerOnlyDir(one); await write(path, bytes); };
+  const put = async (path: string, bytes: string | Uint8Array, ...shelves: readonly string[]): Promise<void> => { await mine(); for (const one of shelves) ownerOnlyDir(one); await write(path, bytes); };
   let seen: Uint8Array | null = null;   // the archive this folder last read or landed
   let turn = Promise.resolve();
   let piecesTurn = Promise.resolve();
-  let closing: Promise<void> | undefined;
   return {
     archive: {
       read: async () => seen = await read(archive),
       swap: (next) => {
         const act = turn.then(async () => {
+          await mine();
           const current = await read(archive);
           if (current === null || seen === null ? current !== seen : !Buffer.from(current).equals(seen)) throw new NeverRests("hive-files-archive-moved");
           await write(archive, next);
@@ -67,18 +75,18 @@ async function openFolder(dir: string): Promise<HiveRests> {
         const act = piecesTurn.then(async () => { const resting = await read(path); if (resting !== null && pieceName(resting) === piece) return; await put(path, bytes, join(dir, "pieces"), shelf("pieces", store)); });
         piecesTurn = act.catch(() => {}); await act;
       },
-      drop: async (store) => { const path = shelf("pieces", store); const act = piecesTurn.then(() => drop(path)); piecesTurn = act.catch(() => {}); await act; },
+      drop: async (store) => { const path = shelf("pieces", store); const act = piecesTurn.then(async () => { await mine(); await drop(path); }); piecesTurn = act.catch(() => {}); await act; },
     },
     folds: {
       read: async (store) => { const path = shelf("folds", store); return await Promise.all((await names(path)).map(async (entry) => JSON.parse(await readFile(join(path, entry), "utf8")) as Fold)); },
       write: async (store, fold) => { const path = join(shelf("folds", store), name(fold.name)); await put(path, JSON.stringify(fold), join(dir, "folds"), shelf("folds", store)); },
-      drop: (store) => drop(shelf("folds", store)),
+      drop: async (store) => { await mine(); await drop(shelf("folds", store)); },
     },
     locks: {
       all: async () => { const out: [string, string][] = []; for (const store of await names(join(dir, "locks"))) for (const lock of await names(shelf("locks", store))) out.push([store, lock]); return out; },
       add: async (store, lock) => { const path = join(shelf("locks", store), name(lock)); await put(path, "", join(dir, "locks"), shelf("locks", store)); },
     },
-    close: () => closing ??= (async () => { await turn; await piecesTurn; await leave(); })(),
+    close: () => closing ??= (async () => { await turn; await piecesTurn; await taking?.catch(() => {}); await lock(); })(),
   };
 }
 
