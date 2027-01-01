@@ -38,12 +38,12 @@ const house = () => {
 
 test("a blank wiki founds the realm with its home; its own word after the slashes means the same place", async () => {
   const { make, at, realms } = house();
-  expect(await make("garden")).toMatchObject({ status: "minted", place: "garden:lar:///" }); expect(at("garden").id).toBe(at("garden", "garden").id);
+  expect(await make("garden")).toMatchObject({ status: "minted", decision: "put", place: "garden:lar:///" }); expect(at("garden").id).toBe(at("garden", "garden").id);
   expect(realms()).toEqual(["garden"]);
 });
 test("a place made twice answers with the one that stands, so a making cut short can finish", async () => {
   const { make, at, realms } = house(); await make("garden"); await make("garden", "notes"); const stands = [at("garden").id, at("garden", "notes").id];
-  for (const wiki of ["", "garden", "notes"]) expect(await make("garden", wiki), wiki).toMatchObject({ status: "already-exists" });
+  for (const wiki of ["", "garden", "notes"]) expect(await make("garden", wiki), wiki).toMatchObject({ status: "already-exists", decision: "noop" });
   expect([at("garden").id, at("garden", "notes").id]).toEqual(stands); expect(realms()).toEqual(["garden"]);
 });
 test("a wiki gets made in a realm that stands; an unknown realm refuses, founds nothing and offers the line that would", async () => {
@@ -63,7 +63,8 @@ test("an address with no realm in front makes nothing, and answers a whole line 
 });
 test("a wiki moves and takes a new word in one act, and keeps its id", async () => {
   const { make, turn, at } = house(); await make("garden"); await make("work"); await make("garden", "notes"); const id = at("garden", "notes").id;
-  expect(await turn(at("garden", "notes"), at("work", "todo"))).toMatchObject({ id, status: "moved", place: "work:lar://todo/" });
+  expect(await turn(at("garden", "notes"), at("work", "todo"))).toMatchObject({ id, status: "moved", decision: "renamed", place: "work:lar://todo/" });
+  expect(await turn(at("work", "todo"), at("work", "todo"))).toMatchObject({ id, decision: "noop" });
   expect(at("work", "todo").id).toBe(id); expect(at("garden", "notes").id).toBeNull();
   await expect(turn(at("work", "todo"), at("play", "todo"))).rejects.toMatchObject({ reason: "realm-unnamed" });
 });

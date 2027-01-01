@@ -343,7 +343,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
       const word = calledOf({ slug, ...(handle ? { handle } : {}) });
       doors.out(handle ? `  they will see it as "${handle}"` : "  they will see no name for it, only its id, until they name it themselves; to publish a name, add handle='<name>'");
-      if (handle) doors.out(`  lar://${word}/ opens it for them, unless a wiki of their own already goes by ${word}; then your name stands in front of it`);
+      if (handle) doors.out(`  lar://${word}/ opens it for them, unless a wiki of their own already goes by ${word}; then its id opens it, until they give it a name of their own`);
     }
     const set = await layShareEntry(doors, entry, prior);
     doors.file.write(shareFileText(doors, next, faces));

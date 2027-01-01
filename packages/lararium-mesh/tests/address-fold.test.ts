@@ -553,6 +553,11 @@ describe("a place named whole, for an act that makes, moves or renames one", () 
   test("RED: nothing it could not see reads as an empty place", () => {
     expect(place("lar://todo/", { visits: { ...reach.visits, bookWaits: true } }), "my own names still travel here").toBe("address-not-here-yet");
     expect(place("garden:lar://shed/", { realms: [{ owner: "garden", slug: "shed" }] }), "a label names a wiki that stands in no engine").toBe("address-out-of-reach");
+    const shed = { owner: "garden", slug: "shed", space: "id-s" }, madeBy = (owner: string) => ({ owner, slug: "shed", space: "id-s", maker: true });
+    expect(place("garden:lar://shed/", { realms: [shed, madeBy("mara")] }), "my own, not standing yet").toBe("address-out-of-reach");
+    expect(place("garden:lar://shed/", { realms: [shed, madeBy("engineer")] }), "another face made that one, so mine may still begin").toEqual({ realm: "garden", wiki: "shed", id: null });
+    expect(place("shed:lar:///", { realms: [{ ...shed, owner: "shed" }, madeBy("engineer")] }), "and so may a realm of mine").toEqual({ realm: "shed", wiki: "", id: null });
+    expect(place("garden:lar:///", { realms: [{ ...shed, slug: "garden" }, shed, { ...madeBy("engineer"), slug: "garden" }] })).toEqual({ realm: "garden", wiki: "", id: idOf("realm garden") });
     expect(place("referee:lar://notes/"), "a shut face").toBe("face-not-open");
     expect(place("engineer:lar://notes/"), "an open face's own realm").toBe("address-target-crossed");
     expect(place("lar://stranger@notes/")).toBe("address-who-unknown");

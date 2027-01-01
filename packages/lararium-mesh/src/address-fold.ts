@@ -35,6 +35,7 @@
 import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandWord, RealmWord } from "./island.js";
+import { wordKey } from "./place-book.js";
 import { handedBy, landsOn, placeAt, sharersSaid, type BookReader } from "./book-reader.js";
 export { placeAt };
 import { spellsId } from "./place-book.js";
@@ -433,8 +434,12 @@ export function placeAsked(title: string, names: BookReader, ctx: AddressFoldCon
   const fold = foldAddressParams({ title: said }, names, { ...ctx, whole: true, leaving: false });
   if (!read.ok) return { refusal: fold.refusal ?? { reason: "address-malformed", detail: `title=${said} names no place; write <realm>:lar:/// or <realm>:lar://<wiki>/` } };
   const { owner, slug, who } = read.lar, words = { realm: owner ?? "", wiki: slug ?? "" };
-  // A label names a wiki no engine stands here yet: that wiki exists, so a making over it would part one wiki in two.
-  const labelled = (ctx.realms ?? []).some((one) => one.owner === owner && (slug === null || one.slug === slug));
+  // A label names a wiki no engine stands here yet: that wiki exists, so a making over it would part one wiki in two. Where the house knows
+  // another face made it, it never was this speaker's, and their own of the same word may begin beside it.
+  const realms = ctx.realms ?? [], mine = new Set(Object.keys(ctx.faces ?? {}).map(wordKey));
+  const makersOf = (one: RealmWord): readonly string[] => realms.flatMap((made) => (made.maker === true && runs(made) === runs(one) ? [wordKey(made.owner)] : []));
+  const anothers = (one: RealmWord): boolean => { const makers = makersOf(one); return makers.length > 0 && !makers.some((who) => mine.has(who)); };
+  const labelled = realms.some((one) => one.maker !== true && one.owner === owner && (slug === null || one.slug === slug) && !anothers(one));
   if (fold.refusal !== undefined) return NOTHING_THERE.has(fold.refusal.reason) && who === null && !labelled ? { place: { ...words, id: null } } : { refusal: fold.refusal };
   if (fold.visit !== undefined || who !== null) return { refusal: { reason: "address-target-crossed", detail: `title=${said} names another face's own place; wear that face to make or move one there` } };
   return { place: { ...words, id: blank(fold.params["recipe"]) ? ctx.here ?? DOOR_SPACE : String(fold.params["recipe"]) } };
