@@ -401,13 +401,13 @@ export const STEPS = Object.freeze([
     } },
 
   // Offer, carry, release, accept.
-  { id: "offer", prose: "''Offer, carry, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
-    quoted: ["`layer: working`, the working layer the engineer's `write` seat reaches"],
+  { id: "offer", prose: "''Offer, carry, release, accept.''", via: SC, needs: ["unlock-all"], expect: "layer: working, then the offer",
+    quoted: ["`layer: working`, the herm's, where every face's edits to house canon rest"],
     run: async (ctx) => {
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
       const file = ctx.file("offered.mem", memeText(OFFERED, "the engineer offers this record to house canon"));
-      const put = await ctx.cli(["put", `title=${wikiTitle("lararium", OFFERED)}`, `file=${file}`, "json=true"]);
+      const put = await ctx.cli(["put", `title=${wikiTitle("herm", OFFERED)}`, `file=${file}`, "json=true"]);
       if (put.code !== 0 || !landing(put).startsWith("layer: working")) return { ok: false, answer: `put: ${put.code === 0 ? landing(put) : refusalOf(put)}` };
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lararium", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };

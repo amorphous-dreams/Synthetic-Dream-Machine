@@ -86,6 +86,13 @@ const reasonOf = async (go: () => Promise<unknown>): Promise<string | null> => {
 };
 
 describe("the offer verbs", () => {
+  test("a page the herm does not hold refuses, naming each layer the offer read", async () => {
+    const r = await rig();
+    const out = await makeOfferMakeReactor(r.opts(undefined, await atom(7)))({ bag: "lararium", titles: ["lar:///ha.ka.ba/lares/docs/pono/elsewhere"] }, ctxOf(r.composite));
+    expect(out).toMatchObject({ ok: false, refusal: "offer-not-in-source" });
+    expect(String((out as { why?: unknown }).why)).toContain(`${WORKING} holds no live record of "lar:///ha.ka.ba/lares/docs/pono/elsewhere"`);
+  });
+
   test("a private page offers no local writer names", async () => {
     const r = await rig();
     try {

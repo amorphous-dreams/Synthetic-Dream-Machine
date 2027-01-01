@@ -36,9 +36,9 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`example` name=`a-patch` params=`title/[[Room 4]] fields/{"todo":"done"} tag-add/reviewed base/<hash> ~ a field and tag patch; the text stays`>>
 <<has entity=`example` name=`a-new-record` params=`title/[[New Note]] create/true text/[[first words]] ~ lands only where no record stands`>>
 <<has entity=`example` name=`a-leave` params=`title/[[<realm>:lar:///ha.ka.ba/memory/note]] create/true text/[[for you]] ~ a face's own realm, under its pet name, leads the address: the record lands in that face's working layer at once, naming who left it (modifier); a locked face answers owed and gets it when it lights`>>
-<<has entity=`example` name=`a-whole-carrier` params=`title/lar://lararium/ha.ka.ba/lares/docs/x file/x.mem ~ a whole carrier lands the family; an omitted slot stays, named under kept`>>
+<<has entity=`example` name=`a-whole-carrier` params=`title/lar://herm/ha.ka.ba/lares/docs/x file/x.mem ~ a whole carrier lands the family; an omitted slot stays, named under kept`>>
 <<has entity=`example` name=`a-slot` params=`title/lar:///ha.ka.ba/memory/x slot/#/why text/[[the reason, rewritten]] ~ one slot's text, no base; the family reseals`>>
-<<has entity=`example` name=`a-cut` params=`title/lar://lararium/ha.ka.ba/lares/docs/x file/x.mem cut-slot/#/old ~ the carrier lands and #/old leaves by name`>>
+<<has entity=`example` name=`a-cut` params=`title/lar://herm/ha.ka.ba/lares/docs/x file/x.mem cut-slot/#/old ~ the carrier lands and #/old leaves by name`>>
 ```
 
 <<~/ahu>>
@@ -178,6 +178,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HQWeCfL9Hlm7y0bIbriFPDeXYC44hzIOTItIL-ET7o8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PMJf10ibPNnoBK2cilItWAzzdijpps-qNDD6AwxNx-0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

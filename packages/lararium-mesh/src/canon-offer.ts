@@ -431,7 +431,7 @@ export interface CanonOfferOutcome { readonly offer: CanonOffer; readonly landed
  */
 export async function offerCanonRecords(ports: CanonOfferPorts & {
   /** The face's working layer: its records by title, and the live titles it holds (the fragment expansion reads them). */
-  readonly source: OfferRecordReader & { listVisible(): Promise<string[]> };
+  readonly source: OfferRecordReader & { listVisible(): Promise<string[]>; /** The layers it reads, for a refusal to name. */ readonly reads?: readonly string[] };
   /** The offering face's key AT THIS NEXUS (`nexusOfferSigner`), never its atom. */
   readonly signer: OfferSigner;
 }, args: { readonly bag: string; readonly titles: readonly string[] }): Promise<CanonOfferOutcome> {
@@ -450,7 +450,7 @@ export async function offerCanonRecords(ports: CanonOfferPorts & {
     const record = await ports.source.get(title);
     if (!record || record.meta?.deleted === true) {
       if (!args.titles.includes(title)) continue;   // a fragment tombstoned since the listing
-      throw new CanonOfferRefused("offer-not-in-source", `the working layer holds no live record of "${title}"`);
+      throw new CanonOfferRefused("offer-not-in-source", `${ports.source.reads?.join(" and ") ?? "the working layer"} ${(ports.source.reads?.length ?? 1) > 1 ? "hold" : "holds"} no live record of "${title}"`);
     }
     records.push({ record, base: overrideBaseOf(record) });
   }
