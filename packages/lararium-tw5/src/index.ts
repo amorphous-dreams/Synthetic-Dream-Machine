@@ -172,7 +172,6 @@ export { seedDaemonUiTiddlers, makeSwitcherStateReactor, DAEMON_UI_TIDDLERS, SWI
 export { liveFace, type LiveFace, type WornFace } from "./live-face.js";
 export { makeHandStateReactor, HAND_STATE_PREFIX, HAND_STATES, type HandState } from "./daemon-hand-tiddlers.js";
 export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDDLERS, PERSONA_STATE_TITLE } from "./daemon-persona-tiddlers.js";
-export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seatPagePanels } from "./page-panels.js";
@@ -201,12 +200,6 @@ export {
   makeWardAlertReactor, makeIngestAlertRail,
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";
-// The FOLLOW-GRAPH verbs over the sovereign circles-plane doc (source of truth; PRIVATE, fleet-synced
-// same-operator, NEVER federated). Both vessels register them through keyhive's `house-verbs`.
-export {
-  makeCircleReactors, makeCircleAddReactor, makeCircleRemoveReactor, makeCircleListReactor, paintCircle,
-} from "./circle-verbs.js";
-export type { CircleVerbOptions, ResolveCirclesStore } from "./circle-verbs.js";
 // The OWN-PERSONA names on the persona plane — the fleet-riding pet-name + declared Handle (the `seat` claim
 // stays local to whichever node holds it). Store-level moves alone: no verb answers them, and the vessel's main
 // thread calls them from its custody door.

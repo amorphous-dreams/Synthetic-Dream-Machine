@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: the social plane's tiddler shapes and typed readers — identities-plane, circles-plane, sessions-plane. TIDDLER-FIRST: every principal, circle, session and presence record lives IN tiddlers, so a TW5 field filter queries them directly. Names the three entities, what a reader refuses, the Keyhive-mirroring fields, and the audit trail that never decreases."
 source-file   = "packages/lararium-mesh/src/social-tiddlers.ts"
-source-sha256 = "sha256:9d989bdb17a55a39ef60b3a3aa2c7bb864dddfd054c5f8937728dcc0f045b30a"
+source-sha256 = "sha256:8b160054ca4de46d52086333210d2ea9748b22cfe59da40a42f2c087106447b9"
 title         = "lar:///ha.ka.ba/lararium/mesh/social-tiddlers"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/social-tiddlers"
@@ -59,6 +59,6 @@ and a map of FFZ clocks. It names live attention rather than durable membership.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/automerge-tiga`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/circles-kowloon`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AfnHosycS-Fjjlfe7Hc1uejvSnUi7ETTj--bzaWLwOU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C7zcDk-7WuzQB_lkNjpDAduXYMMi7IGbBDiJ3BaREVQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

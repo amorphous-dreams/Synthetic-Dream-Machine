@@ -8,8 +8,6 @@ import type { LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
 import { mintFaceAnchor } from "../src/face-anchor.js";
-import { composeFollow, listFollows } from "../src/compose-follow.js";
-import { HandleBook } from "../src/handle-book.js";
 import { handleActs, ownerHandOf, type HandleGround } from "../src/handle-acts.js";
 import { claimsOnBoard, ownerKeysOfChain } from "../src/board-claims.js";
 import { readHandleAnnounces, writeHandleAnnounce } from "../src/handle-announce.js";
@@ -255,14 +253,6 @@ describe("a claim taken down for now", () => {
     expect((await laptop.publish("Hearth")).nym).toBe(ember.nym);
     expect((await home.shown()).sort()).toEqual([["Hearth", "stands"], ["Kiln", "burned"]]);
     expect(first.nym).not.toBe(ember.nym);
-  });
-
-  test("a follow holds the name's id: the key turns and the word changes, and the follower's book reads the newer word under the same relation", async () => {
-    const ben = await person(), device = ben.device(), first = await device.publish("Kiln"), book = new HandleBook(), followed = new Set<string>();
-    const circles = { add: (_circle: string, nym: string) => { followed.add(nym); }, remove: () => {}, members: () => [...followed], circles: () => ["following"] };
-    await composeFollow({ book, circles, nym: first.nym, circleId: "following", card: first });
-    for (const card of [await device.rotate(), await device.publish("Ember")]) expect(await book.ingest(card, ben.heads)).toEqual({ ok: true, nym: first.nym });
-    expect(await listFollows(book, circles, "following")).toEqual([{ nym: first.nym, petname: null, glamour: "Ember" }]);
   });
 
   test("a stranger's marker, and one by a key that turned away, take nothing down", async () => {
