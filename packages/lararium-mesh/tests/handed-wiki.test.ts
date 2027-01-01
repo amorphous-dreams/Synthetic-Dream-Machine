@@ -17,7 +17,7 @@ import { seatHouseCanon } from "../src/house-canon.js";
 import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle, type RealmWord } from "../src/island.js";
 import { bagUri, recipeUri } from "../src/lar-uris.js";
 import { WIKI_WORD } from "../src/realm-prefix.js";
-import { expandRecipe, recipeFromRecord, recipeRecordFields, unnamedFloorPlugins } from "../src/wiki-recipe.js";
+import { carriedFromMaking, expandRecipe, recipeFromRecord, recipeRecordFields } from "../src/wiki-recipe.js";
 
 const MARA = "1b1b1b1b-0000-4000-8000-000000000001", BRAM = "2c2c2c2c-0000-4000-8000-000000000002";
 const given = (maker: string, word = "notes"): HandedWiki => ({ slug: handedSlugOf(maker, word), word, maker });
@@ -99,9 +99,10 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
 
   it("HW6 — the recipe names the wiki's own bags under the new slug, keeps its libraries, and says the floor plugins its word took", () => {
     const library = bagUri("sdm"), at = (word: string, slug: string) => recipeFromRecord(
-      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, libraryBags: [library] }) }, meta: {} } as never, word, slug, stackedUnder(null, MARA)), slug);
+      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, ...carriedFromMaking(word), libraryBags: [library] }) }, meta: {} } as never, word, slug, stackedUnder(null, MARA)), slug);
     expect(expandRecipe(at("notes", mara.slug))).toEqual(expandRecipe({ wikiSlug: mara.slug, libraryBags: [library] }));
-    expect(at("forge", handedSlugOf(MARA, "forge")).floorPlugins).toEqual(unnamedFloorPlugins("forge"));
+    expect(at("forge", handedSlugOf(MARA, "forge")).floorPlugins).toEqual(carriedFromMaking("forge").floorPlugins);
+    expect(at("library", handedSlugOf(MARA, "library")).laysShelves).toBe(true);
   });
 
   it("HW7 — a stacked bag of the maker's goes under its computed slug; a house bag, the public board and a bag the maker holds by a hand-over stay as they stand", () => {

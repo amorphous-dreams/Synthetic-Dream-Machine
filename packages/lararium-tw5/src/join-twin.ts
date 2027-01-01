@@ -27,7 +27,7 @@ import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
-import { recipeRecordFields, structuralSlots } from "@lararium/mesh/wiki-recipe";
+import { CARRIED_FIELDS, recipeRecordFields, structuralSlots } from "@lararium/mesh/wiki-recipe";
 import { joinCanonChains, retiredWikis } from "./canon-home.js";
 
 export type TwinLayer = "canon" | "working" | "personal";
@@ -66,12 +66,15 @@ export async function gatherInto({ catalog, address, feed }: TwinPorts, { into, 
   for (const id of here) for (const [kind, out] of layersOf(catalog, address, id)) await feed(out, address(into, kind));
   const title = recipeUri("catalog", into), ours = entryAt(catalog, title), fields = recipeRecordFields({ wikiSlug: into });
   const standing = ours ? plainRecordOrNull(ours)! : mutableLarRecord(title, fields, "join-twin"), stack = bagStackFromRec(standing), more = new Set<string>();
+  /** What a camp carries from its making stands on its record alone, and the camp begun here takes it along. */
+  const carried: Record<string, unknown> = {};
   for (const id of here) {
-    const structural = structuralSlots(id);
+    const structural = structuralSlots(id), held = plainRecordOrNull(entryAt(catalog, recipeUri("catalog", id))!)!;
+    for (const field of CARRIED_FIELDS) if (!ours && held.tiddler[field] !== undefined) carried[field] ??= held.tiddler[field];
     for (const bag of bagStackFromRec(plainRecordOrNull(entryAt(catalog, recipeUri("catalog", id))!)!)) if (!structural.has(bag) && !stack.includes(bag) && (!ours || bag.includes("/canon/"))) more.add(bag);
   }
   stack.splice(Math.max(stack.indexOf(bagUri(into)), 0), 0, ...more);
-  const next = { ...standing, tiddler: { ...standing.tiddler, "bag-stack": stack.join(" ") } }, puts: Record<string, StoredLarRecord> = ours ? {} : { [title]: storedRecord(next) };
+  const next = { ...standing, tiddler: { ...standing.tiddler, ...carried, "bag-stack": stack.join(" ") } }, puts: Record<string, StoredLarRecord> = ours ? {} : { [title]: storedRecord(next) };
   if (!entryAt(catalog, bagUri(into))) puts[bagUri(into)] = storedRecord(catalogEntryFor(null, bagUri(into), address(into, "canon"), { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "join-twin")!);
   const moves = ours && more.size ? { [title]: movedFields(ours, next) } : {};
   if (Object.keys(puts).length || more.size) await landRecords(catalog, puts, [], moves);

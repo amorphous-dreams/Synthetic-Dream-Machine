@@ -31,7 +31,6 @@
 import { hearChanges } from "./leave-the-walk.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { LIBRARY_INDEX_PREFIX, isStandingKind, libraryIndexTitle, readShelfIndex, renderRests, shelfPath, type ShelfIndexLine, type ShelfIndexReading } from "@lararium/mesh/library-tier";
-import { ORACLE_LIBRARY_RECIPE } from "@lararium/mesh/oracle-cast";
 import { deserializeCarrier } from "./deserializer.js";
 import type { IslandCap } from "./island-caps.js";
 
@@ -192,12 +191,12 @@ export function shelfIndexesOf(wiki: Pick<ShelfWiki, "filterTiddlers" | "getTidd
   return out;
 }
 
-/** Lay the library wiki's shelf bodies from its index records; withdraw them at teardown. Every other wiki lays nothing. */
+/** Lay the shelf bodies from the index records of a wiki whose recipe says it lays them (`laysShelves`); withdraw them at teardown. */
 export function hasLibraryShelf(): IslandCap {
   return {
     name: "library-shelf",
     onEa(ctx) {
-      if (ctx.recipe.wikiSlug !== ORACLE_LIBRARY_RECIPE || !ctx.resolveByCid) return;
+      if (!ctx.recipe.laysShelves || !ctx.resolveByCid) return;
       const engine = ctx.tw5 as unknown as { ready?: boolean; $tw?: { wiki?: ShelfWiki }; setShadowTiddlers?: (plugin: string, records: ReadonlyArray<ShadowFields>) => void };
       if (!engine?.ready || typeof engine.setShadowTiddlers !== "function" || !engine.$tw?.wiki) return;
       return layLibraryShelf(engine.$tw.wiki, (plugin, records) => engine.setShadowTiddlers!(plugin, records), ctx.resolveByCid);

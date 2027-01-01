@@ -17,7 +17,7 @@ import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
-import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { carriedFromMaking, recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { retiredCanonEntry, standNextCanon } from "./canon-home.js";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -112,7 +112,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       await landRecords(catalogHandle, {
         ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
         ...(next?.after ? retiredCanonEntry(catalogHandle.doc(), canonBag, next.after, wikiHandle.url, "lares-cli:wiki-init") : {}),
-        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
+        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(word) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
 

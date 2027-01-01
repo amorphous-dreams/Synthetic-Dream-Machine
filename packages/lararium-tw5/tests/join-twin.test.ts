@@ -25,7 +25,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
-import { expandRecipe, recipeFromRecord, recipeRecordFields, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { carriedFromMaking, expandRecipe, recipeFromRecord, recipeRecordFields, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 
 type TwinLayer = "canon" | "working" | "personal";
 const KINDS = ["canon", "working", "personal"] as const;
@@ -83,6 +83,15 @@ test("the word opens one camp on both devices, which holds every page and every 
   const { at, ids, home, tend, opens, both } = await camps(...TWO), third = gatheredThing(ids, home).id; await both();
   for (const n of [0, 1]) { expect(opens(n)).toEqual({ route: ["daemon", third] }); expect(titles(at[n]!, third)).toEqual(of(...TWO)); expect(at[n]!.stack(third).filter((bag) => bag === PEARS)).toHaveLength(1); for (const kind of KINDS) expect(await at[n]!.pages(third, kind)).toEqual([`laptop ${kind}`, `phone ${kind}`]); }
   const before = at[0]!.catalog.doc(); await tend(0); expect(at[0]!.catalog.doc(), "one more run writes nothing").toBe(before);
+});
+test("what one camp carries from its making goes along to the camp begun from both", async () => {
+  const { at, ids, home, both } = await camps(...TWO), third = gatheredThing(ids, home).id, made = carriedFromMaking("forge");
+  for (const device of at) {
+    const title = recipeUri("catalog", ids[0]!), held = ownEntry(device.catalog.doc()!.tiddlers, title);
+    if (held) await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...plainRecordOrNull(held as never)!.tiddler, "floor-plugins": recipeRecordFields({ wikiSlug: ids[0]!, ...made })["floor-plugins"] }, "test") });
+  }
+  await both();
+  for (const device of at) expect(recipeFromRecord(plainRecordOrNull(ownEntry(device.catalog.doc()!.tiddlers, recipeUri("catalog", third)) as never)!, third).floorPlugins).toEqual(made.floorPlugins);
 });
 test("a guest in either camp reads that camp alone, though the other device gathered before it heard of them", async () => {
   const { at, ids, both } = await camps(...TWO); await both();

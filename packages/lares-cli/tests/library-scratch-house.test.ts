@@ -25,6 +25,8 @@ seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : []));
 const root = mkdtempSync(join(tmpdir(), "library-door-house-"));
 const storageDir = join(root, "hearth", "vessel"), genesisDir = join(root, "genesis");
+/** The library's canon bag and its id, as its making answered them. */
+let bag = "", wiki = "";
 let release = (): void => {};
 let vessel: Awaited<ReturnType<typeof openNodeVessel>>;
 let front: ReturnType<typeof serveUdsFront>;
@@ -61,6 +63,7 @@ beforeAll(async () => {
     await stand();
     const made = await ask("init-wiki", { slug: "library" });
     if (!made.ok) throw new Error(made.error ?? "library wiki refused");
+    bag = String(made.output["canonBag"]); wiki = String(made.output["slug"]);
     await down();
     const realm = join(root, "realms", "library");
     mkdirSync(join(realm, "bags", "library"), { recursive: true });
@@ -88,9 +91,12 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
   expect(readFileSync(body, "utf8")).toBe("scratch body");
   expect(JSON.parse(readFileSync(catalogue, "utf8"))).toHaveProperty("tiddlers");
   expect(existsSync(page)).toBe(true);
-  const got = await ask("tiddler-get", { recipe: "library", bag: "lar:///ha.ka.ba/bags/library", title });
+  const got = await ask("tiddler-get", { recipe: wiki, bag, title });
   expect(got.ok, got.error ?? "").toBe(true);
   expect(JSON.stringify(got.output)).toContain("Catalogue anchor:");
+  // The wiki's own record says it lays shelves, so the body's entry stands in the library and a person finds it there.
+  const entries = async () => (await ask("wiki-filter", { recipe: "library", filter: `[all[shadows]prefix[${title}/]]` })).output["titles"];
+  await expect.poll(entries, { timeout: 30_000 }).toEqual([`${title}/incoming.txt`]);
   const drafts = await ask("wiki-filter", { recipe: "library", filter: `[all[tiddlers]prefix[Draft of '${title}]]` });
   expect(drafts.ok, drafts.error ?? "").toBe(true);
   expect(drafts.output["titles"]).toEqual([]);
@@ -105,7 +111,7 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
 });
 
 test("a move, a rename and the all-shelf tend write through the door, and a second run and a raise leave the realm's git clean", async () => {
-  const realm = join(root, "realms", "library"), LIBRARY = "lar:///ha.ka.ba/bags/library";
+  const realm = join(root, "realms", "library");
   const git = (...args: string[]): string => execFileSync("git", ["-C", realm, ...args], { encoding: "utf8" }).trim();
   const titleOf = (kind: string): string => `lar:///ha.ka.ba/lares/library/${kind}`;
   const pageOf = (kind: string): string => join(realm, "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`);
@@ -114,7 +120,7 @@ test("a move, a rename and the all-shelf tend write through the door, and a seco
     expect(out.code, `${out.err}\n${out.out}`).toBe(0);
     return JSON.parse(out.json).data as Record<string, unknown>;
   };
-  const inBag = async (kind: string): Promise<unknown> => (await ask("tiddler-get", { recipe: "library", bag: LIBRARY, title: titleOf(kind) })).output["tiddler"] ?? null;
+  const inBag = async (kind: string): Promise<unknown> => (await ask("tiddler-get", { recipe: wiki, bag, title: titleOf(kind) })).output["tiddler"] ?? null;
   for (const name of ["one.txt", "two.txt"]) {
     writeFileSync(join(root, name), name);
     await runs("acquire", join(root, name), "to=moving/from");

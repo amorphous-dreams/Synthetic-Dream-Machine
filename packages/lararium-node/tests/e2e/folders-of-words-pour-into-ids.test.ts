@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 let two: TwoFaces;
@@ -51,4 +52,21 @@ test("a folder laid by its word pours whole, keeps its word, and holds one wiki 
   expect(readFileSync(torn, "utf8"), "nothing writes over it").toBe('{ "schema": "lar-folder-');
   expect(await read(0, "lar://garden/#Rose"), "its wiki waits").not.toContain("ana grows a rose");
   expect(existsSync(at("realms", "garden", "wikis", "garden", "Rose.tid"))).toBe(true);
+});
+
+test("the forge's folder pours into a wiki that carries the forge plugin, on a first stand and the next", async () => {
+  lay("realms/forge/wikis/forge/Anvil.tid", "Anvil", "hot iron");
+  lay("realms/orchard/wikis/orchard/Pear.tid", "Pear", "a ripe pear");
+  await two.refound(["ana", "ben"]);
+  await pour(0);
+  const plugins = (word: string): Promise<string> => two.call({ title: `lar://${word}/`, filter: "[has[plugin-type]]" });
+  for (const stand of ["first", "next"]) {
+    expect(await read(0, "lar://forge/#Anvil"), stand).toContain("hot iron");
+    expect(await plugins("forge"), stand).toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
+    const orchard = await plugins("orchard");
+    expect(orchard, `${stand}: the ask reads plugins there`).toContain("$:/plugins/flibbles/graph");
+    expect(orchard, `${stand}: another wiki carries none of it`).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
+    if (stand === "first") { await two.standAgain(); await pour(0); }
+  }
+  expect(idFolders()).toEqual([]);
 });
