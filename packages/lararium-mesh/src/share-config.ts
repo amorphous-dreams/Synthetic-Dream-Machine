@@ -38,7 +38,7 @@
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
-import { handleWord } from "./island.js";
+import { handleWord, houseKeeps } from "./island.js";
 import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
@@ -166,7 +166,7 @@ export function orphanedShares(entries: readonly ShareEntry[], maker: ShareFace,
 /** A share entry whose filter reads outside the title-list subset refuses by name, never a guess. */
 export class ShareConfigRefusal extends Error {
   override readonly name = "ShareConfigRefusal";
-  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing" | "share-name-wordless" | "share-entry-twice", detail: string) { super(`${reason}: ${detail}`); }
+  constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing" | "share-name-wordless" | "share-name-kept" | "share-entry-twice", detail: string) { super(`${reason}: ${detail}`); }
 }
 
 /** A BAG's slug: a bag rests at a path (`bags/<slug>`) and never fills an authority, so its dots stay. A wiki's slug reads the one wiki word. */
@@ -217,12 +217,14 @@ export function shareEntryWorkspace(entry: Pick<ShareEntry, "workspace">): strin
 
 /**
  * The name an entry publishes for its wiki, checked: absent or empty reads none. An address spells it by a plain word (`handleWord`),
- * so a name that grows none refuses `share-name-wordless`, and a reader never falls back on the maker's own word in silence.
+ * so a name that grows none refuses `share-name-wordless`, and a reader never falls back on the maker's own word in silence. A word
+ * every house keeps for itself refuses `share-name-kept`.
  */
 export function shareEntryHandle(entry: Pick<ShareEntry, "handle">): string | null {
   const handle = (entry.handle ?? "").trim();
   if (handle === "") return null;
   if (/\p{Cc}/u.test(handle) || handleWord(handle) === null) throw new ShareConfigRefusal("share-name-wordless", `${JSON.stringify(handle)} gives an address no plain word; a shared name needs at least one letter a-z or a digit, and no letter an address cannot spell`);
+  if (houseKeeps(handleWord(handle)!)) throw new ShareConfigRefusal("share-name-kept", `${JSON.stringify(handle)} names a wiki every house keeps for itself, so no link of theirs could reach yours by it; publish another name`);
   return handle;
 }
 

@@ -76,7 +76,7 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
       ...(typeof args["note"] === "string" && args["note"].length > 0 ? { note: args["note"] } : {}),
     };
     try { shareEntryWorkspace(entry); } catch (e) { throw new VerbRefusal("share-workspace-malformed", e instanceof Error ? e.message : String(e)); }
-    try { shareEntryHandle(entry); } catch (e) { throw new VerbRefusal("share-name-wordless", e instanceof Error ? e.message : String(e)); }
+    try { shareEntryHandle(entry); } catch (e) { throw new VerbRefusal(e instanceof ShareConfigRefusal ? e.reason : "share-name-wordless", e instanceof Error ? e.message : String(e)); }
     const { title: _t, ...fields } = shareEntryFields(entry);
     await control.put(mutableLarRecord(title, fields, "share-config"), ORIGIN);
     // The entry no owner claimed turns into this one: a share names one maker's wiki, so no second entry stays beside it.
