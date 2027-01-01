@@ -21,8 +21,8 @@ import { runBrowserSovereignWorker } from "./browser-sovereign-island-model.js";
 
 /** The page's word that its island failed outside any message the kernel answers. */
 interface PageIslandError { readonly type: "page-island:error"; readonly error: string }
-/** The vessel's word that this page's island ended: its session closed, or its pool did. */
-interface PageIslandEnded { readonly type: "page-island:ended" }
+/** The vessel's word that this page's island ended: its session closed, its pool did, or the vessel refused the wiki. `why` carries that refusal. */
+interface PageIslandEnded { readonly type: "page-island:ended"; readonly why?: string }
 
 const isWord = <T extends { readonly type: string }>(raw: unknown, type: T["type"]): raw is T =>
   typeof raw === "object" && raw !== null && (raw as { type?: unknown }).type === type;
@@ -31,6 +31,8 @@ const isWord = <T extends { readonly type: string }>(raw: unknown, type: T["type
 export interface PageIslandBody extends VesselWorkerHandle {
   /** THE PAGE LEFT (its tab closed or reloaded): each wait on it ends by name. A port tells no browser alike that its far end left. */
   left(why: string): void;
+  /** End the page's island; `why` reaches the page where the vessel refused its wiki. */
+  terminate(why?: string): void;
 }
 
 /** THE VESSEL'S HALF: a page's port as the pool's island handle. `repo` names the vessel's own, whose grants and calls this half answers for. */
@@ -59,7 +61,7 @@ export function pageIslandBody(port: MessagePort, repo: object | null): PageIsla
     onError: (cb) => body.listen((raw) => { if (isWord<PageIslandError>(raw, "page-island:error")) cb(new Error(raw.error)); }),
     // A listener that comes past the end hears it at once, so no wait begins on a page that already left.
     onExit: (cb) => { if (ended) { cb("the page left"); return () => {}; } exits.add(cb); return () => { exits.delete(cb); }; },
-    terminate: () => { if (!ended) port.postMessage({ type: "page-island:ended" } satisfies PageIslandEnded); end("the island exited (terminated)"); },
+    terminate: (why?: string) => { if (!ended) port.postMessage({ type: "page-island:ended", ...(why === undefined ? {} : { why }) } satisfies PageIslandEnded); end("the island exited (terminated)"); },
     left: (why) => end(why),
   };
   port.addEventListener("message", (event) => { if (isWord<{ readonly type: "ready" }>(event.data, "ready")) ready = event.data; });
@@ -130,7 +132,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
     port.addEventListener("message", (event) => {
       if (vessel !== port) return;                        // a vessel this page left says nothing here
       const raw = event.data as { readonly requestId?: unknown } | null;
-      if (isWord<PageIslandEnded>(raw, "page-island:ended")) { port.close(); options.ended?.(); ended(new Error("the vessel ended this page's island")); return; }
+      if (isWord<PageIslandEnded>(raw, "page-island:ended")) { port.close(); options.ended?.(); ended(new Error(raw.why ?? "the vessel ended this page's island")); return; }
       if (isWord<IslandMsg_Manifest>(raw, "manifest")) { onManifest(raw); return; }
       if (typeof raw?.requestId === "string") asked.delete(raw.requestId);
       hear(raw);

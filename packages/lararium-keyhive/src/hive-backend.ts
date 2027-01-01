@@ -449,6 +449,23 @@ export class HiveBackend implements DocumentBackend {
     locks.add(lock); (this.#guards.get(lock) ?? this.#guards.set(lock, new Set()).get(lock)!).add(store);
     return true;
   }
+  /**
+   * Every private document this home may read, opened or not: `own` under a lock its circle or this hive alone bore, `lent` under
+   * another keeper's. `guests` names each of its own that somebody outside its circle may read too.
+   */
+  async documents(): Promise<{ readonly own: readonly DocumentAddress[]; readonly lent: readonly DocumentAddress[]; readonly guests: readonly DocumentAddress[] }> {
+    this.#standing("open"); await this.#noted;
+    const { hive, circle } = this.ports, house = new Set([hive.id, ...circle !== undefined && await hive.knows(circle) ? [circle, ...(await hive.seats(circle)).keys()] : []]);
+    const own: DocumentAddress[] = [], lent: DocumentAddress[] = [], guests: DocumentAddress[] = [];
+    for (const store of [...new Set([...this.#locks.keys(), ...this.#handed.keys()])].sort() as DocumentAddress[]) {
+      if (isOpenGround(store) || !await this.holds(store)) continue;
+      const seats = (await Promise.all([...await this.#locksOf(store)].map((lock) => hive.seats(lock).catch(() => new Map<string, string>())))).filter((each) => each.get(hive.id) === "admin" || (circle !== undefined && each.get(circle) === "admin"));
+      (seats.length > 0 ? own : lent).push(store);
+      if (seats.some((each) => [...each].some(([who, power]) => power !== "relay" && !house.has(who)))) guests.push(store);
+    }
+    return { own, lent, guests };
+  }
+
   /** Note a claim; an open shelf reads the new lock, and a carried document holds it. */
   async #claim(store: string, lock: string): Promise<void> {
     await this.#noted;

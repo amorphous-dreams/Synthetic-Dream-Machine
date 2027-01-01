@@ -22,6 +22,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/nexus-seats
  */
+import { foundingPlaceOf, readFaceIndexSync } from "./face-index.js";
+import { larIdentityDir } from "./vessel-paths.js";
 import { readFileSync } from "node:fs";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -140,7 +142,7 @@ export async function keysOfFace(sealHome: string, nexus: string, face: number):
  */
 async function sharedHome(repo: Repo, nexus: string, looks = false): Promise<HomeAbroad | null> {
   const dark = (): never => { throw new VerbRefusal("hive-dark", "hive-dark: this hearth's founding face stands dark, and it keeps the boards the hearth holds at this Nexus, so they open to nobody here; unlock it (`lares wear`)"); };
-  const anchors = await loadIdentityAnchors(0).catch((fault: unknown) => { if (fault instanceof CustodyLocked) return dark(); throw fault; });
+  const anchors = await loadIdentityAnchors(foundingPlaceOf(readFaceIndexSync(larIdentityDir()))).catch((fault: unknown) => { if (fault instanceof CustodyLocked) return dark(); throw fault; });
   const group = anchors?.personaGroupId, key = group && await faceKeyOf(group);
   if (!group || !key) return null;
   if (!(looks ? await faceLitOn(repo, key) : await standFaceOn(repo, group))) dark();

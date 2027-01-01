@@ -242,8 +242,12 @@ export class Hive {
       const at = await this.#membered(on), held = new Map((await this.#members(on)).map((m) => [idOf(m.who), m.can]));
       for (const guest of keeping) { const power = held.get(bare(guest)); if (power) await this.kh.addMember(this.#person(guest), at, power); }
       await this.kh.revokeMember(this.#person(who), false, at);
+      // ONE HAND TAKES BACK ONE WORD: where another device seated them too, they sit on, and an ending that stayed quiet would mislead.
+      if ((await this.#members(on)).some((m) => idOf(m.who) === bare(who))) throw new Error("seat-held-by-another: this device's word for that seat ended, and another device still holds it; end it there, or by the card");
     });
   }
+  /** Every store this hive reaches, through a circle or alone. */
+  stores(): Promise<string[]> { return this.#act(async () => (await this.kh.reachableDocs()).map(({ doc }) => idOf(doc.docId))); }
   /** What `who` holds on a store, through a circle or alone; null for nothing. */
   power(store: string, who: string): Promise<HivePower | null> { return this.#act(() => this.#power(this.#doc(store), who)); }
   async #power(doc: KH.DocumentId, who: string): Promise<HivePower | null> {

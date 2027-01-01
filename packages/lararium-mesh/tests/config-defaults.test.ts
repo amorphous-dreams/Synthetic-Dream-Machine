@@ -6,8 +6,8 @@ import { describe, expect, test } from "vitest";
 import {
   BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
   SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra,
-  FORGE_KIND, FORGE_REPO_KIND, FORGE_REPOS, FORGE_SETTINGS, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoShadow, forgeRepoTitle, forgeSettingShadow,
-  forgeTrunk, repoNameOf, seatOfFields, sameSeat, shippedForgeRecord, trunkFactTitle,
+  FORGE_KIND, FORGE_LINES, FORGE_REPO_KIND, FORGE_REPOS, FORGE_SETTINGS, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeLineShadow, forgeRepoShadow, forgeRepoTitle, forgeSettingShadow,
+  forgeTrunk, repoNameOf, seatOfFields, sameSeat, seatUnder, shippedForgeRecord, trunkFactTitle,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -136,3 +136,14 @@ describe("config-defaults", () => {
     expect(configShadowBody(PERSONA_SLOTS_TITLE)).toBe("title: $:/config/lares/persona/slots\ntype: text/vnd.tiddlywiki\n");
   });
 });
+  test("a line titles beneath its seat, on its own trunk and its own fact, and never reads as the seat", () => {
+    const line = FORGE_LINES.find((l) => l.repo === HOUSE_REPO && l.line === "founding")!;
+    const seat = seatUnder(line);
+    expect(forgeRepoTitle(line)).toBe(`${forgeRepoTitle(seat)}/line/founding`);
+    expect(trunkFactTitle(line)).toBe(`${trunkFactTitle(seat)}/line/founding`);
+    expect(sameSeat(line, seat)).toBe(false);
+    expect(seatOfFields(shippedForgeRecord(forgeRepoTitle(line)))).toEqual({ ...seat, line: "founding" });
+    expect(forgeTrunk(shippedForgeRecord(forgeRepoTitle(line)), line)).toBe(line.trunk);
+    expect(forgeLineShadow(line).body).toContain(`\ntrunk: ${line.trunk}\n`);
+  });
+

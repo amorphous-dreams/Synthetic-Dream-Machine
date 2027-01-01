@@ -131,6 +131,7 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     faceStanding: (face) => holder.faceStanding(face),
     wardPublicKey: (face) => holder.wardPublicKey(face),
     lockFace: (custodyId) => holder.lockFace(custodyId),
+    retireFace: (custodyId, into) => holder.retireFace(custodyId, into),
     lock: () => holder.lock(),
     isHome: (h) => HOMES.has(h),
     faceAtom: (group) => ({ home: "identity", file: faceAtomGroupFile(group) }),

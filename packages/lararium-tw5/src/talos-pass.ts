@@ -9,7 +9,7 @@
  */
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { BENCH_KAPAE, BENCH_READY, READYING_ROOT, READYING_WALKS, SPIRIT_ROOT, TALOS_ERA_TITLE, benchKeyOf, benchTitleOf, isBenchBranch, isBenchSlot, readyingTitleOf, sameSeat, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
+import { BENCH_KAPAE, BENCH_READY, READYING_ROOT, READYING_WALKS, SPIRIT_ROOT, TALOS_ERA_TITLE, benchKeyOf, benchTitleOf, isBenchBranch, isBenchSlot, landingWordOf, readyingTitleOf, sameSeat, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
@@ -45,9 +45,9 @@ export const TALOS_PASS = "talos";
  * one (tools/talos-land.mjs `benchReadies` at a body's end, `pushedReadies` for every pushed bench head its mirror finds).
  * `touches` names the paths the head changes against the target (space-joined): the gates' `touches` door reads it, so heads
  * sharing a file crest in sequence. `tier` names the bench tier the run took (`small` | `whole`), so the era reads what judged it. The head queues with
- * its seat's gates and lands on that seat's trunk.
+ * its seat's gates and lands on that seat's trunk, or on its `line`'s trunk where its history rides one (blank on the seat's own).
  */
-export const BENCH_FIELDS = ["seat", "forge", "repo", "branch", "head", "state", "why", "by", "tree", "staged", "build", "tests", "touches", "tier"] as const;
+export const BENCH_FIELDS = ["seat", "forge", "repo", "line", "branch", "head", "state", "why", "by", "tree", "staged", "build", "tests", "touches", "tier"] as const;
 
 /** The era this wiki's `$:/config/lares/talos/era` names (`alpha` where it names none). Pure over the wiki. */
 export const eraOf = (wiki: Pick<TalosWiki, "get">): TalosEra => talosEra(wiki.get(TALOS_ERA_TITLE)?.["text"]);
@@ -152,7 +152,7 @@ export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<Git
     const gates = gatesFor(at);
     if (heard?.["ready"] !== "yes") { gates.withdraw(branch); continue; }
     if (wiki.get(readyingTitleOf(at))?.["state"] === READYING_WALKS) continue;
-    const key = `${pet}\n${at.forge}/${at.repo}`;
+    const key = `${pet}\n${landingWordOf(at)}`;
     if (!formed.has(key)) formed.set(key, shrineFormed(wiki, pet, at));
     if (!formed.get(key)) continue;
     gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
@@ -219,7 +219,7 @@ export function talosPass(wiki: TalosWiki): void {
     const landed = landedCrestOf(wiki, String(judged?.["branch"] ?? ""), rev);
     if (landed !== undefined && (!was || (was["ready"] === "no" && was["rev"] === rev))) { if (was) wiki.remove(title); continue; }
     const why = landed !== undefined ? `landed: ${landed} carried ${rev}` : bench?.["state"] === BENCH_KAPAE ? asideWhy(bench) : unreadyWhy(bench, era);
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev, tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev, tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "", line: judged?.["line"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }
@@ -249,8 +249,8 @@ export const LAND_PLACE = "forge-node";
 /** A crest's heads as its msg carries them, in order: `<branch>@<sha>` each, space-joined (the msg's `caused-by`). Pure. */
 export const crestCause = (votum: Pick<BenchVotum, "heads">): string => votum.heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
 
-/** A crest's seat as its title hashes it: `<forge>/<repo>`, since a fork shares its upstream's shas. Pure. */
-const seatKeyOf = (votum: Pick<BenchVotum, "forge" | "repo">): string => `${votum.forge}/${votum.repo}`;
+/** A crest's landing as its title hashes it: its seat, and its line where it rides one, since a fork shares its upstream's shas. Pure. */
+const seatKeyOf = (votum: Pick<BenchVotum, "forge" | "repo" | "line">): string => landingWordOf(votum);
 
 /** The one msg a crest writes. One per (msg-from, seat, caused-by, msg-to): the title hashes all four. Pure. */
 export function crestMsgOf(votum: BenchVotum): Record<string, string> {
@@ -260,7 +260,7 @@ export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   return {
     title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
     "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "land", place: LAND_PLACE,
-    forge: votum.forge, repo: votum.repo, target: votum.branch, owners: votum.heads.map((h) => h.owner).join(" "),
+    forge: votum.forge, repo: votum.repo, ...(votum.line ? { line: votum.line } : {}), target: votum.branch, owners: votum.heads.map((h) => h.owner).join(" "),
     text: `Talos asks the land hand to land ${n} head${n === 1 ? "" : "s"} on ${votum.branch}, in this order: ${cause}`,
   };
 }

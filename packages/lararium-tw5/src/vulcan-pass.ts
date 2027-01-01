@@ -332,7 +332,7 @@ export interface CrestHead { readonly branch: string; readonly sha: string }
  * What a crest msg asks the land hand: its heads in order, the target trunk (null where the crest names none, so the land hand
  * reads the crest seat's entry in the forge wiki), and the seat (`forge`, `repo`) whose mirror it lands through.
  */
-export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null }
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null; readonly line?: string }
 /** What a word asks the tell hand: carry `note` to `to` (a pet, or `<pet>/<bearing>` for one stream) through the msg door, naming the run that caused it (talos-ci.ts). */
 export interface TellAsk { readonly to: string; readonly cause: string; readonly note: string }
 export type OpenAsk =
@@ -351,7 +351,7 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   const opt = (key: string): string | null => ((fields[key] ?? "") === "" ? null : fields[key]!);
   if (tags.includes(CREST_TAG)) {
     if (fields["subscribable"] !== "land") return null;
-    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo") } };
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo"), ...(opt("line") ? { line: opt("line")! } : {}) } };
   }
   if (fields["subscribable"] === "tell" && fields["place"] === "forge-node") {
     return { title: fields["title"], asked, kind: "tell", ask: { to: (fields["msg-to"] ?? "").replace(/^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\//, ""), cause: fields["caused-by"] ?? "", note: fields["note"] ?? "" } };

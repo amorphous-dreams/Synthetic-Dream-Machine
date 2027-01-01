@@ -1,4 +1,5 @@
 import { faceWho } from "@lararium/mesh/face-who";
+import { fnv32 } from "@lararium/mesh/small-hash";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
@@ -364,6 +365,7 @@ import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
 import { holderJobWaitRoad, listContentDrawers, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, } from "./repo-helpers.js";
+import { homeTakenWords, takeOlderHomes } from "./older-home.js";
 import { listFaceOrdinals, listAnchoredPersonas, loadAnchorsOfGroup, loadIdentityAnchors } from "./identity-anchors.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readFaceMount } from "./worn-mount.js";
@@ -456,17 +458,9 @@ function defaultGenesisDir(): string {
   return daemonGenesisDir();
 }
 
-/** FNV-1a 32-bit over a string → a STABLE non-negative index label. Deterministic per axis-id, so
- *  the SAME axis id maps to the SAME index in EVERY turn's vector — the cross-turn alignment a sparse
- *  form-vector needs. (A dense global basis index would be exact, but the stored `document` does not
- *  carry it — see parseFormVector; this keeps the axis IDENTITY instead of discarding it.) */
+/** Map an axis id to its stable unsigned 32-bit vector index. */
 function axisIdToIndex(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;   // unsigned 32-bit
+  return fnv32(id);
 }
 
 /**
@@ -1460,6 +1454,18 @@ async function prepareNodeBootOn(
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
     acts: faceActsOf, boards: (group, end) => boardsOfLink(group, end), worn: () => hats.worn()?.atom?.key ?? null, aside: (device) => asideDevices.holds(device),
   });
+  // ONE CARD, TWO HOMES: where a face stands here twice, once founded alone and once joined, the joined home takes the older one's pages
+  // before any face lights. A house that wore the older half wears the joined one from here on. A takeover that stops leaves both homes
+  // as they stood, says why, and the next standing asks again.
+  if (sovereign) try {
+    for (const home of await takeOlderHomes(repo)) {
+      for (const line of homeTakenWords(home)) console.log(`[faces] ${line}`);
+      if (home.stuck.length > 0 || hats.worn()?.mount?.handleIndex !== home.older) continue;
+      setMountedFace(home.newer);
+      const mount = await sovereign.faceMount(storageDir);
+      if (mount) { hats.stand(hatOfMount(mount)); hats.wear(mount.personaGroupId); }
+    }
+  } catch (e) { console.warn(`[faces] a face stands here in two homes, and the joined one took nothing over yet: ${e instanceof Error ? e.message : String(e)}`); }
   /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
   const lightHomeOf = (group: string): Promise<HatAtom | null> => standFaceOn(repo, group);
   /** THE FLOOR STANDS KEYED BY THE PLACE'S OWN HIVE, which opens with no face; a place asked to stand as a herm registers no floor wiki. */

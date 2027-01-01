@@ -32,7 +32,8 @@ const DIGEST = /^[0-9a-f]{64}$/;
 
 export type FaceIndexEntry =
   | { readonly custodyId: string; readonly group: string | null; readonly ask: string | null }
-  | { readonly tombstone: true };
+  /** A place nobody fills; `into` names the face that took over the one which left it. */
+  | { readonly tombstone: true; readonly into?: string };
 /** The mark only the person's card reads (`faceCardMark`), in the face's own folder: it leaves with the face. */
 export const CARD_MARK_FILE = "card-mark";
 export interface FaceIndex { readonly faces: readonly FaceIndexEntry[] }
@@ -71,9 +72,10 @@ export function decodeFaceIndex(bytes: Uint8Array | null): FaceIndex {
   return { faces: faces.map((raw, at): FaceIndexEntry => {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new FaceIndexRefused(`entry ${at} is not an object`);
     const keys = Object.keys(raw).sort().join(",");
-    if (keys === "tombstone") {
-      if ((raw as { tombstone: unknown }).tombstone !== true) throw new FaceIndexRefused(`entry ${at} is a malformed tombstone`);
-      return { tombstone: true };
+    if (keys === "tombstone" || keys === "into,tombstone") {
+      const { tombstone, into } = raw as { tombstone: unknown; into?: unknown };
+      if (tombstone !== true || (into !== undefined && (typeof into !== "string" || !CUSTODY_ID.test(into)))) throw new FaceIndexRefused(`entry ${at} is a malformed tombstone`);
+      return into === undefined ? { tombstone: true } : { tombstone: true, into: into as string };
     }
     if (keys !== "ask,custodyId,group") throw new FaceIndexRefused(`entry ${at} carries a field beyond custodyId, group and ask`);
     const { custodyId, group, ask } = raw as { custodyId: unknown; group: unknown; ask: unknown };
@@ -201,12 +203,21 @@ export function listFaceFiles(identityDir: string, index: FaceIndex): Array<read
   return out;
 }
 
-/** Retire a face: its entry becomes a tombstone and no other ordinal moves. */
-export async function tombstoneFaceEntry(io: Pick<CustodyIo, "read" | "write">, identityDir: string, ordinal: number): Promise<void> {
+/**
+ * Retire a face another took over: its entry becomes a tombstone that names the one which took it, and no other ordinal moves. A place
+ * that named the leaving face names the new one from here on, so every left place leads to a face that stands in one step.
+ */
+export async function tombstoneFaceEntry(io: Pick<CustodyIo, "read" | "write">, identityDir: string, custodyId: string, into: string): Promise<void> {
   const index = await readFaceIndex(io, identityDir);
-  if (!Number.isInteger(ordinal) || ordinal < 0 || ordinal >= index.faces.length) throw new FaceIndexRefused("no face stands at this ordinal");
-  const faces = index.faces.map((f, i): FaceIndexEntry => (i === ordinal ? { tombstone: true } : f));
+  if (into === custodyId || findFace(index, { custodyId }) === null || findFace(index, { custodyId: into }) === null) throw new FaceIndexRefused("a face leaves the index only for another that stands there");
+  const faces = index.faces.map((f): FaceIndexEntry => ("custodyId" in f ? f.custodyId === custodyId : f.into === custodyId) ? { tombstone: true, into } : f);
   await io.write(faceIndexPath(identityDir), encodeFaceIndex({ faces }));
+}
+
+/** The place of the face this hearth began with: place 0, or the face that took over the one which began there. */
+export function foundingPlaceOf(index: FaceIndex): number {
+  const first = index.faces[0];
+  return first && "tombstone" in first && first.into !== undefined ? findFace(index, { custodyId: first.into })?.ordinal ?? 0 : 0;
 }
 
 /** What the index says of a face: by custodyId, group digest, ask digest or ordinal. Null where it names none. */

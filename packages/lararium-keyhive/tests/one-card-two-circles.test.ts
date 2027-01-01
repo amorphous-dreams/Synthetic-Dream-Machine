@@ -26,6 +26,7 @@ import { verifyPersonaKelFull } from "@lararium/mesh/persona-kel";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { base64ToBytes } from "../src/bytes-base64.js";
 import { faceBindings, type BindingContext, type FaceBindingPorts } from "../src/face-bindings.js";
+import { handPages } from "../src/hand-pages.js";
 import { Hive } from "../src/hive.js";
 import type { HiveDoor } from "../src/hive-port.js";
 import { mintJoiningHive, seatJoiningHive } from "../src/joining-hive.js";
@@ -64,8 +65,8 @@ const repoOver = (vessel: VesselHives): Repo => { const repo = openRepo({ backen
 const shut = async (repo: Repo): Promise<void> => { repos.splice(repos.indexOf(repo), 1); await repo.shutdown(); };
 
 /** The one layer both devices compute from the card's private name. */
-async function layer() {
-  const key = hexToBytes((await testFaceCard(CARD)).name.replace(/^0x/, "")), url = layerDocUrl(wikiAddressKey(key, "notes"), "working") as AutomergeUrl, docId = parseAutomergeUrl(url).documentId;
+async function layer(slug = "notes") {
+  const key = hexToBytes((await testFaceCard(CARD)).name.replace(/^0x/, "")), url = layerDocUrl(wikiAddressKey(key, slug), "working") as AutomergeUrl, docId = parseAutomergeUrl(url).documentId;
   return { url, docId, at: addressOfDocument(docId) };
 }
 type Layer = Awaited<ReturnType<typeof layer>>;
@@ -240,7 +241,7 @@ async function invited() {
   const events = (await seatJoiningHive(laptop.hive, { circle: mine, card: minted.card, deviceKey })).map(base64ToBytes);
   await laptop.backend.news();
   const lights = async (vessel: VesselHives): Promise<LitHome> => { const home = await vessel.light("joined", joinedRest.lit(mine)); await home.hive.hear(events); const link = await wire(home, laptop); await link.settle(); return home; };
-  return { one, rests, place, desk, laptop, onLaptop, before, early, theirs, lights };
+  return { one, rests, place, desk, laptop, onLaptop, before, early, mine, theirs, lights };
 }
 /** The browser starts again after the join, and its homes get named in this order: the last one named leads. */
 async function reopened(at: Awaited<ReturnType<typeof invited>>, order: readonly ("lone" | "joined")[]) {
@@ -286,4 +287,114 @@ test("one title written on both devices: once the words meet, both devices show 
   await expect.poll(() => doc.doc()?.["Bread"], { timeout: 5000 }).toBe("from the laptop");
   expect(doc.doc()!["List"]).toBe((await page(at.onLaptop, at.one))["List"]);
   expect(Object.values(getConflicts(doc.doc()!, "List") ?? {}).sort()).toEqual(["eggs", "milk"]);
+});
+
+/** One circle seats a device of the other: the two meet, the seat lands, and the seated one hears it. */
+const seats = async (by: LitHome, circle: string, who: LitHome): Promise<void> => { await acquaint(by, who); await by.hive.seat(circle, who.hive.id, "edit"); await who.hive.hear(await by.hive.eventsFor(who.hive.id)); };
+
+/** The card's cold key ends the laptop's seat in the joined circle, as a lost device's ending does, and the browser's homes hear it. */
+async function laptopSentAway(at: Awaited<ReturnType<typeof invited>>, stays: readonly LitHome[]): Promise<void> {
+  const card = await testFaceCard(CARD), cold = await Hive.open({ seed: async () => card.circle.seed.slice(), rest: { read: async () => null, swap: async () => {} } });
+  for (const { hive } of [...stays, at.laptop]) { await cold.meet(await hive.card()); await cold.hear(await hive.eventsFor(cold.id)); }
+  await cold.unseat(at.mine, at.laptop.hive.id, stays.map(({ hive }) => hive.id));
+  for (const { hive } of stays) await hive.hear(await cold.eventsFor(hive.id));
+  await cold.close();
+}
+/** What the laptop may do under each lock of the page, as the joined home reads it. */
+const laptopMay = async (at: Awaited<ReturnType<typeof invited>>, joined: LitHome): Promise<readonly (string | null)[]> => Promise.all([...await joined.backend.locks(at.one.at)].map((lock) => joined.hive.power(lock, at.laptop.hive.id)));
+
+/**
+ * A word opens where its reader sits in the writer's circle, and counts where its writer sits in the reader's. So two circles that seat
+ * each other's devices read as one, AND A DEVICE SENT AWAY FROM ONE KEEPS ITS SEAT IN THE OTHER: new words may go under either lock. A
+ * join therefore never seats another device in the circle founded alone.
+ */
+test("RED ROAD: two circles that seat each other share every word, and a laptop sent away from the joined one still opens the other's lock", async () => {
+  const at = await invited(), { lone, joined, repo } = await reopened(at, ["lone", "joined"]);
+  await seats(lone, at.theirs, joined); await seats(lone, at.theirs, at.laptop); await seats(at.laptop, at.mine, lone); await joined.hive.hear(await at.laptop.hive.eventsFor(joined.hive.id));
+  await expect.poll(async () => { for (const home of [lone, joined, at.laptop]) await home.backend.news(); return [await page(repo, at.one), await page(at.onLaptop, at.one)]; }, { timeout: 5000 }).toEqual([BOTH, BOTH]);
+  await laptopSentAway(at, [joined, lone]);
+  expect((await laptopMay(at, joined)).filter((may) => may !== null)).toEqual(["edit"]);
+});
+
+test("the joined home takes the page over: its words reach the laptop with no seat in the older circle, and a laptop sent away opens nothing more", async () => {
+  const at = await invited(), { vessel, joined, repo } = await reopened(at, []);
+  await standsLayer(vessel, "lone", repo, at.one);
+  await repo.find<Page>(at.one.url);
+  await standsLayer(vessel, "joined", repo, at.one);
+  await expect.poll(async () => [await page(repo, at.one), await page(at.onLaptop, at.one)], { timeout: 5000 }).toEqual([BOTH, BOTH]);
+  await laptopSentAway(at, [joined]);
+  expect((await laptopMay(at, joined)).every((may) => may === null)).toBe(true);
+  await save(repo, at.one, "Secret", "after the laptop left"); await joined.backend.news();
+  expect(await page(at.onLaptop, at.one)).toEqual(BOTH);
+});
+
+const piecesOf = (at: Rest): number => [...at.pieces.values()].reduce((sum, each) => sum + each.size, 0);
+
+test("the older home hands over every page it made, pages nobody opened too; the laptop reads them, and a second run writes nothing", async () => {
+  const at = await invited(), shelf = await layer("shelf");
+  await at.before.begins(shelf.docId, "lone"); await begin(at.early, shelf); await save(at.early, shelf, "Atlas", "only here");
+  await shut(at.early); await rest(at.before);
+  const vessel = await stand(resting(0x31)), lone = await vessel.light("lone", at.rests.lone.lit(at.theirs)), joined = await at.lights(vessel);
+  expect(await lone.backend.documents()).toEqual({ own: [at.one.at, shelf.at].sort(), lent: [], guests: [] });
+  const ran = await handPages(lone.backend, joined.backend);
+  expect({ ...ran, handed: [...ran.handed].sort() }).toEqual({ handed: [at.one.at, shelf.at].sort(), stuck: [], lent: [], guests: [] });
+  await joined.backend.news(); await at.laptop.backend.news();
+  await expect.poll(() => page(at.onLaptop, at.one), { timeout: 5000 }).toEqual(BOTH);
+  await expect.poll(() => at.laptop.backend.holds(shelf.at), { timeout: 5000 }).toBe(true);
+  expect(await page(at.onLaptop, shelf)).toEqual({ Atlas: "only here" });
+  expect((await laptopMay(at, joined)).every((may) => may === "edit")).toBe(true);
+  const held = (await joined.backend.trade.names((await joined.backend.trusts(shelf.at))[0]!)).size;
+  expect(await handPages(lone.backend, joined.backend)).toEqual(ran);
+  expect((await joined.backend.trade.names((await joined.backend.trusts(shelf.at))[0]!)).size).toBe(held);
+  await laptopSentAway(at, [joined]);
+  expect((await laptopMay(at, joined)).every((may) => may === null)).toBe(true);
+  expect(piecesOf(at.rests.lone)).toBeGreaterThan(0);
+  expect(faults).toEqual([]);
+});
+
+test("a page that will not land gets named with its reason, the others cross, and the next run carries it", async () => {
+  const at = await invited(), shelf = await layer("shelf");
+  await at.before.begins(shelf.docId, "lone"); await begin(at.early, shelf); await save(at.early, shelf, "Atlas", "only here"); await shut(at.early); await rest(at.before);
+  const vessel = await stand(resting(0x31)), lone = await vessel.light("lone", at.rests.lone.lit(at.theirs)), joined = await at.lights(vessel);
+  const full = { store: (id: never, batch: never) => (id === shelf.at ? Promise.reject(new Error("the disk is full")) : joined.backend.store(id, batch)), flush: (ids?: never) => joined.backend.flush(ids) };
+  expect(await handPages(lone.backend, full)).toMatchObject({ handed: [at.one.at], stuck: [{ document: shelf.at, why: "the disk is full" }] });
+  expect(await joined.backend.holds(shelf.at)).toBe(false);
+  expect(await handPages(lone.backend, joined.backend)).toMatchObject({ stuck: [] });
+  expect(await joined.backend.holds(shelf.at)).toBe(true);
+});
+
+test("a page a friend lent the older home stays there and gets named; a page the older home lent a friend crosses and gets named", async () => {
+  const at = await invited(), lentPage = await layer("a-friends-page");
+  const friendRest = resting(0x44), friendsCircle = await founds(friendRest), friendPlace = await stand(resting(0x45)), friend = await friendPlace.light("face", friendRest.lit(friendsCircle)), onFriend = repoOver(friendPlace);
+  await friendPlace.begins(lentPage.docId, "face"); await begin(onFriend, lentPage); await save(onFriend, lentPage, "Pie", "a friend's");
+  await shut(at.early); await rest(at.before);
+  const vessel = await stand(resting(0x31)), lone = await vessel.light("lone", at.rests.lone.lit(at.theirs)), joined = await at.lights(vessel);
+  await acquaint(lone, friend); await lone.hive.seat((await lone.backend.trusts(at.one.at))[0]!, friend.hive.id, "read");
+  await friend.hive.hear(await lone.hive.eventsFor(friend.hive.id));
+  const [lock] = await friend.backend.trusts(lentPage.at);
+  await friend.hive.seat(lock!, lone.hive.id, "edit"); await lone.hive.hear(await friend.hive.eventsFor(lone.hive.id));
+  await lone.backend.handed(lentPage.at, [lock!]);
+  const ran = await handPages(lone.backend, joined.backend);
+  expect(ran).toEqual({ handed: [at.one.at], stuck: [], lent: [lentPage.at], guests: [at.one.at] });
+  expect(await joined.backend.holds(lentPage.at)).toBe(false);
+});
+
+test("a page that stays open reads on in the joined home: words typed after the handover reach the laptop, the older home goes dark, and a restart without it keeps all", async () => {
+  const at = await invited(); await shut(at.early); await rest(at.before);
+  const vessel = await stand(at.place); await vessel.light("lone", at.rests.lone.lit(at.theirs)); await vessel.begins(at.one.docId, "lone");
+  const repo = repoOver(vessel), open = await repo.find<Page>(at.one.url);
+  const joined = await at.lights(vessel);
+  await expect(vessel.handOver("lone", "nobody")).rejects.toThrow("hive-dark: the newer home");
+  const handing = vessel.handOver("lone", "joined");
+  await save(repo, at.one, "Typed", "while it crossed");
+  expect(await handing).toMatchObject({ stuck: [], lent: [], handed: [at.one.at] });
+  await save(repo, at.one, "Mint", "after it crossed");
+  const ALL: Page = { ...BOTH, Typed: "while it crossed", Mint: "after it crossed" };
+  await expect.poll(() => page(at.onLaptop, at.one), { timeout: 5000 }).toEqual(ALL);
+  await vessel.darken("lone");
+  await save(repo, at.one, "Sage", "the older home dark");
+  expect({ ...open.doc() }).toEqual({ ...ALL, Sage: "the older home dark" });
+  await expect.poll(() => page(at.onLaptop, at.one), { timeout: 5000 }).toEqual({ ...ALL, Sage: "the older home dark" });
+  expect(await alone(joined, at.one)).toEqual({ ...ALL, Sage: "the older home dark" });
+  expect(faults).toEqual([]);
 });

@@ -116,12 +116,9 @@ describe("a landing keeps the face a joined vessel wears", () => {
     expect(seam.writes).toEqual(["secret", "record", "veil-lift", "init", "clear"]);
   });
 
-  test("RED: a face founded here from the same card refuses the join by name and writes nothing; CONTROL: another card's face lets it land", async () => {
+  test("a face founded here from the same card lands beside its older half; the house takes that one over as it next stands", async () => {
     bootstrapNaming(null);
-    seam.standing = [{ personaGroupId: "group-zero", personaKelPrefix: "persona-other-card" }, { personaGroupId: "group-alone", personaKelPrefix: "persona-one-card" }];
-    await expect(runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } })).rejects.toMatchObject({ refusal: "face-founded-here", message: expect.stringContaining("stay safe") });
-    expect(seam.writes).toEqual([]);
-    seam.standing = seam.standing.slice(0, 1);
+    seam.standing = [{ personaGroupId: "group-alone", personaKelPrefix: "persona-one-card" }];
     await runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } });
     expect(seam.writes).toContain("init");
   });

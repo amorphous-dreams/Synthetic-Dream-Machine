@@ -26,7 +26,7 @@
  * BOTH HANDS, EVERY BODY (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape below holds the `lares`
  * CLI and the lares MCP seat, the seat started with the body; `bothHands` reads that off the argv, and the suite holds every shape to it.
  *
- *   codex-cli    `codex exec -c developer_instructions=<seed + the wake> [-c projects={<cwd>=trusted}] [-m <slug>] -c approval_policy="never"
+ *   codex-cli    `codex exec -c developer_instructions=<seed + the wake> [-c projects={<cwd>=trusted}] [-m <slug>] -c model_reasoning_effort=<low|medium> -c approval_policy="never"
  *                --skip-git-repo-check -s danger-full-access <the one line>`, detached, in `cwd=`, as claude-cli runs; `project_doc_max_bytes=0`
  *                keeps the bench's AGENTS.override.md (a link to the seed) out, so the seed reaches the model once
  *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `cwd=` (default: the
@@ -77,6 +77,9 @@ export async function twinBurns(title, realm, { read, remove }) {
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 
+/** The reasoning effort a Codex body thinks at, by its model: Terra low, every other model medium. */
+const codexEffortOf = (model) => ["-c", `model_reasoning_effort="${/terra/.test(model ?? "") ? "low" : "medium"}"`];
+
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
@@ -86,7 +89,7 @@ export const LAUNCH_CAPS = {
   // approval ask, so a headless run never stalls; its reach rides the house's doors, the lares server named beside its shell.
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
   "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true"); } },
-  "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=0", ...CODEX_LARES_DOOR, "-"] },
+  "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), ...codexEffortOf(model), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=0", ...CODEX_LARES_DOOR, "-"] },
 };
 
 /**
@@ -196,7 +199,7 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  */
 const DOORS_ONLY = {
   "claude-cli": (_turn, model, reads) => ["-p", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", `Bash,WebSearch,WebFetch${reads ? ",Read,Grep,Glob" : ""}`, ...(reads ? ["--add-dir", reads, "--disallowedTools", "Read(./home/**)"] : []), "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
-  "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--skip-git-repo-check", "-s", "read-only", "-"],
+  "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), ...codexEffortOf(model), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--skip-git-repo-check", "-s", "read-only", "-"],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
 
