@@ -65,7 +65,7 @@ import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EF
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wordUnseated, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { addressesLeaving, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
@@ -704,7 +704,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // caller's own carriers, since the word itself may name a wiki out of reach.
   // A terminal line's words route longest spelling first, as its bind reads them; what stands past the door's words sits in its seats.
   const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
-  const spelled = words.length > 0 ? words.map((_, i) => ({ word: words.slice(0, words.length - i).join(" "), seated: words.slice(words.length - i) })) : verb === "" ? [] : [{ word: verb, seated: [] }];
+  const spelled = words.length > 0 ? spellings(words).map((n) => ({ word: words.slice(0, n).join(" "), seated: words.slice(n) })) : verb === "" ? [] : [{ word: verb, seated: [] }];
   const wholeSaid = namesWholeWiki(params["title"]);
   if (params["recipe"] !== undefined || params["uri"] !== undefined || wholeSaid || words.length > 0) {
     const own = await source.readerOf(ctx, {});
@@ -778,11 +778,14 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   if (args["bind"] === true && Array.isArray(args["words"])) {
     const words = (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "");
     try {
-      for (let n = words.length; n > 0; n--) {
+      for (const n of spellings(words)) {
         const spelled = words.slice(0, n).join(" ");
         let plan: ReturnType<typeof planCall>;
-        try { plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach, source, ctx); }
-        catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
+        try {
+          const stray = wordUnseated(reader, spelled, params, words.slice(n));
+          if (stray !== null) throw stray;
+          plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach, source, ctx);
+        } catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
         return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };
       }
       return { means: "answer", answer: { bound: false } };
@@ -824,6 +827,9 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     throw await voicedRefusal(fault, reader, source.voice, verb);
   }
 }
+
+/** How many leading words of a line may spell its door, the longest first: no carrier's spelling runs past four. */
+const spellings = (words: readonly string[]): number[] => [4, 3, 2, 1].filter((n) => n <= words.length);
 
 /** A `covered` as the asker reads it: the receiving wiki calls the title its own, and the face that opens a draft there gets its name. */
 function coveredAbroad(covered: unknown, { args, address, face }: { readonly args: Readonly<Record<string, unknown>>; readonly address: string; readonly face: string }): unknown {

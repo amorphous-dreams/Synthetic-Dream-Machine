@@ -38,7 +38,7 @@ Every wait a person may end stands on one board, one record per wait: what it wa
 !! takes ~ wait
 
 ```memetic-wikitext
-<<has entity=`arg` name=`wait` params=`takes/words needs/optional ~ the wait's name as the board reads it: its kind, then the rest (wiki <wikiId>)`>>
+<<has entity=`arg` name=`wait` params=`takes/words seat/1 as/<wait…> needs/optional ~ the wait's name as the board reads it: its kind, then the rest (wiki <wikiId>)`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ep6gMaFTkazg0snoXBd-XRnbBNyzzlfHO09xOLf1r7c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XKfFX4LBNWgf9aGGnxtD9_USE3wNLObHyUBVSoZ9gO4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

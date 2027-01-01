@@ -308,6 +308,22 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
     expect(await cure(r.call("put", { title: "T", recipe: "shelf", text: every })), "words no sigil can hold").toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "shelf:lar:///#T", text: every })})`);
   });
 
+  test("RED: a word no seat of the card holds stops the line by name, and nothing runs; a seat whose shape ends in … takes the rest", async () => {
+    const herm = await rig({ as: "herm linked", relink: true });
+    r = await callRig({ wikis: { shelf, herm } });
+    await r.seatCanon(herm, "lar:///face.custody.locks", "lar:///realm.offer.reads", "lar:///sense.petname.attaches", "lar:///vessel.wait.ends", "lar:///engine.record.renames");
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const line = (...words: string[]): Promise<Answer> => reactor({ words, params: {}, surface: "cli", bind: true }, ctx()) as Promise<Answer>;
+    for (const [words, stray] of [["vault lock 1", "no word here: 1"], ["vault lock help", "no word here: help"], ["trust list lar://herm/realm.offer.reads more", "<act-address> alone here: more"], ["rename a b c", "here: c"]] as const) {
+      const refused = await refusalOf(line(...words.split(" ")));
+      expect([refused.reason, refused.detail.endsWith(stray), refused.cure], `${words}: ${refused.detail}`).toEqual(["word-unseated", true, `lares help ${words.split(" ").slice(0, words.startsWith("rename") ? 1 : 2).join(" ")}`]);
+    }
+    for (const words of ["vault lock", "sensorium name here this a pet name of four words", "vessel end job rscript couple"]) {
+      const reason = await line(...words.split(" ")).then(() => "bound", (fault: { reason?: string }) => fault.reason);
+      expect(reason, `CONTROL: ${words}`).not.toBe("word-unseated");
+    }
+  });
+
   test("every other card that reads a wiki does the same; one that works at home alone says where it would land", async () => {
     const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins", "engine.layer.reads", "engine.filter.watches", "engine.msg.lands", "library.oracle.speaks", "forge.law.ash-list"].map((card) => `lar:///${card}`), herm = await rig({ as: "herm" });
     r = await callRig({ wikis: { shelf, herm } });

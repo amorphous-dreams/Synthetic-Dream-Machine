@@ -982,6 +982,21 @@ export function seatWords(reader: CallReader, words: readonly string[], params: 
   return { word: words.join(" "), params: { ...params } };
 }
 
+/**
+ * A WORD NO SEAT HOLDS STOPS THE LINE: of the words past the spelling, each takes the seat its place names, and a seat whose `as`
+ * ends in `…` takes every word from there on. The first word past them refuses by name, so an act never runs on a line that
+ * asked for something else. Null where every word sits.
+ */
+export function wordUnseated(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, seated: readonly string[]): CallRefusal | null {
+  if (seated.length === 0) return null;
+  const { carrier } = resolveCall(reader, word, params);
+  const seats = takesLines(reader.textOf, carrier, "arg").filter((r) => /^\d+$/.test(r.params["seat"] ?? ""));
+  const stray = seated.find((_, i) => !seats.some((r) => Number(r.params["seat"]) === i + 1 || (Number(r.params["seat"]) <= i && (r.params["as"] ?? "").includes("…"))));
+  if (stray === undefined) return null;
+  const shape = seats.sort((a, b) => Number(a.params["seat"]) - Number(b.params["seat"])).map((r) => r.params["as"] ?? `<${r.name}>`).join(" ");
+  return new CallRefusal("word-unseated", `lares ${word} takes ${shape === "" ? "no word" : `${shape} alone`} here: ${stray}`, `lares help ${word}`);
+}
+
 /** True where a skin line of the carrier names `handler/host`: the host runs the door, outside the registry. */
 export function hostHandled(reader: CallReader, carrier: string): boolean {
   return skinLines(reader.textOf, carrier).some((r) => r.params["handler"] === "host");

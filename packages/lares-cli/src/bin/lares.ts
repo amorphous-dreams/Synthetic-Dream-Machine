@@ -42,7 +42,7 @@ import {
 } from "../door-verbs.js";
 import { BARE_ADDRESS, POOL_COMMITS, seatHostDoor, statusHostDoor, surfaceCommitHostDoor } from "../host-doors.js";
 import { HOUSE_ANSWERS, houseAnswersHostDoor } from "../commands/house-answers.js";
-import { flattenVerbs, type VerbTable } from "../verb-table.js";
+import { flattenVerbs, verbDepth, type VerbTable } from "../verb-table.js";
 import { bearingAddress, renderCommandHelp, renderActsIndex } from "../command-help.js";
 import { emit, exitFor } from "../render.js";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
@@ -402,14 +402,14 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   const under = args.positional.slice(0, -1), parent = [cmd.name, ...under.slice(0, -1)].join(" ");
   if (args.positional.at(-1) === "help" && argv.length === args.positional.length + 1 && cmd.verbs !== null && cmd.passesThrough?.(args) !== true
     && flattenVerbs(cmd.name, cmd.verbs).some((table) => table.door === parent && table.verbs.includes(under.at(-1) ?? ""))) return helpFor([cmd.name, ...under]);
-  // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
-  // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
+  // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params, or words past its verb, asks the vessel's `call` to bind it
+  // alone, and a word no seat holds, an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
   if (cmd.passesThrough?.(args) !== true) {
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
     // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
     const hum = args.command === "spirit" ? await (await import("../commands/spirit.js")).restClosingHum(args) : null;
-    const refused = await bindLine([cmd.name, ...args.positional], params);
+    const refused = await bindLine([cmd.name, ...args.positional], params, args.positional.length > verbDepth(cmd.verbs, args.positional));
     if (refused !== null) {
       if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
       console.error(`lares: ${refused.message}`);

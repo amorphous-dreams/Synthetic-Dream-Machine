@@ -6,7 +6,8 @@
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { isAddressWord, parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN, FACE_DOORS } from "../src/parse-args.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
-import { seatLineBinder } from "../src/line-bind.js";
+import { bindLine, seatLineBinder } from "../src/line-bind.js";
+import { verbDepth } from "../src/verb-table.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -150,6 +151,19 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
       : { code: "param-unknown", message: `param-unknown: ${words.slice(0, 2).join(" ")} takes no param "petnam"; the nearest: petname; cure: lares circle add petname=x` }));
     try { expect(await dispatch(["circle", "add", "n", "petnam=x"])).toBe(2); } finally { seatLineBinder(was); }
     expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("cure: lares circle add petname=x");
+  });
+  test("RED: a word past the verb asks the vessel before the handler runs, whole; CONTROL: the verb alone asks nobody", async () => {
+    quiet();
+    const asked: string[] = [];
+    const was = seatLineBinder(async (words) => { asked.push(words.join(" ")); return { code: "word-unseated", message: "word-unseated" }; });
+    try {
+      expect(await dispatch(["sensorium", "name", "a", "b", "one", "two", "three"])).toBe(2);
+      expect(asked).toEqual(["sensorium name a b one two three"]);
+      const { commands } = await import("./laws/harness.js");
+      const nexus = commands().find((c) => c.name === "nexus")!;
+      expect([verbDepth(nexus.verbs, ["approve", "sign"]), verbDepth(nexus.verbs, ["approve", "sign", "f"]), verbDepth(null, ["2"])]).toEqual([2, 2, 0]);
+    } finally { seatLineBinder(was); }
+    expect(await bindLine(["vault", "lock"], {})).toBeNull();
   });
   test("★ a dash flag exits 2 from dispatch, naming the door's help, never a stack ★", async () => {
     const { err } = quiet();

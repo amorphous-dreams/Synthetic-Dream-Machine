@@ -74,9 +74,9 @@ export interface LeiLandStop { readonly face?: number; readonly reading: string;
  * An answer that signed nothing lands nothing and refuses by usage.
  */
 export function leiLandPlans(args: ParsedArgs): { readonly plans: readonly LeiPlan[]; readonly stopped?: LeiLandStop } {
-  if (args.positional.length !== 2) throw new LeiUsage("land names one record: the pūlama's answer, or a bare record with face=N");
+  if (args.positional[1] === undefined) throw new LeiUsage("land names one record: the pūlama's answer, or a bare record with face=N");
   let read: unknown;
-  try { read = JSON.parse(args.positional[1]!); } catch { throw new LeiUsage("land's record reads as no JSON"); }
+  try { read = JSON.parse(args.positional[1]); } catch { throw new LeiUsage("land's record reads as no JSON"); }
   if (typeof read !== "object" || read === null || Array.isArray(read)) throw new LeiUsage("land's record reads as no object");
   const r = read as Record<string, unknown>;
   const raw = args.options["face"];
