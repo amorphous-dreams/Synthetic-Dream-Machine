@@ -374,6 +374,35 @@ describe("the share door", () => {
     expect(f.out.join("\n")).not.toMatch(/reads for the referee@daemon, writes/);
   });
 
+  describe("a guest another device let in", () => {
+    const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} ${REFEREE}`, write: "" }]);
+    const held = [{ slug: "notes", kind: "bag", owner: 0, grantee: 1, circle: "ab".repeat(32), locks: ["cd".repeat(32)] }];
+    const rig = (card: ShareDoors["endByCard"]) => {
+      const f = fake({ file: standing }), asked: string[] = []; let ended = false;
+      const doors: ShareDoors = { ...f.doors, endByCard: async (one, line) => { asked.push(line); const did = await card!(one, line); ended = true; return did; },
+        verb: async (name, a) => { f.verbs.push({ name, args: a }); return name !== "share-apply" ? {} : ended ? { granted: 1, retracted: 1, revoked: 1 } : { granted: 0, stillGranted: [{ slug: "notes", grantee: 1 }], standing: ["notes"], cardEnds: held }; } };
+      return { ...f, doors, asked };
+    };
+    test("the card ends the seat, the line lands again, and the answer promises nothing for a device that has not heard", async () => {
+      const f = rig(async () => [{ did: "ended", went: 0, others: true }]);
+      expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }))).toBe(0);
+      expect(f.asked).toEqual(["lares bag share notes read-remove=h1"]);
+      expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: REFEREE });
+      expect(f.out.join("\n")).toContain("Your other devices stop once each one meets this device");
+      expect([...f.out, ...f.err].join("\n")).not.toContain("ab".repeat(32));
+      const g = rig(async () => [{ did: "ended", went: 0, others: false }]);
+      expect(await cmdShare("bag", g.doors)(args(["notes"], {}, { remove: true }))).toBe(0); expect(parseShareFile(g.file()!)).toEqual([]);
+    });
+    test("a card nobody types leaves the file as it stood, and the same line stands ready", async () => {
+      for (const [options, flags] of [[{ "read-remove": "h1" }, {}], [{}, { remove: true }]] as const) {
+        const f = rig(async () => { throw new Error("card-unread"); });
+        expect(await cmdShare("bag", f.doors)(args(["notes"], options, flags))).toBe(1);
+        expect(parseShareFile(f.file()!)).toEqual(parseShareFile(standing));
+        expect(f.err.join("\n")).toContain("card-unread"); expect(f.err.join("\n")).toContain(f.asked[0]!); expect(f.err.join("\n")).not.toContain("pulama light");
+      }
+    });
+  });
+
   test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by hN) reads once", async () => {
     const f = fake();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany h0" }))).toBe(0);

@@ -18,11 +18,11 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-seats
  */
+import { endSeatHere } from "./share-seat.js";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
-import { endOnLock } from "./share-seat.js";
 import { seatsToGive, type SeatRight } from "./seats-to-give.js";
 
 /** One face a share names, by its circle's id. */
@@ -45,7 +45,7 @@ export interface LayerLanding {
 }
 
 /** What one landing moved, by circle. A replay moves nothing. */
-export interface LayerLanded { readonly seated: readonly string[]; readonly removed: readonly string[]; readonly demoted: readonly string[]; readonly gone: readonly string[]; readonly beside: readonly string[] }
+export interface LayerLanded { readonly seated: readonly string[]; readonly removed: readonly string[]; readonly demoted: readonly string[]; readonly gone: readonly string[]; readonly beside: readonly string[]; /** Each circle a person ended that sits on by another device's word, with the locks it sits on: the card alone ends it. */ readonly held: ReadonlyMap<string, readonly string[]> }
 
 export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unseat" | "seats">, landing: LayerLanding): Promise<LayerLanded> {
   // The hive names each seat bare, so every name a record hands over reads bare before the two meet.
@@ -67,12 +67,14 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   if (landing.handless !== undefined && plans.some((plan) => plan.entering.length > 0 && landing.fresh?.has(plan.store) !== true)) {
     throw new WorkingLayerRefusal("seat-needs-a-hand", `the shared layer of "${landing.slug}" already stands, and a new seat reads all of it; a person gives that seat by hand: ${landing.handless}`);
   }
+  // ONE SEAT ANOTHER DEVICE HOLDS stops no other: the rest land, and the caller hears whom the card has to end.
+  const stuck = new Map<string, string[]>();
   for (const { store, staying, removed, demoted, seating } of plans) {
-    for (const who of [...removed, ...demoted]) await endOnLock(hive, store, who, staying.filter((other) => other !== who));
-    for (const [who, power] of seating) await hive.seat(store, who, power);
+    for (const who of [...removed, ...demoted]) if (await endSeatHere(hive, store, who, staying.filter((other) => other !== who))) stuck.set(who, [...stuck.get(who) ?? [], store]);
+    for (const [who, power] of seating) if (!stuck.get(who)?.includes(store)) await hive.seat(store, who, power);
   }
   const all = (of: (plan: (typeof plans)[number]) => readonly string[]): string[] => [...new Set(plans.flatMap(of))].sort();
-  return { seated: all((plan) => plan.entering.map(([who]) => who)), removed: all((plan) => plan.removed), demoted: all((plan) => plan.demoted), gone: gone.sort(), beside: all((plan) => plan.beside) };
+  return { seated: all((plan) => plan.entering.map(([who]) => who)), removed: all((plan) => plan.removed).filter((who) => !stuck.has(who)), demoted: all((plan) => plan.demoted).filter((who) => !stuck.has(who)), held: stuck, gone: gone.sort(), beside: all((plan) => plan.beside) };
 }
 
 /** Whether a landing asks under a person's hand: at their terminal (`cli`), or at their glass once the keeper spent a password pass for it (`tab`). A seat, a watcher and an ask no door read all answer no. */

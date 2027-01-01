@@ -7,7 +7,7 @@
  * A REPLAY MOVES NOTHING (`fresh` false). A writer the entry now names a reader loses the pen and keeps its reading.
  *
  * TAKING A GRANT BACK ends the circle's seat on each lock and keeps every other seat; the grantee's hive hears of it where it
- * stands lit here. What the grantee already read stays read: an ended seat closes the words written after it.
+ * stands lit here. A guest another device seated too sits on, and the hive refuses that ending by name. What the grantee already read stays read: an ended seat closes the words written after it.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-seats
  */
@@ -35,10 +35,16 @@ const documentOf = (url: string): string => {
 const staying = (held: ReadonlyMap<string, string>, owner: string, leaving: string): string[] =>
   [...held].filter(([who, power]) => power !== "admin" && who !== owner && who !== leaving).map(([who]) => who);
 
-/** End one seat, and read the lock back: two devices that each seated one guest gave two seats, and one device ends only its own. */
-export async function endOnLock(door: Pick<OwnerDoor, "unseat" | "seats">, lock: string, circle: string, keeping: readonly string[]): Promise<void> {
-  await door.unseat(lock, circle, [...keeping]);
-  if ((await door.seats(lock)).has(circle)) throw new Error("seat-held-by-another: another device seated this guest too, so the guest reads on; your card ends both seats");
+/** A guest who sits on by another device's word: the owner's card alone ends that seat (`circle-founding` `endGuest`), on each of `locks`. */
+export class SeatNeedsCard extends Error {
+  constructor(readonly circle: string, readonly locks: readonly string[], cause: unknown) {
+    super("seat-held-by-another: another device seated this guest, so this one cannot end the seat; your card can", { cause });
+  }
+}
+/** End one seat from this device. Where the hive refuses and the guest still sits, the seat answers to the card, and this gives back the refusal. */
+export async function endSeatHere(door: Pick<OwnerDoor, "unseat" | "seats">, lock: string, circle: string, keeping: readonly string[]): Promise<{ readonly held: unknown } | null> {
+  try { await door.unseat(lock, circle, [...keeping]); return null; }
+  catch (error) { if ((await door.seats(lock)).has(circle)) return { held: error }; throw error; }
 }
 
 /**
@@ -52,21 +58,26 @@ export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat"
   for (const [lock, access] of seats) {
     const held = await door.seats(lock), power = held.get(circle);
     if (power === access && !(vouch && power !== undefined)) continue;
-    if (power !== undefined && access === "read") await endOnLock(door, lock, circle, staying(held, door.id, circle));
+    if (power !== undefined && power !== access && access === "read") {
+      const stopped = await endSeatHere(door, lock, circle, staying(held, door.id, circle));
+      if (stopped) throw new SeatNeedsCard(circle, [lock], stopped.held);
+    }
     await door.seat(lock, circle, access);
     fresh = true;
   }
   return fresh;
 }
-/** End a circle's seat on each lock, keeping every other seat. Answers whether a seat ended. */
+/** End a circle's seat on each lock, keeping every other seat. Answers whether a seat ended; a seat only the card ends speaks once every other lock got its turn. */
 export async function unseatOnLocks(door: Pick<OwnerDoor, "id" | "unseat" | "seats">, locks: readonly string[], circle: string): Promise<boolean> {
-  let ended = false;
+  let ended = false, cause: unknown;
+  const stuck: string[] = [];
   for (const lock of locks) {
     const held = await door.seats(lock);
     if (!held.has(circle)) continue;
-    await endOnLock(door, lock, circle, staying(held, door.id, circle));
-    ended = true;
+    const stopped = await endSeatHere(door, lock, circle, staying(held, door.id, circle));
+    if (stopped) { stuck.push(lock); cause = stopped.held; } else ended = true;
   }
+  if (stuck.length > 0) throw new SeatNeedsCard(circle, stuck, cause);
   return ended;
 }
 

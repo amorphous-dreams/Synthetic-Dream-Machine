@@ -517,7 +517,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
           ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${shares.said(entry.slug)}\`` }),
         });
-        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, locks: landed.locks, gone: landed.gone, beside: landed.beside,
+        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, locks: landed.locks, gone: landed.gone, beside: landed.beside, held: landed.held,
           demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
       },
       // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);

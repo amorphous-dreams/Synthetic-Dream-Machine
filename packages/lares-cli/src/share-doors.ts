@@ -7,9 +7,13 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
+import { EdgeDeviceError, larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type FaceDevices, type GuestSeatEnded, type HandReading } from "@lararium/node";
 import { canPromptSecret, promptLine } from "./prompt-secret.js";
 import { SHARE_CONFIG_FILE, faceByKey, namesTurned, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import type { SeatHeld } from "@lararium/mesh/share-config";
+import { hex } from "@lararium/mesh/crypto";
+import { withFaceOnCard } from "./face-card-prompt.js";
+import { storeVerb } from "./store-door.js";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -36,6 +40,8 @@ export interface ShareDoors {
   readonly maker?: (slug: string) => Promise<string | null>;
   /** Ask the person for the name readers will see, their own word offered; empty keeps it. Absent where nobody sits at a terminal. */
   readonly askName?: (word: string) => Promise<string>;
+  /** Ask for the owner's recovery card and end each seat another device holds. Absent or throwing: every seat stands. */
+  readonly endByCard?: (held: readonly SeatHeld[], line: string) => Promise<readonly GuestSeatEnded[]>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
@@ -149,9 +155,20 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
     return typeof said?.["maker"] === "string" ? said["maker"] : null;
   },
   ...(canPromptSecret() ? { askName: (word: string) => promptLine(`The name they will see [${word}]: `) } : {}),
+  endByCard: seatsEndedByCard,
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
+
+/** One card, typed once, serves every seat of one owner's face: its two keys cross for these acts and for no other. */
+async function seatsEndedByCard(held: readonly SeatHeld[], line: string): Promise<readonly GuestSeatEnded[]> {
+  const face = held[0]!.owner, { prefix } = (await storeVerb("edge-devices", { face }, EdgeDeviceError)).output as unknown as FaceDevices;
+  return await withFaceOnCard(line, prefix, async ({ root, circle }) => {
+    const ended: GuestSeatEnded[] = [];
+    for (const { circle: guest, locks } of held) ended.push((await storeVerb("guest-seat-end", { face, guest, locks: [...locks] }, EdgeDeviceError, undefined, { rootSeed: hex(root.seed), circleSeed: hex(circle.seed) })).output as unknown as GuestSeatEnded);
+    return ended;
+  });
+}
 
 /** Run one share verb. Every ask of a replay rides `lander`'s session, so none calls the seat away; with none named, a landing rides the worn face's. */
 async function shareVerb(name: string, args: Record<string, unknown>, lander?: number): Promise<Record<string, unknown> | null> {

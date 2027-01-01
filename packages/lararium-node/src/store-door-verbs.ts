@@ -119,6 +119,7 @@ import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
 import { runNexusContract, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, runNexusRollPriorAnchorCheck, runNexusMembersList, NexusContractError } from "./commands/nexus-contract.js";
 import { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
+import { runEndGuestSeat } from "./commands/guest-seat.js";
 import { deviceKeyNamed, EdgeDeviceError, runEndDeviceSeat, runFaceDevice, runFaceDevices, runNameDevice, runPassDevices } from "./commands/edge-devices.js";
 import { runPersonaLease, PersonaLeaseError } from "./commands/persona-lease.js";
 import { runIntentCommand, runKeeperCosign, IntentRefused, type IntentCommandOptions } from "./commands/intent.js";
@@ -245,7 +246,7 @@ export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
   "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
-  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
   "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-new", "persona-lease", "persona-kel-head",
@@ -269,7 +270,7 @@ export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
  * of what the place holds, and a rite's receipt, which the place signs over a tree.
  */
 export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
-  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
@@ -754,6 +755,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "edge-device-pass": (args) => answer("edge-device-pass", async () => ({ ...(await runPassDevices({ repo, ...wornOf(), ...opt("face", int(args["face"])), ...opt("ward", wardOf(args)) })) })),
     "edge-seat-end": (args) => answer("edge-seat-end", async () => ({
       ...(await runEndDeviceSeat({ repo, sealHome, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-seat-end", args, "device"), ...opt("ward", wardOf(args)) })),
+    })),
+    // THE CARD'S ACT OVER A GUEST another device let in (`commands/guest-seat`).
+    "guest-seat-end": (args) => answer("guest-seat-end", async () => ({
+      ...(await runEndGuestSeat({ repo, ...wornOf(), ...opt("face", int(args["face"])), guest: need("guest-seat-end", args, "guest"), locks: strs(args["locks"]) ?? [], ...opt("ward", wardOf(args)) })),
     })),
     // THE KEY SIDE OF A REMOVAL, the vessel's two short acts around the island's `seat-duties` verb (kapae#/keys).
     "edge-seat-facts": (args) => answer("edge-seat-facts", async () => ({

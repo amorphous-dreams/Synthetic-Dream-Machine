@@ -145,7 +145,8 @@ test("two devices each seat one guest: one device's ending refuses by name, for 
   const who = ben.circle.replace(/^0x/, "");
   await laptop.hive.seat(lock, who, "read"); await share(desktop, [guest(ben, "read")]);
   await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
-  await expect(share(desktop, [], { ends: [who] })).rejects.toThrow(/seat-held-by-another/);
+  const landed = await share(desktop, [], { ends: [who] });
+  expect([landed.removed, [...landed.held]]).toEqual([[], [[who, [lock]]]]);
   expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
 });
 

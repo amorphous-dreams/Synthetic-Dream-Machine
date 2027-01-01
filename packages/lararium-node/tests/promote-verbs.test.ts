@@ -20,7 +20,7 @@ test("RED: the hand-only entries carry `promote-needs-hand` or `kapae-needs-hand
   expect(Object.fromEntries(PROMOTE_HAND_CODES)).toEqual({
     "promote-commit": "promote-needs-hand", "promote-drop": "promote-needs-hand", "promote-orphan": "promote-needs-hand",
     "nexus-approve-open": "promote-needs-hand", "nexus-approve-sign": "promote-needs-hand",
-    "kapae-raise": "kapae-needs-hand", "kapae-lower": "kapae-needs-hand", "edge-seat-end": "kapae-needs-hand",
+    "kapae-raise": "kapae-needs-hand", "kapae-lower": "kapae-needs-hand", "edge-seat-end": "kapae-needs-hand", "guest-seat-end": "kapae-needs-hand",
   });
   for (const open of ["promote-prepare", "kapae-flag", "promote-list", "nexus-approve-check"]) expect(PROMOTE_HAND_CODES.has(open)).toBe(false);
 });

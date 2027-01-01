@@ -482,3 +482,6 @@ export function reconcileShareEntries(file: readonly ShareEntry[] | null, held: 
   const remove = held.map(titleOf).filter((t) => !named.has(t));
   return { put, remove };
 }
+
+/** A seat a person ended here that another device's word holds: the card of the owner's face ends it, on each lock. No grantee where no face here wears the circle. */
+export interface SeatHeld { readonly slug: string; readonly kind: ShareEntry["kind"]; readonly owner: number; readonly grantee?: number; readonly circle: string; readonly locks: readonly string[] }

@@ -23,6 +23,7 @@ import { setFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
 import { seatsToGive } from "../src/seats-to-give.js";
+import { SeatNeedsCard } from "../src/share-seat.js";
 import { applyShares, handedEntry, handedLocks, madeItsOwn, type LandedShare, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
@@ -563,6 +564,22 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     await expect(desktop.land({ log: (one) => said.push(one) })).rejects.toThrow("seat-needs-a-hand"); expect(said.join("\n")).toContain("left the line for owner/diary");
     desktop.at.refuses = ""; await desktop.land({ unshare: ["owner/notes", "owner/diary"] }); expect(ben(locks)).toEqual([undefined, undefined]);
     expect((await desktop.land()).endedElsewhere, "the same line still stands").toBeUndefined();
+  });
+
+  test("a guest another device's word holds gets named with every lock it sits on, for the card to end; once the card ended it, the same line lands", async () => {
+    const locks = both(), desktop = device(locks, [line("ben cy")]), circle = "g1"; await desktop.land();
+    let byLaptop = true;
+    const land = (more: object) => desktop.land({
+      revoke: async (g) => { if (byLaptop && g.grantee === 1) throw new SeatNeedsCard(circle, ["bag"], null); return locks.bag.delete(g.grantee); },
+      workingLayer: async (entry, _owner, members) => { if (!byLaptop) locks.layer.delete(1); return { slug: entry.slug, members: members.length, removed: [], locks: ["layer"], ...(byLaptop ? { held: new Map([[circle, ["layer"]]]) } : {}) }; }, ...more,
+    });
+    desktop.at.lines = [line("cy")];
+    const out = { retract: [{ slug: "owner/notes", grantee: 1 }] }, held = { slug: "owner/notes", kind: "wiki", owner: 0, grantee: 1, circle, locks: ["bag", "layer"] };
+    expect(await land(out)).toMatchObject({ cardEnds: [held], stillGranted: [{ slug: "owner/notes", grantee: 1 }], retracted: 0 });
+    desktop.at.lines = [line("ben cy")];
+    expect(await land({ unshare: ["owner/notes"] })).toMatchObject({ cardEnds: [held], standing: ["owner/notes"] });
+    byLaptop = false; locks.bag.delete(1); desktop.at.lines = [line("cy")];
+    const landed = await land(out); expect(landed.cardEnds).toBeUndefined(); expect(landed.stillGranted ?? []).toEqual([]);
   });
 
   test("a lit face whose own list does not open waits as a shut one does, on both roads, and the next landing seats it", async () => {

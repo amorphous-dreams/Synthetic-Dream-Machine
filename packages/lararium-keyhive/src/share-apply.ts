@@ -47,9 +47,11 @@
  * DAM: a catalog half takes a handed entry only through mesh's `landRecords` door.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { SeatNeedsCard } from "./share-seat.js";
 import { faceWho } from "@lararium/mesh/face-who";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import type { SeatHeld } from "@lararium/mesh/share-config";
 import {
   owedGrants,
   resolveShare,
@@ -157,6 +159,8 @@ export interface ShareWorkingLayerLanded {
   readonly gone?: readonly string[];
   /** Each circle on the lock that no share of this device names. */
   readonly beside?: readonly string[];
+  /** `LayerLanded.held`, by circle. */
+  readonly held?: ReadonlyMap<string, readonly string[]>;
   /** Each member face (its handle index) that held a writer's seat and reads alone from this landing on. */
   readonly demoted?: readonly number[];
   /** How many member faces this landing seated that the roster did not already hold (a replay seats none). */
@@ -169,6 +173,8 @@ export interface ShareWorkingLayerLanded {
 export interface SeatNamed { readonly slug: string; readonly kind: ShareEntry["kind"]; readonly grantee: number; readonly whole?: true }
 
 export interface ShareApplied {
+  /** Each seat this landing could not end, for the owner's card to end (`guest-seat-end`). */
+  readonly cardEnds?: readonly SeatHeld[];
   /** Each entry a grantee edited since its hand-over: its edit stands over the owner's newer entry, named so a person weighs it. */
   readonly kept?: readonly string[];
   /** Each bag a shared wiki stacks that no share hands its guest, by the maker's word for it. `lent`: the maker holds it by another face's share, so only that face hands it on. */
@@ -402,7 +408,14 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const grants = [...owed, ...handOvers].filter((g) => !unshared.has(entryOf(g)) && !torn(entryOf(g)));
   const keyAt = (index: number): string | null => deps.faces.find((f) => f.handleIndex === index)?.key ?? null;
   const seats = new Map([...remembered].map(([share, { seats: held }]) => [share, new Map([...held].map(([who, locks]) => [who, new Map(locks)] as const))] as const));
-  const endedElsewhere: SeatNamed[] = [], endingsOwed: SeatNamed[] = [];
+  const endedElsewhere: SeatNamed[] = [], endingsOwed: SeatNamed[] = [], cardEnds: SeatHeld[] = [];
+  const heldBy = (entry: ShareEntry, owner: number, who: string, locks: readonly string[]): number | undefined => {
+    const circle = bareId(who), slug = shareEntryKey(entry), at = cardEnds.findIndex((one) => one.slug === slug && one.circle === circle);
+    const grantee = deps.faces.find((f) => f.group && bareId(f.group) === circle)?.handleIndex;
+    const one: SeatHeld = { slug, kind: entry.kind, owner, ...(grantee === undefined ? {} : { grantee }), circle, locks: [...new Set([...cardEnds[at]?.locks ?? [], ...locks])] };
+    if (at < 0) cardEnds.push(one); else cardEnds[at] = one;
+    return grantee;
+  };
   /** What this device last asked for that face, or nothing where a person names the face on this line. */
   const landedFor = (entry: ShareEntry, grantee: number): { landed?: ReadonlyMap<string, SeatRight> } => {
     const key = keyAt(grantee), held = key === null ? undefined : remembered.get(shareEntryKey(entry))?.seats.get(key);
@@ -447,7 +460,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
       if (!owner?.group || !grantee?.group || !halves.get(g.owner) || !deps.revoke) { standingShares.add(entry); continue; }
       try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
-      catch (e) { standingShares.add(entry); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
+      catch (e) { standingShares.add(entry); if (e instanceof SeatNeedsCard) heldBy(entry, g.owner, e.circle, e.locks); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
     }
   }
   // A NAME TAKEN OUT TAKES ITS GRANT BACK: the owner's hive revokes the pair; a face of the pair that stands shut keeps it, named.
@@ -484,6 +497,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: ownerIndex, grantee: r.grantee, access }, deps.salt));
     } catch (e) {
       stillGranted.push({ slug: r.slug, grantee: r.grantee });
+      if (e instanceof SeatNeedsCard) heldBy(entry, ownerIndex, e.circle, e.locks);
       deps.log?.(`[share-apply] retract ${bag} ${faceWho(ownerIndex)} -> ${faceWho(r.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
@@ -591,7 +605,13 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut or open no list, and each takes its seat at a later landing`);
       for (const member of members) if (bench.gone?.some((circle) => bareId(circle) === bareId(member.group))) gone(entry, member.handleIndex); else asked(entry, member.handleIndex, member.access === "write" ? "edit" : "read", bench.locks);
       await restEntry(entry);
-      workingLayers.push({ ...bench, owner: owner.handleIndex });
+      const { held: stuck, ...landedLayer } = bench;
+      for (const [circle, locks] of stuck ?? []) {
+        const grantee = heldBy(entry, owner.handleIndex, circle, locks);
+        if (ending) standingShares.add(entry);
+        else for (const r of retract) if (byKey(r.slug) === entry && r.grantee === grantee && !stillGranted.some((one) => one.slug === r.slug && one.grantee === grantee)) stillGranted.push({ slug: r.slug, grantee });
+      }
+      workingLayers.push({ ...landedLayer, owner: owner.handleIndex });
       deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) landed in ${Math.round(performance.now() - tw)}ms`);
     }
   }
@@ -622,5 +642,5 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const notTheOwner = ownerless.filter(handedHere).map(shareEntryKey).sort();
   const unowned = ownerless.filter((entry) => !handedHere(entry)).map(shareEntryKey).sort();
   const standing = [...standingShares].map(shareEntryKey).sort();
-  return { granted, moved, pending, ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  return { granted, moved, pending, ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }
