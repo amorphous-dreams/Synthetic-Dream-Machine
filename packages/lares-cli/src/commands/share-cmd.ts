@@ -307,7 +307,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // workspace, the owner) stands as the entry held it. The same line run again writes the same entry.
     const prior = standing?.kind === kind ? standing : undefined;
     const removing = args.options["read-remove"] !== undefined || args.options["write-remove"] !== undefined;
-    if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry`); return 2; }
+    if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry. If another device of yours shared it, run this line there`); return 2; }
     let read: string, write: string;
     try {
       const keysOf = (option: string, standing: string): string => faceKeysOf(args.options[option] ?? "", faces, parseShareFilter(standing).names, unread);

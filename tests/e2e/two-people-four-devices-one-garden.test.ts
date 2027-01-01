@@ -82,4 +82,18 @@ describe.skipIf(!stagedTarget)("two people, four devices, one garden", () => {
     for (const seat of [SEATS[0], SEATS[2]]) expect(await reads(seat, "diary", "Seed"), seat[0]).toContain("ana plants in the diary");
     for (const seat of [SEATS[1], SEATS[3]]) expect(await reads(seat, "diary", "Seed") ?? "", seat[0]).not.toContain("ana plants in the diary");
   });
+
+  test("RED: the desk sends Ben away: Ana's words still cross to her tablet, and neither of Ben's seats reads a word written after", async () => {
+    await did(desk, "wear", "0");
+    await did(desk, "wiki", "share", "garden", "write-remove=ben", "read-remove=ben");
+    await did(desk, "put", "title=lar://garden/#After", "text=ana digs alone", "create=true");
+    expect(await meets(SEATS[2], "garden", "After", "ana digs alone"), "her tablet hears the word written after").toBe(true);
+    for (const seat of [SEATS[1], SEATS[3]]) expect(await reads(seat, "a-garden-for-two", "After") ?? "", seat[0]).not.toContain("ana digs alone");
+    // CONTROL: what her tablet writes after reaches the desk, so the lock still opens for both of hers.
+    await did(await sit(SEATS[2]), "put", "title=lar://garden/#AfterToo", "text=ana digs at her tablet", "create=true");
+    expect(await meets(SEATS[0], "garden", "AfterToo", "ana digs at her tablet")).toBe(true);
+    // Both of Ben's seats read both words once her two seats hold them, so the first word had the longer time to reach him.
+    for (const seat of [SEATS[1], SEATS[3]]) for (const [page, words] of [["After", "ana digs alone"], ["AfterToo", "ana digs at her tablet"]] as const)
+      expect(await reads(seat, "a-garden-for-two", page) ?? "", `${seat[0]} reads ${page}`).not.toContain(words);
+  });
 });

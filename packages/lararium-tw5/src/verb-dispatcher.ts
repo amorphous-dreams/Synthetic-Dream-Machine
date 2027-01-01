@@ -448,7 +448,7 @@ export interface CallSource {
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
   readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
-  /** Whether a bag of this very address stands, so a word a wiki wears too never picks between them. */
+  /** Whether a bag of this very address stands, so it keeps its address though a wiki wears its word. */
   readonly bagStands?: ((uri: string) => Promise<boolean>) | undefined;
   /** The keys the caller's own book gives a typed name (`typed-names.ts`); none where the engine wears another face than the one that calls. */
   readonly keysOf?: ((ctx: VerbContext) => KeysOf) | undefined;
@@ -604,7 +604,7 @@ async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReac
   }
   for (const name of bags) {
     const said = String(params[name]), heard = bagAddressByWord(said, asked.book, await bagStands?.(said) ?? false);
-    if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} names two things of yours by one word; name one: ${heard.several.join(", ")}`);
+    if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} names a wiki by a word two of yours wear; name one: ${heard.several.join(", ")}`);
     params[name] = heard.uri;
   }
   return { ...plan, params };

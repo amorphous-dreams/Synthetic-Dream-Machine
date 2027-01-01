@@ -115,6 +115,5 @@ test("a bag's address turns its word into the id, leaves the house's bags as typ
   expect([at("bags/herm"), at("bags/satchel"), at("notes/garden")]).toEqual([uri("bags/herm"), uri("bags/satchel"), uri("notes/garden")]);
   expect(at("bags/camp")).toEqual({ several: ["worn-camp", "worn-2-camp"] });
   const beside = (said: string) => bagAddressByWord(`lar:///ha.ka.ba/${said}`, book, true);
-  expect(beside("bags/garden"), "a plain bag of that very address stands beside the wiki").toEqual({ several: [uri("bags/garden").uri, uri(`bags/${ID}`).uri] });
-  expect([beside(`bags/${ID}`), beside("bags/satchel")]).toEqual([uri(`bags/${ID}`), uri("bags/satchel")]);
+  expect([beside("bags/garden"), beside("bags/camp"), beside(`bags/${ID}`)], "a plain bag at that very address keeps it").toEqual([uri("bags/garden"), uri("bags/camp"), uri(`bags/${ID}`)]);
 });
