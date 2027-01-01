@@ -117,7 +117,7 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
         const answer = readJson(file, "answer");
         await requireJoineeVessel(act);
         await storeVerb("fleet-join-land", { answer });
-        console.log("[lares fleet join] landed — the face stands on this vessel. Re-stand it to wear the face: lares vessel stand with-web=true");
+        console.log("[lares fleet join] landed — the face stands on this vessel. Re-stand it to wear the face: lares vessel stand with-web=true. If you used this face here before the join, its pages go on in it from that standing");
         return 0;
       }
       case "abandon": {

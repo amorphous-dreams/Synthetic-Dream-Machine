@@ -138,6 +138,8 @@ export interface KeeperHolder {
   faceStanding(face: KeeperFaceRef): Promise<KeeperFaceStanding | null>;
   wardPublicKey(face: KeeperFaceRef): Promise<string | null>;
   lockFace(custodyId: string): Promise<void>;
+  /** An open face leaves the face list for the open one that took it over, its sealed files resting where they lie. Absent, this keeper's home keeps no such act. */
+  retireFace?(custodyId: string, into: string): Promise<void>;
   lock(): Promise<void>;
   /** Whether a home name names one this holder's records rest in. */
   isHome(home: string): boolean;
@@ -509,6 +511,18 @@ export function serveKeeper(a: {
           if (custodyId !== null && inScope(s, { ordinal, custodyId })) out.push({ ordinal, custodyId, unlocked: open.has(custodyId) && !closedTo(s, custodyId) });
         });
         return out;
+      }
+      // A FACE WHOSE OTHER HOME TOOK ITS PAGES leaves the list. The session names only faces lit to it, and no file goes.
+      case "face.retire": {
+        const ids = holder.faceIds(), lit = (custodyId: unknown): string => {
+          const ordinal = typeof custodyId === "string" ? ids.indexOf(custodyId) : -1;
+          if (typeof custodyId !== "string" || ordinal < 0 || !inScope(s, { ordinal, custodyId }) || !holder.unlockedFaces().includes(custodyId) || closedTo(s, custodyId)) throw new PulamaRefused("outside-the-lei", "this session holds no such face open");
+          return custodyId;
+        };
+        const leaves = lit(args["custodyId"]), into = lit(args["into"]);
+        if (!holder.retireFace) throw new PulamaRefused("needs-the-human", "this keeper's home keeps no act that retires a face");
+        await holder.retireFace(leaves, into);
+        return null;
       }
       case "face.backup-seal": {
         const ordinal = args["ordinal"];

@@ -595,16 +595,19 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     await opts.repo.flush();
     return { alreadyStood: true, personaGroupId: priorAnchors.personaGroupId, personaKelPrefix: "", signerDid: "", faceRelation: null };
   }
-  // An added face rides BESIDE the founding face, which must stand first: a boot with no selector lights h0.
-  // The guard opens nothing: the floor index names h0's group, and h0's anchors read only where h0 already stands
-  // open, so an added face lands beside a founding face that rests locked (a restore opens no sibling).
+  // An added face rides BESIDE one that stands, at any place: the first face may have left the list, its place a tombstone.
+  // The guard opens nothing: the floor index names each group, and anchors read only where a face already stands open, so an added
+  // face lands beside one that rests locked (a restore opens no sibling). Every open face missing its plane entry reads as no founding.
   if (handleIndex > 0) {
-    const h0 = readFaceIndexSync(larIdentityDir()).faces[0];
-    const bound = h0 !== undefined && "custodyId" in h0 && h0.group !== null;
-    const founding = bound && (await unlockedFaceOrdinals()).includes(0) ? await loadIdentityAnchors(0) : null;
-    if (!bound || (founding !== null && !packed[personaScopedBagIds(founding.personaGroupId).identities]?.text)) {
-      throw new Error("[lares persona new] no founding face stands yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");
-    }
+    const beside = readFaceIndexSync(larIdentityDir()).faces.flatMap((face, at) => at !== handleIndex && "custodyId" in face && face.group !== null ? [at] : []);
+    const open = new Set(await unlockedFaceOrdinals());
+    const stands = async (at: number): Promise<boolean> => {
+      const anchors = open.has(at) ? await loadIdentityAnchors(at) : null;
+      return anchors === null || !!packed[personaScopedBagIds(anchors.personaGroupId).identities]?.text;
+    };
+    let found = false;
+    for (const at of beside) if (await stands(at)) { found = true; break; }
+    if (!found) throw new Error("[lares persona new] no founding face stands yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");
   }
 
   const daemonUrl = packed[DAEMON_BAG_ID]?.text;

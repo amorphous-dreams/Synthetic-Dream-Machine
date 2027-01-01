@@ -55,6 +55,8 @@ import { CustodyLocked } from "./custody-holder.js";
 import { keyLineAt } from "./nexus-carriage.js";
 import { NexusCabalError, cabalCore } from "./commands/nexus-cabal.js";
 import { faceKeyOf } from "./face-keeper.js";
+import { foundingPlaceOf, readFaceIndexSync } from "./face-index.js";
+import { larIdentityDir } from "./vessel-paths.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { nexusCharterDocPath, readNexusDoc } from "./nexus-doc.js";
 
@@ -412,7 +414,7 @@ export async function admitCanonDocs(
 
 /** The face this hearth wears under sealed custody: the founding face's anchors' group (the composer's own reading); a locked or faceless place names none. */
 export async function hearthCustodyGroup(): Promise<string | null> {
-  return faceCustodyGroup(0);
+  return faceCustodyGroup(foundingPlaceOf(readFaceIndexSync(larIdentityDir())));
 }
 
 /**
