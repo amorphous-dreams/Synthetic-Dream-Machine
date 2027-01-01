@@ -175,7 +175,7 @@ import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { standPageWikis, PageWikiRefused, type PageWikiFace, type PageWikis } from "./page-wiki-mount.js";
 import { standFaceDaemonCanon, type FaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
 import { type WideningRead } from "@lararium/mesh/edge-frontier";
-import { nameActIndex, namesOnPages, sayNameAct } from "./names-on-pages.js";
+import { NAME_ACTS, nameActIndex, namesOnPages, sayNameAct } from "./names-on-pages.js";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { readBrowserFaceAddressSecret, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
@@ -2415,6 +2415,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
 
       /** Seat one act on a name: its answer goes back to the caller, and the pages of the face that pressed hear what came of it. */
       const nameAct = (verb: string, act: VerbReactor): void => {
+        if (!NAME_ACTS.has(verb)) throw new Error(`${verb} stands outside the acts on a name`);
         registry.register(verb, (args, context) => sayNameAct(verb, async () => await act(args, context) as Record<string, unknown>, (said) => { paintPanel(pressedBy(context.invocation.requestedBy), NAME_SAID_VERB, { ...said }); }));
       };
 
@@ -2613,7 +2614,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         void calls.run(hat?.atom?.key ?? null, ask.verb, ask.args, { page: session }).catch((err: unknown) => {
           const why = err instanceof Error ? err.message : String(err);
           console.warn(`[vessel] the press ${ask.verb} did not run: ${why}`);
-          if (session !== undefined) void pageWikis?.place(session, "system-alert", { kind: "press", cause: ask.verb, message: `${ask.verb} did not run: ${why}` }).catch(() => {});
+          // Said here too, for a refusal the gate gives ahead of the act.
+          if (NAME_ACTS.has(ask.verb)) paintPanel(face, NAME_SAID_VERB, { verb: ask.verb, band: "refused", text: why }, session);
+          else if (session !== undefined) void pageWikis?.place(session, "system-alert", { kind: "press", cause: ask.verb, message: `${ask.verb} did not run: ${why}` }).catch(() => {});
         });
       };
       /** A CROSSING RUNS AS THE FACE WHOSE WIKI FIRED IT (`noiAsk`). A record's own text wears no face, so what it asks runs nowhere. */

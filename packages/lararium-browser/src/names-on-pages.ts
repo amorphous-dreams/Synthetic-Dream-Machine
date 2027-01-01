@@ -32,6 +32,9 @@ export function namesOnPages(ports: {
   };
 }
 
+/** The acts whose refusal the names page shows itself (`…/said`), so a press that refuses raises no second alert beside it. */
+export const NAME_ACTS: ReadonlySet<string> = new Set(["face-publish", "face-burn", "face-take-down", "face-put-back", "face-rotate"]);
+
 /**
  * RUN ONE ACT ON A NAME AND SAY WHAT CAME OF IT to the face whose page pressed it. An answer that moved nothing says so, and a refusal
  * keeps its own words; the refusal still reaches the caller.

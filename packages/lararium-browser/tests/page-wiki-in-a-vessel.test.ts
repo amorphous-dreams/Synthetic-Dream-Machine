@@ -125,7 +125,7 @@ beforeAll(async () => {
       const names = (at: PageIsland): unknown => (at.context.tw5 as any).$tw.wiki.getTiddler("$:/temp/lares/face/names")?.fields["board"];
       press(atB, "face-take-down");
       await expect.poll(() => answer(atB)?.["band"]).toBe("refused");
-      seen["pressed"] = { b: answer(atB), a: answer(atA) ?? null, names: [names(atA), names(atB)] };
+      seen["pressed"] = { alerts: (atB.context.tw5 as any).$tw.wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]search:text[did not run]]"), b: answer(atB), a: answer(atA) ?? null, names: [names(atA), names(atB)] };
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");
       for (const [name, face] of [["worn", a], ["beside", b]] as const) {
@@ -233,8 +233,9 @@ test("V11 the switcher tells a page the id its face signs by in the wiki it show
 });
 
 test("V12 a press on a name act speaks for the face whose page pressed it", () => {
-  const { a, b, names } = seen["pressed"] as { a: unknown; b: Record<string, unknown>; names: unknown };
+  const { a, b, names, alerts } = seen["pressed"] as { alerts: string[]; a: unknown; b: Record<string, unknown>; names: unknown };
   expect([a, b["verb"], names]).toEqual([null, "face-take-down", ["unheard", "unheard"]]);
   expect(String(b["text"])).toContain("holds no public WHO board");
+  expect(alerts, "the page says it once").toEqual([]);
 });
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });
