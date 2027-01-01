@@ -42,6 +42,7 @@
  * alone, so the pre-commit hook's bare `lares surface check` answers on the host with the vessel down.
  *
  */
+import { FORMER_FACE } from "@lararium/mesh/face-label";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, dirname, join, posix, relative, resolve, sep } from "node:path";
@@ -164,7 +165,7 @@ export function labelledFace(projections: string, index?: number): SurfaceFace |
   const seen = new Map<string, SurfaceFace>();
   for (const relation of labelledRelations(projections)) {
     const label = readFaceLabel(relation, projections);
-    if (label === null || label.petname.trim() === "" || (index !== undefined && label.handleIndex !== index)) continue;
+    if (label === null || label.handleIndex === FORMER_FACE || label.petname.trim() === "" || (index !== undefined && label.handleIndex !== index)) continue;
     const petname = label.petname.normalize("NFC");
     seen.set(`${label.handleIndex}\0${petname}`, { index: label.handleIndex, petname });
   }

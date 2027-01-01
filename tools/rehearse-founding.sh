@@ -217,12 +217,12 @@ surface_lower() { if [ "$SURFACE_SEATED" = yes ]; then bash tools/scratch-house.
 surface_burn() { surface_lower; clear_house; }
 
 # THE RE-FOUNDING'S CLEAR (founding-runbook#/fresh-state): the hearth goes with its identity, and so does the config bound to that
-# identity. The faces, the realms and the rest of the config stay as the last house left them, and the next founding stands over them.
+# identity. The faces, the realms and the rest of the config stay as the last house left them, the names its faces wore among them, and the next founding stands over them.
 clear_hearth() {
   [ -f "$house/.lar-test-scratch" ] || { echo "no scratch marker at $house; nothing clears" >&2; return 1; }
   [ -d "$house/faces" ] && [ -d "$house/realms" ] || { echo "the last house left no faces or realms at $house, so this cycle would found over nothing" >&2; return 1; }
   guard_house
-  rm -rf -- "$house/hearth" "$house/lock" "$house/run" "$house/cache" "$house/config/last-worn-face" "$house/config/kukulu-permanent.json" "$house/config/face-labels" &&
+  rm -rf -- "$house/hearth" "$house/lock" "$house/run" "$house/cache" "$house/config/last-worn-face" "$house/config/kukulu-permanent.json" &&
     find "$house/config" -maxdepth 1 -name 'standing-report.*' -delete
 }
 surface_refound() { surface_lower; clear_hearth; }

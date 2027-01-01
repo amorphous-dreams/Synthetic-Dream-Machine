@@ -62,3 +62,11 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
     expect(leafOwner({ ...entry("*"), owner: "rehearse-hearth" }, "rehearse-second")).toBe("rehearse-hearth");
   });
 });
+
+test("a folder no face's pour will take gets named beside the count of other faces' folders, and the pour still reads whole", () => {
+  const verdict = pourVerdict({ leaves: [
+    { leaf: "realms/garden/wikis/garden", slug: "garden", outside: "waits for its owner" },
+    { leaf: "realms/notes/wikis/notes", slug: "notes", nobody: true, outside: "it opens to nobody until a person says" },
+  ] });
+  expect(verdict).toMatchObject({ whole: true, outside: 1, waits: ["realms/notes/wikis/notes: it opens to nobody until a person says"] });
+});

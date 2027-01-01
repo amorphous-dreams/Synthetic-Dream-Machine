@@ -9,12 +9,11 @@
  * Meme: lar:///ha.ka.ba/lararium/cli
  */
 import { breathMoved, type IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
-import { breathDirFromEnv, readIslandBreath } from "@lararium/node";
 
 const LOOK_PACE_MS = 10_000;
 
 export interface WaitPorts {
-  readonly look: () => readonly IslandBreathRecord[] | null;
+  readonly look: () => Promise<readonly IslandBreathRecord[] | null>;
   /** Whether the process that wrote a record still runs; a record a gone house left behind says nothing of this wait. */
   readonly alive: (pid: number) => boolean;
   readonly say: (line: string) => void;
@@ -23,7 +22,8 @@ export interface WaitPorts {
 }
 
 const LIVE: WaitPorts = {
-  look: () => readIslandBreath(breathDirFromEnv()),
+  // The node index loads here alone, so a line the house answers at once never pays for it.
+  look: async () => { const { breathDirFromEnv, readIslandBreath } = await import("@lararium/node"); return readIslandBreath(breathDirFromEnv()); },
   alive: (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM"; } },
   say: (line) => { process.stderr.write(`${line}\n`); },
   // clockless: P — the pause spaces looks at the breath; the house's answer alone ends the wait.
@@ -45,7 +45,7 @@ export async function sayingWhatOpens<T>(act: () => Promise<T>, ports: WaitPorts
     while (!over) {
       await Promise.race([ports.rest(), ended]);
       if (over) return;
-      const now = (ports.look() ?? []).filter((one) => one.pid !== undefined && ports.alive(one.pid));
+      const now = (await ports.look() ?? []).filter((one) => one.pid !== undefined && ports.alive(one.pid));
       if (before !== null && breathMoved(before, now).verdict === "still") for (const one of now) {
         const line = one.state === "mounting" ? openingLine(one) : null;
         if (line !== null && !said.has(line)) { said.add(line); ports.say(line); }

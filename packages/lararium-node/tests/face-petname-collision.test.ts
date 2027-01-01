@@ -5,13 +5,16 @@
  *       collides; the sentence names the ordinal and the label file.
  *   P2  a label at the same ordinal (this face's former instance) and a label at an ordinal no face stands at (a face that left)
  *       collide with nothing.
+ *   P3  a founding takes the ordinal off every label an earlier hearth left and keeps its name, so faces founded in another order take
+ *       their names again.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { afterEach, expect, test } from "vitest";
-import { petnameCollisionWhy, petnameWornElsewhere, writeFaceLabel } from "../src/face-labels.js";
+import { markWikiFounded, wikiOwnerOf } from "../src/realm-labels.js";
+import { faceSiteOf, labelledFaceName, petnameCollisionWhy, petnameWornElsewhere, readFaceLabel, retireFaceLabels, writeFaceLabel } from "../src/face-labels.js";
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -36,4 +39,19 @@ test("P2 a former instance at the same ordinal and a face that left collide with
   expect(petnameWornElsewhere("heron", 2, standing, root)).toEqual([]);
   expect(petnameWornElsewhere("egret", 3, standing, root)).toEqual([]);
   expect(petnameWornElsewhere("anything", 1, new Set(), root)).toEqual([]);
+});
+
+test("P3 faces founded again in another order, one under another spelling, each take their name", () => {
+  const root = shelf(), [heron, egret, now] = [randomUUID(), randomUUID(), randomUUID()], standing = new Set([0, 1, 2]);
+  writeFaceLabel({ relation: heron, petname: "Heron", handleIndex: 1, group: "g" }, root);
+  writeFaceLabel({ relation: egret, petname: "egret", handleIndex: 2 }, root);
+  writeFaceLabel({ relation: now, petname: "mara", handleIndex: 0 }, root);
+  expect(petnameWornElsewhere("egret", 1, standing, root), "before the founding the old number still claims the name").toHaveLength(1);
+  markWikiFounded(root, "notes", { folder: "Heron", petname: "Heron", relation: heron });
+  retireFaceLabels(root, now);
+  expect(wikiOwnerOf(root, "notes"), "a wiki still names its founder").toBe("Heron");
+  expect(petnameWornElsewhere("egret", 1, standing, root)).toEqual([]);
+  expect(faceSiteOf({ relation: randomUUID(), petname: "heron", handleIndex: 2 }, root)).toMatchObject({ site: { segment: "heron" } });
+  expect(readFaceLabel(heron, root)).toMatchObject({ petname: "Heron", group: "g" });
+  expect([labelledFaceName(0, root), labelledFaceName(1, root)]).toEqual(["mara", null]);
 });

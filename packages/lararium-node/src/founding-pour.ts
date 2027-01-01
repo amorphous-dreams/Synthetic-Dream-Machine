@@ -29,6 +29,8 @@ export interface LeafPour {
   readonly failed?: string;
   readonly unheld?: string;
   readonly outside?: string;
+  /** No face's pour will take an `outside` leaf until a person says whose it is, so the answer names it instead of counting it. */
+  readonly nobody?: true;
 }
 
 /** Every leaf of one face's pour. */
@@ -222,7 +224,7 @@ export interface PourVerdict {
   /** How the pour's tiddlers entered, by the layer they landed in (`Roads`). */
   readonly roads?: NonNullable<PourReading["roads"]>;
   readonly why: readonly string[];
-  /** What waits whole on the disk, by name: a folder whose wiki this face does not hold yet. */
+  /** What waits whole on the disk, by name: a folder whose wiki this face does not hold yet, and one that opens to nobody. */
   readonly waits?: readonly string[];
 }
 
@@ -235,7 +237,7 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
   const why: string[] = [], waits: string[] = [];
   let landed = 0, outside = 0, roads: NonNullable<PourVerdict["roads"]> = {};
   for (const l of outcome.leaves) {
-    if (l.outside !== undefined) { outside++; continue; }
+    if (l.outside !== undefined) { if (l.nobody) waits.push(`${l.leaf}: ${l.outside}`); else outside++; continue; }
     if (l.failed !== undefined) { why.push(`${l.leaf}: the pour failed (${l.failed})`); continue; }
     if (l.unheld !== undefined) { why.push(`${l.leaf}: ${l.unheld}`); continue; }
     const r = l.reading;

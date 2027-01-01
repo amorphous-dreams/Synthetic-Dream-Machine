@@ -26,6 +26,8 @@ import {
   parseFaceLabel,
   faceLabelToWrite,
   isFaceLabelRelation,
+  formerLabel,
+  FORMER_FACE,
   faceLabelRelationOfFile,
   type FaceLabel,
   type FaceLabelInput,
@@ -69,6 +71,14 @@ export function writeFaceLabel(face: FaceLabelInput, projections: string): boole
   } catch { return false; }
 }
 
+/** A hearth gets founded: each label an earlier one left gives up its ordinal and keeps its name, `standing`'s own label aside. */
+export function retireFaceLabels(projections: string, standing: string | null): void {
+  for (const relation of labelledRelations(projections)) {
+    const label = relation === standing ? null : readFaceLabel(relation, projections);
+    if (label !== null) writeFaceLabel(formerLabel(label), projections);
+  }
+}
+
 /** The one pet name this house's labels give a handle, or null where none stands or two disagree. */
 export function labelledFaceName(handleIndex: number, projections: string = larHouseRoot()): string | null {
   return petNameOn(labelledRelations(projections).flatMap((r) => readFaceLabel(r, projections) ?? []), handleIndex);
@@ -99,7 +109,7 @@ export function faceSiteOf(face: FaceLabelInput, projections: string): { readonl
   for (const r of labelledRelations(projections)) {
     if (r === face.relation) continue;
     const label = readFaceLabel(r, projections);
-    if (label === null || label.petname.normalize("NFC") === face.petname?.normalize("NFC")) continue;
+    if (label === null || label.handleIndex === FORMER_FACE || label.petname.normalize("NFC") === face.petname?.normalize("NFC")) continue;
     if (faceSegmentRefusal(label.petname) === null) others.push(label.petname.normalize("NFC"));
   }
   const refused = faceSegmentRefusal(face.petname, others);
