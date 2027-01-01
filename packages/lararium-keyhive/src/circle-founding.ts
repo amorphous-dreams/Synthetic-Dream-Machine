@@ -63,11 +63,11 @@ export interface SeatEnding { readonly news: ReadonlyMap<string, readonly Uint8A
  * End one device's seat by the cold key and the file. Whoever it invited into the circle stays. `news` holds what each device that
  * stays needs to hear: until it does, it seals to the lost one still. The same act run again finds the seat gone and answers the same news.
  *
- * A GUEST THE LOST DEVICE SEATED LEAVES WITH IT, since a seat falls with the one that gave it. `went` names each; one named in
- * `keeping` takes a seat from the circle's own key first and stays. NOTHING LANDS UNTIL SOMEBODY HEARS `news` AND KEEPS `closed`, so
- * an act may run this once to ask whom to keep, drop the answer, and run it again.
+ * A GUEST THE LOST DEVICE ALONE SEATED LEAVES WITH IT, since a seat falls with the one that gave it, and `went` names each. A guest
+ * another device seated too stays: a device vouches for its own guests first (`seatOnLocks`, `vouch`). NOTHING LANDS UNTIL SOMEBODY
+ * HEARS `news` AND KEEPS `closed`.
  */
-export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: string, lost: string, keeping: readonly string[] = []): Promise<SeatEnding> {
+export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: string, lost: string): Promise<SeatEnding> {
   const { did, closed } = await wake(seed, file, async (cold) => {
     const seats = await cold.seats(circle), stays = [...seats.keys()].filter((who) => who !== bareId(lost) && who !== cold.id), news = new Map<string, readonly Uint8Array[]>();
     const guests = async (): Promise<GuestSeat[]> => {
@@ -77,8 +77,7 @@ export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: stri
     };
     let went: GuestSeat[] = [];
     if (seats.has(bareId(lost))) {
-      const before = await guests(), kept = new Set(keeping.map(bareId));
-      for (const one of before) if (kept.has(one.guest)) await cold.seat(one.store, one.guest, one.power);
+      const before = await guests();
       await cold.unseat(circle, lost, stays);
       const after = new Set((await guests()).map(({ store, guest }) => `${store}/${guest}`));
       went = before.filter(({ store, guest }) => !after.has(`${store}/${guest}`));
@@ -94,12 +93,12 @@ export interface GuestEnded { readonly news: ReadonlyMap<string, readonly Uint8A
 
 /**
  * End a guest's seat on each of `stores` by the cold key and the file. A device holds `edit`, so it ends no seat another device gave;
- * the circle's cold key holds `admin` on every store the circle holds. Somebody the guest let in leaves too, unless `keeping` names them.
+ * the circle's cold key holds `admin` on every store the circle holds. Somebody the guest let in leaves too.
  *
  * IT TAKES EFFECT WHERE IT GETS HEARD, AND NOWHERE SOONER: a device that sleeps through it goes on sealing to the guest until `news`
  * reaches it. The same act run again finds the seat gone and answers the same news.
  */
-export async function endGuest(seed: Uint8Array, file: CircleOnFile, circle: string, stores: readonly string[], guest: string, keeping: readonly string[] = []): Promise<GuestEnded> {
+export async function endGuest(seed: Uint8Array, file: CircleOnFile, circle: string, stores: readonly string[], guest: string): Promise<GuestEnded> {
   const { did, closed } = await wake(seed, file, async (cold) => {
     const devices = [...(await cold.seats(circle)).keys()], lost = bareId(guest), circleId = bareId(circle);
     if (lost === circleId || devices.includes(lost)) throw new Error("guest-is-a-device: this key sits in the face's own circle; end that device's seat instead");
@@ -107,7 +106,7 @@ export async function endGuest(seed: Uint8Array, file: CircleOnFile, circle: str
     const stands = new Set(devices), went = new Set<string>();
     for (const store of stores) {
       const before = [...(await cold.seats(store)).keys()];
-      if (before.includes(lost)) await cold.unseat(store, lost, keeping);
+      if (before.includes(lost)) await cold.unseat(store, lost);
       const after = [...(await cold.seats(store)).keys()];
       for (const who of before) if (who !== lost && !after.includes(who)) went.add(who);
       for (const who of after) stands.add(who);
