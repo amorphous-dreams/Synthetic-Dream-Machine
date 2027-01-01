@@ -85,6 +85,30 @@ describe.skipIf(wikiSkip)(`the switcher as a person sees it${skipNote}`, () => {
   });
 });
 
+describe.skipIf(wikiSkip)(`a wiki I made reads by my word${skipNote}`, () => {
+  const HOME = "id-homehomehomehomehomehomeho", NOTES = "id-notesnotesnotesnotesnotesn";
+  test("RED: a wiki and a realm's home each show what my own book calls them, and a word one wears offers no button", async () => {
+    const e = await bootTestWiki(), body = DAEMON_UI_TIDDLERS.find((t) => (t["text"] ?? "").includes("lares-switcher-entry"))!;
+    e.setTiddler(body as Record<string, string>);
+    e.setTiddler({ title: `$:/lares/names/${HOME}`, names: "realm", caption: "Garden" });
+    e.setTiddler({ title: `$:/lares/names/${NOTES}`, names: "wiki", caption: "notes" });
+    await makeSwitcherStateReactor(e)({ wikis: `herm ${HOME} ${NOTES}`, recipeSlug: HOME }, CTX);
+    const typed = /tiddler="([^"]+)" field="slug"/.exec(body["text"]!)![1]!, draw = (word: string) => { e.setTiddler({ title: typed, slug: word }); return e.wiki.renderTiddler("text/html", body["title"]!); };
+    const html = draw("seeds");
+    expect([...html.matchAll(/data-lares-wiki="([^"]*)"[^>]*>([^<]*)</g)].map((hit) => hit[2]!.trim())).toEqual(["herm", "Garden", "notes"]);
+    expect(html).toMatch(/Recipe —\s*Garden/);
+    expect(html, "CONTROL: a free word offers its buttons").toContain("data-lares-new-wiki");
+    for (const word of ["garden", "notes", "herm"]) { const taken = draw(word); expect(taken, word).not.toContain("data-lares-new-wiki"); expect(taken, word).toContain("stands already"); }
+  });
+  test("the Wikis tab shows my word for a wiki held beside", async () => {
+    const e = await bootTestWiki(), tab = "lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher";
+    e.setTiddler({ title: `$:/lares/names/${NOTES}`, names: "wiki", caption: "my notes" });
+    e.setTiddler({ title: "$:/temp/lares/wikis-offered", list: `${NOTES} herm` });
+    const html = e.wiki.renderTiddler("text/html", tab);
+    expect(html).toContain("my notes"); expect(html).toContain(">herm<");
+  });
+});
+
 describe.skipIf(!!wikiSkip)(`the page makes a wiki in the realm its person presses${skipNote}`, () => {
   interface Drawn { readonly children?: readonly Drawn[]; readonly parseTreeNode?: { readonly type?: string }; getAttribute?(name: string): string | undefined; invokeActions?(by: unknown, event: unknown): boolean }
   const walk = (one: Drawn): Drawn[] => [one, ...(one.children ?? []).flatMap(walk)];
