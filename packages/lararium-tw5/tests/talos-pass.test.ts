@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKeyOf, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, seatWordOf } from "@lararium/mesh/config-defaults";
+import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKeyOf, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, landingWordOf, seatWordOf, trunkFactTitle } from "@lararium/mesh/config-defaults";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
-import { HOUSE_FACT, TRUNK_FACTS } from "../src/raise/raise-proposal.js";
+import { HOUSE_FACT, TRUNK_FACTS, raisePass } from "../src/raise/raise-proposal.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, talosGates, type RunWiki } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
@@ -151,6 +151,27 @@ describe("the talos pass reads the arm's bench branch", () => {
     expect(by.get(`node/${TW5.repo}`)?.withdrawn).toEqual(["bench/lua/lua.reads.tw5"]);
     expect(by.get(`node/${HOUSE_REPO}`)?.withdrawn).toEqual([]);
     expect(unreadyWhy({ ...green, forge: "" })).toBe("names no forge and repo");
+  });
+
+  it("queues a line's head with that line's own gates, crests it on that line, and raises nothing", () => {
+    const founding = "bench/ahi/founding.work.lands", hot = "bench/ahi/hot.fix.lands";
+    const held = new Map<string, Record<string, string>>();
+    for (const [branch, line] of [[founding, "founding"], [hot, ""]] as const) held.set(benchOf(branch), { title: benchOf(branch), ...green, branch, head: "abc1234", line });
+    const wiki: TalosWiki = { get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); }, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)) };
+    talosPass(wiki);
+    const by = new Map<string, string[]>();
+    talosFeed(wiki, (at) => ({ ingest: (es: readonly { about: string }[]) => { by.set(landingWordOf(at), [...(by.get(landingWordOf(at)) ?? []), ...es.map((e) => e.about)]); }, withdraw: () => {} }));
+    expect([...by]).toEqual(expect.arrayContaining([[`node/${HOUSE_REPO}/line/founding`, [`${founding}@abc1234`]], [`node/${HOUSE_REPO}`, [`${hot}@abc1234`]]]));
+    const heads = [{ branch: founding, sha: "abc1234", owner: "ahi", entry: "e", entries: ["e"] }];
+    const msg = crestMsgOf({ ...SEAT, line: "founding", branch: "found", heads });
+    expect(msg).toMatchObject({ line: "founding", target: "found" });
+    expect(msg["title"], "one head on two trunks names two crests").not.toBe(crestMsgOf({ ...SEAT, branch: "develop", heads })["title"]);
+    expect(openAskOf(msg)?.ask).toMatchObject({ line: "founding", target: "found" });
+    // the house raises off its seat's own trunk: a line's landed fact proposes nothing
+    held.set(HOUSE_FACT, { title: HOUSE_FACT, revision: "01d01d0", ...SEAT });
+    held.set(forgeRepoTitle(SEAT), { title: forgeRepoTitle(SEAT), trunk: "develop" });
+    held.set(trunkFactTitle({ ...SEAT, line: "founding" }), { title: trunkFactTitle({ ...SEAT, line: "founding" }), head: "feed123", branch: "found", ...SEAT });
+    expect(raisePass(wiki)).toBeNull();
   });
 
   it("keeps the branch the run named on the heard record, through a run that left", () => {

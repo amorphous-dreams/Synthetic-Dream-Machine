@@ -51,7 +51,9 @@ export interface BenchVotum {
   readonly forge: string;
   /** the repo the heads land in (@lararium/mesh `repoNameOf`, `<owner>-<repo>`). */
   readonly repo: string;
-  /** the target trunk the wave lands on (the forge wiki's entry for the gated repo). */
+  /** the line under that seat the heads ride, where they ride one. */
+  readonly line?: string;
+  /** the target trunk the wave lands on (the forge wiki's entry for the gated repo or its line). */
   readonly branch: string;
   readonly heads: readonly VotumHead[];
   /** the trunk head the crest forms over, where the trunk fact names one. */
@@ -122,6 +124,8 @@ export interface GitNaluOptions {
   readonly forge: string;
   /** the repo these gates land (@lararium/mesh `repoNameOf`): one gate per (forge, repo). */
   readonly repo: string;
+  /** the line under the seat these gates land, where they land one. */
+  readonly line?: string;
   /** the target trunk, or its reader, read at each use so an edit to the repo's forge entry turns it with no restart. */
   readonly branch: string | (() => string);
   readonly doors: GitNaluDoors;
@@ -150,6 +154,7 @@ const redAlone = (answer: BenchAnswer): string => {
 export class GitNalu {
   readonly forge: string;
   readonly repo: string;
+  readonly line: string | undefined;
   private readonly raises_: () => boolean;
   private readonly trunk: string | (() => string);
   private readonly doors: GitNaluDoors;
@@ -178,6 +183,7 @@ export class GitNalu {
   constructor(opts: GitNaluOptions) {
     this.forge = opts.forge;
     this.repo = opts.repo;
+    this.line = opts.line;
     this.raises_ = opts.raises ?? (() => true);
     this.trunk = opts.branch;
     this.doors = opts.doors;
@@ -369,7 +375,7 @@ export class GitNalu {
   /** One gate over some heads. */
   private offer(heads: readonly GitHead[]): Promise<BenchAnswer> {
     const at = this.doors.trunkHead?.();
-    return this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, heads: heads.map((h) => this.votumHead(h)), ...(at ? { at } : {}) });
+    return this.doors.offer({ forge: this.forge, repo: this.repo, ...(this.line ? { line: this.line } : {}), branch: this.branch, heads: heads.map((h) => this.votumHead(h)), ...(at ? { at } : {}) });
   }
 
   /**
