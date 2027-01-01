@@ -16,8 +16,9 @@
  * face's own room, shared or not.
  *
  * A SEAT GOES TO ONE CIRCLE, and the entry names it (`shareTo`). A hive hears of a lock through its seat alone, so a seat left behind and
- * one still travelling read alike there. Where this face sits nowhere in the named circle, no device carries the seat here: the refusal
- * keeps its code, since the next seat opens the wiki either way, and its words say whom to ask.
+ * one still travelling read alike there. Where this face wears another circle than the named one, no device carries the seat here: the
+ * refusal keeps its code, since the next seat opens the wiki either way, and its words say whom to ask. The vessel names the face's circle;
+ * a hive fresh from its join has not heard of it yet.
  *
  * NOTHING GETS HIDDEN UNSEEN. Where the face's own layer holds words, it stands, and each share under the same name reads in
  * `aside`. Two shares under one name with no own words refuse `working-layer-two-realms`: a tie never picks.
@@ -43,6 +44,8 @@ export interface LayerStandingPorts {
   /** This face's hive, asked for only where a share stands to be judged. */
   hive(): Promise<Pick<HiveDoor, "id" | "power" | "handed">>;
   readonly catalog: LarDoc | null | undefined;
+  /** The circle this face wears, as its vessel names it. */
+  readonly circle?: string | undefined;
   /** The computed address of this face's own layer of a wiki. */
   own(slug: string): string;
   /** Whether that layer holds a word on this device. Asked only where a share stands beside it; it reads and begins nothing. */
@@ -61,13 +64,15 @@ export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "
   return shared;
 }
 
+const bareCircle = (circle: string): string => circle.toLowerCase().replace(/^0x/, "");
+
 /** Read where a face stands in one wiki. It seats nobody and begins no document; its home learns which handed-over locks to trust. */
-export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+export async function layerStanding({ hive, circle, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
   const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
   if (shared.length === 0 && !mine.ended && sharedWikiStores(catalog, slug).size > 0 && handedWikisOf(catalog).some((one) => one.slug === slug) && !await begun(mine.url)) {
-    const to = handedTo(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined), door = to === null ? null : await hive();
-    if (door && await door.power(to!, door.id) === null) {
+    const to = handedTo(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined);
+    if (to !== null && circle !== undefined && bareCircle(to) !== bareCircle(circle)) {
       throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face before it joined its other devices, and that seat stayed behind. Ask its maker to share it again; it opens here once they do`);
     }
     throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
