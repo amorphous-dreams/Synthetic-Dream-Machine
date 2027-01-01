@@ -23,6 +23,7 @@ import type { FaceActs } from "@lararium/mesh/named-act";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "./hive.js";
 import { HiveBackend, type FoldNotes, type HiveBackendPorts, type LockNotes } from "./hive-backend.js";
+import { handPages, type PagesHanded } from "./hand-pages.js";
 import { homesBackend } from "./homes-backend.js";
 
 /** Where one hive rests: its archive, its sealed pieces and its notes. */
@@ -58,6 +59,11 @@ export interface VesselHives {
   onDark(hear: (key: string) => void | Promise<void>): () => void;
   /** Say whose document this address is, before the first word goes into it. `null` names the place. Several faces may name one, a realm's register say: the newest name leads, and whichever of them holds it answers. One already open moves to the home it names. */
   begins(documentId: string, face: string | null): Promise<void>;
+  /**
+   * One lit face's home hands every page it made to another's, and each page reads on there: an open page moves with the words typed
+   * meanwhile. Rest the older home only where nothing stands `stuck`.
+   */
+  handOver(older: string, newer: string): Promise<PagesHanded>;
   close(): Promise<void>;
 }
 
@@ -136,6 +142,14 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     dark: async (key) => { await closings.get(key)?.catch(() => {}); },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
     begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, [key, ...(begun.get(at) ?? []).filter((one) => one !== key)]); await moved(at).catch((error: unknown) => { fault(at, error); }); },
+    handOver: async (older, newer) => {
+      const from = standing.get(older), into = standing.get(newer);
+      if (!from || !into) throw new Error(`hive-dark: the ${from ? "newer" : "older"} home stands unlit here, so no page crosses`);
+      const ran = await handPages(from.backend, into.backend);
+      for (const at of ran.handed) { begun.set(at, [newer, ...(begun.get(at) ?? []).filter((one) => one !== newer)]); await moved(at); }
+      await into.backend.news();
+      return ran;
+    },
     close: () => ending ??= (async () => {
       const refusals: unknown[] = [], tried = async (act: Promise<void>): Promise<void> => { try { await act; } catch (error) { refusals.push(error); } };
       for (const key of [...parts.keys()]) await tried(leave(key));

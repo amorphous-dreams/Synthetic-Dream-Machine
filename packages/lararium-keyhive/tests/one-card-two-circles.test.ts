@@ -378,3 +378,23 @@ test("a page a friend lent the older home stays there and gets named; a page the
   expect(ran).toEqual({ handed: [at.one.at], stuck: [], lent: [lentPage.at], guests: [at.one.at] });
   expect(await joined.backend.holds(lentPage.at)).toBe(false);
 });
+
+test("a page that stays open reads on in the joined home: words typed after the handover reach the laptop, the older home goes dark, and a restart without it keeps all", async () => {
+  const at = await invited(); await shut(at.early); await rest(at.before);
+  const vessel = await stand(at.place), lone = await vessel.light("lone", at.rests.lone.lit(at.theirs)); await vessel.begins(at.one.docId, "lone");
+  const repo = repoOver(vessel), open = await repo.find<Page>(at.one.url);
+  const joined = await at.lights(vessel);
+  await expect(vessel.handOver("lone", "nobody")).rejects.toThrow("hive-dark: the newer home");
+  const handing = vessel.handOver("lone", "joined");
+  await save(repo, at.one, "Typed", "while it crossed");
+  expect(await handing).toMatchObject({ stuck: [], lent: [], handed: [at.one.at] });
+  await save(repo, at.one, "Mint", "after it crossed");
+  const ALL: Page = { ...BOTH, Typed: "while it crossed", Mint: "after it crossed" };
+  await expect.poll(() => page(at.onLaptop, at.one), { timeout: 5000 }).toEqual(ALL);
+  await vessel.darken("lone");
+  await save(repo, at.one, "Sage", "the older home dark");
+  expect({ ...open.doc() }).toEqual({ ...ALL, Sage: "the older home dark" });
+  await expect.poll(() => page(at.onLaptop, at.one), { timeout: 5000 }).toEqual({ ...ALL, Sage: "the older home dark" });
+  expect(await alone(joined, at.one)).toEqual({ ...ALL, Sage: "the older home dark" });
+  expect(faults).toEqual([]);
+});
