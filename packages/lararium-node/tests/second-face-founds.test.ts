@@ -54,7 +54,7 @@ const secretOf = (repo: Repo): ReturnType<typeof memorySecretHome> => {
 
 async function foundFace(
   repo: Repo, daemonHandle: DaemonHandle, signerSeed: Uint8Array,
-): Promise<{ groupId: string; cabalId: string; prefix: string; edgeRoot: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string }> {
+): Promise<{ groupId: string; cabalId: string; prefix: string; edgeRoot: string; personaUrl: string; identitiesUrl: string; sessionsUrl: string; intentsUrl: string }> {
   const verifyingKey = await pubOf(VESSEL_SEED);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo,
     daemonHandle, ...await secretOf(repo),
@@ -65,7 +65,7 @@ async function foundFace(
   });
   return {
     groupId: face.personaGroupId, cabalId: face.meshCabalDocIdHex, prefix: face.personaKelPrefix, edgeRoot: face.founderEdge.personaRootDid,
-    personaUrl: face.personaUrl, identitiesUrl: face.identitiesUrl, circlesUrl: face.circlesUrl, sessionsUrl: face.sessionsUrl, intentsUrl: face.intentsUrl,
+    personaUrl: face.personaUrl, identitiesUrl: face.identitiesUrl, sessionsUrl: face.sessionsUrl, intentsUrl: face.intentsUrl,
   };
 }
 
@@ -111,7 +111,6 @@ describe("every face founds its own entry, and none unseats another", () => {
       const url = `automerge:${g.slice(0, 8)}`;
       return [
         { title: face.identities, text: `${url}-id` },
-        { title: face.circles,    text: `${url}-ci` },
         { title: face.sessions,   text: `${url}-se` },
         { title: face.intents,    text: `${url}-in` },
         ...personaMembershipEntries({ personaGroupId: g, url }),

@@ -7,7 +7,8 @@ import { leafOwner, mintsAtPour, ownedElsewhere } from "../src/founding-pour.js"
 import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, followPage, markWikiFounded, placeFounded, readRealmLabels, settleRealmMoves, wikiOwnerOf } from "../src/realm-labels.js";
 import { markFolder } from "../src/folder-marks.js";
-import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader, placeAt } from "@lararium/mesh/book-reader";
+import { bookOf } from "../../lararium-mesh/tests/support/names.js";
 import { startingPlaceOf } from "@lararium/mesh/realm-label";
 import { mintThing } from "@lararium/mesh/thing-id";
 import { writeFaceLabel } from "../src/face-labels.js";
@@ -101,8 +102,8 @@ const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: 
   test("RED WH7 — the words this house hands its readers: a sibling types the realm's wiki by its word, its maker or its realm", () => {
     makes("Heron");
     const words = [...handedWords(house), ...realmWikiLabels(house)];
-    const book = islandBookOfRecords(derivedIslandLabels([], [], [{ slug: ID.Heron, handle: "notes", maker: RELATION.Heron }]), { realms: words });
-    expect(["notes", "heron-notes", "heron:notes", "notes:notes"].map((word) => book.spaceOf(word))).toEqual(Array(4).fill(ID.Heron));
+    const names = bookReader({ mine: bookOf(), handed: [{ slug: ID.Heron, handle: "notes", maker: RELATION.Heron }], realms: words });
+    expect(["notes", "heron@notes"].map((word) => placeAt(word, names))).toEqual(Array(2).fill(ID.Heron));
   });
 });
 

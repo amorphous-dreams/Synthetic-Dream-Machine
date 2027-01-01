@@ -42,7 +42,7 @@ async function founded(deviceKey: string) {
   const chain = personaKelChainForPrefix(kelDoc, prov.inception.prefix)!;
   const root = { key: rootKey, sign: async (b: Uint8Array) => hex(await ed.signAsync(b, rootSeed)) };
   const edge = { personaRootDid: didFromVerifyingKey(rootKey), deviceVerifyingKey: deviceKey, hearthTrueName: "hearth", boundEpoch: 0 };
-  const planes = { persona: "automerge:p", identities: "automerge:i", circles: "automerge:c", sessions: "automerge:s", intents: "automerge:t" };
+  const planes = { persona: "automerge:p", identities: "automerge:i", sessions: "automerge:s", intents: "automerge:t" };
   const log = await signFoundingLog({
     group: G, personaKelPrefix: prov.inception.prefix, rootCommitment: faceRootCommitment(didFromVerifyingKey(rootKey)),
     epoch: 0, planes, deviceKey, edgeDigest: edgeBodyDigest(edge), vesselTag: await testVesselTag(1, G, deviceKey),

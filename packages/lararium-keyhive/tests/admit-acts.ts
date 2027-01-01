@@ -17,7 +17,7 @@ import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 export async function founderAndJoineeActs(input: {
-  face: { personaGroupId: string; personaKelPrefix: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string; founderEdge: { personaRootDid: string; hearthTrueName: string } };
+  face: { personaGroupId: string; personaKelPrefix: string; personaUrl: string; identitiesUrl: string; sessionsUrl: string; intentsUrl: string; founderEdge: { personaRootDid: string; hearthTrueName: string } };
   signerSeed: Uint8Array;
   founderAtomSeed: Uint8Array;
   joineeKey: string;
@@ -35,7 +35,7 @@ export async function founderAndJoineeActs(input: {
   const founding = await signFoundingLog({
     group: face.personaGroupId, personaKelPrefix: face.personaKelPrefix,
     rootCommitment: faceRootCommitment(face.founderEdge.personaRootDid), epoch: 0,
-    planes: { persona: face.personaUrl, identities: face.identitiesUrl, circles: face.circlesUrl, sessions: face.sessionsUrl, intents: face.intentsUrl, ...(input.extraPlanes ?? {}) },
+    planes: { persona: face.personaUrl, identities: face.identitiesUrl, sessions: face.sessionsUrl, intents: face.intentsUrl, ...(input.extraPlanes ?? {}) },
     deviceKey: founderAtom,
     edgeDigest: edgeBodyDigest({ ...face.founderEdge, deviceVerifyingKey: "founder", boundEpoch: 0 }),
     vesselTag: await testVesselTag(input.founderVessel ?? 1, face.personaGroupId, founderAtom),

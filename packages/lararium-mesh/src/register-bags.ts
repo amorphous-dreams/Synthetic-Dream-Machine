@@ -142,8 +142,8 @@ export function isVesselGround(bag: string): boolean {
 /**
  * The bags this vessel registers, derived — its ground, its wiki, and the union over the groups it stands in.
  *
- * Each membership contributes THE WHOLE FACE — its persona plane and the circles, identities, sessions and intents
- * that travel with it, all five derived off the one tag that group's doc id yields, and its selves record — plus every bag that
+ * Each membership contributes THE WHOLE FACE — its persona plane and the identities, sessions and intents
+ * that travel with it, all four derived off the one tag that group's doc id yields, and its selves record — plus every bag that
  * group's catalog names. Order stays stable and duplicates collapse, so two vessels in the same groups
  * produce one comparable set, and two groups naming a bag in common register it once.
  */
@@ -157,7 +157,7 @@ export function deriveRegisterBags(input: RegisterBagsInput): string[] {
     const face = personaScopedBagIds(fleet.personaGroupId);
     // The catalog names every face's planes; a group registers ITS own (above) and its selves record, and never another face's,
     // which the derived shape recognises without any list of the others.
-    out.push(face.persona, face.circles, face.identities, face.sessions, face.intents, personaSelvesBagIdFor(fleet.personaGroupId),
+    out.push(face.persona, face.identities, face.sessions, face.intents, personaSelvesBagIdFor(fleet.personaGroupId),
       ...(fleet.catalogNamed ?? []).filter((bag) => !isFaceScopedBag(bag)));
   }
   return [...new Set(out)];

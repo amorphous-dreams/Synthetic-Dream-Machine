@@ -4,6 +4,7 @@
  */
 import { seatHelpRenderer } from "../src/command-help.js";
 import { describe, test, expect, vi, afterEach } from "vitest";
+import { flattenVerbs } from "../src/verb-table.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -29,6 +30,13 @@ describe("help flags", () => {
     const doors = COMMANDS.filter((c) => c.verbs !== null || c.passesThrough?.(asked as never) !== true);
     expect(doors.map((c) => c.name)).toEqual(expect.arrayContaining(["put", "get", "delete", "msg"]));
     for (const c of doors) expect(await run([c.name, "help"]), c.name).toEqual(await run(["help", c.name]));
+  });
+
+  test("RED: `lares <door> <verb> help` renders that verb's card at every door, so `vault lock help` locks nothing", async () => {
+    const asked = (name: string, verb: string) => ({ command: name, positional: [verb, "help"], flags: {}, options: {} });
+    const pairs = COMMANDS.flatMap((c) => c.verbs === null ? [] : flattenVerbs(c.name, c.verbs).filter((table) => table.door === c.name).flatMap((table) => table.verbs.filter((verb) => verb !== "help" && c.passesThrough?.(asked(c.name, verb) as never) !== true).map((verb) => [c.name, verb] as const)));
+    expect(pairs).toEqual(expect.arrayContaining([["vault", "lock"], ["wiki", "share"]]));
+    for (const pair of pairs) expect(await run([...pair, "help"]), pair.join(" ")).toEqual(await run(["help", ...pair]));
   });
 
   test("a sub-verb still reaches validation", async () => {

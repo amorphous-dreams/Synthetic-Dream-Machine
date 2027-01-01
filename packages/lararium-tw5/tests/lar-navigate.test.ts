@@ -6,13 +6,10 @@ import { describe, expect, test } from "vitest";
 import { landingOf } from "../src/navigate-landing.js";
 import { stand } from "../src/modules/lar-navigate.js";
 
-const label = (slug: string): Record<string, unknown> => ({ title: `lar:///ha.ka.ba/lararium/islands/worn/${slug}`, owner: "worn", slug, petname: slug, space: slug });
-
-/** A wiki that holds the island labels and every tiddler written to it; `hooks` records what the module stands. */
-function fixture(slugs: readonly string[], here?: string, serviceDoor?: { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }) {
-  const store = new Map<string, Record<string, unknown>>(slugs.map((s) => [label(s)["title"] as string, label(s)]));
+/** A wiki that holds every tiddler written to it; `hooks` records what the module stands. */
+function fixture(here?: string, serviceDoor?: { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }) {
+  const store = new Map<string, Record<string, unknown>>();
   const wiki = {
-    filterTiddlers: (f: string) => f.includes("islands/") ? [...store.keys()].filter((t) => t.includes("/islands/")) : [],
     getTiddler: (t: string) => store.has(t) ? { fields: store.get(t)! } : undefined,
     addTiddler: (fields: Record<string, unknown>) => { store.set(String(fields["title"]), fields); },
   };
@@ -24,7 +21,7 @@ function fixture(slugs: readonly string[], here?: string, serviceDoor?: { ask(ki
 
 describe("a navigation that carries an address", () => {
   test("RED: an address that names this wiki opens its hostless title, never the spelled-out one", () => {
-    const f = fixture(["notes"], "notes");
+    const f = fixture("notes");
     expect(f.navigate("lar://notes/#Room%204")["navigateTo"]).toBe("Room 4");
     expect(f.navigate("lar://notes/#%24%3A%2Fconfig%2Fx")["navigateTo"]).toBe("$:/config/x");
     expect(f.navigate("lar:///ha.ka.ba/notes/a")["navigateTo"]).toBe("lar:///ha.ka.ba/notes/a");
@@ -32,26 +29,26 @@ describe("a navigation that carries an address", () => {
 
   test("any other address goes whole to the page's door, whatever this wiki's labels know; its refusal reaches the rail, as does a missing page", () => {
     const asks: unknown[] = [];
-    const page = fixture(["notes", "yard"], "notes", { ask: (kind, args, settle) => { asks.push([kind, args]); settle("yard did not open: it sleeps"); } });
+    const page = fixture("notes", { ask: (kind, args, settle) => { asks.push([kind, args]); settle("yard did not open: it sleeps"); } });
     const elsewhere = ["lar://yard/#Room%204", "herm:lar:///ha.ka.ba/lares/api/pono/lar-uri", "library:lar:///ha.ka.ba/lares/library/kumulipo", "mara:lar://yard/#Room%204"];
     for (const address of elsewhere) expect(page.navigate(address)["navigateTo"]).toBe("");
     expect(asks).toEqual(elsewhere.map((address) => ["route", { action: "open", address }]));
     const alert = (f: ReturnType<typeof fixture>): string => String(f.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"]);
     expect(alert(page)).toContain("it sleeps");
-    const f = fixture(["notes", "yard"], "notes");
+    const f = fixture("notes");
     expect(f.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
     expect(alert(f)).toContain("navigate-other-wiki");
   });
 
   test("OPEN QUESTION ANSWERED: a plain title such as $:/config/x opens in the wiki the person stands in, as written", () => {
-    const f = fixture(["notes", "yard"], "notes");
+    const f = fixture("notes");
     expect(f.navigate("$:/config/x")["navigateTo"]).toBe("$:/config/x");
     expect(f.navigate("Room 4")["navigateTo"]).toBe("Room 4");
     expect(landingOf("$:/config/x", "notes")).toEqual({ to: "$:/config/x" });
   });
 
   test("CONTROL: an address the parser refuses by name opens nothing", () => {
-    const f = fixture(["notes"], "notes");
+    const f = fixture("notes");
     expect(f.navigate("lar://notes/Bad_Root/x")["navigateTo"]).toBe("");
   });
 });

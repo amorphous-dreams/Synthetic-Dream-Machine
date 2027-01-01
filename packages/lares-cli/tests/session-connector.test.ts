@@ -32,7 +32,7 @@ describe("local session connector", () => {
     const dir = mkdtempSync(join(tmpdir(), "session-connector-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const face: SessionFace = { personaGroup: "group-a", proofSubject: "proof-a", admitRef: "admit-a",
-      causalRevision: "revision-a", planes: { persona: "persona-a", circles: "circles-a",
+      causalRevision: "revision-a", planes: { persona: "persona-a",
         identities: "identities-a", sessions: "sessions-a", intents: "intents-a" } };
     const faceB: SessionFace = { ...face, personaGroup: "group-b", proofSubject: "proof-b", admitRef: "admit-b" };
     const faceC: SessionFace = { ...face, personaGroup: "group-c", proofSubject: "proof-c", admitRef: "admit-c" };

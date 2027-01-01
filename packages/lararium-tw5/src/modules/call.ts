@@ -218,7 +218,7 @@ const sigilArg = (v: unknown): string | true => (v === true ? true : typeof v ==
 
 /**
  * HOW A CURE SPELLS A CALL'S PARAMS: the params the caller gave, with another wiki named in the title's address and no default the
- * caller never wrote (`spokenParams` at a door that holds the island book). A wiki VM reads no other wiki, so it says them as given.
+ * caller never wrote (`spokenParams` at a door that holds the caller's names). A wiki VM reads no other wiki, so it says them as given.
  */
 export interface CallSpeech {
   (params: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>>;

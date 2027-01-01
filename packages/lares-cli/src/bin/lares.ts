@@ -398,6 +398,10 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   // asks a door for help never writes a record named help. A door that hands its whole line to another tool keeps the word.
   const asksHelp = argv.length === 2 && args.positional[0] === "help";
   if (cmd.verbs !== null ? argv.length === 1 || asksHelp : asksHelp && cmd.passesThrough?.(args) !== true) return helpFor([cmd.name]);
+  // The same holds behind a verb: `lares vault lock help` renders that verb's card, and locks nothing.
+  const under = args.positional.slice(0, -1), parent = [cmd.name, ...under.slice(0, -1)].join(" ");
+  if (args.positional.at(-1) === "help" && argv.length === args.positional.length + 1 && cmd.verbs !== null && cmd.passesThrough?.(args) !== true
+    && flattenVerbs(cmd.name, cmd.verbs).some((table) => table.door === parent && table.verbs.includes(under.at(-1) ?? ""))) return helpFor([cmd.name, ...under]);
   // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
   // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
   if (cmd.passesThrough?.(args) !== true) {

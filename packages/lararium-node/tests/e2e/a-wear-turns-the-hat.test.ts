@@ -289,7 +289,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       const named = tiddlersHeld().flatMap(({ tiddlers }) => Object.entries(tiddlers) as Array<[string, { text?: unknown }]>);
       return {
         planes: documentsOf(face).map(idOf),
-        catalog: tiddlersHeld().filter(({ tiddlers }) => bags.circles in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
+        catalog: tiddlersHeld().filter(({ tiddlers }) => bags.identities in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
         selves: [idOf(selvesRecordOf(group).url)],
         slots: layers[face]!.filter((id) => id in vessel.repo.handles),
         canon: named.flatMap(([title, t]) => title.startsWith(DAEMON_CANON_TITLE_ROOT) ? [idOf(String(t.text))] : []).filter((id) => id in vessel.repo.handles),

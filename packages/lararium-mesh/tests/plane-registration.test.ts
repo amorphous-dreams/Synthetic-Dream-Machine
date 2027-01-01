@@ -12,7 +12,7 @@ test("the persona plane registers private and only where a proof vouched for its
   const mine = `0x${"ab".repeat(32)}`, other = `0x${"cd".repeat(32)}`, register = planeRegistrar(catalog, () => "public");
   registerPersonaPlanes([{ personaGroupId: mine, url: "automerge:mine" }, { personaGroupId: other, url: "automerge:unproven" }], new Map([[mine, "automerge:mine"], [other, "automerge:another"]]), () => register);
   const ids = personaSiblingBagIds(personaBagIdFor(mine))!;
-  expect(registerProvenPlanes(register, mine, { circles: "automerge:circles", identities: null, sessions: null, intents: "automerge:intents" })).toEqual([ids.circles, ids.intents]);
+  expect(registerProvenPlanes(register, mine, { identities: null, sessions: "automerge:sessions", intents: "automerge:intents" })).toEqual([ids.sessions, ids.intents]);
   const kind = (bag: string): unknown => { const entry = catalog.doc()!.tiddlers[bag]; return entry === undefined ? "absent" : [plainField(entry, "kind"), plainField(entry, "cap-tier") ?? null]; };
   await expect.poll(() => kind(ids.intents)).toEqual(["registry", "public"]);
   expect(kind(personaBagIdFor(mine)), "a private home never wears a public tier").toEqual(["private-synced", null]);

@@ -103,7 +103,7 @@ async function standPlanes() {
   const planes = personaScopedBagIds(GROUP);
   const urls = new Map<string, string>();
   const docIdOf = (url: string) => interpretAsDocumentId(url as AutomergeUrl) as DocumentId;
-  for (const bag of [planes.persona, planes.circles, planes.identities, planes.sessions]) urls.set(bag, (await repo.create()).url);
+  for (const bag of [planes.persona, planes.identities, planes.sessions]) urls.set(bag, (await repo.create()).url);
   const governedDoc = docIdOf(urls.get(planes.persona)!);
   const foreignDoc  = docIdOf((await repo.create()).url);
   return { urls, governedDoc, foreignDoc };

@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
-import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
@@ -191,7 +191,7 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
   beforeEach(withHerm);
 
   test("on every surface it reads and writes that wiki alone, and the address an answer prints reads the same record back", async () => {
-    const forms = [[`lar:///${PATH}`, `lar://shelf/${PATH}`], ["Room 4", "lar://shelf/#Room%204"], ["$:/config/x", "lar://shelf/#$%3A/config/x"], ["100% `raw` it's", "lar://shelf/#100%25%20%60raw%60%20it%27s"], ["lar://shelf/ha.ka.ba/literal", "lar://shelf/#lar%3A//shelf/ha.ka.ba/literal"]] as const;
+    const forms = [[`lar:///${PATH}`, `shelf:lar:///${PATH}`], ["Room 4", "shelf:lar:///#Room%204"], ["$:/config/x", "shelf:lar:///#$%3A/config/x"], ["100% `raw` it's", "shelf:lar:///#100%25%20%60raw%60%20it%27s"], ["lar://shelf/ha.ka.ba/literal", "shelf:lar:///#lar%3A//shelf/ha.ka.ba/literal"]] as const;
     for (const [title] of forms) { shelf.wiki.addTiddler({ title, tags: "carried", text: "there" }); r.wiki.addTiddler({ title, tags: "carried", text: "here" }); }
     for (const surface of ["cli", "mcp"]) for (const [title, address] of forms) {
       const read = await r.on(surface, "get", { title: address, aperture: "arc" });
@@ -259,12 +259,12 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     for (const at of [r, shelf]) { at.wiki.addTiddler({ title: "lar:///a.b.c/old", "forward-to": "lar:///a.b.c/new" }); at.wiki.addTiddler({ title: "lar:///a.b.c/new", text: "the words" }); }
     for (const at of ["lar:///", "lar://shelf/"]) {
       const { movedTo } = await r.call("get", { title: `${at}a.b.c/old` });
-      expect(movedTo).toMatchObject({ title: "lar:///a.b.c/new", address: `${at}a.b.c/new` });
+      expect(movedTo).toMatchObject({ title: "lar:///a.b.c/new", address: `${at === "lar:///" ? at : "shelf:lar:///"}a.b.c/new` });
     }
     r = await callRig({ wikis: { shelf, herm: await rig({ as: "herm" }) } });
     shelf.wiki.addTiddler({ title: `lar:///${PATH}`, text: "x" });
     const { miss } = await r.call("get", { title: "lar://shelf/ha.ka.ba/probe" });
-    expect(miss).toMatchObject({ kind: "beneath-only", words: "no meme/tiddler at lar://shelf/ha.ka.ba/probe in this copy; 1 meme/tiddler beneath: address.picks-the.wiki" });
+    expect(miss).toMatchObject({ kind: "beneath-only", words: "no meme/tiddler at shelf:lar:///ha.ka.ba/probe in this copy; 1 meme/tiddler beneath: address.picks-the.wiki" });
   });
 });
 
@@ -277,13 +277,13 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   test("lands nothing and hands back the same call as an address, on every surface and for every verb", async () => {
     await shelf.seat(DAEMON, { title: "Old page", text: "kept" });
     for (const [surface, verb, params, expected] of [
-      ["cli", "get", { title: "Note 01", recipe: "shelf", aperture: "arc" }, "lares get title='lar://shelf/#Note%2001' aperture=arc"], ["cli", "get", { title: "Note 01", recipe: "default" }, "lares get title='Note 01'"],
-      ["mcp", "get", { title: "Note 01", recipe: "shelf", fields: "tags" }, 'get(title="lar://shelf/#Note%2001", params={"fields":"tags"})'],
-      ["cli", "put", { title: "lar:///a.b.c/x", recipe: "shelf", bag: "shelf", because: "canon-copy-up", text: "x" }, "lares put title=lar://shelf/a.b.c/x bag=shelf because=canon-copy-up text=x"],
-      ["mcp", "put", { title: "T", recipe: "shelf", text: "42", fields: { a: "1" }, create: true, "tag-add": "x" }, 'put(title="lar://shelf/#T", text="42", fields={"a":"1"}, create=True, params={"tag-add":"x"})'],
-      ["cli", "delete", { title: "Old page", recipe: "shelf", base: "sha256-1", family: "true" }, "lares delete title='lar://shelf/#Old%20page' base=sha256-1 family=true"],
-      ["cli", "rename", { title: "Old page", to: "New page", recipe: "shelf" }, "lares rename title='lar://shelf/#Old%20page' to='New page'"],
-      ["mcp", "rename", { title: "Old page", to: "New page", recipe: "shelf" }, 'rename(title="lar://shelf/#Old%20page", to="New page")'],
+      ["cli", "get", { title: "Note 01", recipe: "shelf", aperture: "arc" }, "lares get title='shelf:lar:///#Note%2001' aperture=arc"], ["cli", "get", { title: "Note 01", recipe: "default" }, "lares get title='Note 01'"],
+      ["mcp", "get", { title: "Note 01", recipe: "shelf", fields: "tags" }, 'get(title="shelf:lar:///#Note%2001", params={"fields":"tags"})'],
+      ["cli", "put", { title: "lar:///a.b.c/x", recipe: "shelf", bag: "shelf", because: "canon-copy-up", text: "x" }, "lares put title=shelf:lar:///a.b.c/x bag=shelf because=canon-copy-up text=x"],
+      ["mcp", "put", { title: "T", recipe: "shelf", text: "42", fields: { a: "1" }, create: true, "tag-add": "x" }, 'put(title="shelf:lar:///#T", text="42", fields={"a":"1"}, create=True, params={"tag-add":"x"})'],
+      ["cli", "delete", { title: "Old page", recipe: "shelf", base: "sha256-1", family: "true" }, "lares delete title='shelf:lar:///#Old%20page' base=sha256-1 family=true"],
+      ["cli", "rename", { title: "Old page", to: "New page", recipe: "shelf" }, "lares rename title='shelf:lar:///#Old%20page' to='New page'"],
+      ["mcp", "rename", { title: "Old page", to: "New page", recipe: "shelf" }, 'rename(title="shelf:lar:///#Old%20page", to="New page")'],
     ] as const) expect(await cure(r.on(surface, verb, params))).toBe(expected);
     const move = await cure(r.call("rename", { title: "Old page", to: "New page", recipe: "shelf" })), gone = await cure(r.call("delete", { title: "New page", recipe: "shelf" }));
     expect([shelf.text("Old page"), shelf.stands("New page"), shelf.stands("T"), r.stands("T")]).toEqual(["kept", false, false, false]);
@@ -296,30 +296,30 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   test("keeps the caller's words byte for byte through a real shell and through a sigil, whatever marks and length they hold", async () => {
     const words = `it's "quoted" and \`ticked\`\n\`\`\`js\nconst a = "\\n";\n\`\`\`\n$(name)$ ]] é 🜄\n`, long = `${"a".repeat(SHELL_WORD_MAX)}'\n`;
     const put = (text: string, surface = "cli"): Promise<string> => cure(r.on(surface, "put", { title: "New page", recipe: "shelf", text }));
-    expect(argv(await put(words))).toEqual(["put", "title=lar://shelf/#New%20page", `text=${words}`]);
+    expect(argv(await put(words))).toEqual(["put", "title=shelf:lar:///#New%20page", `text=${words}`]);
     const most = await put("é".repeat((SHELL_WORD_MAX - "text=".length) / 2));
     expect(spawnSync("sh", ["-s"], { input: most.replace(/^lares/, "/bin/true") }).status, "the longest word a shell carries").toBe(0);
     const piped = spawnSync("sh", ["-s"], { input: (await put(long)).replace("| lares put ", "| cat; echo "), encoding: "utf8", maxBuffer: 1 << 22 }).stdout;
     expect(piped.startsWith(long) && piped.includes("text=-"), "longer words ride a pipe").toBe(true);
-    expect((await refusalOf(r.ask({ verb: "put", params: { title: "T", recipe: "shelf", text: long }, surface: "cli", file: "/tmp/my page.md" }))).cure).toBe("lares put title='lar://shelf/#T' file='/tmp/my page.md'");
+    expect((await refusalOf(r.ask({ verb: "put", params: { title: "T", recipe: "shelf", text: long }, surface: "cli", file: "/tmp/my page.md" }))).cure).toBe("lares put title='shelf:lar:///#T' file='/tmp/my page.md'");
     await r.sigil((await refusalOf(r.call("put", { title: "New page", recipe: "shelf", text: words, create: true }))).cure!);
     expect(shelf.text("New page")).toBe(words);
     const every = "``` \"\"\" '\" ]] `";
-    expect(await cure(r.call("put", { title: "T", recipe: "shelf", text: every })), "words no sigil can hold").toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "lar://shelf/#T", text: every })})`);
+    expect(await cure(r.call("put", { title: "T", recipe: "shelf", text: every })), "words no sigil can hold").toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "shelf:lar:///#T", text: every })})`);
   });
 
   test("every other card that reads a wiki does the same; one that works at home alone says where it would land", async () => {
     const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins", "engine.layer.reads", "engine.filter.watches", "engine.msg.lands", "library.oracle.speaks", "forge.law.ash-list"].map((card) => `lar:///${card}`), herm = await rig({ as: "herm" });
     r = await callRig({ wikis: { shelf, herm } });
     await r.seatCanon(herm, ...cards);
-    const book = islandBookOfRecords(["shelf", "default"].map((slug) => ({ title: islandLabelTitle("worn", slug) })));
-    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
+    const names = bookReader({ mine: null, house: ["shelf", "default"] });
+    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), names: () => names });
     /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
     const line = (words: string, params: Record<string, unknown>): Promise<Answer> => reactor({ words: /^wiki render /.test(words) ? ["wiki", "render", words.slice(12)] : words.split(" "), params, surface: "cli", bind: true }, ctx()) as Promise<Answer>;
     for (const [words, params, expected, bound] of [
-      ["wiki render My Note", { form: "html" }, "lares wiki render form=html title='lar://shelf/#My%20Note'", { title: "My Note", recipe: "shelf" }], ["wiki render", { text: "{{T}}" }, "lares wiki render text='{{T}}' title=lar://shelf/", { text: "{{T}}", recipe: "shelf" }],
-      ["wiki render [tag[x]]", { output: "workspace" }, "lares wiki render output=workspace filter='[tag[x]]' title=lar://shelf/", { filter: "[tag[x]]", recipe: "shelf" }], ["vessel floor status", { title: "lar:///a.b.c/x", cid: "c" }, "lares vessel floor status title=lar://shelf/a.b.c/x cid=c", null],
-      ["meme project lar:///a.b.c/x", { to: "html", bag: "b" }, "lares meme project to=html bag=b title=lar://shelf/a.b.c/x", { title: "lar:///a.b.c/x", recipe: "shelf" }], ["wiki status", {}, "lares wiki status title=lar://shelf/", { recipe: "shelf" }],
+      ["wiki render My Note", { form: "html" }, "lares wiki render form=html title='shelf:lar:///#My%20Note'", { title: "My Note", recipe: "shelf" }], ["wiki render", { text: "{{T}}" }, "lares wiki render text='{{T}}' title=lar://shelf/", { text: "{{T}}", recipe: "shelf" }],
+      ["wiki render [tag[x]]", { output: "workspace" }, "lares wiki render output=workspace filter='[tag[x]]' title=shelf:lar:///", { filter: "[tag[x]]", recipe: "shelf" }], ["vessel floor status", { title: "lar:///a.b.c/x", cid: "c" }, "lares vessel floor status title=shelf:lar:///a.b.c/x cid=c", null],
+      ["meme project lar:///a.b.c/x", { to: "html", bag: "b" }, "lares meme project to=html bag=b title=shelf:lar:///a.b.c/x", { title: "lar:///a.b.c/x", recipe: "shelf" }], ["wiki status", {}, "lares wiki status title=lar://shelf/", { recipe: "shelf" }],
     ] as const) {
       const cured = await cure(line(words, { ...params, recipe: "shelf" }));
       expect(cured).toBe(expected);
@@ -329,7 +329,7 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
     }
     expect(await cure(line("wiki status", { recipe: "default" })), "this wiki's layers, never the survey").toBe("lares wiki status title=lar:///");
     expect(await cure(line("meme project notes/x.mem", { to: "html", recipe: "shelf" })), "a file keeps its path").toBe("lares meme project to=html title=notes/x.mem");
-    expect(await cure(r.on("mcp", "lar:///engine.filter.watches", { filter: "[tag[x]]", recipe: "shelf" }))).toBe('act(address="lar:///engine.filter.watches", args={"filter":"[tag[x]]","title":"lar://shelf/"})');
+    expect(await cure(r.on("mcp", "lar:///engine.filter.watches", { filter: "[tag[x]]", recipe: "shelf" }))).toBe('act(address="lar:///engine.filter.watches", args={"filter":"[tag[x]]","title":"shelf:lar:///"})');
     for (const [verb, params, says] of [["lar:///library.oracle.speaks", { asking: "q" }, "never in shelf"], ["lar:///forge.law.ash-list", {}, "never shelf; nothing ran"]] as const) {
       const refused = await refusalOf(r.on("mcp", verb, { ...params, recipe: "shelf" }));
       expect([refused.reason, refused.cure!.includes("shelf")], verb).toEqual(["recipe-unspoken", false]);

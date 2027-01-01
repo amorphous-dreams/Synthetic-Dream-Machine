@@ -38,8 +38,8 @@ module-type: startup
  *       source end names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass
  *       reads the reaction router's graph through the router's seat (`$tw.lares.reactionGraph`). A target naming an island CROSSES
  *       in the same pass: the msg lands here carrying `place`, the pass fires the one noi verb (`tm-verse-event`, `tiddler-put`
- *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
- *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
+ *       with the word as written, for the vessel to read) and lays `fired`; the far space's own pass hears the
+ *       arrival and answers home, laying `crossed`; `unreached` comes home where the word leads nowhere. The seat `$tw.lares.kiloWire`
  *       delivers every standing wire at once (the grant's lending asks it).
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
@@ -125,8 +125,8 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
 /**
  * The grants and seats an island lends kilo, read at every change: `floorJudge` picks the one island that judges the floor;
  * `triad` the vessel's triad grant, under which the `wire` pass runs; `wires` answers the reaction router's graph (its seat
- * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (the
- * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
+ * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (its
+ * own space word and the wiki's `dispatchEvent`).
  */
 export interface KiloPass { name: string; hears(titles: string[], view: KiloWiki): boolean; run(view: KiloWiki, titles: string[]): void }
 export interface KiloGrants {

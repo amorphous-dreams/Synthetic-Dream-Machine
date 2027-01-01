@@ -86,7 +86,7 @@ function treeDigests(dir: string): Map<string, string> {
 function removePlaneEntry(group: string): void {
   const packed = { tiddlers: readSocialBootstrap(larBootstrapPath()) as Record<string, unknown> };
   const planes = personaScopedBagIds(group);
-  for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) delete packed.tiddlers[title];
+  for (const title of [planes.identities, planes.sessions, planes.persona]) delete packed.tiddlers[title];
   writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed.tiddlers as never));
 }
 

@@ -5,7 +5,7 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
+import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, placeAsked, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, qualifiedLarText, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { bookOf, idOf, namesOf } from "./support/names.js";
 import { namesWholeWiki } from "../src/realm-prefix.js";
@@ -533,5 +533,33 @@ describe("a call that spoke recipe= says itself again as an address", () => {
   test("a title that names a place wins; a word no label binds still rides as an address", () => {
     expect(addressedParams({ title: "lar://forge/ha.ka.ba/x", recipe: "herm" }, reach)).toEqual({ title: "lar://forge/ha.ka.ba/x" });
     expect(addressedParams({ title: "Room 4", recipe: "nowhere" }, reach)).toEqual({ title: "lar://nowhere/#Room%204" });
+  });
+});
+
+describe("a place named whole, for an act that makes, moves or renames one", () => {
+  const names = namesOf([], { mine: bookOf("garden:", "garden:notes", "yard:tools") });
+  const reach = { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["referee"] } };
+  const place = (title: string, more = {}) => { const got = placeAsked(title, names, { ...reach, ...more }); return got.refusal === undefined ? got.place : got.refusal.reason; };
+
+  test("RED: it answers the words typed and what stands there now, a second wiki of one word in another realm included", () => {
+    expect(place("garden:lar://notes/")).toEqual({ realm: "garden", wiki: "notes", id: idOf("garden:notes") });
+    expect(place("garden:lar:///")).toEqual({ realm: "garden", wiki: "", id: idOf("realm garden") });
+    expect(place("yard:lar://notes/")).toEqual({ realm: "yard", wiki: "notes", id: null });
+    expect(place("meadow:lar:///")).toEqual({ realm: "meadow", wiki: "", id: null });
+    expect(place("meadow:lar://notes/")).toEqual({ realm: "meadow", wiki: "notes", id: null });
+    expect(place("lar://todo/"), "no realm typed").toEqual({ realm: "", wiki: "todo", id: null });
+  });
+
+  test("RED: nothing it could not see reads as an empty place", () => {
+    expect(place("lar://todo/", { visits: { ...reach.visits, bookWaits: true } }), "my own names still travel here").toBe("address-not-here-yet");
+    expect(place("garden:lar://shed/", { realms: [{ owner: "garden", slug: "shed" }] }), "a label names a wiki that stands in no engine").toBe("address-out-of-reach");
+    expect(place("referee:lar://notes/"), "a shut face").toBe("face-not-open");
+    expect(place("engineer:lar://notes/"), "an open face's own realm").toBe("address-target-crossed");
+    expect(place("lar://stranger@notes/")).toBe("address-who-unknown");
+  });
+
+  test("a page, a plain title and a broken address name no place", () => {
+    for (const title of ["garden:lar://notes/ha.ka.ba/x", "garden:lar://notes/#Room%204"]) expect(place(title), title).toBe("address-names-a-page");
+    for (const title of ["Room 4", "a:b:lar:///", "garden:lar://No Tes/"]) expect(place(title), title).toMatch(/^address-(malformed|never-stands)$/);
   });
 });

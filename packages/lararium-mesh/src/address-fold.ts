@@ -335,7 +335,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, nam
     if (slug !== null && (owner === null || own) && cure === null && ctx.visits?.bookWaits === true) {
       return { refusal: { reason: "address-not-here-yet", detail: `title=${said} names ${slug}, and this face's own names have not reached this device yet; the address answers by itself once another device of the same person links to this one, and a wiki made here under that name meanwhile stands as a second one${unsaved}` } };
     }
-    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…)${cure === null ? "" : `; that wiki stands outside the face ${face}: read title=${cure}`}`, ...(cure === null ? {} : { cure: { title: cure } }) } };
+    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the wiki ${word}, and nothing by that name answers here (${islands.length > 0 ? `these do: ${islands.join(", ")}` : "nothing here wears a name yet"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…)${cure === null ? "" : `; that wiki stands outside the face ${face}: read title=${cure}`}`, ...(cure === null ? {} : { cure: { title: cure } }) } };
   }
   const named = params["recipe"];
   if (!blank(named) && named !== space) {
@@ -418,6 +418,29 @@ const DOOR_SPACE = "default";
 
 /** Where an answer's reader stands and what it can reach: the reader's own names, each face's daemon space, and the reader's own space. */
 export interface AddressReach extends AddressFoldContext { readonly names: BookReader }
+
+/** A place an address names whole, by the words its speaker typed (`""` where they left one blank), and the id that stands there now. */
+export interface PlaceAsked { readonly realm: string; readonly wiki: string; readonly id: string | null }
+
+/**
+ * A PLACE NAMED WHOLE, FOR AN ACT THAT MAKES, MOVES OR RENAMES ONE: `garden:lar:///` a realm, `garden:lar://notes/` a wiki in it. It reads by
+ * the one fold, and only a word nothing here wears answers with no id. A word two things wear, a shut face, another face's realm, a
+ * malformed address and a book of names still on its way all refuse, so an act never makes a twin of what it could not see.
+ */
+export function placeAsked(title: string, names: BookReader, ctx: AddressFoldContext = {}): { readonly place: PlaceAsked; readonly refusal?: undefined } | { readonly refusal: AddressRefusal; readonly place?: undefined } {
+  const said = title.trim(), read = readQualifiedLar(said);
+  if (read.ok && (read.lar.root !== "" || !blank(read.lar.fragment))) return { refusal: { reason: "address-names-a-page", detail: `title=${said} names a page inside a wiki; a place ends at its slash: ${read.lar.owner === null ? "" : `${read.lar.owner}:`}lar://${read.lar.slug ?? ""}/` } };
+  const fold = foldAddressParams({ title: said }, names, { ...ctx, whole: true, leaving: false });
+  if (!read.ok) return { refusal: fold.refusal ?? { reason: "address-malformed", detail: `title=${said} names no place; write <realm>:lar:/// or <realm>:lar://<wiki>/` } };
+  const { owner, slug, who } = read.lar, words = { realm: owner ?? "", wiki: slug ?? "" };
+  // A label names a wiki no engine stands here yet: that wiki exists, so a making over it would part one wiki in two.
+  const labelled = (ctx.realms ?? []).some((one) => one.owner === owner && (slug === null || one.slug === slug));
+  if (fold.refusal !== undefined) return NOTHING_THERE.has(fold.refusal.reason) && who === null && !labelled ? { place: { ...words, id: null } } : { refusal: fold.refusal };
+  if (fold.visit !== undefined || who !== null) return { refusal: { reason: "address-target-crossed", detail: `title=${said} names another face's own place; wear that face to make or move one there` } };
+  return { place: { ...words, id: blank(fold.params["recipe"]) ? ctx.here ?? DOOR_SPACE : String(fold.params["recipe"]) } };
+}
+/** The refusals that say nothing here wears the word. */
+const NOTHING_THERE: ReadonlySet<string> = new Set(["address-owner-unknown", "address-out-of-reach"]);
 
 /** The pet name a visit's target reads as: another lit face's, null where no lit face bears that ordinal; undefined where the word names no visit. */
 export function faceOfVisit(target: unknown, reach: AddressReach): string | null | undefined {

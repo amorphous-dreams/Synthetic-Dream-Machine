@@ -576,9 +576,9 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
 /**
  * AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN (the operator, 2026-12-27: the realm and the wiki of an address say which wiki a
  * call goes to, and that wiki's own store says which bag it lands in). `lar://<wiki>/t1.t2.t3` and `<realm>:lar://<wiki>/t1.t2.t3`
- * fold through the one address fold a title rides: the word comes back hostless, and the space the island book binds comes back
- * beside it. A blank wiki names none, so the act's own rule reads where it runs. A wiki this book reaches by no word refuses by
- * name with the book's reach, and another face's realm refuses, since an act runs where the worn face stands.
+ * fold through the one address fold a title rides: the word comes back hostless, and the wiki the caller's names lead to comes back
+ * beside it. A blank wiki names none, so the act's own rule reads where it runs. A wiki no name here leads to refuses by
+ * name with the names that do, and another face's realm refuses, since an act runs where the worn face stands.
  */
 function actAddressOf(verb: string, reach: AddressReach): { readonly word: string; readonly space: string | null; readonly spoken: string } {
   if (!/(?:^|:)lar:\/\//.test(verb)) return { word: verb, space: null, spoken: verb };
@@ -750,7 +750,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // address, and leaves every other card's call as spoken.
   const here = typeof args["here"] === "string" ? args["here"].trim() : "";
   if (here !== "" && folded.visit === undefined && speaksBlankWiki(spokenTitle) && wikiRidesInside(await source.readerOf(ctx, { recipe: here }), verb, params)) params = { ...params, recipe: here };
-  // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
+  // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds the caller's names stands at a shore, so its answers and cures spell
   // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
   const atShore = source.names !== undefined;
   // An act whose own address named the wiki says it there again, and the `recipe` it folded to leaves.

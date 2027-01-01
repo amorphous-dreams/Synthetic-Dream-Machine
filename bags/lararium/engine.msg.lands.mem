@@ -28,7 +28,7 @@ A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alp
 
 ''The one key.'' A msg keys by (from, `caused-by` in canonical order, to, the whole words): `h8` the first eight hex of the SHA-256 over that key names its entry (`lar:///ha.ka.ba/memory/stream/<pet>-<h8>-<slug>` where the msg rests on its writer's side), and the addressee's msg keys by that entry. A sprite's rerun writes the same words and meets the entry standing (`exists`); a mind's follow-up writes new words and lands a new msg; a braid lands ONE msg whatever order its causes were named in. An edit of the note keeps the title.
 
-''One rule in the vessel.'' Every door hands the raw `LARES_SUMMONED` word (`<pet>@<stream address>`) as `summoned`; where no summons stands, the terminal hands the stream a familiar's session title names, in the same shape, and the vessel reads it once: a msg naming no stream writes as the summoned pet; on its own stream it leaves from the summoned stream's address (`from`). A value the call names wins. No writer field and no seat cursor ride a msg: the ewer pours each msg once, and an entry naming it in `caused-by` answers it. The vessel reads `to` through the island book its own label records hold (`lar:///ha.ka.ba/lararium/islands/…`), and a word the book binds no space to refuses `address-out-of-reach` before any entry lands. No door defaults a key.
+''One rule in the vessel.'' Every door hands the raw `LARES_SUMMONED` word (`<pet>@<stream address>`) as `summoned`; where no summons stands, the terminal hands the stream a familiar's session title names, in the same shape, and the vessel reads it once: a msg naming no stream writes as the summoned pet; on its own stream it leaves from the summoned stream's address (`from`). A value the call names wins. No writer field and no seat cursor ride a msg: the ewer pours each msg once, and an entry naming it in `caused-by` answers it. The vessel reads `to` by the caller's own names, and a word nothing there wears refuses `address-out-of-reach` before any entry lands. No door defaults a key.
 
 ''One thread.'' `caused-by` alone says what answers what. A msg follows no other, and a stream keeps no root and no head, so several streams of one Spirit write side by side.
 
@@ -72,7 +72,7 @@ Every write rides the put law: the entry lands through `engine.record.puts` with
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the stream the msg writes as, its Spirit's pet, or daemon for the person who speaks; the vessel fills it from summoned where the call names none, and a msg naming neither refuses stream-unnamed`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ the msg's whole words, multi-line and uncapped; a landing needs them`>>
-<<has entity=`arg` name=`to` params=`takes/address ~ a Spirit by its pet; one stream by its bearing, <pet>/<ha.ka.ba>, or a session by its title's name, <pet>:familiar/<ha.ka.ba>; a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here), read through the island book; or a repository's branch, host/owner/repo@branch; none lands a thought on the caller's own stream`>>
+<<has entity=`arg` name=`to` params=`takes/address ~ a Spirit by its pet; one stream by its bearing, <pet>/<ha.ka.ba>, or a session by its title's name, <pet>:familiar/<ha.ka.ba>; a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here), read by the caller's own names; or a repository's branch, host/owner/repo@branch; none lands a thought on the caller's own stream`>>
 <<has entity=`arg` name=`from` params=`takes/address ~ the stream the msg leaves, a lar: address, riding the entry as its from field and landing as the shrine msg's msg-from; the vessel fills it from summoned on the summoned pet's own stream; absent, the writer's shrine`>>
 <<has entity=`arg` name=`caused-by` params=`takes/list ~ what the msg answers: one entry, or a braid's several, any stream, as TiddlyWiki writes a list; the key reads it in canonical order`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
@@ -254,6 +254,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G5H2tNSHTzXz43QBsMpTdGx_XwCKToBl857-R64y86s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PIpgToafXIkAAzk1lU3RFZYY0H4mRZNNpZkrahA7xUc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -51,7 +51,7 @@ The wall stays custody-by-TYPE: acting as a face ''REQUIRES that this vessel HOL
 
 |! VESSEL |! PERSONA |! SESSION |
 | its own roots, device-minted (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-identity#/vessel-key`>>) | the persona root, held in the vessel's custody; it never travels | the worn face, one inside the lit set |
-| the one store and its one backing Repo | its planes (`@persona` · `@circles` · `@identities` · `@sessions`) | a capability-limited view of that Repo |
+| the one store and its one backing Repo | its planes (`@persona` · `@identities` · `@sessions` · `@intents`) | a capability-limited view of that Repo |
 | the device key, serving custody and local identity ONLY | its admit relation | access to the worn face's planes and to no other face's |
 | custody, the store lock, the holder | its ONE current public Handle | the EFFECTIVE recipe |
 | the daemon island, face-blind | a face-scoped proof subject | fresh transport keys per dial; ONE face's proof and admit, presented |
@@ -269,6 +269,6 @@ The dated code read behind these rulings: <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bZsKc32RvfoZkkyryceSzK8E9CKbCAn5CeGNFikj2-c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Di3ZnGSR1VYfri55x_B4IeaiBEopUlbNxOE1SRIp1wE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

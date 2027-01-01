@@ -1,6 +1,6 @@
 /**
  * spirit-summon.test.ts — the stream half of a wake and a return at the terminal: om on a stream's address, the waking card's one
- * render, the hum asking the breath card, the island book, and a bearing opening its own stream.
+ * render, the hum asking the breath card, and a bearing opening its own stream.
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -160,11 +160,6 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { spaceOrRefuse } from "../src/commands/spirit-summon.js";
-import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
-import { seatLabelRead } from "../src/island-book-door.js";
-// The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
-seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
 import { COMMANDS } from "../src/bin/lares.js";
 import { streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -355,19 +350,6 @@ describe("an owed act is a stream tiddler (an-owed-act-is-a-stream-tiddler)", ()
     h.calls.length = 0;
     expect(error(await run(returning("reader.cold.n2", { landed: "not-a-sha" }), { stdin: async () => "done" })).code).toBe("usage");
     expect([returns(), h.store.get(COURSE_STREAM)!.fields["text"]]).toEqual([[], DRIVES]);
-  });
-});
-
-describe("the island book alone reads a stream's authority, its labels as records", () => {
-  const at = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/a.b.c";
-  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
-  test("the word names a space by its recipe name; hostless reads here", () => {
-    expect(spaceOrRefuse("forge", at, book)).toBe("forge");
-    expect(spaceOrRefuse("default", at, book)).toBe("default");
-    expect(spaceOrRefuse(null, at, book)).toBe("default");
-  });
-  test("a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
-    expect(() => spaceOrRefuse("elyncia", at, book)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
   });
 });
 

@@ -4,19 +4,21 @@
  * island, kilo's `wire` pass (granted in every wiki, no pointer naming it) hears the source's wave and fires the one verb, the far
  * space hears its own wave (rulings/addressing-reads-as-one #triad).
  *
- * THE BOOK RESTS AS RECORDS: each wiki reads the island book from its own label records (`lar:///ha.ka.ba/lararium/islands/<owner>/
- * <slug>`), so a label added as a record reads reachable at once, with no rebuild.
+ * THE CARRYING HAND READS THE WORD: a wiki sends each word on as written, and the vessel reads it by the caller's own names.
  * THE RECEIPT READS ARRIVAL: the fire lays `fired`; the far wiki's own pass hears the arrived msg (carrying `from-space`) and
  * answers home over the same road, laying `crossed` on the origin's msg. A fire whose arrival never answers reads `fired` alone.
- * A word the book binds no space to lays `unreached` aloud and fires nothing. CONTROL: a wire inside one wiki fires nothing.
+ * A word that leads nowhere answers home too, and the origin lays `unreached`. CONTROL: a wire inside one wiki fires nothing.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { islandEventAsk, LARES_VERB_ARGS_WIRE_FIELD } from "@lararium/mesh/lar-uris";
-import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { bookReader, placeAt } from "@lararium/mesh/book-reader";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { bookOf, idOf } from "../../lararium-mesh/tests/support/names.js";
+import { carriesCrossings } from "../src/tiddler-verbs.js";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
-import { islandBookOfWiki, standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { crossingOf, deliverWires, landReceipts, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
-import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
+import { arrivalAnswer, crossingAsk, crossingRead, unreachedAnswer, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type CrossingEvent } from "@lararium/mesh/crossing/papalohe";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 import { isAddress } from "../src/breath-grammar.js";
 
@@ -28,12 +30,6 @@ const WIRE = `<<~ papalohe from=\`${STREAM}\` to=\`${SHRINE_FAR}\` listenable=\`
 const MSG = papaloheMsgTitle({ fromUri: STREAM, toUri: SHRINE, listenable: "moved", subscribable: "fold" });
 
 type Store = Map<string, Record<string, unknown>>;
-const label = (owner: string, slug: string, space = slug, petname = slug): [string, Record<string, unknown>] => {
-  const title = islandLabelTitle(owner, slug);
-  return [title, { title, owner, slug, petname, space }];
-};
-/** The labels the plugin ships to every wiki. */
-const SHIPPED = (): Array<[string, Record<string, unknown>]> => [label("worn", "default"), label("forge", "forge")];
 
 function fakeWiki(tiddlers: Store) {
   const fired: Record<string, unknown>[] = [];
@@ -54,18 +50,17 @@ function fakeWiki(tiddlers: Store) {
   return { wiki, fired, change };
 }
 
-/** One wiki as the vessel boots it: the router and kilo, the triad granted, its own word lent, its book its own records. */
+/** One wiki as the vessel boots it: the router and kilo, the triad granted, its own word lent. */
 function stand(store: Store, here: string, opts: { triad?: boolean; cross?: boolean } = {}) {
   const f = fakeWiki(store);
   const tw = { wiki: f.wiki, lares: {} as Record<string, unknown> };
   (globalThis as { $tw?: unknown }).$tw = tw;
   routerStartup();
   const graph = tw.lares["reactionGraph"] as WireGraph;
-  const spaceOf: SpaceOf = (island) => islandBookOfWiki(f.wiki).spaceOf(island);
   standKilo(f.wiki as unknown as KiloTw5Wiki, {
     triad: () => opts.triad !== false,
     wires: () => graph,
-    ...(opts.cross === false ? {} : { cross: { spaceOf, here: () => here, fire: (type: string, event: unknown) => f.wiki.dispatchEvent(type, event as Record<string, unknown>) } }),
+    ...(opts.cross === false ? {} : { cross: { here: () => here, fire: (type: string, event: unknown) => f.wiki.dispatchEvent(type, event as Record<string, unknown>) } }),
   });
   return f;
 }
@@ -112,29 +107,25 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(crossingOf(`lar:${SHRINE_FAR}`), "lar never names an owner").toBeNull();
   });
 
-  test("a wire leaving its realm reads the source record's namespace: its own realm fires, another reads unreached until its (owner, slug) label stands as a record", () => {
-    const run = (to: string, extra: Array<[string, Record<string, unknown>]> = []) => {
+  test("a wire leaving its realm reads the source record's namespace: its own realm strips, another rides on as written", () => {
+    const run = (to: string) => {
       const wire = `<<~ papalohe from=\`${STREAM}\` to=\`${to}\` listenable=\`moved\` subscribable=\`fold\`>>`;
-      const forge: Store = new Map([...SHIPPED(), ...extra, [CARRIER, { title: CARRIER, text: wire }], [STREAM, { title: STREAM, breath: "om", namespace: "forge" }]]);
+      const forge: Store = new Map([[CARRIER, { title: CARRIER, text: wire }], [STREAM, { title: STREAM, breath: "om", namespace: "forge" }]]);
       const f = stand(forge, "forge");
       forge.set(STREAM, { title: STREAM, breath: "hum", namespace: "forge" });
       f.change({ [STREAM]: { modified: true } });
       return { msg: forge.get(MSG)!, crossings: f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE), head: sourceHead({ title: STREAM, breath: "hum", namespace: "forge" }) };
     };
-    const own = run(`forge:${SHRINE_FAR}`);
-    expect(own.msg).toMatchObject({ place: "default", "msg-to": SHRINE, fired: own.head });
-    expect(own.crossings).toHaveLength(1);
-    const far = run(`kahu:${SHRINE_FAR}`);
-    expect(far.msg).toMatchObject({ place: "kahu:default", unreached: unreachedMark("kahu:default", far.head) });
-    expect(far.crossings).toEqual([]);
-    const labelled = run(`kahu:${SHRINE_FAR}`, [label("kahu", "default", "kahu-notes", "kahu-notes")]);
-    expect(labelled.msg).toMatchObject({ place: "kahu:default", fired: labelled.head });
-    expect(labelled.crossings[0]).toMatchObject({ args: { recipe: "kahu-notes", title: MSG } });
+    for (const [to, place] of [[`forge:${SHRINE_FAR}`, "default"], [`kahu:${SHRINE_FAR}`, "kahu:default"]] as const) {
+      const sent = run(to);
+      expect(sent.msg).toMatchObject({ place, "msg-to": SHRINE, fired: sent.head });
+      expect(sent.crossings.map((one) => (one["args"] as { recipe: string }).recipe)).toEqual([place]);
+    }
   });
 
   test("NO POINTER NAMES `wire`: the grant alone delivers and crosses; the fire lays `fired`, the far wiki's answer lays `crossed`", () => {
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
-    const home: Store = new Map([...SHIPPED(), [SHRINE, { title: SHRINE }]]);
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const home: Store = new Map([[SHRINE, { title: SHRINE }]]);
     const h = stand(home, "default");
     const f = stand(forge, "forge");
     expect(getReactionGraph()!.bindings).toEqual([expect.objectContaining({ fromUri: STREAM, toUri: SHRINE_FAR })]);
@@ -171,8 +162,8 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
   test("THE RECEIPT CROSSES AS ITS OWN RECORD: the answer home never writes the msg's title, and the origin lays `crossed` in its own engine", () => {
     // noi.lands.the-far-record: live, the answer's put ran against a replica the origin's msg had not reached, CREATED the msg's
     // title as `{title, crossed}` beside the origin's own creation, and one object won whole (`fired` or `crossed` lost).
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
-    const home: Store = new Map([...SHIPPED(), [SHRINE, { title: SHRINE }]]);
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const home: Store = new Map([[SHRINE, { title: SHRINE }]]);
     const h = stand(home, "default");
     const f = stand(forge, "forge");
     const wikis = { forge: { store: forge, change: f.change }, default: { store: home, change: h.change } };
@@ -188,7 +179,7 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(forge.get(MSG), "the origin's own pass laid `crossed` over its msg whole").toEqual({ ...before, crossed: head });
     expect(msgOfReceipt(receiptTitleOf(MSG))).toBe(MSG);
     expect(msgOfReceipt(MSG), "a msg names no receipt").toBeNull();
-    expect(arrivalAnswer(receiptTitleOf(MSG), { "from-space": "default", "caused-by": head }, () => "default"), "a receipt never answers").toBeNull();
+    expect(arrivalAnswer(receiptTitleOf(MSG), { "from-space": "default", "caused-by": head }), "a receipt never answers").toBeNull();
   });
 
   test("a receipt lays only the head the msg fired, once; a receipt with no msg standing lays nothing", () => {
@@ -204,7 +195,7 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
   });
 
   test("A FIRE WITH NO ARRIVAL READS AS SUCH: the msg names `fired` and never `crossed`", () => {
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
     const f = stand(forge, "forge");
     forge.set(STREAM, { title: STREAM, breath: "hum" });
     f.change({ [STREAM]: { modified: true } });
@@ -213,37 +204,44 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
   });
 
   test("RED WITHOUT THE GRANT: no triad, no delivery (the pointer names no wire, and none needs to)", () => {
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
     const f = stand(forge, "forge", { triad: false });
     forge.set(STREAM, { title: STREAM, breath: "hum" });
     f.change({ [STREAM]: { modified: true } });
     expect(forge.has(MSG)).toBe(false);
   });
 
-  test("A SPACE ADDED AS A RECORD READS REACHABLE AT ONCE, with no rebuild; a word no record binds reads unreached", () => {
-    const far = "lar://herm/ha.ka.ba/shrine/spirit/iris-sprite-awakens";
-    const wire = `<<~ papalohe from=\`${STREAM}\` to=\`${far}\` listenable=\`moved\` subscribable=\`fold\`>>`;
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: wire }], [STREAM, { title: STREAM, breath: "om" }]]);
+  test("RED: A WORD THAT LEADS NOWHERE ANSWERS HOME: the origin reads `unreached`, and the next head crosses once the word leads somewhere", async () => {
+    const wire = `<<~ papalohe from=\`${STREAM}\` to=\`lar://garden/ha.ka.ba/shrine/spirit/iris-sprite-awakens\` listenable=\`moved\` subscribable=\`fold\`>>`;
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: wire }], [STREAM, { title: STREAM, breath: "om" }]]), garden: Store = new Map();
     const f = stand(forge, "forge");
-    forge.set(STREAM, { title: STREAM, breath: "hum" });
-    f.change({ [STREAM]: { modified: true } });
-    const head = sourceHead({ title: STREAM, breath: "hum" });
-    expect(forge.get(MSG)?.["unreached"]).toBe(unreachedMark("herm", head));
-    expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)).toEqual([]);
-
-    const [title, fields] = label("house", "herm");
-    f.wiki.addTiddler(fields);
-    expect(islandBookOfWiki(f.wiki).spaceOf("herm")).toBe("herm");
-    expect(title).toBe("lar:///ha.ka.ba/lararium/islands/house/herm");
-    forge.set(STREAM, { title: STREAM, breath: "om" });
-    f.change({ [STREAM]: { modified: true } });
-    const crossings = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
-    expect(crossings).toHaveLength(1);
-    expect(crossings[0]).toMatchObject({ verb: "tiddler-put", args: { recipe: "herm", title: MSG } });
+    let mine = bookOf();
+    const stores: Record<string, Store> = { forge, [idOf("garden")]: garden };
+    const put = carriesCrossings({ wikisOf: async () => ({ slugs: ["forge"], handed: [], mine }) } as never, async (args) => {
+      const { recipe, title, fields } = args as CrossingEvent["args"], far = stores[recipe];
+      if (far === undefined) throw new VerbRefusal("no-such-wiki", recipe);
+      far.set(title, { ...fields, title });
+      if (far === forge) f.change({ [title]: { modified: true } });
+      return {};
+    });
+    const turn = async (breath: string): Promise<string> => {
+      forge.set(STREAM, { title: STREAM, breath });
+      f.change({ [STREAM]: { modified: true } });
+      const event = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE).at(-1)!;
+      await put(event["args"] as never, { invocation: { listenable: CROSS_LISTENABLE } } as never).catch((fault: Error) => { expect(fault).toBeInstanceOf(VerbRefusal); });
+      return sourceHead({ title: STREAM, breath });
+    };
+    const first = await turn("hum");
+    expect(forge.get(MSG)).toMatchObject({ place: "garden", fired: first, unreached: unreachedMark("garden", first) });
+    mine = bookOf("garden");
+    const next = await turn("om");
+    expect(garden.get(MSG)).toMatchObject({ "caused-by": next, "from-space": "forge" });
+    expect(forge.get(MSG)).toMatchObject({ fired: next });
+    expect(forge.get(MSG)).not.toHaveProperty("unreached");
   });
 
   test("NO CROSSING HAND: kilo standing without its cross port lands the msg with `place` and fires nothing", () => {
-    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const forge: Store = new Map([[CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
     const f = stand(forge, "forge", { cross: false });
     forge.set(STREAM, { title: STREAM, breath: "hum" });
     f.change({ [STREAM]: { modified: true } });
@@ -254,8 +252,7 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
 
   test("CONTROL: a wire inside one wiki lands no place, and the pass fires nothing", () => {
     const A = "lar:///t/carrier#a", B = "lar:///t/carrier#b";
-    const store: Store = new Map([...SHIPPED(),
-      ["lar:///t/carrier", { title: "lar:///t/carrier", text: `<<~ papalohe from=\`${A}\` to=\`${B}\` listenable=\`Lit\` subscribable=\`Ring\`>>` }],
+    const store: Store = new Map([["lar:///t/carrier", { title: "lar:///t/carrier", text: `<<~ papalohe from=\`${A}\` to=\`${B}\` listenable=\`Lit\` subscribable=\`Ring\`>>` }],
       [A, { title: A }], [B, { title: B }]]);
     const f = stand(store, "forge");
     store.set(A, { title: A, state: "lit" });
@@ -266,27 +263,27 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
   });
 
   test("the crossing carries every carried field and leaves home what stays home", () => {
-    const book: SpaceOf = (i) => (i === "default" ? i : null);
     const msg = { title: "lar:///x/msg/hear/1", place: "default", "caused-by": "h", "msg-to": "lar:///x", note: "n", about: "a", text: "t", created: "c", modified: "m", answered: "x", "from-space": "spoofed" };
-    const ask = crossingAsk("lar:///x/msg/hear/1", msg, book, "forge");
+    const ask = crossingAsk("lar:///x/msg/hear/1", msg, "forge");
     expect(ask).toMatchObject({ args: { fields: { note: "n", about: "a", "from-space": "forge" } } });
     const fields = (ask as { args: { fields: Record<string, string> } }).args.fields;
     for (const k of ["title", "place", "text", "created", "modified", "answered"]) expect(fields, k).not.toHaveProperty(k);
   });
 
   test("the crossing and the arrival ask only of a papalohe msg, once per head", () => {
-    const book: SpaceOf = (i) => (i === "default" || i === "forge" ? i : null);
+    const names = bookReader({ mine: null, house: ["default", "forge"] }), spaceOf = (word: string) => placeAt(word, names);
     const msg = { place: "default", "caused-by": "h", "msg-to": "lar:///x" };
-    expect(crossingAsk("lar:///x/msg/fold/1", msg, book, "forge")).toMatchObject({ args: { recipe: "default", fields: { "from-space": "forge" } } });
-    expect(crossingAsk("lar:///x/msg/fold/1", { ...msg, fired: "h" }, book)).toBeNull();
-    expect(crossingAsk("lar:///x/msg/fold/1", { ...msg, crossed: "h" }, book)).toBeNull();
-    expect(crossingAsk("lar:///x/other", msg, book)).toBeNull();
-    expect(crossingAsk("lar:///x/msg/fold/1", { place: "elsewhere", "caused-by": "h", "msg-to": "lar:///x" }, book)).toEqual({ unreached: "elsewhere @ h" });
+    expect(crossingAsk("lar:///x/msg/fold/1", msg, "forge")).toMatchObject({ args: { recipe: "default", fields: { "from-space": "forge" } } });
+    expect(crossingAsk("lar:///x/msg/fold/1", { ...msg, fired: "h" })).toBeNull();
+    expect(crossingAsk("lar:///x/msg/fold/1", { ...msg, crossed: "h" })).toBeNull();
+    expect(crossingAsk("lar:///x/other", msg)).toBeNull();
+    const { args } = crossingAsk("lar:///x/msg/fold/1", { ...msg, place: "elsewhere" }, "forge")!;
+    expect(crossingRead(args, spaceOf)).toBeNull();
+    expect(unreachedAnswer(args)).toEqual({ recipe: "forge", title: "lar:///x/msg/fold/1/crossed", fields: { unreached: "elsewhere @ h" } });
     const arrived = { "from-space": "forge", "caused-by": "h", "msg-to": "lar:///x" };
-    expect(arrivalAnswer("lar:///x/msg/fold/1", arrived, book)).toMatchObject({ listenable: ARRIVAL_LISTENABLE, args: { recipe: "forge", fields: { crossed: "h" } } });
-    expect(arrivalAnswer("lar:///x/msg/fold/1", { ...arrived, answered: "h" }, book)).toBeNull();
-    expect(arrivalAnswer("lar:///x/msg/fold/1", { ...arrived, place: "default" }, book), "a msg still at its origin answers nothing").toBeNull();
-    expect(arrivalAnswer("lar:///x/msg/fold/1", { ...arrived, "from-space": "nowhere" }, book)).toEqual({ unanswered: "nowhere @ h" });
+    expect(arrivalAnswer("lar:///x/msg/fold/1", arrived)).toMatchObject({ listenable: ARRIVAL_LISTENABLE, args: { recipe: "forge", fields: { crossed: "h" } } });
+    expect(arrivalAnswer("lar:///x/msg/fold/1", { ...arrived, answered: "h" })).toBeNull();
+    expect(arrivalAnswer("lar:///x/msg/fold/1", { ...arrived, place: "default" }), "a msg still at its origin answers nothing").toBeNull();
   });
 });
 

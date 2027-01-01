@@ -82,7 +82,7 @@ export function papaloheMsgTitle(b: WireBinding & { readonly once?: string }): s
  * reads as its local address (`lar:///<path>`) at `place` `<slug>`. A realm prefix rides beside the authority
  * (`<realm>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing), read through the one parser
  * (`@lararium/mesh` `readQualifiedLar`): a prefix naming the wiki's own realm (`realm`, the source record's `namespace`) strips; a
- * prefix naming any other owner keeps it in `place` (`<owner>:<slug>`), for the island book to reach or leave unreached aloud. A
+ * prefix naming any other owner keeps it in `place` (`<owner>:<slug>`), for the hand that carries the msg to read. A
  * hostless end, a speaker's session form and a word reading as no lar URI answer null: it rests in this wiki, and its msg lands
  * here. Pure.
  */

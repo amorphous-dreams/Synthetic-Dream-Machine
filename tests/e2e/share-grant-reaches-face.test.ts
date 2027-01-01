@@ -79,8 +79,8 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h2 wiki status before the share", status);
     expect(status.code).not.toBe(0);
-    // An address naming a wiki this face's island book never bound refuses at the address, before any wiki opens.
-    expect(said(status)).toMatch(/address-out-of-reach: .*names the island elyncia-referee/);
+    // An address naming a wiki no name of this face leads to refuses at the address, before any wiki opens.
+    expect(said(status)).toMatch(/address-out-of-reach: .*names the wiki elyncia-referee/);
   });
 
   test("RED: the steward shares the house canon wiki with write to the referee; the referee, worn, reaches it and its write lands in the wiki's working layer", async () => {

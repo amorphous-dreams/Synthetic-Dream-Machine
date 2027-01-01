@@ -1,17 +1,18 @@
 /** What a message carries out of a wiki: addresses speak the wiki's own word, never the name its writer calls it by. */
 import { describe, expect, it } from "vitest";
-import { crossingAsk } from "../src/crossing/papalohe.js";
+import { crossingAsk, crossingRead } from "../src/crossing/papalohe.js";
 import { runsAt } from "../src/address-fold.js";
 import { bookOf, idOf, namesOf } from "./support/names.js";
 
 const CAMP = idOf("trip"), BEACH = idOf("my_beach"), TITLE = "lar:///shrine.spirit.jo/msg/inbox/1";
 const leads = runsAt({ names: namesOf(["default", "cooking", "herm"], { mine: bookOf("trip", "my_beach"), realms: [{ owner: "kitchen", slug: "cooking", starts: true }] }) });
 const crosses = (note: string): string => {
-  const ask = crossingAsk(TITLE, { "msg-from": "lar://trip/a.b.c", "msg-to": "lar:///shrine.spirit.jo", "caused-by": "h1", place: "trip", note }, leads);
-  if (ask === null || "unreached" in ask) throw new Error("the message never left");
-  expect(ask.args.fields["msg-from"]).toBe(`lar://${CAMP}/a.b.c`);
-  expect(JSON.stringify(ask.args)).not.toMatch(/lar:\/\/trip/);
-  return ask.args.fields["note"]!;
+  const ask = crossingAsk(TITLE, { "msg-from": "lar://trip/a.b.c", "msg-to": "lar:///shrine.spirit.jo", "caused-by": "h1", place: "trip", note }), read = ask === null ? null : crossingRead(ask.args, leads);
+  if (read === null) throw new Error("the message never left");
+  expect([read.recipe, read.fields["msg-to"]]).toEqual([CAMP, "lar:///shrine.spirit.jo"]);
+  expect(read.fields["msg-from"]).toBe(`lar://${CAMP}/a.b.c`);
+  expect(JSON.stringify(read)).not.toMatch(/lar:\/\/trip/);
+  return read.fields["note"]!;
 };
 
 describe("a pet name stays home", () => {

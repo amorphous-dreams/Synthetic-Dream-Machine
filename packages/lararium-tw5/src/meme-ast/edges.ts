@@ -75,10 +75,10 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 // ---------------------------------------------------------------------------
 
 /**
- * A space-named address: `lar://<slug>/<path>`, the space word as the island book reads it, an owner prefix riding beside it where
+ * A space-named address: `lar://<slug>/<path>`, the wiki's word as its writer spells it, an owner prefix riding beside it where
  * the end leaves its realm (`<owner>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing), a seat ahead
  * of it (`lar://<who>@<slug>/<path>`). The one reader judges it, as it does where kilo's `wire` pass crosses. A seat with no wiki
- * and no realm falls home: no book binds it a space.
+ * and no realm falls home: it names no wiki.
  */
 function namesAnIsland(token: string): boolean {
   const lar = qualifiedLarOf(token);
