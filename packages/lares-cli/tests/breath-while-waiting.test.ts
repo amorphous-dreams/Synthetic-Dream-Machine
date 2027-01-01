@@ -9,7 +9,7 @@ const wait = async (looks: readonly (readonly IslandBreathRecord[] | null)[], al
   const said: string[] = [], left = [...looks];
   let answer!: (value: string) => void;
   const call = new Promise<string>((done) => { answer = done; });
-  const ran = sayingWhatOpens(() => call, { look: () => left.shift() ?? null, alive, say: (line) => said.push(line), rest: async () => { if (left.length === 0) { answer("the house's answer"); await call; } } });
+  const ran = sayingWhatOpens(() => call, { look: async () => left.shift() ?? null, alive, say: (line) => said.push(line), rest: async () => { if (left.length === 0) { answer("the house's answer"); await call; } } });
   expect(await ran).toBe("the house's answer");
   return said;
 };
@@ -25,5 +25,5 @@ test("a wiki that moves, one that stands ready, and a record a gone process left
 });
 test("a step with no layer in it reads as the house names it, and a refusal passes through untouched", async () => {
   expect(await wait([[at({ phase: "seed" })], [at({ phase: "seed" })]])).toEqual([`no answer yet: lar://${ID}/ is still opening and stands at "seed"`]);
-  await expect(sayingWhatOpens(() => Promise.reject(new Error("no")), { look: () => null, alive: () => true, say: () => {}, rest: () => new Promise(() => {}) })).rejects.toThrow("no");
+  await expect(sayingWhatOpens(() => Promise.reject(new Error("no")), { look: async () => null, alive: () => true, say: () => {}, rest: () => new Promise(() => {}) })).rejects.toThrow("no");
 });

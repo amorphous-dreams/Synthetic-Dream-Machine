@@ -415,7 +415,7 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
     const fresh = await standHouse("new", "steward", (root) => {
       for (const dir of ["faces", "realms", "config"]) if (existsSync(join(old.root, dir))) cpSync(join(old.root, dir), join(root, dir), { recursive: true });
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
-      for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
+      for (const rel of ["last-worn-face", "kukulu-permanent.json"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });
     }, ["engineer"]);
     houses.push(fresh);

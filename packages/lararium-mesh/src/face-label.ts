@@ -26,6 +26,15 @@ export interface FaceLabel {
   readonly group?: string;
 }
 
+/**
+ * THE SEAT A FORMER CARD HOLDS: none. A founding keeps every label an earlier hearth left, since a wiki's label and its folder's mark name
+ * their face by relation, and the label alone says which name that relation wore. Its ordinal belonged to the hearth that went.
+ */
+export const FORMER_FACE = -1;
+
+/** A label as an earlier hearth leaves it: its name and its PersonaGroup stay, its ordinal goes. */
+export const formerLabel = (label: FaceLabel): FaceLabel => ({ ...label, handleIndex: FORMER_FACE });
+
 /** What a writer hands in: the face's relation (null before its log names one) and its pet-name (absent where unnamed). */
 export interface FaceLabelInput {
   readonly relation: string | null;
@@ -152,9 +161,9 @@ export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonl
     if (name === null) arriving.push(face.handleIndex);
     else if (name !== mine) lit[name] = face.handleIndex;
   }
-  // A face the house holds that no lit face wears stands shut; a former instance of a lit face's pet name never counts.
+  // A face the house holds that no lit face wears stands shut; a face of an earlier hearth never counts.
   for (const label of shelf) {
-    if (label.petname !== mine && !(label.petname in lit) && !dark.includes(label.petname)) dark.push(label.petname);
+    if (label.handleIndex !== FORMER_FACE && label.petname !== mine && !(label.petname in lit) && !dark.includes(label.petname)) dark.push(label.petname);
   }
   return { own, self: faces.caller.handleIndex, lit, dark, ...(arriving.length > 0 ? { arriving } : {}) };
 }

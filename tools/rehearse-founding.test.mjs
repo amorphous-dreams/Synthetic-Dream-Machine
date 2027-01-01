@@ -115,7 +115,7 @@ test("a later cycle founds over the last house's folders: the hearth and its ide
   const text = readFileSync(tool, 'utf8'), body = (name) => text.match(new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm'))[0];
   const house = join(dir, 'deep', 'er', 'house'), run = () => spawnSync('bash', ['-c', `set -euo pipefail; die() { echo "$*" >&2; exit 2; }; house=${house}; ${body('guard_house')}\n${body('clear_hearth')}\nclear_hearth`], { encoding: 'utf8' });
   const lay = (path) => { mkdirSync(join(house, path, '..'), { recursive: true }); writeFileSync(join(house, path), 'x'); };
-  const stay = ['faces/a/wikis/daemon/x.tid', 'realms/notes/wikis/notes/y.tid', 'config/share.tid'], go = ['hearth/identity/k', 'config/last-worn-face', 'config/face-labels/a.json', 'config/standing-report.1'];
+  const stay = ['faces/a/wikis/daemon/x.tid', 'realms/notes/wikis/notes/y.tid', 'config/share.tid', 'config/face-labels/a.json'], go = ['hearth/identity/k', 'config/last-worn-face', 'config/standing-report.1'];
   for (const path of [...stay, ...go]) lay(path);
   assert.notEqual(run().status, 0, 'a house with no scratch marker keeps everything');
   assert.ok(existsSync(join(house, go[0])));

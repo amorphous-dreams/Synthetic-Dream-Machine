@@ -43,6 +43,8 @@ import { foldRealmBags, realmDocUrl } from "@lararium/mesh/realm-bag";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { verifiedFleetOfGroup, vesselDyads } from "@lararium/mesh/dyad";
+import { FORMER_FACE } from "@lararium/mesh/face-label";
+import { labelledFaceName, readFaceLabel, writeFaceLabel } from "../src/face-labels.js";
 import { runFoundTheFace } from "../src/commands/init.js";
 import { runCabalStanding } from "../src/commands/nexus-cabal.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
@@ -114,6 +116,9 @@ async function foundAt(r: string, readBack?: (cards: readonly HearthCard[]) => P
 describe("the Stable founding act", () => {
   const a = freshRoot("a");
   const seeds: Uint8Array[] = [];
+  // An earlier hearth's two faces left their labels: the name each relation wore, at the number it held there.
+  const FORMER = [{ relation: "aaaaaaaa-0000-4000-8000-000000000001", petname: "heron", handleIndex: 0 }, { relation: "aaaaaaaa-0000-4000-8000-000000000002", petname: "egret", handleIndex: 1 }];
+  for (const label of FORMER) writeFaceLabel(label, a);
 
   test("H1 — one chair at threshold one, under its own seat key, committing the card's digest, PRIVATE, beside the serving tree", async () => {
     const founded = await foundAt(a, async (cards) => { for (const c of cards) seeds.push(c.seed); expect(cards).toHaveLength(1); });
@@ -135,6 +140,8 @@ describe("the Stable founding act", () => {
       expect(founded.face.alreadyStood).toBe(false);
       expect((await loadIdentityAnchors(0))!.circle, "the device keeps the circle key's closed file for the backup").toMatchObject({ key: expect.stringMatching(/^[0-9a-f]{64}$/), archive: expect.any(String) });
     });
+    for (const { relation, petname } of FORMER) expect(readFaceLabel(relation, a), "an earlier hearth's label keeps its name and gives up its number").toMatchObject({ petname, handleIndex: FORMER_FACE });
+    expect(labelledFaceName(1, a)).toBeNull();
     expect(seeds).toHaveLength(2);                                                          // the place card, then the chair's
     expect(seeds.every((seed) => seed.every((b) => b === 0))).toBe(true);                   // each card's seed zero-filled
   });

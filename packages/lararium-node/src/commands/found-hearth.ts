@@ -62,7 +62,7 @@ import {
 } from "../node-vessel-identity.js";
 import { armGenesis, retireSeats, signLicensedInception } from "../seal-ceremony.js";
 import { larSealHome, larHouseRoot } from "../vessel-paths.js";
-import { writeFaceLabel } from "../face-labels.js";
+import { retireFaceLabels, writeFaceLabel } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
 import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
@@ -245,6 +245,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
     // THE FACE NAMES ITSELF AT ITS CREATION: persona zero's label (relation -> pet-name) lands the moment the face stands, so a
     // seed after a re-founding adopts its folders by that name with no door having read the face first. A restore carries no
     // label here (its pet-name lands later, by the operator's naming), and a label never fails the founding.
+    try { retireFaceLabels(larHouseRoot(), face.faceRelation); } catch { /* an aid, never a gate */ }
     if (label.length > 0 && face.faceRelation !== null) {
       try { writeFaceLabel({ relation: face.faceRelation, petname: label, handleIndex: 0 }, larHouseRoot()); } catch { /* an aid, never a gate */ }
     }

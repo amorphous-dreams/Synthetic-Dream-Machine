@@ -252,7 +252,7 @@ test("the keep pushes each owner tree to its own origin under a lei, names the t
       for (const [rel, url] of origins) git(scratch, "clone", "-q", url, join(root, rel));
       for (const dir of ["config"]) if (existsSync(join(oldRoot, dir))) cpSync(join(oldRoot, dir), join(root, dir), { recursive: true });
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
-      for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
+      for (const rel of ["last-worn-face", "kukulu-permanent.json"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });
     });
     houses.push(fresh);
