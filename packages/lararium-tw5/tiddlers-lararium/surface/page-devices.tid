@@ -6,7 +6,7 @@ type: text/vnd.tiddlywiki
 
 !! Your devices
 
-Each device you joined holds a seat in this face.
+Each device here opens this face, and what you write on one reaches the others.
 
 <$list filter="[[$:/temp/lares/hand/edge-seat-end]is[tiddler]]" variable="end">
 
@@ -15,13 +15,21 @@ Each device you joined holds a seat in this face.
 </$list>
 
 <$list filter="[list[$:/temp/lares/devices]]" variable="device" emptyMessage="No device to show yet. Wear a face, and its devices list here.">
-<$let key={{{ [<device>get[key]] }}} name={{{ [<device>get[name]] }}} typing=`$:/temp/lares/device-name/$(key)$` result=`$:/temp/lares/device-name/$(key)$/answer`>
+<$let key={{{ [<device>get[key]] }}} name={{{ [<device>get[name]] }}} typing=`$:/temp/lares/device-name/$(key)$` result=`$:/temp/lares/device-name/$(key)$/answer` opened=`$:/temp/lares/device-rename/$(key)$`>
 
 <div class="lar-device">
 
-<strong><$list filter="[<name>!is[blank]]" variable="none" emptyMessage="A device with no name yet"><$text text=<<name>>/></$list></strong> <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list> <small><code><$text text={{{ [<key>split[]first[8]join[]] }}}/></code></small>
+<$list filter="[<name>!is[blank]]" variable="none" emptyMessage="""A device with no name yet <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list> <small><code><$text text={{{ [<key>split[]first[8]join[]] }}}/></code></small>""">
 
-<$edit-text tiddler=<<typing>> tag="input" default="" placeholder="a name for it"/> <$button class="lar-device-name"><$action-call $word="lar:///fleet.device.names" name={{{ [<typing>get[text]trim[]] }}} device=<<key>> $result=<<result>> $request=<<result>>/>Name it</$button>
+<strong><$text text=<<name>>/></strong> <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list>
+
+</$list>
+
+<$list filter="[<name>!is[blank]] :except[<opened>is[tiddler]get[was]match<name>]" variable="none" emptyMessage="""<$edit-text tiddler=<<typing>> tag="input" default="" placeholder="a name for it"/> <$button class="lar-device-name"><$action-call $word="lar:///fleet.device.names" name={{{ [<typing>get[text]trim[]] }}} device=<<key>> $result=<<result>> $request=<<result>>/>Name it</$button>""">
+
+<$button class="lar-device-rename"><$action-setfield $tiddler=<<opened>> was=<<name>>/><$action-setfield $tiddler=<<typing>> text=<<name>>/><$action-deletetiddler $tiddler=<<result>>/>Rename</$button>
+
+</$list>
 
 <$list filter="[<result>get[band]match[void]]" variable="none"><$transclude $variable="lares-call-card" result=<<result>> request=<<result>>/></$list>
 
@@ -36,7 +44,13 @@ Each device you joined holds a seat in this face.
 </$let>
 </$list>
 
-<$list filter="[list[$:/temp/lares/devices]limit[1]]" variable="none">
+<$list filter="[list[$:/temp/lares/devices]count[]match[1]]" variable="none">
+
+This browser alone holds the face. The Join tab, next to this one, brings it to another device and keeps a backup.
+
+</$list>
+
+<$list filter="[list[$:/temp/lares/devices]count[]compare:number:gt[1]]" variable="none">
 
 ''I lost this one'' asks for this face's card, and ends that device's seat for good. Words the device read before stay with whoever holds it.
 

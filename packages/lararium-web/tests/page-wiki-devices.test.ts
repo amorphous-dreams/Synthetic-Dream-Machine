@@ -3,6 +3,8 @@
  *
  *   DP1 RED  the pane draws each device that holds a seat, this browser first; this browser alone offers no "I lost this one".
  *   DP2 RED  a name given elsewhere and a seat ended elsewhere redraw it, and a refused name says why beside that device alone.
+ *   DP3 RED  a named device keeps its field folded; Rename opens it, and the new name's arrival folds it again. One device alone hears where
+ *            to add another.
  */
 import { createRequire } from "node:module";
 import { expect, test } from "vitest";
@@ -41,4 +43,21 @@ test("DP2 RED the list follows what the vessel paints, and a refused name stands
   expect([p.count("lar-device"), p.count("lar-device-lost"), p.$tw.wiki.tiddlerExists(`${STATE}/${LAPTOP}`)]).toEqual([1, 0, false]);
   p.paint("no list at all");
   expect(p.count("lar-device"), "another shape paints nothing").toBe(1);
+});
+
+test("DP3 RED a name folds its field, Rename opens it, and the new name folds it again", () => {
+  const p = page();
+  p.paint([here]);
+  expect(p.reads()).toContain("This browser alone holds the face"); expect(p.count("lar-device-name")).toBe(1);
+  p.paint([{ ...here, name: "desk" }, { ...laptop, name: "old laptop" }]);
+  expect(p.reads()).not.toContain("This browser alone holds the face"); expect(p.reads(), "a name leaves no key on the page").not.toMatch(/aaaaaaaa|bbbbbbbb/);
+  expect([p.count("lar-device-name"), p.count("lar-device-rename")]).toEqual([0, 2]);
+  const host = p.$tw.fakeDocument.createElement("div"), widget = p.$tw.wiki.makeWidget(p.$tw.wiki.parseTiddler(PANE), { document: p.$tw.fakeDocument });
+  widget.render(host, null);
+  const all = (one: any): any[] => [one, ...(one.children ?? []).flatMap(all)];
+  const rename = all(widget).filter((one) => one.parseTreeNode?.type === "button" && /Rename/.test(one.domNodes[0].textContent))[1];
+  rename.invokeActions(rename, {}); rename.invokeActionString?.(rename.actions ?? "", rename, {});
+  expect(p.count("lar-device-name"), "the laptop's field alone opens").toBe(1);
+  p.paint([{ ...here, name: "desk" }, { ...laptop, name: "red laptop" }]);
+  expect(p.count("lar-device-name")).toBe(0); expect(p.reads()).toContain("red laptop");
 });
