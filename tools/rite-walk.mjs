@@ -27,7 +27,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { RUNBOOK, RiteWalkRefusal, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, sha256, verdict, walk } from "./rite-walk/steps.mjs";
+import { RUNBOOK, RiteWalkRefusal, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, sha256, shownBy, verdict, walk } from "./rite-walk/steps.mjs";
 
 const CHECKOUT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const STATE = "walk-state.json";
@@ -152,7 +152,7 @@ export async function riteWalk(opts, say = console.log) {
   const runbookPath = opts.runbook ? resolve(opts.runbook) : join(CHECKOUT, RUNBOOK);
   const text = readFileSync(runbookPath, "utf8");
   const bound = assertBound(bindSteps(text));
-  if (opts.bind) { for (const s of bound) say(`${String(s.line).padStart(4)}  ${s.id.padEnd(24)} ${s.fence ?? s.prose}`); return { code: 0, report: null }; }
+  if (opts.bind) { for (const s of bound) say(`${String(s.line).padStart(4)}  ${s.id.padEnd(24)} ${shownBy(s)}`); return { code: 0, report: null }; }
   if (!opts.out) throw new RiteWalkRefusal("--out names the directory the receipt lands in");
   for (const name of ["from", "to"]) if (opts[name] && !bound.some((s) => s.id === opts[name])) throw new RiteWalkRefusal(`--${name} names no step: ${opts[name]}`);
 
@@ -185,7 +185,7 @@ export async function riteWalk(opts, say = console.log) {
   try {
     if (opts.from && state.up) await ctx.up();
     entries = await walk(bound.slice(first, last + 1), {
-      run: (step) => step.run(ctx),
+      run: (step) => step.run(ctx, step),
       standIn: () => ctx.reset(),
       passed: state.passed,
       say: (entry) => say(`${verdict(entry).padEnd(28)} ${entry.step.padEnd(24)} ${entry.runbook}  ${entry.answer ? `→ ${entry.answer.slice(0, 160)}` : ""}${entry.refusal ? `\n${" ".repeat(29)}✗ ${entry.refusal}` : ""}`),
@@ -205,7 +205,7 @@ export async function riteWalk(opts, say = console.log) {
   // Steps outside every leg walked so far read unreached by name, so the receipt carries an entry per step.
   const order = new Map(bound.map((s, i) => [s.id, i]));
   const all = bound.map((s) => state.entries.find((r) => r.step === s.id)
-    ?? { step: s.id, runbook: `founding-runbook.mem:${s.line}`, command: s.fence ?? s.prose, expect: s.expect ?? null, outcome: "unreached", cause: s.unreached ?? "outside-this-leg", answer: "", ms: 0 });
+    ?? { step: s.id, runbook: `founding-runbook.mem:${s.line}`, command: shownBy(s), expect: s.expect ?? null, outcome: "unreached", cause: s.unreached ?? "outside-this-leg", answer: "", ms: 0 });
   all.sort((a, b) => order.get(a.step) - order.get(b.step));
   const walker = sha256(readFileSync(join(CHECKOUT, "tools/rite-walk.mjs")) + "\n" + readFileSync(join(CHECKOUT, "tools/rite-walk/steps.mjs")));
   const report = receipt({

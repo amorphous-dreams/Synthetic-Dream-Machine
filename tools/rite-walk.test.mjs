@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk, wholeText } from "./rite-walk/steps.mjs";
+import { FOUND_SLOT, pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, pageWords, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
 import { carrierIdentity, parseArgs } from "./rite-walk.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
@@ -33,15 +33,15 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   const joined = bindSteps(LIVE);
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
-  assert.ok(commands.length >= 11, `the probe read ${commands.length} fence commands; the rite carries more`);
-  assert.equal(joined.bound.filter((s) => s.fence !== undefined).length, commands.length);
+  assert.ok(commands.length >= 30, `the probe read ${commands.length} fence commands; the rite carries more`);
+  assert.deepEqual(joined.bound.filter((s) => !s.slot).flatMap((s) => s.lines?.map(([command]) => command) ?? s.fence ?? []), commands.map((c) => c.command), "the steps type the page's commands, in the page's order");
   const slot = riteSlot(LIVE);
-  for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
+  for (const s of joined.bound.filter((one) => !one.slot)) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
   assert.equal(new Set(STEPS.map((s) => s.id)).size, STEPS.length, "step ids repeat");
 });
 
 test("rite-walk-binds-every-line: a runbook that gains a `lares` line no step walks reads red, by line and command", () => {
-  const fixture = LIVE.replace("lares wiki init notes\n", "lares wiki init notes\nlares frobnicate now=true      # a command no step walks\n");
+  const fixture = LIVE.replace("lares wiki share notes list=true\n", "lares wiki share notes list=true\nlares frobnicate now=true      # a command no step walks\n");
   assert.notEqual(fixture, LIVE);
   const joined = bindSteps(fixture);
   assert.equal(joined.unmapped.length, 1);
@@ -54,7 +54,9 @@ test("rite-walk-binds-every-line: the walker refuses a drifted runbook before an
   const dir = scratch();
   try {
     const fixture = join(dir, "runbook.mem");
-    writeFileSync(fixture, LIVE.replace("lares wiki init notes\n", "lares wiki init notes\nlares frobnicate --now\n"));
+    const drifted = LIVE.replace("lares wiki share notes list=true\n", "lares wiki share notes list=true\nlares frobnicate --now\n");
+    assert.notEqual(drifted, LIVE, "a page that never drifted would start a real walk here");
+    writeFileSync(fixture, drifted);
     const stage = join(dir, "stage");
     mkdirSync(stage);
     const r = spawnSync(process.execPath, [WALKER, "--runbook", fixture, "--out", join(dir, "out")], { encoding: "utf8", env: { ...process.env, LAR_STAGE_DIR: stage } });
@@ -107,7 +109,7 @@ test("rite-walk-names-unreached: a passphrase ward the staged custody answered r
   for (const id of wards) assert.equal(verdict(entry(entries, id)), "pass (staged-custody)");
   assert.equal(verdict(entry(entries, "memory")), "pass (seat-stdio)");
   // Every `wear` and `persona new` of the fences rides the ward.
-  for (const s of STEPS.filter((x) => /^lares (wear|persona new|found|up)\b/.test(x.fence ?? ""))) assert.equal(s.via, "staged-custody", s.id);
+  for (const s of STEPS.filter((x) => /^lares (wear|persona new|found|up)\b/.test(x.fence ?? x.lines?.[0][0] ?? ""))) assert.equal(s.via, "staged-custody", s.id);
 });
 
 test("rite-walk-names-unreached: a receipt that turns an unreached step into a pass, drops a cause or bares a stand-in reads faults by name", async () => {
@@ -139,10 +141,10 @@ test("rite-walk-names-unreached: a step whose ground never stood reads `unreache
 
 const ATTACH_CAUSE = "[vessel-host] fault while waiting for ea: manifest handler threw: WorkingLayerAttachRefusal: [daemon] WorkingLayerAttachRefusal: working layer \"lar:///ha.ka.ba/wikis/daemon/personal\" could not attach (" + "the cause the walker must carry whole ".repeat(20) + "); start the vessel again";
 const switchRefusedAnswer = (wears) => ({ op: "unlock", reading: "already-unlocked", wears, standing: "hearth", held: true, switchRefused: ATTACH_CAUSE, face: 2, wornAgain: 1 });
-const runStep = (id, answer) => STEPS.find((s) => s.id === id).run({ vars: {}, wear: async () => answer });
+const runStep = (id, answer) => STEPS.find((s) => s.id === id).run({ vars: {}, wear: async () => answer }, STEPS.find((s) => s.id === id));
 
 test("rite-walk-wears-what-stood: a wear whose switch refused fails the step, whatever face the frame names", async () => {
-  for (const id of ["wear-referee", "hold-wear-referee", "pour-wear-referee"]) {
+  for (const id of ["wear-referee", "hold-referee", "pour-wear-referee"]) {
     for (const wears of [2, 1]) assert.equal((await runStep(id, switchRefusedAnswer(wears))).ok, false, `${id} passed over a refused switch (wears ${wears})`);
   }
 });
@@ -416,11 +418,38 @@ test("a torn pour's answer carries each face it names and every reason beneath",
   assert.equal(pourFault({ code: 1, stdout: "", stderr }), "exit 1: pour: mara@daemon did not land whole (`lares wear 1 pour=true` pours it again and reads it); labelled x: | realms/notes: the seat never came | faces/mara: waits");
 });
 
-test("the carried page reads off a get's answer whole, its title line with it; an answer that holds no meme, or no JSON, reads as nothing", () => {
-  const text = "<<^ code=`&#x0001;` to=`lar:///a.b.c/d`>>\n\n```toml meta\ntitle = \"lar:///a.b.c/d\"\n```\n";
-  assert.equal(wholeText(JSON.stringify({ status: "done", results: { output: { ok: true, meme: { text } } } })), text);
-  assert.equal(wholeText(JSON.stringify({ status: "done", results: { output: { text: "a card" } } })), "");
-  assert.equal(wholeText("get: refused"), "");
+/** A scratch house's hands that note what got typed; `answer` speaks for the CLI. */
+const typingCtx = (root, answer = () => ({ code: 0, stdout: "", stderr: "" })) => {
+  const typed = [];
+  return { typed, root, vars: {}, path: (name) => join(root, "work", name), file: (name, text) => { mkdirSync(join(root, "work"), { recursive: true }); writeFileSync(join(root, "work", name), text); },
+    wear: async (face) => { typed.push(`wear ${face}`); return { wears: face, held: true }; }, cli: async (args) => { typed.push(args.join(" ")); return answer(args); } };
+};
+
+test("a page's command reads as a shell reads it: quotes hold words together, and `>` names the file it fills", () => {
+  assert.deepEqual(pageWords("lares put title=lar://a/b text='two words' create=true"), { words: ["lares", "put", "title=lar://a/b", "text=two words", "create=true"], into: null });
+  assert.deepEqual(pageWords("lares get title=x > bags/x.mem"), { words: ["lares", "get", "title=x"], into: "bags/x.mem" });
+});
+
+test("the carry types the page's own lines: the page comes out byte for byte, git learns of it, and a floor that lacks it fails by that line", async () => {
+  const root = scratch(), carry = STEPS.find((s) => s.id === "carry"), page = "a page, whole\nthe engineer offers this record to house canon\n", at = join(root, "bags/lararium/ha.ka.ba/walk/offered.mem");
+  const house = (floor) => (args) => args[1] === "offer" ? { code: 0, stdout: args.includes("json=true") ? '{"cid":"bafy","reads":"carried"}' : "one offer", stderr: "" } : args[0] === "vessel" ? floor : { code: 0, stdout: page, stderr: "base: heads:1" };
+  try {
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    const ctx = typingCtx(root, house({ code: 0, stdout: "carried", stderr: "" }));
+    assert.equal((await carry.run(ctx, carry)).ok, true);
+    assert.equal(readFileSync(at, "utf8"), page);
+    assert.match(spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).stdout, /walk\/offered\.mem/);
+    assert.ok(ctx.typed.includes(`vessel floor status title=lar:///ha.ka.ba/walk/offered file=${at} json=false`), ctx.typed.join("\n"));
+    const torn = await carry.run(typingCtx(root, house({ code: 3, stdout: "", stderr: "lares vessel floor status: no floor holds it" })), carry);
+    assert.equal(torn.ok, false);
+    assert.match(torn.answer, /floor status .*no floor holds it/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("an answer that lacks the page's promised words fails the step, and names the words it wanted", async () => {
+  const puts = STEPS.find((s) => s.id === "two-face-put"), said = await puts.run(typingCtx(tmpdir(), () => ({ code: 0, stdout: "in lar:///ha.ka.ba/wikis/notes/personal", stderr: "" })), puts);
+  assert.equal(said.ok, false);
+  assert.match(said.answer, /wanted "\/working"/);
 });
 
 test("RED: a torn pour's last reason rides the entry whole, past the answer's cut", async () => {
@@ -428,4 +457,27 @@ test("RED: a torn pour's last reason rides the entry whole, past the answer's cu
   const [r] = await walk([{ ...step, needs: [], line: 1 }], { run: async () => ({ ok: false, answer: `${"phase live; ".repeat(60)}exit 1: pour: mara@daemon did not land whole | ${last}` }), now: () => 0 });
   assert.ok(Buffer.byteLength(r.answer) <= 400, "the answer keeps its cut");
   assert.ok(r.refusal.endsWith(last));
+});
+
+// Each of the page's four record acts takes its arguments from the act's own carrier, so a word the house refuses reads red here, with no house standing.
+const TAKERS = { get: ["record.reads", "filter.pages"], put: ["record.puts"], delete: ["record.removes"], rename: ["record.renames"] }, AT_THE_TERMINAL = new Set(["aperture", "file", "json"]);
+const unknownArgs = (command) => {
+  const [, verb, ...words] = command.split(" > ")[0].replace(/'[^']*'/g, "…").split(/\s+/);
+  if (!TAKERS[verb]) return [];
+  const takes = new Set(TAKERS[verb].flatMap((act) => [...readFileSync(join(ROOT, `bags/lararium/engine.${act}.mem`), "utf8").matchAll(/entity=`arg` name=`([^`]+)`/g)].map(([, name]) => name)));
+  return words.flatMap((word) => { const name = /^([a-z-]+)=/.exec(word)?.[1]; return name === undefined || takes.has(name) || AT_THE_TERMINAL.has(name) ? [] : [name]; });
+};
+
+test("each record line on the page names only arguments its act takes", () => {
+  const lines = [...riteCommands(LIVE), ...riteCommands(LIVE, FOUND_SLOT)].map((c) => c.command).filter((command) => TAKERS[command.split(" ")[1]]);
+  assert.ok(lines.length >= 9, `the probe read ${lines.length} record lines; the rite carries more`);
+  assert.deepEqual(lines.flatMap((line) => unknownArgs(line).map((name) => `${name} in ${line}`)), []);
+  assert.deepEqual(unknownArgs("lares delete title=lar://herm/ha.ka.ba/walk/offered mode=reveal"), ["mode"]);
+});
+
+test("the founding day's own lines bind too: a line the day gains, and one it drops, each stop the walk by name", () => {
+  const gained = bindSteps(LIVE.replace("lares vessel census      ", "lares vessel weather\nlares vessel census      "));
+  assert.deepEqual(gained.unmapped.map((u) => u.command), ["lares vessel weather"]);
+  const dropped = bindSteps(LIVE.replace(/^lares shore flush .*$/m, ""));
+  assert.deepEqual(dropped.orphans, [{ step: "before-the-rest", names: "lares shore flush" }]);
 });

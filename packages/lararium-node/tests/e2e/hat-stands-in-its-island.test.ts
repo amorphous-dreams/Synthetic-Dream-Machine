@@ -10,6 +10,7 @@
  */
 import { addressOfDocument, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -26,6 +27,7 @@ import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadIdentityAnchors, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
+import { readFaceAddressSecret } from "../../dist/src/fleet-join-custody.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
@@ -152,12 +154,19 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     await early.down();
     const [, second, third] = documentsHeld(at);
     const register = addressOfDocument(parseAutomergeUrl(realmDocUrl(at.realm) as never).documentId);
-    const { personaGroupId } = (await withLarRoot(at.root, async () => { await unlockTestCustody(); return loadIdentityAnchors(0); }))!;
+    const { personaGroupId, secret } = await withLarRoot(at.root, async () => {
+      await unlockTestCustody();
+      const { personaGroupId } = (await loadIdentityAnchors(0))!;
+      return { personaGroupId, secret: (await readFaceAddressSecret(personaGroupId))! };
+    });
+    const catalog = addressOfDocument(parseAutomergeUrl(faceCatalogDocUrl(secret) as never).documentId);
+    secret.fill(0);
     const selves = addressOfDocument(parseAutomergeUrl(selvesRecordOf(personaGroupId).url as never).documentId);
     // Founding begins five planes and the promote board in the new face's own home. The first face takes the realm's register at the first
     // stand, and its first light writes its own pet name into its own selves record, so another device of that face reads the name.
-    expect(third, "a face never worn holds what its founding made, the register and its own name, and nothing more").toHaveLength(8);
-    expect(third!.filter((id) => !founded.has(id)).sort()).toEqual([register, selves].sort());
+    // Its light opens its catalog too, so whoever asks after the light reads which wikis the face holds.
+    expect(third, "a face never worn holds what its founding made, the register, its own name and its catalog, and nothing more").toHaveLength(9);
+    expect(third!.filter((id) => !founded.has(id)).sort()).toEqual([catalog, register, selves].sort());
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
     expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
 
