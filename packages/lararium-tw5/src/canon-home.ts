@@ -54,8 +54,6 @@ export function retiredCanonEntry(catalog: LarDoc | undefined, bag: string, url:
 interface CanonLink { readonly bag: string; readonly title: string; readonly url: string; readonly to: string; readonly rotated: boolean; readonly aside: boolean }
 
 const ROTATED_TO = "rotated-to", REMADE_TO = "remade-to";
-/** The field that names the wiki this canon's words went on in, where one person had made the wiki twice (`join-twin`). */
-export const JOINED_TO = "joined-to";
 /** The field that says a person took this earlier canon out of the wiki's recipe, so every meeting leaves it out. */
 const SET_ASIDE = "set-aside";
 
@@ -127,7 +125,7 @@ export function retiredWikis(catalog: DocHandle<LarDoc>): RetiredWiki[] {
   for (const title of Object.keys(tiddlers).filter((one) => one.startsWith(wikis) && one.includes("/canon/")).sort()) {
     const bag = title.slice(0, title.indexOf("/canon/")), canon = tiddlerText(ownEntry(tiddlers, title));
     const slug = bag.slice(wikis.length), stands = [bag, recipeUri("catalog", slug)].some((one) => ownEntry(tiddlers, one) !== undefined);
-    if (canon && !stands && canonLinkAt(catalog, title) === null && !plainField(ownEntry(tiddlers, title), JOINED_TO)) out.set(bag, { slug, bag, canon });
+    if (canon && !stands && canonLinkAt(catalog, title) === null) out.set(bag, { slug, bag, canon });
   }
   return [...out.values()];
 }
