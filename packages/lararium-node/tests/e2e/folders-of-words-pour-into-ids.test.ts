@@ -53,6 +53,8 @@ test("a folder laid by its word pours whole, keeps its word, and holds one wiki 
   expect(readFileSync(torn, "utf8"), "nothing writes over it").toBe('{ "schema": "lar-folder-');
   expect(await read(0, "lar://garden/#Rose"), "its wiki waits").not.toContain("ana grows a rose");
   expect(existsSync(at("realms", "garden", "wikis", "garden", "Rose.tid"))).toBe(true);
+  // A person clears the torn file, so the next story's folders begin under the face that reads them first.
+  rmSync(at("config", "folder-marks"), { recursive: true });
 });
 
 test("the forge's folder pours into a wiki that carries the forge plugin, on a first stand and the next", async () => {
@@ -67,7 +69,7 @@ test("the forge's folder pours into a wiki that carries the forge plugin, on a f
     const orchard = await plugins("orchard");
     expect(orchard, `${stand}: the ask reads plugins there`).toContain("$:/plugins/flibbles/graph");
     expect(orchard, `${stand}: another wiki carries none of it`).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
-    if (stand === "first") { await two.standAgain(); await pour(0); }
+    if (stand === "first") { await two.vessel.teardown(); await two.standAgain(); await two.openKeys(); await pour(0); }
   }
   expect(idFolders()).toEqual([]);
 });

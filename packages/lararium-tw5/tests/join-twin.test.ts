@@ -89,7 +89,7 @@ test("what one camp carries from its making goes along to the camp begun from bo
   const { at, ids, home, both } = await camps(...TWO), third = gatheredThing(ids, home).id, made = carriedFromMaking("forge");
   for (const device of at) {
     const title = recipeUri("catalog", ids[0]!), held = ownEntry(device.catalog.doc()!.tiddlers, title);
-    if (held) await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...plainRecordOrNull(held as never)!.tiddler, "floor-plugins": recipeRecordFields({ wikiSlug: ids[0]!, ...made })["floor-plugins"] }, "test") });
+    if (held) await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...plainRecordOrNull(held as never)!.tiddler, "floor-plugins": recipeRecordFields({ wikiSlug: ids[0]!, ...made })["floor-plugins"]! } as Record<string, string>, "test") });
   }
   await both();
   for (const device of at) expect(recipeFromRecord(plainRecordOrNull(ownEntry(device.catalog.doc()!.tiddlers, recipeUri("catalog", third)) as never)!, third).floorPlugins).toEqual(made.floorPlugins);
@@ -126,7 +126,7 @@ test("either camp may turn its canon, before the two meet or after: every canon'
 test("three devices that meet in different pairs come to one camp that holds all three", async () => {
   const who = ["phone", "laptop", "tablet"], { at, met, tend, opens } = await camps(...who);
   for (let round = 0; round < 4; round++) for (const [a, b] of [[0, 1], [1, 2], [0, 2]] as const) { await met(a, b); await tend(a); await tend(b); await met(a, b); }
-  const one = opens(0); if (!("route" in one)) throw new Error(one.stopped);
+  const one = opens(0); if (!("route" in one)) throw new Error(JSON.stringify(one));
   for (const n of [0, 1, 2]) { expect(opens(n)).toEqual(one); expect(titles(at[n]!, one.route.at(-1)!)).toEqual(of(...who)); }
 });
 test("a meeting cut short ends at the next one, and a gathered camp somebody put away stays away", async () => {
@@ -139,7 +139,7 @@ test("a meeting cut short ends at the next one, and a gathered camp somebody put
 test("a bag the person takes out of the gathered camp stays out", async () => {
   const { at, ids, home, tend, both } = await camps(...TWO), third = gatheredThing(ids, home).id, device = at[0]!, title = recipeUri("catalog", third); await both(); expect(device.stack(third)).toContain(PEARS);
   const standing = plainRecordOrNull(ownEntry(device.catalog.doc()!.tiddlers, title) as never)!;
-  await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...standing.tiddler, "bag-stack": device.stack(third).filter((bag) => bag !== PEARS).join(" ") }, "test") }); await tend(0); expect(device.stack(third)).not.toContain(PEARS);
+  await landRecords(device.catalog, { [title]: storedLarRecord(title, { ...standing.tiddler, "bag-stack": device.stack(third).filter((bag) => bag !== PEARS).join(" ") } as Record<string, string>, "test") }); await tend(0); expect(device.stack(third)).not.toContain(PEARS);
 });
 test("while the other camp's entries have not come, or a person renamed one, nothing gathers", async () => {
   const { ids, met, tend, bookOf, save } = await camps(...TWO); save(1)({ ...bookOf(0).page([...bookOf(0).titles()][0]!)! } as PageToSave); await tend(1); expect(linksOf(bookOf(1)).some((link) => link.joinedTo)).toBe(false);
