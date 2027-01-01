@@ -213,15 +213,17 @@ describe("the realm label", () => {
     expect(at.wikisBase("notes")).toBe(join(p, "realms", "notes", "wikis"));
     expect(at.bagsBase("notes")).toBe(join(p, "realms", "notes", "bags"));
     expect(at.petNameOf("notes")).toBe("notes");
-    // THE COLLISION: an operator-named realm "Works" holds another wiki; the wiki `works` takes `works-` plus the shortest counter free.
-    nameRealm(p, "Works");
-    placeInRealm(p, "Works", { slug: "garden" });
+    // THE COLLISION: a renamed realm "Works" starts at a wiki of its own; the wiki `works` takes `works-` plus the shortest counter free.
+    nameRealm(p, "garden"); placeInRealm(p, "garden", { slug: "garden" }); nameRealm(p, "Works", { from: "garden" });
     nameRealm(p, "works-2");
     const collided = ensureRealmLabel(p, "works");
     expect(collided.label.petName).toBe("works-3");
     expect(collided.line).toMatch(/names another realm, now or before, so this realm takes "works-3"/);
-    nameRealm(p, "Pond");
-    expect(ensureRealmLabel(p, "pond").label.petName).toBe("pond-2");
+  });
+  test("RED RL5b a realm that stands with no home of its own takes in the wiki of its word, and no second realm appears", () => {
+    nameRealm(p, "play"); placeInRealm(p, "play", { slug: "patch" });
+    expect(ensureRealmLabel(p, "play")).toMatchObject({ minted: true, label: { petName: "play", realms: [{ slug: "patch" }, { slug: "play" }] } });
+    expect(readRealmLabels(p).map((l) => l.petName)).toEqual(["play"]);
   });
 
   test("the crossroads joins the herm's realm, whatever name that realm wears, and a wiki already placed stays put", () => {

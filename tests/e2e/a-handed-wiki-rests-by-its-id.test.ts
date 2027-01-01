@@ -77,5 +77,6 @@ describe.skipIf(!stagedTarget)("a handed wiki rests by its id", () => {
     expect(await meets("patch", "Snail", "ben meets two snails")).toBe(true);
     expect(fileWith("ben meets two snails", "play"), "its folder rests in the realm he picked").not.toBeNull();
     expect(existsSync(realms(id)), "and nowhere else").toBe(false);
+    expect(readdirSync(realms()).sort(), "the realms he made or the house keeps, and no other").toEqual(["herm", "play"]);
   });
 });

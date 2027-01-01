@@ -2763,8 +2763,8 @@ async function prepareNodeBootOn(
       } },
     {
       onWikiStands: (id, realm, home) => {
-        const folder = hats.worn()?.folder ?? null;
-        if (folder === null) return;
+        // A face whose pet name has not reached this device holds no folder mark, and a wiki handed to it moves by its id all the same.
+        const folder = hats.worn()?.folder ?? "";
         try { const from = followPage(larHouseRoot(), id, { realm, folder, home }); if (from !== null) console.log(`[realms] ${folderWordOf(larHouseRoot(), id)}: its page names the realm ${realm}, so its folder leaves ${from} at the next lock or re-stand`); }
         catch (err) { console.warn(`[realms] ${id}: its folder stays where it rests, though its page names the realm ${realm} (${err instanceof Error ? err.message : String(err)})`); }
       },
