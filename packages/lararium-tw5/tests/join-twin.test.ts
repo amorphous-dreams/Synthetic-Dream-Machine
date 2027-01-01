@@ -8,10 +8,10 @@ import { openRepo, type AutomergeUrl, type DocHandle, type Repo } from "@larariu
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { beginLayer, joinLayer } from "@lararium/mesh/begin-layer";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
-import { joinTwin, type TwinLayer, type TwinPorts } from "../src/join-twin.js";
+import { joinAtMeeting, joinTwin, type TwinLayer, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
-import { nameThing, settleTwins, walk } from "@lararium/mesh/place-book";
+import { linksOf, nameThing, settleTwins, walk, type PageToSave } from "@lararium/mesh/place-book";
 import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
@@ -134,4 +134,37 @@ test("a camp somebody put away gives the other nothing and takes nothing, whiche
       for (const kind of ["canon", "working", "personal"] as const) { expect(await at.pages(stands, kind)).toEqual([`${kept} ${kind}`]); expect(await at.pages(away, kind)).toHaveLength(1); }
     }
   }
+});
+/** One person's book on two devices: each made "camp" alone, and `share` lays every page on both, as the private layer does. */
+const books = async () => {
+  const home = mintCircle("own"), [low, high] = [mintThing(home.id), mintThing(home.id)].sort((a, b) => (a.id < b.id ? -1 : 1)) as [ReturnType<typeof mintThing>, ReturnType<typeof mintThing>];
+  const phone = await device(), laptop = await device(); await phone.make(high.id, PEARS); await laptop.make(low.id);
+  for (const [at, id, who] of [[phone, high.id, "phone"], [laptop, low.id, "laptop"]] as const) for (const kind of ["canon", "working", "personal"] as const) await at.write(id, kind, `${who} ${kind}`);
+  const shelf = (...pages: PageToSave[]) => new Map(pages.map((page) => [page.title, page]));
+  const shelves = [shelf(nameThing({ ...high, word: "camp", names: "wiki" })), shelf(nameThing({ ...low, word: "camp", names: "wiki" }))] as const;
+  const share = () => { for (const [a, b] of [shelves, [shelves[1], shelves[0]]] as const) for (const [title, page] of a) if (!b.has(title) || page["joined-to"]) b.set(title, page); };
+  const held = (n: 0 | 1) => ({ book: { titles: () => shelves[n].keys(), page: (title: string) => shelves[n].get(title) }, own: (circle: string) => circle === home.id, save: (page: PageToSave) => void shelves[n].set(page.title, page) });
+  return { phone, laptop, low: low.id, high: high.id, share, held };
+};
+test("one act at each meeting joins the camps by the book alone, and the word then opens the one that stands", async () => {
+  const { phone, laptop, low, high, share, held } = await books(); share(); await meet(phone, laptop);
+  for (const [at, n] of [[phone, 0], [laptop, 1]] as const) await Promise.all([joinAtMeeting(at.ports, held(n)), joinAtMeeting(at.ports, held(n))]);
+  await meet(phone, laptop); share();
+  await phone.write(high, "working", "a late word"); await meet(phone, laptop);
+  for (const [at, n] of [[phone, 0], [laptop, 1]] as const) {
+    await joinAtMeeting(at.ports, held(n));
+    expect(listed(at)).toEqual([bagUri(low), recipeUri("catalog", low)].sort()); expect(at.stack(low).filter((bag) => bag === PEARS)).toHaveLength(1);
+    expect(await at.pages(low, "working")).toEqual(["a late word", "laptop working", "phone working"]);
+    expect(walk(() => held(n).book, "daemon", [{ names: "wiki", word: "camp" }])).toEqual({ route: ["daemon", low] });
+  }
+});
+test("a meeting cut short after its page rests ends at the next one, with no word lost", async () => {
+  const { phone, laptop, low, share, held } = await books(); share(); await meet(phone, laptop);
+  await expect(joinAtMeeting({ ...laptop.ports, open: async () => { throw new Error("the lights went out"); } }, held(1))).rejects.toThrow("lights"); expect(listed(laptop)).toHaveLength(4);
+  await joinAtMeeting(laptop.ports, held(1)); expect(listed(laptop)).toHaveLength(2); expect(await laptop.pages(low, "canon")).toEqual(["laptop canon", "phone canon"]);
+});
+test("while the other camp's entries have not come, or somebody else reads it, no page says a join", async () => {
+  const { phone, laptop, high, share, held } = await books(); share(); await joinAtMeeting(laptop.ports, held(1));
+  await meet(phone, laptop); await joinAtMeeting({ ...laptop.ports, shared: (id) => id === high }, held(1));
+  expect(linksOf(held(1).book).filter((link) => link.joinedTo)).toEqual([]); expect(listed(laptop)).toHaveLength(4);
 });

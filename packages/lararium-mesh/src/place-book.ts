@@ -172,8 +172,7 @@ export interface TwinJoin { readonly into: string; readonly from: string; readon
  * Settle each word one holder made on two devices apart. The id that sorts first goes on; the caller saves each page and joins each
  * layer of `from` into the same layer of `into` (`joinLayer`), and again whenever a late word reaches `from`. `own` says which
  * circles stand as this holder's own (`ownCircle`), since two devices may each have begun one and one private name finds both.
- * `apart` says which things stay apart: one that
- * somebody else reads, or one a person put away. Such a one settles with nothing, so no page says a join that no layer made (`joinTwin`).
+ * `apart` says which things stay apart: one that somebody else reads, or one a person put away. Such a one settles with nothing.
  */
 export function settleTwins(book: PlaceBook, own: (circle: string) => boolean, apart: (id: string) => boolean = () => false): readonly TwinJoin[] {
   const wishes = new Map<string, HolderLink[]>();

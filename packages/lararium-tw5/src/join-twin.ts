@@ -26,7 +26,8 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { joinLayer } from "@lararium/mesh/begin-layer";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
-import { JOINED_TO, retiredCanonEntry } from "./canon-home.js";
+import { linksOf, livingLink, settleTwins, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { JOINED_TO, joinCanonChains, retiredCanonEntry } from "./canon-home.js";
 import { ownEntry, plainField, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 
 export type TwinLayer = "canon" | "working" | "personal";
@@ -71,4 +72,28 @@ export async function joinTwin({ catalog, address, open, shared }: TwinPorts, { 
   const last = retiredCanonEntry(catalog.doc(), bagUri(from), canonOf(from), null, "join-twin"), [[filed, record]] = Object.entries(last) as [[string, StoredLarRecord]], plain = plainRecordOrNull(record)!;
   await landRecords(catalog, { [filed]: storedRecord({ ...plain, tiddler: { ...plain.tiddler, [JOINED_TO]: into } }) }, left, moves);
   return "joined";
+}
+
+/** The holder's own book, as a meeting reads and writes it. */
+export interface MeetingBook { readonly book: PlaceBook; own(circle: string): boolean; save(page: PageToSave): void | Promise<void> }
+
+/**
+ * What a daemon does at every change of its catalog or its book: join what two devices made apart, the wikis first and then each
+ * wiki's canons. With no book it joins the canons alone.
+ *
+ * The page that says a join rests BEFORE any layer moves, so a meeting cut short ends at the next one, which reads that page.
+ */
+export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null): Promise<void> {
+  if (held) {
+    const wikis = linksOf(held.book).filter((link) => link.names === "wiki"), entries = ports.catalog.doc()?.tiddlers, apart = new Set<string>();
+    const stands = (title: string): boolean => { const entry = ownEntry(entries, title) as StoredLarRecord | undefined; return entry !== undefined && !storedDeleted(entry); };
+    for (const { id } of wikis) if (!stands(bagUri(id)) || !stands(recipeUri("catalog", id)) || await ports.shared(id)) apart.add(id);
+    for (const twin of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (wikis.some(({ id }) => id === twin.from)) await held.save(twin.page);
+    const links = linksOf(held.book);
+    for (const { id, names, joinedTo } of links) {
+      const into = names === "wiki" && joinedTo ? livingLink(links, id)?.id : undefined;
+      if (into) await joinTwin(ports, { into, from: id });
+    }
+  }
+  await joinCanonChains(ports.catalog);
 }
