@@ -15,7 +15,8 @@
  *
  * A KEY PROVES, A WORD ONLY TELLS. A face founded again from its own card wears the key it wore (`face-relation`), so its shares find
  * it again. A face on a new card reads as somebody new: what an old key shared stays shut until its maker shares it again. The file
- * keeps the word beside each key (`faces`, `shareFileNames`) so a line can say who was left out; that word opens nothing. The file
+ * keeps the word beside each key (`faces`, `shareFileNames`) so a line can say who was left out; that word opens nothing. An equal
+ * key says "the same face" inside one house alone: a face signs the key it wears, so it never proves one circle. The file
  * stays on this device, as the labels do (`face-label`); the vessel's records and every document hold keys alone.
  *
  * ONE RESOLVER answers "who may read or write this bag" (`resolveShare`), as MultiWikiServer keeps one ACL place: no second
