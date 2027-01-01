@@ -500,6 +500,19 @@ describe("a share names a face by its key, never by the word it wears today", ()
     });
   });
 
+  test("RED: a card's first face founded under another's name hears whose key it wears, at each landing, until it gets founded right", async () => {
+    const kept = serializeShareFile([{ slug: "diary", kind: "wiki", read: "", write: "", owner: HUMAN }], (key) => (key === HUMAN ? { petname: "ana", handleIndex: 0 } : null));
+    const line = async (names: readonly string[], file = kept) => {
+      const f = fake({ file }), faces = FACES.map((one, i) => ({ ...one, petname: names[i]! }));
+      await landShares(f.doors, faces); await landShares(f.doors, faces);
+      return { said: matchlessLine(f.doors, faces), file: f.file()! };
+    };
+    const turned = await line(["ben", "ana", "cy"]);
+    expect(turned.said).toMatch(/ben wears the key this file knows as ana, while another face here goes by ana.*found again with ana first/);
+    expect((await line(["ana", "ben", "cy"], turned.file)).said, "founded right, the line rests").toBeNull();
+    expect((await line(["anuenue", "ben", "cy"])).said, "CONTROL: a face only named again says nothing").toBeNull();
+  });
+
   test("RED: a face named again keeps its share and the file speaks its new word; the face that took the old word gains nothing", async () => {
     const h = house();
     expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "joshua-fontany-engineer" }))).toBe(0);

@@ -92,6 +92,19 @@ export function shareFileNames(text: string | null): FormerFaceOf {
   return (key) => names.get(key) ?? null;
 }
 
+/**
+ * Faces here that wear a key the file knows by a name another face here goes by now. A card gives its first place to whichever face
+ * gets founded first, so a house founded in another order puts one face's key under another's name. This only tells; it opens nothing.
+ */
+export function namesTurned(text: string | null, faces: readonly ShareFace[]): ReadonlyArray<{ readonly face: string; readonly was: string }> {
+  const named = shareFileNames(text);
+  return faces.flatMap((f) => {
+    const was = f.key === null ? undefined : named(f.key)?.petname;
+    if (was === undefined || f.petname === null || faceNamedHere(was, [f]).found === "one") return [];
+    return faceNamedHere(was, faces.filter((other) => other !== f)).found === "one" ? [{ face: f.petname, was }] : [];
+  });
+}
+
 /** The one face here that carries a key. Two carrying one key prove neither, so the key then finds nobody. */
 export function faceByKey<F extends Pick<ShareFace, "key">>(key: string, faces: readonly F[]): F | null {
   const wear = faces.filter((f) => f.key === key);

@@ -1,6 +1,6 @@
 /**
- * SHARING OUTLIVES A FOUNDING. A founding gives every face a new key. The share file keeps each face's word beside its old key, so
- * once the shares land again Ben reads what Ana shared with him, and the wiki she keeps to herself stays hers. The terminal's own
+ * SHARING OUTLIVES A FOUNDING. A face founded again from its own card wears the key it wore, so once the shares land again Ben reads
+ * what Ana shared with him, and the wiki she keeps to herself stays hers. The terminal's own
  * share functions run here, over a real vessel.
  */
 import { afterAll, beforeAll, expect, test } from "vitest";
@@ -54,34 +54,39 @@ test("after a founding, a shared wiki reads and takes words for both people agai
   expect(await read(BEN, "lar://diary/#Secret")).not.toContain("ana alone");
   await two.vessel.poolSettled();
 
-  await two.refound();
-  for (const face of [BEN, ANA]) await pour(face);
-  const after = faces();
-  expect(after.map((f) => f.petname)).toEqual(before.map((f) => f.petname));
-  for (const [i, face] of after.entries()) expect(face.key).not.toBe(before[i]!.key);
-  expect(await read(BEN, "lar://garden/#Rose"), "nothing reaches Ben before the shares land").not.toContain("ana grows a rose");
-  await two.wear(ANA);
-  await landShares(doors, after);
-
-  for (const [face, title, words] of [
-    [BEN, "lar://garden/#Rose", "ana grows a rose"], [BEN, "lar://garden/#Bean", "ben plants a bean"],
-    [ANA, "lar://garden/#Bean", "ben plants a bean"], [ANA, "lar://diary/#Secret", "ana alone"],
-  ] as const) expect(await read(face, title)).toContain(words);
+  const keys = (): Record<string, string> => Object.fromEntries(faces().map((f) => [f.petname!, f.key!]));
+  const again = async (order: readonly string[]): Promise<ShareFace[]> => {
+    await two.refound(order);
+    for (const face of [0, 1, 0, 1]) await pour(face);
+    const now = faces();
+    await two.wear(now.findIndex((f) => f.petname === "ana"));
+    await landShares(doors, now);
+    for (const face of [0, 1]) await pour(face);
+    return now;
+  };
+  const bothReadOn = async (now: readonly ShareFace[]): Promise<void> => {
+    expect(keys(), "each face wears the key it wore").toEqual({ ana, ben });
+    for (const [face, title, words] of [
+      [BEN, "lar://garden/#Rose", "ana grows a rose"], [BEN, "lar://garden/#Bean", "ben plants a bean"],
+      [ANA, "lar://garden/#Bean", "ben plants a bean"], [ANA, "lar://diary/#Secret", "ana alone"],
+    ] as const) expect(await read(face, title)).toContain(words);
+    const shut = await read(BEN, "lar://diary/#Secret");
+    expect(shut).toContain("address-out-of-reach");
+    expect(shut).not.toContain("ana alone");
+    expect(matchlessLine(doors, now)).toBeNull();
+  };
+  await bothReadOn(await again(["ana", "ben"]));
   await put(BEN, "lar://garden/#Pea", "ben plants a pea");
   expect(await read(ANA, "lar://garden/#Pea")).toContain("ben plants a pea");
-  const shut = await read(BEN, "lar://diary/#Secret");
-  expect(shut).toContain("address-out-of-reach");
-  expect(shut).not.toContain("ana alone");
-  expect(matchlessLine(doors, after)).toBeNull();
+  await two.vessel.poolSettled();
 
-  // A file whose keys carry no word beside them: nobody here matches the owner, so both wikis stay with Ana and the line says so.
-  doors.file.write(doors.file.read()!.replace(/^faces: .*\n/gm, ""));
-  await two.refound();
-  for (const face of [BEN, ANA]) await pour(face);
-  const last = faces();
-  await two.wear(ANA);
-  await landShares(doors, last);
-  expect(await read(ANA, "lar://diary/#Secret")).toContain("ana alone");
-  expect(await read(BEN, "lar://diary/#Secret")).toContain("address-out-of-reach");
-  expect(matchlessLine(doors, last)).toContain("diary, garden:");
+  // The card gives its first place to whoever comes first, so Ben now wears Ana's key: her pages open to nobody, and the line says why.
+  const turned = await again(["ben", "ana"]);
+  expect(keys()["ben"]).toBe(ana);
+  for (const face of [0, 1]) expect(await read(face, "lar://diary/#Secret")).not.toContain("ana alone");
+  expect(matchlessLine(doors, turned)).toContain("ben wears the key this file knows as ana");
+
+  // Founded again with Ana first, everything stands as it stood.
+  await bothReadOn(await again(["ana", "ben"]));
+  expect(await read(ANA, "lar://garden/#Pea")).toContain("ben plants a pea");
 });

@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, faceByKey, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { SHARE_CONFIG_FILE, faceByKey, namesTurned, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -234,7 +234,8 @@ export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections
   const kept = sharesOnFile(doors, faces);
   if (kept === null || "torn" in kept) return;
   const { entries, keyed } = kept;
-  if (keyed.every((entry, i) => entry === entries[i])) return renameInShares(doors, faces);
+  const turned = namesTurned(doors.file.read(), faces).length > 0; // then the older name still has something to tell (`matchlessLine`)
+  if (keyed.every((entry, i) => entry === entries[i])) return turned ? undefined : renameInShares(doors, faces);
   for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
   doors.file.write(shareFileText(doors, keyed, faces));
 }
@@ -253,7 +254,9 @@ export function matchlessLine(doors: Pick<ShareDoors, "projections" | "file">, f
     return waiting.length === 0 ? [] : [`${entry.slug} leaves out ${waiting.map((word) => sharedWord(doors, word)).join(", ")}, whom no face here matches`];
   });
   const said = [...(shut.length === 0 ? [] : [`${shut.join(", ")}: the share file names an owner no face here matches, so only its maker reads it`]), ...left];
-  return said.length === 0 ? null : `shares: ${said.join("; ")}; ${again}`;
+  const turned = namesTurned(doors.file.read(), faces).map(({ face, was }) => `${face} wears the key this file knows as ${was}, while another face here goes by ${was}; if you meant ${was} to come back, found again with ${was} first, and every page waits on disk until then`);
+  const lines = [...turned, ...(said.length === 0 ? [] : [`${said.join("; ")}; ${again}`])];
+  return lines.length === 0 ? null : `shares: ${lines.join("; ")}`;
 }
 
 /**
