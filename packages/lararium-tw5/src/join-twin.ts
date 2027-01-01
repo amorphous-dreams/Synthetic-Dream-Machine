@@ -98,11 +98,13 @@ export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null):
   const links = linksOf(held.book), feeds = new Map<string, string[]>();
   for (const { id, names, joinedTo } of links) if (names === "wiki" && joinedTo && livingLink(links, id)?.id !== id) feeds.set(joinedTo, [...(feeds.get(joinedTo) ?? []), id]);
   // A gathered camp may feed another one: what feeds it goes first.
-  const fed = new Set<string>(), feed = async (into: string): Promise<void> => {
+  const failed: unknown[] = [], fed = new Set<string>(), feed = async (into: string): Promise<void> => {
     const from = feeds.get(into);
     if (!from || fed.has(into)) return;
     fed.add(into); for (const id of from) await feed(id);
-    await gatherInto(ports, { into, from: from.sort() });
+    // One camp that cannot be fed holds back no other; the next meeting asks for it once more.
+    try { await gatherInto(ports, { into, from: from.sort() }); } catch (error) { failed.push(error); }
   };
   for (const into of feeds.keys()) await feed(into);
+  if (failed.length) throw failed.length === 1 ? failed[0] : new AggregateError(failed, `${failed.length} gathered wikis wait for their words`);
 }

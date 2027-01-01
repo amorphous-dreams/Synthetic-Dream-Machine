@@ -33,7 +33,7 @@ const repos: Repo[] = [], name = () => new Uint8Array(32).fill(7), PEARS = "lar:
 afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown(); });
 /** One device of the holder: its own store, catalog and layers, at the addresses the holder's name computes. */
 async function device() {
-  const backend = new MemoryBackend(), feeds = layerFeeds(backend), fed = new Map<string, string>(), repo = openRepo({ backend }), held = new Map<string, DocHandle<LarDoc>>(); repos.push(repo);
+  const backend = new MemoryBackend(), feeds = layerFeeds(backend, () => {}), fed = new Map<string, string>(), repo = openRepo({ backend }), held = new Map<string, DocHandle<LarDoc>>(); repos.push(repo);
   const open = async (url: string) => held.get(url) ?? (held.set(url, await beginLayer(repo, url as AutomergeUrl)), held.get(url)!);
   const catalog = await open(faceCatalogDocUrl(name())), url = (id: string, kind: TwinLayer) => wikiLayers(name(), id)[kind];
   const ports: TwinPorts = { catalog, shared: () => false, address: url, feed: async (out, on) => { await repo.flush(); await feeds.feed(out, on); fed.set(out, on); await open(on); }, stop: (out) => { feeds.stop(out); fed.delete(out); } };
@@ -140,4 +140,14 @@ test("once the gathered camp turns its canon, a page taken out before the turn s
   await landRecords(await device.open(first), {}, ["laptop canon"]); const fresh = await device.rotate(third); await at[1]!.write(ids[1]!, "canon", "a late canon word"); await met(); await tend(0); await tend(1); await met();
   for (const one of at) { expect(titles(one, third)).toContain("a late canon word"); expect(titles(one, third)).not.toContain("laptop canon"); }
   expect(Object.keys(device.held.get(fresh)!.doc()!.tiddlers), "the fresh canon stands as the turn left it").toEqual([]);
+});
+test("one gathered wiki that cannot be fed holds back no other, and the next meeting brings its words", async () => {
+  for (const word of ["camp", "songs"] as const) {
+    const { at, ids, home, met, save, ports, held, tend } = await camps(...TWO), songs = [mintThing(home), mintThing(home)];
+    for (const [n, thing] of songs.entries()) { await at[n]!.make(thing.id); await at[n]!.write(thing.id, "working", `song ${n}`); save(n)(nameThing({ ...thing, word: "songs", names: "wiki" })); }
+    await met(); const gathered = { camp: gatheredThing(ids, home).id, songs: gatheredThing(songs.map(({ id }) => id), home).id }, dark = Object.values(wikiLayers(name(), gathered[word])), other = word === "camp" ? "songs" : "camp";
+    await expect(joinAtMeeting({ ...ports(0), feed: async (out, on) => { if (dark.includes(on as never)) throw new Error("the face went dark"); await ports(0).feed(out, on); } }, held(0))).rejects.toThrow("went dark");
+    expect(titles(at[0]!, gathered[other]), `${word} waits alone`).toEqual(other === "camp" ? of(...TWO) : ["song 0", "song 1"]);
+    await tend(0); expect(titles(at[0]!, gathered[word])).toEqual(word === "camp" ? of(...TWO) : ["song 0", "song 1"]);
+  }
 });

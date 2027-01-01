@@ -33,7 +33,7 @@ function disk(): { lit(seed: number): HomeLit; pieces(seed: number): number } {
 }
 const device = async (rest: ReturnType<typeof disk>, place: number) => {
   const faults: unknown[] = [], hives = await standVesselHives(rest.lit(place), (_where, error) => { faults.push(error); }), repo = openRepo({ backend: hives.backend });
-  return { repo, faults, feeds: layerFeeds(hives.backend), rests: async () => { await hives.backend.flush(); return rest.pieces(place); }, close: async () => { await repo.shutdown(); await hives.close?.(); } };
+  return { repo, faults, feeds: layerFeeds(hives.backend, (_out, _on, error) => { faults.push(error); }), rests: async () => { await hives.backend.flush(); return rest.pieces(place); }, close: async () => { await repo.shutdown(); await hives.close?.(); } };
 };
 const at = (name: string) => privateDocUrl(name) as AutomergeUrl, A = at("camp a"), B = at("camp b"), G = at("gathered");
 const write = (doc: DocHandle<LarDoc>, title: string) => landRecords(doc, { [title]: storedLarRecord(title, { text: title }, "test") }), pages = (doc: DocHandle<LarDoc>) => Object.keys(doc.doc()!.tiddlers).sort();
