@@ -49,6 +49,20 @@ describe("one rule reads every slot", () => {
     expect(readSlot("ana", { ...slots.who, arriving: true })).toEqual({ found: "not-yet" });
   });
 
+  it("a word one thing wore before and another publishes names both, and a pet name still settles it", () => {
+    const vault = { thing: "mine", petname: "vault", wore: ["bank"] }, theirs = { thing: "theirs", handle: "bank" };
+    expect(readSlot("bank", book([vault, theirs], {}))).toEqual({ found: "several", things: ["mine", "theirs"], by: "handle" });
+    expect(readSlot("bank", book([vault, { ...theirs, petname: "bank" }], {}))).toEqual({ found: "one", thing: "theirs", by: "petname" });
+    expect(readSlot("bank", book([{ thing: "theirs", petname: "till", handle: "bank", wore: ["bank"] }], {})), "one thing that wears and wore it answers").toEqual({ found: "one", thing: "theirs", by: "handle" });
+    expect(wordFor("theirs", book([vault, theirs], { "bank-0a1b2c3d4e": "theirs" })), "the word shown skips a word two things claim").toEqual({ word: "bank-0a1b2c3d4e", by: "id" });
+  });
+
+  it("while pages still come, a publisher's word waits for the reader's own", () => {
+    const waits = book([{ thing: "theirs", handle: "bank", beside: "jo-bank" }, { thing: "mine", petname: "vault" }], { "bank-0a1b2c3d4e": "theirs" }, { arriving: true });
+    expect([readSlot("bank", waits), readSlot("jo-bank", waits)]).toEqual([{ found: "not-yet" }, { found: "not-yet" }]);
+    expect([readSlot("vault", waits), readSlot("bank-0a1b2c3d4e", waits)]).toMatchObject([{ thing: "mine", by: "petname" }, { thing: "theirs", by: "id" }]);
+  });
+
   it("the word shown reads back to the thing it shows", () => {
     for (const slot of Object.values(slots)) for (const { thing } of slot.things) {
       const shown = wordFor(thing, slot);

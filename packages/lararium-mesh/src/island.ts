@@ -314,8 +314,9 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
     let owner = by;
     for (let n = 2; held.has(`${owner}/${word}`); n++) owner = `${by}-${n}`;
     held.add(`${owner}/${word}`);
+    const wore = (one.wore ?? []).filter((word) => !makers.has(word) && !own.has(word));
     const lone = makers.has(called) ? maker === within : !own.has(called) && !houseKeeps(called);
-    out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(called === word ? {} : { called }), ...(maker === within || !one.wore?.length ? {} : { wore: one.wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
+    out.push({ title: islandLabelTitle(owner, word), owner, slug: word, space: slug, maker, ...(called === word ? {} : { called }), ...(maker === within || wore.length === 0 ? {} : { wore: wore.join(" ") }), ...(lone ? { lone: "yes" } : {}), type: "text/vnd.tiddlywiki" });
   }
   return out;
 }
@@ -343,7 +344,8 @@ export interface RealmWord {
  *
  * A WIKI ANOTHER FACE HANDED OVER answers `<maker>-<word>` always, and the bare word where this reader made none of that word and one
  * maker alone handed one over. A shipped label that names the word itself (`forge`) then leads to it. Where two makers' wikis share
- * the word and none stands of the reader's own, the bare word binds nothing and `choices` names both.
+ * the word and none stands of the reader's own, the bare word binds nothing and `choices` names both. A word one handed wiki wore
+ * before and another maker hands over now counts as shared the same way.
  */
 export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {
   readonly ring?: IslandRing | null;
@@ -375,8 +377,12 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   const lone = new Map<string, IslandLabel[]>();
   const said = (label: IslandLabel): string => label.called ?? label.slug;
   for (const label of given) if (label.lone) lone.set(said(label), [...lone.get(said(label)) ?? [], label]);
-  for (const [word, makers] of lone) if (claims.get(word)?.space === word) {
-    if (makers.length === 1) claims.set(word, { ...claims.get(word)!, space: makers[0]!.space }); else claims.delete(word);
+  const woreOf = (label: IslandLabel): readonly string[] => (label.wore ?? []).filter((word) => !houseKeeps(word));
+  const shared = (label: IslandLabel): boolean => (lone.get(said(label))?.length ?? 0) > 1 || given.some((other) => other.space !== label.space && woreOf(other).includes(said(label)));
+  // A shipped label of the word steps back for a handed wiki that wears it or wore it, so it never settles a word two makers share.
+  for (const word of new Set([...lone.keys(), ...given.flatMap(woreOf)])) if (claims.get(word)?.space === word) {
+    const [one] = lone.get(word) ?? [];
+    if (one !== undefined && !shared(one)) claims.set(word, { ...claims.get(word)!, space: one.space }); else claims.delete(word);
   }
   const makerOf = new Map(given.map((label) => {
     const said = (opts.realms ?? []).find((r) => r.maker === true && r.space === label.space && r.slug === label.slug && LABEL_OWNER.test(r.owner))?.owner;
@@ -390,7 +396,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   };
   const long = new Set<string>();
   for (const label of given) {
-    const full = beside(label), makers = label.lone ? lone.get(said(label))! : [];
+    const full = beside(label), makers = label.lone && !shared(label) ? lone.get(said(label))! : [];
     const word = nameFor({ key: label.space, nickname: makers.length === 1 ? said(label) : null, taken: claims, beside: full });
     long.add(full);
     for (const petname of new Set([word, full])) claims.set(petname, { ...label, owner: makerOf.get(label.space)!, petname });
@@ -413,7 +419,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     islands.push(island);
     // A handed wiki wears the word its maker chose, and the long word beside it; where two makers chose one word, both wear it and neither answers.
     things.push(label.maker === undefined ? { thing: island, petname } : !long.has(petname) ? { thing: island, handle: petname }
-      : { thing: island, beside: petname, ...((lone.get(said(label))?.length ?? 0) > 1 && !claims.has(said(label)) ? { handle: said(label) } : {}) });
+      : { thing: island, beside: petname, ...(lone.has(said(label)) && shared(label) && !claims.has(said(label)) ? { handle: said(label) } : {}) });
     byLabel.set(`${label.owner}:${said(label)}`, island);
     if (label.who) { byLabel.set(`${label.who}@${label.slug}`, island); byLabel.set(`${label.owner}:${label.who}@${label.slug}`, island); }
   }
@@ -432,12 +438,11 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const island = reaching.find((i) => i.petname === slug) ?? reaching[0];
     if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);
   }
-  // A WORD IT WORE EARLIER leads to a handed wiki still, where nothing wears that word now and one wiki alone wore it.
-  const wore = new Map<string, Set<string>>();
-  for (const label of given) for (const word of label.wore ?? []) wore.set(word, (wore.get(word) ?? new Set()).add(label.space));
-  for (const [word, spaces] of wore) {
-    const island = spaces.size === 1 && !claims.has(word) && !lone.has(word) && !byLabel.has(word) && !houseKeeps(word) ? islands.find((i) => i.space === [...spaces][0]) : undefined;
-    if (island !== undefined) byLabel.set(word, island);
+  // A WORD IT WORE EARLIER leads to a handed wiki still, until something else wears it.
+  for (const label of given) {
+    const wore = woreOf(label), at = islands.filter((i) => i.space === label.space);
+    const island = at.find((i) => !long.has(i.petname)) ?? at[0];
+    if (wore.length > 0 && island !== undefined) things.push({ thing: island, wore });
   }
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
   // The slug a handed wiki runs under reads back, so an answer that names one already settles; no address here prints it.

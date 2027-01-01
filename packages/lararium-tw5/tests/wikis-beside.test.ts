@@ -6,6 +6,7 @@
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor, SAVING_PREFIX } from "../src/glass-port-adaptor.js";
 import { pinTitle, placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
+import { ISLAND_BOOK_PLUGIN, islandBookShadows } from "../src/island-book-cap.js";
 import { addressIn, isFarPage, namesPlace, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
 import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -59,6 +60,8 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
   const engine = await bootTestWiki({ tiddlers: [...rested, { title: "Room 5", text: "FACE room five" }, { title: "Home", text: "the face's home" }] });
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = "daemon";
+  /** The book of names as the page's own engine lays it: one wiki another person shares under this word. */
+  const sharedAs = (slug: string, word: string): void => engine.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(tw.wiki, [], null, [{ slug, word, maker: "1b1b1b1b-0000-4000-8000-000000000001" }]));
   const roads = new Map<string, Road>();
   const face = road("port-daemon");
   const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });
@@ -96,7 +99,7 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
     await turn();
     return camp;
   };
-  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp };
+  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp, sharedAs };
 }
 
 describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${skipNote}`, () => {
@@ -257,8 +260,9 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
   };
 
   test("a link and the switcher open the one wiki an address means, by name, by id and by realm", async () => {
-    const { tw, wikis, paint, story } = await page(), RUNS = "camp-af8a364899";
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
+    const { tw, wikis, paint, story, sharedAs } = await page(), RUNS = "camp-af8a364899";
+    sharedAs(RUNS, "camp");
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}`, realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
     const ask = (address: string): string => { let said = ""; tw.lares.serviceDoor.ask("route", { action: "open", address }, (status: string) => { said = status; }); return said; };
     for (const address of ["lar://camp/#Room%205", `lar://${RUNS}/#Room%205`, "kitchen:lar:///#Room%205"]) expect(ask(address), address).toBe("ok");
     expect(story(tw.wiki).filter((title) => title.includes("Room%205"))).toEqual([`lar://${RUNS}/#Room%205`]);
@@ -269,10 +273,11 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
   });
 
   test("one page embedded by name, by id and by realm draws three times from one store", async () => {
-    const { tw, roads, wikis, paint } = await page(), RUNS = "camp-af8a364899";
+    const { tw, roads, wikis, paint, sharedAs } = await page(), RUNS = "camp-af8a364899";
+    sharedAs(RUNS, "camp");
     const says = (fields: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", ...fields })); };
     const body = `{{lar://camp/#Room%205}} / {{lar://${RUNS}/#Room%205}} / {{kitchen:lar:///#Room%205}}`;
-    says({ list: `daemon ${RUNS}`, [`name-${RUNS}`]: "camp", realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true, wore: ["cooking"] }]) });
+    says({ list: `daemon ${RUNS}`, realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true, wore: ["cooking"] }]) });
     const shown = paint(body);
     await turn();
     roads.get(RUNS)!.snapshot(CAMP);

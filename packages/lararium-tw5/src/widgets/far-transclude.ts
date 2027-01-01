@@ -32,7 +32,7 @@ module-type: widget-subclass
  */
 import { BODY_PREFIX, bodyCid, bodyLine, standingBody, type BodyWiki } from "../bodies-by-cid.js";
 import { namesPlace, scopeOf, SWITCHER_STATE_TITLE, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
-import { placeHere, type PageNamesWiki } from "../page-names.js";
+import { placeHere, sharedLine, type PageNamesWiki } from "../page-names.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, { prototype: Transclude }>;
@@ -89,7 +89,7 @@ function waits(word: string, title: string, beside: Beside): string | null {
 function farOf(widget: Transclude, address: string): Far | { readonly local: string } {
   const say = (line: string): Far => ({ word: "", title: "", store: null, line });
   const place = placeHere(address, $tw.wiki), here = $tw.lares?.here;
-  if (place === null) return say(`No wiki answers to ${address}.`);
+  if (place === null) return say(sharedLine(address, $tw.wiki) ?? `No wiki answers to ${address}.`);
   if (place.title === "") return say(`${address} names a whole wiki; a transclusion draws one page of it.`);
   if (place.word === (scopeOf(widget.parentWidget)?.word ?? here)) return { local: place.title };
   const door = $tw.lares?.wikis;
