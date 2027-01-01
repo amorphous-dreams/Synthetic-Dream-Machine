@@ -6,9 +6,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { faceRealmOf, settleFaceFolders } from "../src/face-realm-folders.js";
+import { facePrivateWord, faceRealmOf, settleFaceFolders, wikiAtPlace } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, nameRealm, placeInRealm, settleRealmMoves } from "../src/realm-labels.js";
 import { poolIngestPorts } from "../src/ingest-scan.js";
+import { writeFaceLabel } from "../src/face-labels.js";
+import { markFolder } from "../src/folder-marks.js";
+import { settleOwnWiki } from "../src/wiki-home.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 
 const made: string[] = [];
@@ -41,13 +44,77 @@ describe("a private layer names its realm", () => {
     placeInRealm(h.at, nameRealm(h.at, "kahu").label.petName, { slug: "notes" });
     h.put("kahu/wikis/notes/personal/Aside.tid"); h.put("forge/wikis/notes/personal/Stray.tid", "title: Stray\n\nother");
     const sent: string[] = [], log: string[] = [];
-    const ports = poolIngestPorts({ pool: h.face, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: (l) => log.push(l), realmOf: (s) => faceRealmOf(h.at, s, "Heron"),
+    const ports = poolIngestPorts({ pool: h.face, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: (l) => log.push(l), wikiAt: (place) => wikiAtPlace(h.at, place, "Heron"),
       submit: async () => { throw new Error("no daemon wave"); },
       personal: () => ({ sense: async () => null, submit: async (payload) => { sent.push(JSON.stringify(payload)); return { landed: [], conflicts: [], refused: [] } as never; } }) });
     await ports.catchUp!();
     expect(sent.join()).toContain("Aside");
     expect(sent.join()).not.toContain("Stray");
     expect(log.join("\n")).toMatch(/forge\/wikis\/notes\/personal\/Stray\.tid waits: the realm "kahu" holds/);
+  });
+});
+
+describe("a face's private page beside a wiki a sibling made", () => {
+  const ID = { Heron: `id-${"a".repeat(26)}`, Egret: `id-${"b".repeat(26)}`, Ibis: `id-${"c".repeat(26)}` } as const, FACES = ["Heron", "Egret", "Ibis"] as const;
+  type Face = typeof FACES[number];
+  /** Three faces of one house; each named one makes a `notes`, the first in the realm and the rest in their own roots. */
+  const faces = (...makers: Face[]) => {
+    const h = house();
+    FACES.forEach((petname, n) => { expect(writeFaceLabel({ relation: `${String(n + 1).repeat(8)}-0000-4000-8000-00000000000${n + 1}`, petname, handleIndex: n }, h.at)).toBe(true); });
+    for (const petname of makers) { const face = { folder: petname, petname }; markFolder(h.at, face, { id: ID[petname], word: "notes" }); settleOwnWiki(h.at, ID[petname], face); }
+    const place = (reader: Face, maker: Face) => ({ realm: faceRealmOf(h.at, ID[maker], reader)!, slug: facePrivateWord(h.at, ID[maker], reader), layer: "personal" as const });
+    return { ...h, place, back: (reader: Face, maker: Face) => wikiAtPlace(h.at, place(reader, maker), reader) };
+  };
+
+  test("the place a private layer rests at leads back to the one wiki laid there, whoever made it and whoever reads", () => {
+    const h = faces("Heron", "Egret", "Ibis");
+    for (const reader of FACES) {
+      expect(FACES.map((maker) => h.back(reader, maker)), reader).toEqual(FACES.map((maker) => ({ slug: ID[maker] })));
+      expect(new Set(FACES.map((maker) => JSON.stringify(h.place(reader, maker)))).size, `${reader}'s three private layers take three folders`).toBe(3);
+    }
+  });
+
+  test("an own-copy page beside a sibling's wiki pours into that wiki, and never waits for a wiki of the reader's own", async () => {
+    const h = faces("Heron"), at = h.place("Egret", "Heron"), egret = join(h.at, "faces", "Egret"), file = join(egret, at.realm, "wikis", at.slug, "personal", "Aside.tid");
+    mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, "title: Aside\n\nmine");
+    const asked: string[] = [], sent: string[] = [];
+    const ports = poolIngestPorts({ pool: egret, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: () => {}, wikiAt: (place) => wikiAtPlace(h.at, place, "Egret"),
+      submit: async () => { throw new Error("no daemon wave"); },
+      personal: (slug) => { asked.push(slug); return { sense: async () => null, submit: async (payload) => { sent.push(JSON.stringify(payload)); return { landed: [], conflicts: [], refused: [] } as never; } }; } });
+    await ports.catchUp!();
+    expect([...new Set(asked)]).toEqual([ID.Heron]);
+    expect(sent.join()).toContain("Aside"); expect(sent.join()).toContain(wikiSlotUri(ID.Heron, "personal"));
+  });
+
+  test("the realm takes another word: the folder follows its own wiki, and never the reader's wiki of the same word", () => {
+    const h = faces("Heron", "Egret"), at = h.place("Egret", "Heron"), egret = join(h.at, "faces", "Egret"), was = join(egret, at.realm, "wikis", at.slug, "personal", "Aside.tid");
+    mkdirSync(dirname(was), { recursive: true }); writeFileSync(was, "title: Aside\n\nmine");
+    const tree = h.tree();
+    tree.set(syncedTreeKey(wikiSlotUri(ID.Heron, "personal"), "Aside"), was, "h1", "doc-1", ["head-1"]);
+    nameRealm(h.at, "yard", { from: "notes" });
+    expect(h.place("Egret", "Heron").realm, "CONTROL: the realm wears its new word").toBe("yard");
+    expect(settleFaceFolders(h.at, tree).held).toEqual([]);
+    expect([existsSync(was), existsSync(join(egret, "yard", "wikis", "notes", "personal", "Aside.tid")), existsSync(join(egret, "daemon"))]).toEqual([false, true, false]);
+  });
+});
+
+describe("a folder whose wiki nobody can tell", () => {
+  const ID = [`id-${"a".repeat(26)}`, `id-${"b".repeat(26)}`];
+  const told = (makers: readonly string[]) => {
+    const h = house(), file = h.put("gone/wikis/notes/personal/Aside.tid");
+    ["Heron", "Egret"].forEach((petname, n) => { writeFaceLabel({ relation: `${String(n + 1).repeat(8)}-0000-4000-8000-00000000000${n + 1}`, petname, handleIndex: n }, h.at); });
+    makers.forEach((petname, n) => { markFolder(h.at, { folder: petname, petname }, { id: ID[n]!, word: "notes" }); settleOwnWiki(h.at, ID[n]!, { folder: petname, petname }); });
+    return { file, held: settleFaceFolders(h.at, h.tree()).held, stays: existsSync(file) };
+  };
+
+  test("two faces keep a `notes` and no realm wears the folder's name: the pages stay and say so", () => {
+    const { held, stays, file } = told(["Egret", "Heron"]);
+    expect([stays, held.length]).toEqual([true, 1]);
+    expect(held[0]).toContain(dirname(file)); expect(held[0]).toContain("more than one face");
+  });
+
+  test("CONTROL: the reader alone keeps a `notes`, so the folder follows it", () => {
+    expect(told(["Heron"])).toMatchObject({ held: [], stays: false });
   });
 });
 
@@ -115,7 +182,7 @@ describe("the quiet point's moves", () => {
     mkdirSync(join(h.at, "realms/forge/wikis/notes"), { recursive: true });
     const file = h.put("forge/wikis/notes/personal/Aside.tid");
     const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s); return faceRealmOf(h.at, s, "Heron"); });
-    expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
+    expect([settled, existsSync(file), settleRealmMoves(h.at, new SyncedTree(null)).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
   });
 
   test("RED: no realm takes a word an older face root held as a shelf", () => {
@@ -146,7 +213,7 @@ describe("the quiet point's moves", () => {
     const h = seeded();
     settleFaceFolders(h.at, h.tree);
     nameRealm(h.at, "Pond", { from: "notes" });
-    settleRealmMoves(h.at);
+    settleRealmMoves(h.at, new SyncedTree(null));
     settleFaceFolders(h.at, h.tree);
     expect(existsSync(join(h.face, "Pond/wikis/notes/personal/Aside.tid"))).toBe(true);
     expect(existsSync(join(h.face, "notes"))).toBe(false);

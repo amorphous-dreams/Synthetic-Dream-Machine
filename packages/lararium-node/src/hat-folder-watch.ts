@@ -18,6 +18,7 @@ import { islandAskRefusal } from "./engine-watch.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
 import { poolHeads, type BaseFromGit } from "./pool-head.js";
 import { armCheckoutWatch, armFacePoolWatch, CHECKOUT_SEAM, pourBehindFloor, type FacePoolWatch, type SittingClose } from "./watch-core.js";
+import { wikiAtPlace } from "./face-realm-folders.js";
 import { idAtFolder } from "./folder-marks.js";
 import { fillsFolder } from "./wiki-home.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
@@ -101,7 +102,7 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   const waits = (dir: string): IngestSubmit => async (wave) => { owes(dir); return { status: "error", requestId: wave.toBag, errorMessage: "it lands once the face takes the seat" }; };
   const watch: FacePoolWatch = armFacePoolWatch({
     pool, owner: o.folder, log: o.log,
-    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, runs, personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
+    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, wikiAt: (place) => wikiAtPlace(o.houseRoot, place, o.folder), personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
   });
   /** One folder's pour: into this hat's own island where that island writes it, and an ask for the seat where it does not. */
   const portsAt = (word: string, dir: string, bag: string | undefined, tree: BaseFromGit = heads): ReturnType<typeof workspaceIngestPorts> => {

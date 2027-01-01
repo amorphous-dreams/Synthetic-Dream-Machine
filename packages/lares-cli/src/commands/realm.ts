@@ -34,7 +34,7 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
       if (labels.length === 0) { doors.out("lares realm list: no realm labelled on this house yet (each wiki takes its own at its first mount)"); return; }
       for (const l of labels) {
         doors.out(`${l.petName}`);
-        for (const r of l.realms) doors.out(`  wiki ${(r.word ?? r.slug).padEnd(16)} ${join(placement.wikisBase(r.slug) ?? "", r.slug)}${standsLine(r)}`);
+        for (const r of l.realms) doors.out(`  wiki ${r.slug.padEnd(16)} ${join(placement.wikisBase(r.slug) ?? "", r.slug)}${standsLine(r)}`);
         const loose = l.bags.filter((b) => !l.realms.some((r) => r.slug === b));
         for (const b of loose) doors.out(`  bag  ${b.padEnd(16)} ${join(placement.bagsBase(b) ?? "", b)}`);
       }
