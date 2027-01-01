@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
-import { islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { foldedDoorArgs } from "@lararium/tw5";
 import { crossFaceReactor } from "../src/face-lane.js";
 
@@ -14,7 +14,7 @@ const MOUNT = "a".repeat(64);
 const TITLE = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon";
 const WIKIS: Record<string, Record<string, string>> = { A: { [TITLE]: "FACE-A-WORDS" }, B: { [TITLE]: "FACE-B-WORDS" } };
 const visits: FaceVisits = { self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] };
-const fold = (params: Record<string, unknown>) => foldAddressParams(params, islandBookOfRecords([]), { faces: { mara: "default" }, visits });
+const fold = (params: Record<string, unknown>) => foldAddressParams(params, bookReader({ mine: null }), { faces: { mara: "default" }, visits });
 
 /** The real cross-face reactor over two wikis: A's answers a read that names no target, B's answers a visit to h1. */
 function reactorFor(verb: string) {
@@ -92,7 +92,7 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     const seat = fold({ title: `lar://ahi-nalu@default/${TITLE.slice("lar:///".length)}` });
     expect(seat.params).toMatchObject({ title: TITLE, target: "h1" });
     expect(await reactorFor("tiddler-get")(seat.params!, ctx)).toEqual({ face: 1, text: "FACE-B-WORDS", worn: 0, visit: true });
-    const worn = foldAddressParams({ title: `lar://mara@default/${TITLE.slice("lar:///".length)}` }, islandBookOfRecords([{ title: "lar:///ha.ka.ba/lararium/islands/house/default", petname: "default", space: "default", owner: "house", slug: "default" }]), { faces: { mara: "default" }, visits });
+    const worn = foldAddressParams({ title: `lar://mara@default/${TITLE.slice("lar:///".length)}` }, bookReader({ mine: null, house: ["default"] }), { faces: { mara: "default" }, visits });
     expect(worn.params?.["target"]).toBeUndefined();
     expect(worn.params).toMatchObject({ title: TITLE, recipe: "default" });
     expect(fold({ title: `lar://quiet@default/${TITLE.slice("lar:///".length)}` }).refusal).toMatchObject({ reason: "face-not-open" });

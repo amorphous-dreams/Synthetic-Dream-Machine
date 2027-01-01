@@ -6,6 +6,10 @@
  * readings again. A card names its owner in public: no key opens here.
  */
 import type { AutomergeUrl, Repo } from "@lararium/mesh/automerge";
+import { bookOfDoc } from "@lararium/mesh/doc-book";
+import { comeBook, type PlaceBook } from "@lararium/mesh/place-book";
+import { heldDocOf } from "@lararium/mesh/persona-act-board";
+import { ownFace } from "@lararium/mesh/thing-id";
 import { FACE_NAMES_VERB, hearClaims, hearPeople, PEOPLE_HEARD_VERB, type NameActSaid } from "@lararium/tw5";
 
 export function namesOnPages(ports: {
@@ -17,7 +21,7 @@ export function namesOnPages(ports: {
   readonly bookOf: (face: string) => Promise<string | null>;
   readonly paint: (face: string, verb: string, args: Record<string, unknown>, session?: string) => void;
 }) {
-  interface Heard { last: Record<string, unknown>; people: Record<string, unknown> | null; book: "unasked" | "asked" | "heard"; stops: (() => void)[] }
+  interface Heard { last: Record<string, unknown>; people: Record<string, unknown> | null; book: "unasked" | "asked" | "heard"; layer: AutomergeUrl | null; stops: (() => void)[] }
   const hearing = new Map<string, Heard>();
   let closed = false;
   /** Hear the face's own book. A book this browser could not open yet gets asked for again when a page of the face next draws. */
@@ -28,6 +32,7 @@ export function namesOnPages(ports: {
       if (closed) return;
       if (book === null) { at.book = "unasked"; return; }
       at.stops.push(hearPeople(ports.repo, ports.nexus, book as AutomergeUrl, (people) => { at.people = { people }; ports.paint(face, PEOPLE_HEARD_VERB, at.people); }));
+      at.layer = book as AutomergeUrl;
       at.book = "heard";
     }).catch((err: unknown) => { at.book = "unasked"; console.warn(`[vessel] the people ${face.slice(0, 12)}… knows stay unread: ${err instanceof Error ? err.message : String(err)}`); });
   };
@@ -36,7 +41,7 @@ export function namesOnPages(ports: {
     push(face: string, session?: string): void {
       const held = hearing.get(face);
       if (held) { ports.paint(face, FACE_NAMES_VERB, held.last, session); if (held.people) ports.paint(face, PEOPLE_HEARD_VERB, held.people, session); hearBook(face, held); return; }
-      const at: Heard = { last: { board: "unheard", claims: [] }, people: null, book: "unasked", stops: [] };
+      const at: Heard = { last: { board: "unheard", claims: [] }, people: null, book: "unasked", layer: null, stops: [] };
       hearing.set(face, at);
       ports.paint(face, FACE_NAMES_VERB, at.last, session);
       void ports.prefixOf(face).then((prefix) => {
@@ -44,6 +49,11 @@ export function namesOnPages(ports: {
         at.stops.push(hearClaims(ports.repo, ports.nexus, (board, claims) => { at.last = { board, claims }; ports.paint(face, FACE_NAMES_VERB, at.last); }, () => prefix).stop);
       }).catch((err: unknown) => { hearing.delete(face); console.warn(`[vessel] the names of ${face.slice(0, 12)}… stay unread: ${err instanceof Error ? err.message : String(err)}`); });
       hearBook(face, at);
+    },
+    /** The names book of this face as it rests here; null until a page of the face drew and the book came. */
+    placeBook(face: string): PlaceBook | null {
+      const layer = hearing.get(face)?.layer ?? null;
+      return layer === null ? null : comeBook(bookOfDoc(() => heldDocOf(ports.repo, layer)), ownFace);
     },
     stop(): void { closed = true; for (const at of hearing.values()) for (const off of at.stops) off(); hearing.clear(); },
   };

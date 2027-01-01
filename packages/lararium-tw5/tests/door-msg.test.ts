@@ -11,7 +11,7 @@ import { owedOf, readerOf } from "../src/shrine-hearing.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { bookOf, idOf as wikiId } from "../../lararium-mesh/tests/support/names.js";
 import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig, idOf, speaks } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
@@ -77,10 +77,10 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     }
     expect((await msg({ stream: "skein", note: "a thought" }))["delivers"]).toBeUndefined();
     expect((await msg({ stream: "skein", to: "github.com/o/r@develop", note: "wave" }))["delivers"]).toBeUndefined();
-    // A label names a wiki and opens no door to it.
-    r.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/islands/kahu/herm", owner: "kahu", slug: "herm", petname: "herm", space: "herm" });
+    // My book names a wiki and opens no door to it.
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], mine: bookOf("garden") });
     const before = await titles("[all[tiddlers]]");
-    for (const [to, reason] of [["kahu:lar://herm/ha.ka.ba/shrine/spirit/tern", "wiki-unreached"], ["lar://nowhere/ha.ka.ba/shrine/spirit/tern", "address-out-of-reach"]] as const) {
+    for (const [to, reason] of [["lar://garden/ha.ka.ba/shrine/spirit/tern", "wiki-unreached"], ["lar://nowhere/ha.ka.ba/shrine/spirit/tern", "address-out-of-reach"]] as const) {
       await expect(msg({ stream: "skein", to, note: "a word" }), to).rejects.toMatchObject({ reason });
     }
     expect(await titles("[all[tiddlers]]")).toEqual(before);
@@ -186,16 +186,15 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
 
   test("a letter to another face speaks each address by the wiki's own word, never by the name its writer keeps", async () => {
     const left: Record<string, any>[] = [];
-    r = await callRig({ cards: ["lar:///engine.msg.lands"], source: {
+    r = await callRig({ mine: bookOf("shed"), cards: ["lar:///engine.msg.lands"], source: {
       faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { other: 1 }, dark: [] }),
       leave: async (input) => { left.push(input); return { status: "landed", id: "one" }; },
     } });
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
-    r.wiki.addTiddler({ title: islandLabelTitle("worn", "garden"), owner: "worn", slug: "garden", petname: "shed", space: "garden" });
     const by: By = { ...speaks("mara"), cap: everywhere }, to = "other:lar:///ha.ka.ba/shrine/spirit/tern";
     await msg({ stream: "skein", to, note: "look at lar://shed/ha.ka.ba/beds\nand lar://nowhere/x", about: "lar://shed/ha.ka.ba/beds" }, by);
     const { fields } = left[0]!["args"];
-    expect(fields).toMatchObject({ text: "look at lar://garden/ha.ka.ba/beds\nand lar://nowhere/x", about: "lar://garden/ha.ka.ba/beds" });
+    expect(fields).toMatchObject({ text: `look at lar://${wikiId("shed")}/ha.ka.ba/beds\nand lar://nowhere/x`, about: `lar://${wikiId("shed")}/ha.ka.ba/beds` });
     expect(JSON.stringify(left[0]!["args"]), "RED: the writer's own name for a wiki stays home").not.toMatch(/shed/);
   });
 

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ensureRealmLabel, nameRealm, placeInRealm } from "../src/realm-labels.js";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
-import { islandBookOfRecords, derivedIslandLabels } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { houseWords, realmWikiLabels, realmWikiOwner } from "../src/realm-wiki-labels.js";
 
 let p: string;
@@ -38,7 +38,7 @@ describe("the labels name the wikis the fold reaches", () => {
 
   test("RW3 a renamed realm opens its own pages by its pet name and by the name it wore; CONTROL: a realm taking that name wins it", () => {
     const opens = (title: string): unknown => {
-      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking", "bread", "stew"], []), { realms: houseWords(p) }), { realms: houseWords(p) });
+      const read = foldAddressParams({ title }, bookReader({ mine: null, house: ["cooking", "bread", "stew"], realms: houseWords(p) }), { realms: houseWords(p) });
       return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
     };
     ensureRealmLabel(p, "cooking"); placeInRealm(p, "cooking", { slug: "bread" });
@@ -54,7 +54,7 @@ describe("the labels name the wikis the fold reaches", () => {
 
   test("RED: RW4 a realm named with capitals opens in any letters, and one named past an address's letters still opens by the names it wore", () => {
     const opens = (title: string): unknown => {
-      const read = foldAddressParams({ title }, islandBookOfRecords(derivedIslandLabels(["cooking"], []), { realms: houseWords(p) }), { realms: houseWords(p) });
+      const read = foldAddressParams({ title }, bookReader({ mine: null, house: ["cooking"], realms: houseWords(p) }), { realms: houseWords(p) });
       return read.refusal !== undefined ? read.refusal.reason : [read.params["recipe"], read.params["title"]];
     };
     const starts = ["cooking", "lar:///ha.ka.ba/soup"];

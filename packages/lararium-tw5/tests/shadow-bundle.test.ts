@@ -50,7 +50,7 @@ describe("what falls through", () => {
   test("settings, palettes, stylesheets and macros fall through; the never list holds", () => {
     for (const title of ["$:/config/Witness/Value", "$:/palette", "$:/palettes/Witness", "$:/view", "$:/theme", "$:/witness/styles", "$:/tags/Witness"]) expect(fallsThrough(title, {}), title).toBe(true);
     const never: Array<[string, Record<string, string>]> = [
-      ["Room 4", {}], ["lar:///ha.ka.ba/lararium/islands/worn/kai", {}],
+      ["Room 4", {}], ["$:/lares/names/id-kai", {}],
       ["$:/StoryList", {}], ["$:/HistoryList", {}], ["$:/state/tab/sidebar", {}], ["$:/temp/search", {}], ["$:/status/UserName", {}], ["$:/info/browser", {}],
       ["$:/config/Draft", { "draft.of": "$:/config/x" }], ["$:/Import", {}],
       ["$:/DefaultTiddlers", {}], ["$:/SiteTitle", {}], ["$:/SiteSubtitle", {}],
@@ -194,7 +194,7 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     await stand("herm", "beneath", [
       { title: "$:/config/Herm/Setting", fields: { text: "a setting" } },
       { title: "$:/lares/faces/kai", fields: { text: "worn here" } }, { title: "$:/config/lares/worn", fields: { text: "kai mara" } },
-      { title: "lar:///ha.ka.ba/lararium/islands/worn/kai", fields: { owner: "worn", slug: "kai" } },
+      { title: "$:/lares/names/id-kai", fields: { names: "wiki", caption: "kai" } },
       { title: "$:/temp/lares/personas", fields: { list: "kai mara" } }, { title: "$:/state/lares/face", fields: { text: "kai" } },
       { title: "Faces I wore", fields: { text: "kai mara" } },
     ]);

@@ -556,7 +556,7 @@ const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenab
  * `crossing/papalohe.ts` keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
  * would make a msg record act in the far wiki (`tags`, `type`, `list`, a draft's). A plain name reads lowercase, hyphen-joined.
  */
-const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
+const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
 const PLAIN_FIELD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** A crossing's field: the shape's own, or a plain carry. An answer home carries `crossed` alone (its receipt). */
 const crossingField = (k: string): boolean => NOI_FIELDS.has(k) || (PLAIN_FIELD.test(k) && !NOI_NO_CARRY.has(k));

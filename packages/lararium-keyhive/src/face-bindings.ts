@@ -29,7 +29,8 @@ import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
 import { handedWikisOf } from "@lararium/mesh/handed-wiki";
-import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader, landsOn, sharersSaid } from "@lararium/mesh/book-reader";
+import { wordsOfWikis } from "@lararium/mesh/wiki-by-word";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -336,8 +337,8 @@ export function faceBindings(ports: FaceBindingPorts) {
     const relation = daemonAuth.handleIndex === handleIndex ? daemonAuth.faceRelation : [...ports.siblings().values()].find((face) => face.handleIndex === handleIndex)?.faceRelation;
     if (catalog === null) return null;
     const lit = daemonAuth.handleIndex === handleIndex ? daemonAuth : [...ports.siblings().values()].find((face) => face.handleIndex === handleIndex);
-    const words = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.words().catch(() => null) : null;
-    return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), ...(words ? { words } : {}) };
+    const mine = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.pages().catch(() => null) : null;
+    return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), mine, words: wordsOfWikis(mine) };
   };
   /** What each face standing here calls its own wikis, by id: for a sentence this house says to its own person, never for another house. */
   const wordsOfFaces = async (ctx: BindingContext): Promise<Record<string, string>> => {
@@ -346,15 +347,15 @@ export function faceBindings(ports: FaceBindingPorts) {
   };
   /**
    * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; any
-   * other word reads by the same label book the face itself reads by, its own words first, and two wikis of one word refuse by name.
+   * other word reads by that face's own names book, its own words first, and two wikis of one word refuse by name.
    */
   const slugAtFace = async (ctx: BindingContext, handleIndex: number, said: string): Promise<string> => {
     if (isPlaceWiki(said) || said === DAEMON_WIKI_SLUG) return said;
     const held = await wikisOfFace(ctx, handleIndex);
     if (held === null || held.slugs.includes(said)) return said;
-    const book = islandBookOfRecords(derivedIslandLabels(held.slugs, [], held.handed, null, held.words)), meant = book.choices(said);
-    if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} holds ${meant.length} wikis that go by ${said}; name one: ${meant.join(" · ")}. Nothing ran.`);
-    return book.spaceOf(said) ?? said;
+    const names = bookReader({ mine: held.mine ?? null, handed: held.handed, house: held.slugs }), several = names.shared({ wiki: said });
+    if (several.length > 0) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} holds ${several.length} wikis that go by ${said}; name one: ${sharersSaid(several)}. Nothing ran.`);
+    return landsOn(names.lead({ wiki: said })) ?? said;
   };
   // V3: every slot document the resolver answers reaches the vessel's bag map before any write lands in it
   // (`slot-notice`): the face's derived layer addresses stand under no catalog entry.

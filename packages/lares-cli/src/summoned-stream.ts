@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { readSessionName, readStream } from "@lararium/tw5/breath-grammar";
-import { spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
+import { streamRefOf, type StreamRef } from "@lararium/mesh/spirit-summons";
 
 /** The heads that reach the two msg cards: the verb word, which picks its card in the vessel, and each card's address. */
 export const MSG_HEADS: ReadonlySet<string> = new Set(["msg", "lar:///engine.msg.lands", "lar:///engine.msg.wakes"]);
@@ -44,14 +44,11 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
 }
 
 /**
- * The stream this body serves, read off its address: its title, its island, and the space this vessel runs to reach it; null where
- * none rides, or where its island stands out of the book's reach. The authority names a space, never a realm: with a `book` (its
- * label records, read through the door) the word reads through it; with none, the space's word names its recipe, and the door that
- * takes the write refuses a recipe no wiki answers by name.
+ * The stream this body serves, read off its address: its title, its island, and the wiki a door opens to reach it; null where none
+ * rides. The address's own word goes as the wiki, and the vessel reads it by the caller's names, so this process keeps none.
  */
-export function summonedStreamRef(env: Readonly<Record<string, string | undefined>>, book: IslandBook | null = null): (StreamRef & { readonly recipe: string }) | null {
+export function summonedStreamRef(env: Readonly<Record<string, string | undefined>>): (StreamRef & { readonly recipe: string }) | null {
   if (summonedStream(env) === null) return null;
   const ref = streamRefOf(split(env)[1]);
-  const recipe = ref === null ? null : book === null ? (ref.island ?? "default") : spaceOfIsland(ref.island, "default", book);
-  return ref === null || recipe === null ? null : { ...ref, recipe };
+  return ref === null ? null : { ...ref, recipe: ref.island ?? "default" };
 }

@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import type { FaceEngine } from "@lararium/tw5";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
-import { islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64), SIB = "b".repeat(64), SHUT = "c".repeat(64);
@@ -178,7 +178,7 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     const door = crossFaceReactor("tiddler-put", r.reactor, () => async () => ({}), {
       mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key) => (key === SIB ? { handleIndex: 1 } : null),
       stands: () => true, view: async () => null, readAs: () => async () => ({ ok: false, reason: "none" }),
-      fold: async (args) => foldAddressParams(args, islandBookOfRecords([]), { whole: true }).params!,
+      fold: async (args) => foldAddressParams(args, bookReader({ mine: null }), { whole: true }).params!,
     });
     expect(await door({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
     expect(r.ran).toEqual(["island:h1"]);
