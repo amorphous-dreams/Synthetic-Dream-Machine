@@ -70,7 +70,7 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   // ONE SEAT ANOTHER DEVICE HOLDS stops no other: the rest land, and the caller hears whom the card has to end.
   const stuck = new Map<string, string[]>();
   for (const { store, staying, removed, demoted, seating } of plans) {
-    for (const who of [...removed, ...demoted]) if (await endSeatHere(hive, store, who, staying.filter((other) => other !== who))) stuck.set(who, [...stuck.get(who) ?? [], store]);
+    for (const who of [...removed, ...demoted]) if (await endSeatHere(hive, store, who, staying.filter((other) => other !== who), demoted.includes(who) ? "read" : undefined)) stuck.set(who, [...stuck.get(who) ?? [], store]);
     for (const [who, power] of seating) if (!stuck.get(who)?.includes(store)) await hive.seat(store, who, power);
   }
   const all = (of: (plan: (typeof plans)[number]) => readonly string[]): string[] => [...new Set(plans.flatMap(of))].sort();
