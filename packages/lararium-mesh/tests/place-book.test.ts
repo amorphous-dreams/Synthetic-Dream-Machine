@@ -76,7 +76,7 @@ describe("nothing opens unsaid", () => {
   test("shared books list an id, a kind and a word, so two of them read together match no maker", async () => {
     const household = await root(), club = await root(), private_ = await root(); await make(private_, "my camp", { thing: mine });
     const shed = mintThing(home); await save(household, listThing({ ...mine, names: "wiki", word: "camp" })); await save(club, listThing({ ...shed, names: "wiki", word: "shed" }));
-    for (const r of [household, club]) expect(Object.keys(links(r)[0]!.fields).sort()).toEqual(["names", "text", "title"]);
+    for (const r of [household, club]) expect(Object.keys(links(r)[0]!.fields).sort()).toEqual(["caption", "names", "title"]);
     for (const told of [home, mine.seed, "my camp"]) expect(JSON.stringify(household.doc())).not.toContain(told);
     const id = ids(household, "camp")[0]!; expect(opens(livingLink(links(private_), id))).toEqual(opens(mine)); expect(opens(links(household)[0]!)).toEqual(later); expect(opens(livingLink(links(await root()), id), ben)).toEqual(later);
   });
@@ -86,7 +86,7 @@ describe("nothing opens unsaid", () => {
     await rename(laptop, camp.id, "beach"); await meet(); for (const r of [phone, laptop]) { expect(marks(r)?.["shareLocks"]).toBe("one two"); expect(links(r)[0]).toMatchObject({ word: "beach" }); expect(links(r)[0]!.fields).not.toHaveProperty("shareLocks"); }
   });
   test("a rename in a shared book adds nothing to its page", async () => {
-    const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${LISTED_BOOK}${mine.id}`, names: "wiki", text: "beach" });
+    const r = await root(); await save(r, listThing({ ...mine, names: "wiki", word: "camp" })); await rename(r, mine.id, "beach"); expect(links(r)[0]!.fields).toEqual({ title: `${LISTED_BOOK}${mine.id}`, names: "wiki", caption: "beach" });
   });
   test("a wiki moved from one realm's book to another keeps its page, its id and its layers", async () => {
     const household = await root(), cabin = await root(), id = await make(household, "kitchen", { circle: bens }), [there] = links(household); await save(cabin, there!.fields as unknown as PageToSave);
@@ -110,7 +110,7 @@ describe("a word rests on the holder's page", () => {
     expect(ids(r, "garden")).toEqual([b]); expect(ids(r, "yard")).toEqual([a]);
   });
   test("a page that names a person opens nothing, and stands untouched beside the things", async () => {
-    const r = await root(), title = `${NAMES_BOOK}0a1b2c3d4e5f`; await save(r, { title, text: "Ben" });
+    const r = await root(), title = `${NAMES_BOOK}0a1b2c3d4e5f`; await save(r, { title, caption: "Ben" });
     const id = await make(r, "garden"); expect(links(r).map((l) => l.id)).toEqual([id]); expect(ownEntry(r.doc()!.tiddlers, title)).toBeDefined();
   });
   test("two devices of one face reach one book from the private name alone, and another face reaches another", async () => {
@@ -129,7 +129,7 @@ describe("a word rests on the holder's page", () => {
       await rename(phone, thing.id, "beach"); await rename(laptop, thing.id, "shore"); await meet();
       const [link] = links(phone), other = link!.word === "beach" ? "shore" : "beach"; expect(["beach", "shore"]).toContain(link!.word); expect(links(laptop)[0]!.word).toBe(link!.word);
       for (const r of [phone, laptop]) {
-        expect(new AutomergeDocStore(r).parallelDrafts(link!.title).map((draft) => draft.tiddler["text"]).sort()).toEqual(["beach", "shore"]);
+        expect(new AutomergeDocStore(r).parallelDrafts(link!.title).map((draft) => draft.tiddler["caption"]).sort()).toEqual(["beach", "shore"]);
         expect(ids(r, other), "the word that rests beneath answers nobody").toEqual([]); expect(links(r)).toHaveLength(1);
       }
       await rename(phone, thing.id, other); await meet(); for (const r of [phone, laptop]) { expect(ids(r, other)).toEqual([thing.id]); expect(new AutomergeDocStore(r).parallelDrafts(link!.title)).toEqual([]); }
@@ -201,6 +201,12 @@ describe("one walk reads every book", () => {
   test("a realm and its starting place share a word, and each step finds its own kind", async () => {
     const w = await world(); await make(w.mine, "garden"); const place = await make(w.realm, "garden"); expect(w.go("garden", "garden")).toEqual({ route: [w.start, w.garden, place] });
   });
+  test("a realm has its home wiki under one id, so one page answers both asks; a wiki that only rests somewhere answers for no realm", async () => {
+    const r = await root(), garden = await make(r, "garden", { names: "realm" }), shed = await make(r, "shed"), links = () => linksOf(bookOf(r.doc()));
+    const asked = (word: string) => (["realm", "wiki", "bag"] as const).map((kind) => readWord(links(), kind, word).map(({ id }) => id));
+    expect([asked("garden"), asked("shed")]).toEqual([[[garden], [garden], []], [[], [shed], []]]);
+    await rename(r, garden, "orchard"); expect([asked("orchard"), asked("garden")]).toEqual([[[garden], [garden], []], [[], [], []]]);
+  });
   test("an id points by itself, and an id that joined another leads there", async () => {
     const w = await world(), [low, high] = sorted(2) as [Thing, Thing, Thing]; expect(w.go(w.garden, w.kitchen)).toEqual({ route: [w.start, w.garden, w.kitchen] });
     await make(w.realm, "camp", { thing: high }); await make(w.realm, "camp", { thing: low }); const [got] = await settle(w.realm); for (const { id } of [low, high]) expect(w.go("garden", id)).toEqual({ route: [w.start, w.garden, got!.into] });
@@ -210,11 +216,11 @@ describe("one walk reads every book", () => {
   });
   test("a page the book holds and cannot read gets named, so nobody hears that no such name stands", async () => {
     const w = await world(), place = await make(w.realm, "camp"), go = (word: string) => w.go("garden", word);
-    for (const torn of [{ names: "wiki" }, { names: "tent", text: "pond" }, { text: "pond" }]) {
+    for (const torn of [{ names: "wiki" }, { names: "tent", caption: "pond" }, { caption: "pond" }]) {
       const id = mintThing(home).id; await save(w.realm, { title: "$:/lares/names/" + id, ...torn } as never);
       expect(go("pond")).toMatchObject({ stopped: "unread-page", step: 1, ids: [id] });
-      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", text: "mended" } as never); expect(go("pond")).toMatchObject({ stopped: "no-such-name" });
-      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", text: "old" } as never);
+      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", caption: "mended" } as never); expect(go("pond")).toMatchObject({ stopped: "no-such-name" });
+      await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", caption: "old" } as never);
     }
     await save(w.realm, { title: "$:/lares/names/" + mintThing(home).id } as never); expect(go("camp"), "a word the book reads still opens").toMatchObject({ route: [w.start, w.garden, place] });
   });

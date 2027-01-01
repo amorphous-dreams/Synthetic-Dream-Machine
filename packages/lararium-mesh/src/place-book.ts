@@ -2,7 +2,7 @@
  * place-book: every place holds a book, and one walk reads them all.
  *
  *   place   whatever holds a book: a face's daemon wiki, a device's herm, a realm, a wiki
- *   edge    one page of a book, titled by a thing's id, with the holder's word in its text and what it names in `names`
+ *   edge    one page of a book, titled by a thing's id: the holder's word in `caption`, what it names in `names`, and `text` free for notes
  *   walk    open the book, find the word, hop to the thing it names
  *
  * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThing`), and holds no word. Each layer's address
@@ -15,7 +15,9 @@
  * GATHERING OPENS NOTHING. A realm's book lists things, and the circle on each page says whose secret finds it. So a wiki may move from one
  * realm's book to another with its page as it stands.
  *
- * A REALM AND ITS STARTING PLACE SHARE ONE WORD, so each edge says what it names and each step of a walk asks for one kind.
+ * A REALM LEADS, AND HAS ITS HOME WIKI (the operator, 1 January 2027: "Realm as controlling entity that #has a stack of affordances"). One
+ * page names the realm, and its home wiki goes by that same id and word. So the page answers whoever asks for the realm and whoever asks for
+ * the wiki, and a rename moves one word. A wiki that only rests in a realm keeps a page of its own and answers for no realm.
  *
  * A SHARED BOOK LISTS, AND MY OWN BOOK VOUCHES. A page in a book that others read holds an id, a kind and a word (`listThing`), and nothing
  * else: a circle's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
@@ -71,6 +73,9 @@ export type PageToSave = Readonly<Record<string, string>> & { readonly title: st
 export type ThingKind = "realm" | "wiki" | "bag" | "circle";
 const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", "circle"]);
 
+/** Whether a page answers for a thing of this kind: its own, and a realm for the home wiki it has. */
+export const answersFor = (link: { readonly names: ThingKind }, kind: ThingKind): boolean => link.names === kind || (kind === "wiki" && link.names === "realm");
+
 /** One edge, as its book writes it. */
 export interface HolderLink {
   readonly title: string; readonly id: string; readonly names: ThingKind; readonly word: string;
@@ -80,21 +85,23 @@ export interface HolderLink {
 
 const said = (value: unknown): string | undefined => typeof value === "string" && value !== "" ? value : undefined;
 
-/** Every edge of a book, in id order. A page that names a person reads elsewhere. Where a reader names a thing their place also lists, their own page answers. */
+/**
+ * Every edge of a book, in id order; a page whose word stands blank answers by its id alone, with `word` blank. A page that names a person reads elsewhere. Where a reader names a thing their place also lists, their own page answers.
+ */
 export function linksOf(book: PlaceBook): readonly HolderLink[] {
   const links = new Map<string, HolderLink>();
   for (const title of [...book.titles()].filter((one) => idAt(one) !== null).sort((a, b) => (idAt(a)! < idAt(b)! ? -1 : idAt(a)! > idAt(b)! ? 1 : a.startsWith(NAMES_BOOK) ? 1 : -1))) {
-    const id = idAt(title)!, fields = book.page(title), word = said(fields?.["text"]), names = fields?.["names"];
-    if (!fields || !word || !KINDS.has(names)) continue;
+    const id = idAt(title)!, fields = book.page(title), word = said(fields?.["caption"]) ?? "", names = fields?.["names"];
+    if (!fields || !KINDS.has(names)) continue;
     const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), circle = said(fields["circle"]), joinedTo = said(fields["joined-to"]);
     links.set(id, { title, id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), ...(joinedTo && fields["joined-by"] === JOINED_BY_HOLDER ? { oneSpace: true as const } : {}), fields });
   }
   return [...links.values()];
 }
 
-/** The ids a book holds a page for and cannot read as an edge: its word or its kind stands blank or unknown. */
+/** The ids a book holds a page for and cannot read whole: its word stands blank, or its kind stands blank or unknown. */
 export function unreadIn(book: PlaceBook): readonly string[] {
-  const read = new Set(linksOf(book).map((link) => link.id));
+  const read = new Set(linksOf(book).filter((link) => link.word !== "").map((link) => link.id));
   return [...new Set([...book.titles()].map(idAt).filter((id): id is string => id !== null && !read.has(id)))].sort();
 }
 
@@ -125,7 +132,7 @@ export function livingLink(links: readonly HolderLink[], id: string): HolderLink
 export const wordKey = (word: string): string => word.trim().normalize("NFC").toLowerCase();
 /** Every living thing of one kind this holder calls `word`, whatever its capitals: one as a rule, more where two things wear it, none where nothing does. */
 export const readWord = (links: readonly HolderLink[], names: ThingKind, word: string): readonly HolderLink[] =>
-  links.filter((l) => l.names === names && wordKey(l.word) === wordKey(word) && livingLink(links, l.id) === l);
+  links.filter((l) => answersFor(l, names) && l.word !== "" && wordKey(l.word) === wordKey(word) && livingLink(links, l.id) === l);
 
 /** One step of a walk: what it asks for, and the word or the id an address holds there. */
 export interface Step { readonly names: ThingKind; readonly word: string }
@@ -157,14 +164,14 @@ const saves = (title: string, page: Page, turned: Readonly<Record<string, string
 
 /** The page that names a thing in its holder's private book, at its making or as a share brings it. */
 export const nameThing = (thing: { readonly id: string; readonly seed: string; readonly names: ThingKind; readonly word: string; readonly circle: string }): PageToSave =>
-  saves(NAMES_BOOK + thing.id, {}, { text: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
+  saves(NAMES_BOOK + thing.id, {}, { caption: thing.word, names: thing.names, circle: thing.circle, seed: thing.seed, "made-as": thing.word });
 
 /** The page that lists a thing in a book others read: its id, its kind and the word this place offers, and nothing of who holds it. */
 export const listThing = (thing: { readonly id: string; readonly names: ThingKind; readonly word: string }): PageToSave =>
-  saves(LISTED_BOOK + thing.id, {}, { text: thing.word, names: thing.names });
+  saves(LISTED_BOOK + thing.id, {}, { caption: thing.word, names: thing.names });
 
 /** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
-  return link && saves(link.title, link.fields, { text: word, ...(link.madeAs ? { "made-as": "" } : {}) });
+  return link && saves(link.title, link.fields, { caption: word, ...(link.madeAs ? { "made-as": "" } : {}) });
 }

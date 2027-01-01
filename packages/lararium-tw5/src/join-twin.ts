@@ -22,7 +22,7 @@ import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { settleTwins } from "@lararium/mesh/gather-twins";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { answersFor, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
@@ -90,16 +90,17 @@ export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null):
   await joinCanonChains(ports.catalog);
   if (!held) return;
   const apart = new Set<string>();
-  for (const { id, title, names, joinedTo, oneSpace, fields } of linksOf(held.book)) {
-    if (names !== "wiki") continue;
+  for (const link of linksOf(held.book)) {
+    const { id, title, joinedTo, oneSpace, fields } = link;
+    if (!answersFor(link, "wiki")) continue;
     const guests = await ports.shared(id);
     if (guests || !stands(ports.catalog, id)) apart.add(id);
     if (guests && !oneSpace) for (const [, out] of layersOf(ports.catalog, ports.address, id)) ports.stop(out);
     if (guests && joinedTo && !oneSpace) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
   }
-  for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (pages[0]!["names"] === "wiki") for (const page of pages) await held.save(page);
+  for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (["wiki", "realm"].includes(pages[0]!["names"]!)) for (const page of pages) await held.save(page);
   const links = linksOf(held.book), feeds = new Map<string, string[]>();
-  for (const { id, names, joinedTo } of links) if (names === "wiki" && joinedTo && livingLink(links, id)?.id !== id) feeds.set(joinedTo, [...(feeds.get(joinedTo) ?? []), id]);
+  for (const link of links) { const { id, joinedTo } = link; if (answersFor(link, "wiki") && joinedTo && livingLink(links, id)?.id !== id) feeds.set(joinedTo, [...(feeds.get(joinedTo) ?? []), id]); }
   // A gathered camp may feed another one: what feeds it goes first.
   const failed: unknown[] = [], fed = new Set<string>(), feed = async (into: string): Promise<void> => {
     const from = feeds.get(into);

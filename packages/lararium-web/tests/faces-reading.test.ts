@@ -57,14 +57,14 @@ test("the tab's own pet name writes into the reader's book once, under the id it
   const faces: Face[] = [{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }];
   const fresh = rig(faces);
   await fresh.open();
-  expect(fresh.store.get(BOOK)).toMatchObject({ title: BOOK, text: "gecko", wiki: "daemon" });
+  expect(fresh.store.get(BOOK)).toMatchObject({ title: BOOK, caption: "gecko", wiki: "daemon" });
   // The vessel's word names the ids of its other wikis later, and each takes the name with the wiki it signs in.
   fresh.lay({ title: "$:/temp/lares/switcher", "user-id-daemon": KEY, "user-id-camp": "ba9876543210", list: "daemon camp" });
-  expect(fresh.store.get("$:/lares/names/ba9876543210")).toEqual({ title: "$:/lares/names/ba9876543210", text: "gecko", wiki: "camp" });
+  expect(fresh.store.get("$:/lares/names/ba9876543210")).toEqual({ title: "$:/lares/names/ba9876543210", caption: "gecko", wiki: "camp" });
   const kept = rig(faces);
-  kept.store.set(BOOK, { title: BOOK, text: "my own word" });
+  kept.store.set(BOOK, { title: BOOK, caption: "my own word" });
   await kept.open();
-  expect(kept.store.get(BOOK)?.["text"]).toBe("my own word");
+  expect(kept.store.get(BOOK)?.["caption"]).toBe("my own word");
   const beside = rig([{ h: 0, mine: true, lit: true, worn: false, name: "gecko" }]);
   await beside.open();
   expect(beside.store.get(BOOK)).toBeUndefined();

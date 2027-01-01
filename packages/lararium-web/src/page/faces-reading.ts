@@ -82,7 +82,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
         ...(owedTo(one.h) > 0 ? { owed: String(owedTo(one.h)) } : {}),
       }));
       if (one.name) for (const [wiki, id] of ids) if (!engine.wiki.getTiddler(`${BOOK_PREFIX}${id}`)) {
-        engine.wiki.addTiddler(new engine.Tiddler({ title: `${BOOK_PREFIX}${id}`, text: one.name, wiki }));
+        engine.wiki.addTiddler(new engine.Tiddler({ title: `${BOOK_PREFIX}${id}`, caption: one.name, wiki }));
       }
     }
     for (const title of written) if (!titles.has(title)) engine.wiki.deleteTiddler(title);

@@ -18,7 +18,7 @@ import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { thingLayer, wikiLayers, type WikiLayers } from "./layer-address.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
-import { comeBook, spellsId, linksOf, livingLink, nameThing, walk, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 import { mintCircle, mintThing, ownCircle, pageShut } from "./thing-id.js";
 
 /** Why a word opens no wiki. The first two may heal by themselves; the rest want a person. */
@@ -45,7 +45,7 @@ export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG ||
  */
 export function wordsOfWikis(book: PlaceBook | null): ReadonlyMap<string, string> {
   const links = book === null ? [] : linksOf(book);
-  return new Map(links.filter((link) => link.names === "wiki" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
+  return new Map(links.filter((link) => answersFor(link, "wiki") && link.word !== "" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
 }
 
 /** What a book of labels answers about a word: the space it leads to, and each name a shared word might mean. */

@@ -42,7 +42,7 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
 
   test("each face draws its short form, the book's name, and a mark that says how it stands in words", () => {
     e.setTiddler({ title: READING, known: "yes", drawn: "here", text: "" });
-    e.setTiddler({ title: `$:/lares/names/${KEY}`, text: "gecko" });
+    e.setTiddler({ title: `$:/lares/names/${KEY}`, caption: "gecko" });
     face(0, { here: "yes", stands: "lit", key: KEY });
     face(1, { stands: "lit" });
     face(2, { stands: "dark" });

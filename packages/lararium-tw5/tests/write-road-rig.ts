@@ -47,6 +47,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     /** The tick button on a draft. */
     save: (draft: string): void => say("tm-save-tiddler", draft),
     text: (title: string): string | undefined => wiki().tiddlerExists(title) ? wiki().getTiddlerText(title) : undefined,
+    field: (title: string, name: string): unknown => wiki().getTiddler(title)?.fields[name],
     field: (title: string, name: string): string => wiki().getTiddler(title)?.getFieldString(name) ?? "",
     /** Every draft of a title the page shows, by title. */
     drafts: (of?: string): Record<string, string> => Object.fromEntries((wiki().filterTiddlers("[all[tiddlers]has[draft.of]]") as string[]).filter((t) => of === undefined || wiki().getTiddler(t).fields["draft.of"] === of).map((t) => [t, wiki().getTiddler(t).fields.text])),

@@ -26,7 +26,7 @@ describe("where a name reads as a hand", () => {
 describe("at the doors", () => {
   const named = async (wears?: boolean) => {
     const forge = await rig({ as: "forge" }), r = await callRig({ wikis: { forge }, ...(wears === undefined ? {} : { source: { wearsBook: () => wears } }) } as never);
-    for (const [key, name] of [[TITA, "Tita"], [SAM, "Sam"], [SAM2, "Sam"]]) r.wiki.addTiddler({ title: `$:/lares/names/${key}`, text: name });
+    for (const [key, name] of [[TITA, "Tita"], [SAM, "Sam"], [SAM2, "Sam"]]) r.wiki.addTiddler({ title: `$:/lares/names/${key}`, caption: name });
     for (const wiki of [r.wiki, forge.wiki]) { wiki.addTiddler({ title: "lar:///t/soup", modifier: TITA, text: "stew" }); wiki.addTiddler({ title: "lar:///t/bread", modifier: SAM, text: "rye" }); }
     return { r, forge };
   };

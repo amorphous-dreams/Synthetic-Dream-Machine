@@ -19,7 +19,7 @@ import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
-import { comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
 import { ownCircle } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
@@ -95,7 +95,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);
-      return new Map(links.flatMap((link) => { const on = link.names === "wiki" ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));
+      return new Map(links.flatMap((link) => { const on = answersFor(link, "wiki") ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));
     },
     oneSpace: async () => oneSpaceOf(linksOf(bookOfLayer(await layerOf(home, privateName)))),
     join: async (word) => {

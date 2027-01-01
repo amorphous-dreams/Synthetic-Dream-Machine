@@ -786,7 +786,7 @@ describe.skipIf(wikiSkip)(`the break cases at the seat${skipNote}`, () => {
   test("a port's records answer in the view's indexes, stay out of the reader's, refresh its widgets, and keep the reader's book first", async () => {
     const { tw, roads, paint, openCamp } = await page();
     const BOOK = "$:/lares/names/123456789abc";
-    tw.wiki.addTiddler(new tw.Tiddler({ title: BOOK, text: "Tita" }));
+    tw.wiki.addTiddler(new tw.Tiddler({ title: BOOK, caption: "Tita" }));
     const camp = await openCamp(), road = roads.get("camp")!;
     // Indexers read the same turn as the landing.
     road.hear({ type: "port:changes", entries: [{ title: "Hag", fields: { text: "[[Room 5]]", tags: "npc", kind: "crone" } }] });
@@ -804,11 +804,11 @@ describe.skipIf(wikiSkip)(`the break cases at the seat${skipNote}`, () => {
     expect(shown.html()).not.toContain("Hag;");
     // The reader's book, then the wiki's own record, then the face's shadows; a far plugin rests as data.
     road.hear({ type: "port:changes", entries: [
-      { title: BOOK, fields: { text: "Impostor" } }, { title: "$:/palette", fields: { text: "camp's palette" } },
+      { title: BOOK, fields: { caption: "Impostor" } }, { title: "$:/palette", fields: { text: "camp's palette" } },
       { title: "$:/plugins/camp/loud", fields: { type: "application/json", "plugin-type": "plugin", text: JSON.stringify({ tiddlers: { "$:/camp/shout": { title: "$:/camp/shout", text: "loud" } } }) } },
     ] });
     await turn();
-    expect([camp.wiki.getTiddlerText(BOOK), camp.wiki.getTiddlerText("$:/palette")]).toEqual(["Tita", "camp's palette"]);
+    expect([camp.wiki.getTiddler(BOOK)?.fields.caption, camp.wiki.getTiddlerText("$:/palette")]).toEqual(["Tita", "camp's palette"]);
     // The record itself rests as data; what of a far plugin the face wears goes through that wiki's bundle alone (`shadow-bundle.ts`).
     expect(tw.wiki.getTiddler("lar://camp/#$%3A/plugins/camp/loud")!.fields["plugin-type"]).toBeUndefined();
   });

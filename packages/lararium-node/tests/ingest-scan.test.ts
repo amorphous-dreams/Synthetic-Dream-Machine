@@ -172,7 +172,7 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
   test("a wiki's page in the reader's book comes home from the private folder whole, so its word finds the id it had", async () => {
     const at = "daemon/wikis/daemon/personal", circle = mintCircle("own"), garden = mintThing(circle.id);
     const pages = [nameThing({ ...circle, word: "mine", names: "circle" }), nameThing({ ...garden, word: "garden", names: "wiki" })];
-    for (const page of pages) put(`${at}/${page.title.replace("$:/", "$__").replaceAll("/", "_")}.tid`, `${Object.entries(page).filter(([k]) => k !== "text").map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${page["text"]}`);
+    for (const page of pages) put(`${at}/${page.title.replace("$:/", "$__").replaceAll("/", "_")}.tid`, `${Object.entries(page).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`);
     const daemon = island(), { sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: daemon.submit, sense }), log: () => {} }).catchUp();
     // TiddlyWiki's own reader opens each file, as the island's INGEST has it do.

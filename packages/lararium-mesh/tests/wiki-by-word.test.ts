@@ -97,7 +97,7 @@ test("whoever asks by page and whoever asks by word reach one address, in my cir
 });
 
 describe("the words a label book draws", () => {
-  const page = (id: string, word: string, more: Record<string, string> = {}) => [`$:/lares/names/${id}`, { title: `$:/lares/names/${id}`, text: word, names: "wiki", ...more }] as const;
+  const page = (id: string, word: string, more: Record<string, string> = {}) => [`$:/lares/names/${id}`, { title: `$:/lares/names/${id}`, caption: word, names: "wiki", ...more }] as const;
   const [A, B, C] = ["a", "b", "c"].map((letter) => `id-${letter.repeat(26)}`) as [string, string, string];
   const wordsOf = (...pages: (readonly [string, Record<string, string>])[]) => { const held = new Map(pages); return [...wordsOfWikis({ titles: () => held.keys(), page: (title) => held.get(title) })]; };
   test("each wiki by the word its reader calls it; a bag, and a book that has not come, give none", () => {
