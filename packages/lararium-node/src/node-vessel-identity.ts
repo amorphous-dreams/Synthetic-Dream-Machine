@@ -5,7 +5,6 @@
  *   - keypair is generated device-local, persists to disk with mode 0o600
  *   - verifyingKey (hex 32 bytes) feeds did:key derivation
  *   - did:key derivation happens in the TW5 VM (cold-boot-ceremony module)
- *   - displayName derives from `git config user.name` — local truth, no network call; it names no file
  *
  * The TRUE NAME MODEL — three parts that bind without merging (#has-stack ontology: a
  * nameless entity carries a stack of capabilities, never a numbered plane):
@@ -50,8 +49,6 @@
  */
 
 import { createPrivateKey, createPublicKey, generateKeyPairSync, hkdfSync } from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, renameSync, openSync, writeSync, fsyncSync, closeSync, unlinkSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { faceFileNames } from "./face-index.js";
@@ -110,19 +107,6 @@ function identityDir(): string {
 }
 
 
-// ── Local operator display name ───────────────────────────────────────────
-// Fully local-first: reads git config `user.name` only, to enrich the IdentityTiddler and the founding's vessel
-// display name. It names no file: custody resolves its names from its home alone.
-
-const exec = promisify(execFile);
-
-async function readOperatorDisplayName(): Promise<string | null> {
-  try {
-    const { stdout } = await exec("git", ["config", "--global", "user.name"]);
-    return stdout.trim() || null;
-  } catch { return null; /* git absent or user.name unset */ }
-}
-
 interface PersistedKey {
   /** Hex-encoded 32-byte Ed25519 public key. Input to did:key derivation. */
   verifyingKey: string;
@@ -133,8 +117,6 @@ interface PersistedKey {
 export interface VesselIdentity {
   /** Hex-encoded 32-byte Ed25519 verifying key. */
   verifyingKey: string;
-  /** Display name from git config user.name. Enriches IdentityTiddler only. */
-  displayName?: string;
 }
 
 const KEY_FILE = ".vessel-key.json";
@@ -441,20 +423,16 @@ export async function generateOrLoadVesselIdentity(opts: { placeFoundingCard?: P
     console.log("[vessel-identity] generated place signer and armed KEL");
   }
 
-  const base2: VesselIdentity = { verifyingKey };
-  const displayName = await readOperatorDisplayName();
-  return displayName ? { ...base2, displayName } : base2;
+  return { verifyingKey };
 }
 
 /**
- * The vessel's identity as a BOOT reads it: the public key off the key file and the display name off git config.
+ * The vessel's identity as a BOOT reads it: the public key off the key file.
  * Load-only. A boot mints no key (a key mints only inside a held custody, and a boot holds none), so a vessel
  * with no key file refuses here by name and points at the founding.
  */
 export async function loadVesselIdentity(): Promise<VesselIdentity> {
-  const verifyingKey = await loadVesselVerifyingKey();
-  const displayName = await readOperatorDisplayName();
-  return displayName ? { verifyingKey, displayName } : { verifyingKey };
+  return { verifyingKey: await loadVesselVerifyingKey() };
 }
 
 /**

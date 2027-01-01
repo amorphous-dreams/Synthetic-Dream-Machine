@@ -158,8 +158,12 @@ async function cmdRealmBag(args: ParsedArgs): Promise<number> {
     if (nym && charterId) charters[nym.replace(/^0x/i, "").toLowerCase()] = charterId;
   }
   try {
+    const typed = bag.startsWith("lar:") ? bag : `lar:///ha.ka.ba/bags/${bag}`;
+    // The card takes a bag's address (`takes/bag-uri`), so the house reads a person's word for one of theirs by the worn face's own names.
+    const { boundParams } = await import("../line-bind.js");
+    const heard = (await boundParams(["nexus", "realm-bag"], { bag: typed }))?.["bag"];
     const r = await runVerb("realm-bag", {
-      bag: bag.startsWith("lar:") ? bag : `lar:///ha.ka.ba/bags/${bag}`, stewards, cosign, join,
+      bag: typeof heard === "string" && heard !== "" ? heard : typed, stewards, cosign, join,
       ...(withName ? { with: withName } : {}),
       ...(realm ? { realm } : {}),
       ...(tier ? { tier } : {}),

@@ -45,7 +45,6 @@ async function found(hearthTrueName: string = HEARTH_AID) {
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo,
     placeVerifyingKey: verifyingKey,
-    vesselDisplayName:  "The Strandbeest Shrine",
     binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName,
     nexusPubkey:          verifyingKey,
@@ -111,7 +110,7 @@ describe("the ceremony mints the dyad", () => {
 
     const joineeRepo = openRepo({ backend: new MemoryBackend() });
     const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, atomSeed: JOINEE_ATOM, daemonHandle: await seedDaemonDoc(joineeRepo), ...(await memorySecretHome(joineeRepo)),
-      vesselDisplayName: "Ichi", payload, nexusPubkey: await pubOf(JOINEE_SEED),
+      payload, nexusPubkey: await pubOf(JOINEE_SEED),
     });
 
     const slots = await dyadSlotsOf(joineeRepo, applied.secretUrl);

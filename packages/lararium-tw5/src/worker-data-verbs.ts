@@ -203,31 +203,21 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
 // conflicts only while it lives; no unread CRDT record needs to survive it.
 const activeWardConflicts = new WeakMap<CompositeStore, Set<string>>();
 
-/** WHERE A FACE HEARS THE HOUSE: the home it chose, else its own daemon wiki. A refusal always has somebody to tell. */
-const noticeWiki = async (composite: Pick<CompositeStore, "get">): Promise<string> => readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE)) ?? "daemon";
+/** Turns a person's word for a wiki into the id it runs under; an id stands. */
+export type WikiNamed = (said: string) => Promise<string>;
+/** WHERE A FACE HEARS THE HOUSE: the home it chose, else its own daemon wiki. A word two wikis wear falls there too: a refusal always has somebody to tell. */
+const noticeWiki = async (composite: Pick<CompositeStore, "get">, named: WikiNamed): Promise<string> => {
+  const said = readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE));
+  return said === null ? "daemon" : named(said).catch(() => "daemon");
+};
 
 /** Register as "ward-alert". `post` = ctx.post (DaemonMsg_WikiAlert rides it). */
 export function makeWardAlertReactor(
   composite: CompositeStore,
   post: (msg: DaemonMsg_WikiAlert) => void,
+  named: WikiNamed,
 ): VerbReactor {
-  return async (args) => fileWardRefusal(composite, post, args);
-}
-
-/**
- * FILE ONE WARD REFUSAL, directly — the same act the "ward-alert" verb performs, reachable by a
- * caller that already stands INSIDE the worker and holds no verb invocation to dispatch.
- *
- * The archive-floor write is that caller: it refuses three frames from the reactor's own registry, so
- * routing its refusal back out through a verb envelope would mint a hop with nothing on the far end.
- * ONE body, two doors — the reactor wraps this, and nothing here reads a `VerbContext`.
- */
-export async function fileWardRefusal(
-  composite: CompositeStore,
-  post: (msg: DaemonMsg_WikiAlert) => void,
-  args: Readonly<Record<string, unknown>>,
-): Promise<Record<string, unknown>> {
-  {
+  return async (args) => {
     const bagId  = typeof args["bagId"]  === "string" ? args["bagId"]  : "(unknown bag)";
     const uri    = typeof args["uri"]    === "string" ? args["uri"]    : "(unknown uri)";
     const reason = typeof args["reason"] === "string" ? args["reason"] : "(no reason)";
@@ -247,7 +237,7 @@ export async function fileWardRefusal(
     // projector). The wiki rewrites one alert title per key; memory suppresses duplicate posts during this process,
     // and a resolution clears exactly its own. No audit entry rests anywhere: the keyed alert carries the dedup.
     const key = typeof args["key"] === "string" && /^[0-9a-f]{8,64}$/.test(args["key"]) ? args["key"] : null;
-    const slug = await noticeWiki(composite);
+    const slug = await noticeWiki(composite, named);
     let active = activeWardConflicts.get(composite);
     if (!active) { active = new Set(); activeWardConflicts.set(composite, active); }
     const activeKey = key ? `${slug}/${key}` : null;
@@ -268,7 +258,7 @@ export async function fileWardRefusal(
     }));
     if (activeKey) active.add(activeKey);
     return { alerted: slug, bagId, uri };
-  }
+  };
 }
 
 // ── ingest-alert — a wave's render warnings surface in the operator's pinned VM ────────────
@@ -278,9 +268,9 @@ export async function fileWardRefusal(
 // clears it. The pinned VM stands it at `$:/temp/lares/alert/<kind>/<key>`, tagged `$:/tags/Alert`.
 
 /** The `alert` rail for the daemon island's action verbs: each alert rides to the wiki its face lands on. */
-export function makeIngestAlertRail(composite: CompositeStore, post: (msg: DaemonMsg_WikiAlert) => void): (alert: IngestAlert) => Promise<void> {
+export function makeIngestAlertRail(composite: CompositeStore, post: (msg: DaemonMsg_WikiAlert) => void, named: WikiNamed): (alert: IngestAlert) => Promise<void> {
   return async (alert) => {
-    const slug = await noticeWiki(composite);
+    const slug = await noticeWiki(composite, named);
     post(mkDaemonWikiAlert({ wikiSlug: slug, message: alert.message, cause: "ingest", kind: alert.kind, key: alert.key, ...(alert.clear ? { clear: true } : {}) }));
   };
 }

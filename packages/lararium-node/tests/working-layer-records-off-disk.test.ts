@@ -18,7 +18,8 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { LarDiskProjector } from "./view-projector.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { fileWardRefusal } from "../../lararium-tw5/src/worker-data-verbs.js";
+import { makeWardAlertReactor } from "../../lararium-tw5/src/worker-data-verbs.js";
+import type { VerbContext } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
@@ -41,7 +42,7 @@ describe("verdict entries never reach the working layer's disk mirror", () => {
     const control = answerStore();
     const origin = { kind: "operator-import", sessionId: "records-off-disk" } as const;
     await control.put(verdictEntryOf(concludeVerb({ requestId: "r1", verb: "load", status: "done", cause: "c", batchMode: "best-effort" })), origin);
-    await fileWardRefusal(composite, () => {}, { bagId: "mirror", uri: "lar:///ward/x", reason: "refused" });
+    await makeWardAlertReactor(composite, () => {}, async (said) => said)({ bagId: "mirror", uri: "lar:///ward/x", reason: "refused" }, {} as VerbContext);
     await composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/daemon/ordinary", text: "an ordinary note" } }, origin);
 
     const answerTitles = await control.listVisible();

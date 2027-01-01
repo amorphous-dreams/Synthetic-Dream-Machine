@@ -31,8 +31,7 @@ describe("an admit, applied", () => {
     const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(72);
     const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
-      repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
-      binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: HEARTH, nexusPubkey: key(founderSeed), atomSeed,
+      repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed),       binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: HEARTH, nexusPubkey: key(founderSeed), atomSeed,
     });
     const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderSeed)), "board:persona-kel");
     const chain = personaKelChainForPrefix(board.doc(), face.personaKelPrefix)!;
@@ -43,7 +42,7 @@ describe("an admit, applied", () => {
       meshCabalDocIdHex: face.meshCabalDocIdHex, syncUrl: null, hearthDaemonUrl: HEARTH_DOOR, personaUrl: face.personaUrl,
     });
     const repo = openRepo({ backend: new MemoryBackend() });
-    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, atomSeed: joineeAtom, daemonHandle: await seedDaemonDoc(repo), ...await memorySecretHome(repo), vesselDisplayName: "a joining leaf", nexusPubkey: key(founderSeed), payload });
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, atomSeed: joineeAtom, daemonHandle: await seedDaemonDoc(repo), ...await memorySecretHome(repo), nexusPubkey: key(founderSeed), payload });
 
     // The RESULT carries it into this boot's bootstrap …
     expect(applied.hearthDaemonUrl).toBe(HEARTH_DOOR);

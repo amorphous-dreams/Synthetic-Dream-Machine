@@ -3,10 +3,11 @@ import { describe, expect, test } from "vitest";
 import { wikiVerbs, type WikiVerbPorts } from "../src/wiki-verbs.js";
 import { HOLD_LIST_TITLE, readHoldList } from "../src/hold-list.js";
 import type { FaceRecordDoor } from "../src/face-record-door.js";
+import { wikiInSetting, type WikiListed } from "../src/wiki-by-word.js";
 import type { WikiActivationCap } from "../src/wiki-activation.js";
 
 /** A vessel over a pool where `stuck` refuses until its failure streak clears, with `shelf` as the face's records. */
-function vessel(shelf: Map<string, string> | null, stuck = new Set<string>()) {
+function vessel(shelf: Map<string, string> | null, stuck = new Set<string>(), wikis: readonly WikiListed[] = []) {
   const holds = new Map<string, Set<string>>();
   const activation = {
     grant: { activationCap: 4, holdBudget: 4 },
@@ -21,7 +22,7 @@ function vessel(shelf: Map<string, string> | null, stuck = new Set<string>()) {
   };
   const ports: WikiVerbPorts = {
     activation: () => activation, pool: () => ({ forgetMountFailures: (id) => { stuck.delete(id); }, inspect: () => [] }),
-    holder: () => "wearer", records: () => records,
+    holder: () => "wearer", records: () => records, wikis: async () => wikis,
   };
   return { verbs: wikiVerbs(ports), held: () => activation.held("wearer") };
 }
@@ -44,6 +45,21 @@ describe("wikiVerbs", () => {
     const next = vessel(shelf);
     await next.verbs.seat();
     expect(next.held()).toEqual(["notes"]);
+  });
+
+  test("a word a person typed in their list holds the wiki it names, and a release takes the word out", async () => {
+    const shelf = new Map([[HOLD_LIST_TITLE, "[[My World]] [[id-notes]]"]]), wikis = [{ slug: "id-world", called: "my world" }, { slug: "id-notes", called: "notes" }];
+    const { verbs, held } = vessel(shelf, new Set(), wikis);
+    await verbs.seat();
+    expect(held()).toEqual(["id-world", "id-notes"]);
+    await verbs.release({ slug: "id-world" });
+    expect(listed(shelf)).toEqual(["id-notes"]);
+  });
+
+  test("a setting's word turns to its one wiki's id, an id stands, and a word two wikis wear names both", () => {
+    const wikis = [{ slug: "id-world", called: "my world" }, { slug: "id-one", called: "twin" }, { slug: "id-two", called: "twin" }, { slug: "herm" }];
+    expect(["My World", "id-world", "herm", "nobody"].map((said) => wikiInSetting(said, wikis))).toEqual(["id-world", "id-world", "herm", "nobody"]);
+    expect(() => wikiInSetting("twin", wikis)).toThrow(/address-word-shared.*id-one · id-two/);
   });
 
   test("two racing holds each read the other's landing", async () => {

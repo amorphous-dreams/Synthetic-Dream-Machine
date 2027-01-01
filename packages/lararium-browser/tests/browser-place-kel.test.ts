@@ -56,7 +56,7 @@ describe("the browser place KEL", () => {
   test("a seated card arms the chain through the identity open, the cold seed rests nowhere, and the one fold reads the head", async () => {
     const name = idb();
     const { seen, card } = seatedCard();
-    await generateOrLoadBrowserVesselIdentity(name, undefined, { placeFoundingCard: card, entropy: entropy(5) });
+    await generateOrLoadBrowserVesselIdentity(name, { placeFoundingCard: card, entropy: entropy(5) });
     const armed = await loadBrowserPlaceKel(name);
     expect(armed?.ok).toBe(true);
     if (!armed?.ok) return;

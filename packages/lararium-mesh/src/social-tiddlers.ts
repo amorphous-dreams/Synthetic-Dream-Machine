@@ -15,7 +15,6 @@ import type { FfzClock, ExchangeState, LarTickCounter } from "./ffz-clock.js";
 
 export interface IdentityTiddler {
   readonly did:             string;
-  readonly displayName:     string;
   readonly createdAt:       string;
   readonly kind:            "operator" | "agent" | "service" | "device";
   /** Ed25519 verifying key (hex). Basis for Keyhive capability delegation. */

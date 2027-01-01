@@ -120,7 +120,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
 
     // The exact subsequence open-browser-vessel runs on FOUND: the face atom inits Keyhive; a distinct
     // persona-root signs the edge; the vessel wears the founded root.
-    const device = await generateOrLoadBrowserVesselIdentity(name, "Test Operator");
+    const device = await generateOrLoadBrowserVesselIdentity(name);
     await bindSyntheticBrowserCustodySlot(name);
     const root = await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signerSeed = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
@@ -129,7 +129,6 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
       repo,
       placeVerifyingKey: device.verifyingKey,
-      vesselDisplayName: "Test Operator",
       binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "",
       nexusPubkey: device.verifyingKey,
@@ -153,14 +152,14 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     const name = idb();
     repo = openRepo({ backend: new MemoryBackend() });
 
-    const device = await generateOrLoadBrowserVesselIdentity(name, "Op");
+    const device = await generateOrLoadBrowserVesselIdentity(name);
     await bindSyntheticBrowserCustodySlot(name);
     await landTestBrowserRoot(name, 0, FIXTURE_WARD);
     const signer0 = await loadBrowserPersonaRootSeed(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
     await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
       repo, placeVerifyingKey: device.verifyingKey,
-      vesselDisplayName: "Op", binding: { signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
+      binding: { signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
     });
 
     // ONE ROOT PER FACE: a second root names a second face, which founds through its own founding; the worn root stays h0.

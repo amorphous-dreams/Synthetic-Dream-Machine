@@ -16,13 +16,13 @@ describe("joinFaceDocuments", () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const identities = await repo.create(emptyIdentitiesDoc()), circles = await repo.create(emptyCirclesDoc());
     const unheld = { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() };
-    expect(await joinFaceDocuments(repo, unheld, KEY, "device")).toEqual({ identities: false, circles: false });
+    expect(await joinFaceDocuments(repo, unheld, KEY)).toEqual({ identities: false, circles: false });
     const held = { identities: identities.url, circles: circles.url };
-    const first = await joinFaceDocuments(repo, held, KEY, "device");
+    const first = await joinFaceDocuments(repo, held, KEY);
     expect(first.identities).toBe(true);
     const keys = Object.keys(identities.doc()!.tiddlers);
     expect(keys.some((k) => k.includes(didKeyFromVerifyingKey(KEY)))).toBe(true);
-    expect(await joinFaceDocuments(repo, held, KEY, "device"), "an entry standing is never written again").toEqual({ identities: false, circles: false });
+    expect(await joinFaceDocuments(repo, held, KEY), "an entry standing is never written again").toEqual({ identities: false, circles: false });
     expect(Object.keys(identities.doc()!.tiddlers)).toEqual(keys);
   });
 
@@ -31,8 +31,8 @@ describe("joinFaceDocuments", () => {
     const identities = await origin.create(emptyIdentitiesDoc()), circles = await origin.create(emptyCirclesDoc());
     const urls = { identities: identities.url, circles: circles.url };
     const joinee = openRepo({ backend: new MemoryBackend() });
-    joinFaceDocumentsOnArrival(joinee, urls, KEY, "device");
-    const stopped = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() }, KEY, "device");
+    joinFaceDocumentsOnArrival(joinee, urls, KEY);
+    const stopped = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: generateAutomergeUrl() }, KEY);
     stopped.stop();
     await joinee.import(A.save(identities.doc()!), { docId: identities.documentId });
     await joinee.import(A.save(circles.doc()!), { docId: circles.documentId });
@@ -46,28 +46,28 @@ describe("joinFaceDocuments", () => {
     const founderKey = "cd".repeat(32);
     const circles = await repo.create(emptyCirclesDoc()), identities = await repo.create(emptyIdentitiesDoc());
     await circles.change((doc) => {
-      for (const t of buildCeremonyTiddlers(founderKey, "founder")) if (t.title === circleTiddlerUri("operators")) (doc.tiddlers as Record<string, unknown>)[t.title] = { tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } };
+      for (const t of buildCeremonyTiddlers(founderKey)) if (t.title === circleTiddlerUri("operators")) (doc.tiddlers as Record<string, unknown>)[t.title] = { tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } };
     });
     const urls = { identities: identities.url, circles: circles.url };
     const dotsOf = () => Object.keys((circles.doc()!.tiddlers[circleTiddlerUri("operators")] as unknown as { tiddler: Record<string, unknown> }).tiddler).filter((k) => k.startsWith("mbr+:"));
     expect(dotsOf()).toHaveLength(1);
-    expect((await joinFaceDocuments(repo, urls, KEY, "device")).circles).toBe(true);
+    expect((await joinFaceDocuments(repo, urls, KEY)).circles).toBe(true);
     expect(dotsOf(), "the founder's dot and the joinee's").toHaveLength(2);
     expect(dotsOf().some((k) => k.includes(didKeyFromVerifyingKey(founderKey)))).toBe(true);
     expect(dotsOf().some((k) => k.includes(didKeyFromVerifyingKey(KEY)))).toBe(true);
-    expect((await joinFaceDocuments(repo, urls, KEY, "device")).circles, "a second join adds nothing").toBe(false);
+    expect((await joinFaceDocuments(repo, urls, KEY)).circles, "a second join adds nothing").toBe(false);
   });
 
   test("RED: two devices that join apart both stand in the circle after they meet; CONTROL: the founder stands beside them", async () => {
     const founder = openRepo({ backend: new MemoryBackend() });
     const keys = ["cd".repeat(32), "ab".repeat(32), "ef".repeat(32)] as const;
     const circles = await founder.create(emptyCirclesDoc()), urls = { identities: generateAutomergeUrl(), circles: circles.url };
-    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(keys[0], "founder"));
+    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(keys[0]));
     const started = A.save(circles.doc()!);
     const apart = async (key: string) => {
       const repo = openRepo({ backend: new MemoryBackend() });
       await repo.import(started, { docId: circles.documentId });
-      expect((await joinFaceDocuments(repo, urls, key, "device")).circles).toBe(true);
+      expect((await joinFaceDocuments(repo, urls, key)).circles).toBe(true);
       return A.load<Record<string, unknown>>(A.save(repo.handles[circles.documentId]!.doc()!));
     };
     const met = A.merge(await apart(keys[1]), await apart(keys[2])) as unknown as { tiddlers: Record<string, { tiddler: Record<string, unknown> }> };
@@ -82,10 +82,10 @@ describe("joinFaceDocuments", () => {
     const circles = await founder.create(emptyCirclesDoc());
     await joinee.import(A.save(circles.doc()!), { docId: circles.documentId });
     const held = joinee.handles[circles.documentId]!;
-    const joining = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: circles.url }, KEY, "device");
+    const joining = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: circles.url }, KEY);
     await new Promise((resolve) => setImmediate(resolve));
     expect(Object.keys(held.doc()!.tiddlers as object)).not.toContain(title);
-    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(founderKey, "founder"));
+    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(founderKey));
     await held.merge(circles as never);
     const dots = () => Object.keys((held.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>)[title]?.tiddler ?? {}).filter((k) => k.startsWith("mbr+:"));
     await expect.poll(dots).toHaveLength(2);

@@ -21,12 +21,12 @@ describe("browser identity continuity", () => {
   test("a cleared IndexedDB after founding refuses before minting a replacement identity", async () => {
     const name = `lares:test-continuity:${crypto.randomUUID()}`;
     stores.add(name);
-    const founded = await generateOrLoadBrowserVesselIdentity(name, "Continuity test");
+    const founded = await generateOrLoadBrowserVesselIdentity(name);
     expect(await readBrowserIdentityContinuity(name), "the continuity record reads founded").toBe("founded");
 
     await deleteIdb(name);
 
-    await expect(generateOrLoadBrowserVesselIdentity(name, "Continuity test"))
+    await expect(generateOrLoadBrowserVesselIdentity(name))
       .rejects.toThrow(/continuity-lost/);
     expect(founded.verifyingKey).toMatch(/^[0-9a-f]+$/i);
   });
@@ -41,8 +41,8 @@ describe("browser identity continuity", () => {
   test("a retained origin loads the same identity", async () => {
     const name = `lares:test-continuity:${crypto.randomUUID()}`;
     stores.add(name);
-    const first = await generateOrLoadBrowserVesselIdentity(name, "Continuity test");
-    const second = await generateOrLoadBrowserVesselIdentity(name, "Continuity test");
+    const first = await generateOrLoadBrowserVesselIdentity(name);
+    const second = await generateOrLoadBrowserVesselIdentity(name);
     expect(second.verifyingKey).toBe(first.verifyingKey);
   });
 });

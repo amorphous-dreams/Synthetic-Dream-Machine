@@ -319,7 +319,12 @@ describe("the realm steward door", () => {
     await expect(run(planeB, b, { join: true })).rejects.toThrow("no registration stands");
     await run(planeA, a, {});
     await expect(run(planeA, a, { join: true })).rejects.toThrow("already keeps");
+    // A word this realm never heard names what stands and what waits, each by its address and whoever sealed it.
+    const unheard = "lar:///ha.ka.ba/bags/ford";
+    await expect(run(planeB, b, { bag: unheard, join: true })).rejects.toThrow(`this realm holds: ${BAG} (sealed by ${a.acting.slice(0, 16)}…)`);
     await run(planeB, b, { join: true });
+    await expect(run(planeA, a, { bag: unheard, cosign: true })).rejects.toThrow(`waiting for this steward: ${BAG} (sealed by ${b.acting.slice(0, 16)}…)`);
+    await expect(run(planeC, c, { bag: unheard, cosign: true }), "nothing waits for C").rejects.toThrow(/`steward=<key>`\)$/);
     await run(planeA, a, { cosign: true });
     const two = [a.acting, b.acting].sort();
     expect([...(await planeA.standing()).get(BAG)!.keptBy].sort()).toEqual(two);

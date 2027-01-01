@@ -92,21 +92,23 @@ beforeAll(async () => {
         answered[face.ordinal] = await press(first, face, "ward-answer", { ask: "ni:///sha-256;nobody-asked", executor: face.key }).then((said) => JSON.stringify(said), String);
       }
       // EACH FACE'S WIKI VERBS, asked by each face and run on the vessel's own table.
-      const slugsOf = async (face: Face) => ((await press(first, face, "list-wikis", {}))["wikis"] as { slug: string }[]).map((wiki) => wiki.slug).filter((slug) => /^(burrow|lantern)/.test(slug)).sort();
+      const slugsOf = async (face: Face) => ((await press(first, face, "list-wikis", {}))["wikis"] as { slug: string }[]).map((wiki) => wiki.slug).filter((slug) => slug.startsWith("id-")).sort();
       const refusal = (asked: Promise<unknown>) => asked.then((answer) => JSON.stringify(answer), String);
-      said["made"] = [(await press(first, a, "init-wiki", { slug: "burrow" }))["status"], (await press(first, b, "init-wiki", { slug: "lantern" }))["status"]];
+      const dug = await press(first, a, "init-wiki", { slug: "burrow" }), hung = await press(first, b, "init-wiki", { slug: "lantern" });
+      const burrow = String(dug["slug"]), lantern = String(hung["slug"]); Object.assign(said, { burrow, lantern });
+      said["made"] = [dug["status"], hung["status"]];
       said["named"] = [await slugsOf(a), await slugsOf(b)];
-      said["composed"] = (await press(first, a, "add-bag", { slug: "burrow", bagUrl: "lar:///ha.ka.ba/bags/lararium" }))["slug"];
+      said["composed"] = (await press(first, a, "add-bag", { slug: burrow, bagUrl: "lar:///ha.ka.ba/bags/lararium" }))["slug"];
       said["survey"] = Object.keys(await press(first, a, "wiki-survey", {})).sort();
       said["followed"] = (await press(first, a, "circle-add", { circle: "following", nym: "nym-of-a-friend" }))["members"];
       said["circle"] = (await press(first, a, "circle-list", { circle: "following" }))["members"];
       said["sibling circle"] = await refusal(press(first, b, "circle-list", { circle: "following" }));
       // An entry names each face by its key, as the listing answers it to the face that made the wiki.
-      const [owner, reader] = [(await press(first, a, "share-list", { slug: "burrow" }))["maker"], (await press(first, b, "share-list", { slug: "lantern" }))["maker"]];
-      await press(first, a, "share-set", { slug: "burrow", kind: "wiki", owner, read: reader, write: reader });
+      const [owner, reader] = [(await press(first, a, "share-list", { slug: burrow }))["maker"], (await press(first, b, "share-list", { slug: lantern }))["maker"]];
+      await press(first, a, "share-set", { slug: burrow, kind: "wiki", owner, read: reader, write: reader });
       said["shared"] = await press(first, a, "share-apply", { faces: [{ handleIndex: a.ordinal, petname: "gecko", key: owner }, { handleIndex: b.ordinal, petname: "moth", key: reader }] });
       said["named after the share"] = [await slugsOf(a), await slugsOf(b)];
-      said["retired"] = (await press(first, b, "retire-wiki", { slug: "lantern" }))["status"];
+      said["retired"] = (await press(first, b, "retire-wiki", { slug: lantern }))["status"];
       said["named after the retire"] = await slugsOf(b);
     } finally { await first.close(); }
     for (const face of faces) held[face.ordinal] = (await browserPromoteStores(idbName, face.group).ledger.read()).entries.map((entry) => entry.digest);
@@ -142,10 +144,10 @@ test("PA3 RED each lit face's press reaches its own ward answer door, which refu
 });
 
 test("PA4 RED the wiki, share and circle verbs run for the face that asked, and the sibling's fence still stands before them", () => {
-  expect(said).toMatchObject({ made: ["minted", "minted"], named: [["burrow"], ["lantern"]], composed: "burrow", survey: ["activation", "catalog", "residency"] });
+  expect(said).toMatchObject({ made: ["minted", "minted"], named: [[said["burrow"]], [said["lantern"]]], composed: said["burrow"], survey: ["activation", "catalog", "residency"] });
   expect(said["followed"]).toContain("nym-of-a-friend");
   expect(said["circle"]).toEqual(said["followed"]);
   expect(said["sibling circle"]).toContain("a presenter that is not the mounted face holds none here");
-  expect([said["shared"], said["named after the share"]]).toEqual([expect.objectContaining({ ok: true }), [["burrow"], [expect.stringMatching(/^burrow-/), "lantern"]]]);
-  expect([said["retired"], said["named after the retire"]]).toEqual(["retired", [expect.stringMatching(/^burrow-/)]]);
+  expect([said["shared"], said["named after the share"]]).toEqual([expect.objectContaining({ ok: true }), [[said["burrow"]], [said["burrow"], said["lantern"]].sort()]]);
+  expect([said["retired"], said["named after the retire"]]).toEqual(["retired", [said["burrow"]]]);
 });

@@ -138,7 +138,6 @@ export interface FoundingCeremonyInput {
   /** The PUBLIC place key; never a face identity. */
   placeVerifyingKey: string;
   /** Display name for the device identity tiddler. */
-  vesselDisplayName:  string;
   /** HOW this founding binds its device — the two modes `vessel-standing` names. REQUIRED: every
    *  founding binds, and the mode says whether this vessel signs its own binding or carries one. */
   binding: FoundingBinding;
@@ -265,7 +264,6 @@ export interface FaceFoundingInput {
   /** The place's separately held secret document. Absence refuses before any secret write. */
   secretHandle?:      DocHandle<LarDoc>;
   placeVerifyingKey: string;
-  vesselDisplayName:  string;
   /** The random atom seed held for this PersonaGroup. */
   atomSeed?:          Uint8Array;
   /** Bind a shore's full founding ask to its recoverable checkpoint. */
@@ -363,7 +361,7 @@ const planeAt = (home: FaceHome, url: string): Pick<Repo, "create"> => ({ create
  * devices ask that home for them. The checkpoint rests first, so a founding that stops here finds its own face again and never
  * lights a home another group's archive already fills.
  */
-async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "vesselDisplayName" | "secretHandle" | "privateName">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
+async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "secretHandle" | "privateName">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
   if (input.secretHandle) await input.repo.flush([input.secretHandle.documentId]);
   const { key } = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
   const home = await input.lightHome({ key, group: face.personaGroupId, atomSeed, archive: face.veilArchive });
@@ -374,7 +372,7 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
   await seedSessionsDoc(planeAt(home, face.sessionsUrl), planes.sessions);
   await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
   // The operator's own identity and circle tiddlers land on the planes that carry this face's tag.
-  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(key, input.vesselDisplayName));
+  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(key));
   // THE FACE'S BOOK OF NAMES OPENS HERE ALONE (`face-book`): a device that joins finds it, and begins none of its own.
   const name = input.privateName;
   if (name !== undefined) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
@@ -576,7 +574,6 @@ export async function runFoundingCeremony(
     daemonHandle:       place.daemonHandle,
     secretHandle:       input.secretHandle,
     placeVerifyingKey: input.placeVerifyingKey,
-    vesselDisplayName:  input.vesselDisplayName,
     binding:            input.binding,
     hearthTrueName:     input.hearthTrueName,
     nexusPubkey:        input.nexusPubkey,
@@ -715,7 +712,6 @@ export interface ApplyAdmitInput {
   secretHandle?:        DocHandle<LarDoc>;
   /** The joinee's atom seed, which signs its edge and contact card. */
   atomSeed:           Uint8Array;
-  vesselDisplayName:  string;
   payload:              DeviceAdmitPayload;
   /** The joinee's own Nexus pubkey (its gate key) — the per-Nexus KEL board the joinee seeds the founder's
    *  inception snapshot onto, so its LOCAL boot walks to a head with no sync wait (no-global-now). */
@@ -782,7 +778,7 @@ export async function retireApplyCheckpoint(handle: DocHandle<LarDoc>, atomSeed:
 export async function runApplyAdmitPayload(
   input: ApplyAdmitInput,
 ): Promise<ApplyAdmitResult> {
-  const { repo, vesselDisplayName, payload, atomSeed, daemonHandle } = input;
+  const { repo, payload, atomSeed, daemonHandle } = input;
   const secretHandle = requireSecretHandle(input.secretHandle, daemonHandle);
   if (!(atomSeed instanceof Uint8Array) || atomSeed.length !== 32) throw new Error("face-unnamed: an admission needs the 32-byte atom seed the joining face drew");
   const atom = faceAtomKeyFromSeed(atomSeed, payload.personaGroupId);
@@ -904,7 +900,7 @@ export async function runApplyAdmitPayload(
   const identities = sharedIdentitiesUrl ? null : await seedIdentitiesDoc(planeAt(home, result.identitiesUrl), planes.identities);
   const circles = sharedCirclesUrl ? null : await seedCirclesDoc(planeAt(home, result.circlesUrl), planes.circles);
   await seedSessionsDoc(planeAt(home, result.sessionsUrl), planes.sessions);
-  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(atom.key, vesselDisplayName));
+  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(atom.key));
 
   // Write the joinee's BINDING into its own daemon doc — the pinned signer, the hearth true-name,
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding

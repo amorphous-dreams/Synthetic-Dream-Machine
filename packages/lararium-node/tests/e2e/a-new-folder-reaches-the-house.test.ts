@@ -30,7 +30,11 @@ describe("a wiki folder laid in a standing house", () => {
     if (line.status !== "done") throw new Error(line.errorMessage ?? JSON.stringify(line).slice(0, 800));
     return line.results?.summary?.output ?? line.output ?? {};
   };
-  const named = async (slug: string): Promise<number> => ((await ask("list-wikis", {}))["wikis"] as Array<{ slug: string }>).filter((w) => w.slug === slug).length;
+  /** The ids of the wikis Ana calls `word`. */
+  const idsOf = async (word: string): Promise<string[]> => ((await ask("list-wikis", {}))["wikis"] as Array<{ slug: string; called?: string }>).filter((w) => w.called === word).map((w) => w.slug);
+  const named = async (word: string): Promise<number> => (await idsOf(word)).length;
+  /** A verb placed bare takes an id; a person's word turns into one at the call door. */
+  const retire = async (word: string, count: number): Promise<Record<string, unknown>> => ask("retire-wiki", { slug: (await idsOf(word))[0], force: true, count });
   const reads = (wiki: string, page: string): Promise<string> => two.call({ title: `lar://${wiki}/#${page}` });
   const lay = (dir: string, page: string, text: string): void => { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${page}.tid`), `title: ${page}\n\n${text}\n`); };
   /** The house's resting agreement on the file at `path`, as it stands on disk. */
@@ -89,14 +93,15 @@ describe("a wiki folder laid in a standing house", () => {
     expect(await two.call({ title: "lar://meadow/#Clover", text: "by the act" }, "put")).toContain('"status":"done"');
     await expect.poll(() => existsSync(join(two.root, "realms", "meadow", "wikis", "meadow")), LONG).toBe(true);
     const settled = await two.vessel.poolSettled();
-    expect(settled.leaves.filter((l) => l.slug === "meadow").map((l) => l.failed)).toEqual([undefined]);
+    const [meadow] = await idsOf("meadow");
+    expect(settled.leaves.filter((l) => l.slug === meadow).map((l) => l.failed)).toEqual([undefined]);
     expect(await named("meadow")).toBe(1);
     expect(await reads("meadow", "Clover")).toContain("by the act");
   });
 
   test("N5 a retired wiki stays gone while its files leave the disk one by one", async () => {
     kept = agreementOn(join(shelf, "plot", "Bean.tid"));
-    expect(await ask("retire-wiki", { slug: "plot", force: true, count: 3 })).toMatchObject({ status: "retired" });
+    expect(await retire("plot", 3)).toMatchObject({ status: "retired" });
     // `lares wiki retire` sets the folder aside once the verb answers (`setAsideFolderOf`), from the terminal's own side.
     expect(setAsideRetiredWiki(two.root, "plot", basename(dirname(shelf)))?.to).toMatch(/plot\.retired-[0-9a-f]+$/);
     for (const folder of readdirSync(shelf).filter((f) => f.startsWith("plot"))) {
@@ -130,7 +135,7 @@ describe("a wiki folder laid in a standing house", () => {
     const folder = join(two.root, "realms", "meadow", "wikis", "meadow"), file = join(folder, "Clover.tid");
     await expect.poll(() => { try { return agreementOn(file).bytes; } catch { return ""; } }, LONG).not.toBe("");
     const old = agreementOn(file);
-    expect(await ask("retire-wiki", { slug: "meadow", force: true, count: 1 })).toMatchObject({ status: "retired" });
+    expect(await retire("meadow", 1)).toMatchObject({ status: "retired" });
     setAsideRetiredWiki(two.root, "meadow", basename(dirname(shelf)));
     writeFileSync(old.file, old.bytes);   // the retired wiki's agreement, landing late
     await ask("init-wiki", { slug: "meadow" });
@@ -157,7 +162,7 @@ describe("a wiki folder laid in a standing house", () => {
       lay(join(shelf, wiki), "Fern", `an old fern of ${wiki}`);
       await expect.poll(() => { try { return agreementOn(fern(wiki)).bytes; } catch { return ""; } }, LONG).not.toBe("");
       old[wiki] = agreementOn(fern(wiki));
-      expect(await ask("retire-wiki", { slug: wiki, force: true, count: 1 })).toMatchObject({ status: "retired" });
+      expect(await retire(wiki, 1)).toMatchObject({ status: "retired" });
       setAsideRetiredWiki(two.root, wiki, basename(dirname(shelf)));
     }
     await two.vessel.teardown();

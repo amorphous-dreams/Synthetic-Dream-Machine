@@ -59,7 +59,6 @@ beforeAll(async () => {
   // Found a real operator into the in-memory repo (host pre-spawn step).
   const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED,
     placeVerifyingKey: verifyingKey,
-    vesselDisplayName:  "Test Operator",
     binding: { signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },          // self-signed (signerDid == deviceDid) for the test founder
     hearthTrueName: "",         // hearth-agnostic in the unit test
     nexusPubkey: verifyingKey,  // this vessel's own gate key IS its Nexus key

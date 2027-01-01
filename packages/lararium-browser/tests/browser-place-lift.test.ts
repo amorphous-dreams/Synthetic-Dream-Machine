@@ -28,7 +28,7 @@ async function browser(card: boolean): Promise<{ idbName: string; atomKey: strin
   await bindSyntheticBrowserCustodySlot(idbName);
   await bindSyntheticFace(idbName, GROUP);
   // The card stand-in reads back true: the ceremony's own read-back runs in lararium-web's vessel host.
-  await generateOrLoadBrowserVesselIdentity(idbName, undefined, card ? { placeFoundingCard: { readBack: async () => {} } } : {});
+  await generateOrLoadBrowserVesselIdentity(idbName, card ? { placeFoundingCard: { readBack: async () => {} } } : {});
   const atom = await browserFaceAtom(idbName, GROUP);
   return { idbName, atomKey: atom.key };
 }

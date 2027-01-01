@@ -26,10 +26,10 @@ type DocHandle = import("@automerge/automerge-repo").DocHandle<LarDoc>;
 const standsIn = (handle: DocHandle, title: string): boolean => plainRecordOrNull(ownEntry((handle.doc() as LarDoc | undefined)?.tiddlers, title)) !== null;
 
 /** This device's ceremony entries into one shared document; true where a new entry landed. An entry standing is never overwritten. */
-async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", atomKey: string, displayName?: string): Promise<boolean> {
+async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", atomKey: string): Promise<boolean> {
   let wrote = false;
   await handle.change((doc: LarDoc) => {
-    for (const t of buildCeremonyTiddlers(atomKey, displayName)) {
+    for (const t of buildCeremonyTiddlers(atomKey)) {
       if ((t.bag === IDENTITIES_NAMESPACE) !== (which === "identities")) continue;
       const standing = plainRecordOrNull(ownEntry(doc.tiddlers, t.title));
       if (standing) {
@@ -56,7 +56,7 @@ async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles
 
 /** Write this device's ceremony entries into each shared document the replica holds; answers which documents took a write. */
 export async function joinFaceDocuments(
-  repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string, displayName?: string,
+  repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string,
 ): Promise<{ readonly identities: boolean; readonly circles: boolean }> {
   const wrote = { identities: false, circles: false };
   // The two documents stand apart, so both writes start at once and the answer waits on both.
@@ -64,7 +64,7 @@ export async function joinFaceDocuments(
   for (const which of ["identities", "circles"] as const) {
     if (!heldDocOf(repo, urls[which])) continue;
     const handle = repo.handles[parseAutomergeUrl(urls[which] as AutomergeUrl).documentId];
-    if (handle) landing.push(writeOwnEntries(handle as DocHandle, which, atomKey, displayName).then((did) => { wrote[which] = did; }));
+    if (handle) landing.push(writeOwnEntries(handle as DocHandle, which, atomKey).then((did) => { wrote[which] = did; }));
   }
   await Promise.all(landing);
   return wrote;
@@ -77,7 +77,7 @@ export async function joinFaceDocuments(
  * never reaches it and writes nothing.
  */
 export function joinFaceDocumentsOnArrival(
-  repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string, displayName?: string,
+  repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string,
 ): { readonly stop: () => void } {
   const unsubscribes: Array<() => void> = [];
   const circle = circleTiddlerUri("operators");
@@ -87,7 +87,7 @@ export function joinFaceDocumentsOnArrival(
     let held = false;
     const join = (handle: DocHandle): void => {
       // A listener cannot wait, so a refused store ends here, in the log.
-      void writeOwnEntries(handle, which, atomKey, displayName)
+      void writeOwnEntries(handle, which, atomKey)
         .catch((e: unknown) => console.warn(`[join-face-documents] the ${which} document refused this device's entry: ${e instanceof Error ? e.message : String(e)}`));
     };
     const arrive = (state: ReturnType<typeof progress.peek>): void => {

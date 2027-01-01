@@ -34,7 +34,7 @@ async function admitInput() {
   const founder = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
   const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, placeVerifyingKey: key(founderSeed),
-    vesselDisplayName: "founder", binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+    binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed: new Uint8Array(32).fill(44),
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(founderSeed)), "board:persona-kel");
@@ -50,7 +50,7 @@ async function admitInput() {
   const joineeRepo = repo();
   const daemonHandle = await seedDaemonDoc(joineeRepo);
   const secretHandle = await seedDaemonDoc(joineeRepo);
-  return { lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, secretHandle, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
+  return { lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, secretHandle, atomSeed, payload, nexusPubkey: key(founderSeed) };
 }
 
 describe("an admitted face seats no singular pin", () => {

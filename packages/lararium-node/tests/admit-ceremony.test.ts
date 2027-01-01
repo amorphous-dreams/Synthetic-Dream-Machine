@@ -82,7 +82,6 @@ async function found() {
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
     placeVerifyingKey: verifyingKey,
-    vesselDisplayName:  "The Strandbeest Shrine",
     binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:       "",
     nexusPubkey:          verifyingKey,
@@ -121,7 +120,6 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const joineeRepo = await openVessel();
     const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo),
       atomSeed: JOINEE_ATOM,
-      vesselDisplayName:  "Ichi",
       payload:              carried,
       nexusPubkey:          await pubOf(JOINEE_SEED),
     });
@@ -137,7 +135,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     expect(readFleetFrontier({ fleetRoot: root, board: undefined, lineage, seenRaises: [], pinned: null }).status).toBe("unknown");
     const refusedRepo = await openVessel();
     await expect(runApplyAdmitPayload({ lightHome: homeOnRepo(refusedRepo), repo: refusedRepo, daemonHandle: seedDaemonDoc(refusedRepo), ...memorySecretHome(refusedRepo), atomSeed: JOINEE_ATOM,
-      vesselDisplayName: "Ichi", payload: { ...carried, edgeFrontier: undefined } as never,
+      payload: { ...carried, edgeFrontier: undefined } as never,
       nexusPubkey: await pubOf(JOINEE_SEED) })).rejects.toThrow("lacks edgeFrontier");
 
     // ── THE ADMIT HANDS OUT THE JOINEE'S ARCHIVE, AND A SECOND ADMIT OVER A KEPT ARCHIVE RESTORES FROM IT. The
@@ -148,7 +146,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     await kept.hive.close();
     const anotherRepo = await openVessel();
     const again = await runApplyAdmitPayload({ lightHome: homeOnRepo(anotherRepo), repo: anotherRepo, daemonHandle: seedDaemonDoc(anotherRepo), ...memorySecretHome(anotherRepo), atomSeed: JOINEE_ATOM,
-      vesselDisplayName: "Ichi", payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: kept.rest.held()!,
+      payload: carried, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: kept.rest.held()!,
     });
     expect(await (await joineeOn(again.archive)).hive.knows(marker), "the admit kept what the standing archive held").toBe(true);
     expect(await (await joineeOn(applied.archive)).hive.knows(marker), "control: the first archive never held it").toBe(false);
@@ -183,7 +181,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     const admit = async (capEvents: readonly string[] | undefined): Promise<Hive> => {
       const repo = await openVessel();
       const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo), atomSeed: JOINEE_ATOM,
-        vesselDisplayName: "Ichi", payload: { ...base, ...(capEvents ? { capEvents } : {}) } as typeof base, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: waiting.held()!,
+        payload: { ...base, ...(capEvents ? { capEvents } : {}) } as typeof base, nexusPubkey: await pubOf(JOINEE_SEED), archiveBytes: waiting.held()!,
       });
       const doc = (await repo.find(applied.secretUrl as AutomergeUrl)).doc() as unknown as LarDoc;
       expect(Object.keys(doc.tiddlers).filter((t) => t.includes("/cap/")), "no document keeps a second copy of a key event").toEqual([]);
@@ -237,7 +235,6 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
     // vessel that believes it holds a delegation nobody signed.
     await expect(runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: seedDaemonDoc(repo), ...memorySecretHome(repo),
       atomSeed: JOINEE_ATOM,
-      vesselDisplayName:  "Ichi",
       nexusPubkey:          await pubOf(JOINEE_SEED),
       payload: {
         kind: "device-admit",

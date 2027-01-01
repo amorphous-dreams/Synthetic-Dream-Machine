@@ -18,7 +18,7 @@ import { openLocalSession } from "../../packages/lares-cli/src/session-connector
 import { seedUserBag } from "../harness/promote.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
-const BAG = "lar:///ha.ka.ba/bags/ford", SHORE = "ford-shore", PATH = "t.second.device/ledger", URI = `lar:///${PATH}`;
+const SHORE = "ford-shore", PATH = "t.second.device/ledger", URI = `lar:///${PATH}`;
 const page = (slot: string): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${PATH}"\n\`\`\`\n\n<<~ ahu slot=\`#/${slot}\`>>\n\n! ${slot}\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`;
@@ -37,7 +37,9 @@ const until = async (lar: LarInstance, args: readonly string[], holds: (r: CliRe
   }
 };
 const ok = (r: CliResult): boolean => r.json?.["ok"] === true;
-const READ = ["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0"];
+/** The book's address, as its making answers it: the word "ford" stays in its maker's own names, so another person's house reads the address. */
+let BAG = "";
+const read = (): string[] => ["get", `title=${wikiTitle(SHORE, URI)}`, `bag=${BAG}`, "meme=true", "mu=!0"];
 const stackFord = async (lar: LarInstance): Promise<void> => { await did(lar, ["wiki", "init", SHORE]); await did(lar, ["wiki", "add-bag", SHORE, BAG]); };
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat on every device", () => {
@@ -59,10 +61,10 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     if (!(await awaitRendezvous(phone))) throw new Error(`the phone bound no rendezvous:\n${phone.bootLog().slice(-900)}`);
     await crossingOpens(phone); step("the joiner's phone stands");
 
-    await did(A, ["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true"]);
+    BAG = String((await did(A, ["lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ford", "yes=true"]))["bag"]);
     await stackFord(A);
     await writes("count");
-    await did(A, ["nexus", "realm-bag", "ford"]); step("the book stands on the realm");
+    await did(A, ["nexus", "realm-bag", BAG]); step("the book stands on the realm");
 
     const charter = join(laptop.root, "charter.mem");
     writeFileSync(charter, (await A.cli(["nexus", "seal", "export", "json=false"])).stdout);
@@ -77,7 +79,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   afterAll(async () => { for (const lar of stood.reverse()) await lar.stop(); });
 
   test("CONTROL: the laptop that joined reads the book", async () => {
-    const r = await until(laptop, READ, ok);
+    const r = await until(laptop, read(), ok);
     expect(ok(r), `${said(r).slice(0, 400)}\n${tail(laptop)}`).toBe(true);
   });
 
@@ -90,10 +92,10 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   test("★ the phone reads it too, and nobody typed anything there ★", async () => {
     const shore = await phone.cli(["wiki", "add-bag", SHORE, BAG, "json=true"]);
     if (!ok(shore)) await stackFord(phone);
-    const r = await until(phone, READ, ok);
+    const r = await until(phone, read(), ok);
     expect(ok(r), `${said(r).slice(0, 400)}\nPHONE\n${tail(phone)}\nLAPTOP\n${tail(laptop)}\nA\n${tail(A)}`).toBe(true);
     expect(said(r)).toContain("#/count");
-    expect(ok(await until(laptop, READ, ok)), "the laptop reads on").toBe(true);
+    expect(ok(await until(laptop, read(), ok)), "the laptop reads on").toBe(true);
   });
 
   test("the phone stands again on the same seat", async () => {
@@ -102,19 +104,19 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     phone = await openStaged({ tag: "seat-phone-again", root, port, found: async () => {} });
     stood[2] = phone;
     if (!(await awaitRendezvous(phone))) throw new Error(`the phone woke and served no door:\n${phone.bootLog().slice(-900)}`);
-    const r = await until(phone, READ, ok);
+    const r = await until(phone, read(), ok);
     expect(ok(r), `${said(r).slice(0, 400)}\n${tail(phone)}`).toBe(true);
   });
 
   test("A writes on, and both devices read the new page", async () => {
     await writes("tally");
-    for (const lar of [laptop, phone]) { const r = await until(lar, READ, holds("tally")); expect(holds("tally")(r), `${said(r).slice(0, 400)}\n${tail(lar)}`).toBe(true); }
+    for (const lar of [laptop, phone]) { const r = await until(lar, read(), holds("tally")); expect(holds("tally")(r), `${said(r).slice(0, 400)}\n${tail(lar)}`).toBe(true); }
   });
 
   test("the phone says it waits for a pass, and names the act that gives one", async () => {
     const r = await until(phone, ["edge", "devices"], (it) => it.stdout.includes("pass=true"), 30_000);
     expect(r.stdout, `${said(r)}\n${tail(phone)}`).toContain("run `lares edge devices pass=true` once on the device where you joined that Nexus");
-    expect((await phone.cli(READ)).stderr, "a plain read says it too").toContain("lares edge devices pass=true");
+    expect((await phone.cli(read())).stderr, "a plain read says it too").toContain("lares edge devices pass=true");
   });
 
   test("★ with a pass of its own the phone reads A's new pages while the laptop sleeps, after a restart too ★", async () => {
@@ -123,21 +125,21 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     while (!phone.bootLog().includes(calls) && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 500));
     await laptop.stopDaemonOnly(); step("the laptop sleeps");
     await writes("solo");
-    const alone = await until(phone, READ, holds("solo"), 60_000);
+    const alone = await until(phone, read(), holds("solo"), 60_000);
     expect(holds("solo")(alone), `${passed.stdout}${passed.stderr}\n${said(alone).slice(0, 400)}\nPHONE\n${tail(phone)}\nA\n${tail(A)}`).toBe(true);
     const { root, port } = phone;
     await phone.stopDaemonOnly();
     phone = stood[2] = await openStaged({ tag: "seat-phone-alone", root, port, found: async () => {} });
     if (!(await awaitRendezvous(phone))) throw new Error(`the phone woke and served no door:\n${phone.bootLog().slice(-900)}`);
     await writes("dusk");
-    const later = await until(phone, READ, holds("dusk"));
+    const later = await until(phone, read(), holds("dusk"));
     expect(holds("dusk")(later), `${said(later).slice(0, 400)}\n${tail(phone)}`).toBe(true);
     expect(later.stderr, "and falls quiet once the pass stands").not.toContain("pass=true");
     const devices = await phone.cli(["edge", "devices"]);
     expect(devices.stdout).not.toContain("pass=true");
     laptop = stood[1] = await openStaged({ tag: "seat-B-again", root: laptop.root, port: laptop.port, found: async () => {} });
     if (!(await awaitRendezvous(laptop))) throw new Error(`the laptop woke and served no door:\n${laptop.bootLog().slice(-900)}`);
-    expect(holds("dusk")(await until(laptop, READ, holds("dusk"))), tail(laptop)).toBe(true);
+    expect(holds("dusk")(await until(laptop, read(), holds("dusk"))), tail(laptop)).toBe(true);
   });
 
   test.skipIf(seatLaunched)("the phone gets lost: the card ends its seat at A's Nexus, and A's next page reaches the laptop alone", async () => {
@@ -147,8 +149,8 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     const ended = await laptop.cli(["edge", "kapae", "device=blue phone", "for-good=true"]);
     expect(ended.stdout, said(ended)).toContain('Done. "blue phone" lost its seat for good.');
     await writes("winter");
-    const r = await until(laptop, READ, holds("winter"));
+    const r = await until(laptop, read(), holds("winter"));
     expect(holds("winter")(r), `${said(r).slice(0, 400)}\n${tail(laptop)}`).toBe(true);
-    expect(holds("winter")(await until(phone, READ, holds("winter"), 20_000))).toBe(false);
+    expect(holds("winter")(await until(phone, read(), holds("winter"), 20_000))).toBe(false);
   });
 });
