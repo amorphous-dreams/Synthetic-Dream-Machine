@@ -14,10 +14,13 @@
  *
  * A WIKI THE HOUSE STANDS MAY HOLD NO ID (the herm, the manual, every wiki of a house without a face): its slug serves as its word and its id.
  *
+ * WHAT THIS HOUSE'S FOLDERS SAY COMES LAST (`realms`): a face reaches `kahu:garden` though another face made the realm and its own book holds no
+ * page for it. A wiki somebody handed over answers beside its maker's name too (`from`), where the folders say who made it.
+ *
  * Pure: no document, no disk, no clock.
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { calledOf, type HandedWiki, type IslandWord } from "./island.js";
+import { calledOf, type HandedWiki, type IslandWord, type RealmWord } from "./island.js";
 import { answersFor, linksOf, livingLink, NAMES_BOOK, spellsId, titleList, wordKey, type Page, type PlaceBook, type Walked } from "./place-book.js";
 import { OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
 import { realmsWorn } from "./stands-in.js";
@@ -31,11 +34,15 @@ export interface NamesFrom {
   /** The wikis this house stands by a word alone. */
   readonly house?: Iterable<string>;
   readonly listed?: ListedOf;
+  /** The realms and makers this house's folders name. */
+  readonly realms?: readonly RealmWord[];
   /** The page in hand came from this maker, so a word there means what they meant. */
   readonly within?: string | null;
 }
 export interface NamesReader {
   lead(asked: WordsAsked): Walked;
+  /** Every wiki `who` handed over that goes by this word, now or, where none does now, before. */
+  from(who: string, wiki: string): readonly string[];
   wordOf(id: string): IslandWord | null;
   near(): readonly string[];
 }
@@ -50,11 +57,23 @@ export function handedPages(mine: PlaceBook, handed: Iterable<HandedWiki>): Plac
   return { titles: () => [...held, ...laid.keys()], page: (title) => laid.get(title) ?? mine.page(title) };
 }
 
-export function namesReader({ mine, handed = [], house = [], listed, within = null }: NamesFrom): NamesReader {
+export function namesReader({ mine, handed = [], house = [], listed, realms = [], within = null }: NamesFrom): NamesReader {
   const given = [...handed], slugs = new Set([...house].filter((slug) => !spellsId(slug)));
   const book = mine === null ? null : handedPages(mine, given), links = book === null ? [] : linksOf(book);
   const theirs: MakersWiki[] = within === null ? [] : given.filter((one) => one.maker === within).map((one) => ({ id: one.slug, words: [calledOf(one), ...one.wore ?? []] }));
   const missed = (got: Walked): boolean => "stopped" in got && (got.stopped === "no-such-name" || got.stopped === "not-here-yet");
+  /** The wiki a folder's realm names, where this reader reaches it. */
+  const foldered = (realm: string, wiki: string): string | null => {
+    const there = realm === "" ? [] : realms.filter((one) => one.maker !== true && wordKey(one.owner) === wordKey(realm));
+    const held = wiki === "" ? there.find((one) => one.starts === true) ?? there.find((one) => one.slug === one.owner) : there.find((one) => wordKey(one.slug) === wordKey(wiki));
+    const runs = held === undefined ? null : held.space ?? held.slug;
+    return runs !== null && (slugs.has(runs) || livingLink(links, runs) !== null) ? runs : null;
+  };
+  const from = (who: string, wiki: string): readonly string[] => {
+    const made = new Set(realms.flatMap((one) => (one.maker === true && wordKey(one.owner) === wordKey(who) ? [one.space ?? one.slug] : []))), theirs = given.filter((one) => made.has(one.slug));
+    const now = theirs.filter((one) => one.slug === wiki || wordKey(calledOf(one)) === wordKey(wiki) || realms.some((held) => held.maker === true && (held.space ?? held.slug) === one.slug && wordKey(held.slug) === wordKey(wiki)));
+    return (now.length > 0 ? now : theirs.filter((one) => one.wore?.some((word) => wordKey(word) === wordKey(wiki)))).map((one) => one.slug).sort();
+  };
   const lead = (asked: WordsAsked): Walked => {
     const realm = asked.realm ?? "", wiki = asked.wiki ?? "", home = realm !== "" && (wiki === "" || wordKey(wiki) === wordKey(realm));
     const got = thingAt(book, { realm, wiki }, { ...(listed ? { listed } : {}), within: theirs });
@@ -63,7 +82,12 @@ export function namesReader({ mine, handed = [], house = [], listed, within = nu
     const start = home && wiki !== "" ? thingAt(book, { realm }, listed ? { listed } : {}) : got;
     if (!missed(start)) return start;
     const word = wordKey(realm === "" ? wiki : home ? realm : "");
-    return slugs.has(word) ? { route: [MY_BOOK, word] } : got;
+    if (slugs.has(word)) return { route: [MY_BOOK, word] };
+    const folder = foldered(realm, home ? "" : wiki);
+    if (folder !== null) return { route: [MY_BOOK, folder] };
+    // A wiki that came with no realm still answers as the one of its own name.
+    const alone = home ? thingAt(book, { wiki: realm }, { within: theirs }) : got;
+    return missed(alone) ? got : alone;
   };
   const leadsTo = (id: string, asked: WordsAsked): boolean => { const got = lead(asked); return "route" in got && !("stopped" in got) && got.route.at(-1) === id; };
   const wordOf = (id: string): IslandWord | null => {
@@ -81,5 +105,5 @@ export function namesReader({ mine, handed = [], house = [], listed, within = nu
     return { owner: null, slug: link.id };
   };
   const near = (): readonly string[] => [...new Set([...slugs, ...links.filter((link) => answersFor(link, "wiki") && link.word !== "" && livingLink(links, link.id) === link).map((link) => link.word)])].sort();
-  return { lead, wordOf, near };
+  return { lead, from, wordOf, near };
 }

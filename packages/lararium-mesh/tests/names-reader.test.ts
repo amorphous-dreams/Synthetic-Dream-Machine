@@ -63,3 +63,20 @@ describe("the word an address prints", () => {
     expect(namesReader({ mine: shelf(face, play.page, inner.page) }).lead({ realm: "play", wiki: "play" })).toEqual(lands(play.id, inner.id)); expect(reader.lead({ realm: "play", wiki: "play" })).toEqual(lands(play.id));
   });
 });
+
+describe("what this house's folders say", () => {
+  const garden = given("garden"), kahu = given("kahu"), other = given("garden", "2c2c2c2c", ["plot"]);
+  const realms = [{ owner: "kahu", slug: "garden", space: garden.slug }, { owner: "steward", slug: "garden", space: garden.slug, maker: true as const }, { owner: "ben", slug: "garden", space: other.slug, maker: true as const }];
+  const reader = namesReader({ mine: shelf(face), handed: [garden, kahu, other], realms });
+  test("a realm another face made opens its wikis here, and its home goes by its own word", () => {
+    expect(reader.lead({ realm: "kahu", wiki: "garden" })).toEqual(lands(garden.slug)); expect(reader.lead({ realm: "kahu" })).toEqual(lands(kahu.slug));
+    expect(reader.lead({ realm: "kahu", wiki: "shed" })).toMatchObject({ stopped: "no-such-name" }); expect(reader.lead({ realm: "forge", wiki: "garden" })).toMatchObject({ stopped: "no-such-name" });
+  });
+  test("RED: a folder's word opens nothing this reader was never handed", () => {
+    expect(namesReader({ mine: shelf(face), realms }).lead({ realm: "kahu", wiki: "garden" })).toMatchObject({ stopped: "no-such-name" }); expect(namesReader({ mine: shelf(face), realms }).from("steward", "garden")).toEqual([]);
+  });
+  test("one word from two people parts by who handed it, and an earlier word leads there too", () => {
+    expect(reader.lead({ wiki: "garden" })).toMatchObject({ stopped: "several" });
+    expect(reader.from("steward", "Garden")).toEqual([garden.slug]); expect(reader.from("ben", "garden")).toEqual([other.slug]); expect(reader.from("ben", "plot")).toEqual([other.slug]); expect(reader.from("cy", "garden")).toEqual([]);
+  });
+});
