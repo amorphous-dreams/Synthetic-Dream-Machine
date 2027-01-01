@@ -39,12 +39,19 @@
  * digest to its own stamp). A grantee that edited its entry (a layer it added, `lares wiki add-bag`) keeps its edit, and the
  * landing names that entry (`kept`). An entry that still reads the same writes nothing.
  *
+ * ONLY AN ACT OPENS, NARROWS OR ENDS. Each device rests which locks its own landings asked seats on (`landed`), each entry as its seats land. A
+ * line that stands asks for nothing, so a seat another device ended stays ended (`endedElsewhere`) until a person gives it afresh. A name
+ * that left the file by any hand but the share door's keeps its seat, and the landing names it while the lock still holds it
+ * (`endingsOwed`): a line that says whom it ends ends them. A seat no line here names stays, and the landing says so (`beside`).
+ *
  * DAM: a catalog half takes a handed entry only through mesh's `landRecords` door.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { SeatNeedsCard } from "./share-seat.js";
 import { faceWho } from "@lararium/mesh/face-who";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import type { SeatHeld } from "@lararium/mesh/share-config";
 import {
   owedGrants,
   resolveShare,
@@ -65,6 +72,8 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { landRecords, movedFields, storedRecord, storedSides, type MovedFields } from "@lararium/mesh/stored-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { bareId } from "./bare-id.js";
+import type { SeatRight } from "./seats-to-give.js";
 
 /** A face of the vessel as the share door reads it: its handle index, its key and pet-name, and, while lit, its group and catalog half. */
 export interface ShareLitFace extends ShareFace {
@@ -73,7 +82,26 @@ export interface ShareLitFace extends ShareFace {
   readonly catalog: () => Promise<{ doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown } | null>;
 }
 
+/** What this device's landings last asked, by entry. */
+export interface LandedMemory {
+  read(): Promise<ReadonlyMap<string, LandedShare>>;
+  rest(share: string, landed: LandedShare): Promise<void>;
+  /** Whether a person wrote this entry; the household's default names nobody by hand, so its absence leaves no ending owed. */
+  readonly line: (entry: ShareEntry) => boolean;
+  /** Whether what rests under that key goes on under another, or may: no line left, so no ending stands owed. */
+  readonly goesOn: (share: string) => boolean;
+}
+/** Each face's key, with the right this device asked for it on each lock. */
+export type LandedSeats = ReadonlyMap<string, ReadonlyMap<string, SeatRight>>;
+export interface LandedShare { readonly entry: Pick<ShareEntry, "slug" | "kind" | "owner">; readonly line: boolean; readonly seats: LandedSeats; /** The memory stands and does not read. */ readonly torn?: true }
+
 export interface ShareApplyDeps {
+  /** Absent: this landing remembers nothing, so each named face takes its seat and only `unshare` and `retract` end one. */
+  readonly landed?: LandedMemory;
+  /** The faces a person named on this very line, by entry and handle index: each takes its seat afresh, whoever ended it. */
+  readonly afresh?: ReadonlyArray<{ readonly slug: string; readonly grantee: number }>;
+  /** Whether the grantee still sits on any of these locks, by the owner's own hive; null where either face stands shut. */
+  readonly sits?: (owner: number, grantee: number, locks: readonly string[]) => Promise<boolean | null>;
   readonly entries: () => Promise<readonly ShareEntry[]>;
   readonly faces: readonly ShareLitFace[];
   /**
@@ -81,12 +109,12 @@ export interface ShareApplyDeps {
    * already held that delegation (the roster's own read), so a replay counts as no move; a port that answers nothing reads fresh.
    * It answers the `locks` the seat stands on, which the hand-over rests in the grantee's entry.
    */
-  readonly grant: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | { readonly fresh?: boolean; readonly locks?: readonly string[] }>;
+  readonly grant: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string; readonly landed?: ReadonlyMap<string, SeatRight> }) => Promise<void | { readonly fresh?: boolean; readonly locks?: readonly string[]; readonly gone?: true }>;
   /**
    * Take `bag` back from the grantee's hive at the owner's (both lit): the undoing of `grant`. Only a landing that names `unshare`
-   * calls it. Absent, an unshared entry's grants stay standing and the landing names them (`standing`).
+   * calls it. It answers false where nobody sat there. Absent, an unshared entry's grants stay standing and the landing names them (`standing`).
    */
-  readonly revoke?: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void>;
+  readonly revoke?: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | boolean>;
   /** The entries (`shareEntryKey`; a slug alone names its first) the operator unshares now: their grants revoke instead of landing, and their working layers seat no one. The entries still stand in `entries` for this landing. */
   readonly unshare?: readonly string[];
   /**
@@ -117,7 +145,7 @@ export interface ShareApplyDeps {
   /** The face whose hand lands this share (the worn one): a house canon wiki no face stood yet shares under it. */
   readonly lander?: number | null;
   /** `handedAs`: the slug each member's catalog names the wiki under. */
-  readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string; readonly handedAs: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>, unheard: boolean) => Promise<ShareWorkingLayerLanded>;
+  readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string; readonly handedAs: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write"; readonly landed?: ReadonlyMap<string, SeatRight> }>, ends: "all" | readonly string[]) => Promise<ShareWorkingLayerLanded>;
 }
 
 /** One wiki entry's working layer as the landing reports it. */
@@ -125,6 +153,14 @@ export interface ShareWorkingLayerLanded {
   readonly slug: string; readonly members: number;
   /** Each circle whose seat this landing ended. */
   readonly removed: readonly string[];
+  /** The locks this landing asked seats on. */
+  readonly locks?: readonly string[];
+  /** Each circle this device's share names whose seat another device ended. */
+  readonly gone?: readonly string[];
+  /** Each circle on the lock that no share of this device names. */
+  readonly beside?: readonly string[];
+  /** `LayerLanded.held`, by circle. */
+  readonly held?: ReadonlyMap<string, readonly string[]>;
   /** Each member face (its handle index) that held a writer's seat and reads alone from this landing on. */
   readonly demoted?: readonly number[];
   /** How many member faces this landing seated that the roster did not already hold (a replay seats none). */
@@ -133,12 +169,27 @@ export interface ShareWorkingLayerLanded {
   readonly owner?: number;
 }
 
+/** One face's seat under one share, as a landing names it; `whole` where the whole share left the file. */
+export interface SeatNamed { readonly slug: string; readonly kind: ShareEntry["kind"]; readonly grantee: number; readonly whole?: true }
+
 export interface ShareApplied {
+  /** Each face whose seat this landing ended, on a bag or a layer, because a line said so. */
+  readonly left?: readonly SeatNamed[];
+  /** Each seat this landing could not end, for the owner's card to end (`guest-seat-end`). */
+  readonly cardEnds?: readonly SeatHeld[];
   /** Each entry a grantee edited since its hand-over: its edit stands over the owner's newer entry, named so a person weighs it. */
   readonly kept?: readonly string[];
   /** Each bag a shared wiki stacks that no share hands its guest, by the maker's word for it. `lent`: the maker holds it by another face's share, so only that face hands it on. */
   readonly stayHome?: ReadonlyArray<{ readonly slug: string; readonly bag: string; readonly grantee: number; readonly lent?: true }>;
   readonly granted: number;
+  /** Each face a line here still names whose seat another device ended: no landing gives it back, and a person may, by naming it. */
+  readonly endedElsewhere?: readonly SeatNamed[];
+  /** Each face that left this device's file and still sits on a lock this device seated it on: a line that names it ends that seat. */
+  readonly endingsOwed?: readonly SeatNamed[];
+  /** Each share whose memory on this device does not read: it opens nothing until a person shares it by name. */
+  readonly unremembered?: readonly string[];
+  /** Each share that left the file while this device's note of it does not read: whoever it let in sits on, and nobody here can say who. */
+  readonly unlisted?: readonly string[];
   /**
    * Of the granted, how many MOVED something this landing: a delegation the owner's roster did not hold yet, an entry written into
    * a grantee's open half, or a grant that had waited behind its flag. A replay over a landed share moves none, so a door that
@@ -289,7 +340,11 @@ async function landEntries(half: { doc(): LarDoc | undefined; change(fn: (d: Lar
 }
 
 export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
-  const entries = await deps.entries();
+  const lines = await deps.entries(), remembered = await deps.landed?.read() ?? new Map<string, LandedShare>();
+  // A SHARE MISSING FROM THE FILE ends where a person names it: the memory says whom it seated.
+  const readBack = ([, { entry, seats }]: [string, LandedShare]): ShareEntry => ({ ...entry, read: [...seats.keys()].join(" "), write: [...seats].filter(([, locks]) => [...locks.values()].includes("edit")).map(([who]) => who).join(" ") });
+  const takenOut = [...remembered].filter(([share, { seats }]) => seats.size > 0 && deps.unshare?.includes(share) && !lines.some((entry) => shareEntryKey(entry) === share)).map(readBack);
+  const entries = [...lines, ...takenOut];
   const halves = new Map<number, Awaited<ReturnType<ShareLitFace["catalog"]>>>();
   for (const face of deps.faces) {
     const tc = performance.now();
@@ -359,7 +414,39 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const byKey = (key: string): ShareEntry | undefined => entries.find((r) => shareEntryKey(r) === key) ?? entries.find((r) => r.slug === key);
   const entryOf = (g: OwedGrant): ShareEntry => entries.find((r) => shareEntryKey(r) === g.share)!;
   const unshared = new Set((deps.unshare ?? []).flatMap((key) => byKey(key) ?? []));
-  const grants = [...owed, ...handOvers].filter((g) => !unshared.has(entryOf(g)));
+  /** A TORN MEMORY OPENS NOTHING: this device seated somebody here and cannot say whom, so an ended guest could stand among the names. A line that shares it says the whole of it afresh. */
+  const torn = (entry: ShareEntry): boolean => remembered.get(shareEntryKey(entry))?.torn === true && !(deps.afresh ?? []).some((a) => byKey(a.slug) === entry) && !unshared.has(entry);
+  const grants = [...owed, ...handOvers].filter((g) => !unshared.has(entryOf(g)) && !torn(entryOf(g)));
+  const keyAt = (index: number): string | null => deps.faces.find((f) => f.handleIndex === index)?.key ?? null;
+  const seats = new Map([...remembered].map(([share, { seats: held }]) => [share, new Map([...held].map(([who, locks]) => [who, new Map(locks)] as const))] as const));
+  const endedElsewhere: SeatNamed[] = [], endingsOwed: SeatNamed[] = [], cardEnds: SeatHeld[] = [];
+  const left: SeatNamed[] = [];
+  const leaves = (entry: ShareEntry, grantee: number | undefined): void => { const slug = shareEntryKey(entry); if (grantee !== undefined && !left.some((one) => one.slug === slug && one.grantee === grantee)) left.push({ slug, kind: entry.kind, grantee }); };
+  const heldBy = (entry: ShareEntry, owner: number, who: string, locks: readonly string[]): number | undefined => {
+    const circle = bareId(who), slug = shareEntryKey(entry), at = cardEnds.findIndex((one) => one.slug === slug && one.circle === circle);
+    const grantee = deps.faces.find((f) => f.group && bareId(f.group) === circle)?.handleIndex;
+    const one: SeatHeld = { slug, kind: entry.kind, owner, ...(grantee === undefined ? {} : { grantee }), circle, locks: [...new Set([...cardEnds[at]?.locks ?? [], ...locks])] };
+    if (at < 0) cardEnds.push(one); else cardEnds[at] = one;
+    return grantee;
+  };
+  /** What this device last asked for that face, or nothing where a person names the face on this line. */
+  const landedFor = (entry: ShareEntry, grantee: number): { landed?: ReadonlyMap<string, SeatRight> } => {
+    const key = keyAt(grantee), held = key === null ? undefined : remembered.get(shareEntryKey(entry))?.seats.get(key);
+    return held === undefined || remembered.get(shareEntryKey(entry))?.torn || (deps.afresh ?? []).some((a) => a.grantee === grantee && byKey(a.slug) === entry) ? {} : { landed: held };
+  };
+  const gone = (entry: ShareEntry, grantee: number): void => { if (!endedElsewhere.some((one) => one.slug === shareEntryKey(entry) && one.grantee === grantee)) endedElsewhere.push({ slug: shareEntryKey(entry), kind: entry.kind, grantee }); };
+  const asked = (entry: ShareEntry, grantee: number, right: SeatRight, locks: readonly string[] | undefined): void => {
+    const key = keyAt(grantee), share = shareEntryKey(entry), held = seats.get(share) ?? seats.set(share, new Map()).get(share)!;
+    if (key !== null && locks?.length) held.set(key, new Map([...held.get(key) ?? [], ...locks.map((lock) => [lock, right] as const)]));
+  };
+  const same = (a: LandedSeats | undefined, b: LandedSeats): boolean => JSON.stringify([...a ?? []].map(([who, locks]) => [who, [...locks]])) === JSON.stringify([...b].map(([who, locks]) => [who, [...locks]]));
+  /** EACH ENTRY RESTS AS ITS OWN SEATS LAND, so one that waits on a person holds no other back. */
+  const restOf = async (share: string, entry: LandedShare["entry"], line: boolean): Promise<void> => {
+    const held = seats.get(share);
+    if (held !== undefined && !same(remembered.get(share)?.seats, held)) await deps.landed?.rest(share, { entry: { slug: entry.slug, kind: entry.kind, ...(entry.owner ? { owner: entry.owner } : {}) }, line, seats: held });
+  };
+  const restEntry = (entry: ShareEntry): Promise<void> => restOf(shareEntryKey(entry), entry, remembered.get(shareEntryKey(entry))?.line || (deps.landed?.line(entry) ?? false));
+  const retract = deps.retract ?? [], bagFreed = new Set<string>();
   /** A share ended for one lit face: what it handed leaves that face's catalog, under the slug it was handed as. */
   const endFor = async (entry: ShareEntry, owner: number, grantee: number): Promise<void> => {
     const maker = deps.faces.find((f) => f.handleIndex === owner)?.key ?? null;
@@ -385,8 +472,8 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     for (const g of owed.filter((o) => entryOf(o) === entry)) {
       const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
       if (!owner?.group || !grantee?.group || !halves.get(g.owner) || !deps.revoke) { standingShares.add(entry); continue; }
-      try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
-      catch (e) { standingShares.add(entry); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
+      try { if (await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) leaves(entry, g.grantee); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
+      catch (e) { standingShares.add(entry); if (e instanceof SeatNeedsCard) heldBy(entry, g.owner, e.circle, e.locks); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
     }
   }
   // A NAME TAKEN OUT TAKES ITS GRANT BACK: the owner's hive revokes the pair; a face of the pair that stands shut keeps it, named.
@@ -394,7 +481,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const stillGranted: Array<{ slug: string; grantee: number }> = [];
   /** Whether the narrowed entry still names the face: a writer turned reader keeps the wiki. */
   const stillNamed = (entry: ShareEntry, owner: number, grantee: number): boolean => resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: deps.faces, owner }).read.includes(grantee);
-  for (const r of deps.retract ?? []) {
+  for (const r of retract) {
     const entry = byKey(r.slug);
     if (!entry) continue;
     const bag = shareEntryBag(entry);
@@ -416,12 +503,14 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const grantee = deps.faces.find((f) => f.handleIndex === r.grantee);
     if (ownerIndex === null || !owner?.group || !grantee?.group || !halves.get(ownerIndex) || !deps.revoke) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); continue; }
     try {
-      await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group });
+      // A seat this landing ended itself tells of no other device, so a writer turned reader takes the smaller one.
+      if (await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) { bagFreed.add(`${shareEntryKey(entry)} ${r.grantee}`); leaves(entry, r.grantee); }
       if (!stillNamed(entry, ownerIndex, r.grantee)) await endFor(entry, ownerIndex, r.grantee);
       retracted++;
       for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: ownerIndex, grantee: r.grantee, access }, deps.salt));
     } catch (e) {
       stillGranted.push({ slug: r.slug, grantee: r.grantee });
+      if (e instanceof SeatNeedsCard) heldBy(entry, ownerIndex, e.circle, e.locks);
       deps.log?.(`[share-apply] retract ${bag} ${faceWho(ownerIndex)} -> ${faceWho(r.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
@@ -448,7 +537,10 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     let wrote = false;
     try {
       // THE SEAT LANDS FIRST, and names the locks it stands on; the entry then rests those locks, so no catalog names a bag before a seat opens it.
-      const delegated = house ? { fresh: false } : await deps.grant({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group });
+      const delegated = house ? { fresh: false } : await deps.grant({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group, ...(bagFreed.has(`${shareEntryKey(shared)} ${g.grantee}`) ? {} : landedFor(shared, g.grantee)) });
+      // AN ENDED SEAT HANDS OVER NOTHING.
+      if (delegated && "gone" in delegated && delegated.gone) { gone(shared, g.grantee); await deps.flag.clear(flag); continue; }
+      if (!house) asked(shared, g.grantee, g.access === "edit" ? "edit" : "read", delegated && "locks" in delegated ? delegated.locks : undefined);
       const fresh = !(delegated && delegated.fresh === false);
       const locks = delegated && "locks" in delegated && delegated.locks ? delegated.locks : undefined;
       const handing = owned.map((t) => ({ title: wikiEntryTitle(t.title, shared.slug, word), entry: storedRecord(handedEntry(
@@ -487,10 +579,12 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       if (!reads) stayHome.push({ slug: shared.slug, bag: word, grantee: g.grantee, ...(lent ? { lent: true as const } : {}) });
     }
   }
+  for (const entry of entries) await restEntry(entry);
   const workingLayers: ShareWorkingLayerLanded[] = [];
+  const refused: unknown[] = [];
   if (deps.workingLayer) {
     for (const entry of entries) {
-      if (entry.kind !== "wiki") continue;
+      if (entry.kind !== "wiki" || torn(entry)) continue;
       const bag = shareEntryBag(entry), ending = unshared.has(entry);
       // THE OWNER: the face whose catalog names the wiki's canon. A house canon wiki shares under the face that holds its recipe
       // as a named owner, else under a lander the entry names its owner; a grantee's replay of this landing never takes it over.
@@ -505,22 +599,54 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       if (owner.key === null) continue;
       const runs = handedAs(entry, owner.key);
       const answer = resolveShare({ bag, entries: [entry], faces: deps.faces, owner: owner.handleIndex });
-      const members: Array<{ handleIndex: number; group: string; access: "read" | "write" }> = [];
+      const members: Array<{ handleIndex: number; group: string; access: "read" | "write"; landed?: ReadonlyMap<string, SeatRight> }> = [];
       let shut = 0;
-      // AN UNSHARED ENTRY NAMES NOBODY, so every seat it gave ends.
+      // AN UNSHARED ENTRY NAMES NOBODY, and its landing ends every seat on the layer.
       for (const index of ending ? [] : answer.read) {
         if (index === owner.handleIndex) continue;
         const face = deps.faces.find((f) => f.handleIndex === index);
-        if (!face?.group) { shut++; continue; }   // a shut face seats at its next light: its canon grant already waits behind a flag
-        members.push({ handleIndex: index, group: face.group, access: answer.write.includes(index) ? "write" : "read" });
+        if (!face?.group || !halves.get(index)) { shut++; continue; }   // a face that stands shut, or whose own list does not open, seats at a later landing: its canon grant already waits behind a flag
+        const access = answer.write.includes(index) ? "write" : "read";
+        members.push({ handleIndex: index, group: face.group, access, ...landedFor(entry, index) });
       }
       const tw = performance.now();
-      const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group, handedAs: runs }, members, shut > 0);
-      if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut, so this landing ends no seat`);
-      workingLayers.push({ ...bench, owner: owner.handleIndex });
+      let bench: ShareWorkingLayerLanded;
+      // ONE WIKI THAT REFUSES HOLDS NO OTHER BACK: the rest land and rest, and the first refusal speaks at the end.
+      try { bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group, handedAs: runs }, members,
+        ending ? "all" : retract.filter((r) => byKey(r.slug) === entry && !answer.read.includes(r.grantee)).flatMap((r) => deps.faces.find((f) => f.handleIndex === r.grantee)?.group ?? [])); }
+      catch (e) { refused.push(e); continue; }
+      if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut or open no list, and each takes its seat at a later landing`);
+      for (const member of members) if (bench.gone?.some((circle) => bareId(circle) === bareId(member.group))) gone(entry, member.handleIndex); else asked(entry, member.handleIndex, member.access === "write" ? "edit" : "read", bench.locks);
+      await restEntry(entry);
+      const { held: stuck, ...landedLayer } = bench;
+      for (const [circle, locks] of stuck ?? []) {
+        const grantee = heldBy(entry, owner.handleIndex, circle, locks);
+        if (ending) standingShares.add(entry);
+        else for (const r of retract) if (byKey(r.slug) === entry && r.grantee === grantee && !stillGranted.some((one) => one.slug === r.slug && one.grantee === grantee)) stillGranted.push({ slug: r.slug, grantee });
+      }
+      for (const circle of bench.removed) leaves(entry, deps.faces.find((f) => f.group && bareId(f.group) === bareId(circle))?.handleIndex);
+      workingLayers.push({ ...landedLayer, owner: owner.handleIndex });
       deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) landed in ${Math.round(performance.now() - tw)}ms`);
     }
   }
+  // WHO LEFT THE FILE AND SITS ON A LOCK STILL gets named; one the lock lacks leaves the memory.
+  const unlisted: string[] = [];
+  for (const [share, { entry, line, torn: unread }] of remembered) {
+    const stands = lines.find((one) => shareEntryKey(one) === share), held = seats.get(share)!;
+    if (!line || (!stands && deps.landed!.goesOn(share))) continue;
+    if (unread && !stands) { unlisted.push(share); continue; }
+    const owner = deps.faces.find((f) => f.key !== null && f.key === entry.owner)?.handleIndex ?? (stands ? ownerOf(stands) : null);
+    const named = stands && !unshared.has(stands) ? resolveShare({ bag: shareEntryBag(stands), entries: [stands], faces: deps.faces, ...(owner === null ? {} : { owner }) }).read : [];
+    for (const [who, locks] of [...held]) {
+      const grantee = deps.faces.find((f) => f.key === who)?.handleIndex;
+      if (grantee === undefined || owner === null || grantee === owner || named.includes(grantee)) continue;
+      const sits = await deps.sits?.(owner, grantee, [...locks.keys()]) ?? null;
+      if (sits) endingsOwed.push({ slug: share, kind: entry.kind, grantee, ...(stands ? {} : { whole: true }) }); else if (sits === false) held.delete(who);
+    }
+    await restOf(share, entry, line);
+  }
+  // A refusal speaks last, and says what this landing owes beside it.
+  if (refused.length > 0) { for (const { slug, grantee } of endingsOwed) deps.log?.(`[share-apply] ${faceWho(grantee)} left the line for ${slug} and reads it yet`); throw refused[0]; }
   const waiting = new Set<string>();
   for (const entry of entries) for (const name of resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: deps.faces }).waiting) waiting.add(name);
   deps.log?.(`[share-apply] done in ${Math.round(performance.now() - t0)}ms: ${granted} granted, ${pending} pending, ${workingLayers.length} working layer(es)`);
@@ -532,5 +658,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const notTheOwner = ownerless.filter(handedHere).map(shareEntryKey).sort();
   const unowned = ownerless.filter((entry) => !handedHere(entry)).map(shareEntryKey).sort();
   const standing = [...standingShares].map(shareEntryKey).sort();
-  return { granted, moved, pending, ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  // Who still sits by another device's word has not left.
+  const leftWhole = left.filter((one) => !cardEnds.some((held) => held.slug === one.slug && held.grantee === one.grantee));
+  return { granted, moved, pending, ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(unlisted.length > 0 ? { unlisted } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }

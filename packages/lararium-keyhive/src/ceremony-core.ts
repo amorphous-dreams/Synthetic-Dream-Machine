@@ -75,7 +75,8 @@ import { FACE_CHECKPOINT_INFO, DYAD_ID_DOMAIN } from "@lararium/mesh/domains";
 import { enrolDevice, sealGroupSecret, groupSecretSealTitle, type GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { writePersonaAct, signFoundingLog, landPersonaActs } from "@lararium/mesh/persona-act-board";
-import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "@lararium/mesh/face-relation";
+import { openFaceBook } from "./face-book.js";
+import { FACE_PLANE, faceRelationOf, faceRelationOfName, mintFaceRelation } from "@lararium/mesh/face-relation";
 import { faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { landFleetGenesis } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
@@ -89,7 +90,7 @@ import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
 import { buildCeremonyTiddlers, landCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
-import { hex as hexEncode } from "@lararium/mesh/crypto";
+import { hexToBytes, hex as hexEncode } from "@lararium/mesh/crypto";
 import { type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -277,7 +278,8 @@ export interface FaceFoundingInput {
   vesselTag:          VesselFaceTagDoor;
   /** The face's own home, lit once the key work closes: its planes, its stage and its board begin there. */
   lightHome:          LightFaceHome;
-  faceRelation?: string;
+  /** The face's private name (32 bytes, hex), off its card: the face's relation grows from it, and the founding opens its book of names at the address it computes. Absent, the relation draws by chance and no book opens. */
+  privateName?: string;
 }
 
 export interface FaceFoundingResult {
@@ -361,7 +363,7 @@ const planeAt = (home: FaceHome, url: string): Pick<Repo, "create"> => ({ create
  * devices ask that home for them. The checkpoint rests first, so a founding that stops here finds its own face again and never
  * lights a home another group's archive already fills.
  */
-async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "vesselDisplayName" | "secretHandle">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
+async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "vesselDisplayName" | "secretHandle" | "privateName">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
   if (input.secretHandle) await input.repo.flush([input.secretHandle.documentId]);
   const { key } = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
   const home = await input.lightHome({ key, group: face.personaGroupId, atomSeed, archive: face.veilArchive });
@@ -373,6 +375,9 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
   await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
   // The operator's own identity and circle tiddlers land on the planes that carry this face's tag.
   await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(key, input.vesselDisplayName));
+  // THE FACE'S BOOK OF NAMES OPENS HERE ALONE (`face-book`): a device that joins finds it, and begins none of its own.
+  const name = input.privateName;
+  if (name !== undefined) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
   await landFaceGenesis({ repo: input.repo, home, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face });
 }
 
@@ -523,7 +528,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const veilArchive = rest.held()!;
 
   const result: FaceFoundingResult = {
-    faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
+    faceRelation: input.privateName ? faceRelationOfName(input.privateName) : mintFaceRelation({ planes: {} }),
     veilArchive,
     circle: { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
     meshCabalDocIdHex: meshCabal,

@@ -6,6 +6,11 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { faceHomeOver } from "../src/face-home.js";
+import { openFaceBook } from "../src/face-book.js";
 import { userIdOf } from "@lararium/mesh/user-id";
 import { homeOnRepo } from "./face-home-fixture.js";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
@@ -205,7 +210,10 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
 
 test("RED a wiki verb run at the browser's vessel says what it moved: a founded wiki to the vessel's own listeners, a moved recipe to the live wiki", async () => {
   let rests = true;
-  const { vessel, told, stand } = await browserVessel(await wornHive(() => rests));
+  // The face's founding opened its book of names, so a making has a page to rest.
+  const name = () => new Uint8Array(32).fill(0x7a), book = documentIdOfUrl(wikiLayers(name(), "daemon").personal)!;
+  await openFaceBook(faceHomeOver(repo, { begins: () => {}, holds: async () => false }), name);
+  const { vessel, told, stand } = await browserVessel(await wornHive((address) => rests || address === addressOfDocument(book)));
   await stand();
   rests = false;   // what the wiki verbs begin rests nowhere yet
   const table = new VerbTable(), founded: string[] = [];
@@ -213,9 +221,9 @@ test("RED a wiki verb run at the browser's vessel says what it moved: a founded 
   vessel.shores.onWikiSeatsMoved((_slugs, _left, made) => { founded.push(...made); });
   const run = (action: string, args: Record<string, unknown>) => table.get(action)!(args, { invocation: { requestId: "r1", action, args }, asker: "cli" } as never);
   expect(await run("init-wiki", { slug: "orchard" })).toMatchObject({ status: "minted" });
-  expect(await run("add-bag", { slug: "orchard", bagUrl: "lar:///ha.ka.ba/bags/pears" })).toMatchObject({ status: "added" });
-  expect(founded).toEqual(["orchard"]);
-  expect(told).toEqual([{ wikiSlug: "orchard", cause: "add-bag" }]);
+  const [orchard] = founded; expect(founded).toEqual([expect.stringMatching(/^id-/)]);
+  expect(await run("add-bag", { slug: orchard, bagUrl: "lar:///ha.ka.ba/bags/pears" })).toMatchObject({ status: "added" });
+  expect(told).toEqual([{ wikiSlug: orchard, cause: "add-bag" }]);
 });
 
 /** The vessel's own wiring, pool and collector over a scripted worker, fed by one daemon island's real answers and posts. */

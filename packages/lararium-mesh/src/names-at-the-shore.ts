@@ -22,8 +22,9 @@
  * An answer opens no seat: the door still asks. THE BOOK LISTS NO NAME BESIDE A KEY: `holds` answers one id at a time.
  * Pet names and earlier names rest with the reader and never travel.
  *
- * Pure: no disk, no document, no clock, no import, so it rides in a TiddlyWiki module as it stands.
+ * Pure: no disk, no document, no clock, so it rides in a TiddlyWiki module.
  */
+import { wordKey } from "./place-book.js";
 
 /** Which mark answered. */
 export type Mark = "here" | "id" | "petname" | "handle" | "beside" | "earlier";
@@ -65,7 +66,7 @@ const SLUG_SHAPE = /^.+-[0-9a-f]{10}$/;
 
 const said = (word: string | null | undefined): string => String(word ?? "").trim().normalize("NFC");
 /** A name as it compares: `Kitchen` and `kitchen` name one thing. An id compares as it stands. */
-const name = (word: string | null | undefined): string => said(word).toLowerCase();
+const name = (word: string | null | undefined): string => wordKey(word ?? "");
 
 /** Whether a word wears the shape of a person's id or a key, so no name may answer for it. */
 export const keyShaped = (word: string | null | undefined): boolean => KEY_SHAPE.test(name(word));

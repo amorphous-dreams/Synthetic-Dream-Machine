@@ -1,4 +1,6 @@
 /** A wiki's share lands on real hives and real documents: the owner's own layer takes its guests, and each guest's catalog learns its name. */
+import { hiveOverPort, serveHive } from "../src/hive-port.js";
+import { SeatNeedsCard, unseatOnLocks } from "../src/share-seat.js";
 import { afterEach, expect, test } from "vitest";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { addressOfDocument, openRepo, parseAutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
@@ -48,7 +50,7 @@ async function face(seed: number) {
     return layer;
   };
   const stands = async (slug: string) => layerStanding({ catalog: catalog.doc(), own, hive: async () => ({ id: hive.id, power: (on, who) => hive.power(on, who), handed: (id, locks) => backend.handed(addressOfDocument(id), locks) }), begun: async (url) => backend.holds(addressOfDocument(parseAutomergeUrl(url as never).documentId)) }, slug);
-  return { hive, circle, door, catalog, own, write, stands, begun, pieces };
+  return { cold, hive, circle, door, catalog, own, write, stands, begun, pieces };
 }
 type Face = Awaited<ReturnType<typeof face>>;
 const guest = (who: Face, access: "read" | "write"): SharedLayerGuest => ({ circle: who.circle, access, door: who.door, catalog: who.catalog });
@@ -79,7 +81,7 @@ test("a writer turned reader keeps reading and loses the pen; an ended share end
   await share(owner, [guest(reader, "write")]);
   expect(await share(owner, [guest(reader, "read")])).toMatchObject({ seated: [], removed: [], demoted: [reader.circle] });
   expect((await reader.stands("recipes")).stands).toMatchObject({ owner: owner.circle, writes: false });
-  const ended = await share(owner, [], { catalogOf: async (circle) => (circle === reader.circle ? reader.catalog : null) });
+  const ended = await share(owner, [], { ends: "all", catalogOf: async (circle) => (circle === reader.circle ? reader.catalog : null) });
   expect(ended).toMatchObject({ seated: [], removed: [reader.circle], demoted: [] });
   await reader.hive.hear(await owner.hive.eventsFor(reader.hive.id));
   expect(sharedWikiStores(reader.catalog.doc(), "recipes").size).toBe(0);
@@ -114,4 +116,84 @@ test("a circle named with its 0x prefix reads as the same circle: the share seat
   const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: owner.own("recipes"), owner: { circle: `0x${owner.circle}`, door: owner.door }, guests: [{ ...guest(reader, "read"), circle: `0x${reader.circle}` }] });
   expect(landed).toMatchObject({ seated: [reader.circle], removed: [], demoted: [] });
   expect((await share(owner, [guest(reader, "read")])).seated).toEqual([]);
+});
+
+/** A second device of a face, seated in its circle, reading the same lock. Its own share list starts blank. */
+async function besides(owner: Face, seed: number): Promise<{ hive: Hive; door: Face["door"] }> {
+  const hive = await open(seed);
+  await hive.meet(await owner.hive.card()); await owner.hive.meet(await hive.card());
+  await owner.hive.seat(owner.circle, hive.id, "edit");
+  await hive.hear(await owner.hive.eventsFor(hive.id));
+  return { hive, door: { ...owner.door, id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events) => hive.hear(events),
+    seat: (on, who, power) => hive.seat(on, who, power), unseat: (on, who, keeping) => hive.unseat(on, who, keeping), seats: (on) => hive.seats(on) } };
+}
+
+test("the desktop shares with a reader, and the laptop whose list never heard of them lands its own and leaves them be", async () => {
+  const desktop = await face(0x41), ben = await face(0x51);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, [guest(ben, "read")]);
+  const laptop = await besides(desktop, 0x61);
+  expect(await laptop.hive.seats(locks[0]!), "the lock tells the laptop who reads").toSatisfy((seats: Map<string, unknown>) => seats.has(ben.circle.replace(/^0x/, "")));
+  const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: desktop.own("recipes"), owner: { circle: desktop.circle, door: laptop.door }, guests: [] });
+  expect(landed).toMatchObject({ removed: [], beside: [ben.circle.replace(/^0x/, "")] });
+});
+
+test("two devices each seat one guest: one device's ending refuses by name, for the guest reads on", async () => {
+  const desktop = await face(0x41), ben = await face(0x51);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61);
+  await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id));
+  await laptop.hive.meet(await ben.hive.card()); await ben.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await ben.hive.eventsFor(ben.hive.id));
+  const who = ben.circle.replace(/^0x/, "");
+  await laptop.hive.seat(lock, who, "read"); await share(desktop, [guest(ben, "read")]);
+  await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
+  const landed = await share(desktop, [], { ends: [who] });
+  expect([landed.removed, [...landed.held]]).toEqual([[], [[who, [lock]]]]);
+  expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
+});
+
+test("a device that gave a guest no seat learns across its vessel's port that the seat answers to the card", async () => {
+  const desktop = await face(0x41), ben = await face(0x51), who = ben.circle.replace(/^0x/, "");
+  const { locks } = await share(desktop, [guest(ben, "read")]), laptop = await besides(desktop, 0x61), { port1, port2 } = new MessageChannel();
+  const stop = serveHive({ hive: laptop.hive, acts: null, backend: { news: async () => {} } } as unknown as Parameters<typeof serveHive>[0], port1 as never, () => {});
+  const over = await hiveOverPort(port2 as never);
+  expect((await over.seats(locks[0]!)).has(who)).toBe(true);
+  await expect(unseatOnLocks(over, [locks[0]!], who)).rejects.toBeInstanceOf(SeatNeedsCard);
+  stop(); port1.close(); port2.close();
+});
+
+test("two devices each let one guest in: once both said the same line, in either order, the guest leaves with no card", async () => {
+  for (const first of ["desktop", "laptop"] as const) {
+    const desktop = await face(0x41), ben = await face(0x51), who = ben.circle.replace(/^0x/, "");
+    await desktop.write("recipes", "soup");
+    const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61);
+    await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id));
+    await laptop.hive.meet(await ben.hive.card()); await ben.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await ben.hive.eventsFor(ben.hive.id));
+    await laptop.hive.seat(lock, who, "read"); await share(desktop, [guest(ben, "read")]);
+    const link = async (): Promise<void> => { await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id)); await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id)); };
+    await link();
+    const says = { desktop: () => share(desktop, [], { ends: [who] }), laptop: () => landSharedLayer({ slug: "recipes", handedAs: "recipes", url: desktop.own("recipes"), owner: { circle: desktop.circle, door: laptop.door }, guests: [], ends: [who] }) };
+    expect([...(await says[first]()).held.keys()], `${first} first`).toEqual([who]); await link();
+    expect((await says[first === "desktop" ? "laptop" : "desktop"]()).held.size).toBe(0); await link();
+    expect([(await desktop.hive.seats(lock)).has(who), (await laptop.hive.seats(lock)).has(who)]).toEqual([false, false]);
+  }
+});
+
+test("before a lost laptop goes, the desktop vouches for the guest its own share names: that one stays and the desktop alone can end them; the laptop's other guest leaves", async () => {
+  const desktop = await face(0x41), kai = await face(0x51), ben = await face(0x71);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61), bare = (one: Face): string => one.circle.replace(/^0x/, "");
+  for (const one of [kai, ben]) {
+    await laptop.hive.meet(await one.hive.card()); await one.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await one.hive.eventsFor(one.hive.id));
+    await laptop.hive.seat(lock, bare(one), "read");
+  }
+  await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
+  const landed = await share(desktop, [guest(kai, "read")], { vouch: true });
+  expect(landed).toMatchObject({ seated: [], demoted: [], beside: [bare(ben)] });
+  await desktop.cold.meet(await laptop.hive.card()); await desktop.cold.hear(await desktop.hive.eventsFor(desktop.cold.id));
+  await desktop.cold.unseat(desktop.circle, laptop.hive.id, [desktop.hive.id]);
+  await desktop.hive.hear(await desktop.cold.eventsFor(desktop.hive.id));
+  const stays = async (one: Face): Promise<boolean> => (await desktop.hive.seats(lock)).has(bare(one));
+  expect([await stays(kai), await stays(ben)]).toEqual([true, false]);
+  await share(desktop, [], { ends: [bare(kai)] }); expect(await stays(kai)).toBe(false);
 });

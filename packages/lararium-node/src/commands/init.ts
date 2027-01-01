@@ -29,7 +29,6 @@ import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { nexusIdentity, nexusScopeOrThrow } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
-import { faceRelationOfName } from "@lararium/mesh/face-relation";
 import { restFoundedFace } from "@lararium/mesh/founded-face-rest";
 import { daemonGenesisDir, daemonCorpusRoot, loadLaresConfig } from "../lares-config.js";
 import { repoRoot } from "@lararium/mesh/node";
@@ -688,7 +687,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   const privateName = opts.addressSecret ? `0x${hex(opts.addressSecret)}` : card?.name ?? null;
   const face = await foundTheFace({
     repo,
-    ...(privateName === null ? {} : { faceRelation: faceRelationOfName(privateName) }),
+    ...(privateName === null ? {} : { privateName }),
     daemonHandle,
     secretHandle: secret.handle,
     atomSeed,

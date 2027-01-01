@@ -17,7 +17,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseShareFile, resolveShare, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
-import { cmdShare, faceKeysOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
+import { cmdShare, faceKeysOf, seatsElsewhereLines, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
 import { demotedLine, landShares, matchlessLine, readBackOnExpiry, unhandedLine, type ShareDoors, renameInShares } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm, writeFaceLabel } from "@lararium/node";
@@ -198,7 +198,33 @@ describe("the share door", () => {
     expect(await cmdShare("bag", g.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(2);
     expect(g.file()).toBe(standing);
     expect(await cmdShare("bag", g.doors)(args(["nothing-here"], {}, { remove: true }))).toBe(2);
-    expect(g.verbs).toEqual([]);
+    expect(g.verbs.map((v) => [v.name, v.args["unshare"]]), "the vessel says whether it seated anybody under that word").toEqual([["share-apply", ["nothing-here"]]]);
+    expect(g.file()).toBe(standing);
+  });
+
+  test("a share the file lost ends by its own line, and a name the file lost rides the line that takes it out", async () => {
+    const lost = fake({ file: serializeShareFile([]), applied: { revoked: 1 } });
+    expect(await cmdShare("wiki", lost.doors)(args(["garden"], { owner: "h0" }, { remove: true }))).toBe(0);
+    expect(lost.verbs[0]!.args["unshare"]).toEqual([`${HUMAN}/garden`]); expect(lost.out.join("\n")).toContain("the seats it had given end");
+    const named = fake({ file: serializeShareFile([{ slug: "garden", kind: "wiki", read: ENGINEER, write: "", owner: HUMAN }]) });
+    expect(await cmdShare("wiki", named.doors)(args(["garden"], { owner: "h0", "read-remove": "h2" }))).toBe(0);
+    expect(named.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual([{ slug: `${HUMAN}/garden`, grantee: 2 }]);
+  });
+
+  test("a lost share's answer names its maker: the card's seats still match, two makers ask whose, and a vessel that says nothing leaves the line to run", async () => {
+    const at = `${HUMAN}/garden`, line = args(["garden"], {}, { remove: true });
+    const run = async (applied: object | null) => { const f = fake({ file: serializeShareFile([]) }); const code = await cmdShare("wiki", { ...f.doors, verb: async (name) => name === "share-apply" ? applied as never : {} })(line); return [code, f.err.join("\n")] as const; };
+    const held = await run({ unshares: [at], cardEnds: [{ slug: at, kind: "wiki", owner: 0, grantee: 1, circle: "c", locks: ["l"] }] });
+    expect(held[0]).toBe(1); expect(held[1]).toContain("On that device, run: lares wiki share garden remove=true");
+    const whose = await run({ unshares: [], unsharesAmong: [at, `${ENGINEER}/garden`] }); expect(whose[0]).toBe(2); expect(whose[1]).toMatch(/owner=h0 .*owner=h1 /);
+    expect((await run(null))[1]).toContain("no vessel answered"); expect((await run({ unshares: [at], standing: [at] }))[1]).toContain("still reads it");
+    expect(seatsElsewhereLines({ unlisted: [at] }, FACES)[0]).toContain("garden left config/");
+  });
+
+  test("each seat another device ended, and each one the file no longer names, prints the line that answers it", () => {
+    expect(seatsElsewhereLines(null, FACES)).toEqual([]);
+    const said = seatsElsewhereLines({ endedElsewhere: [{ slug: `${HUMAN}/garden`, kind: "wiki", grantee: 1 }], endingsOwed: [{ slug: "sdm", kind: "bag", grantee: 1 }, { slug: `${HUMAN}/notes`, kind: "wiki", grantee: 2, whole: true }] }, FACES);
+    expect(said.map((line) => /run `(.*)`$/.exec(line)?.[1])).toEqual(["lares wiki share garden read=joshua-fontany-engineer", "lares bag share sdm read-remove=joshua-fontany-engineer", "lares wiki share notes remove=true"]);
   });
 
   test("SH9 — a remove that cannot revoke a landed grant refuses to say unshared: the entry stays in the file and the control document, and the line names what still reads", async () => {
@@ -356,6 +382,64 @@ describe("the share door", () => {
     expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer@daemon still reads notes/);
     expect(f.err.join("\n")).toMatch(/lares pulama light N/);
     expect(f.out.join("\n")).not.toMatch(/reads for the referee@daemon, writes/);
+  });
+
+  describe("a guest another device let in", () => {
+    const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} ${REFEREE}`, write: "" }]);
+    const held = [{ slug: "notes", kind: "bag", owner: 0, grantee: 1, circle: "ab".repeat(32), locks: ["cd".repeat(32)] }];
+    const rig = (card: ShareDoors["endByCard"]) => {
+      const f = fake({ file: standing }), asked: string[] = []; let ended = false;
+      const doors: ShareDoors = { ...f.doors, endByCard: async (one, line) => { asked.push(line); const did = await card!(one, line); ended = true; return did; },
+        verb: async (name, a) => { f.verbs.push({ name, args: a }); return name !== "share-apply" ? {} : ended ? { granted: 1, retracted: 1, revoked: 1 } : { granted: 0, stillGranted: [{ slug: "notes", grantee: 1 }], standing: ["notes"], cardEnds: held }; } };
+      return { ...f, doors, asked };
+    };
+    test("the card ends the seat, the line lands again, and the answer promises nothing for a device that has not heard", async () => {
+      const f = rig(async () => [{ did: "ended", went: 0, others: true }]);
+      expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }, { card: true }))).toBe(0);
+      expect(f.asked).toEqual(["lares bag share notes read-remove=h1 card=true"]);
+      expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: REFEREE });
+      expect(f.out.join("\n")).toContain("Your other devices stop once each one meets this device");
+      expect([...f.out, ...f.err].join("\n")).not.toContain("ab".repeat(32));
+      const g = rig(async () => [{ did: "ended", went: 0, others: false }]);
+      expect(await cmdShare("bag", g.doors)(args(["notes"], {}, { remove: true, card: true }))).toBe(0); expect(parseShareFile(g.file()!)).toEqual([]);
+    });
+    test("a line that names no card asks for none: this device's own word ends, no seat gets given back, and the line names the other device first", async () => {
+      const f = rig(async () => { throw new Error("no card belongs here"); });
+      expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }))).toBe(1);
+      expect(f.asked).toEqual([]);
+      expect(parseShareFile(f.file()!)[0], "the file says what this device said").toMatchObject({ read: REFEREE });
+      expect(f.verbs.filter((v) => v.name === "share-apply")).toHaveLength(1); expect(f.verbs.some((v) => v.args["afresh"])).toBe(false);
+      const said = f.err.join("\n");
+      expect(said).toContain("On that device, run: lares bag share notes read-remove=h1"); expect(said.indexOf("On that device")).toBeLessThan(said.indexOf("recovery card")); expect(said).not.toContain("pulama light");
+    });
+    test("a writer an earlier line took out answers to the card, and the same line without it moves nobody", async () => {
+      for (const card of [true, false]) {
+        const f = rig(async () => [{ did: "ended", went: 0, others: false }]);
+        await cmdShare("bag", f.doors)(args(["notes"], { "write-remove": "h1" }, card ? { card } : {}));
+        expect(f.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual(card ? [{ slug: "notes", grantee: 1 }] : undefined);
+      }
+    });
+    test("a vessel that went quiet after the card keeps the entry, and the line stands ready", async () => {
+      const f = fake({ file: standing }); let lands = 0;
+      const doors: ShareDoors = { ...f.doors, endByCard: async () => [{ did: "ended", went: 0, others: false }], verb: async (name) => name !== "share-apply" ? {} : lands++ === 0 ? { cardEnds: held, standing: ["notes"] } : null };
+      expect(await cmdShare("bag", doors)(args(["notes"], {}, { remove: true, card: true }))).toBe(1);
+      expect(parseShareFile(f.file()!)).toEqual(parseShareFile(standing)); expect(f.out.join("\n")).not.toContain("unshared");
+    });
+    test("a share the file lost gets called unshared only once a landing finds nobody left, and whoever left already gets named", async () => {
+      for (const [second, code] of [[null, 1], [{ cardEnds: held }, 1], [{ standing: ["notes"] }, 1], [{}, 0]] as const) {
+        const f = fake({ file: "" }); let lands = 0;
+        const doors: ShareDoors = { ...f.doors, endByCard: async () => [{ did: "ended", went: 0, others: false }], verb: async (name, a) => { f.verbs.push({ name, args: a }); return name !== "share-apply" ? {} : lands++ === 0 ? { cardEnds: held, left: [{ slug: "notes", kind: "bag", grantee: 2 }] } : second; } };
+        expect(await cmdShare("bag", doors)(args(["notes"], {}, { remove: true, card: true })), JSON.stringify(second)).toBe(code);
+        expect(f.out.join("\n").includes("unshared")).toBe(code === 0); expect(f.err.join("\n").includes("the referee@daemon left already")).toBe(code === 1);
+        expect(f.verbs.filter((v) => v.name === "share-apply").map((v) => v.args["kind"])).toEqual(["bag", "bag"]);
+      }
+    });
+    test("a card nobody types ends nothing by card, and the same line stands ready", async () => {
+      const f = rig(async () => { throw new Error("card-unread"); });
+      expect(await cmdShare("bag", f.doors)(args(["notes"], {}, { remove: true, card: true }))).toBe(1);
+      expect(parseShareFile(f.file()!)).toEqual(parseShareFile(standing));
+      expect(f.err.join("\n")).toContain("card-unread"); expect(f.err.join("\n")).not.toContain("pulama light");
+    });
   });
 
   test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by hN) reads once", async () => {

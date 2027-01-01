@@ -51,7 +51,8 @@ export interface FaceDevices { readonly prefix: string; readonly devices: readon
 
 interface At { readonly repo: Repo; readonly face?: number; readonly worn?: WornFleet }
 
-async function standing(at: At) {
+/** The face a person acts as here: its keys, its home, its devices and their names. */
+export async function standing(at: At) {
   const face = await resolveFace(at.face), anchors = await loadIdentityAnchors(face), atom = anchors && await loadFaceAtomOfGroup(anchors.personaGroupId);
   if (!anchors?.signerDid || !anchors.personaKelPrefix || !atom) throw new EdgeDeviceError("this device holds no such face; wear one of yours first (`lares wear`).");
   const group = anchors.personaGroupId, here = bare(faceAtomKeyFromSeed(atom, group).key), home = homesOf(at.repo).hives.face(here);

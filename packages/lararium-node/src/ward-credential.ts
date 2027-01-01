@@ -163,9 +163,11 @@ const WARD_VERBS: ReadonlySet<string> = new Set([
   "nexus-admit-take",
   // A pass to another person's Nexus certifies a device of the face there, as a fleet join's answer does at home.
   "edge-device-pass",
-  // The card itself stands behind this one (`wardCardCredential`): no route a device keeps ends a seat.
-  "edge-seat-end",
+  // The card itself stands behind these (`CARD_VERBS`): no route a device keeps ends a seat another device gave.
+  "edge-seat-end", "guest-seat-end",
 ]);
+/** The acts a face's card ends a seat by: a lost device's, and a guest's. */
+export const CARD_VERBS: ReadonlySet<unknown> = new Set(["edge-seat-end", "guest-seat-end"]);
 export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, unknown>>): boolean {
   // A co-signing device's approve opens its own ward for the face (seat-harness#/the-hand-store-slices); a deny releases nothing.
   if (verb === "intent-answer") return args["deny"] !== true;

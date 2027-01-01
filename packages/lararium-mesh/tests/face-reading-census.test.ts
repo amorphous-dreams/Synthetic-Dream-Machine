@@ -128,6 +128,7 @@ describe("the face-reading census", () => {
       "lararium-mesh/src/face-reading.ts": "the door: `readFaceOwner` verifies the head op-key a Handle's burn and rotation answer to",
       "lararium-mesh/src/face-anchor.ts": "the rotation re-anchor verifies the chain head with every quorum",
       "lararium-mesh/src/persona-group-secret.ts": "the enrolment verifier (head op-key sealed it)",
+      "lararium-mesh/src/board-claims.ts": "a reader of the public board weighs strangers' cards against their owners' public key histories; it opens no face of this vessel",
       "lararium-node/src/local-persona-kel.ts": "the node's KEL verifier over the board",
       "lararium-node/src/persona-kel-ring.ts": "the ring's verified-head reader",
     },

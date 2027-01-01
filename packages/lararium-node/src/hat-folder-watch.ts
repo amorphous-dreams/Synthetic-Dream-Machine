@@ -18,6 +18,7 @@ import { islandAskRefusal } from "./engine-watch.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
 import { poolHeads, type BaseFromGit } from "./pool-head.js";
 import { armCheckoutWatch, armFacePoolWatch, CHECKOUT_SEAM, pourBehindFloor, type FacePoolWatch, type SittingClose } from "./watch-core.js";
+import { idAtFolder } from "./folder-marks.js";
 import { fillsFolder } from "./wiki-home.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 
@@ -88,6 +89,8 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
       base: (tree: Parameters<typeof islandBaseDoor>[1]) => islandBaseDoor(() => [(args) => place("shore", args)], tree),
     };
   };
+  /** The name a folder's wiki runs under: each leaf below speaks its folder's word, and every island, bag and grant this one. */
+  const runs = (word: string): string => idAtFolder(o.houseRoot, { folder: o.folder }, word) ?? word;
   const own = island(DAEMON_SHELF_SLUG);
   // WHAT A MIRROR WROTE IS NO EDIT: the seat's island writes a shared wiki's folder at every save there, and none of that asks for the seat.
   const owes = (dir: string): void => {
@@ -98,11 +101,11 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   const waits = (dir: string): IngestSubmit => async (wave) => { owes(dir); return { status: "error", requestId: wave.toBag, errorMessage: "it lands once the face takes the seat" }; };
   const watch: FacePoolWatch = armFacePoolWatch({
     pool, owner: o.folder, log: o.log,
-    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
+    ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, runs, personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
   });
   /** One folder's pour: into this hat's own island where that island writes it, and an ask for the seat where it does not. */
-  const portsAt = (slug: string, dir: string, bag: string | undefined, tree: BaseFromGit = heads): ReturnType<typeof workspaceIngestPorts> => {
-    const at = { workspace: dir, slug, did: o.did, heads: tree, ...(bag === undefined ? {} : { bag }) };
+  const portsAt = (word: string, dir: string, bag: string | undefined, tree: BaseFromGit = heads): ReturnType<typeof workspaceIngestPorts> => {
+    const slug = runs(word), at = { workspace: dir, slug, did: o.did, heads: tree, ...(bag === undefined ? {} : { bag }) };
     if (o.stays(slug)) return workspaceIngestPorts({ ...at, submit: waits(dir), sense: async () => { owes(dir); }, log: () => {} });
     const mine = island(slug);
     return workspaceIngestPorts({
@@ -119,8 +122,8 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   };
   // A FOLDER THIS FACE FOUNDED IN A REALM takes its own watch: under another face's seat no other hand weighs it.
   const realmLeaves = (): ReadonlyArray<readonly [WikiLeaf, string | undefined]> => [
-    ...wikiLeavesOf(o.houseRoot, null).map((leaf) => [leaf, undefined] as const), ...bagLeavesOf(o.houseRoot).map((leaf) => [leaf, wikiBagUri(leaf.slug)] as const),
-  ].filter(([leaf]) => leaf.malformed !== true && !o.stays(leaf.slug) && o.founds(leaf.slug));
+    ...wikiLeavesOf(o.houseRoot, null).map((leaf) => [leaf, undefined] as const), ...bagLeavesOf(o.houseRoot).map((leaf) => [leaf, wikiBagUri(runs(leaf.slug))] as const),
+  ].filter(([leaf]) => leaf.malformed !== true && !o.stays(runs(leaf.slug)) && o.founds(leaf.slug));
   const realms: FacePoolWatch[] = [], watched = new Set<string>();
   let hushed = false;
   const look = (): void => { for (const [leaf, bag] of hushed ? [] : realmLeaves()) if (!watched.has(leaf.dir)) { watched.add(leaf.dir); realms.push(watchRealm(leaf, bag)); } };

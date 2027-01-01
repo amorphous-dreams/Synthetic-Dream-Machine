@@ -25,7 +25,6 @@ import { bagUri, recipeUri, wikiUri } from "./lar-uris.js";
 import { WIKI_WORD } from "./realm-prefix.js";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { unnamedFloorPlugins } from "./wiki-recipe.js";
 
 export { calledOf, handedSlugOf, handleWord, type HandedWiki };
 
@@ -71,10 +70,6 @@ export function wikiEntryUnder(entry: LarTiddlerRecord, from: string, to: string
   const said = (uri: string): string => { const at = own.findIndex((one) => uri === one || uri.startsWith(`${one}/`)); return at < 0 ? stacked(uri) : `${under[at]}${uri.slice(own[at]!.length)}`; };
   const fields: Record<string, unknown> = { ...entry.tiddler, title: wikiEntryTitle(String(entry.tiddler.title), from, to) };
   for (const field of ["bag-stack", "writable-bag"]) if (typeof fields[field] === "string") fields[field] = (fields[field] as string).split(/\s+/).map(said).join(" ");
-  // The floor plugins a recipe leaves unsaid follow its word, so a recipe under another slug says them.
-  if (fields["title"] === recipeUri("catalog", to) && fields["floor-plugins"] === undefined && unnamedFloorPlugins(from).length !== unnamedFloorPlugins(to).length) {
-    fields["floor-plugins"] = unnamedFloorPlugins(from).map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ");
-  }
   return { ...entry, tiddler: fields } as unknown as LarTiddlerRecord;
 }
 

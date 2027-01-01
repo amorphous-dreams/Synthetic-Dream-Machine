@@ -27,7 +27,7 @@ import { fakeSigner } from "./fake-session-signer.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const ENTRIES = ["promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag", "edge-seat-end",
+const ENTRIES = ["promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag", "edge-seat-end", "guest-seat-end",
   "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-land", "rite-abandon"] as const;
 
@@ -121,7 +121,7 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:refused", refusal: "promote-needs-hand" });
   }
-  for (const act of ["kapae-raise", "kapae-lower", "edge-seat-end"]) {
+  for (const act of ["kapae-raise", "kapae-lower", "edge-seat-end", "guest-seat-end"]) {
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:refused", refusal: "kapae-needs-hand" });
   }
@@ -172,7 +172,7 @@ test("CONTROL: the operator's hand (a cli session) runs the promote commit and t
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `cli-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:act-result", answer: { verb: act, ran: true } });
   }
-  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["nexus-approve-open", "promote-needs-hand"], ["nexus-approve-sign", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"], ["edge-seat-end", "kapae-needs-hand"]]);
+  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["nexus-approve-open", "promote-needs-hand"], ["nexus-approve-sign", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"], ["edge-seat-end", "kapae-needs-hand"], ["guest-seat-end", "kapae-needs-hand"]]);
 });
 
 test("RED: the session act's `settled` hook fires once per RUN act, after its reply is written, with the very args `run` took; CONTROL: a refused act runs nothing and settles nothing", async () => {
