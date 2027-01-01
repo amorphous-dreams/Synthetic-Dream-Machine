@@ -20,7 +20,8 @@ import {
 } from "@lararium/tw5";
 import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
-import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
+import { handedWikiOf } from "@lararium/mesh/handed-wiki";
+import { bagUri as meshBagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -290,8 +291,14 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       if (typeof at?.realm !== "string" || typeof at.wiki !== "string") throw new VerbRefusal("place-unsaid", "place-unsaid: name the place by its address, as in put title=garden:lar:/// create=true.");
       return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null };
     };
+    /** The same book, which takes a first word for a wiki the asking face's own catalog says somebody handed it. */
+    const namesHanded = (vctx: VerbContext): FaceBook => {
+      const book = placeBook(vctx), { catalog: asked } = mintOptsOf(besideTheSeat(vctx));
+      const handed = async (id: string): Promise<boolean> => { for (const title of [recipeUri("catalog", id), meshBagUri(id)]) if (handedWikiOf(id, await asked.recordOf(title)) !== null) return true; return false; };
+      return { ...book, turn: async (id, to) => book.turn(id, to, await handed(id) ? "wiki" : undefined) };
+    };
     register("place-make", underFace("place-make", async (args, vctx) => makePlace(placeBook(vctx), placeIn(args, "place"), async (ask) => await beginWiki(ask, vctx) as Record<string, unknown>), lightAFace("place-make")));
-    register("place-turn", underFace("place-turn", async (args, vctx) => turnPlace(placeBook(vctx), placeIn(args, "place"), placeIn(args, "onto")), lightAFace("place-turn")));
+    register("place-turn", underFace("place-turn", async (args, vctx) => turnPlace(namesHanded(vctx), placeIn(args, "place"), placeIn(args, "onto")), lightAFace("place-turn")));
     /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
     const askingFace = (vctx: VerbContext) => {
       const beside = besideTheSeat(vctx);

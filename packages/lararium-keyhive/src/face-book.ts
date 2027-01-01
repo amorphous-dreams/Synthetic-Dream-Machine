@@ -22,7 +22,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
-import { realmsWorn, standIn, turnThing, realmWordsOf } from "@lararium/mesh/stands-in";
+import { callHanded, realmsWorn, standIn, turnThing, realmWordsOf } from "@lararium/mesh/stands-in";
 import { circlesIn, type CircleInBook, type PeopleChange } from "@lararium/mesh/people-book";
 import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
@@ -68,9 +68,12 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 export interface FaceBook {
   /** The id of the wiki, the bag or the realm this face calls `word`, made where none stands; a fresh wiki or bag stands in `realm`. One that stands already stays where it stands. */
   make(word: string, names?: "wiki" | "bag" | "realm", realm?: string): Promise<WikiMaking>;
+  /**
+   * Turn a place in one saved page: the word this face calls it by, the realm a wiki stands in, or both (`turnThing`). `handed` says that somebody
+   * handed this face the thing, so a word for one the book holds no page for writes its first (`callHanded`).
+   */
+  turn(id: string, to: { readonly word?: string; readonly realm?: string }, handed?: "wiki" | "bag"): Promise<{ readonly id: string; readonly moved: boolean } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
   /** Move a wiki or a bag to another realm, both by id. */
-  /** Turn a place in one saved page: the word this face calls it by, the realm a wiki stands in, or both (`turnThing`). */
-  turn(id: string, to: { readonly word?: string; readonly realm?: string }): Promise<{ readonly id: string; readonly moved: boolean } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
   stand(id: string, realm: string): Promise<{ readonly realm: string } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
   /** What this face calls each realm. */
   realms(): Promise<ReadonlyMap<string, string>>;
@@ -129,13 +132,18 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
         return { realm: to.id };
       });
     },
-    turn: async (id, to) => {
+    turn: async (id, to, handed) => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, async () => {
         const book = comeBook(bookOfLayer(layer), ownFace);
         if (book === null) return { refusal: "not-here-yet" as const };
         const links = linksOf(book), thing = livingLink(links, id);
-        if (thing === null || (to.realm !== undefined && livingLink(links, to.realm)?.names !== "realm")) return { refusal: "no-such-name" as const };
+        if (to.realm !== undefined && livingLink(links, to.realm)?.names !== "realm") return { refusal: "no-such-name" as const };
+        if (thing === null) {
+          if (handed === undefined || to.word === undefined) return { refusal: "no-such-name" as const };
+          await rest(home, layer, callHanded({ id, names: handed, word: to.word, ...(to.realm === undefined ? {} : { realm: to.realm }) }));
+          return { id, moved: true };
+        }
         const page = turnThing(book, id, to);
         if (page !== null) await rest(home, layer, page);
         return { id: thing.id, moved: page !== null };
