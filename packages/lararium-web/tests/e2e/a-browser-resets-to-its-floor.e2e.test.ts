@@ -45,7 +45,7 @@ const makeFace = async (page: Page, name: string): Promise<void> => {
   await panel.locator(".tc-tab-buttons button", { hasText: /^Info$/ }).first().click();
   await panel.locator(".tc-tab-buttons button", { hasText: /^Face$/ }).first().click();
   await panel.locator('input[placeholder="a pet name"]').click(); await page.keyboard.type(name);
-  await Promise.all([page.waitForEvent("load"), panel.locator("button", { hasText: "Make a face with this name" }).click()]);
+  await Promise.all([named("the made face's page loads", page.waitForEvent("load"), async () => ({ panel: (await panel.innerText()).replace(/\s+/g, " ").slice(-420), said: said.slice(-3) })), panel.locator("button", { hasText: "Make a face with this name" }).click()]);
   assert.equal(await outcome(page), "stood");
 };
 /** What this browser holds: each database's stores by their record counts, and the vessel's own keys of `localStorage` but a reset ask's. */

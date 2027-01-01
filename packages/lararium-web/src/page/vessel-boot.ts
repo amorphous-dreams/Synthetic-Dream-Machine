@@ -57,7 +57,7 @@ import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js
 import { keptFloorCarriage } from "./floor-carriage.js";
 import { servePageWards } from "@lararium/browser/page-ward";
 import { pageLifeOf } from "../page-life.js";
-import { standVesselPort, turnTabFace, vesselWorkerOfPort, WORKER_FAILED, type VesselAsk, type VesselPort } from "../vessel-port.js";
+import { standVesselPort, turnTabFace, vesselWorkerOfPort, WORKER_FAILED, type VesselAsk, type VesselPort, hasMoved } from "../vessel-port.js";
 import type { VesselStatus } from "../vessel-protocol.js";
 // `?worker&url`: Vite builds each worker through its worker pipeline and yields the built file's URL. A URL handed on
 // indirectly would inline as a `data:` URI, where the worker's own dynamic imports cannot resolve.
@@ -193,6 +193,25 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     endedAs = { stage, why, ...(refusal ? { refusal } : {}) };
     console.error(`[vessel] ${why}`);
     emit({ kind: "ended", ...endedAs });
+    hearNext();
+  };
+  /** Whoever waits on the vessel after the one that left: the next stand wakes them, and so does a boot that ends without one. */
+  let awaitingNext: Array<() => void> = [];
+  const hearNext = (): void => { const waiting = awaitingNext; awaitingNext = []; for (const wake of waiting) wake(); };
+  /**
+   * ASK ONLY TO READ, and the question follows this page to whichever vessel stands: a tab that closes takes its vessel along, and the
+   * next one answers. An act never comes here, since the vessel that left may have run it. Null where no vessel stands.
+   */
+  const reads = async <T>(ask: (vessel: VesselPort) => Promise<T>): Promise<T | null> => {
+    for (;;) {
+      const asked = stoodAs;
+      if (!asked) return null;
+      try { return await ask(asked.vessel); } catch (error) {
+        if (!hasMoved(error) || endedAs !== null) throw error;
+        if (stoodAs === asked) await new Promise<void>((wake) => { awaitingNext.push(wake); });
+        if (stoodAs === asked) throw error;
+      }
+    }
   };
 
   const workerScriptUrl = new URL(wikiWorkerUrlStr, import.meta.url);
@@ -392,6 +411,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     env.window.addEventListener("online", () => vessel.reconnect());
     emit({ kind: "stood", stood: stoodAs });
     settle(stoodAs);
+    hearNext();
   };
 
   let floorTab: ReturnType<typeof standFloorTab> | null = null;
@@ -485,6 +505,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     },
     /** The page hands over the reading of its own words, so an accept in another tab turns this one once they rest. */
     turnsWith(reading: NonNullable<typeof words>): void { words = reading; void turnOnceRested(); },
+    /** Ask the vessel a question that only reads; a vessel that leaves hands it to the next. */
+    reads,
     /** End a relay probe that has not answered: the boot goes on with no house dialled. */
     bootLocal(): void { pressLocal(); },
     /**
@@ -495,7 +517,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       storage: tabStorage,
       standing: async () => {
         if (!stoodAs) return [];
-        const read = await stoodAs.vessel.verb(["vessel", "read"], defaultReadFace(env.location)) as { faces?: { named?: unknown } } | null;
+        const read = await reads((vessel) => vessel.verb(["vessel", "read"], defaultReadFace(env.location))) as { faces?: { named?: unknown } } | null;
         const named = read?.faces?.named;
         if (!Array.isArray(named) || !named.every((face) => typeof face === "string")) throw new Error("the vessel did not say which faces stand here");
         return named as string[];
