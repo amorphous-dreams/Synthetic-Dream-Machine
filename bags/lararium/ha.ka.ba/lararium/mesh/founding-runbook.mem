@@ -482,6 +482,8 @@ lares vessel floor status                                                 # the 
 
 ''Wearing another face.'' To write as the referee: `lares wear 2`, then reconnect `/mcp`. A session wears any lit face with no route (#/found).
 
+''Opening a locked house lands the seats that waited.'' Your faces sit in each other's wikis by default. A house that landed those seats while it stood locked lands the rest when you open it (`lares wear 0`), and its log names any wiki it left unseated.
+
 ''A shared working layer.'' Readers see the name you publish, and `handle=notes` on the line publishes one. Leave it off and the first share of a wiki you made asks for the name: type one, or press enter to let them see your own word. A script that answers nothing shares no name, and its readers open the wiki by its id alone.
 
 ```sh
@@ -632,6 +634,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bVKtUxp6eiImT9SyfU8NCoDZLoZeiH8A9W-bcCU4BxE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WkTCdHrQQaZSQ9kqAFz2CarQQ8Oq0tD5iWsyW4lS8Q4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
