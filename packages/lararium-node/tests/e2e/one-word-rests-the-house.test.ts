@@ -4,7 +4,7 @@
  * ends, no word falls, and the last line says what still waits. `lares rite hoala` then gives back the same hat, wikis and words.
  * Every process here is real; docker alone is a stand-in (`whole-house.ts` names what it cannot show).
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { listOutbox, writeEntry } from "../../../lares-cli/dist/src/outbox.js";
@@ -19,8 +19,10 @@ describe("one word rests a whole house and one word wakes it", () => {
   const read = async (title: string): Promise<string> => (await h.lares("get", `title=${title}`)).out;
   const down = (): Promise<Said> => ok(h.lares("rite", "down"), "rite down");
   const wake = (): Promise<Said> => ok(h.lares("rite", "hoala"), "rite hoala");
-  /** What lives of this house beside the lines a person still holds open. */
-  const alive = (...held: Line[]): string[] => h.processes().filter((p) => !held.some((l) => p.startsWith(`${l.child.pid} `)));
+  /** The line a process belongs to: each typed line leads a group of its own, and whatever it starts stays in it. Null once it ended. */
+  const lineOf = (pid: string): number | null => { try { return Number(readFileSync(`/proc/${pid}/stat`, "utf8").split(") ").at(-1)!.split(" ")[2]); } catch { return null; } };
+  /** What lives of this house beside the lines a person still holds open, each with the helper it starts to ask the house again. */
+  const alive = (...held: Line[]): string[] => h.processes().filter((p) => { const line = lineOf(p.split(" ")[0]!); return line !== null && !held.some((l) => l.child.pid === line); });
 
   beforeAll(async () => {
     h = await standWholeHouse(); outbox = join(h.house, "run", "outbox");
