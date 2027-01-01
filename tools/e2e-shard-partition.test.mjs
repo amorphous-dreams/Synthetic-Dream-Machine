@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { E2E_SETS, shardFiles, trackedE2eFiles } from "./e2e-shards.mjs";
+import { E2E_SETS, shardFiles, companionSeconds, trackedE2eFiles } from "./e2e-shards.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WEIGHTS = JSON.parse(readFileSync(new URL("./e2e-shard-weights.json", import.meta.url), "utf8"));
@@ -65,4 +65,22 @@ test("P5 RED: e2e-shards.yml deals the files through shardFiles, and leaves vite
   const yml = read("e2e-shards.yml");
   assert.match(yml, /e2e-shards\.mjs shard-files/, "the shard step never asks the table for its files");
   assert.doesNotMatch(yml.replace(/^\s*#.*$/gm, ""), /--shard=/, "a vitest --shard flag still deals the files by path hash");
+});
+
+test("P6 RED: a companion's files weigh on the shard that carries it, a new one among them; CONTROL: the whole deal stands within 15% of even", () => {
+  const weights = { "a.test.ts": 100, "b.test.ts": 60, "c.test.ts": 40 }, files = Object.keys(weights).map((f) => `tests/e2e/${f}`);
+  assert.equal(companionSeconds({ files, weights, workers: 2 }), 100);
+  assert.equal(companionSeconds({ files: [...files, "tests/e2e/new.test.ts"], weights, workers: 2 }), 130, "a file nobody measured weighs the median");
+  assert.equal(companionSeconds({ files, weights, workers: 4 }), 100, "no set ends before its longest file");
+  for (const set of E2E_SETS.filter((s) => s.companion)) {
+    const host = E2E_SETS.find((s) => s.name === set.companion.of), w = WEIGHTS[host.name];
+    assert.match(readFileSync(`${ROOT}/${set.dir}/${set.config}`, "utf8"), new RegExp(`maxWorkers: ${set.workers},`), `${set.name}: the table and the config name other worker counts`);
+    const spent = companionSeconds({ files: trackedE2eFiles(ROOT, set.trackedGlob), weights: WEIGHTS[set.name], workers: set.workers });
+    const tracked = trackedE2eFiles(ROOT, host.trackedGlob), median = Object.values(w).sort((p, q) => p - q)[Math.floor(Object.values(w).length / 2)];
+    const loads = Array.from({ length: host.shards }, (_, i) => shardFiles({ files: tracked, weights: w, shards: host.shards, shard: i + 1, carried: { [set.companion.shard]: spent } })
+      .reduce((sum, f) => sum + (w[f.split("e2e/").pop()] ?? median), i + 1 === set.companion.shard ? spent : 0));
+    const mean = loads.reduce((p, q) => p + q, 0) / loads.length;
+    console.log(`the shards carry ${loads.map((n) => Math.round(n / 60)).join(" / ")} minutes`);
+    assert.ok(Math.max(...loads) <= mean * 1.15, `loads ${loads.join(" / ")} stray past 15% of ${Math.round(mean)}`);
+  }
 });
