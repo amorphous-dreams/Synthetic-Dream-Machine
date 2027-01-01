@@ -9,6 +9,9 @@
  * it stands, before any face lights, so a face that rested locked through the landing gets taken over at the first standing that finds it
  * open, and a run that stops anywhere goes on at the next.
  *
+ * THE ROOT CROSSES FIRST. It signs the face's commits, its code approvals and the raise, and it rests behind the person's passphrase. So
+ * an older half that holds the root waits for an unlock where the person typed it; until then nothing moves, and the house says so.
+ *
  * NOTHING GETS DELETED. The older face leaves the face list, where its place names the joined one from then on, and its sealed files rest where they lie.
  * A page that did not cross whole keeps the older home standing, and the act names it.
  *
@@ -23,10 +26,19 @@ import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { readFaceLabelsHere, writeFaceLabel } from "./face-labels.js";
 import { readFaceAddressSecret, readFaceJoinRecord } from "./fleet-join-custody.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
-import { makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { HOUSE_WORN_FACE_FILE, readHouseWornFace } from "./pulama-seat.js";
+import { landPersonaRoot, loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
+import type { WardCredential } from "./ward-credential.js";
+import { HOUSE_WORN_FACE_FILE, namesPulama, readHouseWornFace } from "./pulama-seat.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larConfigHome, larHouseRoot } from "./vessel-paths.js";
+
+/** An older half keeps its place until the person types the passphrase its root rests behind. */
+export class RootWaits extends Error {
+  readonly reason = "older-home-root-waits" as const;
+  constructor() { super(`its older half holds the key that signs for it, behind your passphrase; ${namesPulama()
+    ? "this house keeps its keys in a keeper apart, which carries that key for nobody yet, so both halves stand on"
+    : "unlock this house with your passphrase once, and the joined home takes that half over"}`); this.name = "RootWaits"; }
+}
 
 /** One face's two homes, by the places their faces hold here. */
 export interface TwoHomes { readonly older: number; readonly newer: number }
@@ -69,12 +81,22 @@ function moveLastWorn(older: number, newer: number): void {
   if (readHouseWornFace(larConfigHome) === older) atomicWriteFileSync(join(larConfigHome(), HOUSE_WORN_FACE_FILE), `${newer}\n`);
 }
 
+/** Lay the root the older half holds under the joined face too, under the passphrase a person typed. A joined face that holds it already needs nothing. */
+async function rootCrosses(older: number, newer: number, ward: WardCredential | undefined): Promise<void> {
+  const key = await loadPersonaGroupRootVerifyingKey(older);
+  if (key === undefined || await loadPersonaGroupRootVerifyingKey(newer) !== undefined) return;
+  if (ward === undefined) throw new RootWaits();
+  const seed = await loadPersonaGroupRootSeed(older, ward);
+  try { await landPersonaRoot(newer, { signingKey: Buffer.from(seed).toString("hex"), verifyingKey: key }, ward); } finally { seed.fill(0); }
+}
+
 /** Take every older home over. Each step runs again safely; the older face leaves the list last, so a run cut short finds both again. */
-export async function takeOlderHomes(repo: Repo): Promise<readonly HomeTaken[]> {
+export async function takeOlderHomes(repo: Repo, ward?: WardCredential): Promise<readonly HomeTaken[]> {
   const taken: HomeTaken[] = [];
   for (const { older, newer } of await facesInTwoHomes()) {
     const from = (await loadIdentityAnchors(older))!.personaGroupId, into = (await loadIdentityAnchors(newer))!.personaGroupId;
     if (!await sameAddresses(from, into)) throw new Error("older-home-apart: the two homes of this face compute different addresses, so nothing moved and both stand as they stood");
+    await rootCrosses(older, newer, ward);
     const olderKey = await lit(repo, from), ran = await homesOf(repo).hives.handOver(olderKey, await lit(repo, into));
     const names = await makeNodePersonaPetnameStore(), called = await names.get(older) ?? null;
     if (ran.stuck.length === 0) {

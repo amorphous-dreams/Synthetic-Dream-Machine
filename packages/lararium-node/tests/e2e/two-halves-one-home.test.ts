@@ -7,6 +7,7 @@
  *   H2  the older garden's sealed files rest where they lay, and the act run again finds nothing left to take
  *   H3  a new face lands beside the joined one, though place 0 stands empty
  *   H4  RED: the boards this hearth keeps, and the key its chair signs by, go on with the joined face
+ *   H5  RED: without a typed passphrase nothing moves; with it the root crosses first, so this device still signs for the face
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,6 +35,8 @@ import { makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from 
 import { facesInTwoHomes, takeOlderHomes } from "../../dist/src/older-home.js";
 import { foundingHome } from "../../dist/src/nexus-seats.js";
 import { seatKeysOfFace } from "../../dist/src/seat-key-store.js";
+import { wardCredential, type WardCredential } from "../../dist/src/ward-credential.js";
+import { wardRootSigner } from "../../dist/src/ward-signer.js";
 import { ownedStore, vesselPlace } from "../../dist/src/owned-store.js";
 import { readSocialBootstrap } from "../../dist/src/social-bootstrap.js";
 import { larBootstrapPath, larDataDir, larIdentityDir, larSealHome } from "../../dist/src/vessel-paths.js";
@@ -78,14 +81,14 @@ const alone = (group: string): Promise<Page | null> => at(desktop, () => holdSto
 }));
 
 /** The desktop's house stands and rests again; answers the face it wore. */
-const stands = (): Promise<number | undefined> => at(desktop, async () => {
-  const vessel = await openNodeVessel({ hostId: "two-halves", wikiId: "lararium", storageDir: desktop.storage, genesisDir: desktop.genesis });
+const stands = (bootWard?: WardCredential): Promise<number | undefined> => at(desktop, async () => {
+  const vessel = await openNodeVessel({ hostId: "two-halves", wikiId: "lararium", storageDir: desktop.storage, genesisDir: desktop.genesis, ...(bootWard ? { bootWard } : {}) });
   try { await vessel.daemon.workerEa; return mountedFaceOrdinal(); } finally { await vessel.teardown(); setMountedFace(undefined); }
 });
 const labels = () => readFaceLabelsHere(desktop.root).map(({ petname, handleIndex, group }) => ({ petname, handleIndex, group }));
 let labelled: ReturnType<typeof labels> = [];
 
-let notes: AutomergeUrl, older = "", newer = "", olderId = "", before: Page | null, worn: number | undefined, chair: readonly string[] = [];
+let notes: AutomergeUrl, older = "", newer = "", olderId = "", before: Page | null, worn: number | undefined, chair: readonly string[] = [], waited: readonly number[] = [];
 beforeAll(async () => {
   for (const v of [laptop, desktop]) {
     mkdirSync(v.storage, { recursive: true });
@@ -122,7 +125,10 @@ beforeAll(async () => {
   await at(desktop, () => direct(runFleetJoinLand)({ storageDir: desktop.storage, answer }));
   writeFileSync(join(desktop.root, "config", "last-worn-face"), "0\n");
   // The house stands: it takes the older home over as it opens, and wears the joined face.
-  worn = await stands();
+  // No passphrase typed: the older half keeps its place, since its root could not cross.
+  await stands();
+  waited = await at(desktop, async () => listFaceOrdinals());
+  worn = await stands(wardCredential(PASS));
   labelled = labels();
   newer = await at(desktop, async () => (await loadIdentityAnchors(1))!.personaGroupId);
 });
@@ -156,6 +162,15 @@ test("H4 RED: this hearth's own boards stand in the joined home, which took the 
   }));
   await at(desktop, async () => { expect(await seatKeysOfFace(1), "and the key its chair signs by").toEqual(chair); });
   expect(chair).toHaveLength(1);
+});
+
+test("H5 RED: the older half leaves only once its root stands under the joined face, so this device still signs for it", async () => {
+  expect(waited, "without the passphrase nothing moved").toEqual([0, 1]);
+  await at(desktop, async () => {
+    expect((await wardRootSigner(1, wardCredential(PASS))).key).toBe((await testFaceCard(41, 0)).root.verifyingKey);
+    const signer = await wardRootSigner(1, wardCredential(PASS));
+    expect(await signer.sign(new Uint8Array(8))).toMatch(/^(0x)?[0-9a-f]{128}$/);
+  });
 });
 
 test("H3 a new face lands beside the joined one, though place 0 stands empty", async () => {
