@@ -301,7 +301,7 @@ Every refusal of a restore lands before the commit record, so before any record 
 * ''The unbind that rotates'' (`custody-session.ts` `unbindCustodySlot`): one act, whose census passes before any byte moves.
 * ''The custody census witness'' (`tools/custody-census-witness.sh`): it founds a vessel on a marked scratch root with the built tree, stands it, unlocks it, and holds the command's own reading to the table. It plants an owner-only file, a sidecar and a sealed file no record names, and reads each named before it trusts a clean reading; the sealed stray refuses an unbind that rotates and leaves both slots bound, and the same act completes once the stray leaves. The live cut and the live restore hold their own vessels to the same reading (`tools/custody-census.mjs`).
 * ''The bundle's bytes'' (`packages/lararium-mesh/src/face-bundle.ts`): the format mark, the slot tree, the sealed body under a key the bundle key derives, and a body reader that refuses any part the shape does not name.
-* ''The cut'' (`packages/lararium-node/src/face-bundle-cut.ts`): one extractor for each record the table's column names, the shadow read once at the entry, and each refusal of #/the-cut. A test holds the extractors equal to the column.
+* ''The cut'' (`packages/lararium-keyhive/src/face-bundle-cut.ts`, each record read by the vessel's own `CutShore`): one extractor for each record the table's column names, the shadow read once at the entry, and each refusal of #/the-cut. A test holds the extractors equal to the column.
 * ''The custody door's `backup` frame'' (`packages/lararium-node/src/custody-frames.ts`) and the holder's route proof (`custody-holder.ts` `proves`): the frame carries the vessel's own route, a face and a bundle key, and nothing beside them.
 * ''The circle's part'' (`packages/lararium-keyhive/src/face-circle-part.ts`): each part read off this device as it stands, no peer asked. Each shore lends it what that vessel keeps its own way (`FaceCircleShore`).
 * ''`lares vault backup face=<N> out=<file>`'' (`packages/lares-cli/src/vault-backup.ts`, `commands/vault.ts`): the command reads the vessel's route and the bundle's new route on a terminal, binds the slot tree in its own process and writes the file owner-only. The test door for marked scratch roots (`tools/backup-test-custody.mjs`) runs the same cut under the published test route.
@@ -336,6 +336,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zCuHnlFoXA6DSbob76L910YQw6ddRn_jHszvrjnLpUc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qT112BJ8NTquUckYXbNj9dHza4KLrjGeMb_c1XrByHg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
