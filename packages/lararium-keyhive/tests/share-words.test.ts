@@ -56,10 +56,16 @@ test("THE ID DECIDES: a shared garden its maker calls orchard stays the one she 
   expect(sharesById([{ ...garden(ANA), slug: "orchard", wiki: id("a") }], since).wikis, "a second landing has nothing left to write").toEqual([]);
 });
 
-test("GIVING NEVER CROSSES A MEETING: a guest stays in the garden they were let into, and an id no book holds never falls back to its word", () => {
-  const met = [{ key: ANA, words: new Map([[id("c"), "garden"]]), joined: new Map([[id("a"), id("c")]]) }];
-  expect(sharesById([{ ...garden(ANA), wiki: id("a") }], met).entries[0]!.slug, "the gathered garden holds pages nobody shared with them").toBe(id("a"));
-  expect(sharesById([{ ...garden(ANA), wiki: id("x") }], met).entries[0]!.slug).toBe(id("x"));
+test("RED: ONE SPACE HOLDS ONE GUEST LIST: a share follows the joining its maker said, and no gathering the house made of a matching word", () => {
+  const words = new Map([[id("c"), "garden"]]), joined = new Map([[id("a"), id("c")], [id("b"), id("c")]]), gardens = (wiki: string, read: string, write: string, slug = "garden") => ({ ...garden(ANA), slug, wiki, read, write });
+  const gathered = [{ key: ANA, words, joined }], said = [{ key: ANA, words, joined, oneSpace: joined }];
+  expect(sharesById([gardens(id("a"), "ben", "")], gathered).entries[0]!.slug, "nobody asked her yet").toBe(id("a"));
+  expect(sharesById([gardens(id("a"), "ben", "")], said).entries[0]).toMatchObject({ slug: id("c"), read: "ben", write: "" });
+  const both = sharesById([gardens(id("a"), "ben", "", "garden"), gardens(id("b"), "cy", "cy", "laptop garden")], said);
+  expect(both.entries, "each guest keeps the right they came with").toEqual([{ ...gardens(id("a"), "ben cy", "cy"), slug: id("c") }]);
+  expect([both.keyOf(`${ANA}/garden`), both.keyOf(`${ANA}/laptop garden`)]).toEqual([`${ANA}/${id("c")}`, `${ANA}/${id("c")}`]);
+  expect(both.before(both.entries[0]!).map((entry) => entry.slug), "an unshare ends the seats in the gardens that went into it").toEqual([id("a"), id("b")]);
+  expect(sharesById([gardens(id("x"), "ben", "")], said).entries[0]!.slug, "an id no book holds waits").toBe(id("x"));
 });
 
 test("RED: an entry whose id no lit book holds keeps its maker's other wikis home, and everybody's where nobody here is its maker", () => {

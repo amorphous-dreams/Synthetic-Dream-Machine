@@ -7,7 +7,7 @@
  * NO WORD GOES BACK. The camps it gathers stand as they stood, and a guest in one reads that one alone, whichever device gathered first.
  *
  * A SHARE HEARD LATE STOPS THE FEED. A guest's delete would reach pages the holder wrote since. The shared camp then answers the word
- * beside the gathered one, and a person says whether to share the gathered one or keep two.
+ * beside the gathered one, until the holder says "one space" (`joinByWord`): then the feed runs, a guest's words with it.
  *
  * THE CAMPS FEED THE GATHERED CANON WHERE IT BEGAN. Once the gathered camp turns its canon, late words arrive beneath the fresh one, so no
  * page the person took out stands up in it.
@@ -87,12 +87,12 @@ export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null):
   await joinCanonChains(ports.catalog);
   if (!held) return;
   const apart = new Set<string>();
-  for (const { id, title, names, joinedTo, fields } of linksOf(held.book)) {
+  for (const { id, title, names, joinedTo, oneSpace, fields } of linksOf(held.book)) {
     if (names !== "wiki") continue;
     const guests = await ports.shared(id);
     if (guests || !stands(ports.catalog, id)) apart.add(id);
-    if (guests) for (const [, out] of layersOf(ports.catalog, ports.address, id)) ports.stop(out);
-    if (guests && joinedTo) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
+    if (guests && !oneSpace) for (const [, out] of layersOf(ports.catalog, ports.address, id)) ports.stop(out);
+    if (guests && joinedTo && !oneSpace) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
   }
   for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (pages[0]!["names"] === "wiki") for (const page of pages) await held.save(page);
   const links = linksOf(held.book), feeds = new Map<string, string[]>();

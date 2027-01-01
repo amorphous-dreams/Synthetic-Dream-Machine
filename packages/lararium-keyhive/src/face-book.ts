@@ -20,6 +20,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
 import { ownCircle } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -57,6 +58,10 @@ export interface FaceBook {
   words(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki gathered into another, with the one it goes on as. */
   joined(): Promise<ReadonlyMap<string, string>>;
+  /** Each wiki its person said holds one space with another, with the one it goes on as. */
+  oneSpace(): Promise<ReadonlyMap<string, string>>;
+  /** The person says every wiki of theirs under this word holds one space. */
+  join(word: string): Promise<{ readonly into: string; readonly from: readonly string[] } | { readonly refusal: "no-such-name" | "already-one" | "not-here-yet" }>;
   /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
   meeting<T>(run: (held: MeetingBook | null) => Promise<T>): Promise<T>;
   /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
@@ -91,6 +96,18 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);
       return new Map(links.flatMap((link) => { const on = link.names === "wiki" ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));
+    },
+    oneSpace: async () => oneSpaceOf(linksOf(bookOfLayer(await layerOf(home, privateName)))),
+    join: async (word) => {
+      const layer = await layerOf(home, privateName);
+      return inTurn(layer, async () => {
+        const book = comeBook(bookOfLayer(layer), ownCircle);
+        if (book === null) return { refusal: "not-here-yet" as const };
+        const joining = joinByWord(book, word, (id) => linksOf(book).some((link) => link.id === id && ownCircle(link)));
+        if ("refusal" in joining) return joining;
+        for (const page of joining.pages) await rest(home, layer, page);
+        return { into: joining.into, from: joining.from };
+      });
     },
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);

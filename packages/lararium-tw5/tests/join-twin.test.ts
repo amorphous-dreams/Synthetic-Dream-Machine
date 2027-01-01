@@ -11,7 +11,7 @@ import { beginLayer, joinLayer } from "@lararium/mesh/begin-layer";
 import { getHeads, hasHeads } from "@lararium/mesh/automerge";
 import { layerFeeds } from "@lararium/mesh/layer-feed";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
-import { gatheredThing } from "@lararium/mesh/gather-twins";
+import { gatheredThing, joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
 import { retiredCanonEntry } from "../src/canon-home.js";
 import { joinAtMeeting, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -72,7 +72,7 @@ const camps = async (...who: string[]) => {
     at.push(device_); ids.push(thing.id); shelves.push(new Map([[page.title, page]]));
   }
   const bookOf = (n: number) => ({ titles: () => shelves[n]!.keys(), page: (title: string) => shelves[n]!.get(title) }), save = (n: number) => (page: PageToSave) => void shelves[n]!.set(page.title, page);
-  const met = async (a = 0, b = 1) => { await meet(at[a]!, at[b]!); await at[a]!.arrive(); await at[b]!.arrive(); await meet(at[a]!, at[b]!); for (const [x, y] of [[a, b], [b, a]] as const) for (const page of [...shelves[x]!.values()]) { const held = shelves[y]!.get(page.title); if (!held || (page["joined-to"] !== undefined && held["joined-to"] === undefined)) save(y)(page); } };
+  const met = async (a = 0, b = 1) => { await meet(at[a]!, at[b]!); await at[a]!.arrive(); await at[b]!.arrive(); await meet(at[a]!, at[b]!); for (const [x, y] of [[a, b], [b, a]] as const) for (const page of [...shelves[x]!.values()]) { const held = shelves[y]!.get(page.title); if (!held || (page["joined-to"] !== undefined && held["joined-to"] === undefined) || (page["joined-by"] !== undefined && held["joined-by"] === undefined)) save(y)(page); } };
   const ports = (n: number, heard: readonly string[] = []): TwinPorts => ({ ...at[n]!.ports, shared: (id) => heard.includes(id) }), held = (n: number) => ({ book: bookOf(n), own: (circle: string) => circle === home.id, save: save(n) });
   const tend = async (n: number, heard: readonly string[] = []) => { await joinAtMeeting(ports(n, heard), held(n)); await at[n]!.arrive(); }, opens = (n: number) => walk(() => bookOf(n), "daemon", [{ names: "wiki", word: "camp" }]);
   return { at, ids, home: home.id, met, tend, opens, save, bookOf, ports, held, both: async () => { await met(); await tend(0); await tend(1); await met(); } };
@@ -150,4 +150,35 @@ test("one gathered wiki that cannot be fed holds back no other, and the next mee
     expect(titles(at[0]!, gathered[other]), `${word} waits alone`).toEqual(other === "camp" ? of(...TWO) : ["song 0", "song 1"]);
     await tend(0); expect(titles(at[0]!, gathered[word])).toEqual(word === "camp" ? of(...TWO) : ["song 0", "song 1"]);
   }
+});
+
+/** The holder says "one space" at one device, and the page saying so reaches the other. */
+const says = async (house: Awaited<ReturnType<typeof camps>>, n: number, guests: readonly string[]) => {
+  const { at, met, tend, save, bookOf } = house, joining = joinByWord(bookOf(n), "Camp", (circle) => circle === house.home);
+  if ("refusal" in joining) throw new Error(joining.refusal);
+  for (const page of joining.pages) save(n)(page);
+  for (const _ of at) { await tend(0, guests); await tend(1, guests); await met(); }
+  return joining.into;
+};
+test("RED: two camps stay two while a guest reads one, and the holder's own word makes them one on both devices", async () => {
+  const house = await camps(...TWO), { at, ids, met, tend, opens, bookOf } = house, guest = [ids[0]!];
+  await met(); await tend(0, guest); await tend(1, guest);
+  expect(opens(0), "a matching word joins nothing a guest reads").toMatchObject({ stopped: "several" });
+  const one = await says(house, 0, guest);
+  for (const n of [0, 1]) { expect(opens(n)).toEqual({ route: ["daemon", one] }); expect(titles(at[n]!, one)).toEqual(of(...TWO)); expect([...oneSpaceOf(linksOf(bookOf(n)))].sort()).toEqual(ids.map((id) => [id, one]).sort()); }
+  await at[0]!.write(ids[0]!, "working", "a guest's later word"); await met(); await tend(1, guest); await met();
+  expect(titles(at[1]!, one), "what a guest writes in their first camp goes on arriving").toContain("a guest's later word");
+});
+test("RED: a camp the house gathered before it heard of the guest joins by the same word, and the house's own gathering says nothing for the holder", async () => {
+  const house = await camps(...TWO), { at, ids, home, both, tend, opens, bookOf } = house, guest = [ids[0]!]; await both();
+  expect([...oneSpaceOf(linksOf(bookOf(0)))]).toEqual([]);
+  await tend(0, guest); await tend(1, guest); expect(opens(0)).toMatchObject({ stopped: "several" });
+  const one = await says(house, 1, guest);
+  expect(one).not.toBe(gatheredThing(ids, home).id);
+  for (const n of [0, 1]) { expect(opens(n)).toEqual({ route: ["daemon", one] }); expect(titles(at[n]!, one)).toEqual(of(...TWO)); }
+  expect(oneSpaceOf(linksOf(bookOf(0))).get(ids[0]!)).toBe(one);
+});
+test("RED: a word one camp wears has nothing to join, and neither has a word nobody wears", async () => {
+  const { bookOf, both, home } = await camps(...TWO), own = (circle: string) => circle === home; await both();
+  expect([joinByWord(bookOf(0), "camp", own), joinByWord(bookOf(0), "orchard", own)]).toEqual([{ refusal: "already-one" }, { refusal: "no-such-name" }]);
 });

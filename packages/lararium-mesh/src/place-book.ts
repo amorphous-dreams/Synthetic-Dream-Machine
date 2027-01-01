@@ -28,6 +28,7 @@
  *   seed       the chance its id digests beside that circle: a page that fails to give its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there
+ *   joined-by  "holder" where the holder said so; without it a matching word alone gathered them, and nobody's share follows
  *
  * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` (`gather-twins`) gathers
  * both into a third whose id grows from theirs, so every device settles alike whoever hears first, and no clock decides. A renamed thing
@@ -42,6 +43,8 @@
  * Pure: no document, no disk, no DOM, no clock, no import, so it rides in a TiddlyWiki module as it stands.
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
+/** What a page's `joined-by` says where its holder joined the two. */
+export const JOINED_BY_HOLDER = "holder";
 /** What opens every thing's id, so no word a person writes reads as one by chance. */
 export const ID_MARK = "id-";
 /** The reader's own names, one page per id (`lar-book`). Every page here saves to that reader's private layer (`lar-kind`), whichever wiki it stands in. */
@@ -71,7 +74,7 @@ const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", 
 /** One edge, as its book writes it. */
 export interface HolderLink {
   readonly title: string; readonly id: string; readonly names: ThingKind; readonly word: string;
-  readonly seed?: string; readonly madeAs?: string; readonly circle?: string; readonly joinedTo?: string;
+  readonly seed?: string; readonly madeAs?: string; readonly circle?: string; readonly joinedTo?: string; readonly oneSpace?: true;
   readonly fields: Page;
 }
 
@@ -84,7 +87,7 @@ export function linksOf(book: PlaceBook): readonly HolderLink[] {
     const id = idAt(title)!, fields = book.page(title), word = said(fields?.["text"]), names = fields?.["names"];
     if (!fields || !word || !KINDS.has(names)) continue;
     const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), circle = said(fields["circle"]), joinedTo = said(fields["joined-to"]);
-    links.set(id, { title, id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), fields });
+    links.set(id, { title, id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(circle ? { circle } : {}), ...(joinedTo ? { joinedTo } : {}), ...(joinedTo && fields["joined-by"] === JOINED_BY_HOLDER ? { oneSpace: true as const } : {}), fields });
   }
   return [...links.values()];
 }
