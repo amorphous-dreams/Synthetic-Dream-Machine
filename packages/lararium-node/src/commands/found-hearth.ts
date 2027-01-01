@@ -53,7 +53,8 @@ import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { realmBeginsWithFace } from "../boot-planes.js";
 import { aFaceBinds } from "../hearth-aid.js";
-import { RestoreRefused, openRestoreBody, restoreFaceBody, restorePendingRoot, type FaceBundleRestored, type RestoreRefusal } from "../face-bundle-restore.js";
+import { RestoreRefused, openRestoreBody, type RestoreCard, type RestoreRefusal } from "@lararium/keyhive/face-restore-read";
+import { restoreFaceBody, restorePendingRoot, type FaceBundleRestored } from "../face-bundle-restore.js";
 import { heldSeatKey } from "../seat-key-store.js";
 import { nexusCharterStands, readNexusDoc, writeNexusDoc } from "../nexus-doc.js";
 import {
@@ -64,7 +65,7 @@ import { larSealHome, larHouseRoot } from "../vessel-paths.js";
 import { writeFaceLabel } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
-import { type RestoreCard, runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
+import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
 import { loadOrMaterializeFloor } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";

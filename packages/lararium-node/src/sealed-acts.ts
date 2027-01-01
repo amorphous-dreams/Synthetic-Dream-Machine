@@ -52,7 +52,8 @@ import {
 } from "./node-vessel-identity.js";
 import type { Repo } from "@automerge/automerge-repo";
 import type { BackupDoor } from "@lararium/keyhive/face-bundle-cut";
-import { RestoreRefused, restoreFaceBundle } from "./face-bundle-restore.js";
+import { RestoreRefused } from "@lararium/keyhive/face-restore-read";
+import { restoreFaceBundle } from "./face-bundle-restore.js";
 import { HostRefusal, runHostInvite, runHostRoll, runHostState } from "./commands/host.js";
 import { runWalkInvite, runWalkState, runWalkTake, WalkRefusal } from "./commands/walk.js";
 import { NexusKeyReissueRefused, runNexusKeyReissue } from "./nexus-key-reissue.js";

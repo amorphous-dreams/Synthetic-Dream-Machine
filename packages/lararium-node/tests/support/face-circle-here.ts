@@ -6,7 +6,7 @@ import { faceHomeOver } from "@lararium/keyhive/face-home";
 import { homesOf, lightFaceOn } from "@lararium/keyhive/repo-homes";
 import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import type { RestoreCard } from "../../src/commands/init.js";
+import type { RestoreCard } from "@lararium/keyhive/face-restore-read";
 import { loadFaceAtomOfGroup } from "../../src/face-atom-store.js";
 import { readFaceAddressSecret } from "../../src/fleet-join-custody.js";
 import type { BackupDoor } from "@lararium/keyhive/face-bundle-cut";
