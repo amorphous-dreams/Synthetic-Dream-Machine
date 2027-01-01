@@ -1,7 +1,7 @@
 /**
  * gate-listener: what a staged vessel's gate reads of whoever calls, after every seal it can open.
  *
- * A suite loads this ahead of one vessel (`NODE_OPTIONS=--import=…`) and names a file in `LAR_GATE_LISTENER`. Each line there holds one
+ * A suite loads this ahead of one vessel, FIRST among its `NODE_OPTIONS` imports: a module another import already read never passes here. It names a file in `LAR_GATE_LISTENER`. Each line there holds one
  * reading as JSON: the face key the session proved, what kind of word came, and the word. Bytes stand as base64. A seam that moved
  * throws at the vessel's boot, so a suite never passes over a listener that hears nothing.
  */
