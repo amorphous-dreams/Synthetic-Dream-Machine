@@ -466,7 +466,7 @@ lares rite receipts face=0                                       # conferre read
 
 !! 11b · The three-face catfood rite
 
-One human, three faces, one passphrase: the steward `joshua-fontany` (face 0, the Kahu chair), the engineer (face 1) and the referee (face 2). The rite stands the hearth, writes memory, shares a wiki, moves canon through the offering door, crosses a browser in, and carries everything across a re-founding. Run it on a span head CI holds green, after `tools/lares-container.sh build` stamps the image at that head and `$LARES_HOUSE/hearth` stands empty.
+One human, three faces, one passphrase: the steward `joshua-fontany` (face 0, the Kahu chair), the engineer (face 1) and the referee (face 2). The rite stands the hearth, writes memory, shares a wiki, moves canon through the offering door, crosses a browser in, and carries everything across a re-founding. It rehearses: the day a household founds its house for good walks #/found alone, and no line of this rite belongs to it. The rite leaves practice pages behind, in `notes`, in the herm and in the checkout's `bags/`; its last block takes the canon page back out. Run it on a span head CI holds green, after `tools/lares-container.sh build` stamps the image at that head and `$LARES_HOUSE/hearth` stands empty.
 
 ''Stand.'' Walk #/found with `name='joshua-fontany' chair='dreamnet-kahu-0' faces='joshua-fontany-engineer,joshua-fontany-referee'`: the one route seals all three faces, and `up` names and pours each face with no route asked. Then, wearing the steward (`lares wear 0`), read the floor pin:
 
@@ -485,7 +485,7 @@ lares vessel floor status                                                 # the 
 ''A shared working layer.'' The first share of a wiki you made asks for the name its readers will see: type one, or press enter to let them see your own word. `handle='<name>'` on the line answers ahead.
 
 ```sh
-lares wiki init notes
+lares wear 0 && lares wiki init notes                     # the steward makes it, and owns its working layer
 lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'
 lares wiki share notes list=true
 ```
@@ -494,9 +494,38 @@ lares wiki share notes list=true
 
 ''House canon needs no share.'' Every face reads it through the floor, and an edit to it rests in the herm, which every face of the house already holds.
 
-A share's landing may outrun the verb's local wait; the verb then reads its own receipt by request id until the vessel answers, and names the landing's outcome. Write from two faces and watch one merged working layer: `lares put title=lar://notes/<root>/<path>` answers the layer it landed in (`layer: working` for a seated writer, `layer: personal` for the referee, who reads the working layer and writes its own personal layer; a face the share entry leaves unnamed holds no recipe entry of `notes` at all). One folder answers the working layer, `<root>/realms/notes/wikis/notes` (the realm's default pet name, its slug, minted at its first mount; `lares realm rename notes to=<pet>` names it otherwise and `lares realm list` reads it), whichever seated writer wears. A put wakes the wiki it names, and its file lands in that folder; read the meme back through `lares get title=lar://notes/<root>/<path> aperture=arc` before trusting the folder.
+A share's landing may outrun the verb's local wait; the verb then reads its own receipt by request id until the vessel answers, and names the landing's outcome. Write from two faces and watch one merged working layer:
 
-''Offer, carry, release, accept.'' Wearing the engineer, write the record in the herm (`lares put title=lar://herm/<root>/<path> file=…`). The answer names where it landed: `layer: working`, the herm's, where every face's edits to house canon rest, mirrored to `<root>/realms/herm/wikis/herm`. An offer toward `lararium` reads there alone, so a page saved in the `lararium` wiki refuses as `offer-not-in-source` and the refusal names the layers it read. Then `lares meme offer <uri> bag=lararium`: the offer reads the face's view above canon (its `personal` layer over the working layer it may read, named in the answer's `source`), carries the meme whole, its root with its slot records, and canon stays unmoved. The engineer reads house canon from the floor: `lares get title=lar://lararium/ meme=true` lists it and `lares get title=lar://lararium/<root>/<path> aperture=arc` reads one page whole. Each answers from the floor's snapshot, while `bag=lararium` asked from a face's own daemon wiki refuses as `wiki-layer-unstacked`, that wiki stacking no canon bag; the floor answers since a face outside the Kahu cabal holds no read on the live documents (its hive registers the slots of the wiki it stands and never a house canon bag, that wiki's own canon bag included); a contract-tier holding the floor never carries (`elyncia-referee`) still asks its read grant. Wearing the steward (`lares wear 0`, no route asked): `lares meme offer show bag=lararium`, then carry what the offer keeps into the checkout's `bags/` (canon moves by the checkout alone) and `git add` the file there, since the floor lists canon as git tracks it; `lares vessel floor status title=<uri> file=<path>` holds until the floor carries it and refuses a file git tracks nowhere; once canon holds its bytes the offer reads `carried` and leaves the open list. The release runs three steps:
+```sh
+lares wear 1 && lares put title=lar://notes/ha.ka.ba/walk/engineer text='the engineer wrote this page' create=true
+lares wear 2 && lares put title=lar://notes/ha.ka.ba/walk/referee text='the referee wrote this page' create=true
+```
+
+Each put says in its `in` line where it landed: a layer that ends in `/working` for a seated writer, and `your personal layer, which reaches nobody but you` for the referee, who reads the working layer and writes its own personal layer; a face the share entry leaves unnamed holds no recipe entry of `notes` at all). One folder answers the working layer, `<root>/realms/notes/wikis/notes` (the realm's default pet name, its slug, minted at its first mount; `lares realm rename notes to=<pet>` names it otherwise and `lares realm list` reads it), whichever seated writer wears. A put wakes the wiki it names, and its file lands in that folder; read the meme back through `lares get title=lar://notes/<root>/<path> aperture=arc` before trusting the folder.
+
+''Offer, carry, release, accept.'' First write one page of house canon as a meme, in a file named `offered.mem` beside you. Wearing the engineer, put it in the herm and offer it:
+
+```sh
+lares wear 1 && lares put title=lar://herm/ha.ka.ba/walk/offered file=offered.mem
+lares meme offer lar:///ha.ka.ba/walk/offered bag=lararium
+```
+
+The put's `in` line names the herm's own layer, `wikis/herm/working`, where every face's edits to house canon rest, mirrored to `<root>/realms/herm/wikis/herm`. An offer toward `lararium` reads there alone, so a page saved in the `lararium` wiki refuses as `offer-not-in-source` and the refusal names the layers it read. The offer reads the face's view above canon (its `personal` layer over the working layer it may read, named in the answer's `source`), carries the meme whole, its root with its slot records, and canon stays unmoved.
+
+Wearing the steward, see the offer, then carry the page into the checkout's `bags/`, since canon moves by the checkout alone. Type these where the checkout stands:
+
+```sh
+lares wear 0 && lares meme offer show bag=lararium
+mkdir -p bags/lararium/ha.ka.ba/walk
+lares get title=lar://herm/ha.ka.ba/walk/offered aperture=arc > bags/lararium/ha.ka.ba/walk/offered.mem
+git add bags/lararium/ha.ka.ba/walk/offered.mem           # the floor lists canon as git tracks it
+lares vessel floor status title=lar:///ha.ka.ba/walk/offered file=bags/lararium/ha.ka.ba/walk/offered.mem
+lares get title=lar://lararium/ha.ka.ba/walk/offered aperture=arc
+```
+
+`floor status` holds until the floor carries the file, and refuses a file git tracks nowhere. Once canon holds the page the offer reads `carried` and leaves the open list. Every face reads house canon from the floor: `lares get title=lar://lararium/ meme=true` lists it, and the last line above reads one page whole. Each answers from the floor's snapshot, while `bag=lararium` asked from a face's own daemon wiki refuses as `wiki-layer-unstacked`, that wiki stacking no canon bag; the floor answers since a face outside the Kahu cabal holds no read on the live documents (its hive registers the slots of the wiki it stands and never a house canon bag, that wiki's own canon bag included); a contract-tier holding the floor never carries (`elyncia-referee`) still asks its read grant.
+
+The release runs three steps:
 
 ```sh
 lares nexus release floor.json cut=true                                      # cuts the manifest from the checkout; lands nothing
@@ -525,7 +554,22 @@ Then walk #/found whole, from its part before the house rests through step 9, wi
 
 ''What a wear pours, and at whose wear.'' A face's private documents (its daemon memory, its `personal` layer of a wiki) pour at that face's OWN wear: each rests sealed under its own face's key, and the vessel grants a face root's mirrors to the worn face alone. A wiki's working layer pours at the wear of a face that holds a writer's seat there, and a realm's canon (`realms/<pet>/bags/<slug>`) pours before the working layer above it; the wear lands the household shares, then pours again, so a leaf a sibling minted reaches every face that holds a seat.
 
-Read back per face: each face's memories through `/mcp`, its own personal layers of the shared wikis, and the promoted record in the steward's live canon (the canon source carried it, and the floor cut serves it). A final wear pours nothing.
+Read back per face what you wrote before, and the page you carried:
+
+```sh
+lares wear 1 && lares get title=lar://notes/ha.ka.ba/walk/engineer
+lares wear 2 && lares get title=lar://notes/ha.ka.ba/walk/referee
+lares wear 0 && lares get title=lar://lararium/ha.ka.ba/walk/offered aperture=arc
+```
+
+Each face's memories read back through `/mcp` at that face's own wear. The canon source carried the offered page, and the floor cut serves it. A final wear pours nothing.
+
+Last, take the practice page back out of the herm and out of the checkout, so no commit carries it into canon:
+
+```sh
+lares wear 0 && lares delete title=lar://herm/ha.ka.ba/walk/offered
+git rm -qf bags/lararium/ha.ka.ba/walk/offered.mem
+```
 
 ''The floor pin starts again at genesis.'' The vessel's pin rests in its fixed-title state and the release on the former Nexus's board, and a re-founding clears both: `lares vessel floor status` answers `pinSource: genesis`, `board: absent`, and a face outside the Kahu cabal reads the promoted record `not-found` from the floor. So the release block runs once more on the new founding (`nexus release floor.json cut=true`, `down`, `nexus approve open …`, `up`, `nexus release floor.json approval=approval.json`, `vessel floor accept`), and from its next wear on every face reads the promoted record on the floor (`floor: true`).
 
@@ -589,6 +633,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xPOdTfBtWubhytyLHgEHPtgjZc9w_B0qaW_lHbl_MzE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LHcr3JJwEOlUilWB1cU5Vz6jEwpAzwlfDSWr9Gf-jho`>>
 
 <<^ code=`&#x0004;` to=`?`>>
