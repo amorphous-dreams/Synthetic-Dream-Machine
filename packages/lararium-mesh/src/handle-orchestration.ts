@@ -16,7 +16,7 @@
  */
 import type { DocHandle } from "@automerge/automerge-repo";
 import { readHandleAnnounces, writeHandleAnnounce } from "./handle-announce.js";
-import { foldHandleCardsDetailed } from "./handle-card.js";
+import { readNameCards, type OwnerKeysOf } from "./board-claims.js";
 import { mintHandleBurn, mintHandleGraft, mintHandleRotation, handleKeyDigestOf, type HandleKelEvent, type HandleMintResult, type HandleCoSigner, type OwnerHeadResolver } from "./handle-kel.js";
 import { deriveVeiledUserKey } from "./persona-identity.js";
 import { didFromVerifyingKey } from "./lar-did.js";
@@ -46,11 +46,9 @@ export function headsThisCallerPresents(
  * names the owners' heads; without it the fold trusts each chain's inception alone, so a Handle that rotated,
  * grafted or took an owner-burn resolves to nothing here (`handle-rotation-unverified` at each card).
  */
-export async function resolveOwnHandleChain(boardDoc: LarDoc, nym: string, ownerHeadResolver?: OwnerHeadResolver): Promise<HandleKelEvent[] | null> {
-  const cards = readHandleAnnounces(boardDoc).filter((c) => c.nym === nym);
-  const folded = await foldHandleCardsDetailed(cards, ownerHeadResolver);
-  if (folded.status !== "held" || !folded.card) return null;
-  return folded.card.chain as HandleKelEvent[];
+export async function resolveOwnHandleChain(boardDoc: LarDoc, nym: string, ownerHeadResolver?: OwnerHeadResolver, owners?: OwnerKeysOf): Promise<HandleKelEvent[] | null> {
+  const reading = await readNameCards(readHandleAnnounces(boardDoc).filter((c) => c.nym === nym), { ...(ownerHeadResolver ? { heads: ownerHeadResolver } : {}), ...(owners ? { owners } : {}) });
+  return reading.reads === "standing" ? reading.name.chain : null;
 }
 
 /** The head event CID of the verified settled board projection for a nym. */
@@ -75,10 +73,12 @@ export async function extendOwnHandle(opts: {
   buildCard:       (event: HandleKelEvent, newChain: HandleKelEvent[]) => HandleCard | Promise<HandleCard>;
   /** The owners' heads the board's chain gets verified against. Absent, a chain past its inception resolves to nothing. */
   ownerHeadResolver?: OwnerHeadResolver;
+  /** Every key each owner ever seated, so a stranger's card on the open board stops nothing (`OwnerKeys`, board-claims). */
+  owners?: OwnerKeysOf;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
   const doc = opts.board.doc();
   if (!doc) return { ok: false, reason: "the board doc is not ready — the WHO board resolved to nothing (fail-closed)" };
-  const chain = await resolveOwnHandleChain(doc as LarDoc, opts.nym, opts.ownerHeadResolver);
+  const chain = await resolveOwnHandleChain(doc as LarDoc, opts.nym, opts.ownerHeadResolver, opts.owners);
   if (!chain || chain.length === 0) {
     return { ok: false, reason: `no chain on the board for ${opts.nym.slice(0, 16)}… — publish the Handle first` };
   }
@@ -124,6 +124,8 @@ export async function burnOwnHandle(opts: {
   /** The owners' heads. An owner-burn defaults to the heads this call presents; a self-burn of a Handle past
    *  its inception needs them named, since the seated key alone proves no earlier rotation. */
   ownerHeadResolver?: OwnerHeadResolver;
+  /** Every key each owner ever seated, so a stranger's card on the open board stops nothing (`OwnerKeys`, board-claims). */
+  owners?: OwnerKeysOf;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
   if ((opts.sign === undefined) === (opts.ownerBurn === undefined)) {
     return { ok: false, reason: "a burn strikes with EXACTLY ONE hand — pass `sign` (self) or `ownerBurn` (owner), never neither nor both" };
@@ -144,6 +146,7 @@ export async function burnOwnHandle(opts: {
         : { head: chain[chain.length - 1]!, ownerBurn: opts.ownerBurn!, ...(opts.coSigners ? { coSigners: opts.coSigners } : {}) },   // the one-hand guard above proved it set
     ),
     buildCard:       opts.buildCard,
+    ...(opts.owners ? { owners: opts.owners } : {}),
     ...resolverOf(opts.ownerHeadResolver, opts.ownerBurn ? { memberPrefix: opts.ownerBurn.ownerAuthMemberPrefix, keyDid: opts.ownerBurn.ownerAuthKeyDid } : null, opts.coSigners),
   });
 }
@@ -176,6 +179,8 @@ export async function graftOwnHandle(opts: {
   buildCard:       (event: HandleKelEvent, newChain: HandleKelEvent[]) => HandleCard | Promise<HandleCard>;
   /** The owners' heads; defaults to the heads this call presents (the presenter and its co-signers). */
   ownerHeadResolver?: OwnerHeadResolver;
+  /** Every key each owner ever seated, so a stranger's card on the open board stops nothing (`OwnerKeys`, board-claims). */
+  owners?: OwnerKeysOf;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
   return extendOwnHandle({
     board:           opts.board,
@@ -192,6 +197,7 @@ export async function graftOwnHandle(opts: {
       ...(opts.nextRecoverySetHash ? { nextRecoverySetHash: opts.nextRecoverySetHash } : {}),
     }),
     buildCard:       opts.buildCard,
+    ...(opts.owners ? { owners: opts.owners } : {}),
     ...resolverOf(opts.ownerHeadResolver, { memberPrefix: opts.ownerAuthMemberPrefix, keyDid: opts.ownerHeadOpKeyDid }, opts.coSigners),
   });
 }
@@ -240,6 +246,8 @@ export async function rotateOwnHandle(opts: {
   coSigners?:            readonly HandleCoSigner[];
   /** The owners' heads; defaults to the heads this call presents (the presenter and its co-signers). */
   ownerHeadResolver?: OwnerHeadResolver;
+  /** Every key each owner ever seated, so a stranger's card on the open board stops nothing (`OwnerKeys`, board-claims). */
+  owners?: OwnerKeysOf;
   /** Build the renewed card; the mint yields the FRESH head handle key's signer to sign it under. */
   buildCard:       (event: HandleKelEvent, newChain: HandleKelEvent[], freshHandleSign: (bytes: Uint8Array) => Promise<string>) => HandleCard | Promise<HandleCard>;
 }): Promise<{ ok: true; card: HandleCard } | { ok: false; reason: string }> {
@@ -268,6 +276,7 @@ export async function rotateOwnHandle(opts: {
       });
     },
     buildCard:       (event, newChain) => opts.buildCard(event, newChain, freshSign!),
+    ...(opts.owners ? { owners: opts.owners } : {}),
     ...resolverOf(opts.ownerHeadResolver, { memberPrefix: opts.ownerAuthMemberPrefix, keyDid: opts.ownerHeadOpKeyDid }, opts.coSigners),
   });
 }

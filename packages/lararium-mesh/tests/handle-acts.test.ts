@@ -9,9 +9,10 @@ import { hex } from "../src/crypto.js";
 import { ed25519SignerFromSeed } from "../src/ed25519-door.js";
 import { mintFaceAnchor } from "../src/face-anchor.js";
 import { handleActs, ownerHandOf, type HandleGround } from "../src/handle-acts.js";
-import { readHandleAnnounces } from "../src/handle-announce.js";
+import { readHandleAnnounces, writeHandleAnnounce } from "../src/handle-announce.js";
+import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { headsThisCallerPresents, resolveOwnHandleChain } from "../src/handle-orchestration.js";
-import { resolvedHeadHandleKey, verifyAttestation, type HandleClaim } from "../src/handle-kel.js";
+import { mintHandleBurn, resolvedHeadHandleKey, verifyAttestation, type HandleClaim } from "../src/handle-kel.js";
 import type { OwnPublicHandleStore, PersonaPublicHandleRecord } from "../src/persona-glamour.js";
 import { mintPersonaInception } from "../src/persona-kel.js";
 
@@ -161,5 +162,24 @@ describe("the owner's hand", () => {
 
   test("a head nobody can reach refuses", async () => {
     expect(await ownerHandOf({ personaKelPrefix: PREFIX, headOpKeyDid: null, rootSeed: ROOT })).toMatchObject({ ok: false, reason: expect.stringMatching(/unreachable/) });
+  });
+
+  test("a stranger's forged cards on the open board stop none of the owner's acts", async () => {
+    const mara = await person(); const laptop = mara.device();
+    const first = await laptop.publish("Guru-Josh");
+    const thief = new Uint8Array(32).fill(9), key = await didOf(thief);
+    const sign = async (bytes: Uint8Array) => hex(await ed.signAsync(bytes, thief));
+    const plant = async (card: HandleCard) => {
+      const burn = await mintHandleBurn({ head: card.chain.at(-1)!, ownerBurn: { ownerAuthMemberPrefix: card.chain[0]!.ownerSetMembers[0]!, ownerAuthKeyDid: key, sign } });
+      if (!burn.ok) throw new Error(burn.reason);
+      writeHandleAnnounce(mara.doc, { ...card, actCid: "f".repeat(card.actCid.length), glamour: "Somebody Else" });
+      writeHandleAnnounce(mara.doc, await signHandleCard({ nym: card.nym, chain: [...card.chain, burn.event], glamour: card.glamour, parents: [card.actCid], standing: null, fleetProof: null }, sign));
+    };
+    await plant(first);
+    expect((await laptop.publish("Josh-of-Ka-Lae")).glamour).toBe("Josh-of-Ka-Lae");
+    const turned = await laptop.rotate();
+    expect(turned.chain.map((e) => e.kind)).toEqual(["inception", "rotation"]);
+    await plant(turned);
+    expect((await laptop.burn({ fromPersona: true })).chain.at(-1)!.kind).toBe("burn");
   });
 });
