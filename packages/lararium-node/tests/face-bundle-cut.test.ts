@@ -165,7 +165,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(body.faceProofKeys).toHaveLength(1);
     expect(body.faceProofKeys[0]!.secret).toBe(hex(secretOf(3)));
     expect(body.handleBook.records.map((r) => (r as { petname: string }).petname)).toEqual(["Ana"]);
-    expect(body.circle).toEqual(CIRCLE);
+    expect(body.personaGroup).toEqual(CIRCLE);
     expect(cut.face).toEqual({ handleIndex: 0, verifyingKey: keys.face0 });
     expect(cut.carries).toEqual({ keyEvents: 1, faceProofKeys: 1, handleBookRecords: 1, petname: true, handle: true, recoveryContacts: 0 });
     expect(body.recoveryContactSet, "a one-of-one face carries no recovery contact set").toBeNull();

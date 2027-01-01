@@ -63,15 +63,15 @@ const carried = (parts: object): string => base64UrlEncode(utf8Bytes(JSON.string
 const opened = (text: string): Record<string, unknown> | null => {
   try { const read: unknown = JSON.parse(new TextDecoder().decode(base64UrlDecode(text))); return typeof read === "object" && read !== null ? read as Record<string, unknown> : null; } catch { return null; }
 };
-export const nexusCardText = ({ circle, card, records, sig }: SignedCard): string => carried({ circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode), sig });
+export const nexusCardText = ({ circle, card, records, sig }: SignedCard): string => carried({ personaGroup: circle, card: base64UrlEncode(card), records: records.map(base64UrlEncode), sig });
 /** A card off its text, or null where it reads torn or carries no signature. Shape only: `cardOfKey` judges the signature. */
 export function readNexusCard(text: string): SignedCard | null {
-  const { circle, card, records, sig } = opened(text) ?? {};
+  const { personaGroup: circle, card, records, sig } = opened(text) ?? {};
   return typeof circle === "string" && HEX.test(circle) && typeof card === "string" && isList(records) && typeof sig === "string" ? { circle, card: base64UrlDecode(card), records: records.map(base64UrlDecode), sig } : null;
 }
-export const nexusAdmissionText = ({ circle, locks, records }: NexusAdmission): string => carried({ circle, locks, records: records.map(base64UrlEncode) });
+export const nexusAdmissionText = ({ circle, locks, records }: NexusAdmission): string => carried({ personaGroup: circle, locks, records: records.map(base64UrlEncode) });
 export function readNexusAdmission(text: string): NexusAdmission | null {
-  const { circle, locks, records } = opened(text) ?? {};
+  const { personaGroup: circle, locks, records } = opened(text) ?? {};
   return typeof circle === "string" && HEX.test(circle) && isList(locks) && locks.every((lock) => HEX.test(lock)) && isList(records) ? { circle, locks, records: records.map(base64UrlDecode) } : null;
 }
 

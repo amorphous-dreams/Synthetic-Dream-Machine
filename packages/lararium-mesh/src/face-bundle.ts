@@ -123,7 +123,7 @@ export interface FaceBundleBody {
   /** The recovery contact set the face's log commits by its typed first enrolment; null where the log still stands one-of-one. */
   readonly recoveryContactSet: FaceBundleRecoveryContactSet | null;
   /** The face's circle; null where the body came from the card alone, which founds a fresh one. */
-  readonly circle:     FaceBundleCircle | null;
+  readonly personaGroup: FaceBundleCircle | null;
   /**
    * The face's address secret, 64 lower hex: every device that wears the face derives the face's catalog document from it
    * (`faceCatalogDocUrl`); working layers rest in realms and derive nothing from it.
@@ -190,7 +190,7 @@ function readCircle(v: unknown): FaceBundleCircle | null {
 export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   let raw: unknown;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { return null; }
-  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "handleBook", "recoveryContactSet", "circle"], ["addressSecret"]);
+  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "handleBook", "recoveryContactSet", "personaGroup"], ["addressSecret"]);
   if (!top) return null;
   const addressSecret = top["addressSecret"];
   if (addressSecret !== undefined && addressSecret !== null && (typeof addressSecret !== "string" || !HEX64.test(addressSecret))) return null;
@@ -238,15 +238,15 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   }
   const recoveryContactSet = top["recoveryContactSet"] === null ? null : readRecoveryContactSet(top["recoveryContactSet"]);
   if (top["recoveryContactSet"] !== null && recoveryContactSet === null) return null;
-  const circle = top["circle"] === null ? null : readCircle(top["circle"]);
-  if (top["circle"] !== null && circle === null) return null;
+  const personaGroup = top["personaGroup"] === null ? null : readCircle(top["personaGroup"]);
+  if (top["personaGroup"] !== null && personaGroup === null) return null;
   const body: FaceBundleBody = {
     root: { signingKey: root["signingKey"], verifyingKey: root["verifyingKey"] },
     rosterLine: { handleIndex: rosterLine["handleIndex"], verifyingKey: rosterLine["verifyingKey"] },
     anchors: { signerDid: anchors["signerDid"], personaKelPrefix: anchors["personaKelPrefix"] },
     kel,
     names: { ...(names["petname"] !== undefined ? { petname: names["petname"] as string } : {}), ...(names["handle"] !== undefined ? { handle: names["handle"] as string } : {}) },
-    faceProofKeys, handleBook: { records }, recoveryContactSet, circle,
+    faceProofKeys, handleBook: { records }, recoveryContactSet, personaGroup,
     ...(addressSecret !== undefined ? { addressSecret: addressSecret as string | null } : {}),
   };
   // ONE BODY, ONE SPELLING: the bytes must equal the canonical image of what they parsed to.

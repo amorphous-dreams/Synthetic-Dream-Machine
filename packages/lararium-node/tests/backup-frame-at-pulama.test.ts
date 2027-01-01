@@ -19,7 +19,7 @@ const ROOT_KEY = "ab".repeat(32);
 const body: FaceBundleBody = {
   root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey: ROOT_KEY }, rosterLine: { handleIndex: 0, verifyingKey: ROOT_KEY },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: {}, faceProofKeys: [], handleBook: { records: [] },
-  recoveryContactSet: null, circle: null, addressSecret: "cd".repeat(32),
+  recoveryContactSet: null, personaGroup: null, addressSecret: "cd".repeat(32),
 };
 
 function door(opts: { granted: boolean }) {
