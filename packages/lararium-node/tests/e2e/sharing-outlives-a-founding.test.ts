@@ -51,6 +51,8 @@ test("after a founding, a shared wiki reads and takes words for both people agai
   for (const entry of entries) await layShareEntry(doors, entry);
   doors.file.write(shareFileText(doors, entries, before));
   await landShares(doors, before);
+  // The landing read each word in Ana's book, and the file keeps the id beside it.
+  expect(doors.file.read()!.match(/^wiki: id-/gm)).toHaveLength(2);
   await put(BEN, "lar://garden/#Bean", "ben plants a bean");
   expect(await read(BEN, "lar://diary/#Secret")).not.toContain("ana alone");
   await two.vessel.poolSettled();

@@ -15,7 +15,7 @@
  * face's pour).
  */
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { keyedShareEntry, parseShareFile, resolveShare, shareEntryBag, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { keyedShareEntry, parseShareFile, resolveShare, serializeShareFile, shareEntryBag, shareEntryKey, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { isFaceLabelRelation } from "@lararium/mesh/face-label";
 import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
@@ -87,6 +87,12 @@ export interface PourShares {
   entryOf(slug: string): ShareEntry | undefined;
   /** The face a wiki belongs to, by pet name. */
   ownerOf(slug: string): string | undefined;
+  /**
+   * The entries that may mean this folder and cannot say so: each holds an id no folder here is marked with, so a renamed folder may hold
+   * what it narrows. An unmarked folder waits on them, and pours for a face its own label names the maker, or where every such entry is that
+   * face's own. An entry a person typed for this folder by its word settles it for everybody, and so does dropping the share that held it. Empty where nothing holds the folder back.
+   */
+  unsettled(slug: string): readonly string[];
 }
 export function pourSharesOf(input: {
   readonly text: string | null;
@@ -97,12 +103,24 @@ export function pourSharesOf(input: {
   readonly founderOf: (slug: string) => string | undefined;
   /** Whether the worn face keeps a wiki of its own under this word (`keepsItsOwn`). */
   readonly ownHere: (slug: string) => boolean;
+  /** The folder a wiki rests in, by the id its entry holds (`folder-marks.ts`); null where no folder here is marked with it. */
+  readonly folderOf?: (id: string) => string | null;
+  /** The id a folder of this word is marked with, whichever face marked it; null for a folder with no mark. */
+  readonly markedAt?: (word: string) => string | null;
 }): PourShares & { readonly entries: readonly ShareEntry[] } {
   const { text, worn, founderOf, ownHere } = input, named = shareFileNames(text);
   const label: FormerFaceOf = (key) => input.label(key) ?? named(key);
   // A key nobody here knows names no other face, so the founder answers; a word a person typed stands for itself.
   const nameOfKey = (key: string): string | undefined => key === worn.key ? worn.petname : label(key)?.petname ?? (isFaceLabelRelation(key) ? undefined : key);
-  const entries = text === null ? [] : parseShareFile(text).filter((r) => r.kind === "wiki").map((r) => {
+  // The pour weighs folders, so an entry reads by the folder its id marks. An id no folder wears narrows the folder of its word, unless
+  // another wiki's mark stands there.
+  const folderOf = (r: ShareEntry): string | null => r.wiki === undefined ? r.slug : input.folderOf?.(r.wiki) ?? null, markedAt = (word: string): string | null => input.markedAt?.(word) ?? null;
+  const strays = new Set<string>();
+  const entries = text === null ? [] : parseShareFile(text).filter((r) => r.kind === "wiki").flatMap((r) => {
+    const word = folderOf(r);
+    if (word === null) strays.add(shareEntryKey(r));
+    return word !== null ? [{ ...r, slug: word }] : markedAt(r.slug) === null ? [r] : [];
+  }).map((r) => {
     const keyed = keyedShareEntry(r, [worn]);
     // The folder's own label names its maker, so her pages follow her onto a new card; whom she let in waits for her word.
     const hers = keyed.owner !== undefined && founderOf(r.slug) === worn.petname && [undefined, worn.petname].includes(nameOfKey(keyed.owner));
@@ -119,7 +137,16 @@ export function pourSharesOf(input: {
     const { owner, ...unowned } = entry, name = owner === undefined ? undefined : nameOfKey(owner);
     return leafOwner(name === undefined ? unowned : { ...unowned, owner: name }, founderOf(slug));
   };
-  return { entries, entryOf, ownerOf };
+  const typed = strays.size === 0 || text === null ? [] : parseShareFile(text).filter((r) => r.kind === "wiki" && strays.has(shareEntryKey(r)) && (worn.key === null || keyedShareEntry(r, [worn]).owner !== worn.key));
+  const unsettled = (slug: string): readonly string[] => markedAt(slug) !== null || ownHere(slug) || founderOf(slug) === worn.petname
+    || entries.some((r) => r.slug === slug && r.wiki === undefined) ? [] : typed.map((r) => r.slug);
+  return { entries, entryOf, ownerOf, unsettled };
+}
+
+/** The share file's text with each entry's wiki turned by `to`, where a folder's wiki began under a new card; null where no entry holds one. */
+export function sharesFollowId(text: string, to: ReadonlyMap<string, string>): string | null {
+  const entries = parseShareFile(text);
+  return entries.some((r) => r.wiki !== undefined && to.has(r.wiki)) ? serializeShareFile(entries.map((r) => r.wiki === undefined ? r : { ...r, wiki: to.get(r.wiki) ?? r.wiki }), shareFileNames(text)) : null;
 }
 
 /** Whether a wiki belongs to a face other than `petname`: that face founds the wiki when it is worn. */

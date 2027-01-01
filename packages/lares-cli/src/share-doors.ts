@@ -46,7 +46,7 @@ const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
-    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.wiki ? { wiki: entry.wiki } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
 }
 
@@ -197,7 +197,28 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" 
   let household: string[] = [];
   const kept = sharesOnFile(doors, faces);
   if (kept === null || "entries" in kept) try { household = [...new Set(readRealmLabels(doors.projections()).flatMap((l) => l.realms.map((r) => r.slug)))].sort(); } catch { household = []; }
-  return doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+  const applied = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+  await restTheIds(doors, faces, applied);
+  return applied;
+}
+
+/**
+ * EACH WIKI'S ID COMES TO REST BESIDE ITS WORD, as the landing read it in the maker's own book (`wikis`), and a word its maker moved on
+ * from gives way to the one they use. The vessel takes each entry first and the file follows. A word another entry of that maker wears
+ * stays as it stood, so no entry covers another.
+ */
+async function restTheIds(doors: Pick<ShareDoors, "verb" | "projections" | "file">, faces: readonly ShareFace[], applied: Record<string, unknown> | null): Promise<void> {
+  const read = Array.isArray(applied?.["wikis"]) ? applied["wikis"] as Array<{ at: string; wiki: string; word: string }> : [], kept = sharesOnFile(doors, faces);
+  if (read.length === 0 || kept === null || "torn" in kept) return;
+  const next: ShareEntry[] = [...kept.entries];
+  for (const [i, entry] of kept.entries.entries()) {
+    const found = read.find((one) => one.at === shareEntryKey(entry));
+    if (!found) continue;
+    const turned = { ...entry, slug: found.word, wiki: found.wiki }, taken = next.some((other, at) => at !== i && shareEntryKey(other) === shareEntryKey(turned));
+    next[i] = taken ? { ...entry, wiki: found.wiki } : turned;
+    await layShareEntry(doors, next[i]!, entry);
+  }
+  doors.file.write(shareFileText(doors, next, faces));
 }
 
 /** What this device knows a key by: the label it left, else the word the share file keeps beside it (a founding clears the labels). */

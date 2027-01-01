@@ -12,7 +12,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
-import { sharesById, type MakerWords } from "./share-words.js";
+import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
@@ -299,7 +299,10 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         }),
       })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
       // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
-      if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ports.post(mkDaemonWikiSeatsMoved([], [], [wikiIdAt(auth, beside?.lit ?? auth, made.slug)]));
+      if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) {
+        const id = wikiIdAt(auth, beside?.lit ?? auth, made.slug), word = typeof args["slug"] === "string" && args["slug"] !== made.slug ? { [id]: args["slug"] } : {};
+        ports.post(mkDaemonWikiSeatsMoved([], [], [id], word));
+      }
       return made;
     }, makeInitWikiReactor(veilMintOpts)));
     /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
@@ -353,7 +356,11 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
-      return (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx);
+      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<{ slug: string }> };
+      // `called`: what the face's own book of names calls a wiki that runs under an id.
+      const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
+      const words = await book?.words().catch(() => null) ?? new Map<string, string>();
+      return { ...listed, wikis: listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)! } : wiki) };
     });
     // Recipe composition — write the catalog recipe. NO
     // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.
@@ -394,7 +401,10 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     // `slug` asks one more thing: whether the asking face made a bag or wiki of that word itself, so a share line names the right owner.
     const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "", asker = askerOf(context), key = asker.faceRelation;
     const half = slug !== "" && key && typeof asker.handleIndex === "number" && !isHouseCanonBag(meshBagUri(slug)) ? (await catalogOfFace(ctx, litFaceOf(ctx, asker.handleIndex)))?.doc() ?? null : null;
-    return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, slug) || mintedWiki(half, slug)) ? { maker: key } : {}) };
+    // The word means what the asking face's own book says; a bag, and a word that book gives to no wiki or to two, reads as typed.
+    const own = half && typeof asker.handleIndex === "number" ? litFaceOf(ctx, asker.handleIndex) : null;
+    const runs = own?.secret ? idOfWord(await canonHomeAt(ctx, own.key, () => own.secret).book.words(), slug) ?? slug : slug;
+    return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, runs) || mintedWiki(half, runs)) ? { maker: key } : {}) };
   });
   // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
   // this island, and the grantee's hive hears of it. An owner or grantee that stands shut refuses by name, and the vessel keeps
@@ -461,9 +471,11 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     for (const f of faces) {
       if (f.group === null || f.key === null) continue;
       const own = litFaceOf(ctx, f.handleIndex);
-      if (own.secret) makers.push({ key: f.key, words: await canonHomeAt(ctx, own.key, () => own.secret).book.words() });
+      if (!own.secret) continue;
+      const { book } = canonHomeAt(ctx, own.key, () => own.secret);
+      makers.push({ key: f.key, words: await book.words(), joined: await book.joined() });
     }
-    const shares = sharesById(await readShareEntries(state), makers);
+    const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
     const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
@@ -511,6 +523,6 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
       grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access }),
     }));
-    return shares.said({ ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) });
+    return { wikis: shares.wikis, ...shares.said({ ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) }) };
   });
 }

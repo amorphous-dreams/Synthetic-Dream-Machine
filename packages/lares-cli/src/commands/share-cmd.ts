@@ -232,7 +232,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (!published && args.options["handle"] !== undefined) { doors.err(`lares ${kind} share: handle= publishes a name for a wiki you made; ${kind === "bag" ? "a bag" : `"${slug}"`} takes none`); return 2; }
     const told = !published ? undefined : args.options["handle"] ?? prior?.handle ?? (prior === undefined ? await doors.askName?.(slug) : undefined);
     const handle = told?.trim() || undefined;
-    const entry: ShareEntry = { slug, kind, read, write, ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
+    const entry: ShareEntry = { slug, kind, read, write, ...(prior?.wiki ? { wiki: prior.wiki } : {}), ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
     // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
     const next = (prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries, entry]).filter((r) => !orphans.includes(r));
     try { serializeShareFile(next); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
@@ -318,11 +318,13 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         const key = faces.find((f) => f.handleIndex === w["owner"])?.key;
         if (typeof w["slug"] === "string" && key) landedOwners.set(w["slug"], key);
       }
-      const owned = next.map((r) => (r.kind === "wiki" && !r.owner && landedOwners.has(r.slug) && !next.some((o) => o.slug === r.slug && o.owner === landedOwners.get(r.slug)) ? { ...r, owner: landedOwners.get(r.slug)! } : r));
-      if (owned.some((r, i) => r !== next[i])) {
+      // The landing may have rested each wiki's id in the file (`landShares`), so the owners join the entries it holds.
+      const rested = parseShareFile(doors.file.read()!);
+      const owned = rested.map((r) => (r.kind === "wiki" && !r.owner && landedOwners.has(r.slug) && !rested.some((o) => o.slug === r.slug && o.owner === landedOwners.get(r.slug)) ? { ...r, owner: landedOwners.get(r.slug)! } : r));
+      if (owned.some((r, i) => r !== rested[i])) {
         doors.file.write(shareFileText(doors, owned, faces));
         // ...AND IN THE VESSEL STATE, which share-apply reads: the file reaches it only at the vessel's next boot.
-        for (const [i, r] of owned.entries()) if (r !== next[i]) await layShareEntry(doors, r, next[i]);
+        for (const [i, r] of owned.entries()) if (r !== rested[i]) await layShareEntry(doors, r, rested[i]);
       }
       for (const w of Array.isArray(applied["waiting"]) ? applied["waiting"] as string[] : []) doors.out(`  waits: "${said(w)}" names no face here`);
       for (const unownedKey of Array.isArray(applied["unowned"]) ? applied["unowned"] as string[] : []) {

@@ -19,7 +19,7 @@ import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
-import { comeBook, linksOf, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { ownCircle } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -55,6 +55,8 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 export interface FaceBook {
   make(word: string): Promise<WikiMaking>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** Each wiki gathered into another, with the one it goes on as. */
+  joined(): Promise<ReadonlyMap<string, string>>;
   /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
   meeting<T>(run: (held: MeetingBook | null) => Promise<T>): Promise<T>;
   /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
@@ -86,6 +88,10 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    joined: async () => {
+      const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);
+      return new Map(links.flatMap((link) => { const on = link.names === "wiki" ? livingLink(links, link.id) : null; return on !== null && on.id !== link.id ? [[link.id, on.id] as const] : []; }));
+    },
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);
       let said = "";

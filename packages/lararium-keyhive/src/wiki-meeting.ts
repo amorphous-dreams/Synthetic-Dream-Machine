@@ -70,6 +70,6 @@ export async function standWikiMeeting({ catalog, book, home, door, circle, priv
     shared: (id: string) => readByOthers(door, circle, KINDS.map((kind) => address(id, kind))),
   };
   catalog.on("change", moved);
-  const deaf = door.onSeatsMoved(moved), unread = await book.watch(moved);
-  return { tend, stop: () => { stopped = true; catalog.off("change", moved); deaf(); unread(); } };
+  const leaveSeats = door.onSeatsMoved(moved), leaveBook = await book.watch(moved);
+  return { tend, stop: () => { stopped = true; catalog.off("change", moved); leaveSeats(); leaveBook(); } };
 }
