@@ -69,7 +69,7 @@ test("the forge's folder pours into a wiki that carries the forge plugin, on a f
     const orchard = await plugins("orchard");
     expect(orchard, `${stand}: the ask reads plugins there`).toContain("$:/plugins/flibbles/graph");
     expect(orchard, `${stand}: another wiki carries none of it`).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
-    if (stand === "first") { await two.standAgain(); await pour(0); }
+    if (stand === "first") { await two.vessel.teardown(); await two.standAgain(); await two.openKeys(); await pour(0); }
   }
   expect(idFolders()).toEqual([]);
 });
