@@ -65,7 +65,7 @@ import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EF
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wordUnseated, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wordsSeated, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { DAEMON_WIKI_SLUG, isPlaceWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { addressesLeaving, type SpaceOf } from "@lararium/mesh/crossing/papalohe";
@@ -782,8 +782,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
         const spelled = words.slice(0, n).join(" ");
         let plan: ReturnType<typeof planCall>;
         try {
-          const stray = wordUnseated(reader, spelled, params, words.slice(n));
-          if (stray !== null) throw stray;
+          wordsSeated(reader, spelled, params, words.slice(n));
           plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach, source, ctx);
         } catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
         return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };

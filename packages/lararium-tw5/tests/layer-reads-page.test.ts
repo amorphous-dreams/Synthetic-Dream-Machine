@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     const line = (...more: string[]) => r.ask({ verb: "wiki status", words: ["wiki", "status", ...more], params: {}, surface: "cli" });
     expect((await line("lar://works/"))["human"]).toBe(await page({ title: "lar://works/" }));
     expect((await line("lar:///"))["human"]).toBe(await page({ title: "lar:///" }));
-    await expect(line("lar:///", "lar://works/")).rejects.toThrow("call-unrouted");
+    await expect(line("lar:///", "lar://works/")).rejects.toThrow("word-unseated");
   });
 
   test("a bag names no wiki and refuses", async () => {

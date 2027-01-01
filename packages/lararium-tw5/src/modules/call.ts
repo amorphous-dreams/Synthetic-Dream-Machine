@@ -959,42 +959,34 @@ export function carrierChecksOf(reader: CallReader, carrier: string): { readonly
 }
 
 /**
- * A LINE OF WORDS SEATS ITSELF: the longest run of leading words a carrier spells names the call, and each word past it takes the
- * arg whose line names its place (`seat/1`, `seat/2` …). Words no spelling reaches, or no seat holds, ride back joined, so the
- * plan refuses them by name.
+ * EACH WORD PAST A DOOR'S SPELLING TAKES THE SEAT ITS PLACE NAMES (`seat/1`, `seat/2` …), and a seat whose `as` carries `…` takes every
+ * word from there on, joined by spaces. The first word past them, or one whose seat a param already fills, refuses by name, so an act
+ * never runs on a line that asked for something else.
  */
+export function wordsSeated(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, past: readonly string[]): Record<string, unknown> {
+  const { carrier } = resolveCall(reader, word, params), seated: Record<string, unknown> = { ...params };
+  if (past.length === 0) return seated;
+  const seats = takesLines(reader.textOf, carrier, "arg").filter((r) => /^\d+$/.test(r.params["seat"] ?? "")).sort((a, b) => Number(a.params["seat"]) - Number(b.params["seat"]));
+  for (const [i, value] of past.entries()) {
+    const own = seats.find((r) => Number(r.params["seat"]) === i + 1), last = seats.filter((r) => Number(r.params["seat"]) <= i).at(-1);
+    if (own !== undefined && params[own.name] === undefined) seated[own.name] = value;
+    else if (own === undefined && last !== undefined && (last.params["as"] ?? "").includes("…")) seated[last.name] = `${String(seated[last.name])} ${value}`;
+    else {
+      const shape = seats.map((r) => r.params["as"] ?? `<${r.name}>`).join(" ");
+      throw new CallRefusal("word-unseated", own !== undefined ? `lares ${word} reads ${own.name}= already, and a word beside it says it twice: ${value}` : `lares ${word} takes ${shape === "" ? "no word" : `${shape} alone`} here: ${value}`, `lares help ${word}`);
+    }
+  }
+  return seated;
+}
+
+/** A LINE OF WORDS SEATS ITSELF: the longest run of leading words a carrier spells names the call, and the rest take its seats. */
 export function seatWords(reader: CallReader, words: readonly string[], params: Readonly<Record<string, unknown>>): { readonly word: string; readonly params: Record<string, unknown> } {
   for (let n = words.length; n > 0; n--) {
     const word = words.slice(0, n).join(" ");
-    let carrier: string;
-    try { carrier = resolveCall(reader, word, params).carrier; }
+    try { return { word, params: wordsSeated(reader, word, params, words.slice(n)) }; }
     catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
-    const args = takesLines(reader.textOf, carrier, "arg"), seated: Record<string, unknown> = { ...params };
-    const placed = words.slice(n).every((value, i) => {
-      const name = args.find((r) => r.params["seat"] === String(i + 1))?.name;
-      if (name === undefined || seated[name] !== undefined) return false;
-      seated[name] = value;
-      return true;
-    });
-    if (placed) return { word, params: seated };
-    break;
   }
   return { word: words.join(" "), params: { ...params } };
-}
-
-/**
- * A WORD NO SEAT HOLDS STOPS THE LINE: of the words past the spelling, each takes the seat its place names, and a seat whose `as`
- * ends in `…` takes every word from there on. The first word past them refuses by name, so an act never runs on a line that
- * asked for something else. Null where every word sits.
- */
-export function wordUnseated(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, seated: readonly string[]): CallRefusal | null {
-  if (seated.length === 0) return null;
-  const { carrier } = resolveCall(reader, word, params);
-  const seats = takesLines(reader.textOf, carrier, "arg").filter((r) => /^\d+$/.test(r.params["seat"] ?? ""));
-  const stray = seated.find((_, i) => !seats.some((r) => Number(r.params["seat"]) === i + 1 || (Number(r.params["seat"]) <= i && (r.params["as"] ?? "").includes("…"))));
-  if (stray === undefined) return null;
-  const shape = seats.sort((a, b) => Number(a.params["seat"]) - Number(b.params["seat"])).map((r) => r.params["as"] ?? `<${r.name}>`).join(" ");
-  return new CallRefusal("word-unseated", `lares ${word} takes ${shape === "" ? "no word" : `${shape} alone`} here: ${stray}`, `lares help ${word}`);
 }
 
 /** True where a skin line of the carrier names `handler/host`: the host runs the door, outside the registry. */
