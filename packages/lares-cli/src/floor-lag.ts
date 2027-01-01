@@ -12,7 +12,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { keyedShareEntry, parseShareFile, shareEntryOwnedBy, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { daemonBagsDir, liveLay, mirrorFiles, TEMP_LAYER_DIR, type MirrorLaid, type MirrorWave } from "@lararium/node";
 import { liveFaces, mountFaceOf, type VesselFace } from "./vessel-faces.js";
-import { LIVE_SHARE_DOORS, formerFace, sharedWord } from "./share-doors.js";
+import { LIVE_SHARE_DOORS, sharedWord } from "./share-doors.js";
 import { runVerb } from "./verb-call.js";
 import { submitIngest } from "./ingest-core.js";
 import { summaryOutput } from "./verb-result.js";
@@ -75,7 +75,7 @@ export async function readHouseLag(doors: LagDoors = LIVE_LAG_DOORS): Promise<Ho
   } catch { worn = null; }
   const ownerOf = (slug: string): string | null => {
     const wikis = shareEntries.filter((r) => r.kind === "wiki" && r.slug === slug), entry = shareEntryOwnedBy(wikis, slug, worn?.key) ?? wikis[0];
-    return entry === undefined ? null : keyedShareEntry(entry, faces, formerFace(LIVE_SHARE_DOORS)).owner ?? null;
+    return entry === undefined ? null : keyedShareEntry(entry, faces).owner ?? null;
   };
   const benches: BenchLag[] = [];
   for (const slug of slugs) {

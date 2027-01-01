@@ -13,10 +13,10 @@
  * another face that takes up that word gains none. A word no face wears waits in the FILE alone, where a founding reads it before the
  * faces stand; a line typed at the door asks instead (`share-cmd`), since the next face to take that word may belong to somebody else.
  *
- * THE FILE SPEAKS THE WORD BESIDE EACH KEY (`faces`, `shareFileNames`): a founding gives each face a new key and clears its
- * label, so the word a person called a face by carries its shares across. While a key's own face stands, the key decides and the
- * word beside it says nothing. The file stays on this device, as the labels do (`face-label`); the vessel's records and every
- * document hold keys alone.
+ * A KEY PROVES, A WORD ONLY TELLS. A face founded again from its own card wears the key it wore (`face-relation`), so its shares find
+ * it again. A face on a new card reads as somebody new: what an old key shared stays shut until its maker shares it again. The file
+ * keeps the word beside each key (`faces`, `shareFileNames`) so a line can say who was left out; that word opens nothing. The file
+ * stays on this device, as the labels do (`face-label`); the vessel's records and every document hold keys alone.
  *
  * ONE RESOLVER answers "who may read or write this bag" (`resolveShare`), as MultiWikiServer keeps one ACL place: no second
  * policy surface. A house canon bag takes no entry: it rests in the Kahu realm, every face reads its floor snapshot, and the Kahu
@@ -96,31 +96,29 @@ export const faceNamedHere = (word: string, faces: readonly ShareFace[]): SlotRe
   readSlot(word, { here: null, things: faces.map((face) => ({ thing: face, petname: face.petname })), holds: (id) => faces.find((f) => f.key === id) ?? null, idOf: (face) => face.key });
 
 /**
- * THE KEY OF THE FACE A WORD NAMES: a key a face here carries stands for itself, and a pet-name names the one face that wears it.
- * A re-founding gives each face a new key: a key no face carries whose label names the same word at the same handle left by this
- * face's former instance, so it reads as that face's key now. Null where the word names no face, or two.
+ * THE KEY OF THE FACE A WORD NAMES: a key a face here carries stands for itself, and a pet-name a person typed names the one face
+ * that wears it. A key no face here carries names nobody, whatever word it went by. Null where the word names no face, or two.
  */
-export function faceKeyOf(word: string, faces: readonly ShareFace[], former: FormerFaceOf = () => null): string | null {
+export function faceKeyOf(word: string, faces: readonly ShareFace[]): string | null {
   if (faces.some((f) => f.key === word)) return word;
-  const left = isFaceLabelRelation(word) ? former(word) : { petname: word, handleIndex: null };
-  if (left === null) return null;
-  const got = faceNamedHere(left.petname, faces.filter((f) => f.key !== null && (left.handleIndex === null || left.handleIndex === f.handleIndex)));
+  if (isFaceLabelRelation(word)) return null;
+  const got = faceNamedHere(word, faces.filter((f) => f.key !== null));
   return got.found === "one" ? got.thing.key : null;
 }
 
 /** An entry with each word that names a face turned into that face's key; a word no face wears stays and waits. The same entry, untouched, where nothing turns. */
-export function keyedShareEntry(entry: ShareEntry, faces: readonly ShareFace[], former?: FormerFaceOf): ShareEntry {
+export function keyedShareEntry(entry: ShareEntry, faces: readonly ShareFace[]): ShareEntry {
   const keyed = (filter: string): string => {
-    const { all, names } = parseShareFilter(filter), keys = names.map((name) => faceKeyOf(name, faces, former) ?? name);
+    const { all, names } = parseShareFilter(filter), keys = names.map((name) => faceKeyOf(name, faces) ?? name);
     return keys.every((key, i) => key === names[i]) ? filter : shareFilterOf(all, keys);
   };
-  const read = keyed(entry.read), write = keyed(entry.write), owner = entry.owner ? faceKeyOf(entry.owner, faces, former) ?? entry.owner : entry.owner;
+  const read = keyed(entry.read), write = keyed(entry.write), owner = entry.owner ? faceKeyOf(entry.owner, faces) ?? entry.owner : entry.owner;
   return read === entry.read && write === entry.write && owner === entry.owner ? entry : { ...entry, read, write, ...(owner ? { owner } : {}) };
 }
 
 /** Every entry keyed. Two that then speak for one maker's wiki contradict each other, so they refuse by name and neither wins. */
-export function keyedShareEntries(entries: readonly ShareEntry[], faces: readonly ShareFace[], former?: FormerFaceOf): ShareEntry[] {
-  const keyed = entries.map((entry) => keyedShareEntry(entry, faces, former));
+export function keyedShareEntries(entries: readonly ShareEntry[], faces: readonly ShareFace[]): ShareEntry[] {
+  const keyed = entries.map((entry) => keyedShareEntry(entry, faces));
   assertSharesOnce(keyed);
   return keyed;
 }
@@ -135,7 +133,7 @@ function assertSharesOnce(entries: readonly ShareEntry[]): void {
 
 /**
  * The entries one maker's next word on a wiki replaces: of that wiki, under an owner no face here matches, who went by the maker's own
- * pet name. Left standing, a later founding could match one again and open the wiki past the maker's newer word.
+ * pet name. Left standing, a founding from the older card would match one again and open the wiki past the maker's newer word.
  */
 export function orphanedShares(entries: readonly ShareEntry[], maker: ShareFace, slug: string, faces: readonly ShareFace[], former: FormerFaceOf = () => null): ShareEntry[] {
   return entries.filter((entry) => entry.slug === slug && entry.owner !== undefined && !faces.some((f) => f.key === entry.owner)

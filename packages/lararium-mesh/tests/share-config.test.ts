@@ -78,13 +78,13 @@ describe("the share config", () => {
     expect(sharePendingTitle({ bag: bagUri("notes"), owner: 1, grantee: 2, access: "read" }, "another-vessel")).not.toBe(title);
   });
 
-  test("RED: one maker's wiki named twice reads as a fault, in the file or once a founding gives both entries one key", () => {
+  test("RED: one maker's wiki named twice reads as a fault, in the file or once a typed word turns into the key beside it", () => {
     const [was, now] = ["3d3d3d3d-0000-4000-8000-000000000003", "4e4e4e4e-0000-4000-8000-000000000004"];
     const entry = (owner: string, write: string) => ({ slug: "garden", kind: "wiki" as const, read: "", write, owner });
     expect(() => parseShareFile(serializeShareFile([entry(was, "ben"), entry(was, "cy")]))).toThrow(/share-entry-twice/);
-    const two = parseShareFile(serializeShareFile([entry(was, "ben"), entry(now, "cy")])), ana = [{ handleIndex: 0, petname: "ana", key: now }];
-    expect(keyedShareEntries(two, ana)).toHaveLength(2);
-    expect(() => keyedShareEntries(two, ana, (key) => (key === was ? { petname: "ana", handleIndex: 0 } : null))).toThrow(/share-entry-twice.*garden/);
+    const two = parseShareFile(serializeShareFile([entry("ana", "ben"), entry(now, "cy")])), ana = [{ handleIndex: 0, petname: "ana", key: now }];
+    expect(keyedShareEntries([entry(was, "ben"), entry(now, "cy")], ana), "an older key speaks for nobody, so the two never meet").toHaveLength(2);
+    expect(() => keyedShareEntries(two, ana)).toThrow(/share-entry-twice.*garden/);
   });
 
   test("SC5 — the file round-trips and reads a hand's edit; a torn record refuses", () => {
@@ -121,21 +121,15 @@ describe("the share config", () => {
     expect(faceKeyOf("joshua-fontany", [{ handleIndex: 0, key: null, petname: "joshua-fontany" }])).toBeNull();
   });
 
-  test("RED: SC7b — the file reads a name as an address does, before a founding and after", () => {
-    const former = "3d3d3d3d-0000-4000-8000-000000000003";
+  test("RED: SC7b — the file reads a name as an address does", () => {
     expect(faceKeyOf("Joshua-Fontany", FACES)).toBe("key-human");
-    expect(faceKeyOf(former, FACES, () => ({ petname: "Joshua-Fontany", handleIndex: 0 }))).toBe("key-human");
     expect(faceKeyOf("joshua", FACES), "a part of a name names nobody").toBeNull();
   });
 
-  test("SC8 — a key a former house left reads as the face its label names, where the word and the handle both agree", () => {
+  test("SC8 — a key names the face that carries it and nobody else", () => {
     const old = "3d3d3d3d-0000-4000-8000-000000000003";
-    const at = (handleIndex: number) => faceKeyOf(old, FACES, () => ({ petname: "joshua-fontany", handleIndex }));
-    expect(at(0)).toBe("key-human");
-    expect(at(2), "another handle's label names another face").toBeNull();
-    expect(faceKeyOf(old, FACES), "a key with no label waits").toBeNull();
-    const held: ShareFace[] = [...FACES, { handleIndex: 4, key: old, petname: "moth" }];
-    expect(faceKeyOf(old, held, () => ({ petname: "joshua-fontany", handleIndex: 0 })), "a face that carries the key wins over a label").toBe(old);
+    expect(faceKeyOf(old, FACES)).toBeNull();
+    expect(faceKeyOf(old, [...FACES, { handleIndex: 4, key: old, petname: "moth" }]), "a face back from its card carries it again").toBe(old);
   });
 });
 
@@ -163,16 +157,17 @@ describe("household scope by default (operator ruling 2026-12-09): every face of
     const again: ShareEntry = { ...left, owner: faces[0]!.key! };
     expect(matchlessShares([left, again], faces), "its maker shared it again, so nothing waits on the old entry").toEqual([]);
   });
-  test("the same people founded in another order match nobody by half: a word at one handle and a handle under another word leave the wiki shut", () => {
+  test("RED: a share finds its people by key alone: back from their cards in any order they match, and on new cards the same names and places match nobody", () => {
     const wasAna = "83d8fe64-a567-4cea-add2-c2127fe773ed", wasBen = "542c50a0-8687-46c1-be86-7acba350db01";
-    const former = (key: string) => key === wasAna ? { petname: "ana", handleIndex: 0 } : key === wasBen ? { petname: "ben", handleIndex: 1 } : null;
-    const at = (order: string[]): ShareFace[] => order.map((petname, handleIndex) => ({ handleIndex, petname, key: `now-${petname}` }));
     const diary: ShareEntry = { slug: "diary", kind: "wiki", read: "", write: wasBen, owner: wasAna };
-    expect(keyedShareEntry(diary, at(["ana", "ben"]), former), "CONTROL: the same order finds both").toMatchObject({ owner: "now-ana", write: "now-ben" });
-    const turned = at(["ben", "ana"]), keyed = keyedShareEntry(diary, turned, former);
+    const named = (key: string) => ({ petname: key === wasAna ? "ana" : "ben", handleIndex: key === wasAna ? 0 : 1 });
+    const [kept] = parseShareFile(serializeShareFile([diary], named));
+    const back: ShareFace[] = [{ handleIndex: 0, petname: "ben", key: wasBen }, { handleIndex: 1, petname: "ana", key: wasAna }];
+    expect(resolveShare({ bag: bagUri("diary"), entries: [keyedShareEntry(kept!, back)], faces: back, owner: 1 })).toMatchObject({ write: [0, 1], waiting: [] });
+    const fresh: ShareFace[] = [{ handleIndex: 0, petname: "ana", key: "new-ana" }, { handleIndex: 1, petname: "ben", key: "new-ben" }], keyed = keyedShareEntry(kept!, fresh);
     expect(keyed).toEqual(diary);
-    expect(matchlessShares([keyed], turned)).toEqual(["diary"]);
-    expect(householdShareEntries([keyed], ["diary"], () => "now-ana", turned)).toEqual([diary]);
+    expect(matchlessShares([keyed], fresh)).toEqual(["diary"]);
+    expect(householdShareEntries([keyed], ["diary"], () => "new-ana", fresh), "and the household default never opens it").toEqual([diary]);
   });
   test("an entry whose owner stands and whose reader matches nobody drops that person alone and names the word", () => {
     const entry: ShareEntry = { slug: "diary", kind: "wiki", read: "gone", write: faces[1]!.key!, owner: faces[0]!.key! };
