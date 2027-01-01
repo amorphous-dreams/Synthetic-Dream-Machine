@@ -4,6 +4,7 @@
  * plugin templates). These tests read where a link, a transclusion, a filter and a `$:/` read resolve, and what crosses between
  * the two stores.
  */
+import { HOUSE_CIRCLES } from "@lararium/mesh/people-book";
 import { describe, expect, test } from "vitest";
 import { viewWiki } from "../src/wiki-view.js";
 import { sendFarWrites } from "../src/far-writes.js";
@@ -132,7 +133,8 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
   test("no list of the far wiki shows a book entry", async () => {
     const { camp } = await named();
     expect(camp.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]")).toEqual([]);
-    expect(camp.filterTiddlers("[all[shadows+tiddlers]prefix[$:/lares/names/]]")).toEqual([]);
+    // The house ships three circles to every wiki: they name nobody. Nothing of the reader's own stands beside them.
+    expect(camp.filterTiddlers("[all[shadows+tiddlers]prefix[$:/lares/names/]sort[]]")).toEqual(HOUSE_CIRCLES.map(({ word }) => `$:/lares/names/${word}`).sort());
     expect(camp.allTitles().filter((title: string) => title.startsWith("$:/lares/") || title === "$:/status/UserName")).toEqual([]);
     expect(camp.tiddlerExists(BOOK)).toBe(false);
   });

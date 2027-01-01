@@ -139,6 +139,10 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     const puts = await Promise.all(Array.from({ length: BATCH }, (_, i) => askVerb(at, first.vessel, "call",
       { verb: "put", params: { title: `lar://${WS}/#Sitting%20Edit%20${i}`, text: `sitting one made this, ${i}` }, surface: "cli" })));
     expect(puts.map((p) => p["status"])).toEqual(Array.from({ length: BATCH }, () => "done"));
+    // The folder keeps the person's word, and the history names the wiki by the id it got at the pour.
+    const listed = (JSON.parse(JSON.stringify(await askVerb(at, first.vessel, "list-wikis", {}))) as { results: { summary: { output: { wikis: { slug: string; called?: string }[] } } } }).results.summary.output.wikis;
+    const wiki = listed.find((one) => one.called === WS)?.slug;
+    expect(wiki, JSON.stringify(listed)).toMatch(/^id-/);
     const page = await askVerb(at, first.vessel, "call", { verb: "put", params: { title: "lar:///ha.ka.ba/memory/a-face-page", text: "the worn face made this" }, surface: "cli" });
     expect(page["status"], JSON.stringify(page)).toBe("done");
     await first.down();
@@ -146,7 +150,7 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     expect(git(realm, "status", "--porcelain", "--", `wikis/${WS}`), "sitting one's close commits every file its puts wrote").toBe("");
     expect(git(realm, "ls-files", "--", `wikis/${WS}`).split("\n").filter((f) => f.includes("Sitting Edit"))).toHaveLength(BATCH);
     const sealed = git(realm, "rev-parse", "HEAD");
-    expect(git(realm, "log", "-1", "--format=%B", "--", `wikis/${WS}`), "the close names the history its files say, so the next start looks at what moved").toMatch(new RegExp(`^Lares-Settled: \\S*${WS}\\S* `, "m"));
+    expect(git(realm, "log", "-1", "--format=%B", "--", `wikis/${WS}`), "the close names the history its files say, so the next start looks at what moved").toMatch(new RegExp(`^Lares-Settled: \\S*${wiki}\\S* `, "m"));
 
     // The worn face's folder names its daemon wiki's history the same way, though that layer joined a wiki already awake.
     const pool = join(at.root, "faces", readdirSync(join(at.root, "faces"))[0]!);

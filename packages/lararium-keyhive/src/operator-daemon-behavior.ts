@@ -917,8 +917,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
        */
       const atHome = async (slug: unknown): Promise<string | null> => {
         if (daemonAuth?.wikisAtHome !== true || cross === undefined || typeof slug !== "string") return null;
-        const wiki = slug.trim();
-        if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki)) return null;
+        const said = slug.trim();
+        if (said === "" || said === "default" || AWAY_FROM_HOME.has(said)) return null;
+        // The house's own code names a wiki by its word too (a cast asks the `library`): the worn face's book turns it, so no second engine rises here.
+        const wiki = isPlaceWiki(said) ? said : await homeNamed(ctx)(said);
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
       };
       /** The same, for a face lit beside the seat: the slug it runs that name under, where its own catalog or the floor holds it. */
@@ -931,10 +933,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       /** Whether a wiki's own island holds the bag a call names: its slots, and its canon where neither the house nor a realm carries it. */
       const mounts = async (slug: string, bag: string): Promise<boolean> =>
         wikiSlotKindOf(slug, bag) !== null || (bag === wikiBagUri(slug) && !isHouseCanonBag(bag) && !await memeOpts.realmReadable?.(bag));
-      const homed = (verb: string, here: VerbReactor, byStore: VerbReactor): VerbReactor => async (args, vctx) => {
+      const homed = (verb: string, here: VerbReactor, byStore: VerbReactor): VerbReactor => async (asked, vctx) => {
         // The course rests in the daemon wiki, whatever wiki its caller names.
-        const slug = asksAVisit(args) || verb === "course-leave" ? null : await atHome(args["recipe"]);
-        if (slug === null) return here(args, vctx);
+        const slug = asksAVisit(asked) || verb === "course-leave" ? null : await atHome(asked["recipe"]);
+        if (slug === null) return here(asked, vctx);
+        // The wiki's own island answers to the id it runs under, and hears no word of this face's book.
+        const args = asked["recipe"] === slug ? asked : { ...asked, recipe: slug };
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
         return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
