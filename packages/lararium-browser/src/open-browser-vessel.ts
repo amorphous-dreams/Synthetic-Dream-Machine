@@ -1,4 +1,6 @@
 import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { homeTakenWords } from "@lararium/mesh/older-home";
+import { takeOlderHomes } from "./browser-older-home.js";
 import { handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
@@ -1167,6 +1169,18 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     }));
     bootKeyWrites.bootstrap = bootstrap;
   }
+  // ONE CARD FOUNDED A FACE HERE AND THE FACE JOINED LATER: the joined home takes the older one over, ahead of every face's light, and the
+  // record lets the older half go. A takeover that fails leaves both standing, and the next start asks again.
+  try {
+    for (const home of await takeOlderHomes(idbName, repo, overlaysOf(bootstrap))) {
+      for (const line of homeTakenWords(home)) console.log(`[faces] ${line}`);
+      if (home.stuck.length > 0) continue;
+      const { [home.older]: left, ...faces } = overlaysOf(bootstrap), joined = faces[home.newer];
+      if (left === undefined || joined === undefined) continue;
+      bootstrap = { ...(bootstrap.personaGroupId === home.older ? joined : overlayOf(bootstrap)), ...(bootstrap.floor ? { floor: bootstrap.floor } : {}), faces };
+      bootKeyWrites.bootstrap = bootstrap;
+    }
+  } catch (error) { console.error(`[faces] a face stands here twice, and its joined home did not take the older one over: ${error instanceof Error ? error.message : String(error)}`); }
   // THE SESSION'S HELLO NAMES THE FACE IT WEARS: a face this record holds an overlay for boots under that overlay, over the
   // same floor; the record at rest stays as it stood. A face it holds none for still refuses by name below.
   const named = opts.face && opts.face !== bootstrap.personaGroupId ? bootstrap.faces?.[opts.face] : undefined;

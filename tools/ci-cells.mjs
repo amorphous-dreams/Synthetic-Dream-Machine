@@ -130,6 +130,7 @@ export const BROWSER_HELD = Object.freeze([
   "tests/browser-face-atom.test.ts",
   "tests/browser-face-custody.test.ts",
   "tests/browser-fleet-join.test.ts",
+  "tests/browser-two-halves-one-home.test.ts",
   "tests/browser-fleet-root.test.ts",
   "tests/browser-handle-acts.test.ts",
   "tests/browser-joined-face-ports.test.ts",

@@ -50,7 +50,7 @@ import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
-  browserFleetJoinRequest, refuseFaceFoundedApart, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
+  browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
@@ -709,8 +709,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       const offer = JSON.parse(text) as unknown;
       const group = (offer as { personaGroup?: unknown } | null)?.personaGroup;
       if (typeof group !== "string" || group.length === 0) throw new Error("the offer names no face; a fleet join joins one PersonaGroup");
-      const { rootKey } = offer as { rootKey?: unknown };
-      await refuseFaceFoundedApart(idbName, { personaGroupId: group, ...(typeof rootKey === "string" ? { rootKey } : {}) });   // before this face binds a slot
       await h.joinFace(s.sessionId, group, askCustodyOf(conn, "fleet-join"));
       const request = await h.faceAct(s.sessionId, group, () => browserFleetJoinRequest({ offer, idbName, ...(name !== undefined ? { name } : {}), ward: { route: askWardOf(conn) } }));
       await tellJoins();
