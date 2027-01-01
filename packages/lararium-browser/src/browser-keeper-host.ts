@@ -209,6 +209,8 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
   const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential; readonly painted: PaintedAsk | null }>();
+  /** The roots each vessel door came with, as the keeper read them. */
+  const reports = new WeakMap<KeeperActPort, KeeperDoorReport>();
   /** THE HAND PASSES the keeper minted from a proved route: each names its store, its door, and the act its window painted. */
   const passes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly act: string; readonly digest: string }>();
   /** Spend one pass for `act` on `door`, or refuse by name; a spent pass never answers again. */
@@ -275,10 +277,12 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
       holdRoots(idbName, k, roots);
       return { reading: "admitted", nexus, floor: manifest, act: spent.act, admitted: roots };
     },
-    /** The roots the keeper read for the newest vessel door: what a person meets when their page's hello refuses. */
-    "roots.served": async (_idbName, _door, _args, k) => ({ image: k.served.image, floor: k.served.floor }),
+    /** The roots the keeper read for the door that asks: what a person meets when their page's hello refuses. */
+    "roots.served": async (_idbName, door) => ({ ...reports.get(door)! }),
     // THE FLOOR A PAGE MOUNTS, by the person's pass: it names this one manifest, and the keeper reads that manifest off the browser's
     // own store. The manifest names each of its pages by content, and each reader checks a page against that name as it opens it.
+    // It seats as this browser's own floor, in place of the one before. The keeper cannot tell whose Nexus a page's floor serves, so
+    // each Nexus's pin stands as it stood: an accept or an invite moves that one, since each names its Nexus.
     "floor.take": async (idbName, door, [pass, manifest], k) => {
       if (!isFloorManifest(manifest)) throw new PulamaRefused("pulama-frame-malformed", "floor.take names the floor's manifest (its sha256)");
       const spent = spendPass(idbName, door, pass, (painted) => painted === floorAdmitAct(manifest));
@@ -393,6 +397,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
 
   const serve = (port: KeeperActPort, report: KeeperDoorReport = { image: null, floor: null }): void => {
     let opened: { readonly idbName: string; readonly keeper: Promise<StoreKeeper> } | null = null;
+    reports.set(port, report);
     port.addEventListener("message", (event: MessageEvent) => {
       const msg = event.data as VesselToKeeper | null;
       if (!msg || typeof msg !== "object") return;

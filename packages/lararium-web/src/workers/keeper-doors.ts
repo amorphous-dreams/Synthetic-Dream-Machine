@@ -23,8 +23,8 @@ export interface KeeperScope {
 type Hand = (verb: string, args: unknown, reply: MessagePort) => void;
 type Door = { readonly port: MessagePort; readonly mounted: string | null };
 
-/** The floor's reader loads at the first ask, never beside this file's own imports: a scope must listen before any chain evaluates, or
- *  the door its page hands it early gets lost. */
+/** The floor's reader loads at the first ask, never beside this file's own imports: a page hands its door over early, so this scope
+ *  comes up on as few modules as it can. */
 const readFloorAtAsk = (manifest: string) => import("@lararium/browser/rested-floor").then(({ readRestedFloor }) => readRestedFloor(manifest));
 
 /** Stand the thread's one keeper; answers the attach of one page's scope. `spawnWard` starts a ward act's worker where this scope offers none. */

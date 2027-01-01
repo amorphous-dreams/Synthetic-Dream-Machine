@@ -539,6 +539,10 @@ describe("the browser keeper worker", () => {
     expect(await refusal(at.act("floor.take", [await passAt(at, floorAdmitAct(LACKED)), RESTED])), "a pass for another floor").toBe("hand-pass-other-act");
     expect(await refusal(at.act("floor.take", [await passAt(at, floorAdmitAct(LACKED)), LACKED])), "a floor the keeper read no manifest for").toBe("pulama-floor-unverified");
     expect(await at.act("floor.take", [await passAt(at, floorAdmitAct(RESTED)), RESTED])).toMatchObject({ reading: "admitted", nexus: null, floor: RESTED });
+    const other = "b".repeat(64), beside = dial(keeper, idbName, other, LACKED);
+    expect(await beside.act("roots.served", [])).toEqual({ image: other, floor: LACKED });
+    expect(await at.act("roots.served", []), "each page hears its own roots, whichever opened last").toEqual({ image: IMAGE, floor: RESTED });
+    beside.dispose();
     at.dispose();
     dial(keeper, idbName, IMAGE, RESTED);
     expect(await readKeystoreRecord(idbName, "secret-home"), "the admitted floor serves").toEqual(KEY);

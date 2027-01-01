@@ -299,7 +299,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const named = root === "build" ? served.image : served.floor;
     if (named === null) throw new ConsoleRefused(root === "build" ? "pulama-image-unverified" : "pulama-floor-unverified", `the keeper read no ${root} for this page, so nothing stands here to admit`);
     const pass = await handPassOf(conn)(root === "build" ? buildTakeAct(named) : floorAdmitAct(named),
-      `${root === "build" ? "This page runs code your keys do not know yet" : "This page mounts base pages your keys do not know yet"}. Enter your passphrase to admit ${root} ${named}. It admits this one alone.`);
+      `${root === "build" ? "This page runs code your keys do not know yet" : "This page mounts base pages your keys do not know yet; they take the place of the base pages this browser admitted for itself before"}. Enter your passphrase to admit ${root} ${named}. It admits this one alone.`);
     return keeperAct<unknown>(keeper, root === "build" ? "bundle.admit" : "floor.take", [pass.pass, named]);
   };
 
