@@ -424,8 +424,9 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * to that one act and nothing keeps it. Where a keeper holds the store the answer arrives as the keeper's ticket, and the
    * passphrase rests at the keeper alone. Absent, every ward act in this browser refuses `ward-needs-fresh-unlock` by name. The
    * ask names its kind: `open` reads a standing ward, and a bind asks `bind` then `retype` and binds only where both match.
+   * `page` names the session whose page pressed, so the window opens there; a boot's own asks name none.
    */
-  askWardRoute?: (act: string, kind: WardAskKind) => Promise<WardRoute>;
+  askWardRoute?: (act: string, kind: WardAskKind, page?: string) => Promise<WardRoute>;
   /**
    * A FAILED BOOT'S TEARDOWN NAMES ITS WAIT (`guarded-boot`): each step it waits on, with its blocker where it reads one (a
    * store whose IndexedDB open stands blocked), and the person's `end` for that step; null once the teardown ends. Absent, a
@@ -445,23 +446,21 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   faceCard?: FaceCardAsk;
   /** Ask for the card of the face `prefix` names, for one act on its public name, where this browser joined the face and its root rests
    *  elsewhere; answers that root's seed, which the act zero-fills. Absent, such an act refuses, since nothing here can sign it. */
-  askNameRoot?: (act: string, prefix: string) => Promise<Uint8Array>;
-  /** A person pressed a verb on the page of this session, ahead of whatever window the act raises: the host remembers whose tab asked. */
-  onPagePress?: (session: string, verb: string, args: Record<string, unknown>) => void;
+  askNameRoot?: (act: string, prefix: string, page?: string) => Promise<Uint8Array>;
   /**
    * THE GLASS'S HAND (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a daemon surface summon that names a hand act
    * (`handActOf`, the one hand table) goes here instead of the call road, so the host raises the keeper's ceremony window for
    * the person's password and places the act only once the keeper spent its pass. Absent (a host witness that seats no
    * keeper), a hand act's summon places nothing: no password stands behind it.
    */
-  glassHand?: (ask: { readonly verb: string; readonly args: Record<string, unknown>; readonly act: string }, pressed: SessionFace) => void;
+  glassHand?: (ask: { readonly verb: string; readonly args: Record<string, unknown>; readonly act: string }, pressed: SessionFace, page?: string) => void;
   /** THE GLASS'S REKEY, raised from the persona surface's `<$button>` (`custody-rekey`): the host asks the ceremony window for
    *  the current passphrase and the new one twice, and the keeper moves every custody tree. Absent, the verb refuses by name.
    *  `pressed` names the face whose surface raised it. */
-  glassRekey?: (pressed: SessionFace) => Promise<unknown>;
+  glassRekey?: (pressed: SessionFace, page?: string) => Promise<unknown>;
   /** THE GLASS'S WEAR, raised from the persona surface's `<$button>` (`persona-wear`): the tab that pressed loads again under `face`.
    *  `pressed` names the face whose surface raised it. */
-  glassWear?: (face: string, pressed: SessionFace) => void;
+  glassWear?: (face: string, pressed: SessionFace, page?: string) => void;
   /**
    * The PLAIN-DATA genesis seed (seed.json) — the oracle doc's initial state the
    * boot MATERIALIZES fresh under the deterministic doc id (the node-parity materialize-fresh
@@ -589,7 +588,7 @@ export interface FaceSurface {
   /** The engines that stand one of this face's wikis: each page by its session, and `worker`. */
   engines(surface: string): readonly string[];
   /** Run one act this face's person proved with a password, as that face. */
-  proven(verb: string, args: Readonly<Record<string, unknown>>): Promise<unknown>;
+  proven(verb: string, args: Readonly<Record<string, unknown>>, page?: string): Promise<unknown>;
 }
 
 
@@ -727,9 +726,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     console.log(`[lararium-browser] the daemon's floor names another engine than the founding record's: this boot serves its core ${served.core.slice(0, 12)}…, past the founding record's ${recordCore.slice(0, 12)}…`) });
   const emit = (p: LarOpenPhase) => onPhase?.(p);
   /** One ward act's route, asked of the page's ward dialog for this act alone; no dialog refuses by name. */
-  const wardRouteFor = async (act: string, ask: BrowserVesselOptions["askWardRoute"] | null = opts.askWardRoute): Promise<WardRoute> => {
+  const wardRouteFor = async (act: string, page?: string, ask: BrowserVesselOptions["askWardRoute"] | null = opts.askWardRoute): Promise<WardRoute> => {
     if (!ask) throw new BrowserWardRefused("ward-needs-fresh-unlock", `${act} rides the face's ward, and this page offers no ward dialog`);
-    return ask(act, "open");
+    return ask(act, "open", page);
   };
   /** The route a fresh ward BINDS over: asked twice alike (`bind`, `retype`), so a typo binds nothing (`ward-route-mismatch`). */
   const wardBindRouteFor = async (act: string, ask: BrowserVesselOptions["askWardRoute"] | null = opts.askWardRoute): Promise<WardRoute> => {
@@ -1169,7 +1168,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     idbName, repo, vesselVerifyingKey, nexusPubkey, lightHome: lightFounded, faceCard: doors.faceCard,
     ...(doors.askCustody ? { askCustody: doors.askCustody } : {}),
     // The person who asked for the face answers for it: a door they lack refuses, and never falls to another tab's.
-    wardRouteFor: (act) => wardRouteFor(act, doors.askWardRoute ?? null), wardBindRouteFor: (act) => wardBindRouteFor(act, doors.askWardRoute ?? null),
+    wardRouteFor: (act) => wardRouteFor(act, undefined, doors.askWardRoute ?? null), wardBindRouteFor: (act) => wardBindRouteFor(act, doors.askWardRoute ?? null),
   });
   if (foundingAsk !== null) {
     const faceCard = opts.faceCard;
@@ -1382,7 +1381,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   /** EACH FACE'S OWN APPROVALS (`hat-readers`): an island boots with what the face its id names approved, a bare slug with the worn face's. */
   const promotes = hatPromotes(() => hats.worn()?.group ?? null);
   /** Each lit face's own panel: the verbs its presses run, and its ward answers. A press meets its own face's ledger and board. */
-  const promotePanels = new Map<string, { readonly verbs: ReturnType<typeof promoteMainVerbs>; readonly wardAnswer: (args: Record<string, unknown>) => Promise<Record<string, unknown>>; readonly refresh: (whole?: boolean) => Promise<void> }>();
+  const promotePanels = new Map<string, { readonly verbs: ReturnType<typeof promoteMainVerbs>; readonly wardAnswer: (args: Record<string, unknown>, page?: string) => Promise<Record<string, unknown>>; readonly refresh: (whole?: boolean) => Promise<void> }>();
   /** Each lit sibling's own catalog, by its address. */
   const siblingCatalogs = new Map<string, string>();
   /** The face whose surface raised a verb: its presenter's own hat, else the booted face. */
@@ -1410,8 +1409,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     readonly grant: () => ((signer: string) => boolean) | null; readonly planes: { readonly persona: string; readonly intents: string };
     readonly edge: DeviceDelegationTiddler; readonly anchor: FaceAnchor; readonly chain: () => ReturnType<typeof personaKelChainForPrefix>; readonly epoch: () => number;
     readonly carried: () => LarDoc | null | undefined; readonly catalog: () => LarDoc | null | undefined;
-    /** The face's root as one ward act's signer, under the route the ceremony asks for that act. */
-    readonly signer: (act: string) => ReturnType<typeof browserWardSigner>;
+    /** The face's root as one ward act's signer, under the route the ceremony asks for that act at the page that pressed it. */
+    readonly signer: (act: string, page?: string) => ReturnType<typeof browserWardSigner>;
     /** Lay the panel's snapshot in the face's wiki; null where no road reaches that wiki's volatile stage. */
     readonly push: (data: string) => void;
   }): Promise<void> => {
@@ -1432,7 +1431,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const handle = await repo.find<LarDoc>(face.board as AutomergeUrl);
     const boardDoor = promoteBoardDoor({ group, face: { group, grant, device: (key: string) => devices.has(key) }, atom, epoch: face.epoch,
       // THE LOWER RIDES THE WARD: the face root signs in a per-act worker, fresh from the passphrase the person types for it.
-      rootSigner: () => face.signer("a kāpae-lower"),
+      rootSigner: (ward) => face.signer("a kāpae-lower", ward as string | undefined),
       board: { records: async () => promoteBoardRecords(handle.doc(), group), land: async (act) => { await landPromoteAct(handle, act); await repo.flush(); } },
       projection: () => face.projection,
       // THE CO-SIGN GATE: where the face holds two devices, a lower waits on a second one's answer (seat-harness#/the-hand-store-slices).
@@ -1443,8 +1442,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const api = promotePanelApi({ who, boardDoor, reload: (wiki) => Promise.resolve(wiring.restart(wiki)),
       // Each face approves into the wikis it runs awake here, its daemon wiki first.
       wikis: async () => [...new Set(["daemon", ...vmManager.inspect().filter((slot) => slot.temperature === "wela" && hatOfWikiId(slot.wikiId) === face.hearth).map((slot) => hatSlugOf(slot.wikiId) ?? slot.wikiId)])],
-      promotionsFor: (wiki) => promotions({ wiki, ...stores, who, items: () => wiring.itemsOf(wiki), board: wiring.board, cas,
-        wardSigner: () => face.signer(`a commit in ${wiki}`), face: { grant },
+      promotionsFor: (wiki, ward) => promotions({ wiki, ...stores, who, items: () => wiring.itemsOf(wiki), board: wiring.board, cas,
+        wardSigner: () => face.signer(`a commit in ${wiki}`, ward as string | undefined), face: { grant },
         // THE DROP FLOOR (road L23): a bound record that leaves the ledger lands as a drop on the board, where no custody record reaches.
         landDrops: (tombstones) => boardDoor.drop(tombstones), owner: atom.key }),
     });
@@ -1453,10 +1452,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     promotePanels.set(group, {
       verbs: promoteMainVerbs({ api, push }),
       // THE ANSWER DOOR: an approve of a ward ask signs inside a fresh ward act of this face, from the route the ceremony asks for it.
-      wardAnswer: async (args) => {
+      wardAnswer: async (args, page) => {
         if (typeof args["ask"] !== "string" || typeof args["executor"] !== "string") throw new BrowserWardRefused("ward-answer-malformed");
         const entry = await browserWardAnswer({ idbName, group, atom, port: await cosign(), ask: args["ask"], executor: args["executor"],
-          deny: args["deny"] === true, route: async (act) => { if (!opts.askWardRoute) throw new BrowserWardRefused("ward-needs-fresh-unlock"); return opts.askWardRoute(act, "open"); } });
+          deny: args["deny"] === true, route: (act) => wardRouteFor(act, page) });
         return { verdict: entry.body["verdict"], signer: entry.signer };
       },
       refresh: async (whole = false) => {
@@ -1981,7 +1980,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             // The chain as the board holds it now, so a second device admitted since boot holds the lower.
             chain: () => personaKelChainForPrefix(kelBoard.doc(), personaKelPrefix), epoch: () => readFace(personaKelChain)?.lineage.at(-1)?.epoch ?? 0,
             carried: () => secretHome?.handle.doc(), catalog: () => assembly.catalogHandle.doc(),
-            signer: async (act) => browserWardSigner(idbName, FOUNDING_PERSONA_INDEX, await wardRouteFor(act)),
+            signer: async (act, page) => browserWardSigner(idbName, FOUNDING_PERSONA_INDEX, await wardRouteFor(act, page)),
             push: (data) => { paintPanel(wornGroup, "promote-state", { data }); },
           });
           // THIS DEVICE'S OWN ENTRY joins the face's identities plane the moment its replica holds it (a causal read, never a timer or the next boot).
@@ -2132,7 +2131,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const { group, atom } = hat;
         const standing = guest = await standNexusGuest({
           repo, hives, keeping, group, device: atom.key, catalog: catalogHandle, vesselKey: vesselVerifyingKey, cardKey: social.circle?.key, pins: gatePins, audience: DAEMON_BAG_ID,
-          custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act)) }),
+          custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act, page) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act, page)) }),
           faces: async () => Promise.all([...new Set([group, ...Object.keys(social.faces ?? {})])].map(async (one) => {
             const ordinal = await browserFaceOrdinal(idbName, one), name = ordinal === null ? undefined : await (await makeBrowserPersonaPetnameStore(idbName)).get(ordinal);
             return { group: one, secret: await readBrowserFaceAddressSecret(idbName, one), petNames: name ? [name] : [] };
@@ -2166,7 +2165,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             planes: { persona: overlay.personaUrl, intents: overlay.intentsUrl }, edge: entry.deviceEdge, anchor,
             chain: () => personaKelChainForPrefix(kel.doc(), prefix), epoch: () => readFace(bootChain, anchor)?.lineage.at(-1)?.epoch ?? 0,
             carried: () => secretHome?.handle.doc(), catalog: () => catalogUrl === null ? null : heldDocOf(repo, catalogUrl),
-            signer: async (act) => { if (tree === null) throw new BrowserWardRefused("ward-absent", "this face holds no warded root in this browser"); return browserWardSigner(idbName, { tree }, await wardRouteFor(`${act} for face h${entry.handleIndex}`)); },
+            signer: async (act, page) => { if (tree === null) throw new BrowserWardRefused("ward-absent", "this face holds no warded root in this browser"); return browserWardSigner(idbName, { tree }, await wardRouteFor(`${act} for face h${entry.handleIndex}`, page)); },
             push: (data) => { paintPanel(group, "promote-state", { data }); } });
           promotes.watch(group);
         };
@@ -2269,8 +2268,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     wireVerbs: (registry, _assembly) => {
       seedVesselDefaults(registry);
       // EACH APPROVAL LANDS WITH THE FACE THAT PRESSED: its ledger, its board, its ward.
-      for (const name of [...PROMOTE_PANEL_VERBS, "promote-refresh"]) registry.register(name, (args, context) => panelOf(context.invocation.requestedBy).verbs[name]!(args), { summary: name, surfaces: [] });
-      registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] });
+      for (const name of [...PROMOTE_PANEL_VERBS, "promote-refresh"]) registry.register(name, (args, context) => panelOf(context.invocation.requestedBy).verbs[name]!(args, context.page), { summary: name, surfaces: [] });
+      registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>, context.page), { summary: "ward-answer", surfaces: [] });
       // THE WIKI, SHARE AND CIRCLE VERBS run here, over the documents this worker holds; the call road's gate admits each ask first.
       bindings!.verbs(registry);
       // ANOTHER PERSON'S NEXUS: the face worn here accepts, takes the keeper's answer, reads its shared books and asks for a pen.
@@ -2282,7 +2281,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await calling.stop(); } });
         stillAtLock.add(() => calling.stop());
       }
-      registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
+      registry.register("nexus-accept", async (args, context) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? ""), context.page) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
       registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));
       // THE DEVICES OF THE FACE THAT PRESSED: the list, and one device's name (`lost-device`). Ending a seat takes the card, at the page's own hand road.
@@ -2406,7 +2405,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // custody-rekey — THE GLASS'S REKEY (`$:/lares/ui/persona-surface`'s button): the host raises the keeper's ceremony window for
       // the current passphrase and the new one twice; no route rides the verb's arguments, and its states land as tiddlers.
       registry.register("custody-rekey", async (_args, context) => opts.glassRekey
-        ? { verb: "custody-rekey", answer: await opts.glassRekey(pressedBy(context.invocation.requestedBy)) }
+        ? { verb: "custody-rekey", answer: await opts.glassRekey(pressedBy(context.invocation.requestedBy), context.page) }
         : { verb: "custody-rekey", refused: "hand-needs-keeper" });
 
       // persona-wear — THE PERSON PUTS ON ANOTHER FACE THIS BROWSER HOLDS. Each face's keys open by its own passphrase alone, so no
@@ -2415,7 +2414,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const face = String(args["face"] ?? "");
         if (!(await readBrowserVesselFaces(idbName)).includes(face)) throw new Error("persona-wear: this browser holds no such face");
         if (!opts.glassWear) throw new Error("persona-wear: no glass stands to load again under that face");
-        opts.glassWear(face, pressedBy(context.invocation.requestedBy));
+        opts.glassWear(face, pressedBy(context.invocation.requestedBy), context.page);
         return { verb: "persona-wear", face };
       });
 
@@ -2433,24 +2432,24 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return materializeSharedLarDoc(repo, whoBoardDocUrl(nexusPubkey), "board:who-face");
       };
       // One face's public-name acts, over the two boards this vessel crossed to; the person types their ward, or their card, for each act.
-      const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>, presenter: string | undefined): Promise<HandleActs> => {
-        const handleIndex = await nameActIndex(args, ordinalOfPress(presenter), async () => (await loadBrowserActivePersona(idbName)) ?? FOUNDING_PERSONA_INDEX);
+      const handleActsFor = async (verb: string, asks: string, args: Record<string, unknown>, context: VerbContext): Promise<HandleActs> => {
+        const handleIndex = await nameActIndex(args, ordinalOfPress(context.invocation.requestedBy), async () => (await loadBrowserActivePersona(idbName)) ?? FOUNDING_PERSONA_INDEX);
         const board = await resolveWhoBoard(verb);
         const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
         const ground = { board, kelBoard, nexus: nexusPubkey, handleIndex, idbName }, { askNameRoot } = opts;
         // A JOINED DEVICE HOLDS NO ROOT, by design: the card signs for the name there, as it ends a lost device's seat.
         return askNameRoot && !(await browserPersonaRootHeld(idbName, handleIndex))
-          ? browserHandleActs({ ...ground, byCard: (prefix) => askNameRoot(asks, prefix) })
-          : browserHandleActs({ ...ground, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+          ? browserHandleActs({ ...ground, byCard: (prefix) => askNameRoot(asks, prefix, context.page) })
+          : browserHandleActs({ ...ground, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`, context.page) });
       };
 
       /** The claim the press named: its `nym`, and the `word` the person read. */
       const seenIn = (args: Record<string, unknown>): SeenClaim => ({ ...(typeof args["nym"] === "string" ? { nym: args["nym"] } : {}), ...(typeof args["word"] === "string" ? { word: args["word"] } : {}) });
 
-      /** Seat one act on a name: its answer goes back to the caller, and the pages of the face that pressed hear what came of it. */
+      /** Seat one act on a name: its answer goes back to the caller, and the page that pressed hears what came of it, or every page of that face where none did. */
       const nameAct = (verb: string, act: VerbReactor): void => {
         if (!NAME_ACTS.has(verb)) throw new Error(`${verb} stands outside the acts on a name`);
-        registry.register(verb, (args, context) => sayNameAct(verb, async () => await act(args, context) as Record<string, unknown>, (said) => { paintPanel(pressedBy(context.invocation.requestedBy), NAME_SAID_VERB, { ...said }); }));
+        registry.register(verb, (args, context) => sayNameAct(verb, async () => await act(args, context) as Record<string, unknown>, (said) => { paintPanel(pressedBy(context.invocation.requestedBy), NAME_SAID_VERB, { ...said }, context.page); }));
       };
 
       // face-publish — announce a persona-anchored glamour onto the WHO board (fail-closed on an absent anchor or chain,
@@ -2458,7 +2457,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       nameAct("face-publish", async (args, context) => {
         const glamour = String(args["glamour"] ?? "").trim();
         if (!glamour) throw new Error("face-publish: a `glamour` (display name) is required");
-        const card = await (await handleActsFor("publish", "publish", args, context.invocation.requestedBy)).publish(glamour);
+        const card = await (await handleActsFor("publish", "publish", args, context)).publish(glamour);
         return { verb: "face-publish", nym: card.nym, glamour: card.glamour, actCid: card.actCid, parents: card.parents };
       });
 
@@ -2466,17 +2465,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // ABOVE (the owning persona's head op-key), resolving the owner head off the per-Nexus persona-KEL board.
       nameAct("face-burn", async (args, context) => {
         const fromPersona = args["from-persona"] === true || args["from-persona"] === "true";
-        const card = await (await handleActsFor("burn", "burn", args, context.invocation.requestedBy)).burn({ fromPersona, seen: seenIn(args) });
+        const card = await (await handleActsFor("burn", "burn", args, context)).burn({ fromPersona, seen: seenIn(args) });
         return { verb: "face-burn", nym: card.nym, actCid: card.actCid, parents: card.parents, burned: true, hand: fromPersona ? "owner" : "self" };
       });
 
       // face-take-down · face-put-back — shadow this name's claim on this Nexus's board, or show it again. The name lives on, here and elsewhere.
-      nameAct("face-take-down", async (args, context) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args, context.invocation.requestedBy)).takeDown(seenIn(args)) }));
-      nameAct("face-put-back", async (args, context) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args, context.invocation.requestedBy)).putBack(seenIn(args)) }));
+      nameAct("face-take-down", async (args, context) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args, context)).takeDown(seenIn(args)) }));
+      nameAct("face-put-back", async (args, context) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args, context)).putBack(seenIn(args)) }));
 
       // face-rotate — seat a fresh key under the same name; the owning persona authorizes, so a key a lost device held stops there.
       nameAct("face-rotate", async (args, context) => {
-        const card = await (await handleActsFor("rotate", "turn the key of", args, context.invocation.requestedBy)).rotate();
+        const card = await (await handleActsFor("rotate", "turn the key of", args, context)).rotate();
         return { verb: "face-rotate", nym: card.nym, actCid: card.actCid, parents: card.parents };
       });
 
@@ -2491,7 +2490,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           args["return-locator"] === undefined ? undefined : String(args["return-locator"]),
         );
         if (!claim) throw new Error(`[face-attest] no adapter answers that claim — name a surface (${HANDLE_CLAIM_SURFACES.join(" · ")}) and its subject.`);
-        const statement = await (await handleActsFor("attest", "attest under", args, context.invocation.requestedBy)).attest(claim);
+        const statement = await (await handleActsFor("attest", "attest under", args, context)).attest(claim);
         return { verb: "face-attest", prefix: statement.prefix, headEventCid: statement.headEventCid, claim: statement.claim, sig: statement.sig };
       });
 
@@ -2627,7 +2626,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const pressedOn = (ask: { readonly verb: string; readonly args: Record<string, unknown> }, hat: LitHat | null, face: SessionFace = hat?.group ?? null, session?: string): void => {
         const act = handActOf(ask.verb, ask.args);
         if (act !== null) {
-          if (opts.glassHand) opts.glassHand({ verb: ask.verb, args: ask.args, act }, face);
+          if (opts.glassHand) opts.glassHand({ verb: ask.verb, args: ask.args, act }, face, session);
           else console.warn(`[daemon] the hand act ${act} placed nothing: this vessel seats no keeper to prove a password`);
           return;
         }
@@ -2646,7 +2645,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       };
       /**
        * A PAGE'S OWN WIKI SPOKE: a person's press, a crossing its kilo fired, or a saved summons. It runs as the face that session wears; the
-       * host hears whose tab pressed, so a password window rises on that tab alone.
+       * ask carries that session all the way, so a password window rises on that tab alone.
        */
       const pagePressed = (session: string, listenable: string, payload: Record<string, unknown>): void => {
         if (!pageFaces.has(session)) return;               // it left as it spoke
@@ -2654,7 +2653,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const ask = islandEventPlaced(listenable, payload, hat?.atom?.key ?? null);
         if (!ask) return;
         if (ask.origin === "surface") {
-          opts.onPagePress?.(session, ask.verb, ask.args);
           pressedOn(ask, hat, face, session);
           return;
         }
@@ -2696,7 +2694,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const surfaceOf = (face: SessionFace): FaceSurface | null => !islands.stands(face) ? null : {
     call: (surface, subject, args, session) => islands.islandOf(face, surface) === null
       ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args, session),
-    proven: (verb, args) => calls.run(islands.hatOf(face)?.atom?.key ?? null, verb, args, { hand: "tab" }),
+    proven: (verb, args, page) => calls.run(islands.hatOf(face)?.atom?.key ?? null, verb, args, { hand: "tab", ...(page === undefined ? {} : { page }) }),
     place: (surface, binding, msg) => {
       const island = islands.islandOf(face, surface);
       if (island === null) return { ok: false, reason: "surface-unknown" };

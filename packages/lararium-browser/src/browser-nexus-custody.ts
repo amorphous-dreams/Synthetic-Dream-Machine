@@ -23,8 +23,8 @@ export function browserNexusCustody(ports: {
   readonly idbName: string;
   readonly group: string;
   readonly vesselKey: string;
-  /** The face's root as one act's signer; it asks the person, by the words of `act`. */
-  readonly rootSigner: (act: string) => Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }>;
+  /** The face's root as one act's signer; it asks the person at `page`, by the words of `act`. */
+  readonly rootSigner: (act: string, page?: string) => Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }>;
 }): GuestCustody {
   const { idbName, group } = ports;
   const papers = async (): Promise<FacePapers | undefined> => {
@@ -34,10 +34,10 @@ export function browserNexusCustody(ports: {
   const at = (one: unknown, scope: FaceScope): boolean => { const named = scopeOfCertificate(one); return named?.nexus === scope.nexus && named.faceKey === scope.faceKey; };
   return {
     leaf: (nexus) => browserWalkLeaf(idbName, nexus, group),
-    async certify(nexus, leaf) {
+    async certify(nexus, leaf, page) {
       const scope = { faceKey: leaf.verifyingKey, nexus } as FaceScope, held = await papers();
       if (held?.certificates.some((one) => at(one, scope)) && held.grants.some((one) => at(one, scope))) return;
-      const root = await ports.rootSigner("join another person's Nexus"), apart = [root.key, ports.vesselKey];
+      const root = await ports.rootSigner("join another person's Nexus", page), apart = [root.key, ports.vesselKey];
       if (held && held.rootKey !== root.key) throw new GuestRefused("root-other", "this browser keeps this face's papers under another root");
       const fresh = crypto.getRandomValues(new Uint8Array(32));
       let mine: Uint8Array | null = null, vesselFaceKey: string;
