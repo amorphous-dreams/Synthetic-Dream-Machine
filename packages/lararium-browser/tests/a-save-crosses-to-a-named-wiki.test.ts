@@ -33,7 +33,9 @@ function serveGenesis(): () => void {
   return () => { globalThis.fetch = real; };
 }
 
-const PAGE = "lar://garden/tide.pool.keeps/list", said: Record<string, any> = {};
+/** The fixture's face holds no book of names, so the walk speaks the id its making answers. */
+let GARDEN = "", PAGE = "";
+const said: Record<string, any> = {};
 
 beforeAll(async () => {
   const idbName = `crossing-${crypto.randomUUID()}`;
@@ -52,6 +54,7 @@ beforeAll(async () => {
     const v = await boot();
     try {
       said["founded"] = await v.surfaceOf(face)!.proven("init-wiki", { slug: "garden" });
+      GARDEN = `lar://${String(said["founded"].slug)}/`; PAGE = `${GARDEN}tide.pool.keeps/list`;
       const { port1, port2 } = new MessageChannel();
       await Promise.all([v.surfaceOf(face)!.standWiki("tab", "daemon", port1), standPageIsland({ port: port2 })]);
       const call = (word: string, params: Record<string, string>) => v.surfaceOf(face)!.call("daemon", word, params);
@@ -68,8 +71,9 @@ beforeAll(async () => {
       said["two"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
       said["clash"] = await call("get", { title: PAGE });
       const clash = said["clash"] as unknown as { answer: { base: string } };
-      const drafts = await call("get", { filter: "[has[draft.of]]", title: "lar://garden/" }) as unknown as { answer: { titles: string[] } };
-      said["beside"] = await Promise.all(drafts.answer.titles.map((draft) => call("get", { title: `lar://garden/#${encodeURIComponent(draft)}` })));
+      const drafts = await call("get", { filter: "[has[draft.of]]", title: GARDEN }) as unknown as { answer: { titles: string[] } };
+      if (!Array.isArray(drafts.answer?.titles)) throw new Error(`the garden's drafts did not list: ${JSON.stringify(drafts).slice(0, 1200)}`);
+      said["beside"] = await Promise.all(drafts.answer.titles.map((draft) => call("get", { title: `${GARDEN}#${encodeURIComponent(draft)}` })));
       // THE SAME WORDS FROM WHERE THE PAGE NOW READS. A save sent twice from one older reading stays two edits until it carries the sender's word (`once`).
       said["again"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: clash.answer.base });
       said["after again"] = await call("get", { title: PAGE });
