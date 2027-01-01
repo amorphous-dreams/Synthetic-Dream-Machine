@@ -300,6 +300,8 @@ export type RealmBagFoldOptions = StewardSealReading & {
    */
   readonly vesselPrivate?: (documentId: string) => boolean;
 };
+/** A reading that says what its vessel knows of the name that sealed. Whoever stands a realm owes one, so nobody leaves the question unasked. */
+export type SealReading = RealmBagFoldOptions & Required<Pick<RealmBagFoldOptions, "heldChain">>;
 
 /**
  * Does this registration COUNT for `realmId`? Fail-closed at every shore: a foreign realm, an empty steward

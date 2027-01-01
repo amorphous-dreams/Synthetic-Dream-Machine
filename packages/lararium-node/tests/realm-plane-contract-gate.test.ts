@@ -16,6 +16,9 @@ import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 seatSuiteWard();
 
 const aid = `nexus-${createHash("sha256").update("contract-gate").digest("hex")}`;
@@ -30,7 +33,7 @@ describe("carried realm contract gate", () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const registry = await repo.create(emptyLarDoc());
     const holder = makeRealmPlane({
-      repo, registry,
+      sealReading: MET_NOBODY, repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [...readCarriedCharters(sealHome).values()],
@@ -64,7 +67,7 @@ describe("carried realm contract gate", () => {
     const registry = await repo.create(emptyLarDoc());
     let contracted = true;
     const holder = makeRealmPlane({
-      repo, registry,
+      sealReading: MET_NOBODY, repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],
@@ -92,7 +95,7 @@ describe("carried realm contract gate", () => {
     const registry = await repo.create(emptyLarDoc());
     let consent = false, admit = false;
     const holder = makeRealmPlane({
-      repo, registry,
+      sealReading: MET_NOBODY, repo, registry,
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],
