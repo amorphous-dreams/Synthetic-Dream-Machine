@@ -6,7 +6,7 @@
  *   walk    open the book, find the word, hop to the thing it names
  *
  * A THING OUTLIVES ITS DOCUMENTS. Its id comes by chance, once, at its making (`mintThing`), and holds no word. Each layer's address
- * computes from an address secret, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
+ * computes from its maker's private name, that id and the layer's role (`layer-address`). So a page holds an id and a word and no address: it rests
  * on disk in plain text, a founding pours it back, and the same id then leads to documents of the house that stands.
  *
  * WHOSE BOOK DECIDES WHAT A WORD MEANS. In my own book a word serves as my pet name; in a place's book it serves as the handle that
@@ -20,20 +20,20 @@
  * the wiki, and a rename moves one word. A wiki gets made IN a realm its maker chooses, keeps a page of its own and answers for no realm.
  *
  * A SHARED BOOK LISTS, AND MY OWN BOOK VOUCHES. A page in a book that others read holds an id, a kind and a word (`listThing`), and nothing
- * else: one finder's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
- * rest on a page of their private book. So an editor of a shared book turns nobody's finder.
+ * else: one maker's id on two such pages would tell a reader of both that one maker stands behind them. Whoever holds a thing keeps the
+ * rest on a page of their private book. So no edit of a shared book turns what a thing was found by.
  *
  * A page of a private book also carries:
  *   found-by   the id of the face that made this thing, whose private name finds it. It never changes. It names nobody, yet it stands alike
  *              on everything one face makes, so no list and no share carries it. A face's own page carries the word `face` here
- *   seed       the chance its id digests beside that finder: a page that fails to give its id back opens nothing
+ *   seed       the chance its id digests beside `found-by`: a page that fails to give its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
  *   joined-to  the id that goes on for this one; the older id goes on leading there
  *   joined-by  "holder" where the holder said so; without it a matching word alone gathered them, and nobody's share follows
  *
  * MADE TWICE, ONE THING. Two devices of one holder that each make "camp" write two pages. `settleTwins` (`gather-twins`) gathers
  * both into a third whose id grows from theirs, so every device settles alike whoever hears first, and no clock decides. A renamed thing
- * wears its word by choice, and a thing some realm finds serves other people: neither joins.
+ * wears its word by choice, and a realm serves the people who joined it: neither joins.
  *
  * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
  * name nobody wrote.

@@ -11,13 +11,13 @@ import { LAYER_ADDRESS_INFO } from "./domains.js";
 import { ID_MARK } from "./place-book.js";
 
 /**
- * A thing's id (`place-book`): the digest of whose secret finds it and a chance seed. The page carries both, so a page and its id vouch
+ * A thing's id (`place-book`): the digest of which face made it and a chance seed. The page carries both, so a page and its id vouch
  * for each other, in whatever book it rests. No secret goes in, so an id outlives a founding that begins another.
  */
 export const thingId = (seed: string, foundBy: string): string =>
   ID_MARK + base32Encode(sha256BytesSync(utf8Bytes(JSON.stringify([`${LAYER_ADDRESS_INFO}/thing`, foundBy, seed]))).slice(0, 16));
 
-/** A fresh thing: its seed by chance, once, at its making, by the face whose secret finds it. */
+/** A fresh thing: its seed by chance, once, at its making, by the face whose private name finds it. */
 export function mintThing(foundBy: string, random: Pick<Crypto, "getRandomValues"> = globalThis.crypto): { readonly id: string; readonly seed: string; readonly foundBy: string } {
   const seed = base32Encode(random.getRandomValues(new Uint8Array(16)));
   return { id: thingId(seed, foundBy), seed, foundBy };
