@@ -11,7 +11,7 @@
  *
  * ASKING A GUEST BACK LOWERS THE MARKER, and a fresh seat follows; the earlier one still owes its ending.
  *
- * The acts rest in the person's private book and cross to their own devices alone. Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/edge-hands
+ * The acts rest in the face's record of its devices and cross to those devices alone (`guest-marks`). Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/edge-hands
  */
 import { canonicalJson, sha256HexSync } from "./crypto.js";
 import { GUEST_EDGE_DOMAIN } from "./domains.js";
@@ -22,16 +22,24 @@ const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, ""
 /** The id of one guest's place in one wiki. */
 export const guestEdgeId = (wiki: string, guest: string): string => sha256HexSync(canonicalJson({ kind: GUEST_EDGE_DOMAIN, wiki, guest: bare(guest) }));
 
-/** How the marker over one guest reads: whether they stand away, the acts a next one cites, and each raise a device owes an ending for. */
-export interface GuestMark { readonly away: boolean; readonly heads: readonly string[]; readonly raises: readonly string[] }
+/**
+ * How the marker over one guest reads: whether they stand away, the acts a next one cites, and each raise a device owes an ending for. `apart`:
+ * one of the person's devices sent the guest away while another asked them in, neither hearing the other; the guest stays away until the person says.
+ */
+export interface GuestMark { readonly away: boolean; readonly heads: readonly string[]; readonly raises: readonly string[]; readonly apart: boolean }
 
-/** Read one guest's marker among the acts of the book. `devices` names the keys of the person's own devices. */
-export async function readGuestMark(acts: readonly EdgeKapae[], at: { readonly wiki: string; readonly guest: string; readonly devices: readonly string[] }): Promise<GuestMark> {
-  const edge = guestEdgeId(at.wiki, at.guest), line = acts.filter((act) => act.edgeId === edge);
+/** The acts that count: each signed by one of `devices`, the keys of the person's own devices. */
+export async function countGuestActs(acts: readonly EdgeKapae[], devices: readonly string[]): Promise<readonly EdgeKapae[]> {
   const counted = new Map<string, EdgeKapae>();
-  for (const holder of at.devices) for (const act of (await countEdgeActs(line, [], () => ({ holder }))).acts) counted.set(act.actCid, act);
-  const held = [...counted.values()], reading = foldEdgeReadings(held).get(edge);
-  return { away: reading?.stands === true, heads: edgeLineHeads(held, edge, "holder"), raises: reading?.raiseCids ?? [] };
+  for (const holder of new Set(devices.map(bare))) for (const act of (await countEdgeActs(acts, [], () => ({ holder }))).acts) counted.set(act.actCid, act);
+  return [...counted.values()];
+}
+
+/** Read one guest's marker among the acts that count (`countGuestActs`). */
+export function readGuestMark(counted: readonly EdgeKapae[], at: { readonly wiki: string; readonly guest: string }): GuestMark {
+  const edge = guestEdgeId(at.wiki, at.guest), held = counted.filter((act) => act.edgeId === edge), reading = foldEdgeReadings(held).get(edge);
+  const heads = edgeLineHeads(held, edge, "holder"), said = new Set(held.filter((act) => heads.includes(act.actCid)).map((act) => act.raised));
+  return { away: reading?.stands === true, heads, raises: reading?.raiseCids ?? [], apart: said.size > 1 };
 }
 
 /** One act of the person's hand at one device: send the guest away, or ask them back, after everything this reader counts. */

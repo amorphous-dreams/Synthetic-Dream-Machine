@@ -562,6 +562,7 @@ export * from "./people-heard.js";
 export * from "./people-book.js";
 export * from "./claim-edge.js";
 export * from "./guest-edge.js";
+export * from "./guest-marks.js";
 export * from "./handle-orchestration.js";
 export * from "./ahi-ka.js";
 export * from "./cas-caps.js";
