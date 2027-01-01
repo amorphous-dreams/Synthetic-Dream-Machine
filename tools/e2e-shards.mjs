@@ -59,10 +59,12 @@ export function relativeToE2eDir(path) {
  *   companion    `{ of, shard }`: the set has no runner of its own and rides shard `shard` of set `of` as a second run
  *                in the same job (a runner is one of the ten jobs a full CI run may raise; its gate artifact keeps the
  *                set's own name, so the merge gate reads it as it always did)
+ *   workers      for a companion, how many of its files run side by side (its config's `maxWorkers`), which turns its files'
+ *                seconds into the clock time its shard spends on it
  */
 export const E2E_SETS = Object.freeze([
   Object.freeze({ name: "tests", dir: "tests", config: "vitest.config.ts", trackedGlob: "tests/e2e/*.test.ts", shards: 4 }),
-  Object.freeze({ name: "node", dir: "packages/lararium-node", config: "vitest.e2e.config.ts", trackedGlob: "packages/lararium-node/tests/e2e/*.test.ts", shards: 1, companion: Object.freeze({ of: "tests", shard: 3 }) }),
+  Object.freeze({ name: "node", dir: "packages/lararium-node", config: "vitest.e2e.config.ts", trackedGlob: "packages/lararium-node/tests/e2e/*.test.ts", shards: 1, companion: Object.freeze({ of: "tests", shard: 3 }), workers: 4 }),
 ]);
 
 /**
@@ -214,6 +216,22 @@ export function evaluateMergeGate({ shardCount, shardReports, trackedFiles }) {
 
 // ── the deal: files to shards by measured weight ─────────────────────────────────────────────────
 
+/** A file's seconds by the table, or the median of the table where nobody measured it yet. */
+const weigher = (weights) => {
+  const known = Object.values(weights).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+  const median = known.length > 0 ? known[Math.floor(known.length / 2)] : 60;
+  return (f) => weights[relativeToE2eDir(f)] ?? median;
+};
+
+/**
+ * The clock time a companion set takes of its shard: its files' seconds over the workers that run them side by side, and never less
+ * than its longest file. It comes from the files the set tracks today, so a new test there weighs on the deal before anyone measures it.
+ */
+export function companionSeconds({ files, weights = {}, workers = 1 }) {
+  const each = files.map(weigher(weights));
+  return Math.round(Math.max(0, ...each, each.reduce((sum, n) => sum + n, 0) / workers));
+}
+
 /**
  * Which files shard `shard` of `shards` runs. Vitest's own `--shard=k/n` deals files out by a hash of their path, so a
  * set's heaviest files can all land in one shard (measured: 21.6 min against 11.9 min). This deals them by weight:
@@ -223,9 +241,7 @@ export function evaluateMergeGate({ shardCount, shardReports, trackedFiles }) {
  * Pure and order-free: every shard's runner computes the same deal from the same tracked list.
  */
 export function shardFiles({ files, weights = {}, shards, shard, carried = {} }) {
-  const known = Object.values(weights).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
-  const median = known.length > 0 ? known[Math.floor(known.length / 2)] : 60;
-  const weigh = (f) => weights[relativeToE2eDir(f)] ?? median;
+  const weigh = weigher(weights);
   const order = [...files].sort((a, b) => weigh(b) - weigh(a) || (a < b ? -1 : 1));
   const loads = Array.from({ length: shards }, (_, i) => carried[i + 1] ?? 0);
   const dealt = Array.from({ length: shards }, () => []);
@@ -308,7 +324,8 @@ function cliShardFiles(args) {
   }
   const table = JSON.parse(readFileSync(new URL("./e2e-shard-weights.json", import.meta.url), "utf8"));
   const weights = table[set.name] ?? {};
-  const carried = Object.fromEntries(E2E_SETS.filter((s) => s.companion?.of === set.name).map((s) => [s.companion.shard, table._companions?.[s.name] ?? 0]));
+  const carried = Object.fromEntries(E2E_SETS.filter((s) => s.companion?.of === set.name)
+    .map((s) => [s.companion.shard, companionSeconds({ files: trackedE2eFiles(repoRoot, s.trackedGlob), weights: table[s.name], workers: s.workers })]));
   const files = trackedE2eFiles(repoRoot, set.trackedGlob);
   for (const f of shardFiles({ files, weights, shards: set.shards, shard, carried })) console.log(f.startsWith(`${set.dir}/`) ? f.slice(set.dir.length + 1) : f);
 }
