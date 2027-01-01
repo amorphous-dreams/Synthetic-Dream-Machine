@@ -46,7 +46,7 @@ import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { READ_VERBS } from "@lararium/mesh/call-touches";
-import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
+import { bagUri, NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import type { WriteFence } from "@lararium/mesh/tiddler-store";
@@ -55,7 +55,8 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, reachAskingWho, spokenParams, runsAt, wikiNamed, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
-import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
+import { namesWholeWiki, WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { spellsId } from "@lararium/mesh/place-book";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
 import { addressedAnswer } from "./answer-address.js";
 import { WIKI_ANSWER_BYTES_MAX } from "./filter-page.js";
@@ -589,24 +590,34 @@ function actAddressOf(verb: string, reach: AddressReach): { readonly word: strin
   return { word, space, spoken: verb };
 }
 
+/** The words that name a wiki's own layers, never a bag somebody called so. */
+const OWN_LAYER_WORDS: ReadonlySet<string> = new Set(["personal", "working", "temp"]);
+
 /**
  * AN ACT WHOSE OBJECT STANDS AS A WIKI (`takes/wiki`) hears the wiki its caller named, read where every address folds and by the same
  * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`. A line that
- * takes a bag's address (`takes/bag-uri`) hears the word inside it by the same book (`bagAddressByWord`).
+ * takes a bag's address (`takes/bag-uri`) hears the word inside it by the same book (`bagAddressByWord`), and a bare word means the bag of that word.
  */
 async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReach, hold: Pick<CallSource, "bagStands" | "bagsCalled">, ctx: VerbContext): Promise<CallPlan> {
   const taking = (kind: string): string[] => takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === kind && typeof plan.params[line.name] === "string").map((line) => line.name);
   const named = taking("wiki"), bags = taking("bag-uri");
-  if (named.length + bags.length === 0) return plan;
   const reach: AddressReach = { ...asked, leaving: false };
   const params: Record<string, unknown> = { ...plan.params };
+  // A CARD'S OWN HOME WIKI rides as its word (`default/forge`): this face's book turns it, as it turns one the caller types. A word the
+  // book leads nowhere stands, and the act refuses by naming it. A visit's word waits for the visited face's own book (`target`).
+  const home = params["recipe"];
+  if (params["target"] === undefined && typeof home === "string" && home !== "" && home !== "default" && !spellsId(home)) {
+    const heard = wikiNamed(home, reach);
+    if ("space" in heard) params["recipe"] = heard.space;
+  }
   for (const name of named) {
     const word = String(params[name]), heard = wikiNamed(word, await reachAskingWho(reach, (asking) => wikiNamed(word, asking)));
     if ("refusal" in heard) throw new CallRefusal(heard.refusal.reason, heard.refusal.detail);
     params[name] = heard.space;
   }
   for (const name of bags) {
-    const said = String(params[name]), stands = await hold.bagStands?.(said) ?? false, word = faceBagWord(said);
+    // A BARE WORD MEANS THE BAG OF THAT WORD, as a bare word means a wiki.
+    const typed = String(params[name]), said = WIKI_WORD.test(typed) && !OWN_LAYER_WORDS.has(typed) ? bagUri(typed) : typed, stands = await hold.bagStands?.(said) ?? false, word = faceBagWord(said);
     const called = stands || word === null ? [] : await hold.bagsCalled?.(word, ctx) ?? [], heard = bagAddressByWord(said, asked.book, stands, called);
     if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} wears a word two of yours wear; name one: ${heard.several.join(", ")}`);
     params[name] = heard.uri;

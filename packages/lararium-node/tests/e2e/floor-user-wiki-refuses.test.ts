@@ -185,6 +185,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     await first.down();
 
     const warned = vi.spyOn(console, "warn");
+    let founded = "";
     for (const stand of [1, 2]) {
       const { vessel, down } = await compose(at, "gardn", false);
       expect([vessel.activeWikiId, vessel.activeWikiSource, vessel.mountOrdinal()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
@@ -194,11 +195,11 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       await page(vessel, "notes");
       const catalog = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle();
       expect(Object.keys(catalog.doc()!.tiddlers).filter((title) => title.includes("gardn")), "nothing gets filed").toEqual([]);
-      if (stand === 2) { await askOf(vessel)("init-wiki", { slug: "gardn" }); await page(vessel, "gardn"); }
+      if (stand === 2) { founded = String((await askOf(vessel)("init-wiki", { slug: "gardn" }) as { slug: string }).slug); await page(vessel, "gardn"); }
       await down();
     }
-    const { vessel } = await compose(at, "gardn", false);
-    expect(vessel.activeWikiId, "a founded wiki mounts as the boot asked").toBe("gardn");
+    const { vessel } = await compose(at, founded, false);
+    expect(vessel.activeWikiId, "a founded wiki mounts as the boot asked").toBe(founded);
   });
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {
@@ -227,9 +228,11 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       placeVerb: (o) => first.vessel.daemon.placeVerb(o), claim: first.vessel.storeClaim, repo: first.vessel.repo,
       floorVerbs: floorVerbsFor(first.vessel.floorKey === "stands"),
     }));
+    let own = "";
     try {
       const minted = await askOverChannel(first.vessel.storeClaim.socketPath, { verb: "init-wiki", args: { slug: "veil-own" }, requestedBy, requestId: "w4-init-veil-own" });
       expect(minted["status"], `the veil mints its own wiki: ${JSON.stringify(minted)}`).toBe("done");
+      own = /"slug":"([^"]+)"/.exec(JSON.stringify(minted))![1]!;
     } finally { await front.close(); }
     // THE PLACE ACTS IN ITS OWN HERM with no face lit, on the recipe its floor carries: a herm record and a visitor's plain words both land in the working layer every hat of the house shares.
     let asked = 0; // one id per ask: a repeated id replays the first answer
@@ -243,8 +246,8 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     await first.down();
     // The restart: the same root, still unlocked, asks for the wiki it minted.
     await withLarRoot(at.root, () => unlockTestCustody());
-    const { phases, vessel } = await compose(at, "veil-own", false);
-    expect(vessel.activeWikiId, "the restart mounts the wiki the veil minted").toBe("veil-own");
+    const { phases, vessel } = await compose(at, own, false);
+    expect(vessel.activeWikiId, "the restart mounts the wiki the veil minted").toBe(own);
     expect(phases).toContain("wiki-ready");
     expect([null, "absent"], "a wiki the vessel minted waits for no face").toContain(waiting(vessel));
   });

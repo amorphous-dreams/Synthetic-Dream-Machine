@@ -125,6 +125,8 @@ const D = ["json=true"] as const;
 const HERE = ["title=lar:///", "json=true"] as const;
 /** The wiki the walk founds to reach a named wiki's own engine. */
 const WALK_WIKI = "walkwiki";
+/** The id the walk wiki runs under, as its making answers it. */
+let walkId = "";
 
 let lar: LarInstance;
 let entry: Entry;
@@ -468,12 +470,13 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   test("EVERY WIKI ITS ENGINE: a wiki the face founds answers the tiddler door in its own engine, on both skins; the daemon wiki reads none of it", async () => {
     const init = await lar.cli(["wiki", "init", WALK_WIKI, "json=true"]);
     say(`CLI wiki init ${WALK_WIKI}`, dataOf(init));
+    walkId = String(dataOf(init)["slug"]);
     expect(init.code, `${init.stdout}\n${init.stderr}`).toBe(0);
     const W = [`title=lar://${WALK_WIKI}/`, "json=true"] as const;
     const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true", "create=true", "text=a note in the named wiki", "fields={\"tags\":\"walk\"}"]);
     say(`CLI put into ${WALK_WIKI}`, dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
-    expect(dataOf(put)).toMatchObject({ recipe: WALK_WIKI, decision: "put", bag: `lar:///ha.ka.ba/wikis/${WALK_WIKI}/working` });
+    expect(dataOf(put)).toMatchObject({ recipe: walkId, decision: "put", bag: `lar:///ha.ka.ba/wikis/${walkId}/working` });
     const filter = "[tag[walk]]";
     // LIVENESS: the put lands through the wiki's own engine and its working document; the walk COUNTS looks.
     let seen: CliResult | null = null;
@@ -483,10 +486,10 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
       await new Promise((r) => setTimeout(r, 500));
     }
     say(`CLI get lar://${WALK_WIKI}/`, dataOf(seen!));
-    expect(dataOf(seen!)).toMatchObject({ recipe: WALK_WIKI, titles: ["Walk wiki note"] });
+    expect(dataOf(seen!)).toMatchObject({ recipe: walkId, titles: ["Walk wiki note"] });
     const got = await lar.cli(["get", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true"]);
     expect(got.code, got.stderr).toBe(0);
-    expect((dataOf(got)["tiddler"] as { bag: string }).bag).toBe(`lar:///ha.ka.ba/wikis/${WALK_WIKI}/working`);
+    expect((dataOf(got)["tiddler"] as { bag: string }).bag).toBe(`lar:///ha.ka.ba/wikis/${walkId}/working`);
     const layoutTitle = "$:/themes/tiddlywiki/vanilla/options/sidebarlayout";
     const layoutSeed = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true", "create=true", "text=fixed-fluid"]);
     expect(layoutSeed.code, layoutSeed.stderr).toBe(0);
@@ -501,9 +504,9 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect((dataOf(await lar.cli(["get", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true"]))["tiddler"] as { fields: { text: string } }).fields.text).toBe("fixed-fluid");
     const status = await lar.cli(["wiki", "status", ...W]);
     say(`CLI wiki status title=lar://${WALK_WIKI}/`, dataOf(status));
-    expect(dataOf(status)).toMatchObject({ recipe: WALK_WIKI, working: `lar:///ha.ka.ba/wikis/${WALK_WIKI}/working` });
+    expect(dataOf(status)).toMatchObject({ recipe: walkId, working: `lar:///ha.ka.ba/wikis/${walkId}/working` });
     const rendered = await lar.cli(["wiki", "render", "text={{Walk wiki note}}", ...W]);
-    expect(dataOf(rendered)).toMatchObject({ recipe: WALK_WIKI, text: "a note in the named wiki" });
+    expect(dataOf(rendered)).toMatchObject({ recipe: walkId, text: "a note in the named wiki" });
     const seat = await speak(entry, [
       { name: "get", arguments: { title: wikiTitle(WALK_WIKI), filter } },
       { name: "get", arguments: { title: wikiTitle(WALK_WIKI, "Walk wiki note"), params: { fields: "tags" } } },
@@ -511,7 +514,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     ]);
     say(`MCP get lar://${WALK_WIKI}/`, payload(seat.results[0]));
     expect(seatUnstamped(payload(seat.results[0]))).toEqual({ ok: true, data: unstamped(dataOf(seen!)) });
-    expect(payload(seat.results[1])).toMatchObject({ ok: true, data: { recipe: WALK_WIKI, tiddler: { fields: { title: "Walk wiki note", tags: "walk" } } } });
+    expect(payload(seat.results[1])).toMatchObject({ ok: true, data: { recipe: walkId, tiddler: { fields: { title: "Walk wiki note", tags: "walk" } } } });
     const unreached = payload(seat.results[2]);
     say("MCP get on a wiki no label names", unreached);
     expect(unreached.ok === false && unreached.said.includes("address-out-of-reach")).toBe(true);
@@ -520,7 +523,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     // THE ROUND TRIP: the address an answer printed, handed back with no wiki beside it, reads and puts the same record on both skins.
     const address = (dataOf(seen!)["addresses"] as string[])[0]!;
     expect(address).toBe(`${WALK_WIKI}:lar:///#Walk%20wiki%20note`);
-    const back = { recipe: WALK_WIKI, title: "Walk wiki note", address };
+    const back = { recipe: walkId, title: "Walk wiki note", address };
     expect(dataOf(await lar.cli(["get", `title=${address}`, "json=true"]))).toMatchObject({ ...back, tiddler: { fields: { text: "a note in the named wiki" } } });
     expect(dataOf(await lar.cli(["put", `title=${address}`, "text=never lands", "mu=pentacle", "json=true"]))).toMatchObject({ ...back, dry: "summary" });
     const trip = await speak(entry, [
@@ -536,7 +539,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(said.stdout.trim()).toBe(address);
     const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true"]);
     say(`CLI delete in ${WALK_WIKI}`, dataOf(removed));
-    expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
+    expect(dataOf(removed)).toMatchObject({ recipe: walkId, decision: "removed" });
   });
 
   test("THE FIRST LOOK AFTER A COLD BOOT: a named wiki's working document rests in the vessel's own store, and the very first filter after a fresh boot answers", async () => {
@@ -551,9 +554,9 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say(`CLI first get lar://${WALK_WIKI}/ after a cold boot`, dataOf(first));
     expect(first.code, `${first.stdout}\n${first.stderr}`).toBe(0);
     expect(first.stdout).not.toContain("document-unavailable");
-    expect(dataOf(first)).toMatchObject({ recipe: WALK_WIKI, titles: ["Cold boot note"] });
+    expect(dataOf(first)).toMatchObject({ recipe: walkId, titles: ["Cold boot note"] });
     const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true"]);
-    expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
+    expect(dataOf(removed)).toMatchObject({ recipe: walkId, decision: "removed" });
   });
 
   test("THE CALLER'S FACE DECIDES REACH: a second face, worn, reaches none of the first face's daemon wiki", async () => {
