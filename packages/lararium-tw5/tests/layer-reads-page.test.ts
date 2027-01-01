@@ -88,6 +88,20 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     } finally { survey = null; }
   });
 
+  test("RED: a handed wiki under a word I already use says so, with the address that opens it; a name of my own ends the notice", async () => {
+    const mine = `id-${"m".repeat(26)}`, theirs = `id-${"t".repeat(26)}`, KEY = "ab12cd34ef56";
+    const wiki = (slug: string, more: Record<string, unknown>): Record<string, unknown> => ({ slug, uri: bagUri(slug), automergeUrl: "automerge:g", kind: "user", ...more });
+    const notices = async (...wikis: unknown[]): Promise<string[]> => {
+      survey = { wikis, active: ["herm"] };
+      try { return (await page({})).split("\n").filter((line) => line.includes("goes by")); } finally { survey = null; }
+    };
+    const own = wiki(mine, { called: "notes" }), handed = { handed: true, maker: KEY, word: "Notes" };
+    expect(await notices(own, wiki(theirs, handed))).toEqual([`    ↳ another wiki here goes by Notes too; lar://${theirs}/ opens this one`]);
+    expect(await notices(own, wiki(theirs, { ...handed, called: "marasnotes" }))).toEqual([]);
+    expect(await notices(own, wiki(theirs, { ...handed, word: "garden" }))).toEqual([]);
+    expect(await notices(own)).toEqual([]);
+  });
+
   test("a call that names no wiki draws the survey", async () => {
     const before = asked.length, lines = (await page({})).split("\n");
     expect(asked).toHaveLength(before);
