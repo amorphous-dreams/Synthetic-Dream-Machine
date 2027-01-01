@@ -427,7 +427,7 @@ async function reachRecipeBag(
   opts: MemeVerbOptions, slug: string, uri?: string,
 ): Promise<{ bag: string; store: LarTiddlerStore }> {
   const rec = await opts.recipeOf?.(slug);
-  if (!rec) throw new Error(`meme: recipe "${slug}" not found in any registry plane — run \`lares wiki init ${slug}\` first`);
+  if (!rec) throw new Error(`meme: recipe "${slug}" not found in any registry plane — run \`lares put title=${slug}:lar:/// create=true\` first`);
   const designated = designatedBagOf(rec, slug);
   // The first layer of the stack that reaches a store at all: where the designated bag stands unreached for this face (no seat
   // in the wiki's working layer), an absent meme still reads absent there, never a refusal.
@@ -635,7 +635,7 @@ async function listRecipeStack(
   origin: ChangeOrigin, cap: (access: "read", bag: string) => Promise<{ ok: boolean; reason?: string }>,
 ): Promise<Record<string, unknown>> {
   const rec = await opts.recipeOf?.(slug);
-  if (!rec) throw new Error(`meme: recipe "${slug}" not found in any registry plane — run \`lares wiki init ${slug}\` first`);
+  if (!rec) throw new Error(`meme: recipe "${slug}" not found in any registry plane — run \`lares put title=${slug}:lar:/// create=true\` first`);
   const layers: Array<{ bag: string; store: LarTiddlerStore; sink: Pick<MemeSink, "titles" | "read"> }> = [];
   const unreached: string[] = [];
   const candidates = new Set<string>();

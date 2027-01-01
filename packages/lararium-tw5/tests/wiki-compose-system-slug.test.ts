@@ -156,12 +156,12 @@ describe("a system slug composes through the vessel's own record", () => {
     expect(entries).toEqual([expect.not.objectContaining({ defaultDiffers: expect.anything() })]);
   });
 
-  test("a system slug with no floor recipe refuses with advice that fits, never `wiki init`", async () => {
+  test("a system slug with no floor recipe refuses with advice that fits, never a line that makes a wiki", async () => {
     const r = rig();
     delete r.floor.tiddlers[recipeUri("floor", "lararium")];
     const err = await makeAddBagReactor({ catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post })({ slug: "lararium", bagUrl: X }, ctx).catch((e: Error) => e);
     expect(String(err)).toMatch(/floor plane carries no default recipe/);
-    expect(String(err)).not.toMatch(/wiki init/);
+    expect(String(err)).not.toMatch(/create=true/);
   });
 
   describe("control: a user slug walks the mint-and-append path", () => {

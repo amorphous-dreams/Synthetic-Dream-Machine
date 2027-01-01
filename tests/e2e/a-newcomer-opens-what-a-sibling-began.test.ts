@@ -42,7 +42,7 @@ describe.skipIf(!stagedTarget)("a newcomer opens what a sibling began while it t
     A = pair.A; B = pair.B; stood.add(A).add(B);
     await crossingOpens(B); step("A and B stand");
     await stop(A);
-    await did(B, ["wiki", "init", SLUG]); await put(B, "salt"); step("B wrote while A slept");
+    await did(B, ["put", `title=${SLUG}:lar:///`, "create=true"]); await put(B, "salt"); step("B wrote while A slept");
     await stop(B);
     A = await wake(A, "newcomer-A");
     C = await joinAnotherDevice(A, "newcomer-C"); stood.add(C);

@@ -108,7 +108,7 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     if (!(await awaitRendezvous(mara))) throw new Error(`no rendezvous:\n${mara.bootLog().slice(-900)}`);
     port = mara.port; await new Promise<void>((done) => relay.listen(0, "127.0.0.1", done)); wire = (relay.address() as AddressInfo).port;
     await did("lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true");
-    await did("wiki", "init", SHORE); await did("wiki", "add-bag", SHORE, BAG);
+    await did("put", `title=${SHORE}:lar:///`, "create=true"); await did("wiki", "add-bag", SHORE, BAG);
     await did("nexus", "realm-bag", "ford");   // a book takes words by hand once a realm holds it
     await maraWrites("salt", "two sacks of salt");
 

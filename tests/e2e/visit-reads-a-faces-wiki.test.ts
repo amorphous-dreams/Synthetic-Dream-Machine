@@ -66,13 +66,13 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
 
   test("SETUP: the steward stands notes, each face wears once so its household seat lands, the engineer writes a page, the steward wears with the engineer lit", async () => {
     await wear(0);
-    const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
-    say("h0 wiki init notes", init);
+    const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
+    say("h0 makes the wiki notes", init);
     expect(init.code, said(init)).toBe(0);
     // THE HOUSEHOLD DEFAULT LANDS WITH ANY SHARE LANDING (the staged door carries no attested wear replay): a narrow share of a second
     // wiki lands the share config, and the config's household list seats every face in notes, which no entry narrows.
-    const side = await lar.cli(["wiki", "init", "side", "json=false"]);
-    say("h0 wiki init side", side);
+    const side = await lar.cli(["put", "title=side:lar:///", "create=true", "json=false"]);
+    say("h0 makes the wiki side", side);
     const share = await lar.cli(["wiki", "share", "side", "read=h0", "json=false"]);
     say("h0 wiki share side (the landing that carries the household default)", share);
     expect(share.code, said(share)).toBe(0);

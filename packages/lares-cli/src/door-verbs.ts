@@ -48,7 +48,7 @@ export const KAPAE_VERBS = ["raise", "lower", "flag"] as const;
 /** Every verb the trust door answers, and every verb its brake (`kapae`) answers. */
 export const TRUST_VERBS = ["list", "prepare", "commit", "drop", "orphan"] as const;
 /** Every verb the realm door answers. */
-export const REALM_VERBS = ["rename", "move", "list"] as const;
+export const REALM_VERBS = ["list"] as const;
 /** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, and `down`, the host shim walks itself). */
 export const RITE_VERBS = ["hoala", "down", "kukulu", "keep", "keep-cut", "tend", "mempalace", "begin", "offer", "land", "receipts"] as const;
 export const SENSE_VERBS = ["search", "relate", "structure", "status", "trial-run", "setup", "recall", "refresh", "capture", "pour", "teardown", "worldline", "telemetry", "meta", "analyze", "plane-record", "quiesce", "resume", "holders", "roster", "reconcile", "build", "harden", "retire", "un-retire", "purge"] as const;
@@ -65,7 +65,7 @@ export const VESSEL_SUBS = ["unbound", "rotate", "stand", "stop", "breath", "rea
 /** Every verb the walk door answers (bare, it reads the walk's state). */
 export const WALK_VERBS = ["take", "invite"] as const;
 /** lar:///engine.residency.resolves draws layer readings outside this whole-wiki verb table. */
-export const WIKI_VERBS = ["help", "init", "retire", "leave", "share", "switch", "hold", "release", "add-bag", "remove-bag", "rotate-recipe", "render", "parse", "status"] as const;
+export const WIKI_VERBS = ["help", "retire", "leave", "share", "switch", "hold", "release", "add-bag", "remove-bag", "rotate-recipe", "render", "parse", "status"] as const;
 /** Every verb `lares nexus approve` answers. */
 export const NEXUS_APPROVE_VERBS = ["open", "sign", "check"] as const;
 /** Every verb the nexus door answers; `approve` names its own. */

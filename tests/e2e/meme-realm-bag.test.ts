@@ -318,11 +318,11 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(said(r)).toContain("not-found");
   });
 
-  /** The ford joins the stack of `who`'s own SHORE wiki (`lares wiki init` + `lares wiki add-bag`, engine.recipe.adds; the daemon
+  /** The ford joins the stack of `who`'s own SHORE wiki (`lares put title=<word>:lar:/// create=true` + `lares wiki add-bag`, engine.recipe.adds; the daemon
    *  wiki's recipe takes no add-bag): every container names a recipe, and
    *  a bag rides as one layer of it (affordance#/takes/container); a realm member's book reads as that layer on the realm's grant. */
   const stackFord = async (who: LarInstance): Promise<void> => {
-    const shore = await who.cli(["wiki", "init", SHORE, "json=true"]);
+    const shore = await who.cli(["put", `title=${SHORE}:lar:///`, "create=true", "json=true"]);
     expect(shore.json?.["ok"], said(shore)).toBe(true);
     const add = await who.cli(["wiki", "add-bag", SHORE, USER_BAG, "json=true"]);
     expect(add.json?.["ok"], said(add)).toBe(true);

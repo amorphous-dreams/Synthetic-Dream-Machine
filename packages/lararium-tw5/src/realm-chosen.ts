@@ -44,9 +44,11 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
  * or made answers why, and the wiki begins with none. A person's own line refuses instead.
  */
 export async function realmOrNone(book: RealmBook, args: Record<string, unknown>): Promise<{ readonly realm: RealmChosen | null; readonly unmet?: string }> {
-  try { return { realm: await realmChosen(book, args) }; }
+  // A realm's folder on disk names the realm by itself, so the pour asks for the realm alone, and one nobody founded yet gets founded.
+  const poured = stringArg(args, "realm-or-none") !== "";
+  try { return { realm: await realmChosen(book, poured ? { realm: args["realm"] } : args) }; }
   catch (error) {
-    if (stringArg(args, "realm-or-none") === "" || !(error instanceof VerbRefusal)) throw error;
+    if (!poured || !(error instanceof VerbRefusal)) throw error;
     return { realm: null, unmet: error.message };
   }
 }

@@ -21,7 +21,7 @@ import { linksOf, nameThing, renameThing, walk, type PageToSave } from "@larariu
 import { mintFace, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { landRecords, movedFields, storedLarRecord } from "@lararium/mesh/stored-record";
-import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
+import { ownEntry, plainRecordOrNull, storedDeleted } from "@lararium/mesh/stored-value";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
@@ -79,6 +79,42 @@ const camps = async (...who: string[]) => {
   return { at, ids, home: home.id, met, tend, opens, save, bookOf, ports, held, both: async () => { await met(); await tend(0); await tend(1); await met(); } };
 };
 const TWO = ["phone", "laptop"], of = (...who: string[]) => who.flatMap((one) => KINDS.map((kind) => `${one} ${kind}`)).sort(), titles = (at: Device, id: string) => [...at.reads(id).keys()].sort();
+
+/** One person's two devices, each with a "satchel" of its own making, stacked by the wiki `reader` on the phone. */
+const satchels = async () => {
+  const c = await camps(...TWO), made = [mintThing(c.home), mintThing(c.home)], ids = made.map(({ id }) => id) as [string, string], entry = (n: number, id: string) => String(plainRecordOrNull(ownEntry(c.at[n]!.catalog.doc()!.tiddlers, bagUri(id)) as never)!.tiddler["text"]);
+  for (const n of [0, 1]) {
+    const id = ids[n]!;
+    await landRecords(c.at[n]!.catalog, { [bagUri(id)]: storedLarRecord(bagUri(id), { text: c.at[n]!.ports.address(id, "canon") }, "test") });
+    await c.at[n]!.write(id, "canon", `${TWO[n]} bread`); c.save(n)(nameThing({ ...made[n]!, word: "satchel", names: "bag" }));
+  }
+  const holds = (n: number, at: string) => Object.keys(c.at[n]!.held.get(at)?.doc()?.tiddlers ?? {}).sort();
+  return { ...c, ids, third: gatheredThing(ids, c.home).id, entry, holds, leads: (n: number) => walk(() => c.bookOf(n), "daemon", [{ names: "bag", word: "satchel" }]) };
+};
+const BREAD = ["laptop bread", "phone bread"];
+test("RED: one satchel made on two devices apart goes on as one bag, and a wiki that stacks either one reads every page of both", async () => {
+  const s = await satchels(); await s.both();
+  for (const n of [0, 1]) {
+    const on = s.at[n]!.ports.address(s.third, "canon");
+    expect(s.leads(n)).toEqual({ route: ["daemon", s.third] });
+    for (const id of [s.third, ...s.ids]) expect(s.entry(n, id), "every address of the satchel leads to the one document").toBe(on);
+    expect(s.holds(n, on)).toEqual(BREAD);
+    expect(ownEntry(s.at[n]!.catalog.doc()!.tiddlers, recipeUri("catalog", s.third)), "a bag begins no wiki").toBeUndefined();
+  }
+  const before = s.at[0]!.catalog.doc(); await s.tend(0); expect(s.at[0]!.catalog.doc(), "one more run writes nothing").toBe(before);
+});
+test("a page a sleeping device writes late in its own satchel arrives, and a page taken out of the joined one stays out", async () => {
+  const s = await satchels(); await s.both();
+  const on = s.at[0]!.ports.address(s.third, "canon"), held = s.at[0]!.held.get(on)!;
+  await landRecords(held, {}, ["phone bread"]); await s.at[1]!.write(s.ids[1], "canon", "laptop jam"); await s.both();
+  for (const n of [0, 1]) { const doc = s.at[n]!.held.get(on)!.doc()!; expect(doc.tiddlers["laptop jam"]).toBeDefined(); expect(storedDeleted(ownEntry(doc.tiddlers, "phone bread") as never) || ownEntry(doc.tiddlers, "phone bread") === undefined).toBe(true); }
+});
+test("a satchel somebody else reads joins nothing, and one heard of late goes back to its own document", async () => {
+  const early = await satchels(); await early.met(); for (const n of [0, 1]) await early.tend(n, [early.ids[0]]); await early.met();
+  for (const n of [0, 1]) { expect(early.leads(n)).toMatchObject({ stopped: "several" }); expect(early.entry(n, early.ids[1])).toBe(early.at[n]!.ports.address(early.ids[1], "canon")); }
+  const late = await satchels(); await late.both(); for (const n of [0, 1]) await late.tend(n, [late.ids[0]]); await late.met();
+  for (const n of [0, 1]) { expect(late.entry(n, late.ids[0]), "the guest's satchel reads its own pages alone").toBe(late.at[n]!.ports.address(late.ids[0], "canon")); expect(late.entry(n, late.ids[1])).toBe(late.at[n]!.ports.address(late.third, "canon")); }
+});
 
 test("the word opens one camp on both devices, which holds every page and every bag of both, one document for each layer", async () => {
   const { at, ids, home, tend, opens, both } = await camps(...TWO), third = gatheredThing(ids, home).id; await both();

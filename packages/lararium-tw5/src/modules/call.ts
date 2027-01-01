@@ -737,6 +737,12 @@ export function wholeAnswered(reader: CallReader, word: string, params: Readonly
   return door !== null && answersWhole(door.takes, params);
 }
 
+/** Whether a word with this title opens a card that works a whole place (`of/place` on its skin line). */
+export function worksAPlace(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
+  const door = takesOf(reader, word, params);
+  return door !== null && skinLines(reader.textOf, door.carrier).some((line) => line.params["of"] === "place");
+}
+
 /** Whether the card a word opens takes its wiki from the address alone (`rides/inside` on its `recipe` line), and none stands there yet. */
 export function wikiRidesInside(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
   if (params["recipe"] !== undefined && params["recipe"] !== "") return false;

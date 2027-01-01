@@ -61,7 +61,7 @@ export function openLent(tw: Engine, { bag, nexus }: { readonly bag: string; rea
   };
   quiet = hearChanges(wiki, lay);
   held.set(slug, quiet);
-  press("init-wiki", { slug, "new-realm": slug });
+  press("init-wiki", { slug, realm: slug });
   lay();
 }
 

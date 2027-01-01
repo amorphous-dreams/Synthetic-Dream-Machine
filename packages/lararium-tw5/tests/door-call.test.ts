@@ -2,6 +2,7 @@
  * THE ONE CALL: every surface speaks one shape, an address reaches the wiki it names, and a call that cannot run lands nothing and hands
  * back one that does. `address-fold` (mesh) holds how a title folds, `affordance-lines` how a card reads, `mu-depth` the two dials.
  */
+import { HOUSE_CALL_SEATS } from "../src/wiki-granted-verbs.js";
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -163,7 +164,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
       const text = readFileSync(new URL(file, dir), "utf8");
       engine.ingestCarrier(/^title\s*=\s*"([^"]+)"/m.exec(text)![1]!, text);
     }
-    const reader = callReaderOf(engine.wiki as never), seats: Record<string, unknown> = { ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS, ...FORGE_CALL_SEATS };
+    const reader = callReaderOf(engine.wiki as never), seats: Record<string, unknown> = { ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS, ...FORGE_CALL_SEATS, ...HOUSE_CALL_SEATS };
     const cards = engine.wiki.filterTiddlers(`[all[tiddlers]tag[${AFFORDANCE_TAG}]!regexp[#/]]`), held = new Set(cards.map((card) => addressOfTitle(card)));
     expect(cards.length).toBeGreaterThan(50);
     expect(cards.filter((card) => !(addressOfTitle(card)! in seats) && !hostHandled(reader, card)

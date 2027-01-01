@@ -880,7 +880,6 @@
   "tests/wear-command.test.ts": 0,
   "tests/wear-dials-the-pulama.test.ts": 0.4,
   "tests/who-holds-serving.test.ts": 0,
-  "tests/wiki-init-holds-the-mint.test.ts": 0,
   "tests/wiki-list.test.ts": 0,
   "tests/wiki-retire-cmd.test.ts": 0,
   "tests/wiki-status-lines.test.ts": 0,

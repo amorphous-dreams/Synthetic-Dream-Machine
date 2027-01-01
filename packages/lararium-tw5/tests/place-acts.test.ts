@@ -29,8 +29,9 @@ const house = () => {
     return { realm, wiki, id: owner === null ? null : idsCalled(called("wiki"), wiki).find((id) => { const stands = realmOf(book, id); return "realm" in stands && stands.realm === owner; }) ?? null };
   };
   const init = async ({ slug, realm }: Record<string, unknown>) => {
+    const stood = held.size;
     const owner = idsCalled(called("realm"), String(realm))[0] ?? (await acts.make(String(realm), "realm") as { id: string }).id, made = await acts.make(String(slug), "wiki", owner);
-    return { slug: (made as { id: string }).id, status: "minted" };
+    return { slug: (made as { id: string }).id, status: held.size > stood ? "minted" : "already-exists" };
   };
   return { acts, at, realms: () => [...called("realm").values()].sort(), make: (realm: string, wiki = "") => makePlace(acts, at(realm, wiki), init), turn: (from: Place, to: Place) => turnPlace(acts, from, to) };
 };
@@ -38,7 +39,12 @@ const house = () => {
 test("a blank wiki founds the realm with its home; its own word after the slashes means the same place", async () => {
   const { make, at, realms } = house();
   expect(await make("garden")).toMatchObject({ status: "minted", place: "garden:lar:///" }); expect(at("garden").id).toBe(at("garden", "garden").id);
-  await expect(make("garden", "garden")).rejects.toMatchObject({ reason: "exists" }); expect(realms()).toEqual(["garden"]);
+  expect(realms()).toEqual(["garden"]);
+});
+test("a place made twice answers with the one that stands, so a making cut short can finish", async () => {
+  const { make, at, realms } = house(); await make("garden"); await make("garden", "notes"); const stands = [at("garden").id, at("garden", "notes").id];
+  for (const wiki of ["", "garden", "notes"]) expect(await make("garden", wiki), wiki).toMatchObject({ status: "already-exists" });
+  expect([at("garden").id, at("garden", "notes").id]).toEqual(stands); expect(realms()).toEqual(["garden"]);
 });
 test("a wiki gets made in a realm that stands; an unknown realm refuses, founds nothing and offers the line that would", async () => {
   const { make, at, realms } = house(); await make("garden");

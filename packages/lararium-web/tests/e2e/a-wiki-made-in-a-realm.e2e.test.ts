@@ -2,8 +2,8 @@
  * e2e/a-wiki-made-in-a-realm — a person makes a wiki from the page, and says which realm it stands in: a real Chromium on a
  * scratch profile, the buttons pressed by hand.
  *
- *   1  a fresh face sees one button, a new realm of the word it typed; the press lists the wiki and its realm
- *   2  the next wiki offers that realm by its word, and stands in it
+ *   1  a fresh face types a realm's word at the foot of the list; the press founds the realm with its home
+ *   2  that realm's own place takes the next wiki, which stands under it
  *   3  a word a wiki already wears offers no button and says so, and a reload keeps both wikis in their realm
  */
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -48,7 +48,7 @@ test("a wiki made from the page stands in the realm its maker pressed, and a rel
     .then(() => page.evaluate(() => (window as unknown as Tw).lares.painted));
   const shot = async (name: string) => { if (SHOTS) { await motionsRest(page); await page.screenshot({ path: `${SHOTS}/realm-${name}.png` }); } };
   const daemon = async () => { await page.locator('[data-lares-summon="daemon"]').first().click(FOREVER); await page.locator(".lares-wiki-new input").waitFor(FOREVER); };
-  const types = async (word: string) => { await page.locator(".lares-wiki-new input").fill(word, FOREVER); };
+  const types = async (word: string, realm?: string) => { await page.locator(realm === undefined ? ".lares-wiki-new input" : ".lares-realm").filter(realm === undefined ? {} : { hasText: realm }).locator(realm === undefined ? "xpath=." : ".lares-wiki-here input").fill(word, FOREVER); };
   const listed = (word: string) => page.waitForFunction((w) => [...document.querySelectorAll(".lares-switch-btn")].some((at) => (at.textContent ?? "").includes(w)) || document.querySelector(".lares-switcher-refused") !== null, word, FOREVER);
 
   await page.goto(baseUrl); await stood();
@@ -56,9 +56,11 @@ test("a wiki made from the page stands in the realm its maker pressed, and a rel
   await stood(); await daemon(); await shot("1-empty");
 
   await types("garden"); await page.locator(".lares-wiki-new-btn").first().waitFor(FOREVER); await shot("2-typed");
+  // barrier: the button for the typed word stands
   const first = await reads(page);
-  expect(first.offers, "a fresh face owns no realm, so one button offers a new one").toEqual(["in a new realm, garden"]);
-  await page.locator("[data-lares-new-realm]").click(FOREVER); await listed("garden"); await shot("3-garden");
+  expect(first.offers, "a fresh face owns no realm, so one button founds one").toEqual(["make the realm garden"]);
+  await page.locator(".lares-wiki-new-btn").click(FOREVER); await listed("garden"); await shot("3-garden");
+  // barrier: the list shows the word garden, or the refusal line stands
   const garden = await reads(page);
   expect(garden.refused).toEqual([]);
   expect(garden.realms).toEqual(["garden"]);
@@ -66,21 +68,25 @@ test("a wiki made from the page stands in the realm its maker pressed, and a rel
   expect(garden.standsIn, "a realm's page answers for its own home wiki").toEqual({});
   expect(garden.offers, "the word stands now, so nothing offers it").toEqual([]);
 
-  await types("seeds"); await page.locator("[data-lares-in-realm]").first().waitFor(FOREVER); await shot("4-two-offers");
-  expect((await reads(page)).offers).toEqual(["in garden", "in a new realm, seeds"]);
-  await page.locator("[data-lares-in-realm]").first().click(FOREVER); await listed("seeds"); await shot("5-seeds");
+  await types("seeds", "garden"); await page.locator(".lares-realm .lares-wiki-new-btn").waitFor(FOREVER); await shot("4-in-garden");
+  // barrier: the button under the realm garden stands
+  expect((await reads(page)).offers).toEqual(["make the wiki seeds"]);
+  await page.locator(".lares-realm .lares-wiki-new-btn").click(FOREVER); await listed("seeds"); await shot("5-seeds");
+  // barrier: the list shows the word seeds, or the refusal line stands
   const seeds = await reads(page);
   expect(seeds.standsIn).toEqual({ seeds: ["garden"] });
   expect(seeds.wikis).toEqual(expect.arrayContaining(["garden", "seeds"]));
   expect(seeds.realms, "no second realm came").toEqual(["garden"]);
 
-  await types("garden"); await page.locator(".lares-wiki-new-why").waitFor(FOREVER); await shot("6-taken");
+  await types("garden"); await page.locator(".lares-wiki-new-why").first().waitFor(FOREVER); await shot("6-taken");
+  // barrier: the line saying the word stands already shows
   const taken = await reads(page);
   expect(taken.offers).toEqual([]);
   expect(taken.why.join(" ")).toContain("stands already");
 
   await page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, FOREVER);
   await page.reload(); await stood(); await daemon(); await listed("seeds"); await shot("7-reloaded");
+  // barrier: the reloaded page lists the word seeds
   const after = await reads(page);
   expect(after.standsIn).toEqual({ seeds: ["garden"] });
   expect(after.wikis).toEqual(expect.arrayContaining(["garden", "seeds"]));
