@@ -109,7 +109,7 @@ describe("a line that names its wiki", () => {
     expect(ask(`title=${TITLE}`, "recipe=forge", "json=true")).toBe(2);
     const refused = JSON.parse(said.pop()!) as { ok: boolean; error: { message: string } };
     expect(refused.ok).toBe(false);
-    const address = "lar://forge/ha.ka.ba/memory/state/held-thoughts";
+    const address = "forge:lar:///ha.ka.ba/memory/state/held-thoughts";
     expect(refused.error.message).toContain(`lares get title=${address}`);
     expect(ask(`title=${address}`)).toBe(0);
     expect(said.pop()).toBe(`realms/forge/wikis/forge: ${file}\n`);
@@ -121,7 +121,7 @@ describe("a line that names its wiki", () => {
     expect(answerHouseDown(["get", `title=${TITLE}`, "recipe=default"], house, null, (t) => said.push(t))).toBe(2);
     expect(said.pop()).toContain(`lares get title=${TITLE}\n`);
     expect(answerHouseDown(["get", "filter=[tag[x]]", "recipe=forge"], house, null, (t) => said.push(t))).toBe(2);
-    expect(said.pop()).toContain("title=lar://forge/");
+    expect(said.pop()).toContain("title=forge:lar:///");
   });
 });
 

@@ -471,25 +471,23 @@ beside the authority as an owner prefix where a reference crosses a realm bounda
 (#/scheme-syntax; `lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
 A RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to`
 names a space. Realms and faces share one owner-petname table: a petname names one owner, never both; it
-maps to its owner root, whose label carries the stable id (a realm id, a face's group key), and the
-island book keys each space by (owner, slug): the petname shows, the key rides the wire.
+maps to its owner root, whose page carries its id: the petname shows, the id rides the wire.
 
 ''The authority names a wiki by its word; one book reads the word.'' `lar://forge/…` names
 the forge wiki, `lar://default/…` the worn daemon face's memory-stage wiki, read at read time as whichever face the house wears.
 Every hand that meets the word (a door's absolute title, a summons' stream address, kilo's `wire` pass crossing in a wiki VM)
-reads it through the reader's ISLAND BOOK alone, never through a realm's index. The book's labels rest as records in each wiki
-(`lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`, keyed by owner and slug; `@lararium/mesh` `islandBookOfRecords`): a wiki VM reads
-its own wiki's, a Node seat the worn face's daemon wiki's through the door. Each island derives a label for every recipe its planes
-stand (`worn/<slug>`) and lays it as a shadow beside the shipped ones, so every space the vessel runs reads reachable by its own
-word. No two wikis share a word and none stands without one: where another label already claims a wiki's slug, the derived label takes
-its owner's word in front (`worn:lar://<slug>/…`). A wiki another face handed over answers `lar://<maker>-<word>/…`, and the bare word too
-where the reader made none of that word and one maker alone handed one over; where two did, the bare word refuses and names both
-(`address-word-shared`). Inside a handed wiki the words read as its maker wrote them, so a stored link leads its writer and its reader to one page. TiddlyWiki's own docs stand as no wiki: they lie on the herm's floor, and `herm:lar:///#<title>` reads a page of them. The catalog answers at `lar://catalog/`: the wikis and bags this house holds and what each declares, read live, with no document id and no save. A record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
-PersonaGroup the vessel's identity ring holds) keys every label under the fleet, and a label naming its own group (a cabal's
-shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) reads as the book word `<owner>:<wiki>`, the label
-resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads
-as `<who>@<wiki>`, the label naming that handle petname. A word the book binds no space to refuses by name
-(`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
+reads it through the one reader of names (`@lararium/mesh` `bookReader`), never through a realm's index. The pages it reads rest in ONE
+place: the face's own book, in the private layer of its daemon wiki (`$:/lares/names/<id>`). No shared wiki holds a copy, so nothing a face
+calls a thing travels with a wiki. A wiki that sends a msg sends each word as written, and the vessel that carries it reads the word by the
+sender's own book. Beside the face's pages stand the wikis somebody handed over, each under the word its maker published, and the wikis the
+house stands by a word alone (the herm, the crossroads, the manual). A wiki another face handed over answers by its id, and by the
+word its holder calls it. ''The house makes up no joined name'' (`lar:///ha.ka.ba/memory/rulings/full-addresses-replace-made-up-names`): where one
+word leads to two things, each shows by its full address, led by the realm its holder put it in (`play:lar://garden/`), or by its id where it
+stands in none (`lar://id-…/`), and the sentence around it says who handed it over. A call that speaks the shared word alone refuses and names both (`address-word-shared`).
+The holder puts a handed wiki in a realm as any wiki moves: `rename title=lar://id-…/ to=play:lar://garden/`. Inside a handed wiki the words read as its maker wrote them, so a stored link leads its writer and its reader to one page. TiddlyWiki's own docs stand as no wiki: they lie on the herm's floor, and `herm:lar:///#<title>` reads a page of them. The catalog answers at `lar://catalog/`: the wikis and bags this house holds and what each declares, read live, with no document id and no save. A name added reads reachable at once.
+A prefixed word (`<owner>:lar://<wiki>/…`) reads the wiki of that word inside that realm; a perspective word (`lar://<who>@<wiki>/…`) reads
+the wiki that person handed over under that word. A word nothing here wears refuses by name
+(`address-out-of-reach`, or a crossing's `unreached`).
 ''The prefix names the realm, who@ names the seat.'' A daemon face reads as a realm inside the house, so its pet name MAY stand in the prefix; the prefix never names an asker. A `who` names the face whose seat and names the ask uses, and a blank who means the worn face; naming a seat never grants it, since the house checks that seat at its door. The worn face's own who folds away; another lit face's seat with its `default` wiki folds to a visit; a dark face refuses `face-not-open`. A named wiki of another lit face (`lar://B@notes/x`) visits too: the wiki composes read-only under B's own catalog half and B's own seat, B's personal layer refuses `cross-face-private`, a B that holds no seat in that wiki refuses `cross-face-wiki-unseated` (a fact about B), and a wiki this house cannot compose refuses `cross-face-wiki-unreached` (a gap in the house).
 
 <<has entity=`lar` name=`<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?>` params=`reads/the-seat ~ the prefix says which realm, who@ whose seat and names, a blank who the worn face; a who no open face here answers to refuses address-who-unknown, an id of a locked face among them, and while a face lit here still waits for its name from another device the refusal reads address-not-here-yet`>>
@@ -503,7 +501,6 @@ publisher suggests, or a ''pet name'' out of the reader's own book. One rule rea
 # ''Id'' ~ the one thing that id names. A word shaped like a key never falls through to a name, so nobody takes a person's address by wearing their characters.
 # ''Pet name'' ~ the reader's own word. Names compare without capitals: a processor MUST read `Kitchen:lar://Ben@Notes/…` as `kitchen:lar://ben@notes/…`, and it writes the small letters back. A path, a fragment and a session form's alias keep their letters as written.
 # ''Handle'' ~ the publisher's word, where one thing alone wears it. A word another thing wore before counts as shared, so nobody takes an old link by publishing its word.
-# ''The long word'' ~ `<maker>-<wiki>`.
 # ''An earlier pet name'' ~ where nothing answers to it now, so a link outlives a rename.
 
 Two things under one word both get named, and neither gets picked. An answer opens no seat: the house still checks each grant.
@@ -666,7 +663,7 @@ does not license dropping their authority.
 
 ''As of the last sync, never now.'' An island-bearing address resolves as of the reader's last sync of that island (#/islands). Where a reader needs exactly one content, the pin carries it.
 
-''Holding an address grants nothing.'' Authority rides a signed, attenuating chain rooted in the island's group key (`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`); custody rides the realm's keys on bags; an address names, and reach still bars by residency and grant alone (#/reach).
+''Holding an address grants nothing.'' Authority rides a signed, attenuating chain rooted in its realm's key (`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`); custody rides the realm's keys on bags; an address names, and reach still bars by residency and grant alone (#/reach).
 
 ''The recipe routes and never enters an address; the wiki's word does.'' An address names a wiki, and the layers that wiki stacks stay out of the spelling. The recipe a reader composes — which islands' bags it stacks, and in what order — binds names late, at read time (`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model`). A face rotation swaps the recipe and names re-resolve by design; an island-bearing address and a pin hold still.
 
@@ -846,7 +843,7 @@ An ''Wiki-form'' title carries none of the three. An island names the standpoint
 | plain title (Title) | `lar://<wiki>/#<title>` | a plain title in that wiki | that wiki | yes; it never titles a record |
 | pin | `lar:///<root>/<path>@sha256:<hex>` | these bytes | bytes, wherever they reached | yes, as a copy |
 | full speaker (Session) | `lar://<alias>:<grant>@<wiki>/<root>/<path>` | who speaks, in what grant, at which island | a speaker's span | turn frames only |
-| owner-prefixed (Realm) | `<owner>:lar://<wiki>/<root>/<path>` | the path in the wiki `<wiki>` as the owner `<owner>` holds it | that owner's space, through the reader's island book | yes, across a realm boundary |
+| owner-prefixed (Realm) | `<owner>:lar://<wiki>/<root>/<path>` | the path in the wiki `<wiki>` as the owner `<owner>` holds it | that owner's space, through the reader's own names | yes, across a realm boundary |
 | owner-prefixed, blank wiki (Realm) | `<owner>:lar:///<root>/<path>` | the path in that realm's default wiki | the realm's wiki of its own name; a face's daemon wiki | yes, across a realm boundary |
 
 Two that run on a standing house, side by side:
@@ -973,6 +970,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3lpYq5jm4cnonrmNIEcNuqU_C7z-2N9KbwijwTG2cNQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TwPXYaUStVsoiM4aKni1rxOsMlCnJgB-DFLRAD4T6tU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

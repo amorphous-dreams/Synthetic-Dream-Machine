@@ -3,10 +3,10 @@
  * over a record port of its own. These tests drive the vendored TW5 core's navigator inside a `<$lar-wiki>` scope the way the page's buttons do
  * (`tm-navigate`, `tm-edit-tiddler`, `tm-save-tiddler`, `tm-delete-tiddler`, `tm-new-tiddler`) and read what each port carried.
  */
+import { bookOf, idOf } from "../../lararium-mesh/tests/support/names.js";
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor, SAVING_PREFIX } from "../src/glass-port-adaptor.js";
 import { pinTitle, placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
-import { ISLAND_BOOK_PLUGIN, islandBookShadows } from "../src/island-book-cap.js";
 import { addressIn, isFarPage, namesPlace, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
 import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -60,8 +60,8 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
   const engine = await bootTestWiki({ tiddlers: [...rested, { title: "Room 5", text: "FACE room five" }, { title: "Home", text: "the face's home" }] });
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = "daemon";
-  /** The book of names as the page's own engine lays it: one wiki another person shares under this word. */
-  const sharedAs = (slug: string, word: string): void => engine.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(tw.wiki, [], null, [{ slug, handle: word, maker: "1b1b1b1b-0000-4000-8000-000000000001" }]));
+  /** The reader's own names book, which this page holds: `words` as `bookOf` takes them. */
+  const keeps = (...words: string[]): void => { const mine = bookOf(...words); for (const title of mine.titles()) tw.wiki.addTiddler(new tw.Tiddler(mine.page(title))); };
   const roads = new Map<string, Road>();
   const face = road("port-daemon");
   const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });
@@ -99,7 +99,7 @@ async function page(wake?: (word: string) => Promise<string | null>, rested: Arr
     await turn();
     return camp;
   };
-  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp, sharedAs };
+  return { tw, wikis, roads, face, faceAdaptor, released, paint, find, story, openCamp, keeps };
 }
 
 describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${skipNote}`, () => {
@@ -260,24 +260,24 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
   };
 
   test("a link and the switcher open the one wiki an address means, by name, by id and by realm", async () => {
-    const { tw, wikis, paint, story, sharedAs } = await page(), RUNS = "camp-af8a364899";
-    sharedAs(RUNS, "camp");
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}`, realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
+    const { tw, wikis, paint, story, keeps } = await page(), RUNS = idOf("realm kitchen");
+    keeps("kitchen:");
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: `daemon ${RUNS}` }));
     const ask = (address: string): string => { let said = ""; tw.lares.serviceDoor.ask("route", { action: "open", address }, (status: string) => { said = status; }); return said; };
-    for (const address of ["lar://camp/#Room%205", `lar://${RUNS}/#Room%205`, "kitchen:lar:///#Room%205"]) expect(ask(address), address).toBe("ok");
+    for (const address of ["lar://kitchen/#Room%205", `lar://${RUNS}/#Room%205`, "kitchen:lar:///#Room%205"]) expect(ask(address), address).toBe("ok");
     expect(story(tw.wiki).filter((title) => title.includes("Room%205"))).toEqual([`lar://${RUNS}/#Room%205`]);
-    expect(wikis.wordOf("lar://camp/")).toBe(RUNS);
-    expect(wikis.wordOf("camp")).toBe(RUNS);
+    expect(wikis.wordOf("lar://kitchen/")).toBe(RUNS);
+    expect(wikis.wordOf("kitchen")).toBe(RUNS);
     paint(`<$lar-wiki address="kitchen:lar:///"/>`);
     expect(wikis.list().map((one: { word: string }) => one.word)).toEqual([RUNS]);
   });
 
   test("one page embedded by name, by id and by realm draws three times from one store", async () => {
-    const { tw, roads, wikis, paint, sharedAs } = await page(), RUNS = "camp-af8a364899";
-    sharedAs(RUNS, "camp");
+    const { tw, roads, wikis, paint, keeps } = await page(), RUNS = idOf("realm kitchen");
+    keeps("kitchen:");
     const says = (fields: Record<string, string>): void => { tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", ...fields })); };
-    const body = `{{lar://camp/#Room%205}} / {{lar://${RUNS}/#Room%205}} / {{kitchen:lar:///#Room%205}}`;
-    says({ list: `daemon ${RUNS}`, realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true, wore: ["cooking"] }]) });
+    const body = `{{lar://kitchen/#Room%205}} / {{lar://${RUNS}/#Room%205}} / {{kitchen:lar:///#Room%205}}`;
+    says({ list: `daemon ${RUNS}` });
     const shown = paint(body);
     await turn();
     roads.get(RUNS)!.snapshot(CAMP);
@@ -285,7 +285,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     shown.root.refresh({ [wikiStateTitle(RUNS)]: { modified: true } });
     expect(shown.html().split("CAMP room five").length - 1).toBe(3);
     expect(wikis.list().map((one: { word: string }) => one.word)).toEqual([RUNS]);
-    expect(paint(`{{cooking:lar:///#Room%205}} {{kitchen:lar://kitchen/#Room%205}} {{kitchen:lar://camp/#Room%205}}`).html().split("CAMP room five").length - 1).toBe(3);
+    expect(paint(`{{Kitchen:lar:///#Room%205}} {{kitchen:lar://kitchen/#Room%205}} {{lar://KITCHEN/#Room%205}}`).html().split("CAMP room five").length - 1).toBe(3);
     expect(paint(`{{garden:lar:///#Room%205}}`).html()).toContain("No wiki answers to garden:lar:///#Room%205.");
   });
 
@@ -306,7 +306,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(shown.html()).toContain("CAMP room five, edited / FACE room five");
     expect(paint(`{{lar://camp/ha.ka.ba/notes}}`).html()).toContain("I speak from camp as lar:///ha.ka.ba/notes: camp notes, CAMP room five, edited");
     expect(paint(`{{lar://camp/ha.ka.ba/notes!!caption}}`).html()).toContain("camp notes");
-    for (const form of [`<$transclude $tiddler="lar://camp/#Room%205"/>`, `<$transclude tiddler="lar://camp/#Room%205"/>`, `<$transclude $tiddler="herm:lar://camp/#Room%205" $mode="inline"/>`, `<$transclude $tiddler="lar://camp/#Room%205" $output="text/plain"/>`]) expect(paint(form).html(), form).toContain("CAMP room five, edited");
+    for (const form of [`<$transclude $tiddler="lar://camp/#Room%205"/>`, `<$transclude tiddler="lar://camp/#Room%205"/>`, `<$transclude $tiddler="lar://camp/#Room%205" $mode="inline"/>`, `<$transclude $tiddler="lar://camp/#Room%205" $output="text/plain"/>`]) expect(paint(form).html(), form).toContain("CAMP room five, edited");
     // A link in the far page keeps speaking from its own wiki.
     expect(find(paint(`{{lar://camp/#Room%204}}`).root, (widget: any) => widget.larScope?.word === "camp")).not.toBeNull();
   });

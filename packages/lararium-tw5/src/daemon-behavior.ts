@@ -50,7 +50,6 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import type { SlotBindings } from "./vessel-steps.js";
 import { composeIsland } from "./island-caps.js";
 import { hasTriad } from "./triad-grant-cap.js";
-import { hasIslandBook } from "./island-book-cap.js";
 import { hasEngineWatch, hasHandBoundary, hasProjection } from "./has-island-watches.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
 import { hasWaveShore } from "./wave-shore.js";
@@ -429,7 +428,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     hasRenderedTiddlers(),
     // The triad stands here as in every wiki: the `wire` pass delivers and crosses by grant; this island answers to `default`.
     hasTriad({ space: "default" }),
-    hasIslandBook(),
     // The worn face's own public names, for the page that claims, rests and ends them.
     hasClaimsBoard(true),
     // The daemon's own roads publish their waves to the herm, as a pool wiki's do.

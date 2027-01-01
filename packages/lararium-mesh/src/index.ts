@@ -72,6 +72,8 @@ export * from "./thing-id.js";
 export * from "./place-book.js";
 export * from "./onomancy-walk.js";
 export * from "./thing-at.js";
+export * from "./book-reader.js";
+export * from "./doc-book.js";
 export * from "./wiki-by-word.js";
 export * from "./gather-twins.js";
 export * from "./stands-in.js";
@@ -235,7 +237,6 @@ export {
   makePersonaGroupIdentityRing, governedPlaneDocIds, provenVesselKeyOf,
   type PersonaGroupIdentityRing, type PersonaGroupGrantReading, type PlaneCatalog,
 } from "./persona-group-ring.js";
-export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
 export { calledHere, calledOf, faceBagWord, handedBagOf, handedBagsMeant, handleWord, handedWikiOf, handedWikisOf, wasHanded, type HandedWiki } from "./handed-wiki.js";
 export { handedSlugsMeant, hasLeftWiki, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy, type LeftWiki } from "./left-wiki.js";

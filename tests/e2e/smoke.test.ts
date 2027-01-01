@@ -118,6 +118,14 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
     expect(data.titles).toContain("lar:///ha.ka.ba/lares/api/noosphere-boot#/exchange-protocol");
   });
 
+  test("RED: a word no seat holds refuses by name and the house stays open; CONTROL: a put whose words hold spaces lands", async () => {
+    const stray = await lar.cli(["vault", "lock", "1"]);
+    expect([stray.code, stray.stderr.includes("word-unseated")], stray.stderr).toEqual([2, true]);
+    expect((await lar.cli(["vault", "status"])).stdout).toContain("HELD by the standing vessel");
+    const put = await lar.cli(["put", "title=lar:///ha.ka.ba/notes/a-plain-note", "text=the house still opens", "create=true", "json=true"]);
+    expect(put.json?.["ok"], JSON.stringify(put.json)).toBe(true);
+  });
+
   test("LOAD refuses a carrier-less gesture loudly (islands never fetch)", async () => {
     const r = await lar.cli(["lar:///carriage.bag.loads", "source-uri=https://example.org/nope", "to=lar:///ha.ka.ba/wikis/herm/working", "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(false);

@@ -15,8 +15,9 @@
  */
 import type { DocHandle } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { bookOfDoc } from "@lararium/mesh/doc-book";
 
-import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { landRecords, movedFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
@@ -34,11 +35,7 @@ import type { FaceHome } from "./face-home.js";
 const OWN_FACE_WORD = "mine";
 
 /** The pages a private layer holds, read as a book: a deleted page names nothing. */
-const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => {
-  const tiddlers = layer.doc()?.tiddlers;
-  const standing = (title: string) => { const held = ownEntry(tiddlers, title) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held) ? plainRecordOrNull(held)?.tiddler ?? null : null; };
-  return { titles: () => Object.keys(tiddlers ?? {}).filter((title) => standing(title) !== null), page: standing };
-};
+const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => bookOfDoc(() => layer.doc());
 
 /** `privateName` hands over a fresh copy of the face's private name; each call spends one (`wikiLayers` wipes it). */
 const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): Promise<DocHandle<LarDoc>> =>
@@ -77,6 +74,8 @@ export interface FaceBook {
   /** The realms each wiki and bag stands in: one as a rule, none where its page names none, more where two devices moved it apart. */
   standing(): Promise<ReadonlyMap<string, readonly string[]>>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** The book itself, read as it stands at each ask; null where it has not come. */
+  pages(): Promise<PlaceBook | null>;
   /** What this face calls each bag it made that stands with no wiki around it. */
   bags(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki gathered into another, with the one it goes on as. */
@@ -154,6 +153,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    pages: async () => comeBook(bookOfLayer(await layerOf(home, privateName)), ownFace),
     bags: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "bag"),
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);

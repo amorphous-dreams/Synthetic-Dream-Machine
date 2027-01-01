@@ -7,7 +7,7 @@
  * every wiki with no pointer naming it. The kilo pointer names a space's sprite passes alone (placement, talos, vulcan,
  * aftermath, proposals, pulama, floor, grade).
  *
- * It lends beside the grant the island's own SPACE WORD (`$tw.lares.space`): the word the island book reads for this wiki (its
+ * It lends beside the grant the island's own SPACE WORD (`$tw.lares.space`): the word this wiki runs under (its
  * recipe name; `default` for the worn face's daemon wiki), which a crossing carries so the far space's arrival can answer home.
  *
  * On lending it asks kilo's seat (`$tw.lares.kiloWire`) to run the pass over every standing record (each wire's source, each msg

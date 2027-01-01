@@ -7,14 +7,13 @@
  */
 import { WHO_SIGNS } from "@lararium/mesh/repo-wear";
 import type { WikiGrant, WikiGrantBags, WikiGrantCards, WikiGrantStanding, WikiGrantVerdict, WikiMsg_CallAnswer, WikiMsg_CallAsk, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
-import { wikiAddressOf } from "@lararium/mesh/address-fold";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type LeaveAnswer, type LeaveInput, type VerbContext, type VerbReactor, speaksFrom } from "./verb-dispatcher.js";
@@ -33,7 +32,7 @@ import { makeOracleCastReactor, ORACLE_CALL_SEATS } from "./oracle-cast-verb.js"
 import { makeCourseLeaveReactor } from "./course-leave-verb.js";
 import { makeDraftReactor } from "./wiki-draft-handlers.js";
 import {
-  addressBookFor, asksAVisit, asksForCards, canonFromTheHerm, drawnInTheHerm, renderByAddress, foldedDoorArgs, statusByAddress, visitedOptions, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
+  asksAVisit, asksForCards, canonFromTheHerm, drawnInTheHerm, renderByAddress, foldedDoorArgs, statusByAddress, visitedOptions, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
   makeWikiCarriersReactor, makeWikiStatusReactor, makeWikiVisitedReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions, type VisitedEngine,
 } from "./tiddler-verbs.js";
@@ -101,19 +100,17 @@ const whoPast = (past: PastThisWiki) => async (id: string, wiki: string): Promis
 
 /**
  * THE CENSUS THE VESSEL TOOK, as this island walks it: a visit asks each wiki through the vessel (`past`), which opens it from the seat its
- * card names, so no second engine of any wiki stands here. The asker's own wikis read by the words its own book holds.
+ * card names, so no second engine of any wiki stands here. The vessel spelled each card's address by the asker's own book.
  */
-async function directoryOfCards({ asker, wikis, locked = [], unread = [], reach = {} }: WikiGrantCards, opts: TiddlerVerbOptions, ctx: VerbContext, past: PastThisWiki | null): Promise<WikiDirectory<VisitedEngine>> {
-  const book = await addressBookFor(opts, ctx);
+function directoryOfCards({ asker, wikis, locked = [], unread = [], reach = {} }: WikiGrantCards, past: PastThisWiki | null): WikiDirectory<VisitedEngine> {
   return {
     asker, locked, unread,
     reach: { ...reach, visits: reach.visits === undefined || past === null ? reach.visits : { ...reach.visits, askWho: whoPast(past) } },
     // The vessel opened each wiki under its face's own reach, and that wiki's island refuses once the reach turns.
     stands: () => true,
     wikis: wikis.map(({ opens, ...card }) => {
-      const own = card.slug === DAEMON_WIKI_SLUG ? undefined : opens?.[asker];
       return {
-        ...card, ...(own === undefined || card.faces[0] !== asker ? {} : { place: wikiAddressOf(own.recipe, { book }) ?? card.place }),
+        ...card,
         open: async (face: string) => {
           const seat = opens?.[face];
           return seat === undefined || past === null ? null
@@ -171,10 +168,10 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string)
   const base = tiddlerCallSource(opts), own = slug;
   // THE COMMANDS READ OFF THIS ISLAND'S OWN STACK, whatever wiki a call names: that wiki does the work and lends no words, so a call the
   // herm's door hears for the daemon wiki finds its card here, and its act runs there (`runsElsewhere`).
-  // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: its engine holds no island label, so its own stands here.
-  const book: typeof base.islandBook = own !== undefined && isHermWiki(own) ? () => islandBookOfRecords([{ title: `${ISLAND_LABEL_PREFIX}${own}/${own}` }]) : base.islandBook;
+  // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: it names its own word alone.
+  const names: typeof base.names = own !== undefined && isHermWiki(own) ? () => bookReader({ mine: null, house: [own] }) : base.names;
   return makeCallReactor(table, own === undefined ? base
-    : { ...base, ...(book ? { islandBook: book } : {}), readerOf: (ctx) => base.readerOf(ctx, { recipe: own }) });
+    : { ...base, ...(names ? { names } : {}), readerOf: (ctx) => base.readerOf(ctx, { recipe: own }) });
 }
 
 /** Whether a verb needs the daemon's grant here. */
@@ -377,7 +374,7 @@ export async function serveGranted(
     }),
     ...(asked?.answered ? { answered: asked.answered } : {}),
     ...(asked?.stacking ? { recipesStacking: async () => asked.stacking! } : {}),
-    ...(asked?.cards ? { directory: (at: VerbContext) => directoryOfCards(asked.cards!, whole, at, past) } : {}),
+    ...(asked?.cards ? { directory: async () => directoryOfCards(asked.cards!, past) } : {}),
   };
   if (asked?.visit && !CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: a visit to this face's "${slug}" reads alone, and ${verb} may write; nothing landed`);
   const { opts, end: visitEnds } = asked?.visit ? await visitedOptions(whole) : { opts: whole, end: () => {} };

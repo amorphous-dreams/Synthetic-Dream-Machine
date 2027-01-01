@@ -2,7 +2,6 @@
 import { expect, test } from "vitest";
 import { faceFromCard } from "../src/face-card.js";
 import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
-import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle } from "../src/island.js";
 import { hexToBytes } from "../src/crypto.js";
 import { UserIdRefused, userIdOf } from "../src/user-id.js";
 
@@ -32,15 +31,4 @@ test("no name signs nobody, a place's wiki names no writer, and a torn name or a
   expect([userIdOf(undefined, "garden"), userIdOf(null, "garden"), userIdOf("", "garden"), userIdOf(name, "herm"), userIdOf(name, "crossroads")]).toEqual([null, null, null, null, null]);
   expect(() => userIdOf("0a", "garden")).toThrow(UserIdRefused);
   expect(() => userIdOf(name, "")).toThrow(UserIdRefused);
-});
-
-test("a wiki its person renames keeps the id, an own one and a handed one: the name rests on a label, and the slug stays", async () => {
-  const maker = "1b1b1b1b-0000-4000-8000-000000000001", handed = { slug: "id-gggggggggggggggggggggggggg", handle: "garden", maker }, name = await nameOf(7, 0);
-  for (const slug of ["notes", handed.slug]) {
-    const bookNow = (hand: Record<string, string>[]) => islandBookOfRecords([...hand, ...derivedIslandLabels(["notes", handed.slug], hand, [handed])]);
-    const before = bookNow([]).spaceOf(slug === "notes" ? "notes" : "garden");
-    const renamed = bookNow([{ title: islandLabelTitle("mine", "herbs"), petname: "herbs", space: slug }]).spaceOf("herbs");
-    expect([before, renamed]).toEqual([slug, slug]);
-    expect(userIdOf(name, renamed!)).toBe(userIdOf(name, before!));
-  }
 });

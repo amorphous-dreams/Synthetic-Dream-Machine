@@ -92,6 +92,9 @@ Testimony: the door checks; this slot grants nothing.
 <$list filter="[<catalog>jsonindexes[wikis]]" variable="at"><$let entry={{{ [<catalog>jsonextract[wikis],<at>] }}}>
 <$lar.line text=```  ${ [<layer.word>] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/>
 <$lar.line text=```    ↳ ${ [<layer.doc>] }$```/>
+<$list filter="[<entry>jsonget[twin]match[true]]" variable="twin">
+<$lar.line text=```    ↳ another wiki here goes by ${ [<layer.word>] }$ too; lar://${ [<entry>jsonget[slug]] }$/ opens this one```/>
+</$list>
 </$let></$list>
 <$lar.line text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/>
 <$list filter="[<live>jsonindexes[active]]" variable="at"><$let wiki={{{ [<live>jsonget[active],<at>] }}}>
@@ -167,6 +170,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DEy_MHP-8n3p2Md9y5AhfA2gAG8fN9tIMDiSTNDpFYE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rIFdgZOd4VH1LwRoPVsLQ7xzLehMpx0s4bVP5kpn5jI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

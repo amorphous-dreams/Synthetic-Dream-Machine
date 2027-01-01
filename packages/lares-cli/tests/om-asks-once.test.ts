@@ -142,10 +142,6 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
-import { seatLabelRead } from "../src/island-book-door.js";
-// The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
-seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const NOW = () => new Date("2026-11-26T12:00:00Z");
