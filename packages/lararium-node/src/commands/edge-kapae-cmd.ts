@@ -42,7 +42,7 @@ import {
   type EdgeKapaeVerdict,
   type EdgeSigner,
 } from "@lararium/mesh/edge-kapae";
-import { nextFleetFrontier, landFleetFrontier, fleetRaiseCids } from "@lararium/mesh/fleet-frontier";
+import { FleetEdgeRefused, landFleetEdgeAct } from "@lararium/mesh/fleet-edge-act";
 import { realmRaiseCids, prepareHolderFrontier, holderRaiseCids, registerHandFrontierInto } from "@lararium/mesh/realm-frontier";
 import { realmEdgeBoardDocUrl, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
@@ -145,6 +145,26 @@ export interface EdgeKapaeResult {
   readonly verdict?: EdgeKapaeVerdict;
   /** A device RAISE alone: the second act of the removal, signed or reported by name. */
   readonly withdrawals?: DeviceWithdrawals;
+}
+
+/**
+ * THE SECOND ACT of a device's removal (kapae#/reach). A dyad marker closes nothing at a Nexus gate, so a device raise signs one certificate
+ * withdrawal for each face key the device holds a certificate under, or reports by name each one it could not sign. The marker stands
+ * either way and has landed already: a read that fails and a save that fails each land in the report, and every signed event rides out for a retry.
+ */
+async function withdrawCertificates(certificates: EdgeKapaeOptions["faceCertificates"], scope: string, device: string): Promise<DeviceWithdrawals> {
+  const nothing = { signed: 0, standing: 0, unsigned: [], events: [] };
+  if (!certificates) return { ...nothing, unread: "this vessel reads no record of that device's face certificates, so it signed no withdrawal: a gate that holds no denial still accepts a certificate the device holds" };
+  let held: readonly DeviceCertificateHeld[];
+  try { held = await certificates.held(scope, device); }
+  catch (err) { return { ...nothing, unread: `this vessel could not read that device's face certificates (${err instanceof Error ? err.message : String(err)}), so it signed no withdrawal` }; }
+  const report = await withdrawForRemoval(held);
+  const unsigned = report.unsigned.map((u) => ({ faceKey: u.scope.faceKey, nexus: u.scope.nexus, why: u.why }));
+  for (const s of report.signed) {
+    try { await certificates.keep(s); }
+    catch (err) { unsigned.push({ faceKey: s.scope.faceKey, nexus: s.scope.nexus, why: `signed-and-not-kept: ${err instanceof Error ? err.message : String(err)}` }); }
+  }
+  return { signed: report.signed.length, standing: report.standing.length, unsigned, events: report.signed.map((s) => s.event) };
 }
 
 /** Land one kāpae act on its board. `now` never enters — an act carries an order, never an instant. */
@@ -253,33 +273,36 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
   }
 
   const repo = opts.repo;
-  const acted = edgeId;
-  // WHO HOLDS THE EDGE, as any reader would find it. A realm's board: the verified vouches name each vouch
-  // edge's voucher, and the seat quorum holds every edge. A fleet's board: the signing root holds every edge.
-  let authorityFor: (id: string) => EdgeAuthority | undefined;
-  let voucherEdges = new Set<string>();
-  if (realm !== undefined) {
-    const vouches = await readLedgeredVouches({ repo, realm, vesselKey });
-    authorityFor = realmEdgeAuthority(vouches.invites);
-    if (hand === "holder") voucherEdges = new Set(vouches.invites.filter((i) => i.voucherDid === signers[0]!.signer).map(vouchEdgeId));
-    if (hand === "holder") {
-      const holder = authorityFor(acted)?.holder?.toLowerCase().replace(/^0x/, "");
-      if (holder !== authority.holder) {
-        throw new EdgeKapaeError(
-          holder === undefined
-            ? "REFUSED: no single key holds that edge on this realm's board. A voucher holds their own vouch " +
-              "(name its edge id, as `lares cabal vouch` printed it); a member's edge answers to the seat quorum (quorum=true)."
-            : "REFUSED: that vouch belongs to another voucher. Only the face key that made a vouch withdraws it; the seat quorum may strike it (quorum=true).",
-        );
-      }
+  if (realm === undefined) {
+    // A FLEET'S EDGE answers to its root alone, and every shore lands that act by one road (`@lararium/mesh/fleet-edge-act`).
+    const landed = await landFleetEdgeAct({ repo, fleetRoot: bareKey(scope), vesselKey }, {
+      edgeId, raised: opts.raised, ...(opts.parents ? { parents: opts.parents } : {}), lineage: () => fleetLineageForVessel(repo, scope), signer: signers[0]!.signer, sign: signers[0]!.sign,
+    }).catch((err: unknown) => { throw err instanceof FleetEdgeRefused ? new EdgeKapaeError(err.message, { cause: err }) : err; });
+    const withdrawals = device !== undefined && opts.raised ? await withdrawCertificates(opts.faceCertificates, scope, device) : undefined;
+    return {
+      ...(withdrawals ? { withdrawals } : {}),
+      edgeId, raised: opts.raised, hand, actCid: landed.act.actCid, parents: landed.parents, signers: signers.map((s) => s.signer), board: "fleet", boardUrl,
+      shadowStands: landed.reading?.stands ?? false, ...(landed.reading !== undefined ? { verdict: landed.reading.verdict } : {}),
+    };
+  }
+  // WHO HOLDS THE EDGE on a realm's board, as any reader would find it: the verified vouches name each vouch edge's voucher, and the
+  // seat quorum holds every edge.
+  const vouches = await readLedgeredVouches({ repo, realm, vesselKey }), authorityFor = realmEdgeAuthority(vouches.invites);
+  const voucherEdges = new Set(hand === "holder" ? vouches.invites.filter((i) => i.voucherDid === signers[0]!.signer).map(vouchEdgeId) : []);
+  if (hand === "holder") {
+    const holder = authorityFor(edgeId)?.holder?.toLowerCase().replace(/^0x/, "");
+    if (holder !== authority.holder) {
+      throw new EdgeKapaeError(
+        holder === undefined
+          ? "REFUSED: no single key holds that edge on this realm's board. A voucher holds their own vouch " +
+            "(name its edge id, as `lares cabal vouch` printed it); a member's edge answers to the seat quorum (quorum=true)."
+          : "REFUSED: that vouch belongs to another voucher. Only the face key that made a vouch withdraws it; the seat quorum may strike it (quorum=true).",
+      );
     }
-  } else {
-    authorityFor = () => authority;
   }
   try {
-    const kind = realm !== undefined ? "realm" as const : "fleet" as const;
     const before = await readVesselEdgeBoard({
-      repo, scope, kind, boardUrl, label: "board:edge-kapae", vesselKey, authorityFor, charter,
+      repo, scope, kind: "realm", boardUrl, label: "board:edge-kapae", vesselKey, authorityFor, charter,
     });
     const heads = edgeLineHeads(before.counted.acts, edgeId, hand);
     const parents = [...(opts.parents ?? heads)].sort();
@@ -288,74 +311,35 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
     }
 
     const act = await signEdgeKapae({ edgeId, raised: opts.raised, hand, parents, ...(epochCid === undefined ? {} : { epochCid }) }, signers);
-    // A FLEET RAISE REGISTERS INTO THE ROOT'S NEXT FRONTIER (K17). The root signs the successor of its verified head
-    // counting every raise it issued, this one included, and the act and the frontier land together. A fleet whose board
-    // carries no signed genesis was never founded: the raise refuses before any byte lands.
-    let registered: Awaited<ReturnType<typeof nextFleetFrontier>> = null;
-    if (realm === undefined && hand === "holder" && opts.raised) {
-      const lineage = await fleetLineageForVessel(repo, scope);
-      if (!lineage) throw new EdgeKapaeError("this vessel reads no verified persona-KEL lineage for that fleet root — a raise registers into the root's signed frontier, and none can sign without it.");
-      registered = await nextFleetFrontier({ fleetRoot: scope, board: before.handle.doc(), lineage,
-        counted: [...fleetRaiseCids(before.counted.acts), act.actCid], signer: { key: scope, sign: signers[0]!.sign } });
-      if (!registered) throw new EdgeKapaeError("this fleet's board carries no verified signed frontier to extend — found the face first; nothing was written.");
-    }
     // The charter quorum commits its act and the realm head in one board change. A holder vouch hand
     // owes its own frontier; it registers no quorum head here.
-    const realmHead = realm !== undefined && hand === "quorum" && leaseCharter
+    const realmHead = hand === "quorum" && leaseCharter
       ? await prepareRealmFrontier({ realm, board: before.handle.doc(), lineage: leaseCharter.lineage,
         counted: [...realmRaiseCids(before.counted.acts), ...(opts.raised ? [act.actCid] : [])],
         signers: signers.map((s) => ({ key: s.signer, sign: s.sign })) }) : null;
-    const holderHead = realm !== undefined && hand === "holder"
+    const holderHead = hand === "holder"
       ? await prepareHolderFrontier({ realm, board: before.handle.doc(), voucher: signers[0]!.signer,
         counted: [...holderRaiseCids(before.counted.acts, voucherEdges), ...(opts.raised ? [act.actCid] : [])],
         signer: { key: signers[0]!.signer, sign: signers[0]!.sign } }) : null;
     await landEdgeKapae(before.handle, [act], (d) => {
-      if (registered) landFleetFrontier(d, registered);
       if (realmHead) registerRealmFrontierInto(d, realmHead);
       if (holderHead) registerHandFrontierInto(d, holderHead);
     });
     // AN ACT STANDS THE REALM UNDER ITS NEXUS, once it landed: the ledger keeps the first act's word
     // (kapae#/edge-hands), and an act refused before its write pins nothing.
-    if (realm !== undefined) await noteVesselRealm(repo, vesselKey, realm, realmNexus!);
+    await noteVesselRealm(repo, vesselKey, realm, realmNexus!);
     await repo.flush();
 
     // Read the act BACK through the counting fold. A caller learns whether the shadow now STANDS rather than
     // merely whether a tiddler landed, and the read keeps the act in this vessel's own ledger.
     const after = await readVesselEdgeBoard({
-      repo, scope, kind, boardUrl, label: "board:edge-kapae", vesselKey, authorityFor, charter,
+      repo, scope, kind: "realm", boardUrl, label: "board:edge-kapae", vesselKey, authorityFor, charter,
     });
     await repo.flush();
     const reading = after.readings.get(edgeId);
-    // THE SECOND ACT (kapae#/reach). A dyad marker closes nothing at a Nexus gate, so a device raise signs one
-    // certificate withdrawal for each face key the device holds a certificate under, or reports by name each
-    // one it could not sign. The marker stands either way: a withdrawal this vessel cannot sign never holds
-    // the fleet's own removal back.
-    let withdrawals: DeviceWithdrawals | undefined;
-    if (device !== undefined && opts.raised) {
-      if (!opts.faceCertificates) {
-        withdrawals = { signed: 0, standing: 0, unsigned: [], events: [], unread: "this vessel reads no record of that device's face certificates, so it signed no withdrawal: a gate that holds no denial still accepts a certificate the device holds" };
-      } else {
-        // The marker already landed. Nothing below may lose it or hide what got signed: a read that fails and a
-        // save that fails each land in the report by name, and every signed event rides out for a retry.
-        let held: readonly DeviceCertificateHeld[] | null = null, unread: string | undefined;
-        try { held = await opts.faceCertificates.held(scope, device); }
-        catch (err) { unread = `this vessel could not read that device's face certificates (${err instanceof Error ? err.message : String(err)}), so it signed no withdrawal`; }
-        if (held === null) withdrawals = { signed: 0, standing: 0, unsigned: [], events: [], unread: unread! };
-        else {
-          const report = await withdrawForRemoval(held);
-          const unsigned = report.unsigned.map((u) => ({ faceKey: u.scope.faceKey, nexus: u.scope.nexus, why: u.why }));
-          for (const s of report.signed) {
-            try { await opts.faceCertificates.keep(s); }
-            catch (err) { unsigned.push({ faceKey: s.scope.faceKey, nexus: s.scope.nexus, why: `signed-and-not-kept: ${err instanceof Error ? err.message : String(err)}` }); }
-          }
-          withdrawals = { signed: report.signed.length, standing: report.standing.length, unsigned, events: report.signed.map((s) => s.event) };
-        }
-      }
-    }
     return {
-      ...(withdrawals ? { withdrawals } : {}),
       edgeId, raised: opts.raised, hand, actCid: act.actCid, parents, ...(epochCid === undefined ? {} : { epochCid }),
-      signers: signers.map((s) => s.signer), board: realm !== undefined ? "realm" : "fleet", boardUrl,
+      signers: signers.map((s) => s.signer), board: "realm", boardUrl,
       shadowStands: reading?.stands ?? false, ...(reading !== undefined ? { verdict: reading.verdict } : {}),
     };
   } finally {
