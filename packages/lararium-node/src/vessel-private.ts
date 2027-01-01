@@ -2,7 +2,7 @@
  * vessel-private — the documents a vessel keeps for its own faces alone, classed by IDENTITY for the one share guard
  * (lane `ralias`; P26's `protectedDocGuard`, class `vessel-private`).
  *
- * WHAT THE CLASS HOLDS: the daemon document, each face's five planes (persona, identities, circles, sessions, intents),
+ * WHAT THE CLASS HOLDS: the daemon document, each face's four planes (persona, identities, sessions, intents),
  * the catalog, and the device's own edge ledger (owner `device`, road `T33`), which crosses to no peer at all. The ids come off the vessel's own bootstrap (the founding wrote it; `boot-face-planes` reads every face from
  * it alone) and its catalog pointer: never a catalog title, a realm registration or a peer's word, so a second name for one
  * of these documents changes nothing.
@@ -64,21 +64,21 @@ export function classDeviceLedgers(book: VesselPrivateBook, keys: Iterable<strin
   for (const key of keys) if (key) book.add(edgeLedgerDocUrl(key), DEVICE_OWNER);
 }
 
-/** Every id the bootstrap classes, with its owner: each face's five planes by that face's group, the daemon document by the
+/** Every id the bootstrap classes, with its owner: each face's four planes by that face's group, the daemon document by the
  *  vessel. A family that faults throws (the boot halts on it too). */
 export function vesselPrivateOwners(bootstrapTiddlers: BootTiddlers): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   const add = (url: string | null | undefined, owner: string): void => { const id = idOfUrl(url); if (id && !out.has(id)) out.set(id, owner); };
   add(bootDaemonUrl(bootstrapTiddlers), VESSEL_OWNER);
-  // The family through the one enumerator (`bootFacePlanes`), then each face's five planes by its own group.
+  // The family through the one enumerator (`bootFacePlanes`), then each face's four planes by its own group.
   for (const plane of bootFacePlanes(bootstrapTiddlers, null).personaPlanes) {
     const face = bootFacePlanes(bootstrapTiddlers, plane.personaGroupId);
-    for (const url of [face.personaUrl, face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl]) add(url, plane.personaGroupId);
+    for (const url of [face.personaUrl, face.identitiesUrl, face.sessionsUrl, face.intentsUrl]) add(url, plane.personaGroupId);
   }
   return out;
 }
 
-/** The daemon document and every face's five planes the bootstrap names, as document ids. */
+/** The daemon document and every face's four planes the bootstrap names, as document ids. */
 export function vesselPrivateDocIds(bootstrapTiddlers: BootTiddlers): ReadonlySet<string> {
   return new Set(vesselPrivateOwners(bootstrapTiddlers).keys());
 }

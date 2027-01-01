@@ -62,7 +62,7 @@ describe("the founding pins the face's promote board", () => {
     const projection = f.project();
     expect(projection.founded).toBe(true);
     expect(projection.fork).toBeNull();
-    for (const plane of ["persona", "identities", "circles", "sessions", "intents"]) expect(projection.planes[plane]).toBeTruthy();
+    for (const plane of ["persona", "identities", "sessions", "intents"]) expect(projection.planes[plane]).toBeTruthy();
     expect(foundingHearthOf(projection)).toBe(f.atomKey);
     const head = projection.head, pins = f.promoteActs().length;
     await foundTheFace(f.input);

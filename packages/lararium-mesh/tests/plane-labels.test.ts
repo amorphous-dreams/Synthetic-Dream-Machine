@@ -43,12 +43,12 @@ describe("★ one constant names every plane ★", () => {
     const { PLANE_LABELS, planeLabelOf } = labels;
     expect(PLANE_LABELS).toEqual({
       daemon: "daemon-plane", crossroads: "crossroads-plane", catalog: "catalog-plane",
-      persona: "persona-plane", circles: "circles-plane", identities: "identities-plane",
+      persona: "persona-plane", identities: "identities-plane",
       sessions: "sessions-plane", intents: "intents-plane", floor: "floor",
       personal: "personal-slot", working: "working-slot", temp: "temp-slot",
       lararium: "lararium",
     });
-    expect(planeLabelOf("circles", "kin")).toBe("circles-plane-kin");
+    expect(planeLabelOf("sessions", "kin")).toBe("sessions-plane-kin");
     expect(planeLabelOf("intents", "kin")).toBe("intents-plane-kin");
     for (const v of Object.values(PLANE_LABELS)) expect(v).not.toContain("@");
   });

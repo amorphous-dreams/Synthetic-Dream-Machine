@@ -32,6 +32,7 @@
       "import": "./dist/capture/capture-engine.js",
       "types": "./dist/capture/capture-engine.d.ts"
     },
+    "./onomancy-walk.generated": null,
     "./anergy-ledger": null,
     "./aperture-selector": null,
     "./authority-verdict": null,

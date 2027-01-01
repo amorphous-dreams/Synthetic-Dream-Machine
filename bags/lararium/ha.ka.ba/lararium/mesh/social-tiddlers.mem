@@ -5,9 +5,9 @@
 
 ```toml meta
 cacheable     = true
-role          = "invariant law: the social plane's tiddler shapes and typed readers — identities-plane, circles-plane, sessions-plane. TIDDLER-FIRST: every principal, circle, session and presence record lives IN tiddlers, so a TW5 field filter queries them directly. Names the three entities, what a reader refuses, the Keyhive-mirroring fields, and the audit trail that never decreases."
+role          = "invariant law: the social plane's tiddler shapes and typed readers — identities-plane, sessions-plane. TIDDLER-FIRST: every principal, session and presence record lives IN tiddlers, so a TW5 field filter queries them directly. Names the two entities, what a reader refuses, the Keyhive-mirroring fields, and the audit trail that never decreases."
 source-file   = "packages/lararium-mesh/src/social-tiddlers.ts"
-source-sha256 = "sha256:8b160054ca4de46d52086333210d2ea9748b22cfe59da40a42f2c087106447b9"
+source-sha256 = "sha256:6ec06a55d09ad5268905e1cfa4587686c6c8daca3fd14b51aa331595ae223784"
 title         = "lar:///ha.ka.ba/lararium/mesh/social-tiddlers"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/social-tiddlers"
@@ -17,8 +17,8 @@ uri-path      = "ha.ka.ba/lararium/mesh/social-tiddlers"
 
 ! Social tiddlers ~ the plane speaks in tiddlers
 
-Three entities carry the social plane: a PRINCIPAL at `@identities`, a CIRCLE at `@circles`, a
-SESSION at `@sessions`. Each one lands as a tiddler at its own lar: URI.
+Two entities carry the social plane: a PRINCIPAL at `@identities` and a SESSION at `@sessions`. Each one lands
+as a tiddler at its own lar: URI. Who a person follows rests in their own names book (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/circles-kowloon`>>).
 
 <<~/ahu>>
 
@@ -26,25 +26,21 @@ SESSION at `@sessions`. Each one lands as a tiddler at its own lar: URI.
 
 !! The invariants
 
-# ''TIDDLER-FIRST.'' Every principal, circle, session, presence and world-clock record lives inside
+# ''TIDDLER-FIRST.'' Every principal, session, presence and world-clock record lives inside
 `tiddlers`. Nothing typed sits outside it — anything that did would owe a self-describing meme in
 `tiddlers` anyway, and a TW5 field filter reaches none of it.
 # ''A reader REFUSES rather than invents.'' Each typed reader returns null when its identifying field
-goes missing — a principal with no `did`, a circle or session with no `id`. A record that cannot name
+goes missing — a principal with no `did`, a session with no `id`. A record that cannot name
 itself gets no default name.
 # ''Defaulting stays WITHIN the record, never across it.'' A reader falls back only to another field
-of the same tiddler — `displayName` to the id it already holds, `createdAt` to TW5's own `created`,
+of the same tiddler — `createdAt` to TW5's own `created`,
 `kind` to `device`, a session `state` to `active`. An absent optional field stays absent rather than
 arriving as an empty string.
 # ''The capability fields MIRROR Keyhive, and gate nothing here.'' `verifyingKey` carries the Ed25519
-basis for delegation and actor-id derivation; `encryptedShareHint` carries the BeeKEM share hint that
-survives a membership change; `capabilityPolicy` and `capabilityToken` carry policy and proof. These
+basis for delegation and actor-id derivation; `capabilityToken` carries proof. These
 shapes describe what a record HOLDS — the gate that reads them stands in the keyhive package.
 # ''Key history never decreases.'' `keyHistory` holds an append-only audit of `{ key, rotatedAt }`
 pairs, so a rotation adds and a reader can walk back.
-# ''A circle carries its own anti-replay.'' `nonceBurnSet` holds the burned nonces for inbound
-invites, and `memberSignature` signs the member set together with the circle's id, name and scope — so
-a membership claim travels with the thing that proves it.
 # ''Presence stays ephemeral and clock-bearing.'' A `PresenceSlot` carries cursor, viewport, selection
 and a map of FFZ clocks. It names live attention rather than durable membership.
 
@@ -59,6 +55,6 @@ and a map of FFZ clocks. It names live attention rather than durable membership.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/automerge-tiga`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/circles-kowloon`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C7zcDk-7WuzQB_lkNjpDAduXYMMi7IGbBDiJ3BaREVQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kW3JXizLJ6d3XbO-6YM7GCDi-JA4jrjh27UKikZ6aaQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

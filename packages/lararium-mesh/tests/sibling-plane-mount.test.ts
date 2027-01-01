@@ -26,7 +26,7 @@ import { testVesselTag } from "./vessel-tag-fixture.js";
 
 const G = "g-sibling";
 const pub = (s: Uint8Array) => ed.getPublicKeyAsync(s).then(hex);
-const PLANES = { persona: "automerge:p", identities: "automerge:i", circles: "automerge:c", sessions: "automerge:s", intents: "automerge:t" };
+const PLANES = { persona: "automerge:p", identities: "automerge:i", sessions: "automerge:s", intents: "automerge:t" };
 
 async function founded() {
   const rootSeed = new Uint8Array(32).fill(21);

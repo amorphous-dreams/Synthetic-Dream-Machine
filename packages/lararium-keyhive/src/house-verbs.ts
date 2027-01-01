@@ -173,7 +173,9 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return nexus ? [standing(whoBoardDocUrl(nexus)), standing(personaKelBoardDocUrl(nexus))] : [];
       },
     });
-    for (const verb of ["circle-add", "circle-remove", "circle-list"] as const) register(verb, auth.personaGroupId && auth.atom ? people[verb] : lightAFace(verb));
+    register("circle-add", auth.personaGroupId && auth.atom ? people["circle-add"] : lightAFace("circle-add"));
+    register("circle-remove", auth.personaGroupId && auth.atom ? people["circle-remove"] : lightAFace("circle-remove"));
+    register("circle-list", auth.personaGroupId && auth.atom ? people["circle-list"] : lightAFace("circle-list"));
     // The CABAL-REALM verbs over the vessel's fixed-title state, where the per-writer lease slots rest. `realm-feed` rolls the
     // presenter's own leaf slot, its writer bound through the face→leaf bond — the offering a realm lives by; `realm-clock` reads every slot back and reports
     // who feeds and how deep, VERDICT-FREE (what spread counts as capture stays the operator's

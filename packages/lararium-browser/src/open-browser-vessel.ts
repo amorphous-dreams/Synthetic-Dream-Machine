@@ -1115,7 +1115,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     await keepBrowserFaceMount(idbName, { personaGroupId: admit.personaGroupId, meshCabalDocIdHex: admit.meshCabalDocIdHex, signerDid: admit.signerDid, personaKelPrefix: admit.personaKelPrefix, deviceEdge: a.deviceEdge });
     // THE ADMIT LANDS AS AN OVERLAY: the floor record and every face joined earlier stay as they stood (`overlayFace`).
     bootstrap = overlayFace(bootstrap, {
-      identitiesUrl: a.identitiesUrl, circlesUrl: a.circlesUrl, sessionsUrl: a.sessionsUrl, intentsUrl: a.intentsUrl,
+      identitiesUrl: a.identitiesUrl, sessionsUrl: a.sessionsUrl, intentsUrl: a.intentsUrl,
       daemonUrl: a.daemonUrl, personaUrl: a.personaUrl, personaBagId: a.personaBagId,
       // The compartments this vessel carries. An admitted browser joins one today; the shape takes the
       // family so a second admission adds an entry rather than re-typing the boot path.
@@ -1804,10 +1804,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       /** The documents a face's planes rest in, as this browser's boot record names them under that face alone. */
       planesOf = (group) => {
         const face = overlaysOf(social)[group] ?? (social.personaGroupId === group ? social : null);
-        return face ? [face.personaUrl, face.intentsUrl, face.identitiesUrl, face.circlesUrl, face.sessionsUrl,
+        return face ? [face.personaUrl, face.intentsUrl, face.identitiesUrl, face.sessionsUrl,
           face.deviceEdge ? fleetEdgeBoardDocUrl(face.deviceEdge.personaRootDid) : null] : [];
       };
-      // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's five planes ride the bootstrap, and every verb
+      // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's four planes ride the bootstrap, and every verb
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
       const registerInCatalog = planeRegistrar(assembly.catalogHandle, () => null);
@@ -1904,7 +1904,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         {
           // A FACED BOOT PROVES ITS FACE: a social record that omits the persona plane cannot skip the proof.
           // The founding bootstrap names ONE face's shared documents: the worn face's persona plane reads off its own plane entry,
-          // and the identities/circles planes ride the proof only where the worn face IS the founding face that names them.
+          // and the identities plane rides the proof only where the worn face IS the founding face that names them.
           const foundingFace = wornGroup === social.personaGroupId;
           const wornPlaneUrl = foundingFace ? social.personaUrl : (social.personaPlanes.find((p) => p.personaGroupId === wornGroup)?.url ?? null);
           if (!wornPlaneUrl) throw new Error("[lararium-browser] Face proof: plane persona; the bootstrap names no persona plane for a face with a sealed anchor; re-found or re-admit the face");
@@ -1916,7 +1916,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             // THE CARRIED ACTS rest in the secret home until the plane syncs (an unsynced plane proves from the admit's acts there).
             records: faceRecordsOf([planeDoc, secretHome?.handle.doc()], wornGroup),
             chain: personaKelChain, group: wornGroup, anchor: faceAnchor, deviceKey: wornAtom.key, edge: wornEdge,
-            planes: { persona: wornPlaneUrl, intents: wornIntentsUrl, ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl } : {}) },   // the face's shared documents; sessions stay per vessel
+            planes: { persona: wornPlaneUrl, intents: wornIntentsUrl, ...(foundingFace ? { identities: social.identitiesUrl } : {}) },   // the face's shared documents; sessions stay per vessel
           });
           if (!proof.ok) throw new Error(`[lararium-browser] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
           const wornRelation = faceRelationOf(proof.projection);
@@ -1937,13 +1937,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // unsealed bootstrap crossed before this proof. The repo asks the hearth again for what the gate now opens.
           crossing.openFacePlanes(provenCrossingPlanes(proof.projection, {
             persona: wornPlaneUrl, intents: wornIntentsUrl, promote: provenPromoteUrl,
-            ...(foundingFace ? { identities: social.identitiesUrl, circles: social.circlesUrl, sessions: social.sessionsUrl } : {}),
+            ...(foundingFace ? { identities: social.identitiesUrl, sessions: social.sessionsUrl } : {}),
           }));
           provenPlanes.set(wornGroup, wornPlaneUrl);
           // A browser's record names the worn face's plane alone; every other face proves at its own lift (`browserJoinedFacePorts`).
           registerPersonaPlanes(social.personaPlanes, provenPlanes, () => registerInCatalog);
           if (!foundingFace) registerInCatalog(wornIntentsBag, wornIntentsUrl);
-          const named = provenPlaneUrls(proof.projection, { circles: social.circlesUrl ?? null, identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: wornIntentsUrl });
+          const named = provenPlaneUrls(proof.projection, { identities: social.identitiesUrl ?? null, sessions: social.sessionsUrl ?? null, intents: wornIntentsUrl });
           if (foundingFace && social.personaBagId) {
             // The bootstrap rests unsealed in this origin's IndexedDB, so a url read from it proves nothing alone: each sibling
             // registers only as the face's signed log names it, the one rule the node composer holds too.
@@ -1961,9 +1961,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             signer: async (act) => browserWardSigner(idbName, FOUNDING_PERSONA_INDEX, await wardRouteFor(act)),
             push: (data) => { paintPanel(wornGroup, "promote-state", { data }); },
           });
-          // THIS DEVICE'S OWN ENTRY joins the face's shared documents the moment its replica holds them (a causal read, never a timer or the next boot).
-          if (foundingFace && social.identitiesUrl && social.circlesUrl) {
-            const joining = joinFaceDocumentsOnArrival(repo, { identities: social.identitiesUrl, circles: social.circlesUrl }, wornAtom.key);
+          // THIS DEVICE'S OWN ENTRY joins the face's identities plane the moment its replica holds it (a causal read, never a timer or the next boot).
+          if (foundingFace && social.identitiesUrl) {
+            const joining = joinFaceDocumentsOnArrival(repo, social.identitiesUrl, wornAtom.key);
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
@@ -2473,7 +2473,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const pinFace = social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
         void residency.holdLit(BROWSER_WIKI_HOLDER, [
           BAG_IDS.catalog, BAG_IDS.floor,
-          ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
+          ...(pinFace ? [pinFace.identities, pinFace.sessions, pinFace.intents] : []),
           DAEMON_BAG_ID,
         ]);
         void faceWikis.seat();   // the face's kept holds seat again at each light

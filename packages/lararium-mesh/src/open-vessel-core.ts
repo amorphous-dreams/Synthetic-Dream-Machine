@@ -52,7 +52,6 @@ const UNSYNCED: unique symbol = Symbol("unsynced");
  */
 export interface VesselBootstrap {
   identitiesUrl?: string;
-  circlesUrl?:   string;
   sessionsUrl?:  string;
   intentsUrl?:   string;
   daemonUrl:      string;
@@ -123,7 +122,7 @@ export interface MountManifest {
 
 /** What the keel assembles before the wiki recipe mounts daemon + wiki. */
 /** The urls of one face's planes, as the bootstrap names them; a place that wears none names none. */
-export type FacePlaneUrls = Pick<VesselBootstrap, "personaBagId" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl">;
+export type FacePlaneUrls = Pick<VesselBootstrap, "personaBagId" | "personaUrl" | "identitiesUrl" | "sessionsUrl" | "intentsUrl">;
 
 export interface VesselCoreAssembly {
   repo:          Repo;
@@ -291,9 +290,8 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const mountFaceSiblings = async (planes: FacePlaneUrls): Promise<void> => {
     const face = planes.personaBagId ? personaSiblingBagIds(planes.personaBagId) : null;
     if (!face) return;
-    facePlanes = [face.identities, face.circles, face.sessions, face.intents, planes.personaBagId!];
+    facePlanes = [face.identities, face.sessions, face.intents, planes.personaBagId!];
     if (planes.identitiesUrl) await mountSocial(face.identities, planes.identitiesUrl);
-    if (planes.circlesUrl)    await mountSocial(face.circles,    planes.circlesUrl);
     if (planes.sessionsUrl)   await mountSocial(face.sessions,   planes.sessionsUrl);
     if (planes.intentsUrl)    await mountSocial(face.intents,    planes.intentsUrl);
   };
@@ -301,7 +299,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   await mountSocial(DAEMON_BAG_ID,      bootstrap.daemonUrl);
   // The PersonaGroup plane this vessel stands in, mounted under its own derived name. Exactly one face
   // mounts: the composite resolves a title by walking layers, so a second writable plane would answer
-  // reads meant for the first, in load order — and one face's circles would answer for another's.
+  // reads meant for the first, in load order — and one face's sessions would answer for another's.
   const mountPersona = async (planes: FacePlaneUrls): Promise<void> => {
     if (planes.personaBagId && planes.personaUrl) await mountSocial(planes.personaBagId, planes.personaUrl);
   };

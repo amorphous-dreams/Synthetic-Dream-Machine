@@ -124,20 +124,19 @@ function placeTiddlers(daemonUrl: string): PackedTiddlers {
 }
 
 /**
- * A FACE'S REGISTER-MANY PLANE ENTRY — the five social planes, all named off the one tag this PersonaGroup's
+ * A FACE'S REGISTER-MANY PLANE ENTRY — the four social planes, all named off the one tag this PersonaGroup's
  * doc id yields, plus the membership that names the group. The boot's `readPersonaPlanes` reads it to hold a
  * face in the family, and every face writes this one shape, the founding face among them: no bootstrap record
  * names one face over another, and the face's mount material rests in its own anchors (`readFaceMount`).
- * A vessel-wide circles plane would name one shelf where a multitude needs one per face.
+ * A vessel-wide plane would name one shelf where a multitude needs one per face.
  */
 function facePlaneTiddlers(
-  identitiesUrl: string, circlesUrl: string, sessionsUrl: string, intentsUrl: string, personaUrl: string,
+  identitiesUrl: string, sessionsUrl: string, intentsUrl: string, personaUrl: string,
   personaGroupId: string,
 ): PackedTiddlers {
   const face = personaScopedBagIds(personaGroupId);
   return {
     [face.identities]: { title: face.identities, text: identitiesUrl, kind: "registry" },
-    [face.circles]:    { title: face.circles,    text: circlesUrl,    kind: "registry" },
     [face.sessions]:   { title: face.sessions,   text: sessionsUrl,   kind: "registry" },
     [face.intents]:    { title: face.intents,    text: intentsUrl,    kind: "registry" },
     // The PersonaGroup plane and the membership that names it — written through the same pair a vessel
@@ -325,7 +324,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and
     // its checkpoint rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
     const secret = await standVesselSecretHome(repo);
-    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
+    const { identitiesUrl, sessionsUrl, intentsUrl, daemonUrl, personaUrl, deviceEdge } = await runApplyAdmitPayload({
       repo,
       atomSeed: admitSeed,
       daemonHandle: admitDaemon,
@@ -368,7 +367,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       }, handleIndex);
       atomicWriteFileSync(bootstrap, encodeSocialBootstrap({
         ...readPackedTiddlers(bootstrap),
-        ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
+        ...facePlaneTiddlers(identitiesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
       }));
       await retireApplyCheckpoint(secret.handle, admitSeed);
       await repo.flush();
@@ -393,7 +392,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     }, handleIndex);
     atomicWriteFileSync(bootstrap, encodeSocialBootstrap({
       ...placeTiddlers(daemonUrl),
-      ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
+      ...facePlaneTiddlers(identitiesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
       ...(payload.hearthIslandKind === "charter" && payload.hearthIslandScope === hearthAid() ? {} : hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
         kind:  payload.hearthIslandKind,
         scope: payload.hearthIslandScope,
@@ -722,7 +721,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
   // index binds to another group refuses here, whole, and never after the archive is written.
   requireAnchorsLand(face.personaGroupId, handleIndex);
   // Every face writes one shape: its register-many plane entry, merged beside the entries already standing.
-  const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
+  const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
                                       face.personaGroupId);
   // THREE WRITES, ONE COMMIT POINT. The face's hive rested inside the ceremony, under its own key; the anchors and
   // their roster line follow; the bootstrap entry lands LAST and commits the face. Every "already stood" reading

@@ -33,7 +33,7 @@ async function founded(prefixOverride?: string) {
   const chain = personaKelChainForPrefix(kelDoc, prov.inception.prefix)!;
   const root = { key: rootKey, sign: async (b: Uint8Array) => hex(await ed.signAsync(b, rootSeed)) };
   const edge = { personaRootDid: didFromVerifyingKey(rootKey), deviceVerifyingKey: "dev1", hearthTrueName: "hearth", boundEpoch: 0 };
-  const planes = { persona: "automerge:p", identities: "automerge:i", circles: "automerge:c", sessions: "automerge:s", intents: "automerge:t" };
+  const planes = { persona: "automerge:p", identities: "automerge:i", sessions: "automerge:s", intents: "automerge:t" };
   const log = await signFoundingLog({
     group: G, personaKelPrefix: prefixOverride ?? prov.inception.prefix, rootCommitment: faceRootCommitment(didFromVerifyingKey(rootKey)),
     epoch: 0, planes, deviceKey: "dev1", edgeDigest: edgeBodyDigest(edge), vesselTag: await testVesselTag(1, G, "dev1"),
@@ -55,7 +55,7 @@ describe("face-boot-proof", () => {
     expect(proveFaceFromLog({ ...base, planes: { intents: "automerge:unsigned" } }))
       .toEqual({ ok: false, refusal: { why: "plane", plane: "intents" } });
     expect(proveFaceFromLog({ ...base, planes: { intents: f.planes.intents } }).ok).toBe(true);
-    expect(proveFaceFromLog({ ...base, planes: { circles: f.planes.circles } }).ok).toBe(true);
+    expect(proveFaceFromLog({ ...base, planes: { identities: f.planes.identities } }).ok).toBe(true);
   });
   test("RED: another face, a wrong domain, and a non-root signer cannot back an intents url", async () => {
     const f = await founded();
@@ -73,8 +73,8 @@ describe("face-boot-proof", () => {
   test("RED: a plane the log never named, a device no admission seated and a missing log each refuse by name", async () => {
     const f = await founded();
     const base = { chain: f.chain, group: G, anchor: f.anchor };
-    expect(proveFaceFromLog({ ...base, records: docRecords(f.log), deviceKey: "dev1", planes: { ...f.planes, circles: "automerge:forged" } }))
-      .toEqual({ ok: false, refusal: { why: "plane", plane: "circles" } });
+    expect(proveFaceFromLog({ ...base, records: docRecords(f.log), deviceKey: "dev1", planes: { ...f.planes, identities: "automerge:forged" } }))
+      .toEqual({ ok: false, refusal: { why: "plane", plane: "identities" } });
     expect(proveFaceFromLog({ ...base, records: docRecords(f.log), deviceKey: "stranger", planes: f.planes }))
       .toEqual({ ok: false, refusal: { why: "device-unseated" } });
     expect(proveFaceFromLog({ ...base, records: [], deviceKey: "dev1", planes: f.planes })).toEqual({ ok: false, refusal: { why: "no-founding" } });

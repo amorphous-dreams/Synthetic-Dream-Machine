@@ -52,7 +52,7 @@ export async function fakeAdmitResult(input?: { readonly atomSeed?: Uint8Array; 
   return {
     // The complete edge the ceremony returns; the faked ceremony carries the payload's own.
     ...(input?.payload?.deviceEdge ? { deviceEdge: input.payload.deviceEdge } : {}),
-    identitiesUrl: generateAutomergeUrl(), circlesUrl: generateAutomergeUrl(), sessionsUrl: generateAutomergeUrl(), intentsUrl: generateAutomergeUrl(),
+    identitiesUrl: generateAutomergeUrl(), sessionsUrl: generateAutomergeUrl(), intentsUrl: generateAutomergeUrl(),
     daemonUrl: generateAutomergeUrl(), personaUrl: generateAutomergeUrl(), personaBagId: "persona-wire-rig",
     contactCardB64: btoa("wire rig"), hearthDaemonUrl: null,
     archive: rest.held(),
