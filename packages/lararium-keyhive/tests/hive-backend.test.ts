@@ -302,6 +302,27 @@ test("two devices begin one layer apart, and a relay that opens nothing joins th
   expect([...laptop.faults, ...phone.faults, ...relay.faults]).toEqual([]);
 });
 
+test("RED a home that holds words under a lock nobody told it of says so, once, and falls silent when somebody does", async () => {
+  const { laptop } = await household(), wiki = layer("recipes/untold"), guest = new Vessel(98);
+  await guest.stand();
+  await laptop.hive.meet(await guest.hive.card()); await guest.hive.meet(await laptop.hive.card());
+  const mine = await begins(laptop, wiki); await write(laptop, mine, "a", "ours");
+  const lock = [...laptop.pieces.keys()][0]!;
+  await laptop.hive.seat(lock, guest.hive.id, "edit"); await guest.hive.hear(await laptop.hive.eventsFor(guest.hive.id));
+  // CONTROL: an address where nothing rests stays quiet.
+  const nothing = guest.backend.open(layer("recipes/empty").store as never); await guest.backend.trusts(layer("recipes/empty").store as never); await nothing.close();
+  expect(guest.faults).toEqual([]);
+  const shared = wire(laptop, guest); await shared.open(); await shared.settle();
+  const waiting = guest.backend.open(wiki.store as never); await guest.backend.trusts(wiki.store as never); await shared.settle();
+  const again = guest.backend.open(wiki.store as never); await guest.backend.trusts(wiki.store as never);
+  expect(guest.faults.filter((said) => said.includes("words-uncounted"))).toHaveLength(1);
+  expect(guest.faults.join()).toContain(lock);
+  await guest.backend.handed(wiki.store as never, [lock]);
+  await reads(await guest.repo.find<Note>(wiki.url), { a: "ours" });
+  expect(guest.faults.filter((said) => said.includes("words-uncounted"))).toHaveLength(1);
+  await waiting.close(); await again.close(); shared.cut();
+});
+
 test("a guest's own lock over our layer opens and enters nothing, and a guest reads each lock the share hands over", async () => {
   const { laptop, phone } = await household(), wiki = layer("recipes/shared"), guest = new Vessel(97);
   await guest.stand();
