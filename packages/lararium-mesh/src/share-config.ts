@@ -45,6 +45,7 @@ import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
 import { WIKI_WORD } from "./realm-prefix.js";
+import { isPlaceWiki } from "./wiki-recipe.js";
 import { readSlot, type SlotReading } from "./names-at-the-shore.js";
 
 /** The prefix every share entry titles under. */
@@ -336,6 +337,12 @@ export function matchlessShares(entries: readonly ShareEntry[], faces: readonly 
   return [...new Set(wikis.filter((e) => !stands(e) && !wikis.some((o) => o.slug === e.slug && stands(o))).map((e) => e.slug))].sort();
 }
 
+/** The household wikis this landing seats nobody in though no entry narrowed them: no open face here made one of that name. */
+export const unseatedHousehold = (household: readonly string[], landing: readonly ShareEntry[], faces: readonly Pick<ShareFace, "key">[]): string[] => {
+  const spoken = new Set([...landing.map((entry) => entry.slug), ...matchlessShares(landing, faces)]);
+  return [...new Set(household)].filter((slug) => WIKI_WORD.test(slug) && !isFacePrivateSlug(slug) && !isPlaceWiki(slug) && !spoken.has(slug)).sort();
+};
+
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
  * realm wiki `household` names (the slugs the house's realm labels hold) with no entry of its own takes the default entry, every
@@ -344,14 +351,17 @@ export function matchlessShares(entries: readonly ShareEntry[], faces: readonly 
  * whose own half names the wiki by reference never reads as its owner; where no owner answers, the wiki takes no default entry
  * this landing. An entry the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
  * A wiki whose entry names an owner no face here matches takes none either (`matchlessShares`): somebody narrowed it once.
+ * Every face here wears one human's hats, so the maker's own word (`wordOf`) rides along and each face opens the wiki by it.
  */
-export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null, faces: readonly Pick<ShareFace, "key">[]): ShareEntry[] {
+export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null, faces: readonly Pick<ShareFace, "key">[], wordOf: (slug: string) => string | null = () => null): ShareEntry[] {
   const out = [...entries], shut = new Set(matchlessShares(entries, faces));
   for (const slug of [...new Set(household)].sort()) {
     if (!WIKI_WORD.test(slug) || isFacePrivateSlug(slug) || shut.has(slug)) continue;
     const owner = ownerOf(slug);
     if (owner === null || owner === "" || shareEntryOwnedBy(entries, slug, owner)) continue;
-    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
+    // A word no address can spell rides along nowhere, and the id still opens the wiki.
+    const word = wordOf(slug), plain = word === null ? null : handleWord(word);
+    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, ...(word !== null && plain !== null && !houseKeeps(plain) ? { handle: word } : {}), note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
   }
   return out;
 }

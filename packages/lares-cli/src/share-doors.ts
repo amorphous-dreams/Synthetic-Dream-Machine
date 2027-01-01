@@ -212,9 +212,14 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" 
   await keyTheShares(doors, faces);
   // A label shelf that will not read names no household realm this landing, and the landing still rides.
   let household: string[] = [];
+  const householdMakers: Record<string, string> = {};
   const kept = sharesOnFile(doors, faces);
-  if (kept === null || "entries" in kept) try { household = [...new Set(readRealmLabels(doors.projections()).flatMap((l) => l.realms.map((r) => r.slug)))].sort(); } catch { household = []; }
-  const applied = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+  if (kept === null || "entries" in kept) try {
+    const labelled = readRealmLabels(doors.projections()).flatMap((l) => l.realms);
+    household = [...new Set(labelled.map((r) => r.slug))].sort();
+    for (const r of labelled) if (r.owner !== undefined) householdMakers[r.slug] = r.owner;
+  } catch { household = []; }
+  const applied = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, householdMakers, ...(extra ?? {}) });
   await restTheIds(doors, faces, applied);
   return applied;
 }

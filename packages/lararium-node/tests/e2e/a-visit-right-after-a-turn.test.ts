@@ -43,7 +43,7 @@ describe("a read of another face's page right after a turn", () => {
     keys[BEN] = String((await ask("share-list", { slug: "bens" }))["maker"]);
     await puts(`lar:///${DAEMON_PAGE}`, "ben keeps this");
     await two.wear(ANA);
-    await ask("share-set", { slug: "notes", kind: "wiki", owner: keys[ANA], read: keys[BEN], write: keys[BEN] });
+    await ask("share-set", { slug: "notes", kind: "wiki", owner: keys[ANA], read: keys[BEN], write: keys[BEN], handle: "notes" });
     expect(await ask("share-apply", { faces: [ANA, BEN].map((handleIndex) => ({ handleIndex, petname: ["ana", "ben"][handleIndex], key: keys[handleIndex] })) })).toMatchObject({ pending: 0 });
   });
 

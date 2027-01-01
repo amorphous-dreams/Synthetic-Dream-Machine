@@ -111,7 +111,7 @@ const filesUnder = (dir: string): string[] => !existsSync(dir) ? [] : readdirSyn
 
 describe("an old house's draft folder, through a real start", () => {
   test("each word stands in personal once, a name personal holds keeps both files, and a second start moves nothing", async () => {
-    const at = await stageFounded(), PERSONAL = "lar:///ha.ka.ba/wikis/notes/personal", faces = join(at.root, "faces");
+    const at = await stageFounded(), faces = join(at.root, "faces");
     const get = async (vessel: NodeVesselResult, title: string) => {
       const answer = await askVerb(at, vessel, "call", { verb: "get", params: { title: `lar://notes/#${encodeURIComponent(title)}` }, surface: "cli" });
       const held = outputOf(answer)["tiddler"] as { fields?: Record<string, string>; bag?: string } | undefined;
@@ -119,7 +119,9 @@ describe("an old house's draft folder, through a real start", () => {
     };
     // The house as it stood: a wiki of the face's own, and one draft its person began, resting in personal.
     const first = await composeLit(at, "notes");
-    expect((await askVerb(at, first.vessel, "init-wiki", { slug: "notes" }))["status"]).toBe("done");
+    const made = await askVerb(at, first.vessel, "init-wiki", { slug: "notes" });
+    expect(made["status"]).toBe("done");
+    const PERSONAL = `lar:///ha.ka.ba/wikis/${String(outputOf(made)["slug"])}/personal`;
     await first.down();
     const again = await composeLit(at, "notes");
     await again.vessel.homeWikiSettled();
