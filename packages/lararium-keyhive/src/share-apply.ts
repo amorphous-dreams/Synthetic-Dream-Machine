@@ -188,6 +188,8 @@ export interface ShareApplied {
   readonly endingsOwed?: readonly SeatNamed[];
   /** Each share whose memory on this device does not read: it opens nothing until a person shares it by name. */
   readonly unremembered?: readonly string[];
+  /** Each share that left the file while this device's note of it does not read: whoever it let in sits on, and nobody here can say who. */
+  readonly unlisted?: readonly string[];
   /**
    * Of the granted, how many MOVED something this landing: a delegation the owner's roster did not hold yet, an entry written into
    * a grantee's open half, or a grant that had waited behind its flag. A replay over a landed share moves none, so a door that
@@ -621,9 +623,11 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     }
   }
   // WHO LEFT THE FILE AND SITS ON A LOCK STILL gets named; one the lock lacks leaves the memory.
-  for (const [share, { entry, line }] of remembered) {
+  const unlisted: string[] = [];
+  for (const [share, { entry, line, torn: unread }] of remembered) {
     const stands = lines.find((one) => shareEntryKey(one) === share), held = seats.get(share)!;
     if (!line || (!stands && deps.landed!.goesOn(share))) continue;
+    if (unread && !stands) { unlisted.push(share); continue; }
     const owner = deps.faces.find((f) => f.key !== null && f.key === entry.owner)?.handleIndex ?? (stands ? ownerOf(stands) : null);
     const named = stands && !unshared.has(stands) ? resolveShare({ bag: shareEntryBag(stands), entries: [stands], faces: deps.faces, ...(owner === null ? {} : { owner }) }).read : [];
     for (const [who, locks] of [...held]) {
@@ -649,5 +653,5 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const standing = [...standingShares].map(shareEntryKey).sort();
   // Who still sits by another device's word has not left.
   const leftWhole = left.filter((one) => !cardEnds.some((held) => held.slug === one.slug && held.grantee === one.grantee));
-  return { granted, moved, pending, ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  return { granted, moved, pending, ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(unlisted.length > 0 ? { unlisted } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }

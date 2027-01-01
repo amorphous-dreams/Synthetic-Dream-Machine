@@ -38,10 +38,23 @@ export async function restLandedShare(state: Pick<CompositeStore, "put">, share:
   await state.put(mutableLarRecord(PREFIX + encodeURIComponent(share), fields, "share-apply"), { kind: "lares-verb", requestId: "share-apply" });
 }
 
+/** What a line that ends shares leads to: each share it ends, and every share a bare word might mean where more than one still seats somebody. */
+export interface SharesEnding { readonly ends: readonly string[]; readonly among: readonly string[] }
+
 /**
  * The shares a line names to end, each as this landing knows it: one the file holds, or one it lacks whose seats this device remembers. A wiki
  * only the household's default opens takes no ending here, since no person's line opened it. `kind`: a line about a bag ends no wiki of that word.
+ *
+ * A LOST SHARE ANSWERS TO ITS WORD, with its maker in front or bare. A bare word two makers' shares wear ends neither, and names both.
  */
-export function sharesToEnd(typed: readonly string[], inFile: readonly string[], landed: ReadonlyMap<string, LandedShare>, words: { readonly keyOf: (typed: string) => string; readonly said: (key: string) => string }, kind?: LandedShare["entry"]["kind"]): string[] {
-  return typed.flatMap((one) => inFile.includes(words.keyOf(one)) ? [words.keyOf(one)] : [...landed].filter(([key, { line, entry }]) => line && (kind === undefined || entry.kind === kind) && (key === one || key === words.keyOf(one) || words.said(key) === one)).map(([key]) => key).slice(0, 1));
+export function sharesToEnd(typed: readonly string[], inFile: readonly string[], landed: ReadonlyMap<string, LandedShare>, words: { readonly keyOf: (typed: string) => string; readonly said: (key: string) => string }, kind?: LandedShare["entry"]["kind"]): SharesEnding {
+  const ends: string[] = [], among: string[] = [], word = (said: string): string => said.slice(said.lastIndexOf("/") + 1);
+  for (const one of typed) {
+    const key = words.keyOf(one);
+    if (inFile.includes(key)) { ends.push(key); continue; }
+    const met = [...landed].filter(([share, { line, entry }]) => line && (kind === undefined || entry.kind === kind) && (share === one || share === key || words.said(share) === one || (!one.includes("/") && word(words.said(share)).toLowerCase() === one.toLowerCase())));
+    const seating = met.filter(([, { seats, torn }]) => seats.size > 0 || torn), [first, ...more] = seating.length > 0 ? seating : met.slice(0, 1);
+    if (more.length > 0) among.push(...seating.map(([share]) => words.said(share))); else if (first) ends.push(first[0]);
+  }
+  return { ends, among };
 }

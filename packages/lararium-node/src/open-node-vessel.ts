@@ -5744,8 +5744,13 @@ async function prepareNodeBootOn(
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
           const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug;
+          /** TORN MARKS BEGIN NOTHING: with no mark to read, a word might found a second wiki beside the one its folder holds. */
+          const tornMarks = (word: string): string | null => wornFace.key !== null && marksTorn(houseRoot, wornFace.key)
+            ? `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${word}" names none yet; its files rest whole` : null;
           /** Begin the wiki a folder's word names, under the id this face's mark holds or its book answers; the folder takes the mark. */
           const beginWiki = async (word: string): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
+            const torn = tornMarks(word);
+            if (torn !== null) throw new Error(torn);
             const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word }) as { slug?: unknown; status?: unknown; follows?: unknown } | null;
             if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
             // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
@@ -5764,8 +5769,8 @@ async function prepareNodeBootOn(
             if (leaf.owner === "realm" && elsewhere && runsAs(leaf) !== leaf.slug) return;
             if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(own), label, ownedElsewhere: elsewhere })) return;
             if (leaf.owner === "realm" && unsettled(leaf.slug).length > 0) return;
-            if (wornFace.key !== null && marksTorn(houseRoot, wornFace.key)) {
-              const why = `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${leaf.slug}" names none yet; its files rest whole`;
+            const why = tornMarks(leaf.slug);
+            if (why !== null) {
               named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: why });
               console.warn(`[faces] ${leafOf(leaf.dir)}: ${why}`);
               return;

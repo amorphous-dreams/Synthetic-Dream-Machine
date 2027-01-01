@@ -53,14 +53,16 @@ export interface WordsHeard { spaceOf(word: string): string | null; choices(word
 
 /**
  * A bag's address as a person types it (`bags/garden`, `wikis/garden/working`), with the word turned into the id its wiki runs under. A
- * word that leads to no id stands as typed: the house's bags, and a bag with no wiki around it. A word two wikis wear answers both names.
+ * word that leads to no id stands as typed: the house's bags, and a bag with no wiki around it. A word two wikis wear answers both names,
+ * and so does one a wiki wears while a plain bag of that very address stands (`stands`): one word would aim at two things.
  */
-export function bagAddressByWord(uri: string, book: WordsHeard): { readonly uri: string } | { readonly several: readonly string[] } {
+export function bagAddressByWord(uri: string, book: WordsHeard, stands = false): { readonly uri: string } | { readonly several: readonly string[] } {
   const head = [bagUri(""), wikiUri("")].find((one) => uri.startsWith(one));
   if (head === undefined) return { uri };
   const [word, ...rest] = uri.slice(head.length).split("/") as [string, ...string[]], several = book.choices(word), space = book.spaceOf(word);
   if (several.length > 1) return { several };
-  return { uri: space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri };
+  const turned = space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri;
+  return stands && turned !== uri ? { several: [uri, turned] } : { uri: turned };
 }
 
 type Shut = { readonly shut: WikiShut; readonly ids: readonly string[] };

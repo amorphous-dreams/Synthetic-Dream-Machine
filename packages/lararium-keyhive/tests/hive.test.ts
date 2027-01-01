@@ -89,7 +89,7 @@ test("a cold key founds a circle and leaves; a stolen device takes nothing over,
   await thief.seat(circle, phone.id, "edit"); await thief.seat(circle, planted.id, "edit"); await round(devices);
   const before = await laptop.seal(store, bytes("before")); await round(devices);
   expect(await Promise.all(devices.map(async (d) => words(await d.open(store, before.bytes))))).toEqual(["before", "before", "before", "before"]);
-  await expect(thief.unseat(circle, laptop.id)).rejects.toThrow(/no standing/);
+  await expect(thief.unseat(circle, laptop.id)).rejects.toThrow(/seat-held-by-another/);
   await expect(thief.seat(circle, planted.id, "admin")).rejects.toThrow(/cannot grant Admin/);
 
   root = await vessel(20).stand();   // the card alone: no archive, only the seed

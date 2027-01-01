@@ -1,4 +1,6 @@
 /** A wiki's share lands on real hives and real documents: the owner's own layer takes its guests, and each guest's catalog learns its name. */
+import { hiveOverPort, serveHive } from "../src/hive-port.js";
+import { SeatNeedsCard, unseatOnLocks } from "../src/share-seat.js";
 import { afterEach, expect, test } from "vitest";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { addressOfDocument, openRepo, parseAutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
@@ -148,6 +150,16 @@ test("two devices each seat one guest: one device's ending refuses by name, for 
   const landed = await share(desktop, [], { ends: [who] });
   expect([landed.removed, [...landed.held]]).toEqual([[], [[who, [lock]]]]);
   expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
+});
+
+test("a device that gave a guest no seat learns across its vessel's port that the seat answers to the card", async () => {
+  const desktop = await face(0x41), ben = await face(0x51), who = ben.circle.replace(/^0x/, "");
+  const { locks } = await share(desktop, [guest(ben, "read")]), laptop = await besides(desktop, 0x61), { port1, port2 } = new MessageChannel();
+  const stop = serveHive({ hive: laptop.hive, acts: null, backend: { news: async () => {} } } as unknown as Parameters<typeof serveHive>[0], port1 as never, () => {});
+  const over = await hiveOverPort(port2 as never);
+  expect((await over.seats(locks[0]!)).has(who)).toBe(true);
+  await expect(unseatOnLocks(over, [locks[0]!], who)).rejects.toBeInstanceOf(SeatNeedsCard);
+  stop(); port1.close(); port2.close();
 });
 
 test("two devices each let one guest in: once both said the same line, in either order, the guest leaves with no card", async () => {

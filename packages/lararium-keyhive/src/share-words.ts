@@ -88,7 +88,9 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
     if (named.has(runs) || mayHold(runs)) return false;
     return word !== undefined && !unclear.has(word.toLowerCase());
   });
-  const said = (value: unknown): unknown => typeof value === "string" ? words.get(value) ?? value
+  // A share the file lost has no entry to learn from, so its key speaks the word its maker's book gives the id.
+  const byBook = (key: string): string => { const cut = key.lastIndexOf("/") + 1, word = cut > 0 && spellsId(key.slice(cut)) ? wordOf.get(key.slice(cut)) : undefined; return word === undefined ? key : key.slice(0, cut) + word; };
+  const said = (value: unknown): unknown => typeof value === "string" ? words.get(value) ?? byBook(value)
     : Array.isArray(value) ? value.map(said)
     : value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, held]) => [key, said(held)])) : value;
   return { entries: [...lists.values()], wikis, before, keyOf: (typed) => keys.get(typed) ?? typed, household, said: said as SharesTurned["said"] };

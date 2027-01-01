@@ -558,6 +558,12 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect((await desktop.land({ afresh: [{ slug: "owner/notes", grantee: 1 }] })).unremembered).toBeUndefined(); expect([...locks.bag.keys()]).toEqual([1, 2]);
   });
 
+  test("a memory that does not read for a share that left the file gets named too: whoever it let in sits on", async () => {
+    const locks = both(), desktop = device(locks, []);
+    desktop.memory.set("owner/notes", { entry: { slug: "notes", kind: "wiki", owner: "owner" }, line: true, seats: new Map(), torn: true });
+    const landed = await desktop.land(); expect([landed.unlisted, landed.unremembered]).toEqual([["owner/notes"], undefined]);
+  });
+
   test("a wiki that refuses silences no ending owed on another, and a share this device ended tells of no other device", async () => {
     const locks = both(), desktop = device(locks, [line("ben"), line("cy", "", "diary")]), said: string[] = [];
     await desktop.land(); desktop.at.refuses = "notes"; desktop.at.lines = [line("ben")];

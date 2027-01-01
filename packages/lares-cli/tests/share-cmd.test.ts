@@ -211,6 +211,16 @@ describe("the share door", () => {
     expect(named.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual([{ slug: `${HUMAN}/garden`, grantee: 2 }]);
   });
 
+  test("a lost share's answer names its maker: the card's seats still match, two makers ask whose, and a vessel that says nothing leaves the line to run", async () => {
+    const at = `${HUMAN}/garden`, line = args(["garden"], {}, { remove: true });
+    const run = async (applied: object | null) => { const f = fake({ file: serializeShareFile([]) }); const code = await cmdShare("wiki", { ...f.doors, verb: async (name) => name === "share-apply" ? applied as never : {} })(line); return [code, f.err.join("\n")] as const; };
+    const held = await run({ unshares: [at], cardEnds: [{ slug: at, kind: "wiki", owner: 0, grantee: 1, circle: "c", locks: ["l"] }] });
+    expect(held[0]).toBe(1); expect(held[1]).toContain("On that device, run: lares wiki share garden remove=true");
+    const whose = await run({ unshares: [], unsharesAmong: [at, `${ENGINEER}/garden`] }); expect(whose[0]).toBe(2); expect(whose[1]).toMatch(/owner=h0 .*owner=h1 /);
+    expect((await run(null))[1]).toContain("no vessel answered"); expect((await run({ unshares: [at], standing: [at] }))[1]).toContain("still reads it");
+    expect(seatsElsewhereLines({ unlisted: [at] }, FACES)[0]).toContain("garden left config/");
+  });
+
   test("each seat another device ended, and each one the file no longer names, prints the line that answers it", () => {
     expect(seatsElsewhereLines(null, FACES)).toEqual([]);
     const said = seatsElsewhereLines({ endedElsewhere: [{ slug: `${HUMAN}/garden`, kind: "wiki", grantee: 1 }], endingsOwed: [{ slug: "sdm", kind: "bag", grantee: 1 }, { slug: `${HUMAN}/notes`, kind: "wiki", grantee: 2, whole: true }] }, FACES);

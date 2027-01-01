@@ -146,6 +146,7 @@ export function seatsElsewhereLines(applied: Record<string, unknown> | null, fac
   return [
     ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
     ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
+    ...(Array.isArray(applied?.["unlisted"]) ? applied["unlisted"] as string[] : []).map((slug) => `${slug.slice(slug.lastIndexOf("/") + 1)} left config/${SHARE_CONFIG_FILE}, and this device lost its note of whom it let in, so they may read it yet; name each of them in a share line, then run that line with remove=true`),
     ...(Array.isArray(applied?.["unremembered"]) ? applied["unremembered"] as string[] : []).map((slug) => `this device lost its note of whom it let into ${slug.slice(slug.lastIndexOf("/") + 1)}, so it lets nobody in there; to share it with everyone its line names, name one of them in a share line again`),
   ];
 }
@@ -241,18 +242,28 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         // A SHARE THE FILE LOST still seats whom it gave: the vessel remembers them, and this line names the share to end.
         const lost = shareEntryKey({ slug, ...(owner ? { owner } : {}) }), unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [lost], kind }).catch(() => null);
         let ended = await unshare();
-        const byCard = heldSeats(ended, lost);
+        // The vessel says which share the word led to, its maker in front; each answer names the share so.
+        const among = Array.isArray(ended?.["unsharesAmong"]) ? ended["unsharesAmong"] as string[] : [], met = Array.isArray(ended?.["unshares"]) ? ended["unshares"] as string[] : [], share = met[0] ?? lost;
+        if (among.length > 0) {
+          const makers = among.map((one) => faces.find((f) => f.key !== null && one.startsWith(`${f.key}/`))).flatMap((f) => f ? [`owner=h${f.handleIndex} (${shareWho(faces, f.handleIndex)})`] : []);
+          doors.err(`lares ${kind} share: ${among.length} faces here each shared a ${slug} the file lost, so this line ended none; name whose: ${makers.join(", ")}`); return 2;
+        }
+        const sits = (): boolean => Array.isArray(ended?.["standing"]) && ended["standing"].includes(share);
+        const byCard = heldSeats(ended, share);
         if (byCard.length > 0) {
-          const first = whoLeft(ended, faces, lost), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
+          const first = whoLeft(ended, faces, share), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
           if (byHand) ended = await unshare();
           // ONLY A LANDING THAT FINDS NOBODY LEFT says so: one that answered nothing, or names a seat still held, leaves the line to run once more.
-          if (!byHand || ended === null || heldSeats(ended, lost).length > 0 || (Array.isArray(ended["standing"]) && ended["standing"].includes(lost))) {
+          if (!byHand || ended === null || heldSeats(ended, share).length > 0 || sits()) {
             if (first !== null) doors.err(`  ${first} left already.`);
             doors.err(`lares ${kind} share: ${byHand ? `this device could not confirm that everybody left ${slug}` : `whoever your other device let in still reads ${slug}`}. To try again: ${lineTyped}`);
             return 1;
           }
           doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`);
           return 0;
+        }
+        if (ended === null || sits()) {
+          doors.err(`lares ${kind} share: config/${SHARE_CONFIG_FILE} holds no entry for ${slug}, and ${ended === null ? "no vessel answered to say whom it still seats" : "whom it let in still reads it while a face of that share stands shut here"}. To try again: ${lineTyped}`); return 1;
         }
         const layers = Array.isArray(ended?.["workingLayers"]) ? ended["workingLayers"] as Array<{ removed?: unknown }> : [], left = layers.some((w) => Array.isArray(w.removed) && w.removed.length > 0);
         if (Number(ended?.["revoked"] ?? 0) > 0 || left) { doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`); return 0; }

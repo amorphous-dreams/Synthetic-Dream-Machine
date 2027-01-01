@@ -41,8 +41,8 @@ export class SeatNeedsCard extends Error {
     super("seat-held-by-another: another device seated this guest, so this one cannot end the seat; your card can", { cause });
   }
 }
-/** How a hive says the seat answers to another hand: another device's word holds it, or this device gave it none (keyhive's own `RevokeMemberError`). */
-const answersElsewhere = (error: unknown): boolean => error instanceof Error && (error.name === "RevokeMemberError" || error.message.startsWith("seat-held-by-another"));
+/** How a hive says the seat answers to another hand: another device's word holds it, or this device gave it none (`Hive.unseat`). The message alone crosses a vessel's port. */
+const answersElsewhere = (error: unknown): boolean => error instanceof Error && error.message.startsWith("seat-held-by-another");
 /** End one seat from this device. Any other fault goes through as it came: nobody gets asked for a card over a busy hive. Where the hive refuses and the guest still sits, the seat answers to the card, and this gives back the refusal. */
 export async function endSeatHere(door: Pick<OwnerDoor, "unseat" | "seats">, lock: string, circle: string, keeping: readonly string[]): Promise<{ readonly held: unknown } | null> {
   try { await door.unseat(lock, circle, [...keeping]); return null; }

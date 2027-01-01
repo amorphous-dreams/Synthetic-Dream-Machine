@@ -17,8 +17,7 @@ test("a guest another device seated too refuses by name, and only after the next
 });
 
 test("a hive that fails for any other reason asks for no card: its own fault goes through", async () => {
-  const seats = new Map([["ben", "read"]]), lacking = Object.assign(new Error("no standing to revoke that member"), { name: "RevokeMemberError" });
-  const door = (fault: Error) => ({ id: "device", seats: async () => seats as never, unseat: async () => { throw fault; } });
+  const seats = new Map([["ben", "read"]]), door = (fault: Error) => ({ id: "device", seats: async () => seats as never, unseat: async () => { throw fault; } });
   await expect(unseatOnLocks(door(new Error("hive-closing")), ["lock"], "ben")).rejects.toThrow("hive-closing");
-  await expect(unseatOnLocks(door(lacking), ["lock"], "ben")).rejects.toBeInstanceOf(SeatNeedsCard);
+  await expect(unseatOnLocks(door(new Error("seat-held-by-another: another device holds it")), ["lock"], "ben")).rejects.toBeInstanceOf(SeatNeedsCard);
 });

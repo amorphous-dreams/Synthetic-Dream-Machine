@@ -485,7 +485,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       makers.push({ key: f.key, words: await book.words(), joined: await book.joined(), oneSpace: await book.oneSpace() });
     }
     const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
-    const ends = unshare.length === 0 ? [] : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);
+    const { ends, among } = unshare.length === 0 ? { ends: [], among: [] } : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);
     const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
@@ -547,6 +547,6 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
           || (entry.kind === "wiki" && !spellsId(entry.slug) && share.startsWith(`${entry.owner ?? ""}/`))),
       },
     }));
-    return { wikis: shares.wikis, ...shares.said({ ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) }) };
+    return { wikis: shares.wikis, ...shares.said({ ok: true, ...applied, ...(unshare.length > 0 ? { unshares: [...ends], ...(among.length > 0 ? { unsharesAmong: [...among] } : {}) } : {}), waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) }) };
   });
 }
