@@ -14,6 +14,7 @@
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
+import { seatsToGive } from "./seats-to-give.js";
 
 type OwnerDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins">;
 type GranteeDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "handed">;
@@ -34,10 +35,10 @@ const documentOf = (url: string): string => {
 const staying = (held: ReadonlyMap<string, string>, owner: string, leaving: string): string[] =>
   [...held].filter(([who, power]) => power !== "admin" && who !== owner && who !== leaving).map(([who]) => who);
 
-/** Seat a circle the owner's hive already knows on each lock. Answers whether any seat moved. */
-export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat" | "seats">, locks: readonly string[], circle: string, access: "read" | "edit"): Promise<boolean> {
+/** Seat a circle the owner's hive already knows, each lock with its own right. Answers whether any seat moved. */
+export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat" | "seats">, seats: ReadonlyMap<string, "read" | "edit">, circle: string): Promise<boolean> {
   let fresh = false;
-  for (const lock of locks) {
+  for (const [lock, access] of seats) {
     const held = await door.seats(lock), power = held.get(circle);
     if (power === access) continue;
     if (power !== undefined && access === "read") await door.unseat(lock, circle, staying(held, door.id, circle));
@@ -58,25 +59,19 @@ export async function unseatOnLocks(door: Pick<OwnerDoor, "id" | "unseat" | "sea
   return ended;
 }
 
-/** Seat the grantee's circle on the bag. Answers whether any seat moved, and the locks the grant handed over. */
-export async function seatGrantee({ url, owner, grantee, access }: SharedSeat & { readonly access: "read" | "edit" }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[] }> {
+/** Seat the grantee's circle on the bag. Answers whether any seat moved, and the locks the grant handed over; `gone` where another device ended that seat (`seats-to-give`), so nothing moved. */
+export async function seatGrantee({ url, owner, grantee, access, landed }: SharedSeat & { readonly access: "read" | "edit"; readonly landed?: ReadonlyMap<string, "read" | "edit"> }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[]; readonly gone?: true }> {
   const documentId = documentOf(url), circle = bareId(grantee.circle);
   if (!(await owner.door.holds(documentId))) await owner.door.begins(documentId);
   const locks = await owner.door.locks(documentId);
   await grantee.door.meet(await owner.door.card()); await owner.door.meet(await grantee.door.card());
   await owner.door.hear(await grantee.door.eventsFor(grantee.door.id));
-  const fresh = await seatOnLocks(owner.door, locks, circle, access);
+  const seats = seatsToGive(await Promise.all(locks.map(async (lock) => ({ lock, held: await owner.door.seats(lock) }))), circle, access, landed);
+  const fresh = seats !== null && await seatOnLocks(owner.door, seats, circle);
   await grantee.door.hear(await owner.door.eventsFor(grantee.door.id));
+  if (seats === null) return { fresh, locks, gone: true };
   await grantee.door.handed(documentId, locks);
   return { fresh, locks };
-}
-
-/** What the grantee's circle may do on the bag, by the owner's own hive: its right on the first lock that seats it, or null. */
-export async function granteeSits({ url, owner, grantee }: SharedSeat): Promise<"read" | "edit" | null> {
-  const documentId = documentOf(url), circle = bareId(grantee.circle);
-  if (!(await owner.door.holds(documentId))) return null;
-  for (const lock of await owner.door.locks(documentId)) { const power = (await owner.door.seats(lock)).get(circle); if (power !== undefined) return power === "read" ? "read" : "edit"; }
-  return null;
 }
 
 /** End the grantee circle's seat on the bag. Answers whether a seat ended. */

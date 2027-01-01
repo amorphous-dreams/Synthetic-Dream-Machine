@@ -89,15 +89,24 @@ test("a circle no share here names keeps its seat and gets named; a share a pers
   expect(await landLayerSeats(owner.device, { ...base, members: [], ends: "all" })).toMatchObject({ removed: [one.circle], beside: [] });
 });
 
-test("a share that stands as it landed moves nothing: an ended seat stays ended, a right another device turned stays turned, and a store laid since takes the guest in", async () => {
+test("a share that stands as it landed moves nothing: a right another device turned stays turned, and a store laid since takes the guest in with it", async () => {
   const owner = await face(0xd1), one = await face(0xe1);
   await acquaint(owner.device, one);
-  const store = await owner.device.storeBorn(owner.circle), base = { slug: "recipes", keeps: [owner.circle] }, settled = [{ circle: one.circle, access: "write" as const, settled: true }];
+  const store = await owner.device.storeBorn(owner.circle), base = { slug: "recipes", keeps: [owner.circle] }, landed = new Map([[store, "edit"]] as const);
   await landLayerSeats(owner.device, { ...base, stores: [store], members: [{ circle: one.circle, access: "read" }] });
   const later = await owner.device.storeBorn(owner.circle);
-  expect(await landLayerSeats(owner.device, { ...base, stores: [store, later], members: settled })).toMatchObject({ demoted: [], gone: [] });
+  expect(await landLayerSeats(owner.device, { ...base, stores: [store, later], members: [{ circle: one.circle, access: "write", landed }] })).toMatchObject({ demoted: [], gone: [] });
   expect([await owner.device.power(store, one.device.id), await owner.device.power(later, one.device.id)]).toEqual(["read", "read"]);
-  await landLayerSeats(owner.device, { ...base, stores: [store, later], members: [], ends: "all" });
-  expect(await landLayerSeats(owner.device, { ...base, stores: [store, later], members: settled })).toEqual({ seated: [], removed: [], demoted: [], gone: [one.circle], beside: [] });
-  expect((await landLayerSeats(owner.device, { ...base, stores: [store, later], members: [{ circle: one.circle, access: "write" }] })).seated, "named afresh").toEqual([one.circle]);
+});
+
+test("an ending heard on one lock and not yet the other keeps the guest out of both, until a person names them afresh", async () => {
+  const owner = await face(0xd1), one = await face(0xe1);
+  await acquaint(owner.device, one);
+  const stores = [await owner.device.storeBorn(owner.circle), await owner.device.storeBorn(owner.circle)], base = { slug: "recipes", keeps: [owner.circle], stores };
+  await landLayerSeats(owner.device, { ...base, members: [{ circle: one.circle, access: "read" }] });
+  await landLayerSeats(owner.device, { ...base, stores: [stores[1]!], members: [], ends: "all" });
+  const landed = new Map(stores.map((store) => [store, "read"] as const));
+  for (const access of ["read", "write"] as const) expect(await landLayerSeats(owner.device, { ...base, members: [{ circle: one.circle, access, landed }] })).toEqual({ seated: [], removed: [], demoted: [], gone: [one.circle], beside: [] });
+  expect(await owner.device.power(stores[1]!, one.device.id)).toBe(null);
+  expect((await landLayerSeats(owner.device, { ...base, members: [{ circle: one.circle, access: "read" }] })).seated).toEqual([one.circle]);
 });

@@ -17,7 +17,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseShareFile, resolveShare, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
-import { cmdShare, faceKeysOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
+import { cmdShare, faceKeysOf, seatsElsewhereLines, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
 import { demotedLine, landShares, matchlessLine, readBackOnExpiry, unhandedLine, type ShareDoors, renameInShares } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm, writeFaceLabel } from "@lararium/node";
@@ -198,7 +198,23 @@ describe("the share door", () => {
     expect(await cmdShare("bag", g.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(2);
     expect(g.file()).toBe(standing);
     expect(await cmdShare("bag", g.doors)(args(["nothing-here"], {}, { remove: true }))).toBe(2);
-    expect(g.verbs).toEqual([]);
+    expect(g.verbs.map((v) => [v.name, v.args["unshare"]]), "the vessel says whether it seated anybody under that word").toEqual([["share-apply", ["nothing-here"]]]);
+    expect(g.file()).toBe(standing);
+  });
+
+  test("a share the file lost ends by its own line, and a name the file lost rides the line that takes it out", async () => {
+    const lost = fake({ file: serializeShareFile([]), applied: { revoked: 1 } });
+    expect(await cmdShare("wiki", lost.doors)(args(["garden"], { owner: "h0" }, { remove: true }))).toBe(0);
+    expect(lost.verbs[0]!.args["unshare"]).toEqual([`${HUMAN}/garden`]); expect(lost.out.join("\n")).toContain("the seats it had given end");
+    const named = fake({ file: serializeShareFile([{ slug: "garden", kind: "wiki", read: ENGINEER, write: "", owner: HUMAN }]) });
+    expect(await cmdShare("wiki", named.doors)(args(["garden"], { owner: "h0", "read-remove": "h2" }))).toBe(0);
+    expect(named.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual([{ slug: `${HUMAN}/garden`, grantee: 2 }]);
+  });
+
+  test("each seat another device ended, and each one the file no longer names, prints the line that answers it", () => {
+    expect(seatsElsewhereLines(null, FACES)).toEqual([]);
+    const said = seatsElsewhereLines({ endedElsewhere: [{ slug: `${HUMAN}/garden`, kind: "wiki", grantee: 1 }], endingsOwed: [{ slug: "sdm", kind: "bag", grantee: 1 }, { slug: `${HUMAN}/notes`, kind: "wiki", grantee: 2, whole: true }] }, FACES);
+    expect(said.map((line) => /run `(.*)`$/.exec(line)?.[1])).toEqual(["lares wiki share garden read=joshua-fontany-engineer", "lares bag share sdm read-remove=joshua-fontany-engineer", "lares wiki share notes remove=true"]);
   });
 
   test("SH9 — a remove that cannot revoke a landed grant refuses to say unshared: the entry stays in the file and the control document, and the line names what still reads", async () => {

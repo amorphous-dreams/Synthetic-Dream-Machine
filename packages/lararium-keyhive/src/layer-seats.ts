@@ -5,7 +5,7 @@
  * whose seat ends. A circle on the lock that this device's share never named sits there by another device's word, so the landing moves
  * nothing of it and names it (`beside`).
  *
- * A SHARE THAT STANDS AS THIS DEVICE LAST LANDED IT ASKS FOR NOTHING (`settled`). Where such a circle has left the lock, another device
+ * A SHARE THAT STANDS AS THIS DEVICE LAST LANDED IT ASKS FOR NOTHING (`seats-to-give`). Where such a circle has left the lock, another device
  * ended it, and the landing names it (`gone`) and seats nobody.
  *
  * A FACE SITS BY ITS CIRCLE, so every device of that face reads what the circle may.
@@ -22,9 +22,10 @@ import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
+import { seatsToGive, type SeatRight } from "./seats-to-give.js";
 
 /** One face a share names, by its circle's id. */
-export interface LayerMember { readonly circle: string; readonly access: "read" | "write"; /** This device's share stands as it last landed for this face. */ readonly settled?: boolean }
+export interface LayerMember { readonly circle: string; readonly access: "read" | "write"; /** What this device last asked for this face, by store; absent where a person names it now. */ readonly landed?: ReadonlyMap<string, SeatRight> }
 
 export interface LayerLanding {
   readonly slug: string;
@@ -47,18 +48,15 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   // The hive names each seat bare, so every name a record hands over reads bare before the two meet.
   const kept = new Set([hive.id, ...landing.keeps].map(bareId));
   const lists = await Promise.all(landing.stores.map(async (store) => ({ store, held: await hive.seats(store) })));
-  const wanted = new Map<string, "read" | "edit">(), gone: string[] = [], named = new Set(landing.members.map((m) => bareId(m.circle)));
-  for (const { circle, access, settled } of landing.members) {
-    const who = bareId(circle), sits = lists.flatMap(({ held }) => held.get(who) ?? [])[0];
-    if (kept.has(who)) continue;
-    if (settled && sits === undefined && lists.length > 0) gone.push(who);
-    // A settled circle keeps the right the lock gives it; a store this wiki laid since takes it in with that same right.
-    else wanted.set(who, settled ? (sits === "read" ? "read" : "edit") : access === "write" ? "edit" : "read");
+  const wanted = new Map<string, ReadonlyMap<string, SeatRight>>(), gone: string[] = [], named = new Set(landing.members.map((m) => bareId(m.circle)));
+  for (const { circle, access, landed } of landing.members) {
+    const who = bareId(circle), seats = kept.has(who) ? undefined : seatsToGive(lists.map(({ store, held }) => ({ lock: store, held })), who, access === "write" ? "edit" : "read", landed);
+    if (seats === null) gone.push(who); else if (seats) wanted.set(who, seats);
   }
   const ends = landing.ends === "all" ? null : new Set((landing.ends ?? []).map(bareId));
   const plans = lists.map(({ store, held }) => {
     const removed = [...held.keys()].filter((who) => !kept.has(who) && !wanted.has(who) && (ends === null || ends.has(who)));
-    const moving = [...wanted].filter(([who, power]) => held.get(who) !== power);
+    const moving = [...wanted].map(([who, seats]) => [who, seats.get(store)!] as const).filter(([who, power]) => held.get(who) !== power);
     // Ending a seat ends the seats it gave, so everyone staying gets named; an admin seat came with the store, and no writer gave it.
     const staying = [...held].filter(([who, power]) => power !== "admin" && who !== hive.id && !removed.includes(who)).map(([who]) => who);
     return { store, staying, removed, demoted: moving.filter(([who, power]) => power === "read" && held.has(who)).map(([who]) => who), seating: moving, entering: moving.filter(([who]) => !held.has(who)), beside: [...held.keys()].filter((who) => !kept.has(who) && !named.has(who) && !removed.includes(who)) };

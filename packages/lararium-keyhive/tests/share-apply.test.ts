@@ -22,6 +22,7 @@ import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { setFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
+import { seatsToGive } from "../src/seats-to-give.js";
 import { applyShares, handedEntry, handedLocks, madeItsOwn, type LandedShare, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
@@ -484,52 +485,77 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(asked).toEqual([]);
   });
 
-  /** One device's landings over one lock: its memory, and the lock itself, which other devices move too. */
-  const device = (lock: Map<number, "read" | "edit">, lines: ShareEntry[]) => {
-    const memory = new Map<string, LandedShare>(), at = { lines, hand: true }, ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), halves = [ownerHalf, half(), half()];
-    const layered: Array<"all" | readonly string[]> = [];
+  /** One device's landings over a bag's lock and a layer's, which other devices move too: its memory, and the real rule on both roads. */
+  type Lock = Map<number, "read" | "edit">;
+  const device = (locks: { bag: Lock; layer: Lock }, lines: ShareEntry[]) => {
+    const memory = new Map<string, LandedShare>(), at = { lines, refuses: "" }, ownerHalf = half({ [NOTES]: "automerge:notesDoc", [bagUri("diary")]: "automerge:diaryDoc" }), halves = [ownerHalf, half(), half()];
+    const give = (lock: Lock, name: string, n: number, asked: "read" | "edit", landed?: ReadonlyMap<string, "read" | "edit">): boolean => {
+      const seats = seatsToGive([{ lock: name, held: new Map([...lock].map(([who, right]) => [String(who), right])) }], String(n), asked, landed);
+      if (seats) lock.set(n, seats.get(name)!);
+      return seats !== null;
+    };
     const land = (more: Partial<Parameters<typeof applyShares>[0]> = {}) => applyShares({
       entries: async () => at.lines, salt: "salt", flag, faces: ["owner", "ben", "cy"].map((key, n) => ({ handleIndex: n, key, petname: key, group: `g${n}`, catalog: async () => halves[n]! })),
-      grant: async (g) => { lock.set(g.grantee, g.access); }, revoke: async (g) => { lock.delete(g.grantee); }, sits: async (g) => lock.get(g.grantee) ?? null,
-      workingLayer: async (entry, _owner, members, ends) => { layered.push(ends); return { slug: entry.slug, members: members.length, removed: [] }; },
-      landed: { read: async () => new Map(memory), rest: async (share, one) => void memory.set(share, one), line: () => true, goesOn: () => false, hand: at.hand }, ...more,
+      grant: async (g) => give(locks.bag, "bag", g.grantee, g.access, g.landed) ? { locks: ["bag"] } : { locks: ["bag"], gone: true as const },
+      revoke: async (g) => locks.bag.delete(g.grantee),
+      sits: async (_owner, grantee, asked) => asked.some((name) => locks[name as "bag" | "layer"].has(grantee)),
+      workingLayer: async (entry, _owner, members, ends) => {
+        if (entry.slug === at.refuses) throw new Error("seat-needs-a-hand");
+        for (const n of [...locks.layer.keys()]) if (ends === "all" || ends.includes(`g${n}`)) locks.layer.delete(n);
+        const gone = members.filter((m) => !give(locks.layer, "layer", m.handleIndex, m.access === "write" ? "edit" : "read", m.landed)).map((m) => m.group);
+        return { slug: entry.slug, members: members.length, removed: [], locks: ["layer"], gone };
+      },
+      landed: { read: async () => new Map(memory), rest: async (share, one) => void memory.set(share, one), line: () => true, goesOn: () => false }, ...more,
     });
-    return { at, land, layered };
+    return { at, land, memory };
   };
-  const line = (read: string, write = ""): ShareEntry => ({ slug: "notes", kind: "wiki", owner: "owner", read, write });
+  const both = (): { bag: Lock; layer: Lock } => ({ bag: new Map(), layer: new Map() });
+  const line = (read: string, write = "", slug = "notes"): ShareEntry => ({ slug, kind: "wiki", owner: "owner", read, write });
+  const ben = (locks: { bag: Lock; layer: Lock }) => [locks.bag.get(1), locks.layer.get(1)];
 
   test("one device ends a guest, and the other lands its unchanged line: the guest stays out until a person names them", async () => {
-    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben")]);
-    await desktop.land(); expect([...lock]).toEqual([[1, "read"]]);
-    lock.delete(1);
-    expect(await desktop.land()).toMatchObject({ endedElsewhere: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock]).toEqual([]);
-    expect(await desktop.land(), "and at every landing after").toMatchObject({ endedElsewhere: [{ grantee: 1 }] });
-    await desktop.land({ afresh: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock]).toEqual([[1, "read"]]);
+    const locks = both(), desktop = device(locks, [line("ben")]);
+    await desktop.land(); expect(ben(locks)).toEqual(["read", "read"]);
+    locks.bag.delete(1); locks.layer.delete(1);
+    for (const turn of ["at once", "and at every landing after"]) expect(await desktop.land(), turn).toMatchObject({ endedElsewhere: [{ slug: "owner/notes", kind: "wiki", grantee: 1 }] });
+    desktop.at.lines = [line("", "ben")]; await desktop.land(); expect(ben(locks), "a turned right names nobody afresh").toEqual([undefined, undefined]);
+    desktop.at.lines = [line("ben")]; await desktop.land({ afresh: [{ slug: "owner/notes", grantee: 1 }] }); expect(ben(locks)).toEqual(["read", "read"]);
   });
 
-  test("a right another device turned stays as the lock gives it", async () => {
-    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben")]);
-    await desktop.land(); lock.set(1, "edit"); await desktop.land();
-    expect(lock.get(1)).toBe("edit");
-    desktop.at.lines = [line("", "ben")]; await desktop.land(); desktop.at.lines = [line("ben")]; await desktop.land();
-    expect(lock.get(1), "a line a person turned acts").toBe("read");
+  test("a right another device turned stays as the lock gives it, and a line a person turned acts on both locks", async () => {
+    const locks = both(), desktop = device(locks, [line("ben")]);
+    await desktop.land(); locks.bag.set(1, "edit"); locks.layer.set(1, "edit"); await desktop.land(); expect(ben(locks)).toEqual(["edit", "edit"]);
+    desktop.at.lines = [line("", "ben")]; await desktop.land(); desktop.at.lines = [line("ben")];
+    await desktop.land({ retract: [{ slug: "owner/notes", grantee: 1 }] }); expect(ben(locks), "a seat this landing ended itself").toEqual(["read", "read"]);
   });
 
-  test("a name a hand took out of the file ends that seat, and a landing with no hand says it waits", async () => {
-    const lock = new Map<number, "read" | "edit">(), desktop = device(lock, [line("ben cy")]);
-    await desktop.land(); desktop.at.lines = [line("cy")]; desktop.at.hand = false;
-    expect(await desktop.land()).toMatchObject({ endingsOwed: [{ slug: "owner/notes", grantee: 1 }] }); expect([...lock.keys()]).toEqual([1, 2]);
-    desktop.at.hand = true; desktop.layered.length = 0;
-    const out = await desktop.land(); expect(out.endingsOwed).toBeUndefined(); expect([...lock.keys()]).toEqual([2]); expect(desktop.layered).toEqual([["g1"]]);
-    desktop.at.lines = []; await desktop.land(); expect([...lock], "a whole line taken out").toEqual([]); expect(desktop.layered.at(-1)).toBe("all");
+  test("a wiki that waits on a person keeps no other from resting what it seated, and the refusal still speaks", async () => {
+    const locks = both(), desktop = device(locks, [line("ben"), line("ben", "", "diary")]);
+    desktop.at.refuses = "notes";
+    await expect(desktop.land()).rejects.toThrow("seat-needs-a-hand");
+    expect([...desktop.memory.get("owner/diary")!.seats.get("ben")!.keys()].sort()).toEqual(["bag", "layer"]);
+    expect([...desktop.memory.get("owner/notes")!.seats.get("ben")!.keys()], "the layer that refused seated nobody").toEqual(["bag"]);
+    desktop.at.refuses = ""; locks.layer.delete(1); desktop.at.lines = [line("ben")];
+    expect((await desktop.land()).endedElsewhere, "a lock nobody asked on tells of no ending").toBeUndefined(); expect(locks.layer.get(1)).toBe("read");
   });
 
-  test("a device with no memory of a guest ends nobody, and an entry that went on under another name ends nobody", async () => {
-    const lock = new Map<number, "read" | "edit">([[1, "read"]]), laptop = device(lock, [line("cy")]);
-    await laptop.land(); expect([...lock.keys()].sort()).toEqual([1, 2]);
-    laptop.at.lines = [];
-    await laptop.land({ landed: { read: async () => new Map([["owner/notes", { entry: { slug: "notes", kind: "wiki", owner: "owner" }, line: true, seats: new Map([["cy", "read"]]) }]]), rest: async () => {}, line: () => true, goesOn: () => true, hand: true } });
-    expect([...lock.keys()].sort()).toEqual([1, 2]);
+  test("a name that left the file keeps its seat and gets named while the lock holds it; the line that names it ends it", async () => {
+    const locks = both(), desktop = device(locks, [line("ben cy")]);
+    await desktop.land(); desktop.at.lines = [line("cy")];
+    expect((await desktop.land()).endingsOwed).toEqual([{ slug: "owner/notes", kind: "wiki", grantee: 1 }]); expect(ben(locks)).toEqual(["read", "read"]);
+    expect((await desktop.land({ retract: [{ slug: "owner/notes", grantee: 1 }] })).endingsOwed).toBeUndefined(); expect(ben(locks)).toEqual([undefined, undefined]);
+    desktop.at.lines = [];
+    expect((await desktop.land()).endingsOwed, "an emptied file ends nobody").toEqual([{ slug: "owner/notes", kind: "wiki", grantee: 2, whole: true }]);
+    await desktop.land({ unshare: ["owner/notes"] }); expect([locks.bag.size, locks.layer.size]).toEqual([0, 0]);
+    expect((await desktop.land()).endingsOwed).toBeUndefined();
+  });
+
+  test("a guest another device ended leaves no ending owed once the file drops them, and a share that goes on elsewhere owes none", async () => {
+    const locks = both(), desktop = device(locks, [line("ben")]);
+    await desktop.land(); locks.bag.delete(1); locks.layer.delete(1); desktop.at.lines = [line("")];
+    expect((await desktop.land()).endingsOwed).toBeUndefined(); expect(desktop.memory.get("owner/notes")!.seats.size).toBe(0);
+    const moved = device(both(), [line("ben")]); await moved.land(); moved.at.lines = [];
+    expect((await moved.land({ landed: { read: async () => new Map(moved.memory), rest: async () => {}, line: () => true, goesOn: () => true } })).endingsOwed).toBeUndefined();
   });
 
   test("RED SA15 — the landing grants the face whose key the entry names, whatever word it wears today, and never the face that took its old word", async () => {

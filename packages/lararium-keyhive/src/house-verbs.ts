@@ -47,8 +47,9 @@ import { watchLateWords } from "./late-words.js";
 import { stateLayerOf } from "./lease-frontier.js";
 import { applyShares, madeItsOwn, mintedWiki, wasHanded } from "./share-apply.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
+import { bareId } from "./bare-id.js";
 import { readLandedShares, restLandedShare } from "./landed-shares.js";
-import { granteeSits, seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
+import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import type { SlotNoticeDoor } from "./slot-announcer.js";
 import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
 
@@ -458,6 +459,9 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return o && typeof o.slug === "string" && typeof o.grantee === "number" && Number.isSafeInteger(o.grantee) ? [{ slug: o.slug, grantee: o.grantee }] : [];
       })
       : [];
+    // A share missing from the file answers to its maker and the word it reads by here.
+    const landedHere = unshare.length > 0 ? [...(await readLandedShares(state)).keys()] : [];
+    const rememberedAs = (typed: string): string => landedHere.find((key) => key === typed || shares.said(key) === typed) ?? shares.keyOf(typed);
     // THE NAMES A PERSON TYPED ON THIS LINE: each takes its seat afresh, whichever device ended it.
     const afresh = Array.isArray(args["afresh"])
       ? (args["afresh"] as unknown[]).flatMap((a) => { const o = a as { slug?: unknown; grantee?: unknown } | null; return o && typeof o.slug === "string" && typeof o.grantee === "number" ? [{ slug: o.slug, grantee: o.grantee }] : []; })
@@ -505,7 +509,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         for (const m of members) {
           const lit = litFaceOf(ctx, m.handleIndex), catalog = await catalogOfFace(ctx, lit);
           if (!catalog) throw new WorkingLayerRefusal("face-name-absent", `this island holds no catalog address for ${faceWho(m.handleIndex)}, so a share of "${entry.slug}" could not tell it the layer's name; nothing moved`);
-          guests.push({ circle: m.group, access: m.access, settled: m.settled, door: await doorOf(lit.key), catalog });
+          guests.push({ circle: m.group, access: m.access, ...(m.landed ? { landed: m.landed } : {}), door: await doorOf(lit.key), catalog });
         }
         const sameCircle = (a: string, b: string): boolean => a.replace(/^0x/i, "").toLowerCase() === b.replace(/^0x/i, "").toLowerCase();
         const landed = await landSharedLayer({
@@ -513,12 +517,12 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
           ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${shares.said(entry.slug)}\`` }),
         });
-        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, gone: landed.gone, beside: landed.beside,
+        return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed, locks: landed.locks, gone: landed.gone, beside: landed.beside,
           demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
       },
       // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);
       // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
-      ...(unshare.length > 0 ? { unshare: unshare.map(shares.keyOf) } : {}),
+      ...(unshare.length > 0 ? { unshare: unshare.map((typed) => shares.entries.some((entry) => shareEntryKey(entry) === shares.keyOf(typed)) ? shares.keyOf(typed) : rememberedAs(typed)) } : {}),
       ...(retract.length > 0 ? { retract: retract.map((r) => ({ ...r, slug: shares.keyOf(r.slug) })) } : {}),
       ended: async (grantee, slug, maker) => {
         const who = litAt(grantee);
@@ -526,13 +530,18 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return endHandedWiki(guestAt(who, () => catalogOfFace(ctx, litFaceOf(ctx, grantee))), slug, maker);
       },
       standsAgain: (grantee, slug) => { const who = litAt(grantee); if (who) ports.left(wikiIdAt(auth, who, slug)); },
-      revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
-      grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access }),
-      sits: async (g) => granteeSits(await seatOf(g)),
+      revoke: async (g) => unseatGrantee(await seatOf(g)),
+      grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access, ...(g.landed ? { landed: g.landed } : {}) }),
+      sits: async (owner, grantee, locks) => {
+        let own: ReturnType<typeof litFaceOf>, to: ReturnType<typeof litFaceOf>;
+        try { own = litFaceOf(ctx, owner); to = litFaceOf(ctx, grantee); } catch { return null; }
+        const door = await doorOf(own.key), who = bareId(to.group);
+        return (await Promise.all(locks.map((lock) => door.seats(lock).then((held) => held.has(who), () => false)))).some(Boolean);
+      },
       ...(afresh.length > 0 ? { afresh: afresh.map((a) => ({ ...a, slug: shares.keyOf(a.slug) })) } : {}),
       landed: {
         read: () => readLandedShares(state), rest: (share, landed) => restLandedShare(state, share, landed),
-        line: (entry) => shares.entries.includes(entry), hand: landsUnderAHand(context),
+        line: (entry) => shares.entries.includes(entry),
         // A wiki its maker joined to another goes on there, and a line whose id no book gave yet may mean any of its maker's wikis.
         goesOn: (share) => shares.entries.some((entry) => shares.before(entry).some((was) => shareEntryKey(was) === share)
           || (entry.kind === "wiki" && !spellsId(entry.slug) && share.startsWith(`${entry.owner ?? ""}/`))),

@@ -20,12 +20,12 @@ import { hasLeftWiki } from "@lararium/mesh/left-wiki";
 import { nameWikiStore, unnameWikiStore } from "@lararium/mesh/wiki-stores";
 import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
-import { landLayerSeats, type LayerLanded } from "./layer-seats.js";
+import { landLayerSeats, type LayerLanded, type LayerMember } from "./layer-seats.js";
 
 type Catalog = Pick<DocHandle<LarDoc>, "change" | "doc">;
 type GuestDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear">;
 
-export interface SharedLayerGuest { readonly circle: string; readonly access: "read" | "write"; readonly settled?: boolean; readonly door: GuestDoor; readonly catalog: Catalog }
+export interface SharedLayerGuest { readonly circle: string; readonly access: "read" | "write"; readonly landed?: LayerMember["landed"]; readonly door: GuestDoor; readonly catalog: Catalog }
 
 export interface SharedLayerLanding {
   readonly slug: string;
@@ -60,7 +60,7 @@ export async function landSharedLayer({ slug, handedAs, url, owner, guests, ends
   let landed: LayerLanded;
   try {
     landed = await landLayerSeats(owner.door, {
-      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access, settled }) => ({ circle, access, ...(settled ? { settled } : {}) })), ...(ends === undefined ? {} : { ends }),
+      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access, landed }) => ({ circle, access, ...(landed ? { landed } : {}) })), ...(ends === undefined ? {} : { ends }),
       ...(handless === undefined ? {} : { handless, fresh: new Set(fresh ? locks : []) }),
     });
   } catch (error) { await tell().catch(() => {}); throw error; }

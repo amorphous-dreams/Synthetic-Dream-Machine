@@ -138,11 +138,13 @@ export function shareListLines(entries: readonly ShareEntry[], faces: readonly S
 
 /** What other devices did to the seats this device's lines name, and what a hand still owes: one line each. */
 export function seatsElsewhereLines(applied: Record<string, unknown> | null, faces: readonly ShareFace[]): string[] {
-  const pairs = (key: string): Array<{ slug: string; grantee: number }> => Array.isArray(applied?.[key]) ? applied[key] as Array<{ slug: string; grantee: number }> : [];
-  const word = (slug: string): string => slug.slice(slug.lastIndexOf("/") + 1);
+  type Seat = { slug: string; kind?: string; grantee: number; whole?: boolean };
+  const seats = (key: string): Seat[] => Array.isArray(applied?.[key]) ? applied[key] as Seat[] : [];
+  const word = ({ slug }: Seat): string => slug.slice(slug.lastIndexOf("/") + 1), line = (seat: Seat, rest: string): string => `\`lares ${seat.kind ?? "wiki"} share ${word(seat)} ${rest}\``;
+  const called = ({ grantee }: Seat): string => faces.find((f) => f.handleIndex === grantee)?.petname ?? `h${grantee}`;
   return [
-    ...pairs("endedElsewhere").map(({ slug, grantee }) => `another device ended ${shareWho(faces, grantee)}'s seat on ${word(slug)}, and it stays ended; to give it back, run \`lares wiki share ${word(slug)} read=<name>\``),
-    ...pairs("endingsOwed").map(({ slug, grantee }) => `${shareWho(faces, grantee)} left the line for ${word(slug)} in config/${SHARE_CONFIG_FILE} and reads it still; run \`lares wear\` at your own terminal to end that seat`),
+    ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
+    ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
   ];
 }
 
@@ -199,7 +201,13 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 0;
     }
     if (args.flags["remove"] === true) {
-      if (!standing) { doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2; }
+      if (!standing) {
+        // A SHARE THE FILE LOST still seats whom it gave: the vessel remembers them, and this line names the share to end.
+        const ended = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [shareEntryKey({ slug, kind, ...(owner ? { owner } : {}) })] }).catch(() => null);
+        const layers = Array.isArray(ended?.["workingLayers"]) ? ended["workingLayers"] as Array<{ removed?: unknown }> : [], left = layers.some((w) => Array.isArray(w.removed) && w.removed.length > 0);
+        if (Number(ended?.["revoked"] ?? 0) > 0 || left) { doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`); return 0; }
+        doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2;
+      }
       if (standing.kind !== kind) { doors.err(`lares ${kind} share: ${slug} stands shared as a ${standing.kind} entry; unshare it through its door (\`lares ${standing.kind} share ${slug} remove=true\`)`); return 2; }
       // THE UNSHARE TAKES THE LANDED GRANTS BACK, with the entry still standing in the vessel state (the landing reads it
       // there): the owner's hive revokes each reader the entry delegated to. A grant it cannot revoke here (an owner or grantee
@@ -249,7 +257,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const unchanged = prior !== undefined && serializeShareFile([prior]) === serializeShareFile([entry]);
     // A NAME TAKEN OUT TAKES ITS GRANT BACK: each face the standing entry reads for (or writes for) that the narrowed entry leaves out
     // rides the landing as a retraction, and the owner's hive revokes its landed grant (a demoted writer's read lands again).
-    const retract = prior ? retractedFaces(prior, entry, faces) : [];
+    // A name this line takes out ends there too where the file had lost it: its seat may stand yet.
+    const takenOut = parseShareFilter(faceKeysOf(args.options["read-remove"] ?? "", faces, prior ? parseShareFilter(prior.read).names : [], unread)).names;
+    const retract = prior ? [...new Set([...retractedFaces(prior, entry, faces), ...faces.filter((f) => f.key !== null && f.key !== entry.owner && takenOut.includes(f.key) && !resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces }).read.includes(f.handleIndex)).map((f) => f.handleIndex)])] : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
       const word = calledOf({ word: slug, ...(handle ? { handle } : {}) });

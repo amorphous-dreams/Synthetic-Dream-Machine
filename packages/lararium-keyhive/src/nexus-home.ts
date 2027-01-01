@@ -205,7 +205,7 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
   // The register comes first: a member seated there trusts the locks of the books.
   for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
     const locks = await held(url);
-    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
+    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, new Map(locks.map((lock) => [lock, writers.has(circle) ? "edit" : "read"] as const)), circle) || moved;
     for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
   }
   if (moved) await keeper.backend.news();
