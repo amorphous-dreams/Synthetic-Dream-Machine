@@ -33,7 +33,8 @@
 import {
   assertShareKindFree,
   faceNamedHere,
-  keyedShareEntry,
+  keyedShareEntries,
+  orphanedShares,
   parseShareFile,
   parseShareFilter,
   resolveShare,
@@ -142,7 +143,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // A LIST THAT WOULD NOT READ never passes for an empty house: a name that needs it refuses by that cause.
     let unread: string | null = null;
     const faces = await doors.faces().catch((e: unknown) => { unread = e instanceof Error ? e.message : String(e); return [] as readonly ShareFace[]; });
-    entries = entries.map((r) => keyedShareEntry(r, faces, formerFace(doors)));
+    try { entries = keyedShareEntries(entries, faces, formerFace(doors)); }
+    catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)} (in ${SHARE_CONFIG_FILE})`); return 2; }
     const said = (word: string): string => sharedWord(doors, word);
     if (args.flags["list"] === true) {
       if (args.flags["json"] === true) { doors.out(JSON.stringify(shareListJson(entries, faces))); return 0; }
@@ -172,6 +174,18 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 2;
     }
     const standing = owner === null ? named[0] : shareEntryOwnedBy(named, slug, owner);
+    const maker = faces.find((f) => f.key !== null && f.key === owner), orphans = maker === undefined ? [] : orphanedShares(entries, maker, slug, faces, formerFace(doors));
+    /** What an earlier founding left of the maker's own word on this wiki leaves with it, out of the vessel state and the lines to write. */
+    const leaveOrphans = async (): Promise<void> => {
+      for (const old of orphans) await doors.verb("share-set", { slug, owner: old.owner!, remove: true });
+      if (orphans.length > 0) doors.out(`  the share of ${slug} an earlier founding left behind leaves too, so no later one wakes it`);
+    };
+    if (args.flags["remove"] === true && !standing && orphans.length > 0) {
+      doors.file.write(shareFileText(doors, entries.filter((r) => !orphans.includes(r)), faces));
+      doors.out(`share: ${kind} ${slug} unshared; its entry leaves config/${SHARE_CONFIG_FILE}`);
+      await leaveOrphans();
+      return 0;
+    }
     if (args.flags["remove"] === true) {
       if (!standing) { doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2; }
       if (standing.kind !== kind) { doors.err(`lares ${kind} share: ${slug} stands shared as a ${standing.kind} entry; unshare it through its door (\`lares ${standing.kind} share ${slug} remove=true\`)`); return 2; }
@@ -185,10 +199,11 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         doors.err(`  The entry stays in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run \`lares ${kind} share ${slug} remove=true\` again.`);
         return 1;
       }
-      const rest = entries.filter((r) => r !== standing);
+      const rest = entries.filter((r) => r !== standing && !orphans.includes(r));
       doors.file.write(shareFileText(doors, rest, faces));
       doors.out(`share: ${kind} ${slug} unshared; its entry leaves config/${SHARE_CONFIG_FILE}`);
       if (taken !== null) doors.out(`  revoked: ${Number(taken["revoked"] ?? 0)} grant(s) the entry had landed`);
+      await leaveOrphans();
       const removed = await doors.verb("share-set", { slug, ...(standing.owner ? { owner: standing.owner } : {}), remove: true });
       if (removed === null) doors.out("  no vessel stands: the next boot reconciles the file into the vessel state, the file winning");
       return 0;
@@ -211,7 +226,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's working layer rests; a bag takes none"); return 2; }
     const entry: ShareEntry = { slug, kind, read, write, ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
     // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
-    const next = prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries, entry];
+    const next = (prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries, entry]).filter((r) => !orphans.includes(r));
     try { serializeShareFile(next); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     const unchanged = prior !== undefined && serializeShareFile([prior]) === serializeShareFile([entry]);
     // A NAME TAKEN OUT TAKES ITS GRANT BACK: each face the standing entry reads for (or writes for) that the narrowed entry leaves out
@@ -224,6 +239,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const resolved = resolvedOf(entry, faces);
     const echo = `share: ${kind} ${slug} reads for ${resolved.read}, writes for ${resolved.write}; ${unchanged ? "unchanged in" : "written to"} config/${SHARE_CONFIG_FILE}`;
     if (retract.length === 0) doors.out(echo);
+    await leaveOrphans();
     // A SHARE OPENS THE WHOLE PAST: a document carries every word it ever held, so whoever joins reads what left before them.
     const joined = newReaders(prior, entry, faces).map((i) => shareWho(faces, i));
     if (joined.length > 0) doors.out(`  ${joined.join(", ")} can read everything this ${kind} ever held, deleted pages and older wordings too. To share only what stands now, copy the pages into a new ${kind} under a word never used before, and share that one.`);
