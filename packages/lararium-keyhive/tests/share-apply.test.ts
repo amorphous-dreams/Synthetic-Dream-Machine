@@ -565,6 +565,12 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect((await desktop.land()).endedElsewhere, "the same line still stands").toBeUndefined();
   });
 
+  test("a lit face whose own list does not open waits as a shut one does, on both roads, and the next landing seats it", async () => {
+    const locks = both(), desktop = device(locks, [line("ben cy")]), open = (ben: boolean) => ["owner", "ben", "cy"].map((key, n) => ({ handleIndex: n, key, petname: key, group: `g${n}`, catalog: async () => n === 1 && !ben ? null : n === 0 ? half({ [NOTES]: "automerge:notesDoc" }) : half() }));
+    expect(await desktop.land({ faces: open(false) })).toMatchObject({ pending: 1 }); expect([ben(locks), locks.layer.get(2)]).toEqual([[undefined, undefined], "read"]);
+    await desktop.land({ faces: open(true) }); expect(ben(locks)).toEqual(["read", "read"]);
+  });
+
   test("a guest another device ended leaves no ending owed once the file drops them, and a share that goes on elsewhere owes none", async () => {
     const locks = both(), desktop = device(locks, [line("ben")]);
     await desktop.land(); locks.bag.delete(1); locks.layer.delete(1); desktop.at.lines = [line("")];

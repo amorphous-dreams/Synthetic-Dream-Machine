@@ -578,7 +578,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       for (const index of ending ? [] : answer.read) {
         if (index === owner.handleIndex) continue;
         const face = deps.faces.find((f) => f.handleIndex === index);
-        if (!face?.group) { shut++; continue; }   // a shut face seats at its next light: its canon grant already waits behind a flag
+        if (!face?.group || !halves.get(index)) { shut++; continue; }   // a face that stands shut, or whose own list does not open, seats at a later landing: its canon grant already waits behind a flag
         const access = answer.write.includes(index) ? "write" : "read";
         members.push({ handleIndex: index, group: face.group, access, ...landedFor(entry, index) });
       }
@@ -588,7 +588,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       try { bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group, handedAs: runs }, members,
         ending ? "all" : retract.filter((r) => byKey(r.slug) === entry && !answer.read.includes(r.grantee)).flatMap((r) => deps.faces.find((f) => f.handleIndex === r.grantee)?.group ?? [])); }
       catch (e) { refused.push(e); continue; }
-      if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut, and each takes its seat at its next light`);
+      if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut or open no list, and each takes its seat at a later landing`);
       for (const member of members) if (bench.gone?.some((circle) => bareId(circle) === bareId(member.group))) gone(entry, member.handleIndex); else asked(entry, member.handleIndex, member.access === "write" ? "edit" : "read", bench.locks);
       await restEntry(entry);
       workingLayers.push({ ...bench, owner: owner.handleIndex });
