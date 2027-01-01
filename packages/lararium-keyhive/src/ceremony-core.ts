@@ -369,7 +369,7 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
   await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
   // This device's own entry lands on the face's identities plane.
   await landDeviceEntry(identities, key);
-  // THE FACE'S BOOK OF NAMES OPENS HERE ALONE (`face-book`): a device that joins finds it, and begins none of its own.
+  // THE FACE'S BOOK OF NAMES OPENS HERE (`face-book`): a device that joins finds it, and begins none of its own.
   const name = input.privateName;
   if (name !== undefined) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
   await landFaceGenesis({ repo: input.repo, home, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face });

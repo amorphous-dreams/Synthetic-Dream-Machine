@@ -1,6 +1,6 @@
 /**
- * K15 Wave D, slice 2: the roster family and the recognition book rest one entry per face. A locked face lists by its public
- * index alone; a command names the face it acts as and no choice rests on disk; each face's handle-book sits in its own entry.
+ * K15 Wave D, slice 2: the roster family rests one entry per face. A locked face lists by its public
+ * index alone; a command names the face it acts as and no choice rests on disk.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -8,11 +8,9 @@ seatSuiteWard();
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { HandleBook } from "@lararium/mesh/handle-book";
 import { listPersonaRoots, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
 import { landTestRoot } from "./support/test-face-root.js";
 import { FaceNotNamed, resolveFace } from "../src/face-selector.js";
-import { loadNodeHandleBook, saveNodeHandleBook, handleBookFile } from "../src/node-circle-store.js";
 import { listFaceOrdinals } from "../src/identity-anchors.js";
 import { faceDir } from "../src/face-index.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
@@ -47,7 +45,7 @@ describe("the roster family rests one entry per face", () => {
   test("no shared roster, pet-name map or anchor roster stands at the identity home", async () => {
     const { seat: s } = await twoFaces();
     const flat = readdirSync(s.homes.identity);
-    expect(flat.filter((n) => /persona-(roster|petnames|declarations|public-handles)|anchor-roster|active-persona|handle-book/.test(n))).toEqual([]);
+    expect(flat.filter((n) => /persona-(roster|petnames|declarations|public-handles)|anchor-roster|active-persona/.test(n))).toEqual([]);
     expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), ".persona-roster-h0.json"))).toBe(true);
   });
 });
@@ -60,16 +58,5 @@ describe("the acting face is named per command", () => {
     expect(readdirSync(s.homes.identity).some((n) => n.startsWith(".active-persona"))).toBe(false);
     await s.holder.lockFace(second);
     expect(await resolveFace()).toBe(0);                      // exactly one face stands open
-  });
-});
-
-describe("each face keeps its own recognition book", () => {
-  test("a book saved for face 0 reads in face 0 and is absent in face 1; its entry rests in face 0's directory", async () => {
-    const { seat: s } = await twoFaces();
-    const book = new HandleBook();
-    await saveNodeHandleBook(0, book);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), handleBookFile(0)))).toBe(true);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 1 }))!.custodyId), handleBookFile(0)))).toBe(false);
-    expect((await loadNodeHandleBook(1)).snapshot().records).toEqual([]);
   });
 });

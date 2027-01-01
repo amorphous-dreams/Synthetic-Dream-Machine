@@ -2,7 +2,7 @@
  * handle-announce — the bridge that carries a handle-card onto a SYNCED doc, so announcing a Handle rides the
  * transport the mesh already runs.
  *
- * The card + the reader rule + the recogniser book are pure and transport-blind (handle-card, handle-book).
+ * The card + the reader rule are pure and transport-blind (handle-card).
  * This module lands a signed card in a LarDoc as a namespaced tiddler and reads cards back out — nothing more.
  * Once the card is a tiddler in a read-open doc, the EXISTING Automerge sync distributes it over the relay
  * (browser↔node↔browser) with no new channel, as every shared document crosses.
@@ -20,7 +20,7 @@
  * WRITE-OPEN, READ-CERTIFIED — the board gates nothing; the recogniser decides standing. `writeHandleAnnounce`
  * runs NO membership check: any nym's card lands at its key, including one standing in no PersonaGroup, no
  * cabal, and no recogniser's book. `readHandleAnnounces` filters SHAPE and certifies nothing. Standing arrives
- * only as a READ verdict, from the card's own chain (`verifyHandleCard` / `HandleBook`).
+ * only as a READ verdict, from the card's own chain (`verifyHandleCard`).
  *
  * A membership gate added to the WRITE path reads as a REGRESSION, never a hardening. To refuse a stranger at
  * write time the writer must consult a set of who-may-announce — and that set IS the compiled registry the
@@ -37,8 +37,6 @@
  */
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { HANDLE_CARD_DOMAIN, type HandleCard } from "./handle-card.js";
-import { HandleBook } from "./handle-book.js";
-import type { CardVerdict } from "./handle-card.js";
 import { storedLarRecord } from "./stored-record.js";
 
 /** The tiddler-key prefix announced handle-cards ride under, so they namespace apart from a doc's other content.
@@ -53,7 +51,7 @@ export function handleAnnounceKey(nym: string, actCid: string): string {
 /**
  * Announce a card onto a doc draft — write it as a namespaced tiddler, keyed by nym and semantic act CID. Call
  * INSIDE a `handle.change()` callback (the draft mutates there, exactly as base-doc writes its oracle tiddlers).
- * Each act gets its own CID-keyed tiddler, so concurrent heads remain observable; a recogniser's HandleBook
+ * Each act gets its own CID-keyed tiddler, so concurrent heads remain observable; a reader
  * performs the causal fold and refuses missing, contradictory, or forged evidence.
  */
 export function writeHandleAnnounce(draft: LarDoc, card: HandleCard): void {
@@ -64,7 +62,7 @@ export function writeHandleAnnounce(draft: LarDoc, card: HandleCard): void {
 /**
  * Read every announced card out of a doc — parse each handle-card tiddler, skipping any that fails to parse or
  * carries the wrong domain. This is a SHAPE filter only: it certifies nothing. Feed the results through a
- * HandleBook (or `ingestAnnounceDoc`), which runs the actual recogniser rule.
+ * reader (`people-heard`, `board-claims`), which runs the rule.
  */
 export function readHandleAnnounces(doc: LarDoc): HandleCard[] {
   const cards: HandleCard[] = [];
@@ -84,33 +82,3 @@ export function readHandleAnnounces(doc: LarDoc): HandleCard[] {
   return cards;
 }
 
-/**
- * Ingest a whole announce doc into a recogniser's book — read every card, run each through the book's rule,
- * and return the per-nym verdicts. The book advances only on accept, so re-ingesting an unchanged doc is
- * idempotent and a stale/forked card in the doc is refused without disturbing the held face.
- */
-export async function ingestAnnounceDoc(
-  book: HandleBook,
-  doc: LarDoc,
-): Promise<Map<string, CardVerdict>> {
-  const verdicts = new Map<string, CardVerdict>();
-  let pending = readHandleAnnounces(doc);
-  // A CRDT map has no causal arrival order. Retry unavailable acts after
-  // ancestors in the same batch have been admitted, then expose any remaining
-  // gap as unavailable rather than silently dropping it.
-  for (;;) {
-    const deferred: HandleCard[] = [];
-    let progress = false;
-    for (const card of pending) {
-      const verdict = await book.ingest(card);
-      if (!verdict.ok && verdict.reject === "unavailable") deferred.push(card);
-      else { verdicts.set(card.nym, verdict); progress = true; }
-    }
-    if (!deferred.length || !progress) {
-      for (const card of deferred) verdicts.set(card.nym, await book.ingest(card));
-      break;
-    }
-    pending = deferred;
-  }
-  return verdicts;
-}

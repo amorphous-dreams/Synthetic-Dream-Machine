@@ -13,7 +13,7 @@
  *
  * `parseHandleCardCarriage` takes the carriage as a STRING and returns a card or `null`. It only SHAPES the card
  * (domain + the load-bearing fields present) — it does NOT verify the signature or the lineage. That trust gate
- * stays where it belongs: `HandleBook.ingest`, which runs the full TOFU/causal reader rule and returns a named
+ * stays where it belongs: `carriedCopy` (`people-heard`), which runs the whole reader rule and returns a named
  * verdict. WITHHOLD-not-forge: a garbled / absent / wrong-domain carriage returns `null` (the card DID NOT
  * ARRIVE — the operator re-carries it), never a throw, so a human's typo never reads as an attack.
  *
@@ -33,7 +33,7 @@ export const HANDLE_CARD_CARRIAGE_KEY = "card" as const;
 /**
  * Decode `#card=<base64url>` (or a bare `card=<base64url>`, or a raw base64url token) into a HandleCard, or
  * `null` when the carriage holds none / a malformed one / something that is not a handle-card. A refusal is
- * never a throw. The signature is NOT checked here — `HandleBook.ingest` is the trust gate; this only shapes.
+ * never a throw. The signature is NOT checked here — `carriedCopy` is the trust gate; this only shapes.
  */
 export function parseHandleCardCarriage(carriage: string): HandleCard | null {
   // Accept a keyed carriage (`#card=…`, `&card=…`, `card=…`) OR a bare base64url token (a raw paste).

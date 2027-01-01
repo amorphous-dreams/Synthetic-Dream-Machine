@@ -175,7 +175,7 @@ describe("readCustodyShape — the custody shape refusal reads before any write"
         "identity/s-slots.bin": "slots",
         "identity/gate-root.bin": sealedBytes("root"),
         [`identity/faces/${"ab".repeat(16)}/.persona-group-root-h0.json`]: wardSealedBytes("seed"),
-        [`identity/faces/${"ab".repeat(16)}/.handle-book-h0.json`]: fckSealedBytes("book"),
+        [`identity/faces/${"ab".repeat(16)}/.persona-petnames-h0.json`]: fckSealedBytes("names"),
         "vessel/hosting/0123456789abcdef0123456789abcdef/state.json": sealedBytes("state"),
         "nexus/founding-roster.mem": "charter",
         "nexus/transitions.json": "[]",

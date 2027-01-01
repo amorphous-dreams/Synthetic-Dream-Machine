@@ -8,7 +8,7 @@
  *
  * The head condition guards the common case — a local view whose head the board already changed. It does not,
  * alone, stop a truly-concurrent partition fork (two peers extend one head across a partition); that stays
- * caught SOVEREIGN at read by the recogniser's HandleBook (a forked/rolled-back chain loses at read) and by
+ * caught SOVEREIGN at read by every reader (a forked/rolled-back chain loses at read) and by
  * the equivocation gossip. So the head condition reduces forks at the writer; the reader remains the final catch — the
  * two are one instrument reading one attack (a second present that disowns its past) at two places.
  *

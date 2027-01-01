@@ -28,8 +28,8 @@ export type WikiShut = "not-here-yet" | "no-such-name" | "several" | "unread-pag
 export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG || isPlaceWiki(word) || isHouseCanonBag(word);
 
 /**
- * WHAT A READER CALLS EACH WIKI THEY MADE, by its id: the words the label book draws (`derivedIslandLabels`). The vessel reads them off the
- * private book and hands them to an engine; no engine opens the book, and the labels rest in its volatile shadows alone.
+ * WHAT A READER CALLS EACH WIKI THEY MADE, by its id: read off the
+ * private book.
  * A wiki gathered into another leaves its word to that one, and answers by its id. Asked for `bag`, it says the same of each bag they made.
  */
 export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" | "realm" = "wiki"): ReadonlyMap<string, string> {

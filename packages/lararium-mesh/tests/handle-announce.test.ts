@@ -3,8 +3,7 @@ import * as ed from "@noble/ed25519";
 import { save, load, change, type Doc } from "@automerge/automerge";
 import { signHandleCard, handleCardId, type HandleCard } from "../src/handle-card.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
-import { HandleBook } from "../src/handle-book.js";
-import { writeHandleAnnounce, readHandleAnnounces, ingestAnnounceDoc, handleAnnounceKey } from "../src/handle-announce.js";
+import { writeHandleAnnounce, readHandleAnnounces, handleAnnounceKey } from "../src/handle-announce.js";
 import { mutableLarRecord, type LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
 
@@ -29,18 +28,6 @@ describe("CID-keyed Handle announcement board", () => {
     expect(received.map(c => c.actCid)).toEqual(expect.arrayContaining([root.actCid, a.actCid, b.actCid]));
     expect(received).toHaveLength(3);
     expect(doc.tiddlers[handleAnnounceKey(root.nym, a.actCid)]).toBeDefined();
-  });
-
-  test("book reads the board without arrival-order selection", async () => {
-    const root = await publish("root"), id = await handleCardId(root);
-    const a = await publish("a", [id]), b = await publish("b", [id]);
-    let doc = freshLarDoc();
-    doc = change(doc, d => { writeHandleAnnounce(d, root); writeHandleAnnounce(d, a); writeHandleAnnounce(d, b); });
-    const book = new HandleBook();
-    const verdicts = await ingestAnnounceDoc(book, wire(doc));
-    expect(verdicts.size).toBe(1);
-    expect(book.get(root.nym)?.heads).toHaveLength(2);
-    expect(book.get(root.nym)?.card).toBeNull();
   });
 
   test("malformed board entries remain shape-skipped", async () => {

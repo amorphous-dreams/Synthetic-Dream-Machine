@@ -8,8 +8,7 @@
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { announceToWhoFace } from "../src/who-face.js";
-import { ingestAnnounceDoc } from "../src/handle-announce.js";
-import { HandleBook } from "../src/handle-book.js";
+import { peopleHeard } from "../src/people-heard.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { whoBoardDocUrl, materializeSharedLarDoc } from "../src/deterministic-doc.js";
@@ -41,9 +40,7 @@ describe("announce onto the per-Nexus WHO board at its derived address", () => {
     const card = await publish(FASTJACK_SEED, "FastJack");
     await announceToWhoFace(who, card);
 
-    const book = new HandleBook();
-    await ingestAnnounceDoc(book, who.doc()!);
-    expect(book.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
+    expect(await peopleHeard([await pubOf(FASTJACK_SEED)], [who.doc()!])).toMatchObject([{ stands: "stands", word: "FastJack" }]);
   });
 
   test("a different Nexus names a DISTINCT board — the WHO plane shards per island", async () => {

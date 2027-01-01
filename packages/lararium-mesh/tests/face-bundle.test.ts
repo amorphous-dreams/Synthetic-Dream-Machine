@@ -47,7 +47,6 @@ function bodyFor(): FaceBundleBody {
     kel: [mintPersonaInception(`0x${ROOT_KEY}`, "ab".repeat(32))],
     names: { petname: "the gardener" },
     faceProofKeys: [{ scope: "0f".repeat(16), secret: "c3".repeat(32) }],
-    handleBook: { records: [{ nym: "nym-test", card: null, heads: [], accepted: [], petname: "a friend", recognisedBy: [{ face: ROOT_KEY, petname: "a friend" }] }] },
     recoveryContactSet: {
       recoveryContactSetHash: "9a".repeat(32), threshold: 1,
       recoveryContacts: [{ slot: "contact-a", label: "Recovery-contact-A (unassigned)", recoveryPubKey: "7b".repeat(32), confirmPhrase: "" }],
@@ -255,16 +254,12 @@ describe("the body's shape gives a seat key no home", () => {
     ["no persona group", (b: Record<string, unknown>) => { delete b["personaGroup"]; }],
     ["an archive that reads as no base64", (b: Record<string, unknown>) => { (b["personaGroup"] as Record<string, unknown>)["archive"] = "not base64!"; }],
     ["a lease epoch below zero", (b: Record<string, unknown>) => { (b["personaGroup"] as Record<string, unknown>)["leaseEpoch"] = -1; }],
-    ["a handle-book record with a part the shape does not name", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["veilKey"] = "aa".repeat(32); }],
-    ["a handle-book record tagged by two faces", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["recognisedBy"] = [{ face: "a1".repeat(32), petname: null }, { face: "b2".repeat(32), petname: "other" }]; }],
-    ["a handle-book record whose tag carries a stray part", (b: Record<string, unknown>) => { ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["recognisedBy"] = [{ face: "a1".repeat(32), petname: null, seat: true }]; }],
     ["no recovery-contact-set part", (b: Record<string, unknown>) => { delete b["recoveryContactSet"]; }],
     ["a recovery contact set with a part the shape does not name", (b: Record<string, unknown>) => { (b["recoveryContactSet"] as Record<string, unknown>)["seat"] = true; }],
     ["a recovery contact set whose threshold no quorum meets", (b: Record<string, unknown>) => { (b["recoveryContactSet"] as Record<string, unknown>)["threshold"] = 2; }],
     ["a recovery contact set with no recovery contact", (b: Record<string, unknown>) => { (b["recoveryContactSet"] as Record<string, unknown>)["recoveryContacts"] = []; }],
     ["a recovery contact registration carrying a secret beside its public key", (b: Record<string, unknown>) => { ((b["recoveryContactSet"] as { recoveryContacts: Record<string, unknown>[] }).recoveryContacts[0]!)["seed"] = "aa".repeat(32); }],
     ["a recovery contact registration under a slot no card names", (b: Record<string, unknown>) => { ((b["recoveryContactSet"] as { recoveryContacts: Record<string, unknown>[] }).recoveryContacts[0]!)["slot"] = "recovery-contact-z"; }],
-    ["a handle-book record with no cards list", (b: Record<string, unknown>) => { delete ((b["handleBook"] as { records: Record<string, unknown>[] }).records[0]!)["accepted"]; }],
   ])("%s refuses the body", (_name, bend) => {
     const body = whole();
     bend(body);

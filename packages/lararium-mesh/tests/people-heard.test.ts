@@ -8,7 +8,7 @@ import type { LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
 import { writeHandleAnnounce } from "../src/handle-announce.js";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
-import { handleKeyDigestOf, mintHandleBurn, mintHandleInception, mintHandleRotation, type HandleKelEvent } from "../src/handle-kel.js";
+import { handleKeyDigestOf, mintHandleBurn, mintHandleInception, mintHandleRotation, verifyHandleKel, type HandleKelEvent } from "../src/handle-kel.js";
 import { chainHeard, peopleHeard, proofOf } from "../src/people-heard.js";
 import { sealAsSteward, verifyStewardSeal } from "../src/steward-seal.js";
 import type { PersonaKelEvent } from "../src/persona-kel.js";
@@ -82,6 +82,22 @@ describe("the people in my book", () => {
       const book = { tiddlers: await proofOf(first.nym, copies) } as LarDoc;
       expect(await heard(first.nym, book)).toEqual(["Kiln", "stands"]);
     }
+  });
+
+  test("a thief who holds the very key Ben committed to next turns his name to themself, and no reader follows", async () => {
+    const THIEF = 77, ben = await person(1), first = await card(1, "Kiln", ben.chain);
+    const step = await mintHandleRotation({ head: ben.chain[0]!, freshHandleKeyDid: await did(2), ownerAuthMemberPrefix: ben.history[0]!.prefix,
+      ownerHeadOpKeyDid: await did(THIEF), sign: signer(THIEF), nextHandleKeyDigest: handleKeyDigestOf(await did(THIEF)) });
+    if (!step.ok) throw new Error(step.reason);
+    const forged = [...ben.chain, step.event];
+    expect(verifyHandleKel(forged), "KNOWN POSITIVE: the stolen step reads whole by its shape alone").toBe(true);
+    const stolen = await card(2, "Stolen", forged, first), hers = copy([first], ben.history), theirs = copy([stolen], ben.history);
+    for (const copies of [[hers, theirs], [theirs, hers]]) {
+      expect(await heard(first.nym, ...copies)).toEqual(["Kiln", "stands"]);
+      expect(await chainHeard(first.nym, copies)).toEqual(first.chain);
+      expect(Object.keys(await proofOf(first.nym, copies)).filter((title) => title.endsWith(stolen.actCid)), "a follow rests no stolen card").toEqual([]);
+    }
+    expect(await chainHeard(first.nym, [theirs]), "alone it proves nothing").toBeNull();
   });
 
   test("Ben ends the name, and her book says so beside the last word he wore", async () => {
