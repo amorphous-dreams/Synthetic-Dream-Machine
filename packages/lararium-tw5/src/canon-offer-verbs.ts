@@ -154,7 +154,7 @@ export function makeOfferMakeReactor(opts: CanonOfferVerbOptions): VerbReactor {
       if (reached.denied) throw new VerbRefusal("cap-denied", `cap-denied: read on ${working} required (${reached.denied})`);
       throw new CanonOfferRefused("offer-not-in-source", `${working} reaches no working layer here, and this face holds no personal layer of the wiki`);
     }
-    const out = await offerCanonRecords({ ...ports, source: reached.source, signer: await face(ports.nexus) }, { bag, titles });
+    const out = await offerCanonRecords({ ...ports, source: { ...reached.source, reads: reached.bags }, signer: await face(ports.nexus) }, { bag, titles });
     return { cid: out.offer.cid, landed: out.landed, bag, source: reached.bags, nexus: ports.nexus, records: out.offer.body.records.map((r) => ({ title: r.title, digest: r.digest, base: r.base })) };
   });
 }
