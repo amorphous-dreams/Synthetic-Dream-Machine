@@ -119,7 +119,7 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
     expect(kept.key).toBe(founded.key);
     expect(kept.archive).not.toBe(founded.archive);
     const backup = await readFaceCircle(repo, 0, (await hiveHere(repo, 0)).key);
-    expect("lacks" in backup ? backup.lacks : backup.archive).toBe(kept.archive);
+    expect("lacks" in backup ? backup.lacks : backup.circle.archive).toBe(kept.archive);
   });
 });
 

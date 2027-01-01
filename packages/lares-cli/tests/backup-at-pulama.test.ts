@@ -21,7 +21,7 @@ describe("vault backup under a pūlama", () => {
     const bundle = encodeFaceBundle(tree, new Uint8Array(64).fill(9));
     const frames: unknown[] = [];
     const out = join(scratch(), "face-0.bundle");
-    const landed = await cutBundleAtPulama({ face: 0, out, send: async (f) => { frames.push(f); return { op: "backup", bundle: Buffer.from(bundle).toString("base64"), face: { handleIndex: 0, verifyingKey: "ab".repeat(32) }, holds: [], carries: { keyEvents: 1, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 } }; } });
+    const landed = await cutBundleAtPulama({ face: 0, out, send: async (f) => { frames.push(f); return { op: "backup", bundle: Buffer.from(bundle).toString("base64"), face: { handleIndex: 0, verifyingKey: "ab".repeat(32) }, holds: [], carries: { keyEvents: 1, faceProofKeys: 0, people: 0, petname: false, handle: false, recoveryContacts: 0 } }; } });
     expect(frames).toEqual([{ op: "backup", credentials: [], face: 0 }]);
     expect(landed).toMatchObject({ ok: true, out, slots: 1, bytes: bundle.length });
     expect(Buffer.compare(readFileSync(out), Buffer.from(bundle))).toBe(0);
