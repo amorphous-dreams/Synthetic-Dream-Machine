@@ -245,7 +245,7 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { handedRoot, ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
@@ -2763,8 +2763,8 @@ async function prepareNodeBootOn(
       } },
     {
       onWikiStands: (id, realm, home) => {
-        const folder = hats.worn()?.folder ?? null;
-        if (folder === null) return;
+        // A face whose pet name has not reached this device holds no folder mark, and a wiki handed to it moves by its id all the same.
+        const folder = hats.worn()?.folder ?? "";
         try { const from = followPage(larHouseRoot(), id, { realm, folder, home }); if (from !== null) console.log(`[realms] ${folderWordOf(larHouseRoot(), id)}: its page names the realm ${realm}, so its folder leaves ${from} at the next lock or re-stand`); }
         catch (err) { console.warn(`[realms] ${id}: its folder stays where it rests, though its page names the realm ${realm} (${err instanceof Error ? err.message : String(err)})`); }
       },
@@ -5300,13 +5300,15 @@ async function prepareNodeBootOn(
     // under its default pet name (the slug; a collision takes the shortest counter), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
     const ensureRealm = (slug: string): boolean => {
+      // A wiki somebody handed over lays by its id, and no label names a realm its reader never chose.
+      if (handedRoot(projectionRoot, slug)) return true;
       try { const e = ensureRealmLabel(projectionRoot, folderWordOf(projectionRoot, slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
     // any mount reads them (`settleRealmMoves`, never half-moved); the last workspace watch's lock settles the same way.
     const settleRealms = (): void => {
-      const r = settleRealmMoves(projectionRoot);
+      const r = settleRealmMoves(projectionRoot, openSyncedTree());
       for (const m of r.moved) console.log(`[realms] moved ${m.from} -> ${m.to}`);
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
@@ -5695,6 +5697,8 @@ async function prepareNodeBootOn(
       const placeLeaf = (leaf: WikiLeaf): void => {
         if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); return; }
         if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || realmPlacement(houseRoot).petNameOf(leaf.slug) !== null) return;
+        // A wiki somebody handed over rests by its id in no realm, so its folder names none.
+        if (leaf.pet === leaf.slug && handedRoot(houseRoot, leaf.slug)) return;
         try {
           if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
           placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug });
@@ -5788,6 +5792,12 @@ async function prepareNodeBootOn(
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
             const own = idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug, elsewhere = ownedElsewhere(ownerOf(leaf.slug), petname);
+            // A folder named by an id waits for the share that hands its wiki over: a start reads its pages and begins none.
+            if (leaf.owner === "realm" && spellsId(leaf.slug)) {
+              const why = `somebody outside this house made this wiki, and no share hands it to this face. Its files rest whole, and they pour once one does`;
+              if (!listed.has(leaf.slug)) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, outside: why }); console.log(`[workspaces] ${leafOf(leaf.dir)}: ${why}`); }
+              return;
+            }
             // Another maker's folder runs here under a handed name, and its own maker's wear begins it.
             if (leaf.owner === "realm" && elsewhere && runsAs(leaf) !== leaf.slug) return;
             if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(own), label, ownedElsewhere: elsewhere })) return;

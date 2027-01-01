@@ -115,7 +115,7 @@ describe("the quiet point's moves", () => {
     mkdirSync(join(h.at, "realms/forge/wikis/notes"), { recursive: true });
     const file = h.put("forge/wikis/notes/personal/Aside.tid");
     const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s); return faceRealmOf(h.at, s, "Heron"); });
-    expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
+    expect([settled, existsSync(file), settleRealmMoves(h.at, new SyncedTree(null)).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
   });
 
   test("RED: no realm takes a word an older face root held as a shelf", () => {
@@ -146,7 +146,7 @@ describe("the quiet point's moves", () => {
     const h = seeded();
     settleFaceFolders(h.at, h.tree);
     nameRealm(h.at, "Pond", { from: "notes" });
-    settleRealmMoves(h.at);
+    settleRealmMoves(h.at, new SyncedTree(null));
     settleFaceFolders(h.at, h.tree);
     expect(existsSync(join(h.face, "Pond/wikis/notes/personal/Aside.tid"))).toBe(true);
     expect(existsSync(join(h.face, "notes"))).toBe(false);
