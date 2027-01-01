@@ -27,7 +27,7 @@ export async function nodeHandleActs(opts: { readonly repo: Repo; readonly handl
   const handleIndex = await resolveFace(opts.handleIndex);
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
   return handleActs({
-    handleIndex,
+    handleIndex, nexus: island,
     board:      () => materializeSharedLarDoc(repo, whoBoardDocUrl(island), "board:who-face"),
     names:      () => makeNodePublicHandleStore(),
     rootSeed:   () => loadPersonaGroupRootSeed(handleIndex, ward),

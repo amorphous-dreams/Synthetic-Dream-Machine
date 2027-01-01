@@ -301,6 +301,8 @@ export const EDGE_ROLL_ANCHOR_DOMAIN = mint("edge-roll-anchor");
 export const DEVICE_EDGE_DOMAIN = mint("device-edge");
 /** A member's whole relation to one realm, whoever vouched — the id a quorum's removal names. */
 export const MEMBER_EDGE_DOMAIN = mint("member-edge");
+/** One handle's claim on one Nexus's board: the id its marker rides under, so the same handle stands untouched at every other Nexus. */
+export const CLAIM_EDGE_DOMAIN = mint("claim-edge");
 /** A vessel's own receipt for one seat roll: its daemon island signs what the key group answered, and the
  *  vessel's ledger keeps a roll only under that signature (kapae#/keys). It crosses to nobody. */
 export const SEAT_ROLL_DOMAIN = mint("seat-roll");

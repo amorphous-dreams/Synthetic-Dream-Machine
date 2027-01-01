@@ -2403,7 +2403,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const handleIndex = await resolveFaceIndex(args);
         const board = await resolveWhoBoard(verb);
         const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
-        return browserHandleActs({ board, kelBoard, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
+        return browserHandleActs({ board, kelBoard, nexus: nexusPubkey, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
       };
 
       // face-publish — announce a persona-anchored glamour onto the WHO board (fail-closed on an absent anchor or chain,
