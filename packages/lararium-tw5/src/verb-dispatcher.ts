@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
+import { bagAddressByWord } from "@lararium/mesh/wiki-by-word";
 import { fieldsSaid, namesTurned, type KeysOf } from "./typed-names.js";
 import { addressBy, type Turned } from "./references-turned.js";
 import { framesCarrier } from "./place-meme.js";
@@ -585,17 +586,24 @@ function actAddressOf(verb: string, reach: AddressReach): { readonly word: strin
 
 /**
  * AN ACT WHOSE OBJECT STANDS AS A WIKI (`takes/wiki`) hears the wiki its caller named, read where every address folds and by the same
- * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`.
+ * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`. A line that
+ * takes a bag's address (`takes/bag-uri`) hears the word inside it by the same book (`bagAddressByWord`).
  */
 async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReach): Promise<CallPlan> {
-  const named = takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === "wiki" && typeof plan.params[line.name] === "string").map((line) => line.name);
-  if (named.length === 0) return plan;
+  const taking = (kind: string): string[] => takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === kind && typeof plan.params[line.name] === "string").map((line) => line.name);
+  const named = taking("wiki"), bags = taking("bag-uri");
+  if (named.length + bags.length === 0) return plan;
   const reach: AddressReach = { ...asked, leaving: false };
   const params: Record<string, unknown> = { ...plan.params };
   for (const name of named) {
     const word = String(params[name]), heard = wikiNamed(word, await reachAskingWho(reach, (asking) => wikiNamed(word, asking)));
     if ("refusal" in heard) throw new CallRefusal(heard.refusal.reason, heard.refusal.detail);
     params[name] = heard.space;
+  }
+  for (const name of bags) {
+    const said = String(params[name]), heard = bagAddressByWord(said, asked.book);
+    if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} names a wiki by a word two of yours wear; name one: ${heard.several.join(", ")}`);
+    params[name] = heard.uri;
   }
   return { ...plan, params };
 }

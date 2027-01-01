@@ -44,6 +44,7 @@ import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import { homeStoreOf } from "./home-store.js";
 import { faceHomeOver, type FaceHome } from "./face-home.js";
 import { bookOfFace, type FaceBook } from "./face-book.js";
+import { standWikiMeeting } from "./wiki-meeting.js";
 import { canonHomeOver } from "./canon-home.js";
 import { FacelessIdentityRefused, standFaceIdentity } from "./face-identity-gate.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
@@ -145,18 +146,28 @@ export function faceBindings(ports: FaceBindingPorts) {
     holds: async (documentId) => (await doorOf(key)).holds(documentId),
   });
   /** One face's road to its canon documents (`canon-home`), under its own key and its own private name. */
+  const privateNameOf = (secretOf: () => string | undefined) => (): Uint8Array => {
+    const secret = secretOf();
+    if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for that face, so its canon has no address");
+    return meshHexToBytes(secret);
+  };
   const canonHomeAt = (ctx: BindingContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome; book: FaceBook } => {
-    const home = homeOf(ctx, key), privateName = (): Uint8Array => {
-      const secret = secretOf();
-      if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for that face, so its canon has no address");
-      return meshHexToBytes(secret);
-    };
+    const home = homeOf(ctx, key), privateName = privateNameOf(secretOf);
     return { canonHome: canonHomeOver(home, privateName), book: bookOfFace(home, privateName) };
   };
   /** The worn face's road to its canon documents, or nothing where no face stands: the floor's canon begins at random. */
   const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome; book?: FaceBook } => {
     const { atom } = daemonAuth;
     return !hiveDoor || !atom ? {} : canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
+  };
+  /** Stand the worn face's meeting with its other devices (`wiki-meeting`); null where this island wears no face or its name rests elsewhere. */
+  const wornMeeting = async (ctx: BindingContext, catalog: DocHandle<LarDoc>, fault: (error: unknown) => void): Promise<(() => void) | null> => {
+    const { atom, personaGroupId: circle } = daemonAuth, { book } = wornCanonHome(ctx);
+    if (!atom || !circle || !book || !daemonAuth.faceAddressSecret) return null;
+    const door = await doorOf(atom.key);
+    const meeting = await standWikiMeeting({ catalog, book, home: homeOf(ctx, atom.key), door, circle, privateName: privateNameOf(() => daemonAuth.faceAddressSecret), fault });
+    void meeting.tend().catch(fault);
+    return meeting.stop;
   };
   /**
    * THE FACE WHOSE SESSION PLACED A CALL, read off the session's presenter as the face lanes read it: no presenter or the mount's key is
@@ -610,7 +621,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

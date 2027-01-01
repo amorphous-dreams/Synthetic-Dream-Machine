@@ -130,7 +130,7 @@ export interface HouseVerbPorts {
 /** Register every verb of `HOUSE_VERBS`, and stand the watches that keep a face's catalog true. */
 export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): void {
   const { ctx, auth, bindings, slotNotices } = ports;
-  const { callingFace, canonHomeAt, wornCanonHome, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
+  const { callingFace, canonHomeAt, wornCanonHome, wornMeeting, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, seatWatchOf } = bindings;
   const register = (verb: HouseVerb, run: VerbReactor): void => {
     registry.register(verb, async (args, vctx) => {
       const answer = await run(args, vctx);
@@ -368,8 +368,12 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     // THE CENSUS: which records hold the bag's history, ranked by the load they cost. Read-only; it
     // resolves a daemon layer at its face's computed address and every other bag through the catalog.
     register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slotUrl }));
-    // A meeting with the face's other device joins each wiki's canons into one chain (`joinCanonChains`), now and at every catalog change.
-    void catalog.handle().then((handle) => {
+    // A meeting with the face's other device joins each wiki's canons into one chain, and two wikis made apart into one (`wiki-meeting`).
+    // Where no home of the face stands, the chains join by themselves (`joinCanonChains`), now and at every catalog change.
+    void catalog.handle().then(async (handle) => {
+      const waits = (error: unknown): void => { console.warn(`[wikis] a wiki two devices made waits to go on as one: ${String(error)}`); };
+      const stop = await wornMeeting(ctx, handle, waits).catch((error: unknown) => { waits(error); return null; });
+      if (stop) { ports.onStop(stop); return; }
       const join = (): void => { void joinCanonChains(handle).catch((error: unknown) => { console.warn(`[canon] a wiki's canon chain waits: ${String(error)}`); }); };
       handle.on("change", join);
       ports.onStop(() => { handle.off("change", join); });

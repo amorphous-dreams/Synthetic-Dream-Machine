@@ -17,7 +17,8 @@ import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { thingLayer, wikiLayers, type WikiLayers } from "./layer-address.js";
-import { comeBook, linksOf, livingLink, nameThing, walk, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { bagUri, wikiUri } from "./lar-uris.js";
+import { comeBook, spellsId, linksOf, livingLink, nameThing, walk, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 import { mintCircle, mintThing, ownCircle, pageShut } from "./thing-id.js";
 
 /** Why a word opens no wiki. The first two may heal by themselves; the rest want a person. */
@@ -45,6 +46,21 @@ export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG ||
 export function wordsOfWikis(book: PlaceBook | null): ReadonlyMap<string, string> {
   const links = book === null ? [] : linksOf(book);
   return new Map(links.filter((link) => link.names === "wiki" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
+}
+
+/** What a book of labels answers about a word: the space it leads to, and each name a shared word might mean. */
+export interface WordsHeard { spaceOf(word: string): string | null; choices(word: string): readonly string[] }
+
+/**
+ * A bag's address as a person types it (`bags/garden`, `wikis/garden/working`), with the word turned into the id its wiki runs under. A
+ * word that leads to no id stands as typed: the house's bags, and a bag with no wiki around it. A word two wikis wear answers both names.
+ */
+export function bagAddressByWord(uri: string, book: WordsHeard): { readonly uri: string } | { readonly several: readonly string[] } {
+  const head = [bagUri(""), wikiUri("")].find((one) => uri.startsWith(one));
+  if (head === undefined) return { uri };
+  const [word, ...rest] = uri.slice(head.length).split("/") as [string, ...string[]], several = book.choices(word), space = book.spaceOf(word);
+  if (several.length > 1) return { several };
+  return { uri: space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri };
 }
 
 type Shut = { readonly shut: WikiShut; readonly ids: readonly string[] };

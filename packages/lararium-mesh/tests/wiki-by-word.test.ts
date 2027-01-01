@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { canonDocUrl, layerDocUrl, thingLayer, wikiAddressKey } from "../src/layer-address.js";
 import { linksOf, listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { mintCircle, mintThing } from "../src/thing-id.js";
-import { makeThing, openBook, bagByWord, secretOfCircle, wikiByWord, wordsOfWikis } from "../src/wiki-by-word.js";
+import { bagAddressByWord, makeThing, openBook, bagByWord, secretOfCircle, wikiByWord, wordsOfWikis } from "../src/wiki-by-word.js";
 
 const key = (fill: number) => new Uint8Array(32).fill(fill), home = mintCircle("own"), bens = mintCircle("shared");
 const secrets = { own: () => key(1), circle: (id: string) => (id === bens.id ? key(9) : null) };
@@ -106,4 +106,12 @@ describe("the words a label book draws", () => {
   test("two camps gathered into a third leave their word to the third, so it opens one wiki", () => {
     expect(wordsOf(page(A, "camp", { "joined-to": C }), page(B, "camp", { "joined-to": C }), page(C, "camp"))).toEqual([[C, "camp"]]);
   });
+});
+
+test("a bag's address turns its word into the id, leaves the house's bags as typed, and names both where two wear it", () => {
+  const ID = `id-${"a".repeat(26)}`, book = { spaceOf: (word: string) => ({ garden: ID, herm: "herm", [ID]: ID } as Record<string, string>)[word] ?? null, choices: (word: string) => (word === "camp" ? ["worn-camp", "worn-2-camp"] : []) };
+  const at = (uri: string) => bagAddressByWord(`lar:///ha.ka.ba/${uri}`, book), uri = (said: string) => ({ uri: `lar:///ha.ka.ba/${said}` });
+  expect([at("bags/garden"), at("wikis/garden/working"), at(`bags/${ID}`)]).toEqual([uri(`bags/${ID}`), uri(`wikis/${ID}/working`), uri(`bags/${ID}`)]);
+  expect([at("bags/herm"), at("bags/satchel"), at("notes/garden")]).toEqual([uri("bags/herm"), uri("bags/satchel"), uri("notes/garden")]);
+  expect(at("bags/camp")).toEqual({ several: ["worn-camp", "worn-2-camp"] });
 });

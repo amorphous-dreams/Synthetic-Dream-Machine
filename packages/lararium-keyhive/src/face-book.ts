@@ -19,9 +19,11 @@ import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
-import type { PageToSave, PlaceBook } from "@lararium/mesh/place-book";
+import { comeBook, linksOf, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
+import { ownCircle } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import type { MeetingBook } from "@lararium/tw5";
 import type { FaceHome } from "./face-home.js";
 
 /** What a person calls the circle of their own things, until they say otherwise. */
@@ -53,22 +55,35 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 export interface FaceBook {
   make(word: string): Promise<WikiMaking>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
+  meeting<T>(run: (held: MeetingBook | null) => Promise<T>): Promise<T>;
   /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
   watch(hear: (words: ReadonlyMap<string, string>) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
+/** Run one act on a book after every act that asked before it. */
+const inTurn = <T>(layer: object, act: () => Promise<T>): Promise<T> => {
+  const turn = (turns.get(layer) ?? Promise.resolve()).then(act);
+  turns.set(layer, turn.catch(() => undefined));
+  return turn;
+};
 export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): FaceBook {
   return {
     make: async (word) => {
       const layer = await layerOf(home, privateName);
-      const turn = (turns.get(layer) ?? Promise.resolve()).then(async () => {
+      return inTurn(layer, async () => {
         const made = makeThing(bookOfLayer(layer), "wiki", word);
         if ("page" in made && made.page !== null) await rest(home, layer, made.page);
         return made;
       });
-      turns.set(layer, turn.catch(() => undefined));
-      return turn;
+    },
+    meeting: async (run) => {
+      const layer = await layerOf(home, privateName);
+      return inTurn(layer, () => {
+        const book = comeBook(bookOfLayer(layer), ownCircle);
+        return run(book && { book, own: (id) => linksOf(book).some((link) => link.id === id && ownCircle(link)), save: (page) => rest(home, layer, page) });
+      });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
     watch: async (hear) => {
