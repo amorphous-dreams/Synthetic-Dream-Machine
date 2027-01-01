@@ -63,6 +63,22 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
 }
 
 describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
+  test("a guest names its maker's layer and begins none: nothing blank stands where the maker's words still travel", async () => {
+    const repo = memoryRepo(), begun: string[] = [], daemon = new CompositeStore();
+    daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
+    const standing = (owner: string | null) => makeSlotDocResolver({
+      repo, daemonStore: daemon, catalog: null, mintedByHex: () => VERIFYING_KEY, faceSeated: async () => true, personaGroupId: `0x${"5a".repeat(32)}`, faceLayer: ownFaceLayer(),
+      workingLayer: async (slug: string) => ({ url: ownLayerUrl(slug), owner, writes: owner === null }),
+      workingLayerRests: async (url: string) => begun.includes(url),
+      workingLayerDoc: (url: string) => { begun.push(url); return materializeSharedLarDoc(repo, url as never, "board:working-layer"); },
+    });
+    expect(await standing("maker").slotDoc("garden", "working")).toEqual({ url: ownLayerUrl("garden"), reach: "face" });
+    expect(begun, "the guest begins nothing").toEqual([]);
+    expect(await standing("maker").slotDoc("garden", "working", { mint: false }), "a read that mints nothing names none yet").toBeNull();
+    await standing(null).slotDoc("garden", "working");
+    expect(begun, "CONTROL: a face begins its own").toEqual([ownLayerUrl("garden")]);
+  });
+
   test("layers whose words wait sealed on a full storage still answer their slot; any other refusal of the store stands", async () => {
     const waits = async (): Promise<never> => { throw new AggregateError([new WordsWait("QuotaExceededError")]); }, breaks = async (): Promise<never> => { throw new Error("the store broke"); };
     for (const kind of ["working", "personal"] as const) {

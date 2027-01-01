@@ -6,6 +6,7 @@
  *   G3  Ana ends both shares: the orchard, where Ben saved nothing, leaves his list; the garden stays, says its share ended, and opens on his word alone
  *   G4  Ana shares the garden again: her pages and his word read together
  *   G5  Ana cannot retire a wiki she shares; once she ends the share and retires it, Ben stands as in G3
+ *   G6  Ana shares a wiki before she writes a word in it: Ben opens it, and her first word reaches him there
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
@@ -121,5 +122,16 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     expect(await ask("retire-wiki", { slug: id, force: true, count: 4 })).toMatchObject({ status: "retired" });
     await onHisOwnWords();
     expect(await reads(BEN, "garden", "Slug")).toContain("ben met a slug");
+  });
+
+  test("G6 RED: Ana shares a wiki before its first word, and Ben, who opened it, reads that word once she writes", async () => {
+    await wear(ANA); await ask("init-wiki", { slug: "meadow" });
+    await share("meadow"); expect(await land()).toMatchObject({ pending: 0 });
+    expect(Object.keys(await bensList())).toContain("meadow");
+    const before = await reads(BEN, "meadow", "Clover");
+    expect(before, "nothing stands there yet").not.toContain("ana sows clover");
+    await writes(ANA, "meadow", "Clover", "ana sows clover");
+    const after = await reads(BEN, "meadow", "Clover");
+    expect(after).toContain("ana sows clover");
   });
 });
