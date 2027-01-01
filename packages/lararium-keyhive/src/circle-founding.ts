@@ -1,9 +1,9 @@
 /**
- * circle-founding — a cold key founds a circle of devices, closes, and wakes for two acts alone.
+ * circle-founding — a cold key founds a circle of devices, closes, and wakes for three acts alone.
  *
  * A Keyhive group keeps its founder for good. So the key that founds a circle stands apart from every device: a device holds
- * `edit`, invites the next one, and ends nobody's seat. The cold key wakes again to end a lost device's seat (`endSeat`), and to
- * seat a new device where every other one is gone (`seatFromCard`). A face's first circle grows its key from the person's card; a
+ * `edit`, invites the next one, and ends nobody's seat. The cold key wakes again to end a lost device's seat (`endSeat`) or a guest's
+ * (`endGuest`), and to seat a new device where every other one is gone (`seatFromCard`). A face's first circle grows its key from the person's card; a
  * circle at another person's Nexus draws one by chance (`nexus-home`). Both close and wake here.
  *
  * THE ARCHIVE IT CLOSES ON BELONGS IN THE FACE'S BACKUP, BESIDE THE EVENTS IT MISSED. The key's seed alone seats a new device that
@@ -66,6 +66,36 @@ export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: stri
     return news;
   });
   return { news: did, closed };
+}
+
+/** One guest's ending: what each person left needs to hear, and whose seats went along, since a seat falls with the one that gave it. */
+export interface GuestEnded { readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly went: readonly string[]; readonly closed: ClosedCircle }
+
+/**
+ * End a guest's seat on each of `stores` by the cold key and the file. A device holds `edit`, so it ends no seat another device gave;
+ * the circle's cold key holds `admin` on every store the circle holds. Somebody the guest let in leaves too, unless `keeping` names them.
+ *
+ * IT TAKES EFFECT WHERE IT GETS HEARD, AND NOWHERE SOONER: a device that sleeps through it goes on sealing to the guest until `news`
+ * reaches it. The same act run again finds the seat gone and answers the same news.
+ */
+export async function endGuest(seed: Uint8Array, file: CircleOnFile, circle: string, stores: readonly string[], guest: string, keeping: readonly string[] = []): Promise<GuestEnded> {
+  const { did, closed } = await wake(seed, file, async (cold) => {
+    const devices = [...(await cold.seats(circle)).keys()], lost = bareId(guest), circleId = bareId(circle);
+    if (lost === circleId || devices.includes(lost)) throw new Error("guest-is-a-device: this key sits in the face's own circle; end that device's seat instead");
+    for (const store of stores) if (await cold.power(store, cold.id) !== "admin") throw new Error("circle-holds-no-store: this card's circle holds no admin on that store, so nothing ended");
+    const stands = new Set(devices), went = new Set<string>();
+    for (const store of stores) {
+      const before = [...(await cold.seats(store)).keys()];
+      if (before.includes(lost)) await cold.unseat(store, lost, keeping);
+      const after = [...(await cold.seats(store)).keys()];
+      for (const who of before) if (who !== lost && !after.includes(who)) went.add(who);
+      for (const who of after) stands.add(who);
+    }
+    const news = new Map<string, readonly Uint8Array[]>();
+    for (const who of stands) if (who !== cold.id && who !== circleId) news.set(who, await cold.eventsFor(who));
+    return { news, went: [...went] };
+  });
+  return { ...did, closed };
 }
 
 /**

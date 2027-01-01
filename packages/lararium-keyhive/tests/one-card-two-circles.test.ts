@@ -381,7 +381,7 @@ test("a page a friend lent the older home stays there and gets named; a page the
 
 test("a page that stays open reads on in the joined home: words typed after the handover reach the laptop, the older home goes dark, and a restart without it keeps all", async () => {
   const at = await invited(); await shut(at.early); await rest(at.before);
-  const vessel = await stand(at.place), lone = await vessel.light("lone", at.rests.lone.lit(at.theirs)); await vessel.begins(at.one.docId, "lone");
+  const vessel = await stand(at.place); await vessel.light("lone", at.rests.lone.lit(at.theirs)); await vessel.begins(at.one.docId, "lone");
   const repo = repoOver(vessel), open = await repo.find<Page>(at.one.url);
   const joined = await at.lights(vessel);
   await expect(vessel.handOver("lone", "nobody")).rejects.toThrow("hive-dark: the newer home");
