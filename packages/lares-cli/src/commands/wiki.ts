@@ -208,6 +208,7 @@ export async function cmdWikiAddBag(args: ParsedArgs): Promise<number> {
       if (result["stack"]) {
         console.log(`  stack:  ${(result["stack"] as string[]).join(" → ")}`);
       }
+      if (result["notHere"]) console.log(`  waits:  ${result["notHere"]}`);
       if (result["error"]) console.log(`  error:  ${result["error"]}`);
       console.log("");
     },

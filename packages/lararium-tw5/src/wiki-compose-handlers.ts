@@ -3,6 +3,7 @@ import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceBagWord, handedBagsMeant } from "@lararium/mesh/handed-wiki";
+import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { ownEntry, storedDeleted } from "@lararium/mesh/stored-value";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -39,6 +40,17 @@ function bagMeant(catalog: LarDoc | null | undefined, said: string, stack: reado
   return handed[0] ?? said;
 }
 
+/**
+ * What the door says of a bag nothing here stands for: no plane names it and no realm this face stands in lists it. The recipe keeps the
+ * address, since a bag may arrive after its name, so the answer carries the sentence and the act never claims the bag reads.
+ */
+async function notHereYet(opts: WikiComposeOptions, bag: string): Promise<{ readonly notHere?: string }> {
+  const planes = await Promise.all([opts.catalog, opts.floor].map(async (plane) => (await plane?.handle())?.doc()));
+  const stands = SYSTEM_BAGS.has(bag) || realmStandingDocUrl(planes[0], bag) !== null
+    || planes.some((doc) => { const held = ownEntry(doc?.tiddlers, bag); return held !== undefined && !storedDeleted(held); });
+  return stands ? {} : { notHere: `no bag stands at ${bag} on this device yet, so the wiki reads nothing from it until one comes; \`lares nexus realm-bags\` lists each shared bag by its own address` };
+}
+
 /** The recipe doors' one clock read: it stamps when a hand moved the record and decides nothing. */
 const stampedAt = (): string => new Date().toISOString();
 
@@ -71,9 +83,8 @@ async function recipeToEdit(
  * Idempotent: if the bag URL is already in the recipe stack, returns
  * "already-in-stack" without mutation.
  *
- * The bag must already resolve to an Automerge doc the daemon's repo
- * can find. Minting fresh bags is out of scope (`init-wiki` or specific
- * mint ceremonies handle that).
+ * A bag may come after its name: where nothing here stands for the address, the answer says so (`notHere`).
+ * This door mints no bag (`init-wiki` or specific mint ceremonies handle that).
  */
 export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
   return async (args) => {
@@ -90,7 +101,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
 
     const stack = bagStackFromRec(recipeRec), bagUrl = bagMeant((await opts.catalog.handle()).doc(), named, stack, null);
     if (stack.includes(bagUrl)) {
-      return { slug, recipeUri: standsAt.title, recipePlane: standsAt.plane, status: "already-in-stack", bagUrl };
+      return { slug, recipeUri: standsAt.title, recipePlane: standsAt.plane, status: "already-in-stack", bagUrl, ...await notHereYet(opts, bagUrl) };
     }
 
     const nextStack = [...stack, bagUrl];
@@ -123,6 +134,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
       ...(adopt ? { adopted: true } : {}),
       status: "added",
       bagUrl,
+      ...await notHereYet(opts, bagUrl),
       stack: nextStack,
       rebootRequired: false,
       note: "recipe updated + synced; live islands reconcile via recipe-watch (alert seeded as fallback for sleeping islands)",
