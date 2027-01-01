@@ -28,7 +28,7 @@ import * as record from "@lararium/mesh/face-devices-record";
 import { closedCircleOf } from "@lararium/mesh/face-devices";
 import { deviceKeyNamed, EdgeDeviceError, runEndDeviceSeat, runFaceDevices, runNameDevice } from "../src/commands/edge-devices.js";
 import * as init from "../src/commands/init.js";
-import { readFaceCircle } from "../src/face-circle-part.js";
+import { faceCircleHere } from "../src/face-circle-here.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
@@ -118,7 +118,7 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
     const kept = closedCircleOf((await faceDevicesRecord(repo, group)).doc())!;
     expect(kept.key).toBe(founded.key);
     expect(kept.archive).not.toBe(founded.archive);
-    const backup = await readFaceCircle(repo, 0, (await hiveHere(repo, 0)).key);
+    const backup = await faceCircleHere(repo, 0, (await hiveHere(repo, 0)).key);
     expect("lacks" in backup ? backup.lacks : backup.circle.archive).toBe(kept.archive);
   });
 });

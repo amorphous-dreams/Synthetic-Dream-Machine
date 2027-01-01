@@ -9,6 +9,8 @@
 //   R3  a second restore over the face refuses `face-already-held`; a locked vessel refuses `custody-locked`; a
 //       route that opens no slot of the bundle refuses `no-slot-opens` before any act leaves.
 //   R4  a vessel whose founding index holds another face refuses the restore there, `roster-names-another-key`.
+//   R6  somebody followed at A's terminal, under A's own word for them, stands in the list B's terminal reads out, and the
+//       restored face follows somebody more.             control: the face that stood at B first follows nobody
 //   R5  the harness door refuses an unmarked root (rc 2) before any socket opens.
 import "./test-ward-env.mjs";   // the CLI processes this test spawns take the harness's explicit routes
 import assert from "node:assert/strict";
@@ -80,6 +82,13 @@ async function standUnlocked(root, face = undefined) {
   return vessel;
 }
 
+/** One line typed at the standing vessel's own terminal, and the data it answers. */
+function typed(vessel, line) {
+  const r = spawnSync(process.execPath, [cli, ...line, "json=true"], { cwd: repo, encoding: "utf8", env: vessel.env });
+  assert.equal(r.status, 0, `lares ${line.join(" ")}: ${r.stdout}${r.stderr}`);
+  return JSON.parse(r.stdout).data;
+}
+
 /** Every file's raw bytes under `root`, as latin1. */
 function everyByte(root) {
   const raw = [];
@@ -109,6 +118,8 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     const rootA = stageFounded("a", "the gardener");
     roots.push(rootA);
     vessel = await standUnlocked(rootA);
+    const ben = `handle-${"b".repeat(64)}`, cara = `handle-${"c".repeat(64)}`;
+    assert.equal(typed(vessel, ["circle", "add", ben, "petname=Benny"]).added, true);
     const bundle = join(outDir, "gardener.bundle");
     const cut = await backupTestCustody(rootA, { face: 0, out: bundle });
     assert.equal(cut.ok, true, JSON.stringify(cut));
@@ -147,6 +158,11 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     // ── THE VESSEL STANDS AGAIN and opens the restored face at its own seat ────────────────────────────────────
     await vessel.stop();
     vessel = await standUnlocked(rootB, 1);   // the unlock NAMES the face it opens: nothing at rest remembers a choice
+    // ── R6: the people came with the face, and it goes on following ────────────────────────────────────────────
+    const named = (said) => said.circles.flatMap(({ people }) => people).map(({ nym, petname }) => [nym, petname]);
+    assert.deepEqual(named(typed(vessel, ["circle", "list", "to=following"])), [[ben, "Benny"]], "the friend and the word for them came back");
+    assert.equal(typed(vessel, ["circle", "add", cara, "petname=Cara"]).added, true);
+    assert.deepEqual(named(typed(vessel, ["circle", "list", "to=following"])).map(([, word]) => word).sort(), ["Benny", "Cara"]);
     const again = join(outDir, "gardener-from-b.bundle");
     const recut = await backupTestCustody(rootB, { face: 1, out: again });
     assert.equal(recut.ok, true, `the restored vessel holds the face lit, and cuts it from its own seat: ${JSON.stringify(recut)}`);

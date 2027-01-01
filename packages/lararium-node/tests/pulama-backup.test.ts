@@ -25,7 +25,7 @@ import { pulamaHandDoor } from "../src/pulama-hand.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
-import { ROOT_AT_THE_PULAMA } from "../src/face-bundle-cut.js";
+import { ROOT_AT_THE_PULAMA } from "@lararium/keyhive/face-bundle-cut";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 

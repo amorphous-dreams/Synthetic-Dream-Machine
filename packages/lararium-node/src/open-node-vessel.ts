@@ -385,7 +385,7 @@ import { askHeldWords, wordsHoldTheTurn, wordsLeftWaiting, type ClosingIsland } 
 import { endHold, hiveWaits, holdHive } from "@lararium/keyhive/hive-waits";
 import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
-import { readFaceCircle } from "./face-circle-part.js";
+import { faceCircleHere } from "./face-circle-here.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
@@ -393,7 +393,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
-import type { BackupDoor }                from "./face-bundle-cut.js";
+import type { BackupDoor }                from "@lararium/keyhive/face-bundle-cut";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
 import type { PersonaSelvesPlane, SealedActContext } from "./sealed-acts.js";
@@ -6278,7 +6278,7 @@ async function prepareNodeBootOn(
         const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
         return standing === "aside" || standing === "unknown";
       },
-      circle: async () => mountFace === null ? { lacks: "a worn face" } : readFaceCircle(repo, mountFace, wornAtomKey()),
+      circle: async () => mountFace === null ? { lacks: "a worn face" } : faceCircleHere(repo, mountFace, wornAtomKey()),
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,

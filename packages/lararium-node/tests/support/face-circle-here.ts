@@ -9,8 +9,8 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { RestoreCard } from "../../src/commands/init.js";
 import { loadFaceAtomOfGroup } from "../../src/face-atom-store.js";
 import { readFaceAddressSecret } from "../../src/fleet-join-custody.js";
-import type { BackupDoor } from "../../src/face-bundle-cut.js";
-import { readFaceCircle } from "../../src/face-circle-part.js";
+import type { BackupDoor } from "@lararium/keyhive/face-bundle-cut";
+import { faceCircleHere } from "../../src/face-circle-here.js";
 import { loadIdentityAnchors } from "../../src/identity-anchors.js";
 import { readLocalPersonaKelChain } from "../../src/local-persona-kel.js";
 import { grownFace } from "./test-face-card.js";
@@ -33,7 +33,7 @@ export async function bookHere(repo: Repo, ordinal: number): Promise<FaceBook> {
 
 export const backupDoorHere = (withRepo: WithRepo, ordinal = 0): BackupDoor => ({
   mountFace: () => ordinal, ownEdgeShadowed: async () => false,
-  circle: () => withRepo(async (repo) => readFaceCircle(repo, ordinal, (await hiveHere(repo, ordinal)).key)),
+  circle: () => withRepo(async (repo) => faceCircleHere(repo, ordinal, (await hiveHere(repo, ordinal)).key)),
   kel: (prefix) => withRepo((repo) => readLocalPersonaKelChain(repo, prefix)),
 });
 
