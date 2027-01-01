@@ -105,6 +105,8 @@ describe("persona new pours its face, then wears the prior face again", () => {
     const refuse = async (): Promise<never> => { throw new Error("share-needs-hand: the vessel refused this landing"); };
     const whole = await pourFoundedFace(1, stand(WHOLE).send, refuse);
     expect(whole).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1, wornAgain: 0, waitsForHand: true });
+    // The gate's own two codes say the same: no person's hand read behind this landing, so it waits for one.
+    for (const code of ["hand-unattested", "hand-act-only"]) expect(await pourFoundedFace(1, stand(WHOLE).send, async () => { throw new Error(`${code}: the vessel refused this landing on ana@daemon's session; nothing ran`); })).toEqual(whole);
     expect(litPourLines({ rest: 0, whole: true, faces: [{ handleIndex: 1, petname: "heron", relation: "r", pour: whole }] }).out[0]).toMatch(/heron@daemon poured whole: .*1 realm leaf\(s\) belong to other faces and wait for a person's hand/);
     expect(await pourFoundedFace(1, stand({ leaves: [WHOLE.leaves[0]!, { leaf: "realms/kahu/wikis/kahu", unheld: "no-such-bag" }] }).send, refuse)).toMatchObject({ poured: false, why: expect.stringContaining("no-such-bag") });
   });

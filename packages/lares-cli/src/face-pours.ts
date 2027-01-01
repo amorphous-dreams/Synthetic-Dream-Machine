@@ -75,7 +75,8 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
       catch (error) {
         // A SHARE IS A PERSON'S ACT: a stand no person's hand runs lands none, and this face's own pour stands as its first settle read it.
         const why = error instanceof Error ? error.message : String(error);
-        if (why.startsWith(`${handCodeOf("share-apply")}:`)) waitsForHand = true;
+        // The act's own code and the gate's two (an AI on the branch, a peer nothing reads) say one thing here: no person's hand read behind it.
+        if ([handCodeOf("share-apply"), "hand-act-only", "hand-unattested"].some((code) => why.startsWith(`${code}:`))) waitsForHand = true;
         else failures.push(`household share landing: ${why}`);
       }
       if (failures.length === 0 && !waitsForHand) {
