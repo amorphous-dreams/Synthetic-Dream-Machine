@@ -40,8 +40,8 @@ export async function restLandedShare(state: Pick<CompositeStore, "put">, share:
 
 /**
  * The shares a line names to end, each as this landing knows it: one the file holds, or one it lacks whose seats this device remembers. A wiki
- * only the household's default opens takes no ending here, since no person's line opened it.
+ * only the household's default opens takes no ending here, since no person's line opened it. `kind`: a line about a bag ends no wiki of that word.
  */
-export function sharesToEnd(typed: readonly string[], inFile: readonly string[], landed: ReadonlyMap<string, LandedShare>, words: { readonly keyOf: (typed: string) => string; readonly said: (key: string) => string }): string[] {
-  return typed.flatMap((one) => inFile.includes(words.keyOf(one)) ? [words.keyOf(one)] : [...landed].filter(([key, { line }]) => line && (key === one || key === words.keyOf(one) || words.said(key) === one)).map(([key]) => key).slice(0, 1));
+export function sharesToEnd(typed: readonly string[], inFile: readonly string[], landed: ReadonlyMap<string, LandedShare>, words: { readonly keyOf: (typed: string) => string; readonly said: (key: string) => string }, kind?: LandedShare["entry"]["kind"]): string[] {
+  return typed.flatMap((one) => inFile.includes(words.keyOf(one)) ? [words.keyOf(one)] : [...landed].filter(([key, { line, entry }]) => line && (kind === undefined || entry.kind === kind) && (key === one || key === words.keyOf(one) || words.said(key) === one)).map(([key]) => key).slice(0, 1));
 }

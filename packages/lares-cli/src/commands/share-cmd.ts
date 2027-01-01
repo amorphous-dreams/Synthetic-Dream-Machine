@@ -156,7 +156,7 @@ const heldSeats = (applied: Record<string, unknown> | null, share: string): Seat
 
 /**
  * A SEAT ANOTHER DEVICE GAVE takes the owner's card: this asks for it, ends each one, and answers whether they left. A card nobody types
- * moves nothing, and the line says what stands.
+ * ends none of these; whoever this device had let in may have left already, so the line names them (`whoLeft`).
  */
 async function endHeldSeats(doors: ShareDoors, faces: readonly ShareFace[], held: readonly SeatHeld[], what: string, line: string): Promise<boolean> {
   const who = held.map((one) => one.grantee === undefined ? "somebody no face here answers to" : shareWho(faces, one.grantee)).join(", ");
@@ -169,6 +169,12 @@ async function endHeldSeats(doors: ShareDoors, faces: readonly ShareFace[], held
     return true;
   } catch (e) { doors.err(`  ${e instanceof Error ? e.message : String(e)}`); return false; }
 }
+
+/** The faces whose seats a landing ended, or null where it ended none. */
+const whoLeft = (applied: Record<string, unknown> | null, faces: readonly ShareFace[], share: string): string | null => {
+  const left = (Array.isArray(applied?.["left"]) ? applied["left"] as Array<{ slug?: unknown; grantee?: unknown }> : []).flatMap((one) => one.slug === share && typeof one.grantee === "number" ? [shareWho(faces, one.grantee)] : []);
+  return left.length > 0 ? left.join(", ") : null;
+};
 
 export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DOORS): (args: ParsedArgs) => Promise<number> {
   return async (args) => {
@@ -226,13 +232,19 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (args.flags["remove"] === true) {
       if (!standing) {
         // A SHARE THE FILE LOST still seats whom it gave: the vessel remembers them, and this line names the share to end.
-        const lost = shareEntryKey({ slug, ...(owner ? { owner } : {}) }), unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [lost] }).catch(() => null);
+        const lost = shareEntryKey({ slug, ...(owner ? { owner } : {}) }), unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [lost], kind }).catch(() => null);
         let ended = await unshare();
         const byCard = heldSeats(ended, lost);
         if (byCard.length > 0) {
-          if (!await endHeldSeats(doors, faces, byCard, slug, lineTyped)) { doors.err(`lares ${kind} share: they still read ${slug}. To try again: ${lineTyped}`); return 1; }
+          const first = whoLeft(ended, faces, lost), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped);
+          if (byHand) ended = await unshare();
+          // ONLY A LANDING THAT FINDS NOBODY LEFT says so: one that answered nothing, or names a seat still held, leaves the line to run once more.
+          if (!byHand || ended === null || heldSeats(ended, lost).length > 0 || (Array.isArray(ended["standing"]) && ended["standing"].includes(lost))) {
+            if (first !== null) doors.err(`  ${first} left already.`);
+            doors.err(`lares ${kind} share: ${byHand ? `this device could not confirm that everybody left ${slug}` : `whoever your other device let in still reads ${slug}`}. To try again: ${lineTyped}`);
+            return 1;
+          }
           doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`);
-          await unshare();
           return 0;
         }
         const layers = Array.isArray(ended?.["workingLayers"]) ? ended["workingLayers"] as Array<{ removed?: unknown }> : [], left = layers.some((w) => Array.isArray(w.removed) && w.removed.length > 0);
@@ -243,15 +255,18 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       // THE UNSHARE TAKES THE LANDED GRANTS BACK, with the entry still standing in the vessel state (the landing reads it
       // there): the owner's hive revokes each reader the entry delegated to. A grant it cannot revoke here (an owner or grantee
       // face stands shut) still reads, so the door refuses to answer "unshared", names the slug, and leaves the entry where it stands.
-      const unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [shareEntryKey(standing)] });
+      const unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [shareEntryKey(standing)], kind });
       let taken = await unshare();
       const byCard = heldSeats(taken, shareEntryKey(standing));
       if (byCard.length > 0) {
         if (!await endHeldSeats(doors, faces, byCard, slug, lineTyped)) {
+          const gone = whoLeft(taken, faces, shareEntryKey(standing));
+          if (gone !== null) doors.err(`  ${gone} left already, though config/${SHARE_CONFIG_FILE} still names them; no landing gives a seat back until a read= line names them.`);
           doors.err(`lares ${kind} share: ${slug} stays shared with whoever your other device let in; the entry stays in config/${SHARE_CONFIG_FILE}. To try again: ${lineTyped}`);
           return 1;
         }
         taken = await unshare();
+        if (taken === null) { doors.err(`lares ${kind} share: your card ended those seats, and no vessel answered to say the rest left ${slug}; the entry stays. To finish: ${lineTyped}`); return 1; }
       }
       const stillReads = Array.isArray(taken?.["standing"]) ? taken["standing"] as string[] : [];
       if (stillReads.includes(shareEntryKey(standing))) {

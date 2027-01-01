@@ -25,4 +25,5 @@ test("a line ends a share the file holds, or one it lacks that a person's line o
   const landed = new Map([["ana/id-1", { entry, line: true, seats }], ["ana/id-2", { entry, line: false, seats }]]);
   const words = { keyOf: (typed: string) => typed === "ana/notes" ? "ana/id-9" : typed, said: (key: string) => ({ "ana/id-1": "ana/garden", "ana/id-2": "ana/diary" })[key] ?? key };
   expect(sharesToEnd(["ana/notes", "ana/garden", "ana/diary", "ana/nobody"], ["ana/id-9"], landed, words)).toEqual(["ana/id-9", "ana/id-1"]);
+  expect(sharesToEnd(["ana/garden"], [], landed, words, landed.get("ana/id-1")!.entry.kind === "wiki" ? "bag" : "wiki"), "a line about the other kind ends nothing").toEqual([]);
 });

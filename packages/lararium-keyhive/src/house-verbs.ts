@@ -485,7 +485,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       makers.push({ key: f.key, words: await book.words(), joined: await book.joined(), oneSpace: await book.oneSpace() });
     }
     const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
-    const ends = unshare.length === 0 ? [] : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) });
+    const ends = unshare.length === 0 ? [] : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);
     const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({

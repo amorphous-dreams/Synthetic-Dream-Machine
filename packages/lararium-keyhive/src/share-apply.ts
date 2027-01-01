@@ -173,6 +173,8 @@ export interface ShareWorkingLayerLanded {
 export interface SeatNamed { readonly slug: string; readonly kind: ShareEntry["kind"]; readonly grantee: number; readonly whole?: true }
 
 export interface ShareApplied {
+  /** Each face whose seat this landing ended, on a bag or a layer, because a line said so. */
+  readonly left?: readonly SeatNamed[];
   /** Each seat this landing could not end, for the owner's card to end (`guest-seat-end`). */
   readonly cardEnds?: readonly SeatHeld[];
   /** Each entry a grantee edited since its hand-over: its edit stands over the owner's newer entry, named so a person weighs it. */
@@ -409,6 +411,8 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const keyAt = (index: number): string | null => deps.faces.find((f) => f.handleIndex === index)?.key ?? null;
   const seats = new Map([...remembered].map(([share, { seats: held }]) => [share, new Map([...held].map(([who, locks]) => [who, new Map(locks)] as const))] as const));
   const endedElsewhere: SeatNamed[] = [], endingsOwed: SeatNamed[] = [], cardEnds: SeatHeld[] = [];
+  const left: SeatNamed[] = [];
+  const leaves = (entry: ShareEntry, grantee: number | undefined): void => { const slug = shareEntryKey(entry); if (grantee !== undefined && !left.some((one) => one.slug === slug && one.grantee === grantee)) left.push({ slug, kind: entry.kind, grantee }); };
   const heldBy = (entry: ShareEntry, owner: number, who: string, locks: readonly string[]): number | undefined => {
     const circle = bareId(who), slug = shareEntryKey(entry), at = cardEnds.findIndex((one) => one.slug === slug && one.circle === circle);
     const grantee = deps.faces.find((f) => f.group && bareId(f.group) === circle)?.handleIndex;
@@ -459,7 +463,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     for (const g of owed.filter((o) => entryOf(o) === entry)) {
       const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
       if (!owner?.group || !grantee?.group || !halves.get(g.owner) || !deps.revoke) { standingShares.add(entry); continue; }
-      try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
+      try { if (await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) leaves(entry, g.grantee); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
       catch (e) { standingShares.add(entry); if (e instanceof SeatNeedsCard) heldBy(entry, g.owner, e.circle, e.locks); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
     }
   }
@@ -491,7 +495,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (ownerIndex === null || !owner?.group || !grantee?.group || !halves.get(ownerIndex) || !deps.revoke) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); continue; }
     try {
       // A seat this landing ended itself tells of no other device, so a writer turned reader takes the smaller one.
-      if (await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) bagFreed.add(`${shareEntryKey(entry)} ${r.grantee}`);
+      if (await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) { bagFreed.add(`${shareEntryKey(entry)} ${r.grantee}`); leaves(entry, r.grantee); }
       if (!stillNamed(entry, ownerIndex, r.grantee)) await endFor(entry, ownerIndex, r.grantee);
       retracted++;
       for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: ownerIndex, grantee: r.grantee, access }, deps.salt));
@@ -611,6 +615,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
         if (ending) standingShares.add(entry);
         else for (const r of retract) if (byKey(r.slug) === entry && r.grantee === grantee && !stillGranted.some((one) => one.slug === r.slug && one.grantee === grantee)) stillGranted.push({ slug: r.slug, grantee });
       }
+      for (const circle of bench.removed) leaves(entry, deps.faces.find((f) => f.group && bareId(f.group) === bareId(circle))?.handleIndex);
       workingLayers.push({ ...landedLayer, owner: owner.handleIndex });
       deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) landed in ${Math.round(performance.now() - tw)}ms`);
     }
@@ -642,5 +647,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const notTheOwner = ownerless.filter(handedHere).map(shareEntryKey).sort();
   const unowned = ownerless.filter((entry) => !handedHere(entry)).map(shareEntryKey).sort();
   const standing = [...standingShares].map(shareEntryKey).sort();
-  return { granted, moved, pending, ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  // Who still sits by another device's word has not left.
+  const leftWhole = left.filter((one) => !cardEnds.some((held) => held.slug === one.slug && held.grantee === one.grantee));
+  return { granted, moved, pending, ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }
