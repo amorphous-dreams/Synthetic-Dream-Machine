@@ -93,14 +93,6 @@ export function namesReader({ mine, handed = [], house = [], listed, realms = []
   const theirs: MakersWiki[] = within === null ? [] : given.filter((one) => one.maker === within).map((one) => ({ id: one.slug, words: [arrivesAs(one), ...woreBefore(one)] }));
   const missed = (got: Walked): boolean => "stopped" in got && (got.stopped === "no-such-name" || got.stopped === "not-here-yet");
   const held = new Set(mine?.titles() ?? []), arrived = new Set(given.map((one) => one.slug).filter((id) => !held.has(NAMES_BOOK + id)));
-  /** Where a word now leads to something handed over, or to nothing, each thing that wore it before counts beside it. */
-  const parted = (got: Walked, word: string): Walked => {
-    const now = landsOn(got);
-    if (now !== null ? !arrived.has(now) || now === word || theirs.some((one) => one.id === now) : !("stopped" in got) || got.stopped !== "no-such-name") return got;
-    const before = links.filter((link) => answersFor(link, "wiki") && link.wore.some((one) => wordKey(one) === wordKey(word))).map((link) => livingLink(links, link.id)!.id);
-    const ids = [...new Set([...(now === null ? [] : [now]), ...before])].sort();
-    return ids.length > 1 ? { stopped: "several", step: 0, route: [MY_BOOK], ids } : got;
-  };
   /** The wiki a folder's realm names, where this reader reaches it. */
   const foldered = (realm: string, wiki: string): string | null => {
     const there = realm === "" ? [] : realms.filter((one) => one.maker !== true && wordKey(one.owner) === wordKey(realm));
@@ -117,7 +109,7 @@ export function namesReader({ mine, handed = [], house = [], listed, realms = []
   const lead = (asked: WordsAsked): Walked => {
     const realm = asked.realm ?? "", wiki = asked.wiki ?? "", home = realm !== "" && (wiki === "" || wordKey(wiki) === wordKey(realm)), lists = listed ? { listed } : {};
     const word = realm === "" ? wordKey(wiki) : home && wordKey(realm) !== DOOR_WORD ? wordKey(realm) : "", stands = slugs.has(word);
-    const first = thingAt(stands ? mine : book, { realm, wiki }, { ...lists, within: theirs }), got = realm === "" ? parted(first, wiki) : first;
+    const got = thingAt(stands ? mine : book, { realm, wiki }, { ...lists, within: theirs, arrived });
     if (!missed(got)) return got;
     // A realm's own name in the wiki slot opens its home, unless a wiki standing there wears that word itself.
     const start = home && wiki !== "" ? thingAt(stands ? mine : book, { realm }, lists) : got;

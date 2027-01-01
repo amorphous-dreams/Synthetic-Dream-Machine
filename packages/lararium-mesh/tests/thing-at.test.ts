@@ -121,3 +121,14 @@ describe("the walk itself", () => {
     expect(execFileSync(process.execPath, [fileURLToPath(new URL("../../../third-party/onomancy-place/pack.mjs", import.meta.url)), "check"], { encoding: "utf8" })).toContain("matches its sources");
   });
 });
+
+describe("a word something wore before", () => {
+  // Every shape of the rule stands in `names-reader` and `handed-wiki` (HW8, HW9); this one holds the walk itself to it.
+  test("RED: a wiki that arrived under its publisher's word never takes an old link of mine, and my own word still wins", () => {
+    const face = mintFace(), old = mintThing(face.id), theirs = mintThing(mintFace().id);
+    const pages = [nameThing({ ...face, word: "me", names: "face" }), { ...nameThing({ ...old, word: "orchard", names: "wiki" }), wore: "yard" }, nameThing({ ...theirs, word: "yard", names: "wiki" })];
+    const book = { titles: () => pages.map((page) => page.title), page: (title: string) => pages.find((page) => page.title === title) };
+    expect(thingAt(book, { wiki: "yard" }, { arrived: new Set([theirs.id]) })).toMatchObject({ stopped: "several", ids: [old.id, theirs.id].sort() });
+    expect(thingAt(book, { wiki: "yard" }, { arrived: new Set() }), "CONTROL: a page of mine for it settles the word").toEqual({ route: [MY_BOOK, theirs.id] });
+  });
+});
