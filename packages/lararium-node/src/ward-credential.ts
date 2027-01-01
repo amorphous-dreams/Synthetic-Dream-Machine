@@ -157,7 +157,7 @@ export function dropWardTickets(): void { tickets.clear(); }
 const WARD_VERBS: ReadonlySet<string> = new Set([
   "kapae-lower", "lei-kui", "lei-unstring", "lei-restring",
   "intent-root",
-  "handle-publish", "handle-burn", "handle-rotate", "handle-attest",
+  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back",
   "persona-lease", "nexus-publish", "fleet-join-answer",
   // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
   "nexus-admit-take",

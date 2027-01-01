@@ -76,7 +76,7 @@ This ''coheres with the constraints above'', never contradicts them. The plainte
 * a ''kāpae'' — //this does not stand here//. The Nexus refusing, remove-wins, shadowing the ''SUBJECT'' rather than one cry.
 
 ''What carries each today.'' A handle's signed card carries the notice, its signed burn the tombstone, and the quorum's antigen the kāpae; each proves itself to whoever reads it. Two people may claim one word, both claims show, and the board ranks neither. `board-claims` reads the announced handles. The crossroads wiki's own engine runs that reading over the public board and the owners' key histories, on every vessel alike, and lays one temporary tiddler for each claim (`claims-board-cap`); an empty list says that no claim has reached this house, never that nobody made one. Heraldry and a body-index have no reader yet.
-* Today the only way to take a claim down burns its handle for good: the person loses the name they sign public things with, and the handle never returns.
+* A holder takes a claim down for now with `lares handle take-down`, and `lares handle put-back` shows it again. The mark rides the edge between that handle and this one Nexus; the handle's seated key alone moves it, and a turned key carries it along. Ending the name everywhere takes `lares handle burn`, and a burned handle never returns.
 * Today a kāpae names a person's id. No act refuses a word, so a new id may claim it again.
 
 ''The two authorities never blur.'' An author governs ONLY their own cries — a tombstone over another's notice does nothing, and the fold says so by ignoring it rather than by trusting the writer. The Nexus governs the board, and its kāpae outranks any cry, before or after.
@@ -102,6 +102,6 @@ Who writes crossroads-plane (community authority shape), how Nexus-level federat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_FKgogwvpRfMuHxpNBEnG1VTmp-kzHoK5vxDmuCwagY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aBlhhXgKO99hOgiXS8hWtbIJyvpTUVYmR8sVr4rh0ik`>>
 
 <<^ code=`&#x0004;` to=`?`>>
