@@ -196,7 +196,7 @@ import {
 import type { BrowserVesselIdentity }        from "./browser-vessel-identity.js";
 import { personaPanelStateArgs }             from "./persona-panel-state.js";
 import { BrowserVesselIslandPool, type PageLifeFeed } from "./browser-vessel-island-pool.js";
-import type { HandleActs }                   from "@lararium/mesh/handle-acts";
+import type { HandleActs, SeenClaim }                   from "@lararium/mesh/handle-acts";
 import { browserHandleActs }                 from "./browser-handle-acts.js";
 
 /** Browser advertises the MINIMAL grant (constrained vessel): a small live-wiki set
@@ -2406,6 +2406,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return browserHandleActs({ board, kelBoard, nexus: nexusPubkey, handleIndex, idbName, ward: await wardRouteFor(`${asks} face h${String(handleIndex)}`) });
       };
 
+      /** The claim the press named: its `nym`, and the `word` the person read. */
+      const seenIn = (args: Record<string, unknown>): SeenClaim => ({ ...(typeof args["nym"] === "string" ? { nym: args["nym"] } : {}), ...(typeof args["word"] === "string" ? { word: args["word"] } : {}) });
+
       // face-publish — announce a persona-anchored glamour onto the WHO board (fail-closed on an absent anchor or chain,
       // in the shared core). Returns the announced card for the UI to reflect.
       registry.register("face-publish", async (args) => {
@@ -2419,13 +2422,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // ABOVE (the owning persona's head op-key), resolving the owner head off the per-Nexus persona-KEL board.
       registry.register("face-burn", async (args) => {
         const fromPersona = args["from-persona"] === true || args["from-persona"] === "true";
-        const card = await (await handleActsFor("burn", "burn", args)).burn({ fromPersona });
+        const card = await (await handleActsFor("burn", "burn", args)).burn({ fromPersona, seen: seenIn(args) });
         return { verb: "face-burn", nym: card.nym, actCid: card.actCid, parents: card.parents, burned: true, hand: fromPersona ? "owner" : "self" };
       });
 
       // face-take-down · face-put-back — shadow this name's claim on this Nexus's board, or show it again. The name lives on, here and elsewhere.
-      registry.register("face-take-down", async (args) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args)).takeDown() }));
-      registry.register("face-put-back", async (args) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args)).putBack() }));
+      registry.register("face-take-down", async (args) => ({ verb: "face-take-down", moved: await (await handleActsFor("take-down", "take down the claim of", args)).takeDown(seenIn(args)) }));
+      registry.register("face-put-back", async (args) => ({ verb: "face-put-back", moved: await (await handleActsFor("put-back", "put back the claim of", args)).putBack(seenIn(args)) }));
 
       // face-rotate — seat a fresh key under the same name; the owning persona authorizes, so a key a lost device held stops there.
       registry.register("face-rotate", async (args) => {

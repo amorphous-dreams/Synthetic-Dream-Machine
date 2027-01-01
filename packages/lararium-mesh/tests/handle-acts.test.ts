@@ -84,12 +84,12 @@ describe("a public name after its key turned", () => {
     expect(await verifyAttestation((await mara.chain(first.nym))!, await phone.attest(CLAIM), mara.heads)).toEqual({ ok: true });
   });
 
-  test("RED: a name buried after a turn stays buried for every act, and from above too", async () => {
+  test("RED: a name buried after a turn stays buried for every act on it, and from above too", async () => {
     const mara = await person(); const laptop = mara.device();
     await laptop.publish("Guru-Josh"); await laptop.rotate();
     await laptop.burn({ fromPersona: true });
     const cards = readHandleAnnounces(mara.doc).length;
-    for (const act of [() => laptop.publish("Risen"), () => laptop.rotate(), () => laptop.burn(), () => laptop.attest(CLAIM)]) await expect(act()).rejects.toThrow(/buried/);
+    for (const act of [() => laptop.rotate(), () => laptop.burn(), () => laptop.attest(CLAIM)]) await expect(act()).rejects.toThrow(/buried/);
     expect(readHandleAnnounces(mara.doc)).toHaveLength(cards);
   });
 });
@@ -212,6 +212,32 @@ describe("a claim taken down for now", () => {
     expect([await laptop.putBack(), await mara.shown()]).toEqual([true, [["Kiln", "stands"]]]);
     await laptop.rotate();
     expect(await mara.shown(), "a claim that stood shown takes no marker from a turn").toEqual([["Kiln", "stands"]]);
+  });
+
+  test("a press names the claim its person read, and moves nothing where the name reads otherwise now", async () => {
+    const mara = await person(), laptop = mara.device(), { nym } = await laptop.publish("Kiln");
+    await laptop.publish("Lantern");
+    for (const seen of [{ nym, word: "Kiln" }, { nym: "ab".repeat(32) }]) {
+      for (const press of [() => laptop.takeDown(seen), () => laptop.putBack(seen), () => laptop.burn({ seen })]) await expect(press()).rejects.toThrow(/reads "Lantern" now.*nothing moved/);
+    }
+    expect(await mara.shown()).toEqual([["Lantern", "stands"]]);
+    expect(await laptop.takeDown({ nym, word: "Lantern" })).toBe(true);
+    await laptop.burn({ seen: { nym, word: "Lantern" } });
+    expect(await mara.shown()).toEqual([["Lantern", "burned"]]);
+  });
+
+  test("a face that ended its name claims a fresh one, the same on every device, and the old one stays ended", async () => {
+    const mara = await person(), laptop = mara.device(), first = await laptop.publish("Kiln");
+    await laptop.rotate(); await laptop.rotate(); await laptop.burn();
+    await expect(laptop.takeDown()).rejects.toThrow(/buried.*claims a new one/);
+    const phone = mara.device(), next = await phone.publish("Ember");
+    expect(next.nym).not.toBe(first.nym);
+    expect((await laptop.publish("Ember-Glow")).nym, "the laptop climbs to the phone's rung").toBe(next.nym);
+    const keys = new Set(readHandleAnnounces(mara.doc).flatMap((card) => card.chain.map((e) => e.handleKeyDid.toLowerCase())));
+    expect(keys.size, "no key of the buried name signs for the new one").toBe(4);
+    await phone.burn();
+    expect((await laptop.publish("Third")).nym).not.toBe(next.nym);
+    expect((await mara.shown()).map(([, stands]) => stands).sort()).toEqual(["burned", "burned", "stands"]);
   });
 
   test("a stranger's marker, and one by a key that turned away, take nothing down", async () => {

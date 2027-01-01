@@ -33,7 +33,7 @@ import { personaKelChainForPrefix } from "./persona-kel-board.js";
 export interface StandingName { readonly nym: string; readonly chain: HandleKelEvent[]; readonly glamour: string; readonly heads: readonly string[] }
 export type NameReading =
   | { readonly reads: "absent" }
-  | { readonly reads: "buried" }
+  | { readonly reads: "buried"; /** How often the buried chain turned its key. */ readonly turns: number }
   | { readonly reads: "standing"; readonly name: StandingName }
   | { readonly reads: "unread"; /** An earlier card has not arrived here; where false, the cards that did arrive prove no claim. */ readonly waits: boolean; readonly why: string; /** Cards that part over one same chain: the next publish joins them. */ readonly parted?: StandingName };
 
@@ -97,7 +97,8 @@ export async function readNameCards(rested: readonly HandleCard[], by: OwnersRea
   const proved = read.filter((r) => r.counts);
   const kept = proved.length > 0 ? proved : read;
   const cards = kept.map((r) => r.card), verdicts = kept.map((r) => r.verdict);
-  if (verdicts.some((v) => v.reject === "burned")) return { reads: "buried" };
+  const buried = cards.filter((_, i) => verdicts[i]!.reject === "burned");
+  if (buried.length > 0) return { reads: "buried", turns: Math.max(...buried.map((card) => card.chain.filter((e) => e.kind === "rotation").length)) };
   const folded = await foldHandleCardsDetailed(cards, heads);
   const nameOf = (card: HandleCard): StandingName => ({ nym, chain: [...card.chain] as HandleKelEvent[], glamour: card.glamour, heads: folded.heads });
   if (folded.status === "held" && folded.card) return { reads: "standing", name: nameOf(folded.card) };
