@@ -14,7 +14,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { spokenName } from "@lararium/mesh/names-at-the-shore";
-import { handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { shortKey } from "@lararium/mesh/name-for";
 import { readFaceLabelsHere } from "./face-labels.js";
@@ -84,11 +84,11 @@ export function handedWords(root: string): RealmWord[] {
 
 /**
  * A HANDED WIKI TAKES ITS PLACE ON DISK before anything lays there: its maker's own folder where the maker lives in this house, a realm
- * named `<maker>-<word>` where it does not. Run again it changes nothing.
+ * named `<maker>-<word>` where it does not, the word its maker published where they named one. Run again it changes nothing.
  */
-export function settleHandedWiki(root: string, { slug, word, maker }: HandedWiki): void {
+export function settleHandedWiki(root: string, { slug, word, maker, handle }: HandedWiki): void {
   const face = readFaceLabelsHere(root).find((f) => f.relation === maker);
-  if (face === undefined) ensureRealmLabel(root, slug, { word, maker, name: `by-${shortKey(maker)}-${word}`.toLowerCase().slice(0, 63) });
+  if (face === undefined) ensureRealmLabel(root, slug, { word, maker, name: `by-${shortKey(maker)}-${calledOf({ word, ...(handle !== undefined ? { handle } : {}) })}`.toLowerCase().slice(0, 63) });
   else if (madeHere(root, slug) === null) settleOwnWiki(root, word, { folder: face.petname.normalize("NFC"), petname: face.petname });
 }
 

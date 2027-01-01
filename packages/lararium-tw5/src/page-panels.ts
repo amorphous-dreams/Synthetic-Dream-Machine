@@ -31,7 +31,7 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
     const word = (value: unknown): value is string => typeof value === "string" && value !== "";
     nameWikis(ctx.tw5, {
       slugs: (word(args["wikis"]) ? args["wikis"].split(/\s+/) : []).filter((slug) => slug !== "" && slug !== DAEMON_WIKI_SLUG),
-      handed: (Array.isArray(args["handed"]) ? args["handed"] as Partial<HandedWiki>[] : []).flatMap(({ slug, word: said, maker } = {}) => (word(slug) && word(said) && word(maker) ? [{ slug, word: said, maker }] : [])),
+      handed: (Array.isArray(args["handed"]) ? args["handed"] as Partial<HandedWiki>[] : []).flatMap(({ slug, word: said, maker, handle, wore } = {}) => (word(slug) && word(said) && word(maker) ? [{ slug, word: said, maker, ...(word(handle) ? { handle } : {}), ...(Array.isArray(wore) ? { wore: wore.filter(word) } : {}) }] : [])),
     });
     return drawSwitcher(args, at);
   });

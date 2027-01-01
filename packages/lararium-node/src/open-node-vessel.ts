@@ -5696,7 +5696,7 @@ async function prepareNodeBootOn(
           // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
           // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
           const catalogued = await askDaemon("list-wikis", {}).then(
-            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
+            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown; handle?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
             (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; });
           const listed = new Set<string>(catalogued.map((w) => w.slug));
           // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
@@ -5715,7 +5715,7 @@ async function prepareNodeBootOn(
           for (const w of catalogued) {
             // A handed wiki names its maker first, so no mint below takes its folder for a wiki nobody made.
             if (typeof w.word === "string" && typeof w.maker === "string") {
-              try { settleHandedWiki(houseRoot, { slug: w.slug, word: w.word, maker: w.maker }); }
+              try { settleHandedWiki(houseRoot, { slug: w.slug, word: w.word, maker: w.maker, ...(typeof w.handle === "string" ? { handle: w.handle } : {}) }); }
               catch (e) { console.warn(`[realms] ${w.word}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
             }
             if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;

@@ -189,7 +189,7 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
       const handed = [rec, catTiddlers[bagUri]].some((held) => typeof (held?.meta as { shareHanded?: unknown } | undefined)?.shareHanded === "string");
       // The word its maker made it under, and the maker's relation: a list shows the word, never the slug it runs under.
       const from = handedWikiOf(slug, rec);
-      userEntries.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user", ...(handed ? { handed: true as const } : {}), ...(from ? { word: from.word, maker: from.maker } : {}),
+      userEntries.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user", ...(handed ? { handed: true as const } : {}), ...(from ? { word: from.word, maker: from.maker, ...(from.handle !== undefined ? { handle: from.handle } : {}) } : {}),
         // `ended`: the maker ended the share, and the wiki stands on this face's own words alone.
         ...(isEndedShare(rec) ? { ended: true as const } : {}) });
     }

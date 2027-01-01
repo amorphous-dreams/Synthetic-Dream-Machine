@@ -203,4 +203,11 @@ describe("one name law: a wiki slug reads the wiki word, a bag slug keeps its do
     expect(shareEntryOf(fields("my.wiki", "wiki"))).toBeNull();
     expect(shareEntryOf(fields("my.bag", "bag"))?.slug).toBe("my.bag");
   });
+
+  test("a published name rides the file whole, as typed, and one an address cannot spell refuses by name", () => {
+    const entry: ShareEntry = { slug: "garden", kind: "wiki", read: "*", write: "", handle: "Ana's Garden" };
+    expect(parseShareFile(serializeShareFile([entry]))).toEqual([entry]);
+    expect(() => serializeShareFile([{ ...entry, handle: "庭" }])).toThrow(/share-name-wordless|no plain word/);
+    expect(() => serializeShareFile([{ ...entry, handle: "a\nread: *" }])).toThrow(/no plain word/);
+  });
 });

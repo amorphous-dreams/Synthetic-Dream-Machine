@@ -362,8 +362,9 @@ describe("the share door", () => {
     const f = fake();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: HUMAN });
-    expect(f.out[0]).toMatch(/reads for joshua-fontany@daemon, writes for \(none named\)/);
-    expect(f.out[0]).not.toMatch(/joshua-fontany.*joshua-fontany/);
+    const echo = f.out.find((line) => line.startsWith("share: "));
+    expect(echo).toMatch(/reads for joshua-fontany@daemon, writes for \(none named\)/);
+    expect(echo).not.toMatch(/joshua-fontany.*joshua-fontany/);
   });
 });
 
@@ -551,6 +552,30 @@ describe("a share verb whose socket went", () => {
     const quick: string[] = [];
     expect(await readBackOnExpiry("share-set", async () => ({ status: "done" as const, requestId: "req-2" }), { receipt: async (id) => { quick.push(id); return { requestId: id, state: "done" }; } })).toMatchObject({ requestId: "req-2" });
     expect(quick).toEqual([]);
+  });
+
+  test("a wiki's maker publishes the name readers see, hears it before the share lands, and a later line leaves it standing", async () => {
+    const f = fake();
+    const told: number[] = [], asked: string[] = [];
+    const doors: ShareDoors = { ...f.doors, out: (line) => { if (line.includes("they will see it as")) told.push(f.verbs.length); f.doors.out(line); } };
+    expect(await cmdShare("wiki", doors)(args(["garden"], { read: "h2", handle: "Ana's Garden" }))).toBe(0);
+    expect(told, "told with no verb run yet").toEqual([0]);
+    expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Garden", and links call it lar://anas-garden/');
+    expect(f.out.join("\n"), "no claim that her own word stays home").toContain('your own word "garden" still travels');
+    expect(f.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "garden", handle: "Ana's Garden" } });
+    expect(await cmdShare("wiki", { ...doors, askName: async (word) => { asked.push(word); return ""; } })(args(["garden"], { note: "why" }))).toBe(0);
+    expect(asked, "a standing share asks nothing").toEqual([]);
+    expect(parseShareFile(f.file()!)[0]!.handle).toBe("Ana's Garden");
+
+    const g = fake();
+    expect(await cmdShare("wiki", { ...g.doors, askName: async (word) => `the ${word} gate` })(args(["garden"], { read: "h2" }))).toBe(0);
+    expect(parseShareFile(g.file()!)[0]!.handle, "a person at a terminal gets asked").toBe("the garden gate");
+
+    const h = fake();
+    expect(await cmdShare("wiki", h.doors)(args(["garden"], { read: "h2", handle: "庭" }))).toBe(2);
+    expect([h.file(), h.verbs], "a name an address cannot spell shares nothing").toEqual([null, []]);
+    expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "h2", handle: "Notes" }))).toBe(2);
+    expect(h.file()).toBeNull();
   });
 });
 

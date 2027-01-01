@@ -227,7 +227,7 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
-export { faceBagWord, handedBagOf, handedBagsMeant, handedSlugOf, handedWikiOf, handedWikisOf, stackedUnder, wasHanded, wordUnder, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { calledHere, calledOf, faceBagWord, handedBagOf, handedBagsMeant, handedSlugOf, handleWord, handedWikiOf, handedWikisOf, stackedUnder, wasHanded, wordUnder, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
 export { handedSlugsMeant, hasLeftWiki, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy, type LeftWiki } from "./left-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";

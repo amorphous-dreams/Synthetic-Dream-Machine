@@ -319,6 +319,29 @@ describe("the share config lands", () => {
     expect(await run(), "a replay over an unchanged entry moves nothing").toMatchObject({ granted: 1, moved: 0 });
   });
 
+  test("a published name lands beside the word, a new one replaces it and remembers the old, and a reader's edited copy takes the name too", async () => {
+    const RECIPE = recipeUri("catalog", "notes"), ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+    ownerHalf.change((d) => { d.tiddlers[RECIPE] = storedLarRecord(RECIPE, { text: JSON.stringify({ bags: ["first"] }), kind: "recipe" }, "test") as never; });
+    const run = (handle?: string) => applyShares({
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "", ...(handle ? { handle } : {}) }], salt: "salt",
+      faces: [
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf },
+      ],
+      grant: async () => ({ fresh: false }), flag: { set: async () => {}, clear: async () => {} },
+    });
+    const held = () => handedWikisOf(granteeHalf.doc())[0];
+    await run();
+    expect(held()).toMatchObject({ word: "notes" });
+    expect(await run("Ana's Garden")).toMatchObject({ moved: 1 });
+    expect(held()).toMatchObject({ word: "notes", handle: "Ana's Garden", wore: ["notes"] });
+    expect(await run("Ana's Garden"), "said again it moves nothing").toMatchObject({ moved: 0 });
+    granteeHalf.change((d) => { (d.tiddlers[THEIR_RECIPE] as unknown as { tiddler: Record<string, unknown> }).tiddler["caption"] = "my own caption"; });
+    await run("The Rose Yard");
+    expect(held()).toMatchObject({ handle: "The Rose Yard", wore: ["notes", "anas-garden"] });
+    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE])).toContain("my own caption");
+  });
+
   /** One device of the reader: its own fresh load of the reader's catalog half. */
   const deviceOf = (bytes: Uint8Array, actor?: string) => {
     let doc = Automerge.load<LarDoc>(bytes, actor === undefined ? {} : { actor });
