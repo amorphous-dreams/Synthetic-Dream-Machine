@@ -11,6 +11,7 @@ import { HiveBackend } from "../src/hive-backend.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "../src/share-seat.js";
 import { handedEntry } from "../src/share-apply.js";
 import { followHandedBags, sayHandedBags } from "../src/handed-bags.js";
+import { wikiUri } from "@lararium/mesh/lar-uris";
 import { storedRecord } from "@lararium/mesh/stored-record";
 
 const hives: Hive[] = [], repos: Repo[] = [];
@@ -89,6 +90,20 @@ test("a writer the entry now names a reader loses the pen and keeps reading; the
   expect(await opens(writer, owner, lock!), "a word written after the seat ended stays closed").toBe(false);
   expect(await opens(other, owner, lock!)).toBe(true);
   expect(await unseatGrantee(between(url, owner, writer)), "a replay ends nothing").toBe(false);
+});
+
+test("RED: a home that lights again counts the words of a wiki's layer somebody shared, before anybody opens that wiki", async () => {
+  const owner = await person(0xa1), reader = await person(0xb1);
+  const url = await owner.writes("garden", "Seeds"), id = parseAutomergeUrl(url as never).documentId;
+  const { locks } = await seatGrantee({ ...between(url, owner, reader), access: "read" });
+  const title = `${wikiUri(`id-${"g".repeat(26)}`)}/stores/${id}`, named = (owns: string | null) => storedRecord({ tiddler: { title, text: url, kind: "registry", locks: locks.join(" "), ...(owns ? { owner: owns } : {}) } } as never);
+  const catalog = emptyLarDoc() as LarDoc;
+  catalog.tiddlers[title] = named(owner.circle) as never;
+  reader.handed.length = 0;
+  expect(await sayHandedBags(catalog, reader.door)).toBe(1);
+  expect(reader.handed).toEqual([[id, locks]]);
+  catalog.tiddlers[title] = named(null) as never;
+  expect(await sayHandedBags(catalog, reader.door), "CONTROL: a layer of this face's own names no keeper").toBe(0);
 });
 
 test("the locks a grant rested in the grantee's catalog reach its home again after a restart, and a share that lands later reaches it with no other word", async () => {
