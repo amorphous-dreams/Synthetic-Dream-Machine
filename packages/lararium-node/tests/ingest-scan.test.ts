@@ -29,7 +29,7 @@ import { makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
 import { bootTestWiki } from "../../lararium-tw5/tests/test-wiki.js";
 import { nameThing } from "@lararium/mesh/place-book";
 import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
-import { makeWiki } from "@lararium/mesh/wiki-by-word";
+import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
@@ -179,7 +179,7 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     const read = makeTw5Deserializer(await bootTestWiki());
     const came = new Map(daemon.waves.flatMap((w) => w.candidates).map((c) => [c.uri, read.deserialize(c.ext, c.text, { title: c.uri })[0]!]));
     expect([...came.keys()].sort()).toEqual(pages.map((page) => page.title).sort());
-    expect(makeWiki({ titles: () => came.keys(), page: (title) => came.get(title) }, "garden")).toEqual({ id: garden.id, page: null });
+    expect(makeThing({ titles: () => came.keys(), page: (title) => came.get(title) }, "wiki", "garden")).toEqual({ id: garden.id, page: null });
   });
 
   test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {

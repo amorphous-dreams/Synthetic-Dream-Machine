@@ -1,5 +1,5 @@
 /**
- * wiki-by-word: where the wiki a person names stands, by their own book.
+ * wiki-by-word: where the wiki or the bag a person names stands, by their own book.
  *
  *   word  ->  the thing it names in this reader's private book  ->  its circle's secret  ->  its layers
  *
@@ -15,8 +15,9 @@
  */
 import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
-import { wikiLayers, type WikiLayers } from "./layer-address.js";
-import { comeBook, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { thingLayer, wikiLayers, type WikiLayers } from "./layer-address.js";
+import { comeBook, linksOf, livingLink, nameThing, walk, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 import { mintCircle, mintThing, ownCircle, pageShut } from "./thing-id.js";
 
 /** Why a word opens no wiki. The first two may heal by themselves; the rest want a person. */
@@ -26,26 +27,48 @@ export type WikiFound = { readonly id: string; readonly circle: string | null; r
 /** The secrets a reader holds: their own private name, and the address secret of each circle they joined. Each answer hands over a fresh copy. */
 export interface AddressSecrets { own(): Uint8Array | null; circle(id: string): Uint8Array | null }
 
+/**
+ * ONE ANSWER TO "WHICH SECRET OPENS THIS CIRCLE", for every reader of a page: their own private name where their book calls the circle
+ * their own, the secret a share brought otherwise. Two answers would open one wiki at two addresses.
+ */
+export const secretOfCircle = (book: PlaceBook, secrets: AddressSecrets) => (circle: string): Uint8Array | null =>
+  linksOf(book).some((link) => link.id === circle && link.names === "circle" && ownCircle(link)) ? secrets.own() : secrets.circle(circle);
+
 /** Whether the house itself names this wiki: its word reads as a role, no person renames it, and no making takes it. */
 export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG || isPlaceWiki(word) || isHouseCanonBag(word);
+
+type Shut = { readonly shut: WikiShut; readonly ids: readonly string[] };
+const shut = (why: WikiShut, ids: readonly string[] = []): Shut => ({ shut: why, ids });
+/** The page a word leads to in one book, vouched for by its own circle and seed. */
+function pageByWord(book: PlaceBook | null, names: "wiki" | "bag", word: string): { readonly book: PlaceBook; readonly page: HolderLink & { readonly circle: string } } | Shut {
+  if (book === null) return shut("not-here-yet");
+  const got = walk(() => book, DAEMON_WIKI_SLUG, [{ names, word }]);
+  if ("stopped" in got) return shut(got.stopped === "no-such-name" && comeBook(book, ownCircle) === null ? "not-here-yet" : got.stopped, got.ids);
+  const page = livingLink(linksOf(book), got.route.at(-1)!), why = pageShut(page);
+  return page === null || why !== null ? shut(why ?? "not-here-yet", page ? [page.id] : []) : { book, page: { ...page, circle: page.circle! } };
+}
 
 /**
  * The wiki `word` names, or an id spelled in its place. `book` holds the pages of the reader's own daemon wiki, or null while its layer
  * has not opened. With `followed`, the canon names the one that follows that document.
  */
-export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word: string, followed?: string): WikiFound | { readonly shut: WikiShut; readonly ids: readonly string[] } {
-  const shut = (why: WikiShut, ids: readonly string[] = []): { shut: WikiShut; ids: readonly string[] } => ({ shut: why, ids });
+export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word: string, followed?: string): WikiFound | Shut {
   if (houseWiki(word)) {
     const own = secrets.own();
     return own ? { id: word, circle: null, layers: wikiLayers(own, word, followed) } : shut("not-here-yet");
   }
-  if (book === null) return shut("not-here-yet");
-  const got = walk(() => book, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
-  if ("stopped" in got) return shut(got.stopped === "no-such-name" && comeBook(book, ownCircle) === null ? "not-here-yet" : got.stopped, got.ids);
-  const links = linksOf(book), page = livingLink(links, got.route.at(-1)!), why = pageShut(page);
-  if (page === null || why !== null) return shut(why ?? "not-here-yet", page ? [page.id] : []);
-  const circle = page.circle!, mine = links.some((link) => link.id === circle && link.names === "circle" && ownCircle(link)), secret = mine ? secrets.own() : secrets.circle(circle);
-  return secret ? { id: page.id, circle, layers: wikiLayers(secret, page.id, followed) } : shut("not-here-yet", [page.id]);
+  const got = pageByWord(book, "wiki", word);
+  if ("shut" in got) return got;
+  const { id, circle } = got.page, secret = secretOfCircle(got.book, secrets)(circle);
+  return secret ? { id, circle, layers: wikiLayers(secret, id, followed) } : shut("not-here-yet", [id]);
+}
+
+/** The bag `word` names, by the same road: one layer, and no wiki around it. */
+export function bagByWord(book: PlaceBook | null, secrets: AddressSecrets, word: string): { readonly id: string; readonly circle: string; readonly url: AutomergeUrl } | Shut {
+  const got = pageByWord(book, "bag", word);
+  if ("shut" in got) return got;
+  const { id, circle } = got.page, layer = thingLayer(secretOfCircle(got.book, secrets), got.page, "canon");
+  return "url" in layer ? { id, circle, url: layer.url } : shut(layer.shut, [id]);
 }
 
 /**
@@ -55,20 +78,21 @@ export function wikiByWord(book: PlaceBook | null, secrets: AddressSecrets, word
 export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
   comeBook(book, ownCircle) !== null ? null : nameThing({ ...mintCircle("own"), word, names: "circle" });
 
-/** What a making answers: the page to save for a fresh wiki, the wiki the word already names, or why nothing gets made. */
-export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | { readonly shut: WikiShut; readonly ids: readonly string[] };
+/** What a making answers: the page to save for a fresh thing, the one the word already names, or why nothing gets made. */
+export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | Shut;
 /**
- * Make a wiki under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
- * its own page waited on the disk, and one word would lead to two wikis. A word the book already holds answers the wiki it names.
+ * Make a wiki or a bag under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
+ * its own page waited on the disk, and one word would lead to two. A word the book already holds answers the thing it names. A wiki
+ * and a bag may wear one word, and each keeps its own id.
  */
-export function makeWiki(book: PlaceBook | null, word: string): WikiMaking {
+export function makeThing(book: PlaceBook | null, names: "wiki" | "bag", word: string): WikiMaking {
   if (houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownCircle);
   if (!held) return { shut: "not-here-yet", ids: [] };
-  const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names: "wiki", word }]);
+  const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names, word }]);
   if (!("stopped" in got)) return { id: got.route.at(-1)!, page: null };
   if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
   // Two devices that each opened a book apart hold two circles of one holder, and one private name opens both: the first by id serves.
   const own = linksOf(held).find((link) => link.names === "circle" && ownCircle(link))!, thing = mintThing(own.id);
-  return { id: thing.id, page: nameThing({ ...thing, word, names: "wiki" }) };
+  return { id: thing.id, page: nameThing({ ...thing, word, names }) };
 }

@@ -4,10 +4,10 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { expect, test } from "vitest";
-import { canonDocUrl, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
-import { listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
+import { canonDocUrl, layerDocUrl, thingLayer, wikiAddressKey } from "../src/layer-address.js";
+import { linksOf, listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { mintCircle, mintThing } from "../src/thing-id.js";
-import { makeWiki, openBook, wikiByWord } from "../src/wiki-by-word.js";
+import { makeThing, openBook, bagByWord, secretOfCircle, wikiByWord } from "../src/wiki-by-word.js";
 
 const key = (fill: number) => new Uint8Array(32).fill(fill), home = mintCircle("own"), bens = mintCircle("shared");
 const secrets = { own: () => key(1), circle: (id: string) => (id === bens.id ? key(9) : null) };
@@ -56,27 +56,42 @@ test("every secret a reading takes leaves wiped", () => {
 
 test("a founding brings the book first: each folder finds the id it had, whatever keys the new house holds", () => {
   const disk = [mine, page], back = bookOf(...disk), secret = { own: () => key(5), circle: () => null };
-  expect(openBook(back, "mine"), "a book that came back keeps its circle").toBeNull(); expect(makeWiki(back, "garden")).toEqual({ id: garden.id, page: null });
+  expect(openBook(back, "mine"), "a book that came back keeps its circle").toBeNull(); expect(makeThing(back, "wiki", "garden")).toEqual({ id: garden.id, page: null });
   expect(wikiByWord(back, secret, "garden")).toEqual({ id: garden.id, circle: home.id, layers: at(5, garden.id) });
 });
 test("a folder that pours ahead of its book makes nothing, so one word never leads to two wikis", () => {
-  for (const book of [null, bookOf(), bookOf(ours)]) expect(makeWiki(book, "garden")).toEqual({ shut: "not-here-yet", ids: [] });
-  expect(makeWiki(bookOf(mine, page), "garden")).toEqual({ id: garden.id, page: null });
+  for (const book of [null, bookOf(), bookOf(ours)]) expect(makeThing(book, "wiki", "garden")).toEqual({ shut: "not-here-yet", ids: [] });
+  expect(makeThing(bookOf(mine, page), "wiki", "garden")).toEqual({ id: garden.id, page: null });
 });
 test("a house whose disk holds no book opens one, and each folder takes a fresh id once", () => {
-  const first = openBook(bookOf(), "mine")!, made = makeWiki(bookOf(first), "garden"); if (!("page" in made) || !made.page) throw new Error("no page made");
-  const book = bookOf(first, made.page); expect(makeWiki(book, "Garden"), "its capitals change nothing").toEqual({ id: made.id, page: null });
+  const first = openBook(bookOf(), "mine")!, made = makeThing(bookOf(first), "wiki", "garden"); if (!("page" in made) || !made.page) throw new Error("no page made");
+  const book = bookOf(first, made.page); expect(makeThing(book, "wiki", "Garden"), "its capitals change nothing").toEqual({ id: made.id, page: null });
   expect(wikiByWord(book, secrets, "garden")).toMatchObject({ id: made.id, layers: at(1, made.id) }); expect(openBook(book, "mine")).toBeNull();
 });
 test("a word two wikis wear, or an unread page, makes nothing; the daemon wiki takes no page", () => {
   const other = mintThing(home.id), twin = nameThing({ ...other, word: "garden", names: "wiki" });
-  expect(makeWiki(bookOf(mine, page, twin), "garden")).toMatchObject({ shut: "several" }); expect(makeWiki(bookOf(mine, { ...page, names: "nobody-knows" }), "shed")).toMatchObject({ shut: "unread-page" });
-  expect(makeWiki(null, "daemon")).toEqual({ id: "daemon", page: null });
+  expect(makeThing(bookOf(mine, page, twin), "wiki", "garden")).toMatchObject({ shut: "several" }); expect(makeThing(bookOf(mine, { ...page, names: "nobody-knows" }), "wiki", "shed")).toMatchObject({ shut: "unread-page" });
+  expect(makeThing(null, "wiki", "daemon")).toEqual({ id: "daemon", page: null });
 });
 
 test("each wiki the house names stands at its role with no page, and a person's page never turns it", () => {
   for (const word of ["daemon", "herm", "crossroads", "lararium"]) {
     const planted = nameThing({ ...garden, word, names: "wiki" });
-    for (const book of [null, bookOf(mine, planted)]) { expect(wikiByWord(book, secrets, word), word).toEqual({ id: word, circle: null, layers: at(1, word) }); expect(makeWiki(book, word)).toEqual({ id: word, page: null }); }
+    for (const book of [null, bookOf(mine, planted)]) { expect(wikiByWord(book, secrets, word), word).toEqual({ id: word, circle: null, layers: at(1, word) }); expect(makeThing(book, "wiki", word)).toEqual({ id: word, page: null }); }
+  }
+});
+test("a bag gets its id and its place by the road a wiki takes, and the two may wear one word", () => {
+  const first = openBook(bookOf(), "mine")!, bag = makeThing(bookOf(first), "bag", "pears"); if (!("page" in bag) || !bag.page) throw new Error("no page made");
+  const wiki = makeThing(bookOf(first, bag.page), "wiki", "pears"); if (!("page" in wiki) || !wiki.page) throw new Error("no page made");
+  const book = bookOf(first, bag.page, wiki.page); expect(wiki.id).not.toBe(bag.id);
+  expect(makeThing(book, "bag", "Pears")).toEqual({ id: bag.id, page: null }); expect(bagByWord(book, secrets, "pears")).toMatchObject({ id: bag.id, url: at(1, bag.id).canon });
+  expect(wikiByWord(book, secrets, "pears")).toMatchObject({ id: wiki.id }); expect(bagByWord(bookOf(first), secrets, "pears")).toEqual({ shut: "no-such-name", ids: [] });
+  expect(bagByWord(null, secrets, "pears")).toEqual({ shut: "not-here-yet", ids: [] });
+});
+test("whoever asks by page and whoever asks by word reach one address, in my circle and in Ben's", () => {
+  const camp = mintThing(bens.id), book = bookOf(mine, page, ours, nameThing({ ...camp, word: "camp", names: "wiki" })), links = linksOf(book), secretOf = secretOfCircle(book, secrets);
+  for (const word of ["garden", "camp"]) {
+    const got = wikiByWord(book, secrets, word); if ("shut" in got) throw new Error(got.shut);
+    expect(thingLayer(secretOf, links.find((link) => link.id === got.id)!, "working")).toEqual({ url: got.layers.working });
   }
 });

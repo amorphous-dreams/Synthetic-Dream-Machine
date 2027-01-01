@@ -13,7 +13,7 @@
  */
 import { comeBook, linksOf, livingLink, nameThing, type PageToSave, type PlaceBook } from "./place-book.js";
 import { ownCircle, pageShut } from "./thing-id.js";
-import { houseWiki, makeWiki, type WikiShut } from "./wiki-by-word.js";
+import { houseWiki, makeThing, type WikiShut } from "./wiki-by-word.js";
 
 /** What a house keeps beside a wiki's folder: the id, and the seeds that prove it and its holder's circle. */
 export interface FolderMark { readonly id: string; readonly seed: string; readonly circle: string; readonly circleSeed: string }
@@ -46,7 +46,7 @@ export function folderWiki({ word, mark, book, held }: { readonly word: string; 
     const circle = linksOf(come).some((link) => link.id === mark.circle) ? [] : [nameThing({ id: mark.circle, seed: mark.circleSeed, circle: "own", word: "mine", names: "circle" })];
     return split(mark.id) ?? { id: mark.id, pages: [], offers: [...circle, nameThing({ id: mark.id, seed: mark.seed, circle: mark.circle, word, names: "wiki" })], mark, wears: word };
   }
-  const made = makeWiki(come, word);
+  const made = makeThing(come, "wiki", word);
   if ("shut" in made) return made;
   const pages = made.page ? [made.page] : [], after: PlaceBook = made.page ? { titles: () => [...come.titles(), made.page!.title], page: (title) => (title === made.page!.title ? made.page! : come.page(title)) } : come;
   return split(made.id) ?? { id: made.id, pages, mark: markOf(after, made.id), wears: livingLink(linksOf(after), made.id)?.word ?? word };

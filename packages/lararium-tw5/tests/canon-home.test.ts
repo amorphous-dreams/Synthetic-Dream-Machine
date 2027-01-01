@@ -26,7 +26,7 @@ import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
 import { mintCircle } from "@lararium/mesh/thing-id";
 import { nameThing, renameThing, type PageToSave } from "@lararium/mesh/place-book";
-import { makeWiki } from "@lararium/mesh/wiki-by-word";
+import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
@@ -51,7 +51,7 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
     },
   };
   const book = shelf && { make: async (word: string) => {
-    const made = makeWiki({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, word);
+    const made = makeThing({ titles: () => shelf.keys(), page: (title) => shelf.get(title) }, "wiki", word);
     if ("page" in made && made.page) shelf.set(made.page.title, made.page);
     return made;
   } };
