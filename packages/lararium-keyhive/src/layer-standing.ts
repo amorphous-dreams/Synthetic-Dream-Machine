@@ -15,6 +15,10 @@
  * `not-here-yet` until the seat lands. Words already saved there still open, and so does a wiki whose share ended. A house wiki stays each
  * face's own room, shared or not.
  *
+ * A SEAT GOES TO ONE CIRCLE, and the entry names it (`shareTo`). A hive hears of a lock through its seat alone, so a seat left behind and
+ * one still travelling read alike there. Where this face sits nowhere in the named circle, no device carries the seat here: the refusal
+ * keeps its code, since the next seat opens the wiki either way, and its words say whom to ask.
+ *
  * NOTHING GETS HIDDEN UNSEEN. Where the face's own layer holds words, it stands, and each share under the same name reads in
  * `aside`. Two shares under one name with no own words refuse `working-layer-two-realms`: a tie never picks.
  *
@@ -27,9 +31,9 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { handedWikisOf, wordUnder } from "@lararium/mesh/handed-wiki";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { isEndedShare } from "@lararium/mesh/left-wiki";
-import { ownEntry } from "@lararium/mesh/stored-value";
+import { ownEntry, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import type { HiveDoor } from "./hive-port.js";
-import { madeItsOwn } from "./share-apply.js";
+import { handedTo, madeItsOwn } from "./share-apply.js";
 
 /** One layer as a face holds it. `owner` names the circle that shared it; the face's own layer carries none, and says `ended` where the wiki came by a share that ended. */
 export interface HeldLayer { readonly url: string; readonly owner: string | null; readonly writes: boolean; readonly ended?: true }
@@ -62,6 +66,10 @@ export async function layerStanding({ hive, catalog, own, begun }: LayerStanding
   const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
   if (shared.length === 0 && !mine.ended && sharedWikiStores(catalog, slug).size > 0 && handedWikisOf(catalog).some((one) => one.slug === slug) && !await begun(mine.url)) {
+    const to = handedTo(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined), door = to === null ? null : await hive();
+    if (door && await door.power(to!, door.id) === null) {
+      throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face before it joined its other devices, and that seat stayed behind. Ask its maker to share it again; it opens here once they do`);
+    }
     throw new WorkingLayerRefusal("not-here-yet", `another person shared "${wordUnder(slug)}" with this face, and the right to read it has not reached this device; it opens once a device that carries it links to this one`);
   }
   if (shared.length === 0 || madeItsOwn(catalog ?? undefined, slug) || await begun(mine.url)) return { stands: mine, aside: shared };

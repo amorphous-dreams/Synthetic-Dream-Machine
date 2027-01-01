@@ -22,7 +22,7 @@ import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { setFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
-import { applyShares, handedEntry, handedLocks, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
+import { applyShares, handedEntry, handedLocks, handedTo, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 /** Where a reader's catalog names the owner's `notes`: under the slug its key computes. */
@@ -473,6 +473,19 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(String((granteeHalf.doc().tiddlers[THEIR_NOTES] as unknown as { tiddler: { caption: unknown } }).tiddler.caption)).toBe("my notes");
     expect(handedLocks(granteeHalf.doc().tiddlers[THEIR_NOTES] as never)).toEqual(["lock-c"]);
     expect(handedLocks(ownerHalf.doc().tiddlers[NOTES] as never), "the owner's own entry came by no hand-over").toBeNull();
+  });
+
+  test("the entry names the circle its seat went to; the same share given to the circle the reader joined later turns that name, on an edited copy too", async () => {
+    for (const edited of [false, true]) {
+      const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half(), held = () => granteeHalf.doc().tiddlers[THEIR_NOTES] as never;
+      const run = (circle: string) => applyShares({ entries: async () => entries, faces: twoFaces(ownerHalf, granteeHalf).map((f) => f.handleIndex === 1 ? { ...f, group: circle } : f), salt: "salt", flag, grant: async () => ({ fresh: false, locks: ["lock-a"] }) });
+      await run("g1");
+      expect(handedTo(held())).toBe("g1");
+      if (edited) (held() as { tiddler: { caption: string } }).tiddler.caption = "my notes";
+      await run("g2");
+      expect(handedTo(held()), edited ? "an edited copy" : "an untouched copy").toBe("g2");
+      expect(await run("g2"), "a replay moves nothing").toMatchObject({ moved: 0 });
+    }
   });
 
   test("a grant that refuses names no bag in the grantee's catalog", async () => {
