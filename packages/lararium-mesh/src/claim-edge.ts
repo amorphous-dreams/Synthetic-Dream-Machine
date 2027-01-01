@@ -8,7 +8,7 @@
  * asks no more hands. A key that turned away marks nothing afterwards.
  *
  * A TURN CARRIES THE MARKER. The act that seats a fresh key raises the marker again under it, in the same write as the renewed card
- * (`carriedOver`). The fresh key begins its own line: an act citing one of the old key's would cite a parent no reader counts any more.
+ * (`carriedOver`). The fresh key begins its own line: an act citing one of its forerunner's would cite a parent every reader skips.
  *
  * The acts rest on the board of names beside the cards they speak of. Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/edge-hands
  */

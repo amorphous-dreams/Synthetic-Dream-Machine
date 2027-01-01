@@ -9,7 +9,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { nexusHandlesUri } from "@lararium/mesh/lar-uris";
-import { wikiIslandReach } from "@lararium/mesh";
+import { wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
