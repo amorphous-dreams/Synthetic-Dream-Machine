@@ -69,9 +69,10 @@ if [ "${PW_HOUSE:-}" = 1 ]; then
   node="$(readlink -f "$(command -v node)")"; ss="$(readlink -f "$(command -v ss)")" || { echo "pw-container: PW_HOUSE=1 needs this machine's node and ss" >&2; exit 2; }
   house="$scratch_home/.house-tools"; mkdir -p "$house/lib"
   cp "$ss" "$house/ss.bin"
-  # The image keeps its own C library; every other library `ss` names comes along beside it.
-  ldd "$ss" | awk '$3 ~ /^\// && $1 !~ /^libc\.so/ {print $3}' | while read -r lib; do cp -L "$lib" "$house/lib/"; done
-  printf '#!/bin/sh\nLD_LIBRARY_PATH=%s/lib exec %s/ss.bin "$@"\n' "$house" "$house" > "$house/ss"
+  # `ss` rides with its own loader and every library it names, the C library among them: the machine may run a newer system than the image.
+  ldd "$ss" | awk '$3 ~ /^\// {print $3}' | while read -r lib; do cp -L "$lib" "$house/lib/"; done
+  cp -L "$(ldd "$ss" | awk '$1 ~ /^\/.*ld-/ {print $1}')" "$house/lib/ld.so"
+  printf '#!/bin/sh\nexec %s/lib/ld.so --library-path %s/lib %s/ss.bin "$@"\n' "$house" "$house" "$house" > "$house/ss"
   chmod +x "$house/ss"
   args+=(-v "$node:$house/node:ro" -e "PATH=$house:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
 fi

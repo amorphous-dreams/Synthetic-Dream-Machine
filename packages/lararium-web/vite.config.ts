@@ -7,6 +7,7 @@ import { writeBuiltFrom } from "./built-from.js";
 
 /** The genesis the dev and preview servers route: `LAR_GENESIS` names a scratch seed (the same name `build-genesis-island.ts` reads), else the tree's own. */
 const GENESIS_DIR = resolve(process.env["LAR_GENESIS"] ?? resolve(import.meta.dirname, "../../genesis"));
+const SHIPPED_DIR = resolve(import.meta.dirname, "dist");
 const PRONAOS_RECORD = resolve(import.meta.dirname, "../../.pronaos-build/pronaos-artifact.json");
 
 /**
@@ -48,7 +49,7 @@ function emitPronaosArtifactRecord(): Plugin {
   const routes: Array<{ path: string; file: string; contentType: string; cache: "immutable" | "no-store"; sha256: string }> = [];
   let generated = false;
   const digest = (source: string | Uint8Array): string => createHash("sha256").update(source).digest("hex");
-  let outDir = resolve(import.meta.dirname, "dist");
+  let outDir = SHIPPED_DIR;
   return {
     name: "lararium:pronaos-artifact-record",
     apply: "build",
@@ -100,9 +101,9 @@ function emitPronaosArtifactRecord(): Plugin {
       const closureSource = `${JSON.stringify(closure, null, 2)}\n`;
       writeFileSync(resolve(outDir, "bundle-closure.json"), closureSource);
       writeBuiltFrom(resolve(import.meta.dirname, ".."), outDir);
-      // A walk bundle (the harness-only restart door) ships no artifact: it keeps its closure (its page admits by it) and records
-      // nothing more, so the shipped build's record stands.
-      if (process.env["LAR_WALK_DOOR"] === "1") return;
+      // THE RECORD SPEAKS FOR THE SHIPPED PAGE ALONE: a build into any other folder (a walk's own copy) keeps its closure, since its
+      // page admits by it, and leaves the record as it stands. A house reads `dist` against the record and refuses a mismatch.
+      if (outDir !== SHIPPED_DIR) return;
       routes.push({ path: "/bundle-closure.json", file: "bundle-closure.json", contentType: "application/json", cache: "no-store", sha256: digest(closureSource) });
       const manifest = resolve(outDir, "manifest.webmanifest");
       if (existsSync(manifest)) {
