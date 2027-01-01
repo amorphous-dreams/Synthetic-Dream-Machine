@@ -14,6 +14,7 @@
  */
 import { bareId } from "./bare-id.js";
 import { Hive, memoryRest } from "./hive.js";
+import type { HiveDoor } from "./hive-port.js";
 
 /** What a device holds of a circle's cold key: the key's public name, and the archive sealed under its seed. */
 export interface ClosedCircle { readonly key: string; readonly archive: Uint8Array }
@@ -65,4 +66,13 @@ export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: stri
     return news;
   });
   return { news: did, closed };
+}
+
+/**
+ * Whether one circle answers to a cold key, as a hive that heard the circle reads it: the founder alone holds `admin` there, and a device
+ * holds `edit`. One card typed at two devices founds two circles under one cold key, so this says "both halves answer to one hand".
+ * A circle this hive never heard of answers no.
+ */
+export async function answersToColdKey(hive: Pick<HiveDoor, "knows" | "seats">, circle: string, coldKey: string): Promise<boolean> {
+  return await hive.knows(circle) && (await hive.seats(circle)).get(bareId(coldKey)) === "admin";
 }

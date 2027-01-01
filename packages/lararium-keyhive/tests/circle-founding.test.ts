@@ -1,7 +1,7 @@
 /** The card's key founds a face's circle, seats a device where every other one is gone, and ends a lost one's seat. */
 import { expect, test } from "vitest";
 import { Hive, memoryRest } from "../src/hive.js";
-import { endSeat, foundCircle, seatFromCard, type CircleOnFile } from "../src/circle-founding.js";
+import { answersToColdKey, endSeat, foundCircle, seatFromCard, type CircleOnFile } from "../src/circle-founding.js";
 
 const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const said = (word: string): Uint8Array => new TextEncoder().encode(word);
@@ -106,4 +106,15 @@ test("one card typed into two devices that cannot hear each other: once they mee
   expect(await read(tablet, store, words[0][1].bytes)).toBe("from the laptop");
   expect(await read(laptop, store, words[1][1].bytes)).toBe("from the tablet");
   for (const [, word] of words) expect(await read(lost, store, word.bytes)).toBe(null);
+});
+
+test("one card typed at two devices: two circles answer to one cold key; another card's key, a seated device and an unheard circle answer no", async () => {
+  const laptop = await device(81), browser = await device(82), mine = await foundCircle(seed(80), laptop), theirs = await foundCircle(seed(80), browser), other = await foundCircle(seed(90), await device(91));
+  expect(mine.groupId).not.toBe(theirs.groupId);
+  expect(mine.closed.key).toBe(theirs.closed.key);
+  expect(await answersToColdKey(laptop, mine.groupId, theirs.closed.key)).toBe(true);
+  expect(await answersToColdKey(browser, theirs.groupId, mine.closed.key)).toBe(true);
+  expect(await answersToColdKey(laptop, mine.groupId, other.closed.key), "another card").toBe(false);
+  expect(await answersToColdKey(laptop, mine.groupId, laptop.id), "a seated device").toBe(false);
+  expect(await answersToColdKey(laptop, theirs.groupId, theirs.closed.key), "a circle it never heard of").toBe(false);
 });
