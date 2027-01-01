@@ -129,6 +129,10 @@
       "import": "./dist/src/nexus-papers.js",
       "types": "./dist/src/nexus-papers.d.ts"
     },
+    "./face-circle-part": {
+      "import": "./dist/src/face-circle-part.js",
+      "types": "./dist/src/face-circle-part.d.ts"
+    },
     "./face-ways": {
       "import": "./dist/src/face-ways.js",
       "types": "./dist/src/face-ways.d.ts"

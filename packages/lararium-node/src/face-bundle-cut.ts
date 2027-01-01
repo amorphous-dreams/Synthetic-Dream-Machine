@@ -38,7 +38,7 @@ import {
   listPersonaRosterLines, loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
   type PersonaRosterLine,
 } from "./node-vessel-identity.js";
-import type { FaceCircleRead } from "./face-circle-part.js";
+import type { FaceCircleRead } from "@lararium/keyhive/face-circle-part";
 import { bundleCarriers } from "./vault-carriers.js";
 
 /** The names a cut refuses under (custody#/the-cut). */
