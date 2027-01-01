@@ -39,7 +39,7 @@ Each realm holds its own wikis by word, so `work:lar://notes/` and `garden:lar:/
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/address needs/required seat/1 as/<place> whole/alone ~ the place: <realm>:lar:/// a realm, <realm>:lar://<wiki>/ a wiki in it`>>
-<<has entity=`arg` name=`create` params=`kind/switch needs/required ~ make it where nothing stands; a place that stands refuses`>>
+<<has entity=`arg` name=`create` params=`kind/switch needs/required ~ make it where nothing stands; a place that stands answers as it stands`>>
 ```
 
 <<~/ahu>>
@@ -75,7 +75,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ minted
 
 ```memetic-wikitext
-<<has entity=`band` name=`minted` params=`exit/0 fields/[[place slug status standsIn wikiUri canonBag]] ~ status reads minted, completed or already-exists`>>
+<<has entity=`band` name=`minted` params=`exit/0 fields/[[place slug status decision standsIn wikiUri canonBag]] ~ status reads minted, completed or already-exists; decision reads put, or noop where the place stood already`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9ZGE6uZ6KnBzXk92wkApl5jzq_CsY6bRBFZGWpGurQM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JRkxbmIyD7tJEe_V8vXhT9sn9b3xu9Y7FqDSEfrBq6g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -25,7 +25,7 @@ import { speakFacesFromShelf } from "@lararium/node/door";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
-import { bindLine } from "../line-bind.js";
+import { bindLine, wordsPast } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { releaseRelays } from "../vessel-dial.js";
@@ -398,14 +398,18 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   // asks a door for help never writes a record named help. A door that hands its whole line to another tool keeps the word.
   const asksHelp = argv.length === 2 && args.positional[0] === "help";
   if (cmd.verbs !== null ? argv.length === 1 || asksHelp : asksHelp && cmd.passesThrough?.(args) !== true) return helpFor([cmd.name]);
-  // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
-  // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
+  // The same holds behind a verb: `lares vault lock help` renders that verb's card, and locks nothing.
+  const under = args.positional.slice(0, -1), parent = [cmd.name, ...under.slice(0, -1)].join(" ");
+  if (args.positional.at(-1) === "help" && argv.length === args.positional.length + 1 && cmd.verbs !== null && cmd.passesThrough?.(args) !== true
+    && flattenVerbs(cmd.name, cmd.verbs).some((table) => table.door === parent && table.verbs.includes(under.at(-1) ?? ""))) return helpFor([cmd.name, ...under]);
+  // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params, or words past its verb, asks the vessel's `call` to bind it
+  // alone, and a word no seat holds, an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
   if (cmd.passesThrough?.(args) !== true) {
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
     // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
     const hum = args.command === "spirit" ? await (await import("../commands/spirit.js")).restClosingHum(args) : null;
-    const refused = await bindLine([cmd.name, ...args.positional], params);
+    const refused = await bindLine([cmd.name, ...args.positional], params, wordsPast(cmd.name, cmd.verbs, args.positional));
     if (refused !== null) {
       if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
       console.error(`lares: ${refused.message}`);

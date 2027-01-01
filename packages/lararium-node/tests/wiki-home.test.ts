@@ -8,11 +8,13 @@ import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, followPage, markWikiFounded, placeFounded, readRealmLabels, settleRealmMoves, wikiOwnerOf } from "../src/realm-labels.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { markFolder } from "../src/folder-marks.js";
-import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader, placeAt } from "@lararium/mesh/book-reader";
+import { bookOf } from "../../lararium-mesh/tests/support/names.js";
 import { startingPlaceOf } from "@lararium/mesh/realm-label";
 import { mintThing } from "@lararium/mesh/thing-id";
 import { writeFaceLabel } from "../src/face-labels.js";
-import { realmWikiLabels } from "../src/realm-wiki-labels.js";
+import { houseWords, realmWikiLabels } from "../src/realm-wiki-labels.js";
+import { placeAsked } from "@lararium/mesh/address-fold";
 import { fillsFolder, handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
 
 let house: string;
@@ -119,8 +121,16 @@ const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: 
   test("RED WH7 — the words this house hands its readers: a sibling types the realm's wiki by its word, its maker or its realm", () => {
     makes("Heron");
     const words = [...handedWords(house), ...realmWikiLabels(house)];
-    const book = islandBookOfRecords(derivedIslandLabels([], [], [{ slug: ID.Heron, handle: "notes", maker: RELATION.Heron }]), { realms: words });
-    expect(["notes", "heron-notes", "heron:notes", "notes:notes"].map((word) => book.spaceOf(word))).toEqual(Array(4).fill(ID.Heron));
+    const names = bookReader({ mine: bookOf(), handed: [{ slug: ID.Heron, handle: "notes", maker: RELATION.Heron }], realms: words });
+    expect(["notes", "heron@notes"].map((word) => placeAt(word, names))).toEqual(Array(2).fill(ID.Heron));
+  });
+
+  test("RED: a wiki a sister made leaves its word free for mine, and my own that stands nowhere yet never does", () => {
+    makes("Heron");
+    const words = houseWords(house), asked = (face: string) => placeAsked("notes:lar:///", bookReader({ mine: bookOf("garden:"), realms: words }), { faces: { [face]: "default" }, realms: words });
+    expect(asked("egret").place).toEqual({ realm: "notes", wiki: "", id: null });
+    expect(asked("heron").refusal?.reason).toBe("address-out-of-reach");
+    expect(words.filter((one) => one.owner === "notes"), "the realm names its wiki once, with its id").toEqual([{ owner: "notes", slug: "notes", space: ID.Heron, starts: true }]);
   });
 });
 

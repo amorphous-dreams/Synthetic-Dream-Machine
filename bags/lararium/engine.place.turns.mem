@@ -78,7 +78,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ moved · unmoved
 
 ```memetic-wikitext
-<<has entity=`band` name=`moved` params=`exit/0 fields/[[id from place status]] ~ status reads moved, or unmoved where it read so already`>>
+<<has entity=`band` name=`moved` params=`exit/0 fields/[[id from place status decision]] ~ status reads moved, or unmoved where it read so already; decision reads renamed, or noop`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PV1VmiGIabN-YZPxepfZ6BTmQeS9_Ji6rFrzkyM8YHg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cmAGPykv9nCeSaH1H7Hd2qOzM2NTW8mw9RJpIPc0yTY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

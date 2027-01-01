@@ -38,8 +38,8 @@ module-type: startup
  *       source end names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass
  *       reads the reaction router's graph through the router's seat (`$tw.lares.reactionGraph`). A target naming an island CROSSES
  *       in the same pass: the msg lands here carrying `place`, the pass fires the one noi verb (`tm-verse-event`, `tiddler-put`
- *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
- *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
+ *       with the word as written, for the vessel to read) and lays `fired`; the far space's own pass hears the
+ *       arrival and answers home, laying `crossed`; `unreached` comes home where the word leads nowhere. The seat `$tw.lares.kiloWire`
  *       delivers every standing wire at once (the grant's lending asks it).
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
@@ -66,7 +66,6 @@ import { DEFAULT_PASSES, passesOf, placePass, sourceOf, KILO_POINTER, PLACE } fr
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
-import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
@@ -126,8 +125,8 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
 /**
  * The grants and seats an island lends kilo, read at every change: `floorJudge` picks the one island that judges the floor;
  * `triad` the vessel's triad grant, under which the `wire` pass runs; `wires` answers the reaction router's graph (its seat
- * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (the
- * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
+ * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (its
+ * own space word and the wiki's `dispatchEvent`).
  */
 export interface KiloPass { name: string; hears(titles: string[], view: KiloWiki): boolean; run(view: KiloWiki, titles: string[]): void }
 export interface KiloGrants {
@@ -137,11 +136,6 @@ export interface KiloGrants {
   readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross;
   /** Where the `offering` pass fires a fold ask: the wiki's `dispatchEvent` as a verse event, which the vessel's fold hand hears. */
   readonly fold?: (ask: OfferingAsk) => void;
-}
-
-/** The island book this wiki's own label records hold, read at the moment of a crossing (a record added reads at once). */
-export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterTiddlers">) {
-  return islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
 }
 
 /** Before the router seats its graph no wire stands, and the pass still answers arrivals and lays receipts. */
@@ -258,7 +252,6 @@ export function startup(): void {
     elsewhere: () => handElsewhere(tw!.lares),
     wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
     ...(typeof wiki.dispatchEvent === "function" ? { cross: {
-      spaceOf: (island: string) => islandBookOfWiki(wiki).spaceOf(island),
       here: () => { const w = tw!.lares?.[SPACE_WORD]; return typeof w === "string" ? w : null; },
       fire: (type, event) => wiki.dispatchEvent!(type, event),
     } satisfies WireCross, fold: (ask: OfferingAsk) => wiki.dispatchEvent!(VERSE_EVENT, ask) } : {}),

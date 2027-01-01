@@ -27,6 +27,16 @@ export function flattenVerbs(door: string, table: VerbTable): Array<{ door: stri
   return out;
 }
 
+/** How many of a line's words name its verb, read down the door's table; a door with no table names none. */
+export function verbDepth(table: VerbTable | null, words: readonly string[]): number {
+  let level = table, depth = 0;
+  while (level !== null && depth < words.length && verbsOf(level).includes(words[depth]!)) {
+    const verb = words[depth++]!;
+    level = Array.isArray(level) ? null : (level as { readonly [verb: string]: VerbTable | null })[verb]!;
+  }
+  return depth;
+}
+
 /**
  * A switch over a table's verbs reaches its `default` with the verb typed `never` only when every verb the table names
  * holds a case, so a verb added to the table without a handler fails the typecheck. A case the table does not name fails

@@ -16,6 +16,5 @@ export type { BrowserConnectionSnapshot, BrowserConnectionListener, BrowserConne
 export type { CustodyAsk, CustodyAnswer, BootCustodyVerdict } from "./browser-boot-custody.js";
 export type { HearthFloorRead } from "./browser-floor-read.js";
 export type { PageLife, PageLifeFeed } from "./browser-vessel-island-pool.js";
-export type { AddressRead } from "./address-in-vessel.js";
 export type { WaitingFleetJoin } from "./browser-fleet-join.js";
 export type { CoherenceFrameWithRev } from "./wiki-coherence-frame.js";

@@ -3,6 +3,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
+import { bookOf as callsBy, idOf, namesOf } from "./support/names.js";
 import { describe, expect, test } from "vitest";
 import { nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { joinByWord, settleTwins } from "../src/gather-twins.js";
@@ -70,11 +71,11 @@ describe("the words a label book draws", () => {
 });
 
 test("a bag's address turns its word into the id, leaves the house's bags as typed, and names both where two wear it", () => {
-  const ID = `id-${"a".repeat(26)}`, book = { spaceOf: (word: string) => ({ garden: ID, herm: "herm", [ID]: ID } as Record<string, string>)[word] ?? null, choices: (word: string) => (word === "camp" ? ["worn-camp", "worn-2-camp"] : []) };
+  const ID = idOf("garden"), CAMPS = ["red:camp", "sun:camp"].map(idOf).sort(), book = namesOf(["herm"], { mine: callsBy("garden", "red:camp", "sun:camp") });
   const at = (uri: string) => bagAddressByWord(`lar:///ha.ka.ba/${uri}`, book), uri = (said: string) => ({ uri: `lar:///ha.ka.ba/${said}` });
   expect([at("bags/garden"), at("wikis/garden/working"), at(`bags/${ID}`)]).toEqual([uri(`bags/${ID}`), uri(`wikis/${ID}/working`), uri(`bags/${ID}`)]);
   expect([at("bags/herm"), at("bags/satchel"), at("notes/garden")]).toEqual([uri("bags/herm"), uri("bags/satchel"), uri("notes/garden")]);
-  expect(at("bags/camp")).toEqual({ several: ["worn-camp", "worn-2-camp"] });
+  expect(at("bags/camp")).toEqual({ several: CAMPS.map((id) => `lar:///ha.ka.ba/bags/${id}`) });
   const beside = (said: string) => bagAddressByWord(`lar:///ha.ka.ba/${said}`, book, true);
   expect([beside("bags/garden"), beside("bags/camp"), beside(`bags/${ID}`)], "a plain bag at that very address keeps it").toEqual([uri("bags/garden"), uri("bags/camp"), uri(`bags/${ID}`)]);
   const [B, C] = [`id-${"b".repeat(26)}`, `id-${"c".repeat(26)}`], mine = (said: string, ids: string[]) => bagAddressByWord(`lar:///ha.ka.ba/${said}`, book, false, ids);

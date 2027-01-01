@@ -10,7 +10,7 @@ import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
-import { islandBookOfRecords } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiRenderReactor, renderByAddress, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`a visit's render spells each link as the reader's add
     expect(internal.map(hrefTitle)).toEqual(["ahi-nalu:lar:///#Room%204", "ahi-nalu:lar:///notes/home", "ahi-nalu:lar:///#Room%204"]);
     expect(hrefs(answer.text)).toContain("https://example.com/x");
     // Each spelled href folds back to the record it meant, in the visited face's wiki.
-    const book = islandBookOfRecords([]);
+    const book = bookReader({ mine: null });
     expect(foldAddressParams({ title: "ahi-nalu:lar:///#Room%204" }, book, { faces: { mara: "default" }, visits }).params).toMatchObject({ title: "Room 4", target: "h1" });
     expect(foldAddressParams({ title: "ahi-nalu:lar:///notes/home" }, book, { faces: { mara: "default" }, visits }).params).toMatchObject({ title: "lar:///notes/home", target: "h1" });
   });

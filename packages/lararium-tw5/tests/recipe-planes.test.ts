@@ -3,7 +3,7 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "../src/recipe-planes.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
-import { recipeSlugsOf } from "../src/island-book-cap.js";
+import { recipeSlugsOf } from "../src/face-wikis.js";
 import { makeListWikisReactor } from "../src/worker-data-verbs.js";
 
 const rec = (title: string, stack: string, meta?: LarTiddlerRecord["meta"]): LarTiddlerRecord =>

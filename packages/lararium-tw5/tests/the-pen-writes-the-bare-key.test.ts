@@ -5,8 +5,8 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { ISLAND_BOOK_PLUGIN, islandBookShadows } from "../src/island-book-cap.js";
 import { viewWiki } from "../src/wiki-view.js";
+import { bookOf, idOf } from "../../lararium-mesh/tests/support/names.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const TITA = "123456789abc", SAM = "81b0aaaaaaaa", OTHER_SAM = "c44faaaaaaaa";
@@ -39,15 +39,15 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
   });
 
   test("a wiki's or realm's name in an address saves as the word that wiki runs by, and the link draws the name", () => {
-    const RUNS = "camp-af8a364899", SWITCHER = "$:/temp/lares/switcher";
-    tw.wiki.addTiddler(new tw.Tiddler({ title: SWITCHER, list: `daemon garden ${RUNS}`, realms: JSON.stringify([{ owner: "kitchen", slug: "camp", space: RUNS, starts: true }]) }));
-    e.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(tw.wiki, ["garden"], null, [{ slug: RUNS, handle: "camp", maker: "1b1b1b1b-0000-4000-8000-000000000001" }]));
-    expect(save("[[lar://camp/#Soup]] {{lar://camp/#Soup}} {{kitchen:lar:///ha.ka.ba/soup}}")).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://${RUNS}/ha.ka.ba/soup}}`);
+    const RUNS = idOf("camp"), SWITCHER = "$:/temp/lares/switcher";
+    const mine = bookOf(); for (const title of mine.titles()) tw.wiki.addTiddler(new tw.Tiddler(mine.page(title)));
+    tw.wiki.addTiddler(new tw.Tiddler({ title: SWITCHER, list: `daemon garden ${RUNS}`, handed: JSON.stringify([{ slug: RUNS, handle: "camp", maker: "1b1b1b1b-0000-4000-8000-000000000001" }]) }));
+    expect(save("[[lar://camp/#Soup]] {{lar://camp/#Soup}} {{lar://camp/ha.ka.ba/soup}}")).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://${RUNS}/ha.ka.ba/soup}}`);
     expect(save(`[[the soup|lar://camp/#Soup]] <$link to="lar://camp/#Soup"/> <$lar-wiki address="lar://camp/"/>`)).toBe(`[[the soup|lar://${RUNS}/#Soup]] <$link to="lar://${RUNS}/#Soup"/> <$lar-wiki address="lar://${RUNS}/"/>`);
     // A realm wearing its wiki's own name saves as the wiki too.
     expect(save("[[garden:lar:///#Bed]] {{garden:lar:///#Bed}}")).toBe("[[lar://garden/#Bed]] {{lar://garden/#Bed}}");
     // A capital names the same wiki, the same realm, and a bare word in a widget's address.
-    expect(save(`[[lar://Camp/#Soup]] {{Kitchen:lar:///#Soup}} {{Garden:lar:///#Bed}} [[lar://Garden/#Bed]]`)).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://garden/#Bed}} [[lar://garden/#Bed]]`);
+    expect(save(`[[lar://Camp/#Soup]] {{lar://CAMP/#Soup}} {{Garden:lar:///#Bed}} [[lar://Garden/#Bed]]`)).toBe(`[[lar://${RUNS}/#Soup]] {{lar://${RUNS}/#Soup}} {{lar://garden/#Bed}} [[lar://garden/#Bed]]`);
     const stands = "[[lar://garden/#Bed]] [[lar://nowhere/#Bed]] [[lar:///ha.ka.ba/bed]] [[attic:lar:///ha.ka.ba/bed]] `lar://camp/#Soup`";
     expect(save(stands)).toBe(stands);
     expect(alerts()).toEqual([]);
@@ -59,7 +59,6 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     expect(tw.wiki.filterTiddlers("[[Draft of far]lar.name[]]")).toEqual(["draft of Soup in camp"]);
     tw.wiki.deleteTiddler("Draft of far");
     tw.wiki.deleteTiddler(SWITCHER);
-    e.setShadowTiddlers(ISLAND_BOOK_PLUGIN, []);
   });
 
   test("a label a person typed stays theirs, and the pen writes no name beside a key", () => {
