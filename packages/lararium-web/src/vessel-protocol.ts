@@ -47,6 +47,7 @@
  * THIS PORT CARRIES NO ANSWER BYTES. The answer to a custody or ward ask travels from the ceremony document down its own
  * brokered port (`ceremony-protocol.ts`) straight to this vessel worker; the page mints that port's channel and keeps neither end.
  */
+import type { FaceDevice } from "@lararium/keyhive/lost-device";
 import type {
   BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, WaitingFleetJoin,
 } from "@lararium/browser/page";
@@ -126,6 +127,8 @@ export type JoinOfferReply = { readonly kind: "request"; readonly text: string }
 /** `face` names the PersonaGroup the landed join joins: the tab selects it, so its next hello wears it. */
 /** leaf-fleet (Leaf-Wright): the root holder's replies. `faces` lists the faces this browser holds a root for; a file reply carries one file's text. */
 export type FleetRootFacesReply = { readonly kind: "faces"; readonly faces: readonly { readonly personaGroup: string; readonly label: string }[] };
+/** The devices of one face as this browser reads them, and what an act over one of them did. `went` counts the guests the ended device alone had let in. */
+export type FaceDevicesReply = { readonly kind: "devices"; readonly devices: readonly FaceDevice[]; readonly ended?: { readonly did: "ended" | "already-ended"; readonly went: number } };
 /** One face's backup file, sealed, and how many people its names book carries: null where that book stands on another device. */
 export type FaceBackupReply = { readonly kind: "backup"; readonly file: Uint8Array; readonly people: number | null };
 export type FleetRootFileReply = { readonly kind: "offer" | "answer" | "seat-request" | "seat-grant"; readonly text: string };
@@ -166,6 +169,9 @@ export type PageToVessel =
   | { readonly t: "face:return"; readonly callId: string; readonly file: Uint8Array; readonly name?: string }
   /** Back up the face: the person proves it by its passphrase at the ceremony door, and the sealed file comes back. */
   | { readonly t: "face:backup"; readonly callId: string; readonly personaGroup: string }
+  | { readonly t: "face:devices"; readonly callId: string; readonly personaGroup: string }
+  | { readonly t: "face:name-device"; readonly callId: string; readonly personaGroup: string; readonly device: string; readonly name: string }
+  | { readonly t: "face:end-device"; readonly callId: string; readonly personaGroup: string; readonly device: string }
   // THE CARRIED SEAT (a second round of two files): the root holder grants a carried seat request; the joined leaf asks and lands.
   | { readonly t: "fleet-root:seat"; readonly callId: string; readonly text: string }
   /** THE PERSON ENDS A SEAT WAIT: the seat call `callId` names stops waiting on the intent door, and answers `seat-grant-abandoned`. */
@@ -244,6 +250,9 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
     "face:return": { callId: 1, file: 1, name: 0 },
     "face:backup": { callId: 1, personaGroup: 1 },
+    "face:devices": { callId: 1, personaGroup: 1 },
+    "face:name-device": { callId: 1, personaGroup: 1, device: 1, name: 1 },
+    "face:end-device": { callId: 1, personaGroup: 1, device: 1 },
     "fleet-root:seat": { callId: 1, text: 1 },
     "fleet-root:seat-end": { callId: 1 },
     "fleet-seat:faces": { callId: 1 },
@@ -308,7 +317,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-73ad910f3f5dc7577667b4b4050f05f75cfd2f1c13faa42050ee390732773712";
+export const VESSEL_PROTOCOL = "sha256-5c347c2cb9b78c3cee8538e913fe93b174417b3496d6be99ec9a8b8e50a708a4";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

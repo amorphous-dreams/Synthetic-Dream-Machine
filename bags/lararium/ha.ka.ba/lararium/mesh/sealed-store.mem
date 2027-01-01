@@ -238,7 +238,7 @@ A document keeps one address for its whole life. Its key moves at causal acts an
 * ''Two hands that end one seat at once land one outcome.'' No coordinator ranks them.
 * ''Mutual removal ends in an explicit fork'' (operator ruling; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/keys`>>).
 
-''A lost device's seat ends by the card'' (<<~ loulou uri=`lar:///realm.edge.raises`>>). `lares edge kapae device=<name> for-good=true` asks for the face's recovery card, sets the device aside and ends its seat in the face's circle, so it opens no later piece. ▢ ''OWED:'' the act runs on a node alone; no browser page carries it.
+''A lost device's seat ends by the card'' (<<~ loulou uri=`lar:///realm.edge.raises`>>). `lares edge kapae device=<name> for-good=true` asks for the face's recovery card, sets the device aside and ends its seat in the face's circle, so it opens no later piece. A browser does the same from the control panel's Devices tab; the order stands once for both (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/lost-device`>>).
 
 <<~/ahu>>
 
@@ -374,6 +374,6 @@ Faces do not know each other until a person shares between them. A share then se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BKVT4fQ9eMQtA8jb6KEd3SeLjfPQslr7Xczpo8j19b4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fOXlSXPiOfV4CQ6O5tTxK4xvXgcf8nqznc3ACXqt5W8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

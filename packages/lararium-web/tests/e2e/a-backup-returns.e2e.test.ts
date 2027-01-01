@@ -5,6 +5,7 @@
  *   K1  the laptop's person presses Save a backup in the Join tab, and the browser saves a file under the face's pet name.
  *   K2  a clean browser takes that file and the card: the page loads again wearing the face, says who came, and signs by the same word.
  *   K3  the face rests there across a reload, and saves a backup of its own.
+ *   K4  that browser lists the laptop the file came from, names it, and ends its seat by the card; the end stands across a reload.
  *   CONTROL: a file that holds no backup gets refused before anybody gets asked for a secret.
  */
 import assert from "node:assert/strict";
@@ -81,7 +82,7 @@ async function device(label: string, paper: FacePaper): Promise<{ context: Brows
   return { context, page };
 }
 
-test("K1 · K2 · K3 a face leaves a laptop as one file and comes back in a clean browser, by the file, its passphrase and the card", async () => {
+test("K1 · K2 · K3 · K4 a face leaves a laptop as one file and comes back in a clean browser, by the file, its passphrase and the card, and there ends the laptop it lost", async () => {
   const paper = blankPaper(), laptop = await device("backup-laptop", paper);
   await Promise.all([laptop.page.waitForEvent("load"), laptop.page.evaluate(() => (window as unknown as Tw).lares.foundFace("ana"))]);
   await stood(laptop.page);
@@ -106,5 +107,30 @@ test("K1 · K2 · K3 a face leaves a laptop as one file and comes back in a clea
   await stood(clean.page);
   assert.equal(await signs(clean.page), signed, "the face rests here across a reload");
   assert.ok((await saves(clean.page)).file.length > 0, "and this browser backs it up again");
+
+  const DEVICES = "lar:///ha.ka.ba/lararium/tw5/ui/page-devices";
+  const showsDevices = async (): Promise<void> => {
+    await clean.page.evaluate((t) => { const { $tw } = window as unknown as Tw; new $tw.Story({ wiki: $tw.wiki }).navigateTiddler(t); }, DEVICES);
+    await clean.page.locator(".lar-devices-read").click();
+    await clean.page.locator(".lar-device").first().waitFor();
+  };
+  const spoken = async (act: string): Promise<Record<string, string>> => clean.page.waitForFunction((on) => { const f = (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/devices/said")?.fields; return f?.act === on ? f : null; }, act).then((h) => h.jsonValue() as Promise<Record<string, string>>);
+  await showsDevices();
+  assert.equal(await clean.page.locator(".lar-device").count(), 2, "the laptop and this browser");
+  const laptopCard = clean.page.locator(".lar-device", { has: clean.page.locator(".lar-device-lost") });
+  await laptopCard.locator("input").fill("old laptop");
+  await laptopCard.locator(".lar-device-name").click();
+  assert.equal((await spoken("name"))["outcome"], "done");
+  await laptopCard.getByText("old laptop").waitFor();
+  if (SHOTS) { await motionsRest(clean.page); await clean.page.screenshot({ path: `${SHOTS}/my-devices.png` }); }
+  await laptopCard.locator(".lar-device-lost").click();
+  const end = await spoken("lost");
+  assert.equal(end["outcome"], "done", `the end refused: ${end["text"]}`);
+  assert.ok(paper.heard.some((asked) => asked.includes("They end the seat old laptop holds")), "the card got asked for that device by its name");
+  await clean.page.reload();
+  await stood(clean.page);
+  await showsDevices();
+  assert.equal(await clean.page.locator(".lar-device").count(), 1, "the laptop holds no seat, across a reload");
+  assert.equal(await clean.page.locator(".lar-device-lost").count(), 0);
   await clean.context.close();
 });

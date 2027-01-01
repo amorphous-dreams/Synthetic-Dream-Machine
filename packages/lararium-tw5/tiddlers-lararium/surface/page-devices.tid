@@ -1,0 +1,43 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-devices
+caption: Devices
+role: The control panel's Devices tab: a person reads which devices hold the face they wear, names each one, and ends a lost one with the face's card
+surface-tags: $:/tags/ControlPanel/Info
+type: text/vnd.tiddlywiki
+
+!! Your devices
+
+Each device you joined holds a seat in this face.
+
+<$button class="lar-devices-read" message="tm-lares-device" param="read">Show my devices</$button>
+
+<$list filter="[[$:/temp/lares/devices/said]get[text]!is[blank]]" variable="said">
+
+<p class="lar-devices-said"><$text text=<<said>>/></p>
+
+</$list>
+
+<$list filter="[prefix[$:/temp/lares/device/]get[seated]match[yes]limit[1]]" variable="none">
+
+<$list filter="[prefix[$:/temp/lares/device/]] :filter[get[seated]match[yes]] +[sort[name]]" variable="device">
+<$let key={{{ [<device>get[key]] }}} name={{{ [<device>get[name]] }}} typing=`$:/temp/lares/device-name/$(key)$`>
+
+<div class="lar-device">
+
+<strong><$list filter="[<name>!is[blank]]" variable="none" emptyMessage="A device with no name yet"><$text text=<<name>>/></$list></strong> <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list> <small><code><$text text={{{ [<key>split[]first[8]join[]] }}}/></code></small>
+
+<$edit-text tiddler=<<typing>> tag="input" default="" placeholder="a name for it"/> <$button class="lar-device-name"><$action-sendmessage $message="tm-lares-device" $param="name" device=<<key>>/>Name it</$button>
+
+<$list filter="[<device>get[here]match[no]]" variable="none">
+
+<$button class="lar-device-lost"><$action-sendmessage $message="tm-lares-device" $param="lost" device=<<key>>/>I lost this one</$button>
+
+</$list>
+
+</div>
+
+</$let>
+</$list>
+
+''I lost this one'' asks for this face's card, and ends that device's seat for good. Words the device read before stay with whoever holds it.
+
+</$list>

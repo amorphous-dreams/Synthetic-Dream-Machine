@@ -21,10 +21,11 @@ import type { DocHandle, Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { deviceNamesOf, devicesNamed } from "@lararium/mesh/face-devices";
+import { deviceNamesOf, devicesNamed, readDeviceName, writeDeviceName } from "@lararium/mesh/face-devices";
 import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asideIn, FleetEdgeRefused, landFleetEdgeAct, readFleetBoard } from "@lararium/mesh/fleet-edge-act";
 import type { HandLineage } from "@lararium/mesh/hand-lineage";
+import { landOn } from "@lararium/mesh/land-on";
 import { byCircleKey, CircleShut, type CircleHere } from "./circle-by-card.js";
 import { endSeat } from "./circle-founding.js";
 import { CircleAbroadShut, endSeatAbroad, standSeatAbroad } from "./face-abroad-seats.js";
@@ -91,6 +92,19 @@ export function deviceNamed(at: DevicesHere, word: string): FaceDevice {
   throw new EdgeDeviceError(`${found.length === 0 ? `no device of this face goes by "${word}"` : `${found.length} devices go by "${word}", so name yours by its key`}. Its devices:\n${listedDevices(at).map((d) => `  ${spelledDevice(d)}`).join("\n")}`);
 }
 
+/** Give a device a name its face's other devices read too; none named, the device that answers takes it. */
+export async function nameDevice(at: DevicesHere, typed: string, word?: string): Promise<FaceDevice> {
+  const name = readDeviceName(typed);
+  if (name === null) throw new EdgeDeviceError("a device's name reads as one short line, up to 60 letters, and never as a key.");
+  const key = word === undefined ? [...at.seats].find((k) => at.device(k).here) : deviceNamed(at, word).key;
+  if (key === undefined) throw new EdgeDeviceError("this device holds no seat in the face yet; name it once it does.");
+  const other = devicesNamed(name, at.names).find((k) => k !== key);
+  if (other !== undefined) throw new EdgeDeviceError(`another device goes by "${name}" already: ${spelledDevice(at.device(other))}`);
+  await landOn(at.record, (draft) => writeDeviceName(draft, key, name));
+  await at.shore.repo.flush([at.record.documentId]);
+  return { ...at.device(key), name };
+}
+
 /** The two keys a face's card grows, which alone end a seat. The caller zero-fills them. */
 export interface CardKeys { readonly rootSeed: Uint8Array; readonly circleSeed: Uint8Array }
 export interface DeviceEnded {
@@ -100,12 +114,12 @@ export interface DeviceEnded {
 }
 
 /** End the seat of the device `word` names, at home and at each other Nexus the face went to. `card` gets read only where a seat still stands. */
-export async function endLostDevice(at: DevicesHere, word: string, card: () => CardKeys | null): Promise<DeviceEnded> {
+export async function endLostDevice(at: DevicesHere, word: string, card: () => CardKeys | null | Promise<CardKeys | null>): Promise<DeviceEnded> {
   const lost = deviceNamed(at, word), stays = [...at.seats].filter((key) => key !== lost.key).map((key) => at.device(key));
   if (lost.here) throw new EdgeDeviceError("that names the device you type on. Run this on a device you still hold.");
   const ways = await at.shore.ways(), abroad = [...ways.all()].flatMap(([nexus, { devices }]) => devices.has(lost.key) ? [ways.at(nexus)] : []);
   if (!lost.seated && abroad.length === 0) return { device: lost, did: "already-ended", stays, went: [] };
-  const keys = card();
+  const keys = await card();
   if (!keys) throw new EdgeDeviceError("only the face's recovery card ends a seat, and none came with this ask; nothing changed.");
   if (bare(await ed25519VerifyingKeyFromSeed(keys.rootSeed)) !== bare(at.shore.fleetRoot)) throw new EdgeDeviceError("REFUSED: this card grows another root than the one this face signs by; nothing changed.");
   const went = lost.seated ? await endSeatAtHome(at, lost, keys) : [];
