@@ -12,7 +12,9 @@
  */
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
 import { dirname, join, posix, sep } from "node:path";
-import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivateRel, faceSegmentRefusal, houseIgnored, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
+import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, faceSegmentRefusal, houseIgnored, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
+import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
+import { folderWordOf, marksHere } from "./folder-marks.js";
 import { commitFaceMoves } from "./pool-tree.js";
 import { carryFolder, syncedPath, syncedTreeKey, type SyncedTree } from "./synced-tree.js";
 import { wikiHomeOf } from "./wiki-home.js";
@@ -23,6 +25,38 @@ export function faceRealmOf(projections: string, slug: string, face: string | nu
   const home = wikiHomeOf(projections, slug, face);
   if (home?.holder === "face") return DAEMON_SHELF_SLUG;
   return home?.shelf("wikis") == null ? null : home.pet;
+}
+
+/** The word a wiki's private folder takes inside the root of `face`: the word its own folder wears, and its id where a sibling keeps it in
+ *  a root of their own, since no realm stands there to part two wikis of one word. */
+export function facePrivateWord(projections: string, slug: string, face: string | null): string {
+  const home = wikiHomeOf(projections, slug, face);
+  return home?.holder === "face" && home.pet !== face?.normalize("NFC") ? slug : folderWordOf(projections, slug);
+}
+
+/** The wiki a private folder holds, or the realm that holds the wiki its word names, where that wiki's layer rests in another folder. */
+export type WikiAtPlace = { readonly slug: string } | { readonly heldBy: string };
+
+/**
+ * A PRIVATE FOLDER'S PLACE LEADS BACK TO THE WIKI LAID THERE. Realm and word answer together, since a sibling's `notes` and the reader's own
+ * wear one word: the wiki whose folder rests exactly here (`faceRealmOf`, `facePrivateWord`). Where none does, the word means the reader's own.
+ */
+export function wikiAtPlace(projections: string, at: Pick<FacePrivatePlace, "realm" | "slug">, face: string, realmOf: (slug: string) => string | null = (slug) => faceRealmOf(projections, slug, face)): WikiAtPlace {
+  const marks = marksHere(projections).filter((one) => one.word === at.slug);
+  const here = marks.find(({ id }) => facePrivateWord(projections, id, face) === at.slug && realmOf(id) === at.realm);
+  if (here !== undefined) return { slug: here.id };
+  const slug = marks.find((one) => one.folder === face.normalize("NFC"))?.id ?? at.slug, realm = realmOf(slug);
+  return realm === null || realm === at.realm ? { slug } : { heldBy: realm };
+}
+
+/** The marked wiki the house last agreed a folder's files with, or null where nothing below it was agreed. */
+function wikiAgreed(projections: string, tree: SyncedTree, dir: string): string | null {
+  const below = syncedPath(dir) + sep, marked = new Set(marksHere(projections).map((one) => one.id));
+  for (const { bagId, base } of [...tree.entries(), ...tree.shadows().entries()]) if (base.path.startsWith(below)) {
+    const slug = wikiSlotOf(bagId)?.slug;
+    if (slug !== undefined && marked.has(slug)) return slug;
+  }
+  return null;
 }
 
 /** What a settle did: each folder it moved with the agreements that went along, and each it left standing, by why. */
@@ -74,7 +108,8 @@ function foldDrafts(root: string, at: FacePrivatePlace, tree: SyncedTree): { rea
  * agreements move first, so a stop between the two steps finishes at the next settle. AFTER THE RENAME EVERY AGREEMENT THAT HAD
  * ITS FILE STILL HAS IT, or the folder and its agreements go back and the folder reads as held: a move never makes a file read as
  * deleted. A place already holding a folder moves nothing and names itself. An empty folder leaves. Run it only where no vessel
- * holds the folders, after `settleRealmMoves`. `realmOf` answering null leaves a folder where it stands: no label names its wiki yet.
+ * holds the folders, after `settleRealmMoves`. The folder's agreements say whose wiki it holds, and its place where none stand.
+ * `realmOf` answering null leaves a folder where it stands: no label names its wiki yet.
  */
 export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf: (slug: string, face: string) => string | null = (slug, face) => faceRealmOf(projections, slug, face)): FaceSettle {
   const moved: Array<{ from: string; to: string; bases: number }> = [], held: string[] = [];
@@ -89,9 +124,11 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
     for (const { rel, slug, layer } of standing) {
       const from = join(root, rel);
       if (dropEmpty(from)) continue;
-      const realm = realmOf(slug, face);
+      const placed = facePrivatePlaceOf(rel), stands = placed === null ? null : wikiAtPlace(projections, placed, face, (wiki) => realmOf(wiki, face));
+      const wiki = wikiAgreed(projections, tree, from) ?? (stands !== null && "slug" in stands ? stands.slug : slug);
+      const realm = realmOf(wiki, face);
       if (realm === null) continue;
-      const to = facePrivateRel({ realm, slug, layer });
+      const to = facePrivateRel({ realm, slug: facePrivateWord(projections, wiki, face), layer });
       if (to === rel) continue;
       const at = join(root, to);
       if (isDir(at) && !dropEmpty(at)) { held.push(`${from}: ${at} already stands, and one folder answers a layer; move one aside by hand`); continue; }
