@@ -277,7 +277,7 @@ import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { heldNexusLeaves } from "./nexus-leaf.js";
-import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
+import { nodeNamesReading, nodeStewardVault } from "./node-steward-vault.js";
 import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
 import type { SessionSignDoor } from "@lararium/mesh/capability-record";
@@ -3502,9 +3502,9 @@ async function prepareNodeBootOn(
         // THE STEWARD GUARD: every signer passes it before it seals. It reads the key against this vessel's own
         // material and passes a per-Nexus face key alone (`realm-steward`).
         stewardGuard:     stewardGuard(nodeStewardVault),
-        // THE HANDLE BOOK: a Handle steward's seal reads against the chain this vessel's own book holds for it.
+        // THE NAMES READING: a Handle steward's seal reads against the key history its boards and its faces' names books prove.
         // A registration naming one of this vessel's private documents never counts here (lane `ralias`).
-        sealReading:      { ...nodeHandleBookReading(), vesselPrivate: (id: string) => vesselPrivate.has(id) },
+        sealReading:      { ...nodeNamesReading({ nexus: nexusPubkey, read: (url) => docAtRest(repo, url) }), vesselPrivate: (id: string) => vesselPrivate.has(id) },
         // MANY REALMS. The planes stand each cabal realm this vessel's own ledger notes under the Nexus standing
         // here, read a peer's lineage standing in a realm off the edge shadow ring, and note a realm under that
         // Nexus the moment an act enters it. A cabal takes no key and no roster: the ledger holds this vessel's
