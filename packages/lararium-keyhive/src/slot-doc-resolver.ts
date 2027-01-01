@@ -183,7 +183,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     // A house canon wiki keys on the Kahu realm's standing document, or on its floor address where the vessel holds none
     // (`catalogCanonAddress`): no catalog entry names house canon.
     const url = args.catalog ? await catalogCanonAddress(args.catalog, key).catch(() => null) : null;
-    if (!url) throw new Error(`slot-doc: wiki "${slug}" registers no canon doc in any registry plane — run \`lares wiki init ${slug}\` first`);
+    if (!url) throw new Error(`slot-doc: wiki "${slug}" registers no canon doc in any registry plane — run \`lares put title=${slug}:lar:/// create=true\` first`);
     return url;
   };
 

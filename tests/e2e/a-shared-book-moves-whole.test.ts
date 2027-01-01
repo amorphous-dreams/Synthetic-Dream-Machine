@@ -42,7 +42,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a shared book moves whole
   const stood = new Set<LarInstance>(), logs = (): string => `MARA\n${tail(mara)}\nLAPTOP\n${tail(laptop)}\nPHONE\n${tail(phone)}`;
   const serves = async (lar: LarInstance): Promise<LarInstance> => { stood.add(lar); if (!(await awaitRendezvous(lar))) throw new Error(`no rendezvous:\n${lar.bootLog().slice(-900)}`); return lar; };
   const again = async (lar: LarInstance, tag: string, daemonEnv: Record<string, string> = {}): Promise<LarInstance> => { stood.delete(lar); return serves(await openStaged({ tag, root: lar.root, port: lar.port, daemonEnv, found: async () => {} })); };
-  const shelve = async (lar: LarInstance, bag: "ford" | "ledger"): Promise<void> => { await did(lar, ["wiki", "init", `${bag}-shore`]); await did(lar, ["wiki", "add-bag", `${bag}-shore`, bag === "ford" ? FORD : LEDGER]); };
+  const shelve = async (lar: LarInstance, bag: "ford" | "ledger"): Promise<void> => { await did(lar, ["put", `title=${bag}-shore:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", `${bag}-shore`, bag === "ford" ? FORD : LEDGER]); };
   const title = (word: string): string => `lar:///t.ledger.holds/${word}`;
   /** A page typed in the wiki, then laid in the ledger by its bag's own act. */
   const writes = async (lar: LarInstance, word: string): Promise<void> => {

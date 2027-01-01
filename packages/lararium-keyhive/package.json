@@ -129,6 +129,30 @@
       "import": "./dist/src/nexus-papers.js",
       "types": "./dist/src/nexus-papers.d.ts"
     },
+    "./face-card-read": {
+      "import": "./dist/src/face-card-read.js",
+      "types": "./dist/src/face-card-read.d.ts"
+    },
+    "./face-restore-read": {
+      "import": "./dist/src/face-restore-read.js",
+      "types": "./dist/src/face-restore-read.d.ts"
+    },
+    "./lost-device": {
+      "import": "./dist/src/lost-device.js",
+      "types": "./dist/src/lost-device.d.ts"
+    },
+    "./seat-from-backup": {
+      "import": "./dist/src/seat-from-backup.js",
+      "types": "./dist/src/seat-from-backup.d.ts"
+    },
+    "./face-bundle-cut": {
+      "import": "./dist/src/face-bundle-cut.js",
+      "types": "./dist/src/face-bundle-cut.d.ts"
+    },
+    "./face-circle-part": {
+      "import": "./dist/src/face-circle-part.js",
+      "types": "./dist/src/face-circle-part.d.ts"
+    },
     "./face-ways": {
       "import": "./dist/src/face-ways.js",
       "types": "./dist/src/face-ways.d.ts"

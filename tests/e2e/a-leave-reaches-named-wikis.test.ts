@@ -63,8 +63,8 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
 
   test("the steward's put at the engineer's named wiki lands with no wear; the engineer reads it, and the page gives away no key", async () => {
     await wear(1);
-    const init = await lar.cli(["wiki", "init", "mine", "json=false"]);
-    say("h1 wiki init mine", init);
+    const init = await lar.cli(["put", "title=mine:lar:///", "create=true", "json=false"]);
+    say("h1 makes the wiki mine", init);
     expect(init.code, said(init)).toBe(0);
     await wear(0);
     const key = await wornKey((args) => lar.cli(args));

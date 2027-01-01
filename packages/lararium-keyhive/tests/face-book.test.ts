@@ -13,7 +13,7 @@ import { NAMES_BOOK } from "@lararium/mesh/place-book";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
-import { bookOfFace, openFaceBook } from "../src/face-book.js";
+import { bookOfFace, openFaceBook, peopleInLayer } from "../src/face-book.js";
 import { faceHomeOver } from "../src/face-home.js";
 import { foundTheFace, foundThePlace } from "../src/index.js";
 import { homeOnRepo } from "./face-home-fixture.js";
@@ -67,6 +67,14 @@ test("a device that joined and has heard no page makes nothing, and begins no bo
   const repo = memoryRepo(), begun = new Set<string>(), book = bookOfFace(faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }), name);
   expect(await book.make("garden")).toMatchObject({ shut: "not-here-yet" }); expect([...await book.words()]).toEqual([]);
 });
+test("a layer whose book has not come counts nobody as unknown, and one whose book stands counts none", async () => {
+  const at = wikiLayers(name(), DAEMON_WIKI_SLUG).personal, empty = memoryRepo(), stood = memoryRepo();
+  const homeIn = (repo: typeof empty) => { const begun = new Set<string>(); return faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }); };
+  await bookOfFace(homeIn(empty), name).words();
+  expect(peopleInLayer(await empty.find<LarDoc>(at))).toBeNull();
+  await openFaceBook(homeIn(stood), name);
+  expect(peopleInLayer(await stood.find<LarDoc>(at))).toBe(0);
+});
 
 /** One face on two devices: the second begins with the first one's book, and `meet` lets each hear the other. */
 async function onTwoDevices() {
@@ -80,6 +88,14 @@ async function onTwoDevices() {
   const meet = async () => { const [a, b] = await layers(); a.merge(b); b.merge(a); };
   return { laptop: books[0]!, phone: books[1]!, realms, garden, meet };
 }
+test("a first word for a wiki somebody handed this face writes its page, on both devices; an id nobody handed here still names nothing", async () => {
+  const { laptop, phone, realms, meet } = await onTwoDevices(), theirs = `id-${"f".repeat(26)}`, to = { word: "patch", realm: realms[1]! };
+  expect(await laptop.turn(theirs, to), "CONTROL: no list says it was handed").toEqual({ refusal: "no-such-name" });
+  expect(await laptop.turn(theirs, { ...to, realm: theirs }, "wiki"), "a realm the book lacks takes nothing").toEqual({ refusal: "no-such-name" });
+  expect(await laptop.turn(theirs, to, "wiki")).toEqual({ id: theirs, moved: true }); await meet();
+  for (const book of [laptop, phone]) expect([(await book.words()).get(theirs), (await book.standing()).get(theirs)]).toEqual(["patch", [realms[1]]]);
+  expect(await phone.turn(theirs, to, "wiki"), "said twice, nothing moves").toEqual({ id: theirs, moved: false });
+});
 test("a wiki gets made in a realm, moves to another, and each list says its own kind alone", async () => {
   const { laptop, realms, garden } = await onTwoDevices();
   expect([...(await laptop.realms()).values()].sort()).toEqual(["play", "rest", "work"]); expect((await laptop.standing()).get(garden)).toEqual([realms[0]]);

@@ -32,7 +32,7 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 import { VerbTable, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
 import { MSG_CALL_SEATS, makeMsgReactor } from "../src/msg-verbs.js";
 import { CallRefusal } from "../src/modules/call.js";
-import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import type { PlaceBook } from "@lararium/mesh/place-book";
 import { bootTestWiki, houseCarrier } from "./test-wiki.js";
 import { turns } from "./wiki-shore-rig.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
@@ -296,19 +296,17 @@ export type CallRig = Awaited<ReturnType<typeof callRig>>;
 
 /**
  * The one call over the rig: the core verbs' canon carriers stand in canon, every verb seats by its address, and a second wiki
- * answers under each label in `wikis`. `plain` leaves those wikis with no carrier of their own.
+ * answers under each word in `wikis`, or under what the caller's own names book (`mine`) calls it. `plain` leaves those wikis with no carrier of their own.
  */
-export async function callRig(more: { relink?: boolean; wikis?: Record<string, Rig>; plain?: boolean; cards?: readonly string[]; source?: Partial<TiddlerVerbOptions> } = {}) {
+export async function callRig(more: { relink?: boolean; wikis?: Record<string, Rig>; plain?: boolean; cards?: readonly string[]; source?: Partial<TiddlerVerbOptions>; mine?: PlaceBook } = {}) {
   const r = await rig({ relink: more.relink ?? false });
   const seatCanon = async (at: Pick<Rig, "engine" | "wiki" | "composite">, ...titles: string[]): Promise<void> => { for (const title of titles) await restCarrier(at, CANON, title, houseCarrier(title)); };
   await seatCanon(r, ...CALL_CANON, ...(more.cards ?? []));
   const wikis = more.wikis ?? {}, asked: Array<{ slug: string; write: boolean }> = [];
-  for (const [slug, named] of Object.entries(wikis)) {
+  for (const named of Object.values(wikis)) {
     if (!more.plain) await seatCanon(named, ...CALL_CANON);
-    const owner = slug === "herm" ? "herm" : "worn"; // the herm stands in a realm of its own
-    r.wiki.addTiddler({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
   }
-  const opts: TiddlerVerbOptions = { ...r.opts, ...(more.wikis ? { wikis: { of: async (slug: string, need: { write: boolean }) => (asked.push({ slug, ...need }), wikis[slug] ? { tw5: wikis[slug].engine, composite: wikis[slug].composite } : null) } } : {}), ...more.source };
+  const opts: TiddlerVerbOptions = { ...r.opts, wikisOf: async () => ({ slugs: Object.keys(wikis), handed: [], mine: more.mine ?? null }), ...(more.wikis ? { wikis: { of: async (slug: string, need: { write: boolean }) => (asked.push({ slug, ...need }), wikis[slug] ? { tw5: wikis[slug].engine, composite: wikis[slug].composite } : null) } } : {}), ...more.source };
   const table = new VerbTable();
   table.register("tiddler-get", canonFromTheHerm(makeTiddlerGetReactor(opts)));
   table.register("tiddler-put", makeTiddlerPutReactor(opts));

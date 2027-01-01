@@ -345,7 +345,7 @@ export async function rotatePlace(opts: { card: Uint8Array; placeFoundingCard: P
  * Causal-islands alignment: keypair generation runs as a device-local operation that
  * MUST complete before any Automerge doc opens. The verifyingKey flows into the
  * cold-boot ceremony, which lands the IdentityTiddler on IdentitiesDoc through mesh's
- * `landCeremonyTiddlers` door, never through a wiki's shore (another island).
+ * `landDeviceEntry` door, never through a wiki's shore (another island).
  */
 /** A vessel key that could not mint: no custody stands open, so no founding holds this place. */
 export class VesselKeyMintRefused extends Error {
@@ -925,7 +925,7 @@ export async function orphanPersonaRoots(): Promise<number[]> {
 //     personas, freely renamable, never PUBLICLY federated (persona-petname).
 //   · the PUBLIC handle record (`.persona-public-handles-h<N>.json`) — the vessel's memory of ITS OWN
 //     published glamour faces (index → nym/glamour/causal heads), so a re-publish extends the local frontier
-//     (persona-glamour). Distinct from the pet-name map and from the handle-book (others' nyms).
+//     (persona-glamour). Distinct from the pet-name map and from the names book (other people).
 // Each map changes under one custody holder (`updateCustodyRecord`): a set or a clear reads the map, changes one
 // entry and writes it, so two acts in two processes never drop each other's entry.
 
@@ -1043,7 +1043,7 @@ const isPublicHandle = (entry: unknown): entry is PersonaPublicHandleRecord => {
  * Build the node OwnPublicHandleStore — the vessel's memory of ITS OWN published glamour faces, one sealed record.
  * A record names a face this vessel published, and the record lists every face of every persona on this vessel
  * side by side, so it rests under the vessel key with the rest of the family. A re-publish reads it to keep
- * extending the causal frontier a peer's HandleBook holds to.
+ * extending the causal frontier a peer's reader folds to.
  */
 export async function makeNodePublicHandleStore(): Promise<OwnPublicHandleStore> {
   const fileOf = (handleIndex: number): string => personaPublicHandleFileName(handleIndex);

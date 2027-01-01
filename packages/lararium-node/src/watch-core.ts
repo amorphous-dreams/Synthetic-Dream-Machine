@@ -408,7 +408,7 @@ export interface FacePoolWatch {
   readonly caughtUp: Promise<CatchUpOutcome>;
   /**
    * POUR AGAIN, once the arm ran and the waves in flight drained: the catch-up runs over the whole root once more and answers
-   * as it ran. A wiki minted after the arm (a `wiki init` on the face already worn, whose wear remounts nothing) pours here,
+   * as it ran. A wiki minted after the arm (a wiki made on the face already worn, whose wear remounts nothing) pours here,
    * so a settled wear reads the pour as it stands now. A down that came first answers why nothing ran.
    */
   pourAgain(): Promise<CatchUpOutcome>;

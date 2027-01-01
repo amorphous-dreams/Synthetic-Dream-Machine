@@ -49,7 +49,7 @@ async function run(argvIn: readonly string[], render: boolean, spirit: boolean):
     catch (err) { if (err instanceof ArgsError) { console.error(`lares: ${err.message}`); return 2; } throw err; }
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
-    const refused = await (await import("./line-bind.js")).bindLine(["spirit", ...args.positional], params);
+    const refused = await (await import("./line-bind.js")).bindLine(["spirit", ...args.positional], params, args.positional.length > 2);
     if (refused !== null) { console.error(`lares: ${refused.message}`); return 2; }
     return await (await import("./commands/spirit.js")).cmdSpirit(args);
   }

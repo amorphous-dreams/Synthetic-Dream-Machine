@@ -8,7 +8,7 @@
  *   · the decoder only SHAPES — a tampered signature still decodes (the trust gate is `ingest`, not the parser).
  */
 import { describe, test, expect } from "vitest";
-import { HandleBook } from "@lararium/mesh/handle-book";
+import { verifyHandleCard } from "@lararium/mesh/handle-card";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { mintHandleInception, mintHandleRotation, handleKeyDigestOf, type HandleKelEvent } from "@lararium/mesh/handle-kel";
@@ -33,13 +33,13 @@ async function makeCard(seed: Uint8Array, glamour: string): Promise<{ nym: strin
 
 describe("handle-carriage — the card-arrival front door", () => {
 
-  test("the parser only SHAPES — a tampered card still decodes; the trust gate is ingest", async () => {
+  test("the parser only SHAPES — a tampered card still decodes; the trust gate is the reader", async () => {
     const { card } = await makeCard(new Uint8Array(32).fill(13), "Aneris");
     const tampered = { ...card, sig: "00".repeat(64) };                        // a forged signature
     const decoded = parseHandleCardCarriage(toHandleCardCarriage(tampered));
     expect(decoded).not.toBeNull();                                            // the parser shapes, never verifies
-    // The book is the trust gate — it REJECTS the forged signature on ingest.
-    const verdict = await new HandleBook().ingest(decoded!);
+    // The reader rule is the trust gate: it REJECTS the forged signature.
+    const verdict = await verifyHandleCard(decoded!);
     expect(verdict.ok).toBe(false);
   });
 });

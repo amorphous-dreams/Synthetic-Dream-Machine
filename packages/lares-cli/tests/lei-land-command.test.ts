@@ -40,8 +40,7 @@ describe("lares lei land plans the entries that land hand records", () => {
 
   it("RED: no record, a record that reads as no JSON, an answer the pūlama refused, a body no lei forms, and a face the answer and the line name apart each refuse by usage; CONTROL: the same answer with one face plans", () => {
     for (const line of [[], ["not json"], ["[1]"], [JSON.stringify({ op: "lei", reading: "ward-no-slot-opens", face: 0 })],
-      [JSON.stringify({ ...lei, body: { ...lei.body, act: "receipt" } })], [JSON.stringify({ op: "lei", reading: "signed", face: 0, record: lei }), "face=2"],
-      [JSON.stringify(lei), "extra"]]) {
+      [JSON.stringify({ ...lei, body: { ...lei.body, act: "receipt" } })], [JSON.stringify({ op: "lei", reading: "signed", face: 0, record: lei }), "face=2"]]) {
       expect(() => land(...line), line.join(" ")).toThrow(LeiUsage);
     }
     expect(land(JSON.stringify({ op: "lei", reading: "signed", face: 2, record: lei }), "face=2")).toEqual({ plans: [{ verb: "lei-kui", args: { signed: lei, face: 2 } }] });

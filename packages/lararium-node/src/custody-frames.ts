@@ -37,7 +37,7 @@
  *
  * ── A SEALED RECORD'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
  * A store verb's output rests in the daemon's document as an outcome, in the clear, and the digest of its
- * arguments rests in a receipt. A roster key, a pet-name or a handle-book snapshot on that road would leave its
+ * arguments rests in a receipt. A roster key or a pet-name on that road would leave its
  * sealed record for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
  * outcome and no worker message carries its arguments or its answer. The frame names an act of the table and
  * that act's typed arguments and nothing else: a key beside `op`, `act` and `args` refuses the frame, an act the
@@ -50,7 +50,8 @@ import { faceTurn } from "./face-turn.js";
 import { pourReturnsTo, wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
-import { CARD_VERBS, dropWardTickets, parkWardTicket, wardCardCredential, wardCredential, type WardCredential } from "./ward-credential.js";
+import { CARD_ACTS } from "@lararium/mesh/hand-refusal";
+import { dropWardTickets, parkWardTicket, wardCardCredential, wardCredential, type WardCredential } from "./ward-credential.js";
 import type { Socket } from "node:net";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
@@ -65,7 +66,7 @@ const faceTries = (r: { readonly reading: string; readonly attemptsLeft?: number
   const left = r.reading === "no-slot-opens" && typeof r.attemptsLeft === "number" ? r.attemptsLeft : r.reading === "attempts-spent" ? 0 : undefined;
   return left === undefined ? {} : { attemptsLeft: left, warning: attemptWarning(left, "face", UNLOCK_ATTEMPTS_PER_BOOT) };
 };
-import { BackupRefused, type FaceBundleBodyCut, type FaceBundleCut } from "./face-bundle-cut.js";
+import { BackupRefused, type FaceBundleBodyCut, type FaceBundleCut } from "@lararium/keyhive/face-bundle-cut";
 import { faceBundleBodyBytes } from "@lararium/mesh/face-bundle";
 import { SESSION_ACTS, SealedActRefused, isSealedActName } from "./sealed-acts.js";
 import type { PeerKind } from "./uds-peer.js";
@@ -712,8 +713,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       act = runAct(frame["act"], frame["args"]);
     } else if (op === "ward") {
       const frame = parsed as Record<string, unknown>;
-      const credentials = credentialsOf(frame["credentials"]), byCard = frame["card"] !== undefined, endsSeat = CARD_VERBS.has(frame["verb"]);
-      // A typed route stands behind a ward act, or the two keys a person's own process grew off the face's card, for the acts a card ends a seat by (`CARD_VERBS`); never both.
+      const credentials = credentialsOf(frame["credentials"]), byCard = frame["card"] !== undefined, endsSeat = CARD_ACTS.has(frame["verb"]);
+      // A typed route stands behind a ward act, or the two keys a person's own process grew off the face's card, for the acts a card ends a seat by (`CARD_ACTS`); never both.
       const route = byCard ? endsSeat && frame["credentials"] === undefined ? wardCardCredential(frame["card"]) : null : credentials ? wardCredential(credentials) : null;
       const verb = frame["verb"], argsDigest = frame["argsDigest"];
       if (Object.keys(frame).some((k) => !WARD_FRAME_KEYS.has(k)) || !route || typeof verb !== "string" || !verb || typeof argsDigest !== "string" || !/^[0-9a-f]{64}$/.test(argsDigest)) {

@@ -238,7 +238,7 @@ A document keeps one address for its whole life. Its key moves at causal acts an
 * ''Two hands that end one seat at once land one outcome.'' No coordinator ranks them.
 * ''Mutual removal ends in an explicit fork'' (operator ruling; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/keys`>>).
 
-▢ ''OWED: a lost device's seat.'' `lares edge kapae` closes every gate on a lost device at once, and its seat in the face's circle stands wherever another hand gave it. The card can end that seat (`endSeat`, `packages/lararium-keyhive/src/circle-founding.ts`), and no command calls it. Until one does, a lost device that obtains later pieces opens them.
+''A lost device's seat ends by the card'' (<<~ loulou uri=`lar:///realm.edge.raises`>>). `lares edge kapae device=<name> for-good=true` asks for the face's recovery card, sets the device aside and ends its seat in the face's circle, so it opens no later piece. A browser does the same from the control panel's Devices tab; the order stands once for both (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/lost-device`>>).
 
 <<~/ahu>>
 
@@ -325,7 +325,7 @@ Faces do not know each other until a person shares between them. A share then se
 * ''The vessel's homes'' (`vessel-hives.ts`, `homes-backend.ts`, `repo-homes.ts`): the place's home and each lit face's under one Repo, on a node (`open-node-vessel.ts`, and `owned-store.ts` where no vessel stands) and in a browser (`open-browser-vessel.ts`).
 * ''The rests'': `packages/lararium-node/src/hive-files.ts` and `packages/lararium-browser/src/hive-idb.ts`.
 * ''The island's door'' (`hive-port.ts`): a daemon island seats, unseats and reads powers at the hive of a face it may ask for, while the hive and its archive stay with the vessel. A dark face has no door.
-* ''The circle'' (`circle-founding.ts`): the card founds it, and seats a returning device (`seatFromCard`, called by `packages/lararium-node/src/face-rejoin.ts`).
+* ''The circle'' (`circle-founding.ts`): the card founds it, and seats a returning device (`seatFromCard`, called by `packages/lararium-keyhive/src/seat-from-backup.ts`).
 * ''The shared layer'' (`share-layer.ts`, `layer-seats.ts`): the owner's hive seats each guest's circle.
 * ''The sealed value'' (`packages/lararium-mesh/src/sealed-chunk.ts`): seal, open, the address, the authorized address and every refusal of #/the-sealed-value.
 * ''The walker's carriage'' (`packages/lararium-mesh/src/walk-carry.ts`): a walker seals each carried document under that document's own key and opens it against its own receipt, which names the address, the document's digest and the key. Carries for one hearth run in turn. The hearth verifies the address and holds no key (`packages/lararium-node/src/hosting-carry.ts`).
@@ -374,6 +374,6 @@ Faces do not know each other until a person shares between them. A share then se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x2HoDHunGH4AJ4PJq8mnxZFrupcJge6Z1xcnnUUnIy8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fOXlSXPiOfV4CQ6O5tTxK4xvXgcf8nqznc3ACXqt5W8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,8 +4,8 @@
  * The identity sibling of meshPalaceCap: where the carriage cap wires the meshpalace FLOW-map (WHERE to
  * dial), this wires the per-Nexus WHO board (WHO a veiled-user is) — the two-key atom's two planes, two caps.
  * A vessel composing this cap materializes its Nexus's WHO board at the address `whoBoardDocUrl` derives,
- * layers the board WRITABLE so the relay syncs it, and NEVER announces a face of its own. Pulling
- * peers' cards into a HandleBook rides the returned component's `ingest`.
+ * layers the board WRITABLE so the relay syncs it, and NEVER announces a face of its own. Whoever reads
+ * the board reads the handle it answers (`people-heard`).
  *
  * Isomorphic and platform-blind, exactly like meshPalaceCap: a browser vessel composes the very same cap a
  * node does. The board carries no write-ACL — the self-certifying card is the trust (who-face), so an
@@ -17,10 +17,8 @@ import type { Repo, DocHandle } from "@automerge/automerge-repo";
 import type { CapModule } from "./cap-compose.js";
 import { AutomergeDocStore } from "./automerge-doc-store.js";
 import { announceToWhoFace } from "./who-face.js";
-import { ingestAnnounceDoc } from "./handle-announce.js";
 import { materializeSharedLarDoc, whoBoardDocUrl } from "./deterministic-doc.js";
-import type { HandleBook } from "./handle-book.js";
-import type { HandleCard, CardVerdict } from "./handle-card.js";
+import type { HandleCard } from "./handle-card.js";
 import { nexusHandlesUri } from "./lar-uris.js";
 import { type LarDoc } from "./base-doc.js";
 import type { VesselCoreAssembly } from "./open-vessel-core.js";
@@ -31,20 +29,18 @@ export const WHO_FACE_CAP = "who-face" as const;
 /** The substrate cap-id this cap layers into — a WIRE-STRING matched by VALUE (mesh can't import CORE_CAP). */
 const SUBSTRATE_CAP_ID = "substrate";
 
-/** The WHO board handle, an ingest that pulls its current cards into a recogniser's book, and the
- *  DELIBERATE announce. Resolving the board (recognition) and announcing a face (disclosure) stand as
+/** The WHO board handle and the DELIBERATE announce. Resolving the board (recognition) and announcing a face (disclosure) stand as
  *  TWO acts — canon never collapses binding-the-vessels into announcing-the-identity, so a vessel may
  *  compose this cap, read every peer's card, and publish nothing. */
 export interface WhoFaceComponent {
   readonly handle: DocHandle<LarDoc>;
-  readonly ingest: (book: HandleBook) => Promise<Map<string, CardVerdict>>;
   /** Publish a card onto the board — a deliberate act the holder chooses, NEVER a boot side-effect. */
   readonly announce: (card: HandleCard) => Promise<void>;
 }
 
 /**
  * whoFaceCap — materialize the Nexus's WHO board at its derived address, layer it writable (so the relay syncs it),
- * and expose `ingest` (recognition) + `announce` (disclosure). It takes NO card and publishes NOTHING:
+ * and expose the board with `announce` (disclosure). It takes NO card and publishes NOTHING:
  * composing a cap is binding, and binding never announces. `crossroadsHandle` stands unread (the board's
  * address derives from the key);
  * `nexusPubkey` scopes the board to one causal island.
@@ -69,7 +65,6 @@ export function whoFaceCap(deps: {
       });
       return {
         handle: board,
-        ingest: (book: HandleBook) => ingestAnnounceDoc(book, board.doc()!),
         announce: (card: HandleCard) => announceToWhoFace(board, card),
       };
     },

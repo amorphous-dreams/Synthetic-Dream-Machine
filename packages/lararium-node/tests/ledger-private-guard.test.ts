@@ -47,14 +47,13 @@ const idOf = (url: string): DocumentId => interpretAsDocumentId(url as never) as
 const seedB = new Uint8Array(32).fill(8);
 const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (b: Uint8Array) => ed.signAsync(b, seed).then(hex) });
 
-const FACE = { persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl() };
+const FACE = { persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl() };
 const DAEMON = generateAutomergeUrl();
 function bootstrap(): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
   const sib = personaSiblingBagIds(personaBagIdFor(G1));
   out[sib!.identities] = { text: FACE.identities };
-  out[sib!.circles] = { text: FACE.circles };
   out[sib!.sessions] = { text: FACE.sessions };
   out[sib!.intents] = { text: FACE.intents };
   return out;
@@ -134,12 +133,12 @@ describe("a vessel's edge ledger crosses to no wire peer (T33)", () => {
     const book = await bookOf();
     book.add(LEDGER, (vp as { DEVICE_OWNER?: string }).DEVICE_OWNER);
     const open: FederationGate = { mayFederate: async () => true };
-    for (const url of [DAEMON, FACE.circles]) {
+    for (const url of [DAEMON, FACE.identities]) {
       expect(await selfSlotShareDecision({ hasWsSocket: true, peerClass: "same-operator", sessionFace: open, selfSlotFedGate: null, antigenRing: NO_BANS, shadow: NOBODY_ASIDE, membership: null, planeSeal: null,
         peerId: "own-device", documentId: idOf(url), protectedDocs: seatedGuard(book, { ...none, sameOperator: true, sessionFace: open, peerFace: G1 }) }), `session reads ${url}`).toBe(true);
     }
     expect(await selfSlotShareDecision({ hasWsSocket: false, sibling: true, siblingGate: open, peerClass: undefined, selfSlotFedGate: null, antigenRing: NO_BANS, shadow: NOBODY_ASIDE, membership: null, planeSeal: null,
-      peerId: "sib", documentId: idOf(FACE.circles), protectedDocs: seatedGuard(book, { ...none, sibling: true, siblingGate: open }) }), "a sibling reads the face's plane").toBe(true);
+      peerId: "sib", documentId: idOf(FACE.identities), protectedDocs: seatedGuard(book, { ...none, sibling: true, siblingGate: open }) }), "a sibling reads the face's plane").toBe(true);
   });
 
   test("L2 — RED: classDeviceLedgers classes every held face's ledger under the device owner, and nothing else", async () => {

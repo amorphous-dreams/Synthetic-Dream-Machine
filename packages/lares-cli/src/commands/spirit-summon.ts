@@ -13,7 +13,7 @@
 import type { WakingStream } from "@lararium/mesh/spirit-unfold";
 import { SpiritRefusal, redactedText, fieldsAndHashOf, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import {
-  breathOf, canonicalHex, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamWaking, type IslandBook, type StreamRef, type StreamTag,
+  breathOf, canonicalHex, streamAddressOf, streamInstanceOf, streamRefOf, streamWaking, type StreamRef, type StreamTag,
 } from "@lararium/mesh/spirit-summons";
 import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, streamAhsFilterOf, streamWordsOf, streamsFilterAt } from "@lararium/mesh/spirit-stack";
 import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
@@ -22,7 +22,6 @@ import { LEFT_AT_HOME, OwedHome } from "./spirit/door.js";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
-import { islandBookAtDoor } from "../island-book-door.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
@@ -44,17 +43,8 @@ export interface SummonCtx {
 
 const RECIPE = "default";
 
-/**
- * The space a stream's island reads under, or the refusal naming it out of reach. THE ISLAND BOOK ALONE (who-at-island: realms
- * keep custody and leave the address): the word reads through the island book whose labels rest as records (`island-book-door.ts`
- * reads them through the door), the one resolver the CLI's absolute titles and the papalohe crossing share; a word it binds no
- * space to refuses `island-out-of-reach`.
- */
-export function spaceOrRefuse(island: string | null, address: string, book: IslandBook): string {
-  const space = spaceOfIsland(island, "default", book);
-  if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname or key; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${book.petnames().join(", ")}).`, 4);
-  return space;
-}
+/** The wiki a stream's address names, as the door takes it: the vessel reads the word by the caller's own names and refuses one it reaches nowhere. */
+const wikiOf = (stream: { readonly island: string | null }): string => stream.island ?? RECIPE;
 
 /**
  * THE LAST STREAM'S END MARKS (lar:///ha.ka.ba/memory/rulings/streams-on-one-intent): a bearing outlasts its streams, so the ask or the
@@ -163,7 +153,7 @@ export function streamSaid(ask: Pick<EdgeAsk, "pet" | "bearing" | "stream">, env
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
   const said = streamSaid(ask, env);
   if (said === null || said.recipe !== undefined) return said === null ? null : { ...said, recipe: said.recipe! };
-  if (ask.stream !== null) return { ...said, recipe: spaceOrRefuse(said.island, said.address, await islandBookAtDoor()) };
+  if (ask.stream !== null) return { ...said, recipe: wikiOf(said) };
   const { title } = said;
   // A bearing outlasts its streams, so it may rest in more than one summons wiki: the one that breathes answers, else the first that stands.
   const rests: Array<{ readonly wiki: string; readonly breathes: boolean }> = [];
@@ -307,8 +297,7 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   const shrineRead = await ctx.door("om", "tiddler-get", { recipe: RECIPE, title: stream.shrine, meme: true, aperture: "arc" });
   const hash = (shrineRead["meme"] as { canonicalHash?: unknown } | null | undefined)?.canonicalHash;
   if (typeof hash !== "string" || canonicalHex(hash) === "") throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
-  const book = await islandBookAtDoor();
-  const space = spaceOrRefuse(stream.island, stream.address, book);
+  const space = wikiOf(stream);
   const snapshot = stream.name === "#/intent" ? null : await fieldsAt(ctx, "om", stream.title, space);
   const head = snapshot?.fields ?? null;
   // THE STREAM'S WORDS, READ WHOLE: its head's brief, then each entry `<stream>/ah/<h8>` in the order it breathed.

@@ -38,6 +38,7 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
   const leaf = (over: Partial<Parameters<typeof mintsAtPour>[0]>) => ({ owner: "realm" as const, pet: "kahu", slug: "kahu", listed: false, label: null, ...over });
   test("RED: a fresh realm leaf (no label, no catalog entry, no ledger binding) and a fresh face leaf mint", () => {
     expect(mintsAtPour(leaf({}))).toBe(true);
+    expect(mintsAtPour(leaf({ pet: `id-${"f".repeat(26)}`, slug: `id-${"f".repeat(26)}` })), "a folder named by an id holds a wiki somebody handed over, so no start makes one").toBe(false);
     expect(mintsAtPour(leaf({ label: { petName: "kahu" } }))).toBe(true);
     expect(mintsAtPour(leaf({ owner: "face", pet: "heron", slug: "notes" }))).toBe(true);
   });

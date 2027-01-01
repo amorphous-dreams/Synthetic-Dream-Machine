@@ -217,7 +217,7 @@ export type { MemeVerbOptions } from "./meme-verbs.js";
 export {
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
-  TIDDLER_CALL_SEATS, addressBookFor, asksAVisit, askedAtDoor, asksForCards, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
+  TIDDLER_CALL_SEATS, namesFor, carriesCrossings, asksAVisit, askedAtDoor, asksForCards, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
@@ -258,7 +258,7 @@ export type { ResidencyHandlerOptions } from "./residency-handlers.js";
 export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanonAddress } from "./catalog-accessor.js";
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
-export { nameWikis, recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
+export { recipeSlugsOf, type FaceWikis } from "./face-wikis.js";
 export { reachSent, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {
@@ -340,6 +340,7 @@ export {
 export type { CarrierLifecycle, LifecycleStage } from "./carrier-lifecycle.js";
 
 export { DAEMON_HAND_ONLY_CODES, placedAskIsLocal } from "./daemon-behavior.js";
+export { DEVICES_STATE_TITLE, DEVICES_STATE_VERB, paintDevices } from "./devices-panel.js";
 export { HOUSE_CALL_SEATS, LEAVE_FOR_FACE, grantedReads, needsGrant } from "./wiki-granted-verbs.js";
 
 export { makePromoteStateReactor, seedPromoteUiTiddlers, PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE } from "./promote-ui-tiddlers.js";
@@ -348,4 +349,5 @@ export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./s
 export { isPersonalTitle } from "./filters/lar-kind.js";
 export { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, HOUSE_FUNCTION_STEM, HOUSE_OPERATOR_NAMES, HOUSE_SKIN_CURE, filtersText, filtersTextOfWiki, functionPragmasOf, houseNamesOf, houseWidgetOf, registeredHouseOperatorsOf } from "./house-filters.js";
 export { startKairosBridge } from "./kairos-bridge.js";
+export { makePlace, turnPlace, type Place, type PlaceActs } from "./place-acts.js";
 export { seatHouseCards, type HouseAsk } from "./house-card-seat.js";

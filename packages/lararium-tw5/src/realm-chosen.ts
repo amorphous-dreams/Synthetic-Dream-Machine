@@ -2,12 +2,13 @@
  * realm-chosen: the realm a person picks for the wiki they make (`stands-in`), read off the act's own arguments, so the page, the terminal
  * and the pour all choose by one road.
  *
- * `realm` names one that stands, by this face's word for it or by its id. `new-realm` makes one where none of that word stands. A making that names
- * neither answers null, and its wiki's page names no realm until somebody picks one.
+ * `realm` names it, by this face's word for it or by its id, and `slug` the wiki made there. A realm leads, and making its HOME founds it: the
+ * place whose wiki goes unsaid or wears the realm's own word. A wiki of any other word asks for a realm that stands, so a typing slip founds
+ * none. A making that names no realm answers null, and its wiki's page names none until somebody picks one.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { idsCalled, spellsId } from "@lararium/mesh/place-book";
+import { idsCalled, spellsId, wordKey } from "@lararium/mesh/place-book";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { houseWiki, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { stringArg } from "./handler-args.js";
@@ -24,16 +25,14 @@ export interface RealmBook {
 export interface RealmChosen { readonly id: string; readonly word: string }
 
 export async function realmChosen(book: RealmBook, args: Record<string, unknown>): Promise<RealmChosen | null> {
-  const asked = stringArg(args, "realm"), fresh = stringArg(args, "new-realm");
-  if (asked && fresh) throw new VerbRefusal("realm-chosen-twice", `realm-chosen-twice: a wiki stands in one realm, and this making names "${asked}" and a new "${fresh}".`);
-  const word = asked || fresh;
+  const word = stringArg(args, "realm"), wiki = stringArg(args, "slug"), home = !wiki || wordKey(wiki) === wordKey(word);
   if (!word) return null;
   // The house's own realms hold what the house puts there. A wiki made in the herm would reach every device of its face, so none gets made there.
   if (houseWiki(word)) throw new VerbRefusal("realm-word-kept", `realm-word-kept: the house keeps the realm "${word}" for itself, and a wiki a person makes stands in another.`);
   const realms = await book.realms(), held = spellsId(word) ? [word].filter((id) => realms.has(id)) : idsCalled(realms, word);
   if (held.length === 1) return { id: held[0]!, word: realms.get(held[0]!)! };
   if (held.length > 1) throw new VerbRefusal("several", `several: this face calls ${held.length} realms "${word}", and only their ids tell them apart: ${held.join(", ")}.`);
-  if (asked) throw new VerbRefusal("realm-unnamed", `realm-unnamed: this face knows no realm "${word}". The ones it knows: ${[...realms.values()].sort().join(", ") || "none yet"}.`);
+  if (!home || spellsId(word)) throw new VerbRefusal("realm-unnamed", `realm-unnamed: this face knows no realm "${word}". The ones it knows: ${[...realms.values()].sort().join(", ") || "none yet"}.`);
   if (idsCalled(await book.words(), word).length > 0) throw new VerbRefusal("realm-word-worn", `realm-word-worn: a wiki of this face already goes by "${word}", and the new realm's home wiki would too. Another word keeps them apart.`);
   const made = await book.make(word, "realm");
   if ("shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot make the realm "${word}", so nothing got made.`);
@@ -45,9 +44,11 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
  * or made answers why, and the wiki begins with none. A person's own line refuses instead.
  */
 export async function realmOrNone(book: RealmBook, args: Record<string, unknown>): Promise<{ readonly realm: RealmChosen | null; readonly unmet?: string }> {
-  try { return { realm: await realmChosen(book, args) }; }
+  // A realm's folder on disk names the realm by itself, so the pour asks for the realm alone, and one nobody founded yet gets founded.
+  const poured = stringArg(args, "realm-or-none") !== "";
+  try { return { realm: await realmChosen(book, poured ? { realm: args["realm"] } : args) }; }
   catch (error) {
-    if (stringArg(args, "realm-or-none") === "" || !(error instanceof VerbRefusal)) throw error;
+    if (!poured || !(error instanceof VerbRefusal)) throw error;
     return { realm: null, unmet: error.message };
   }
 }

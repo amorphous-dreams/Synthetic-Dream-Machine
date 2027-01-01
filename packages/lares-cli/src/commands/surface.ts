@@ -628,7 +628,7 @@ async function cmdInitRealm(args: ParsedArgs, doors: SurfaceDoors, petName: stri
   const { petName: realm, pools, unlaid } = realmPoolsOf(doors, petName);
   const projections = doors.projections();
   const standing = pools.filter((p) => dirOrNull(p.root) !== null);
-  if (standing.length === 0) throw new SurfaceRefused("surface-realm-unlaid", `no folder of the realm "${realm}" stands yet${pools.every((p) => p.slugs.length === 0) ? " (it holds no wiki: `lares realm move <slug> to=" + realm + "`)" : ` (${pools.map((p) => p.root).join(", ")})`}: the house lays each at the wiki's next mount`);
+  if (standing.length === 0) throw new SurfaceRefused("surface-realm-unlaid", `no folder of the realm "${realm}" stands yet${pools.every((p) => p.slugs.length === 0) ? " (it holds no wiki: `lares put title=" + realm + ":lar://<wiki>/ create=true`)" : ` (${pools.map((p) => p.root).join(", ")})`}: the house lays each at the wiki's next mount`);
   for (const { root } of standing) {
     for (const face of houseFaceRoots(projections)) {
       if (within(real(root), real(face))) throw new SurfaceRefused("surface-realm-in-face", `${root} rests inside the face root ${face}: a realm pool belongs to no face`);

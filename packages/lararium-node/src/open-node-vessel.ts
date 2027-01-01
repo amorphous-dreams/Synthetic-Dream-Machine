@@ -245,8 +245,8 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
+import { handedRoot, ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { facePrivateWord, faceRealmOf, settleFaceFolders, wikiAtPlace } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -385,7 +385,7 @@ import { askHeldWords, wordsHoldTheTurn, wordsLeftWaiting, type ClosingIsland } 
 import { endHold, hiveWaits, holdHive } from "@lararium/keyhive/hive-waits";
 import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
-import { readFaceCircle } from "./face-circle-part.js";
+import { faceCircleHere } from "./face-circle-here.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
@@ -393,7 +393,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
-import type { BackupDoor }                from "./face-bundle-cut.js";
+import type { BackupDoor }                from "@lararium/keyhive/face-bundle-cut";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
 import type { PersonaSelvesPlane, SealedActContext } from "./sealed-acts.js";
@@ -745,18 +745,17 @@ export type WearAnswer = HatTurnAnswer | { readonly whole: string };
 /** A bootstrap's planes for one face, whole or none: some standing and others absent names a half-finished founding, and guessing which
  *  half to trust would confuse one face with another. */
 function facePlanesWhole(planes: ReturnType<typeof bootFacePlanes>): FacePlaneUrls {
-  const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId } = planes;
-  const held = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId].filter(Boolean).length;
-  if (held > 0 && held < 6) {
+  const { identitiesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId } = planes;
+  const held = [identitiesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId].filter(Boolean).length;
+  if (held > 0 && held < 5) {
     throw new Error(
       `[lararium] the face this vessel carries reads TORN — some social planes stand and others do not.\n` +
-      `  missing: ${[!identitiesUrl && "the identities plane", !circlesUrl && "the circles plane", !sessionsUrl && "the sessions plane", !intentsUrl && "the intents plane", !personaUrl && "the PersonaGroup plane", !personaBagId && "the PersonaGroup sentinel"].filter(Boolean).join(", ")}\n` +
+      `  missing: ${[!identitiesUrl && "the identities plane", !sessionsUrl && "the sessions plane", !intentsUrl && "the intents plane", !personaUrl && "the PersonaGroup plane", !personaBagId && "the PersonaGroup sentinel"].filter(Boolean).join(", ")}\n` +
       `  Re-light the face (\`lares persona new 0\`) rather than booting on half of one.`,
     );
   }
   return {
     ...(identitiesUrl ? { identitiesUrl } : {}),
-    ...(circlesUrl    ? { circlesUrl }    : {}),
     ...(sessionsUrl   ? { sessionsUrl }   : {}),
     ...(intentsUrl    ? { intentsUrl }    : {}),
     ...(personaUrl    ? { personaUrl }    : {}),
@@ -1135,7 +1134,7 @@ async function prepareNodeBootOn(
   // The hearth dial an admission pinned (null on a self-founded vessel — it IS the hearth).
   const hearthPin = readHearthDialPin(bootstrapPath);
   // THE VESSEL'S PRIVATE DOCUMENTS, classed by IDENTITY off its own bootstrap before any peer can ask (lane `ralias`): the
-  // daemon document and every face's five planes, then the catalog once it stands. The book re-reads the bootstrap where
+  // daemon document and every face's four planes, then the catalog once it stands. The book re-reads the bootstrap where
   // it changed and never drops a class; the one guard below withholds each from every peer no proven relation opens it to.
   const vesselPrivate = vesselPrivateBook({ bootstrapPath });
   // THE FACE THE COMPOSITION MOUNTS: the one the selector names (h0 where it names none), lit from that face's OWN mount
@@ -1515,7 +1514,7 @@ async function prepareNodeBootOn(
     seatedDeviceKey(peerSessions.get(peerId), (x) => (deviceOfPresenter ? deviceOfPresenter(x) : { unreadable: "face-device-unbound" }));
   // The refold's same-operator sweep, set once the gates' readers stand (below).
   let sweepSameOperator: (() => void) | null = null;
-  // The mounted face's persona/identities/circles planes pass the face proof in the daemon open, which dresses the hat's `proof`: the
+  // The mounted face's persona/identities planes pass the face proof in the daemon open, which dresses the hat's `proof`: the
   // gates, the same-operator views and every other reader of the mounted face's planes read nothing until it stands.
   // The persona planes a face proof vouched for, by group: the mounted face's own, and each anchored face's whose held log names its url.
   // Registration and every reader of a face's plane (the selves plane, the bag list) read THIS, never the bootstrap's list.
@@ -2764,8 +2763,8 @@ async function prepareNodeBootOn(
       } },
     {
       onWikiStands: (id, realm, home) => {
-        const folder = hats.worn()?.folder ?? null;
-        if (folder === null) return;
+        // A face whose pet name has not reached this device holds no folder mark, and a wiki handed to it moves by its id all the same.
+        const folder = hats.worn()?.folder ?? "";
         try { const from = followPage(larHouseRoot(), id, { realm, folder, home }); if (from !== null) console.log(`[realms] ${folderWordOf(larHouseRoot(), id)}: its page names the realm ${realm}, so its folder leaves ${from} at the next lock or re-stand`); }
         catch (err) { console.warn(`[realms] ${id}: its folder stays where it rests, though its page names the realm ${realm} (${err instanceof Error ? err.message : String(err)})`); }
       },
@@ -3368,9 +3367,9 @@ async function prepareNodeBootOn(
         });
         const proof = proveFaceFromLog({ records, chain: personaKelChain, group: personaGroupId,
           anchor: faceAnchor, deviceKey: hatAtom.key, ...(deviceEdge ? { edge: deviceEdge } : {}),
-          // The face's SHARED documents: its persona plane, its circles and its identities, each named by a signed act. Sessions
+          // The face's SHARED documents: its persona plane, its identities and its intents, each named by a signed act. Sessions
           // stay per vessel (motion, never a decision that crosses devices), so no act names them.
-          planes: { persona: bootstrap.personaUrl, identities: bootstrap.identitiesUrl, circles: bootstrap.circlesUrl, intents: bootstrap.intentsUrl } });
+          planes: { persona: bootstrap.personaUrl, identities: bootstrap.identitiesUrl, intents: bootstrap.intentsUrl } });
         if (!proof.ok) throw new Error(`[lararium] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
         // THE BOOT ADOPTS, NEVER PINS: the face's founding act signed the promote board's pin, by whichever device founded the
         // face; every boot, the founding device's among them, reads that pin off the verified projection.
@@ -3449,9 +3448,9 @@ async function prepareNodeBootOn(
           };
           promoteHandlers = promoteMainVerbs({ api: core, push });
         };
-        // THIS DEVICE'S OWN ENTRY joins the face's shared documents the moment its replica holds them (a causal read, never a timer or the next boot).
-        if (bootstrap.identitiesUrl && bootstrap.circlesUrl) {
-          const joining = joinFaceDocumentsOnArrival(repo, { identities: bootstrap.identitiesUrl, circles: bootstrap.circlesUrl }, hatAtom.key);
+        // THIS DEVICE'S OWN ENTRY joins the face's identities plane the moment its replica holds it (a causal read, never a timer or the next boot).
+        if (bootstrap.identitiesUrl) {
+          const joining = joinFaceDocumentsOnArrival(repo, bootstrap.identitiesUrl, hatAtom.key);
           standForHat({ what: "the face documents join", down: () => joining.stop() });
         }
       }
@@ -3724,8 +3723,8 @@ async function prepareNodeBootOn(
     // verbs that read a persona plane resolve it the way every user bag resolves, from the catalog registry. This boot
     // carries the seed across that gap.
     //
-    // ALL FIVE OF A FACE'S PLANES, including intents: the circles, identities, sessions and intents planes carry
-    // the same tag and answer the same ownership question, so one bridge serves the whole face and the five
+    // ALL FOUR OF A FACE'S PLANES, including intents: the identities, sessions and intents planes carry
+    // the same tag and answer the same ownership question, so one bridge serves the whole face and the four
     // cannot drift onto different registries.
     //
     // Idempotent by construction: it writes the url the seed already names, so a plane registered on an
@@ -3783,7 +3782,7 @@ async function prepareNodeBootOn(
         if (!await lightHomeOf(plane.personaGroupId)) return null;
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
-          urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
+          urls: { identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
           read: (url) => docAtRest(repo, url),
           face: {
             open: async () => {
@@ -3824,7 +3823,7 @@ async function prepareNodeBootOn(
     if (wornFaceProved && bootstrap.personaBagId) {
       // The bootstrap file rests in cleartext, so a url read from it proves nothing alone: each sibling registers only as the
       // face's signed log names it (a sessions url no act names, as on a joined device, stays out of the catalog).
-      const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: bootstrap.circlesUrl ?? null, identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
+      const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
       if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
       registerProvenPlanes(registerInCatalog, personaGroupId!, named);
     }
@@ -5177,7 +5176,7 @@ async function prepareNodeBootOn(
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${lit.group}`, [
         BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
-        ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
+        ...(pinFace ? [pinFace.identities, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
       ]);
     }
@@ -5301,13 +5300,15 @@ async function prepareNodeBootOn(
     // under its default pet name (the slug; a collision takes the shortest counter), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
     const ensureRealm = (slug: string): boolean => {
+      // A wiki somebody handed over lays by its id, and no label names a realm its reader never chose.
+      if (handedRoot(projectionRoot, slug)) return true;
       try { const e = ensureRealmLabel(projectionRoot, folderWordOf(projectionRoot, slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
     // any mount reads them (`settleRealmMoves`, never half-moved); the last workspace watch's lock settles the same way.
     const settleRealms = (): void => {
-      const r = settleRealmMoves(projectionRoot);
+      const r = settleRealmMoves(projectionRoot, openSyncedTree());
       for (const m of r.moved) console.log(`[realms] moved ${m.from} -> ${m.to}`);
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
@@ -5362,7 +5363,7 @@ async function prepareNodeBootOn(
     };
     // THE HERM'S PERSONAL LAYER BELONGS TO THE PLACE, so it projects beside its wiki folder in the herm's realm.
     const folderOf = (hand: () => string | null) => (slug: string): string => wikiHomeOf(projectionRoot, slug, hand())?.word ?? slug;
-    const privateFolderOf = (slug: string): string => folderWordOf(projectionRoot, slug);
+    const privateFolderOf = (hand: () => string | null) => (slug: string): string => facePrivateWord(projectionRoot, slug, hand());
     const hermRoot = (slug: string): string | null => {
       const base = isHermWiki(slug) ? realmBaseOf("wikis")(slug) : null;
       return base === null ? null : dirname(base);
@@ -5392,10 +5393,10 @@ async function prepareNodeBootOn(
       // (`<root>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
       // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `<realm>/wikis/<slug>/personal`.
-      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf, placeRoot: hermRoot },
+      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf(hand), placeRoot: hermRoot },
       // The USER temp layer projects to `<realm>/wikis/<slug>/temp`, and only for a slug the operator's consent entry names
       // (`projection.temp.<slug>`); absent, nothing lands.
-      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf },
+      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf(hand) },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
       // @{slug} bag projects to realms/<realm pet name>/bags/{slug} (both bagId and leaf fill from the
       // slug at mount), in the realm that holds it (its default label minted on first read). The system wiki (lararium) carries literal grants
@@ -5647,7 +5648,7 @@ async function prepareNodeBootOn(
         sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
         base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
       });
-      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, realmOf: (slug) => faceRealmAt(slug), runs: (word) => idAtFolder(larHouseRoot(), { folder: poolFolder }, word) ?? word, log }), floorLanded), log });
+      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, wikiAt: (place) => wikiAtPlace(larHouseRoot(), place, poolFolder, faceRealmAt), log }), floorLanded), log });
       facePoolWatch = watch;
       // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
       standForHat({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
@@ -5696,6 +5697,8 @@ async function prepareNodeBootOn(
       const placeLeaf = (leaf: WikiLeaf): void => {
         if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); return; }
         if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || realmPlacement(houseRoot).petNameOf(leaf.slug) !== null) return;
+        // A wiki somebody handed over rests by its id in no realm, so its folder names none.
+        if (leaf.pet === leaf.slug && handedRoot(houseRoot, leaf.slug)) return;
         try {
           if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
           placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug });
@@ -5705,7 +5708,7 @@ async function prepareNodeBootOn(
       for (const leaf of [...leaves, ...bagOnly]) placeLeaf(leaf);
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
       wikiStood = (slug) => {
-        watch.wikiStands(folderWordOf(houseRoot, slug));
+        for (const word of new Set([folderWordOf(houseRoot, slug), slug])) watch.wikiStands(word);
         for (const p of pouring) if (p.slug === slug) void p.watch.caughtUp.then((at) => leafPourOf(p.leaf, slug, at).unheld === undefined ? undefined : p.watch.pourAgain());
       };
       const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
@@ -5729,7 +5732,7 @@ async function prepareNodeBootOn(
           if (downed) return;
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
           // house holds (no catalog entry the worn face reads, no working layer the ledger binds) mints here by the one road
-          // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
+          // `init-wiki` walks, the island's own under the worn face, before its watch arms. A realm leaf's label then
           // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
           const catalogued = await askDaemon("list-wikis", {}).then(
             (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; called?: unknown; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown; handle?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
@@ -5758,7 +5761,7 @@ async function prepareNodeBootOn(
               catch (e) { console.warn(`[realms] ${w.word ?? w.slug}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
             }
             if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;
-            try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }
+            try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, markFace); }
             catch (e) { console.warn(`[realms] ${w.slug}: its place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
@@ -5767,7 +5770,7 @@ async function prepareNodeBootOn(
           const tornMarks = (word: string): string | null => wornFace.key !== null && marksTorn(houseRoot, wornFace.key)
             ? `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${word}" names none yet; its files rest whole` : null;
           /** What the pour says of the realm whose folder holds a wiki. The house's own realms take no wiki a person makes, so their folders say nothing. */
-          const realmAtPour = (pet: string | null): { readonly "new-realm"?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { "new-realm": pet, "realm-or-none": "yes" };
+          const realmAtPour = (pet: string | null): { readonly realm?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { realm: pet, "realm-or-none": "yes" };
           /** Begin the wiki a folder's word names, under the id this face's mark holds or its book answers; the folder takes the mark. */
           const beginWiki = async (word: string, inRealm: string | null = null): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
             const torn = tornMarks(word);
@@ -5775,7 +5778,7 @@ async function prepareNodeBootOn(
             const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word, word, ...realmAtPour(inRealm) }) as { slug?: unknown; status?: unknown; follows?: unknown; standsIn?: readonly string[]; realmUnmet?: string } | null;
             if (begun?.realmUnmet !== undefined) console.warn(`[realms] realms/${inRealm}/wikis/${word}: its pages pour, and its wiki stands in no realm yet (${begun.realmUnmet})`);
             const says = begun?.standsIn ?? [];
-            if (inRealm !== null && says.length > 1) console.warn(`[realms] ${word}: its folder rests in the realm ${inRealm}, and two moves made apart left its page in ${says.join(" and ")}. Nothing moved; \`lares realm move ${word} to=<realm>\` settles it`);
+            if (inRealm !== null && says.length > 1) console.warn(`[realms] ${word}: its folder rests in the realm ${inRealm}, and two moves made apart left its page in ${says.join(" and ")}. Nothing moved; \`lares rename title=lar://${begun?.slug ?? word}/ to=<realm>:lar://${word}/\` settles it`);
             if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
             // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
             // short here finds the former mark standing and turns the entry then.
@@ -5789,6 +5792,12 @@ async function prepareNodeBootOn(
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
             const own = idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug, elsewhere = ownedElsewhere(ownerOf(leaf.slug), petname);
+            // A folder named by an id waits for the share that hands its wiki over: a start reads its pages and begins none.
+            if (leaf.owner === "realm" && spellsId(leaf.slug)) {
+              const why = `somebody outside this house made this wiki, and no share hands it to this face. Its files rest whole, and they pour once one does`;
+              if (!listed.has(leaf.slug)) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, outside: why }); console.log(`[workspaces] ${leafOf(leaf.dir)}: ${why}`); }
+              return;
+            }
             // Another maker's folder runs here under a handed name, and its own maker's wear begins it.
             if (leaf.owner === "realm" && elsewhere && runsAs(leaf) !== leaf.slug) return;
             if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(own), label, ownedElsewhere: elsewhere })) return;
@@ -5801,7 +5810,7 @@ async function prepareNodeBootOn(
             }
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
-              if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
+              if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, markFace);
               // A folder that arrives while the house stands begins its wiki.
               if (arrives) { await bornClean(own, leaf.dir); if (downed) return; }
               const minted = await beginWiki(leaf.slug, leaf.owner === "realm" ? leaf.pet : null);
@@ -6031,8 +6040,8 @@ async function prepareNodeBootOn(
   const wornDocuments = (): string[] => {
     const worn = hats.worn();
     if (worn === null) return [];
-    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
-    const urls = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
+    const { identitiesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
+    const urls = [identitiesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
     const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) && !hermBag(bagId) ? [...ids] : []);
     return [...new Set([...urls, faceCatalogDocId, ...layers])].filter((id): id is string => id !== null && id !== undefined);
   };
@@ -6279,7 +6288,7 @@ async function prepareNodeBootOn(
         const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
         return standing === "aside" || standing === "unknown";
       },
-      circle: async () => mountFace === null ? { lacks: "a worn face" } : readFaceCircle(repo, mountFace, wornAtomKey()),
+      circle: async () => mountFace === null ? { lacks: "a worn face" } : faceCircleHere(repo, mountFace, wornAtomKey()),
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,

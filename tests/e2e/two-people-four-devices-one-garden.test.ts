@@ -59,7 +59,7 @@ describe.skipIf(!stagedTarget)("two people, four devices, one garden", () => {
 
   test("CONTROL: Ana's tablet reads the garden and the diary she made on the desk", async () => {
     for (const wiki of ["garden", "diary"]) {
-      await did(desk, "wiki", "init", wiki);
+      await did(desk, "put", `title=${wiki}:lar:///`, "create=true");
       await did(desk, "put", `title=lar://${wiki}/#Seed`, `text=ana plants in the ${wiki}`, "create=true");
       expect(await meets(SEATS[2], wiki, "Seed", `ana plants in the ${wiki}`), `her tablet reads the ${wiki}`).toBe(true);
     }

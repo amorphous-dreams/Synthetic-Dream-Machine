@@ -17,7 +17,7 @@
  * R8 a count that moves between the two readings refuses with nothing written; a fault midway leaves the catalog entries, and
  *    the same retire run again finishes.
  * R9 the terminal's hand alone: a seat and an unread asker each refuse.
- * R10 `wiki init` over a shell another init left registers what is missing and names what it completed; the same init again
+ * R10 `init-wiki` over a shell another init left registers what is missing and names what it completed; the same init again
  *    answers `already-exists` and changes nothing.
  * R11 a gated-ingest residency entry the house minted counts as an effect record, never an authored one.
  * R12 before a retire erases a shell's effect records it carries them, verbatim, into one retirement record per slug in the

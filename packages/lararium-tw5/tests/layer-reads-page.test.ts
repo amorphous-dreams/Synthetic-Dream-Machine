@@ -3,6 +3,7 @@
  * the card's page draws its answer alike on every surface. A temp layer stands opt-in, so one at rest draws no fault.
  */
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { twinsSaid, type ListedWiki } from "@lararium/mesh/book-reader";
 import { beforeAll, describe, expect, test } from "vitest";
 import { makeWikiRenderReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { callRig, reader, rig, type By, type CallRig } from "./door-rig.js";
@@ -71,7 +72,7 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     const line = (...more: string[]) => r.ask({ verb: "wiki status", words: ["wiki", "status", ...more], params: {}, surface: "cli" });
     expect((await line("lar://works/"))["human"]).toBe(await page({ title: "lar://works/" }));
     expect((await line("lar:///"))["human"]).toBe(await page({ title: "lar:///" }));
-    await expect(line("lar:///", "lar://works/")).rejects.toThrow("call-unrouted");
+    await expect(line("lar:///", "lar://works/")).rejects.toThrow("word-unseated");
   });
 
   test("a bag names no wiki and refuses", async () => {
@@ -86,6 +87,20 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
       expect(lines[1]).toBe(`  garden (user) ${bagUri(id)}`);
       expect(lines.slice(4, 6)).toEqual([`     garden  ${id}`, "  📌 herm"]);
     } finally { survey = null; }
+  });
+
+  test("RED: two wikis under one word each say so, with the address that opens them; a name of my own ends the notice", async () => {
+    const mine = `id-${"m".repeat(26)}`, theirs = `id-${"t".repeat(26)}`, KEY = "ab12cd34ef56";
+    const wiki = (slug: string, more: Partial<ListedWiki> & { handed?: true; maker?: string }): ListedWiki & Record<string, unknown> => ({ slug, uri: bagUri(slug), automergeUrl: "automerge:g", kind: "user", ...more });
+    const notices = async (...wikis: ListedWiki[]): Promise<string[]> => {
+      survey = { wikis: [...twinsSaid(wikis)], active: ["herm"] };
+      try { return (await page({})).split("\n").filter((line) => line.includes("goes by")); } finally { survey = null; }
+    };
+    const own = wiki(mine, { called: "notes" }), handed = { handed: true as const, maker: KEY, word: "Notes" };
+    expect(await notices(own, wiki(theirs, handed))).toEqual([`    ↳ another wiki here goes by notes too; lar://${mine}/ opens this one`, `    ↳ another wiki here goes by Notes too; lar://${theirs}/ opens this one`]);
+    expect(await notices(own, wiki(theirs, { ...handed, called: "marasnotes" }))).toEqual([]);
+    expect(await notices(own, wiki(theirs, { ...handed, word: "garden" }))).toEqual([]);
+    expect(await notices(own)).toEqual([]);
   });
 
   test("a call that names no wiki draws the survey", async () => {

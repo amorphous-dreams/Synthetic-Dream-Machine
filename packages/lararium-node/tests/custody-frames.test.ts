@@ -42,7 +42,7 @@ import type { Socket } from "node:net";
 import { beforeEach, describe, expect, test } from "vitest";
 import { custodyFrameHandler, CUSTODY_LINE } from "../src/custody-frames.js";
 import { CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT as BOUND, type CustodyHolder, type HolderProof, type HolderUnlock } from "../src/custody-holder.js";
-import { BackupRefused, type FaceBundleCut } from "../src/face-bundle-cut.js";
+import { BackupRefused, type FaceBundleCut } from "@lararium/keyhive/face-bundle-cut";
 import { runSealedAct } from "../src/sealed-acts.js";
 import { mountedFaceOrdinal, setMountedFace } from "../src/node-vessel-identity.js";
 import { listFaceCustodyIds } from "../src/identity-anchors.js";
@@ -340,7 +340,7 @@ describe("the custody door's backup frame", () => {
   const cut: FaceBundleCut = {
     sealedBody: BODY,
     face: { handleIndex: 2, verifyingKey: "ab".repeat(32) },
-    carries: { keyEvents: 1, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 },
+    carries: { keyEvents: 1, faceProofKeys: 0, people: 0, petname: false, handle: false, recoveryContacts: 0 },
   };
   const backupFrame = (passphrase: string, over: Record<string, unknown> = {}) => ({ op: "backup", credentials: [{ kind: "passphrase", passphrase }], face: 2, key: KEY, ...over });
   function cutting(run?: (face: number, bundleKey: Uint8Array) => Promise<FaceBundleCut>) {

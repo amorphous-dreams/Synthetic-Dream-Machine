@@ -14,7 +14,8 @@
  */
 import { expect, test } from "vitest";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { runGlassHand, type GlassHandDeps } from "../src/workers/glass-hand.js";
+import { PlaceCardRefused } from "../src/workers/place-card.js";
+import { runCardHand, runGlassHand, type GlassHandDeps } from "../src/workers/glass-hand.js";
 import { ConsoleRefused } from "../src/console-verbs.js";
 
 const PASSWORD = "never a tiddler";
@@ -69,4 +70,17 @@ test("GH4 the act's refusal lands as the act's refused state, by its own reason"
   const d = daemonOf(async () => { throw new VerbRefusal("retire-needs-hand", "the wiki stays"); });
   await runGlassHand(ASK, { glass: { pass: async (act) => ({ pass: "p", act }) }, spend: async () => null, ...d.daemon });
   expect(d.states().at(-1)).toMatchObject({ state: "refused", code: "retire-needs-hand" });
+});
+
+test("GC1 RED an act the face's card stands behind takes no passphrase: it asks, runs, and ends on its own words", async () => {
+  const states: Array<Record<string, unknown>> = [], paint = (args: Record<string, unknown>): void => { states.push(args); }, act = { verb: "edge-seat-end", act: "edge-seat-end", args: { device: "ab" } };
+  await runCardHand(act, { run: async () => "That device holds no seat.", paint });
+  expect(states.map((s) => s["state"])).toEqual(["asking", "landed"]);
+  expect(states.at(-1)!["text"]).toBe("That device holds no seat.");
+  await runCardHand(act, { run: async () => { throw new PlaceCardRefused("card-declined", "nothing landed"); }, paint });
+  expect(states.at(-1)).toMatchObject({ state: "declined", code: "hand-declined" });
+  await runCardHand(act, { run: async () => { throw new PlaceCardRefused("card-unread", "nothing landed"); }, paint });
+  expect(states.at(-1)).toMatchObject({ state: "refused", code: "card-unread" });
+  await runCardHand(act, { run: null, paint });
+  expect(states.at(-1)).toMatchObject({ state: "refused", code: "hand-no-glass" });
 });

@@ -44,7 +44,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { HandleBook } from "@lararium/mesh/handle-book";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { faceLogViewLine, signFaceLogView } from "@lararium/mesh/face-log-view";
 import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
@@ -69,8 +68,10 @@ import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
 import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";
 import { removeCustodyRecord, seatedCustody, unseatCustody, writeCustodyRecord } from "../src/custody-seat.js";
-import { cutFaceBundle } from "../src/face-bundle-cut.js";
-import { RESTORE_REFUSALS, RestoreRefused, restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
+import { cutFaceBundle } from "@lararium/keyhive/face-bundle-cut";
+import { cutShoreHere } from "../src/cut-shore-here.js";
+import { RESTORE_REFUSALS, RestoreRefused, type RestoreCard } from "@lararium/keyhive/face-restore-read";
+import { restoreFaceBundle as restoreBeside } from "../src/face-bundle-restore.js";
 import { FACE_PROOF_KEY_FILE, storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
 import { recoveryContactOffer, recoveryContactSetFile, readRecoveryContactSet, recoveryContactStanding, runRecoveryContactEnrolment, signRecoveryContactEnrolment } from "../src/recovery-contact-enrolment.js";
@@ -80,7 +81,6 @@ import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { SealedActRefused, runSealedAct } from "../src/sealed-acts.js";
 import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anchors.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
-import { loadNodeHandleBook, saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
   listPersonaRosterLines, loadVesselVerifyingKey, makeNodePersonaDeclarationStore,
   makeNodePersonaPetnameStore,
@@ -97,13 +97,28 @@ import { openFaceTree } from "../src/face-custody.js";
 import { FIXTURE_PASSPHRASE, seatScratchCustody } from "./custody-seat-fixture.js";
 import { nodeSessionDoor } from "../src/uds-session-door.js";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { homesOf } from "@lararium/keyhive/repo-homes";
+import { save } from "@automerge/automerge";
+import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
+import { bytesToBase64 } from "@lararium/mesh/keeper-wire";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { landStoodDocument } from "@lararium/mesh/stood-document";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { writeHandleAnnounce } from "@lararium/mesh/handle-announce";
+import { followIn } from "@lararium/mesh/people-book";
+import { chainHeard } from "@lararium/mesh/people-heard";
+import type { FaceBook } from "@lararium/keyhive/face-book";
 import { grownFace } from "./support/test-face-card.js";
-import { backupDoorHere, cardOfRoot, hiveHere } from "./support/face-circle-here.js";
+import { backupDoorHere, bookHere, cardOfRoot, hiveHere } from "./support/face-circle-here.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
 /** A restore beside the card that grew the bundle's face; `card: null` hands none. */
-const restoreFaceBundle = (args: Omit<Parameters<typeof restoreBeside>[0], "card"> & { readonly card?: init.RestoreCard | null }) => {
+const restoreFaceBundle = (args: Omit<Parameters<typeof restoreBeside>[0], "card"> & { readonly card?: RestoreCard | null }) => {
   const { card, ...rest } = args, plain = openFaceBundleBody(args.sealedBody, args.bundleKey), body = plain && readFaceBundleBody(plain);
   const held = card === undefined && body ? cardOfRoot(body.root.verifyingKey) : card;
   return restoreBeside({ ...rest, ...(held ? { card: held } : {}) });
@@ -176,13 +191,13 @@ async function readHeldKeys(): Promise<{ fck: Uint8Array; nodeKey: Uint8Array; c
 }
 
 /** Cut face 0's bundle on the standing vessel under a fresh key, its circle read off its own hive. */
-async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Array; body: FaceBundleBody }> {
+async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Array; body: FaceBundleBody; people: number | null }> {
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
-    door: backupDoorHere(withRepo),
+    door: backupDoorHere(withRepo), shore: cutShoreHere(undefined),
   });
-  return { sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
+  return { people: cut.carries.people, sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
 }
 /**
  * Found vessel A, light a face, give it names, a proof key and a recognised friend, cut its bundle, and DESTROY A.
@@ -196,11 +211,6 @@ async function cutOnDestroyedVessel(label: string, faceLabel = "the gardener", p
   await (await makeNodePersonaDeclarationStore()).set(0, { handle: `${faceLabel}-handle`, seat: true, chair: "CHAIR-ON-A" });
   const proof = secretOf(proofFill);
   await storeFaceProofKey({ faceKey: await publicOf(proof), nexus: "nexus-test-one" }, proof, 0);
-  const book = new HandleBook();
-  const friend = await cardOf(11, "a-friend");
-  await book.ingest(friend, undefined, rootKey);
-  book.setPetname(friend.nym, "Ana", rootKey);
-  await saveNodeHandleBook(0, book);
   const anchors = (await loadIdentityAnchors(0))!;
   let enrolled: Cut["enrolled"];
   if (recoveryContacts > 0) {
@@ -279,7 +289,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(restored.prefix).toBe(a.prefix);
     expect(restored.resumed).toBe(false);
     expect(restored.checked).toEqual({ seq: 0, from: "bundle" });
-    expect(restored.landed).toEqual({ faceProofKeys: 1, petname: true, handle: true, handleBook: { landed: 1, kept: 0 } });
+    expect(restored.landed).toEqual({ faceProofKeys: 1, petname: true, handle: true });
 
     // THE LINEAGE RETURNED: the same root, the same fixed prefix, the same signer name.
     expect(await listPersonaRosterLines()).toEqual([own, { handleIndex: 1, verifyingKey: a.rootKey }]);
@@ -300,11 +310,9 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(a.vesselKey.toLowerCase());
     // The board holds the face's key history.
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, a.prefix))).map((e) => e.eventCid)).toEqual(a.body.kel.map((e) => e.eventCid));
-    // THE CARRIED RECORDS LANDED: the names, the record under the face's own tag, the proof key. The seat claim and the chair label stayed behind.
+    // THE CARRIED RECORDS LANDED: the names, the proof key. The seat claim and the chair label stayed behind.
     expect(await (await makeNodePersonaPetnameStore()).get(1)).toBe("the gardener");
     expect(await (await makeNodePersonaDeclarationStore()).get(1)).toEqual({ handle: "the gardener-handle" });
-    const friend = (await loadNodeHandleBook(1)).snapshotFor(a.rootKey).records;
-    expect(friend.map((r) => r.petname)).toEqual(["Ana"]);
     expect(faceRecordNames().filter((n) => FACE_PROOF_KEY_FILE.test(n))).toHaveLength(1);
     expect(pendingStands(), "the pending record leaves once the face stands lit").toBe(false);
 
@@ -353,6 +361,69 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // CONTROL: another face of the same place opens nothing of it.
     expect(await withRepo(async (repo) => (await hiveHere(repo, 0)).hive.open(word.store, word.sealed).catch(() => null))).toBeNull();
     expect(rootKey).toBe((await listPersonaRosterLines())[1]!.verifyingKey);
+  });
+
+  test("R18 — Ana's only laptop dies: the people she follows, her word for each and the proof behind it come back with her, and she goes on from there", async () => {
+    const root = await foundVessel("a"), ben = await cardOf(11, "Kiln"), cara = await cardOf(12, "Lamp");
+    const follows = (nym: string, petname: string) => (mine: Parameters<Parameters<FaceBook["turnPeople"]>[0]>[0]) => followIn(mine, { nym, circle: "following", petname });
+    const people = (ordinal: number) => withRepo(async (repo) => (await (await bookHere(repo, ordinal)).people("following"))!.flatMap((one) => one.people.map(({ nym, petname }) => [nym, petname])));
+    const proof = emptyLarDoc();
+    writeHandleAnnounce(proof, ben);
+    await withRepo(async (repo) => { await (await bookHere(repo, 0)).turnPeople(follows(ben.nym, "Benny"), proof.tiddlers); });
+    expect(await people(0)).toEqual([[ben.nym, "Benny"]]);
+    const cut = await cutHere();
+    expect(cut.people, "the cut counts who it carries").toBe(1);
+    await leave();
+    rmSync(root, { recursive: true, force: true });
+
+    await foundVessel("b");
+    await restoreFaceBundle({ ...cut, as: 1, withRepo });
+    expect(await people(1)).toEqual([[ben.nym, "Benny"]]);
+    expect(await withRepo(async (repo) => chainHeard(ben.nym, [await (await bookHere(repo, 1)).copies()]))).toEqual(ben.chain);
+    const book = addressOfDocument(documentIdOfUrl(wikiLayers((await readFaceAddressSecret((await loadIdentityAnchors(1))!.personaGroupId))!, DAEMON_WIKI_SLUG).personal)!);
+    const rests = await withRepo(async (repo) => { const mine = (await hiveHere(repo, 1)).key, other = (await hiveHere(repo, 0)).key, { hives } = homesOf(repo); return { mine: await hives.face(mine)!.backend.holds(book), other: await hives.face(other)!.backend.holds(book), place: await hives.place.backend.holds(book) }; });
+    expect(rests, "a private book rests sealed with its own face, never at the place nor with a sister").toEqual({ mine: true, other: false, place: false });
+    await withRepo(async (repo) => { await (await bookHere(repo, 1)).turnPeople(follows(cara.nym, "Cara")); });
+    expect((await people(1)).map(([, petname]) => petname).sort(), "a book that came back goes on taking words").toEqual(["Benny", "Cara"]);
+    expect(await people(0), "CONTROL: the other face of this place heard of nobody").toEqual([]);
+  });
+
+  test("R19 — a device asked for a backup before the names book reached it still keeps the face safe, and says the file brings nobody back", async () => {
+    await foundVessel("a");
+    expect((await cutHere()).people, "a book that came and names nobody").toBe(0);
+    const url = wikiLayers((await readFaceAddressSecret((await loadIdentityAnchors(0))!.personaGroupId))!, DAEMON_WIKI_SLUG).personal as AutomergeUrl;
+    await withRepo(async (repo) => {
+      await hiveHere(repo, 0);
+      const layer = await repo.find<LarDoc>(url);
+      layer.change((doc) => { for (const title of Object.keys(doc.tiddlers)) delete doc.tiddlers[title]; });
+      await repo.flush([layer.documentId]);
+    });
+    const cut = await cutHere();
+    expect(cut.people, "a layer whose pages have not come").toBeNull();
+    await foundVessel("b");
+    await restoreFaceBundle({ ...cut, as: 1, withRepo });
+    expect((await loadIdentityAnchors(1))!.signerDid).toBe(cut.body.anchors.signerDid);
+    // No other device may ever come, so the restored face opens a book of its own: it follows somebody, and a wiki it makes gets a name.
+    const ben = await cardOf(11, "Kiln");
+    const told = await withRepo(async (repo) => { const book = await bookHere(repo, 1); return [await book.turnPeople((mine) => followIn(mine, { nym: ben.nym, circle: "following" })), await book.make("garden")]; });
+    expect(told).toMatchObject([{ moved: true }, { id: expect.stringMatching(/^id-/) }]);
+  });
+
+  test("R20 — the laptop that held the book comes back later: one book says both friends and leads to both wikis", async () => {
+    await foundVessel("a");
+    const ben = await cardOf(11, "Kiln"), cara = await cardOf(12, "Lamp"), url = wikiLayers((await readFaceAddressSecret((await loadIdentityAnchors(0))!.personaGroupId))!, DAEMON_WIKI_SLUG).personal as AutomergeUrl;
+    const layerAt = async (repo: Repo, ordinal: number) => { await hiveHere(repo, ordinal); return repo.find<LarDoc>(url); };
+    await withRepo(async (repo) => { const book = await bookHere(repo, 0); await book.turnPeople((mine) => followIn(mine, { nym: ben.nym, circle: "following", petname: "Benny" })); await book.make("garden"); });
+    const laptop = await withRepo(async (repo) => save((await layerAt(repo, 0)).doc()!));
+    // The phone that cut this backup had joined a moment before: its layer stood blank, as a joining device begins it.
+    const { body } = await cutHere(), circle = body.personaGroup!;
+    const blank = { ...body, personaGroup: { ...circle, planes: { ...circle.planes, [url]: bytesToBase64(save(pinnedDoc(emptyLarDoc() as unknown as Record<string, unknown>))) } } };
+    await foundVessel("b");
+    await restoreFaceBundle({ ...sealed(blank), as: 1, withRepo });
+    await withRepo(async (repo) => { const book = await bookHere(repo, 1); await book.turnPeople((mine) => followIn(mine, { nym: cara.nym, circle: "following" })); await book.make("orchard"); });
+    await withRepo(async (repo) => { const layer = await layerAt(repo, 1); await landStoodDocument(repo, url, laptop); await repo.flush([layer.documentId]); });
+    const both = await withRepo(async (repo) => { const book = await bookHere(repo, 1); return { people: (await book.people("following"))!.flatMap((one) => one.people.map(({ nym }) => nym)).sort(), wikis: [...(await book.words()).values()].sort() }; });
+    expect(both).toEqual({ people: [ben.nym, cara.nym].sort(), wikis: ["garden", "orchard"] });
   });
 
   test("R16 — the bundle carries the face's address secret, so the face restored on B derives the working address it derived on A; CONTROL: a second face derives another; a bundle without the secret refuses no-address-secret before any write", async () => {

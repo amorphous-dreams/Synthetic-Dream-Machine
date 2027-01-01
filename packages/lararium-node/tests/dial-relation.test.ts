@@ -54,7 +54,7 @@ const dialRelation = async (): Promise<DialRelationModule | null> =>
   (await import("../src/dial-relation.js").catch(() => null)) as DialRelationModule | null;
 
 const G1 = "0x" + "11".repeat(16);
-const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
+const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
 const ONE = urls(G1);
 const DAEMON = generateAutomergeUrl();
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
@@ -62,7 +62,7 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
   for (const f of faces) {
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
-    out[sib!.identities] = { text: f.identities }; out[sib!.circles] = { text: f.circles };
+    out[sib!.identities] = { text: f.identities };
     out[sib!.sessions] = { text: f.sessions }; out[sib!.intents] = { text: f.intents };
   }
   return out;

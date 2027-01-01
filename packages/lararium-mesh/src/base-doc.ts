@@ -11,7 +11,7 @@
  * TW5 wiki surface can introspect it without TS interop. Binary blobs live in
  * `blobs`; their metadata tiddlers live in `tiddlers` at blobDescriptorUri(id).
  *
- * All named doc shapes (LarariumDoc, MemeStoreDoc, IdentitiesDoc, CirclesDoc,
+ * All named doc shapes (LarariumDoc, MemeStoreDoc, IdentitiesDoc,
  * SessionsDoc) collapse to LarDoc.
  *
  * Keyhive / Ink & Switch / Zelenka:

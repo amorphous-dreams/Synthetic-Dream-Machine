@@ -114,9 +114,11 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { faceBagWord } from "@lararium/mesh/handed-wiki";
 import { DAEMON_BAG_ID, assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
-import { bookRecordsFor, type FaceWikis } from "./island-book-cap.js";
-import type { IslandBook } from "@lararium/mesh/island";
-import { PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import type { FaceWikis } from "./face-wikis.js";
+import { PLACE_WIKIS } from "@lararium/mesh/recipe-planes";
+import { bookReader, landsOn, placeAt, sharersSaid, type BookReader } from "@lararium/mesh/book-reader";
+import { CROSS_LISTENABLE, crossingRead, unreachedAnswer, type CrossingEvent } from "@lararium/mesh/crossing/papalohe";
+import { PIN_HASH, refSplit } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, pointerCid, readPointerAddress } from "@lararium/mesh/pointer-address";
@@ -410,34 +412,39 @@ export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args:
   if (typeof args["recipe"] === "string") {
     const word = args["recipe"].trim();
     if (word === "" || word === "default" || word === DAEMON_WIKI_SLUG || isPlaceWiki(word)) return args;
-    const book = await addressBookFor(opts, ctx), choices = book.choices(word), space = book.spaceOf(word);
-    if (space === null && choices.length > 0) throw new VerbRefusal("address-word-shared", `address-word-shared: recipe=${word} names a wiki that ${choices.length} faces each handed this one; name one: ${choices.join(", ")}`);
+    const names = await namesFor(opts, ctx), space = landsOn(names.lead({ wiki: word })), several = names.shared({ wiki: word });
+    if (several.length > 0) throw new VerbRefusal("address-word-shared", `address-word-shared: recipe=${word} names ${several.length} wikis; name one: ${sharersSaid(several)}`);
     return space === null || space === "default" || space === word ? args : { ...args, recipe: space };
   }
   // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
   const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
   if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//i.test(title.trim()))) return args;
   const reach = await reachAskingWho({ ...await doorReach(opts, ctx), whole }, (asking) => {
-    for (const said of [title, args["to"]]) if (typeof said === "string") foldAddressParams({ title: said }, asking.book, asking);
+    for (const said of [title, args["to"]]) if (typeof said === "string") foldAddressParams({ title: said }, asking.names, asking);
   });
-  const read = foldAddressParams(args, reach.book, reach);
-  const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, reach.book, reach) : read;
+  const read = foldAddressParams(args, reach.names, reach);
+  const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, reach.names, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
   return folded.params;
 }
 
 type DoorReachOptions = Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels" | "wikisOf">;
 
-/** The asking face's own book: the labels this engine holds, or a lit sibling's own wikis over the same standing labels. */
-export async function addressBookFor(opts: DoorReachOptions, ctx: VerbContext): Promise<IslandBook> {
-  const wiki = (opts.tw5?.$tw as unknown as { wiki?: Parameters<typeof bookRecordsFor>[0] } | undefined)?.wiki;
-  return islandBookOfRecords(bookRecordsFor(wiki, await opts.wikisOf?.(ctx) ?? null), { realms: opts.realmLabels?.() ?? [] });
+/** The worn wiki's own word at every door, and the wikis every house stands. */
+const AT_EVERY_DOOR: readonly string[] = ["default", ...PLACE_WIKIS];
+/**
+ * WHAT THE ASKING FACE CALLS THINGS, read at each call: its own names book where the vessel opens it, the wikis its catalog names, and
+ * those somebody handed over. With no vessel to say, the house's wikis and the wiki this engine runs answer by the words they run under.
+ */
+export async function namesFor(opts: DoorReachOptions & Pick<TiddlerVerbOptions, "wiki">, ctx: VerbContext): Promise<BookReader> {
+  const face = await opts.wikisOf?.(ctx) ?? null;
+  return bookReader({ mine: face?.mine ?? null, handed: face?.handed ?? [], house: [...AT_EVERY_DOOR, ...face?.slugs ?? [], ...(opts.wiki === undefined ? [] : [opts.wiki.slug])], realms: opts.realmLabels?.() ?? [] });
 }
 
 /** The book, the faces and the realms a door folds an address over, read live at each call. */
 async function doorReach(opts: DoorReachOptions, ctx: VerbContext): Promise<AddressReach> {
-  const realms = opts.realmLabels?.() ?? [], book = await addressBookFor(opts, ctx);
-  return { book, faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
+  const realms = opts.realmLabels?.() ?? [], names = await namesFor(opts, ctx);
+  return { names, faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
 }
 
 /**
@@ -458,6 +465,26 @@ export function statusByAddress(opts: DoorReachOptions, run: VerbReactor): VerbR
 
 /** The ctx mark a render reads: the whole address of the wiki that answers, set where that wiki stands elsewhere than the reader's. */
 interface LinksAt { readonly linksAt?: string }
+
+/**
+ * THE HAND THAT CARRIES A CROSSING READS ITS WORD (`crossingRead`): the wiki that sent the msg holds no names, so the put reads the word by
+ * the names of the face it wears. A word that leads nowhere, and a wiki that refuses the msg, answer home: the receipt lands beside the
+ * origin's msg and its person sees what went unreached. Every other put passes as given.
+ */
+export function carriesCrossings(opts: DoorReachOptions & Pick<TiddlerVerbOptions, "wiki">, put: VerbReactor): VerbReactor {
+  return async (args, ctx) => {
+    if (ctx.invocation.listenable !== CROSS_LISTENABLE) return put(args, ctx);
+    const asked = args as unknown as CrossingEvent["args"], names = await namesFor(opts, ctx), home = unreachedAnswer(asked);
+    const read = crossingRead(asked, (word) => placeAt(word, names));
+    try {
+      if (read === null) throw new VerbRefusal("unreached", `unreached: ${asked.recipe} leads to no one wiki here, so ${asked.title} stayed home`);
+      return await put({ ...read }, ctx);
+    } catch (fault) {
+      if (home !== null && fault instanceof VerbRefusal) await put({ ...home }, ctx);
+      throw fault;
+    }
+  };
+}
 
 /**
  * A VISITOR'S LINKS LEAVE WHOLE (lar:///ha.ka.ba/kina/the-house-speaks-part-of-the-address#The click, drawn at home): a render that
@@ -1028,10 +1055,10 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   }
   if (asks.size === 0) throw noWikis(visit.head, directory);
 
-  const book = await addressBookFor(opts, ctx);
+  const names = await namesFor(opts, ctx);
   // A page of many wikis stands in none of them, so the asking face's own records name their realm too (`here` blank), where its label
   // gives it one that folds back.
-  const abroad = { ...directory.reach, book }, nowhere = Object.keys(directory.reach.faces ?? {}).length === 0 ? abroad : { ...abroad, here: "" };
+  const abroad = { ...directory.reach, names }, nowhere = Object.keys(directory.reach.faces ?? {}).length === 0 ? abroad : { ...abroad, here: "" };
   const failed: { wiki: string; reason: string }[] = [...directory.unread];
   const answered: Array<{ wiki: ReachedWiki<VisitedEngine>; face: string; ask: (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>; hits: Map<string, VisitFound>; withheld: number }> = [];
   for (const [wiki, face] of asks) {
@@ -1350,11 +1377,10 @@ function recordHas(title: string, fields: Record<string, string>, from: Provenan
 
 /**
  * A TITLE AS A REFUSAL'S CURE SPELLS IT IN A CALL: `title="<address>"`, hostless for the daemon wiki and `lar://<wiki>/…` for another.
- * The reactor holds no island book, so the wiki's slug serves as its word, as every label the vessel derives reads
- * (`derivedIslandLabels`); a wiki a hand labelled under another word refuses there by name.
+ * The reactor holds no names book, so a wiki reads by the word it runs under, which opens it for everyone.
  */
 export const calledIn = (recipe: string, title: string): string => {
-  const address = addressOf(title, recipe, { book: islandBookOf({ labels: recipe === "default" ? {} : { [recipe]: recipe } }) });
+  const address = addressOf(title, recipe, { names: bookReader({ mine: null, house: ["default", recipe] }) });
   return `title="${address ?? wikiTitle(recipe, title)}"`;
 };
 /** A family's root as a cure's call spells it where the refusal names no one title. */
@@ -4158,7 +4184,7 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
   // A guest's own act on a shared wiki. A switch reaches the act as a plain yes or nothing.
   "lar:///engine.wiki.leaves": { verb: "leave-wiki", fold: ({ back, list, ...args }) => ({ ...args, ...(flagOn(back) ? { back: true } : {}), ...(flagOn(list) ? { list: true } : {}) }) },
   // A CALL THAT NAMES NO WIKI READS THE VESSEL'S SURVEY; one that names any reads that wiki's layers.
-  "lar:///engine.layer.reads": { verb: "wiki-status", verbOf: (args) => (["recipe", "title", "bag", "target"].some((name) => args[name] !== undefined) ? "wiki-status" : "wiki-survey") },
+  "lar:///engine.layer.reads": { verb: "wiki-status", others: ["wiki-survey"], verbOf: (args) => (["recipe", "title", "bag", "target"].some((name) => args[name] !== undefined) ? "wiki-status" : "wiki-survey") },
   "lar:///engine.record.reads": {
     verb: "tiddler-get",
     // THE RANGE (the keyword head): the plan's `aperture` rank rides into the read, which takes the seed's own dial; the call
@@ -4173,6 +4199,7 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
       return form === "text" && read["aperture"] === undefined && read["after"] === undefined ? { ...read, aperture: "arc" } : read;
     },
     // THE FAMILY LISTING (handed forward by landing 4): a get with `meme` and no title lists the families this view holds.
+    others: ["meme-list"],
     verbOf: (args) => (!(typeof args["title"] === "string" && args["title"] !== "") && flagOn(args["meme"]) ? "meme-list" : "tiddler-get"),
   },
   // `all` (a terminal following every cursor) shapes the terminal's walk and leaves the reactor's args.
@@ -4250,9 +4277,8 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       const tw = opts.tw5?.$tw as unknown as { wiki?: EvaluatorWiki; fakeDocument?: { createElement(tag: string): unknown } } | undefined;
       return tw?.wiki === undefined ? undefined : evaluatorOf(tw.wiki, tw.fakeDocument);
     },
-    // THE ISLAND BOOK: the label records the worn face's daemon wiki holds (`ISLAND_LABELS_FILTER`), read at each call so a space
-    // added as a record reads reachable at once; no engine reads an empty book.
-    islandBook: (ctx) => addressBookFor(opts, ctx),
+    // THE NAMES THE CALLER READS BY, asked afresh at each call, so a wiki named a moment ago answers at once.
+    names: (ctx) => namesFor(opts, ctx),
     ...(opts.bagStands ? { bagStands: opts.bagStands } : {}),
     ...(opts.bagsCalled ? { bagsCalled: opts.bagsCalled } : {}),
     keysOf: (ctx) => (name) => {

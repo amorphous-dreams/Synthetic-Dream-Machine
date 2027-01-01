@@ -48,7 +48,6 @@ import {
 } from "@lararium/mesh/lar-uris";
 import {
   seedIdentitiesDoc,
-  seedCirclesDoc,
   seedSessionsDoc,
   seedIntentsDoc,
   seedDaemonDoc,
@@ -89,7 +88,7 @@ import { landSecret } from "@lararium/mesh/secret-home";
 import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
-import { buildCeremonyTiddlers, landCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
+import { landDeviceEntry } from "@lararium/mesh/cold-boot-ceremony";
 import { hexToBytes, hex as hexEncode } from "@lararium/mesh/crypto";
 import { type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
@@ -160,7 +159,6 @@ export interface FoundingCeremonyInput {
 export interface FoundingCeremonyResult {
   /** Automerge URL strings — vessel-agnostic, serializable into the bootstrap artifact. */
   identitiesUrl:         string;
-  circlesUrl:            string;
   sessionsUrl:           string;
   intentsUrl:            string;
   daemonUrl:              string;
@@ -289,7 +287,6 @@ export interface FaceFoundingResult {
   /** The MeshCabal this face founds — a membership structure whose members read as PersonaGroups. */
   meshCabalDocIdHex:      string;
   identitiesUrl:          string;
-  circlesUrl:             string;
   sessionsUrl:            string;
   intentsUrl:             string;
   personaUrl:             string;
@@ -368,12 +365,11 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
   const planes = personaScopedBagIds(face.personaGroupId);
   await seedPersonaDoc(planeAt(home, face.personaUrl), planes.persona);
   const identities = await seedIdentitiesDoc(planeAt(home, face.identitiesUrl), planes.identities);
-  const circles = await seedCirclesDoc(planeAt(home, face.circlesUrl), planes.circles);
   await seedSessionsDoc(planeAt(home, face.sessionsUrl), planes.sessions);
   await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
-  // The operator's own identity and circle tiddlers land on the planes that carry this face's tag.
-  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(key));
-  // THE FACE'S BOOK OF NAMES OPENS HERE ALONE (`face-book`): a device that joins finds it, and begins none of its own.
+  // This device's own entry lands on the face's identities plane.
+  await landDeviceEntry(identities, key);
+  // THE FACE'S BOOK OF NAMES OPENS HERE (`face-book`): a device that joins finds it, and begins none of its own.
   const name = input.privateName;
   if (name !== undefined) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
   await landFaceGenesis({ repo: input.repo, home, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face });
@@ -388,7 +384,7 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
  * THE PROMOTE BOARD PINS HERE inside the face's founding act, on every founding vessel class, under the
  * same hand as the intents plane. Its derived document stands in the founder's repo; later adoption reads this pin.
  */
-async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
+async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
   const { face } = input;
   const seed = input.binding.signerSeed;
   const rootKey = await ed25519VerifyingKeyFromSeed(seed);
@@ -399,7 +395,7 @@ async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: Fou
     group: face.personaGroupId, personaKelPrefix: face.personaKelPrefix,
     rootCommitment: faceRootCommitment(face.founderEdge.personaRootDid), epoch: 0,
     planes: {
-      persona: face.personaUrl, identities: face.identitiesUrl, circles: face.circlesUrl, sessions: face.sessionsUrl, intents: face.intentsUrl,
+      persona: face.personaUrl, identities: face.identitiesUrl, sessions: face.sessionsUrl, intents: face.intentsUrl,
       [PROMOTE_PLANE]: promoteBoardDocUrl(face.personaGroupId),
       [FACE_PLANE]: face.faceRelation,
     },
@@ -454,15 +450,14 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const circle = await foundCircle(input.binding.circleSeed, veil);
   const personaGroupId = `0x${circle.groupId}`;
 
-  // THE FACE'S FIVE PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
+  // THE FACE'S FOUR PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
   // must exist before any of them can stand under its true name. The capability layer keys a document by
   // hashing its bag URL (`changeIdForBag`), so a plane seeded under one name and renamed later leaves
   // behind a document nothing can ever reach again.
   //
-  // A face's relations travel with the FACE. The circles plane holds who this persona follows, blocks and mutes;
-  // identities-plane holds how it recognises others; sessions-plane holds the sessions it wears. One vessel-global
-  // set would put one persona's blocked list in the same document as another's follows, and anything
-  // reading it correlates the faces a multitude exists to hold apart.
+  // A face's relations travel with the FACE. The identities plane names the devices that stand in it, the sessions plane holds the
+  // sessions it wears, the intents plane what it asks for. One vessel-global set would correlate the faces a multitude exists to hold
+  // apart. Who a person follows rests in the face's own names book (`people-book`).
   //
   // THE CEREMONY CHOOSES THEIR ADDRESSES HERE AND WRITES NONE YET: the checkpoint names them, then the face's own home lights and
   // they begin there (`landFaceDocuments`). A founding that stops anywhere after the checkpoint finishes this same face.
@@ -531,7 +526,6 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     circle: { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
     meshCabalDocIdHex: meshCabal,
     identitiesUrl: freshDocUrl(),
-    circlesUrl:    freshDocUrl(),
     sessionsUrl:   freshDocUrl(),
     intentsUrl:    freshDocUrl(),
     personaUrl:    freshDocUrl(),
@@ -729,7 +723,6 @@ export interface ApplyAdmitResult {
    *  SECRET material; the shore seals it at rest. */
   archive:         Uint8Array;
   identitiesUrl: string;
-  circlesUrl:    string;
   sessionsUrl:   string;
   intentsUrl:    string;
   /** The board pinned by the verified carried log, or null when unpinned. */
@@ -830,17 +823,17 @@ export async function runApplyAdmitPayload(
     throw new Error("[ceremony] runApplyAdmitPayload: payload carries no PersonaGroup secret sealed to this device under the pinned prefix — refusing to admit (an enrolment without its secret meets no sibling).");
   }
 
-  // THE FIVE PLANES OF THE FACE THIS VESSEL JOINS — all named off the SAME group doc id the founder used,
+  // THE FOUR PLANES OF THE FACE THIS VESSEL JOINS — all named off the SAME group doc id the founder used,
   // so the two devices name one set identically or they sync nothing. the daemon bag stays sovereign-per-vessel
   // and is seeded fresh above; the face's planes are shared ground reached by one derivation.
   const planes = personaScopedBagIds(payload.personaGroupId);
-  // A FACE'S CIRCLES, IDENTITIES AND INTENTS ARE THE FACE'S, NOT THE DEVICE'S: the founder minted them once and a signed `plane` act in
-  // the bundle names each, so this device adopts those documents by url and syncs them. Circles and identities may
+  // A FACE'S IDENTITIES AND INTENTS ARE THE FACE'S, NOT THE DEVICE'S: the founder minted them once and a signed `plane` act in
+  // the bundle names each, so this device adopts those documents by url and syncs them. Identities may
   // seed a local probe where absent; intents refuses without its signed act. The boot proves the urls it mounts against the verified acts, so an act this apply
   // reads unverified moves nothing there. SESSIONS stay per vessel: a session is motion (which device wears the face now),
   // and decisions cross devices, never motion.
   const planeUrlOf = (name: string): string | undefined => carriedPlanes[name];
-  const sharedIdentitiesUrl = planeUrlOf("identities"), sharedCirclesUrl = planeUrlOf("circles"), sharedIntentsUrl = planeUrlOf("intents")!;
+  const sharedIdentitiesUrl = planeUrlOf("identities"), sharedIntentsUrl = planeUrlOf("intents")!;
   // The persona doc: the joinee RECEIVES the founder's shared veiled-identity doc to SYNC it
   // (the membership-sync foundation) — REQUIRED now (guarded above), never a fresh local seed.
   const personaBagId = planes.persona;
@@ -870,7 +863,6 @@ export async function runApplyAdmitPayload(
     result = {
       contactCardB64, archive,
       identitiesUrl: sharedIdentitiesUrl ?? freshDocUrl(),
-      circlesUrl: sharedCirclesUrl ?? freshDocUrl(),
       sessionsUrl: freshDocUrl(),
       intentsUrl: sharedIntentsUrl,
       promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog),
@@ -896,11 +888,10 @@ export async function runApplyAdmitPayload(
   // device's own entry joins it on a boot that holds it.
   await repo.flush([secretHandle.documentId]);
   const home = await input.lightHome({ key: atom.key, group: payload.personaGroupId, atomSeed, archive: result.archive });
-  for (const url of [personaUrl, sharedIntentsUrl, sharedIdentitiesUrl, sharedCirclesUrl, result.promoteUrl]) if (url) await home.begins(documentIdOfUrl(url)!);
+  for (const url of [personaUrl, sharedIntentsUrl, sharedIdentitiesUrl, result.promoteUrl]) if (url) await home.begins(documentIdOfUrl(url)!);
   const identities = sharedIdentitiesUrl ? null : await seedIdentitiesDoc(planeAt(home, result.identitiesUrl), planes.identities);
-  const circles = sharedCirclesUrl ? null : await seedCirclesDoc(planeAt(home, result.circlesUrl), planes.circles);
   await seedSessionsDoc(planeAt(home, result.sessionsUrl), planes.sessions);
-  await landCeremonyTiddlers(identities, circles, buildCeremonyTiddlers(atom.key));
+  if (identities) await landDeviceEntry(identities, atom.key);
 
   // Write the joinee's BINDING into its own daemon doc — the pinned signer, the hearth true-name,
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding

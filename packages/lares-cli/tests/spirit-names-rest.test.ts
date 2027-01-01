@@ -1,17 +1,16 @@
 /** What a breath command writes rests by the front door: the real call reactor takes each plan and turns a private name (`commands/spirit/door.ts`). */
 import { describe, expect, test } from "vitest";
-import { islandLabelTitle } from "@lararium/mesh/island";
+import { bookOf, idOf } from "../../lararium-mesh/tests/support/names.js";
 import { callRig, everywhere, rig, speaks } from "../../lararium-tw5/tests/door-rig.js";
 import { homePlan } from "../src/commands/spirit/door.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const args = (options: Record<string, string> = {}): ParsedArgs => ({ command: "spirit", positional: [], options, flags: {} }) as unknown as ParsedArgs;
 const me = { cap: everywhere, ...speaks("ana") };
-const PAGE = "lar:///ha.ka.ba/shrine/spirit/pueo/owl.reads.night", WORDS = "[[beds|lar://shed/#Beds]] by lar://shed/", RESTS = "[[beds|lar://garden/#Beds]] by lar://shed/";
+const PAGE = "lar:///ha.ka.ba/shrine/spirit/pueo/owl.reads.night", WORDS = "[[beds|lar://shed/#Beds]] by lar://shed/", RESTS = `[[beds|lar://${idOf("shed")}/#Beds]] by lar://shed/`;
 /** A house whose `garden` wiki its speaker calls "shed". */
 const house = async () => {
-  const forge = await rig({ as: "forge" }), garden = await rig({ as: "garden" }), r = await callRig({ wikis: { forge, garden } } as never);
-  r.wiki.addTiddler({ title: islandLabelTitle("worn", "garden"), owner: "worn", slug: "garden", petname: "shed", space: "garden" });
+  const forge = await rig({ as: "forge" }), garden = await rig({ as: "garden" }), r = await callRig({ wikis: { forge, [idOf("shed")]: garden }, mine: bookOf("shed") } as never);
   const run = (value: Record<string, unknown>, options?: Record<string, string>) => {
     const plan = homePlan(args(options), "tiddler-put", value);
     expect(plan.verb).toBe("call");

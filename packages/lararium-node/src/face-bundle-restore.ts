@@ -11,7 +11,7 @@
  *   2  PREFLIGHT   every target record and every relation, before any write (each refusal below).
  *   3  COMMIT      ONE cold record, `restore-pending`, holds everything the restore will land. Before it nothing
  *                  moved; after it the restore completes, in this run or the next.
- *   4  LAND        each record from the pending record: the provisional mark, the proof keys, the names, the handle-book
+ *   4  LAND        each record from the pending record: the provisional mark, the proof keys, the names,
  *                  records, the recovery contact set, the root and its roster line. Each lands only where nothing stands or where the same bytes stand.
  *   5  RE-ADMIT    the carried key history seats on this vessel's own board, and the card seats this device in the circle
  *                  the face already had: the same group, the same planes, a new device edge the root signs, and the
@@ -39,7 +39,7 @@
  *
  * ── A RESTORE LANDS ADDITIVELY ──────────────────────────────────────────────────────────────────
  * It never replaces a name, a label, a record or a key the vessel holds. A name fills only where the vessel holds
- * none; a handle-book record this vessel holds keeps its cards and its label.
+ * none.
  *
  * ── A STOPPED RESTORE COMPLETES ─────────────────────────────────────────────────────────────────
  * A pending record that names this same root resumes at step 4, from the record and never from the bundle handed in. The
@@ -50,27 +50,13 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
  */
 import { wardCredentialOfRoute, type WardCredential } from "./ward-credential.js";
-import { createPrivateKey, createPublicKey } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { Repo } from "@automerge/automerge-repo";
-import {
-  RECOVERY_CONTACT_ENROLMENT_KIND,
-  foldPersonaContests,
-  mintPersonaInception,
-  recoverySetCommitment,
-  verifyPersonaKelFull,
-  type PersonaKelEvent,
-} from "@lararium/mesh/persona-kel";
-import { HANDLE_BOOK_SNAPSHOT_ERA } from "@lararium/mesh/handle-book";
-import {
-  openFaceBundleBody,
-  readFaceBundleBody,
-  type FaceBundleBody,
-} from "@lararium/mesh/face-bundle";
+import { readFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
 import { canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { recoveryContactCompartmentCheck } from "@lararium/mesh/recovery-keel-core";
-import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
-import { faceStands, runFoundTheFace, type RestoreCard } from "./commands/init.js";
+import { RestoreRefused, bodyAgrees, cardGrewBody, openRestoreBody, rootStillAnswers, type CheckedHead, type RestoreCard, type RestoreRefusal } from "@lararium/keyhive/face-restore-read";
+import { faceStands, runFoundTheFace } from "./commands/init.js";
 import { rejoinFaceByCard } from "./face-rejoin.js";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { openColdCustodyRecord, removeColdCustodyRecord, updateColdCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
@@ -78,7 +64,6 @@ import { recoveryContactKeysOfOtherFaces, recoveryContactSetFile, readRecoveryCo
 import { couldConfirm, markProvisional } from "./face-provisional.js";
 import { faceProofKeyStanding, landFaceProofKey } from "./face-key-custody.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
-import { loadNodeHandleBook, saveNodeHandleBook } from "./node-circle-store.js";
 import {
   landPersonaRoot, listPersonaRosterLines, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, orphanPersonaRootKey,
 } from "./node-vessel-identity.js";
@@ -90,20 +75,6 @@ import { larIdentityDir } from "./vessel-paths.js";
 import { hearthAid } from "./hearth-aid.js";
 import { larBootstrapPath } from "./vessel-paths.js";
 
-/** The names a restore refuses under (custody#/the-restore). `bundle-malformed` and `no-slot-opens` belong to the command, which opens the file. */
-export const RESTORE_REFUSALS = [
-  "bundle-refused", "bundle-inconsistent", "root-superseded", "face-already-held", "restore-pending", "place-unfounded",
-  "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "record-conflict",
-  "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret", "card-absent", "card-another-face",
-] as const;
-export type RestoreRefusal = (typeof RESTORE_REFUSALS)[number];
-
-/** A restore that refuses. Every refusal lands before the commit record, so before any record moves. */
-export class RestoreRefused extends Error {
-  override readonly name = "RestoreRefused";
-  constructor(readonly reason: RestoreRefusal, message: string) { super(message); }
-}
-
 /** What a restore answers its one caller. Nothing secret. */
 export interface FaceBundleRestored {
   readonly face:     { readonly handleIndex: number; readonly verifyingKey: string };
@@ -111,7 +82,7 @@ export interface FaceBundleRestored {
   /** True where this run found a pending record of this same face and completed it. */
   readonly resumed:  boolean;
   /** The head the key history check read: its sequence, and whether this vessel's own board held a history for the face. */
-  readonly checked:  { readonly seq: number; readonly from: "board" | "bundle" };
+  readonly checked:  CheckedHead;
   /**
    * The face's recovery contact set: `none` where its log still stands one-of-one; `landed` where the bundle carried the set
    * the log commits and its record landed here; `held` where this vessel already held that same record; `absent` where the
@@ -122,91 +93,13 @@ export interface FaceBundleRestored {
   readonly provisional: { readonly couldConfirm: readonly string[] };
   readonly landed:   {
     readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean;
-    readonly handleBook: { readonly landed: number; readonly kept: number };
   };
 }
 
 /** The pending record's plaintext: the target index and the whole body the restore lands. */
 interface Pending { readonly target: number; readonly body: FaceBundleBody }
 
-const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");
-/** The Ed25519 public key (lower hex) a 32-byte seed (lower hex) derives. */
-function publicOfSeed(seedHex: string): string {
-  const key = createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, Buffer.from(seedHex, "hex")]), format: "der", type: "pkcs8" });
-  return Buffer.from((createPublicKey(key).export({ format: "jwk" }) as { x: string }).x, "base64url").toString("hex");
-}
-const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
 const refuse = (reason: RestoreRefusal, message: string): never => { throw new RestoreRefused(reason, message); };
-
-/** Open and read a bundle's body, or refuse: `bundle-refused` where the tag fails, `bundle-inconsistent` where the bytes read as no body. */
-export function openRestoreBody(sealedBody: Uint8Array, bundleKey: Uint8Array): FaceBundleBody {
-  const plain = openFaceBundleBody(sealedBody, bundleKey);
-  if (plain === null) return refuse("bundle-refused", "the bundle's body failed its tag: altered bytes, or another bundle's key. Nothing was read and nothing moved.");
-  try {
-    return readFaceBundleBody(plain) ?? refuse("bundle-inconsistent", "the bundle's body opened and reads as no bundle body. Nothing moved.");
-  } finally { plain.fill(0); }
-}
-
-/**
- * THE BODY AGREES WITH ITSELF: the root's public key derives from its seed, the roster line names that key, the
- * signer's name reads as the root derives it, and the carried log verifies whole from an inception that seats that root under
- * the prefix the anchors name. Answers the recovery commitment that inception carries, which the head check reads: the
- * recovery key itself rests on the face's card, and no byte of a bundle reaches it.
- */
-async function consistent(body: FaceBundleBody): Promise<{ readonly signerDid: string; readonly recoveryCommit: string }> {
-  const inconsistent = (why: string): never => refuse("bundle-inconsistent", `the bundle's own parts disagree (${why}). Nothing moved.`);
-  if (publicOfSeed(body.root.signingKey) !== body.root.verifyingKey) inconsistent("the root's key differs from the one its seed derives");
-  if (body.rosterLine.verifyingKey !== body.root.verifyingKey) inconsistent("the roster line names another key than the root");
-  if (bare(body.anchors.signerDid) !== body.root.verifyingKey) inconsistent("the signer's name differs from the root's key");
-  const signerDid = `0x${body.root.verifyingKey}`;
-  const recoveryCommit = body.kel[0]?.recoverySetHash;
-  if (!recoveryCommit) return inconsistent("the carried key history holds no inception commitment");
-  const inception = mintPersonaInception(signerDid, recoveryCommit);
-  if (inception.prefix !== body.anchors.personaKelPrefix) inconsistent("the prefix differs from the carried inception");
-  if (body.kel[0]!.eventCid !== inception.eventCid) inconsistent("the carried key history does not begin at the root's own inception");
-  if (body.kel.some((e) => e.prefix !== inception.prefix)) inconsistent("the carried key history names another prefix");
-  const verified = await verifyPersonaKelFull(body.kel);
-  if (!verified.ok) inconsistent(`the carried key history fails to verify: ${verified.reason ?? "unverified"}`);
-  // A CARRIED RECOVERY CONTACT SET recomputes the digest it names, and the carried log's own typed first enrolment commits it.
-  const set = body.recoveryContactSet;
-  if (set !== null) {
-    const keys = set.recoveryContacts.map((g) => g.recoveryPubKey);
-    if (new Set(keys).size !== keys.length || recoverySetCommitment(inception.prefix, keys, set.threshold) !== set.recoveryContactSetHash) inconsistent("the carried recovery contact set does not recompute the digest it names");
-    if (!body.kel.some((e) => e.kind === RECOVERY_CONTACT_ENROLMENT_KIND && e.nextRecoverySetHash === set.recoveryContactSetHash)) inconsistent("the carried recovery contact set names a digest no enrolment in the carried key history commits");
-  }
-  return { signerDid, recoveryCommit };
-}
-
-/**
- * THE FACE'S CURRENT KEY HISTORY STILL ACCEPTS THE ROOT. Every event this vessel reads for the face, off its own
- * board and off the carried log, folds through the ONE reader (`foldPersonaContests`): an event that does not
- * verify moves nothing, and two verified events at one seat read as a fork the fold never settles. The lineage
- * must begin at the root's own inception and must not fork; its newest event, a rotation still open to contest
- * among them, must name the root as the operating key and commit recovery to the root's own recovery key.
- */
-async function currentHead(body: FaceBundleBody, carried: readonly PersonaKelEvent[], repo: Repo, signerDid: string, recoveryCommit: string): Promise<FaceBundleRestored["checked"] & { readonly enrolledSet: string | null; readonly eventCid: string }> {
-  const board = await readLocalPersonaKelEvents(repo, body.anchors.personaKelPrefix);
-  const fold = foldPersonaContests([...board, ...carried].sort((a, b) => a.seq - b.seq));
-  const head = fold.kel[fold.kel.length - 1];
-  if (!head || fold.kel[0]!.eventCid !== body.kel[0]!.eventCid) return refuse("bundle-inconsistent", "the key history this vessel reads for the face does not begin at the root's own inception. Nothing moved.");
-  if (fold.fork !== null) {
-    return refuse("root-superseded", `the key history this vessel reads for the face FORKS at sequence ${fold.fork.seq}: two verified events claim one seat, and no reader settles that by order. Nothing moved.`);
-  }
-  // THE ROOT STILL ANSWERS: it operates, and recovery rests with its own key, or with the set the root itself enrolled
-  // by the typed first event, which the one reader admits only over a one-of-one head under the same op-key.
-  const enrolled = head.kind === RECOVERY_CONTACT_ENROLMENT_KIND;
-  if (bare(head.opKeyDid) !== bare(signerDid) || (!enrolled && head.nextRecoverySetHash !== recoveryCommit)) {
-    return refuse("root-superseded", `the newest key event this vessel reads for the face (sequence ${head.seq}) names another operating key or commits recovery to another key set: the face's current key history no longer accepts this root. Nothing moved.`);
-  }
-  if (body.recoveryContactSet !== null && body.recoveryContactSet.recoveryContactSetHash !== head.nextRecoverySetHash) {
-    return refuse("root-superseded", `the newest key event this vessel reads for the face (sequence ${head.seq}) commits another recovery contact set than the one this bundle carries. Nothing moved.`);
-  }
-  // WHERE THE HEAD CAME FROM: this vessel's own board where the board itself holds that event, the bundle otherwise.
-  return {
-    seq: head.seq, from: board.some((event) => event.eventCid === head.eventCid) ? "board" : "bundle",
-    enrolledSet: enrolled ? head.nextRecoverySetHash : null, eventCid: head.eventCid,
-  };
-}
 
 /** Read the pending record, or null where none stands. A record that stands and reads as no pending record refuses by name. */
 async function readPending(): Promise<Pending | null> {
@@ -249,11 +142,10 @@ async function preflight(body: FaceBundleBody, target: number, founding: boolean
   if (orphan !== null && orphan !== body.root.verifyingKey) refuse("orphan-names-another-key", `a root record stands at h${target} under another key, with no roster line. Nothing moved.`);
   if ((await loadIdentityAnchors(target)) !== null || (target === 0 && faceStands())) refuse("index-held", `a face already stands lit at h${target}. Nothing moved; name a free index with as=<N>.`);
   if (target > 0 && !faceStands()) refuse("founding-face-unlit", `no founding face stands on this vessel, and a face at h${target} rides beside one. Nothing moved; restore at index 0 (as=0), or light the founding face first.`);
-  // EVERY RECORD THE LANDING WILL READ, read now: a names record or a handle-book that stands and does not read whole
+  // EVERY RECORD THE LANDING WILL READ, read now: a names record that stands and does not read whole
   // refuses here, by its own name, before the commit record. The landing then meets no record it has not already read.
   await (await makeNodePersonaPetnameStore()).get(target);
   await (await makeNodePersonaDeclarationStore()).get(target);
-  await loadNodeHandleBook(target);
   for (const key of body.faceProofKeys) {
     const secret = Uint8Array.from(Buffer.from(key.secret, "hex"));
     try {
@@ -298,9 +190,6 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
     const standing = await store.get(target);
     if (standing?.handle === undefined) { await store.set(target, { ...(standing ?? {}), handle: body.names.handle }); handle = true; }
   }
-  const book = await loadNodeHandleBook(target);
-  const handleBook = await book.landFor(body.root.verifyingKey, { era: HANDLE_BOOK_SNAPSHOT_ERA, records: body.handleBook.records });
-  if (handleBook.landed > 0 || handleBook.kept > 0) await saveNodeHandleBook(target, book);
   // THE RECOVERY CONTACT SET lands where none stands; the same set there stays as it stands.
   let recoveryContactSet: "landed" | "held" | null = null;
   const record = recoveryContactRecordOf(body);
@@ -317,7 +206,7 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
   // THE ROOT AND ITS ROSTER LINE LAND LAST among the records: every reader that asks "does this vessel hold the face"
   // reads the roster, so a restore that stopped sooner still reads as one that owes.
   await landPersonaRoot(target, { signingKey: body.root.signingKey, verifyingKey: body.root.verifyingKey }, ward!);
-  return { faceProofKeys: body.faceProofKeys.length, petname, handle, handleBook, recoveryContactSet };
+  return { faceProofKeys: body.faceProofKeys.length, petname, handle, recoveryContactSet };
 }
 
 /**
@@ -363,16 +252,9 @@ export async function restoreFaceBody(args: {
   readonly founding?: () => Promise<void>;
 }): Promise<FaceBundleRestored> {
   const { body } = args;
-  // THE ADDRESS SECRET RIDES THE BUNDLE: a restore lands the face's own, so its catalog document follows it here, and
-  // never mints a fresh one. A body that names none refuses by name.
-  if (!body.addressSecret) {
-    refuse("no-address-secret", "the bundle carries no address secret for the face, so the restored face could find no catalog document of its own: cut the bundle again on a vessel that wears the face; only the paper door may carry none. Nothing moved.");
-  }
-  const { signerDid, recoveryCommit } = await consistent(body);
+  const agreed = await bodyAgrees(body), { signerDid, recoveryCommit } = agreed;
   const card = args.card ?? refuse("card-absent", "a backup file brings a face back only beside its card, since the card alone seats a new device in the face's circle. Nothing moved. Two ways on: run this again with the card or any two of its sheets, or join this device from one that still wears the face (`lares fleet join`).");
-  if (sealKeySetHash([card.recovery], 1) !== recoveryCommit || (body.personaGroup !== null && bare(body.personaGroup.key) !== publicOfSeed(Buffer.from(card.circle).toString("hex")))) {
-    refuse("card-another-face", "this card grew another face than the one the backup carries. Nothing moved.");
-  }
+  await cardGrewBody(body, agreed, card);
 
   let pending = await readPending();
   const resumed = pending !== null;
@@ -384,7 +266,7 @@ export async function restoreFaceBody(args: {
   return args.withRepo(async (repo) => {
     // The head check runs on every run, a resumed one too, over EVERY event in reach: this vessel's board, the
     // pending record's log, and the log of the bundle handed in now (another cut of the face may carry a newer head).
-    const checked = await currentHead(body, [...(pending?.body.kel ?? []), ...body.kel], repo, signerDid, recoveryCommit);
+    const checked = await rootStillAnswers(body, [...(pending?.body.kel ?? []), ...body.kel], await readLocalPersonaKelEvents(repo, body.anchors.personaKelPrefix), signerDid, recoveryCommit);
     if (pending !== null && args.as !== undefined && args.as !== pending.target) {
       refuse("restore-pending", `a restore of this face already stands pending at h${pending.target}: run the same restore again with no other index, and it completes there. Nothing moved.`);
     }

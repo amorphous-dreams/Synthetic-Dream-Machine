@@ -53,7 +53,7 @@ export const LARES_SURFACE_STATE = "$:/temp/lares/surface";
 /** LOCAL state: the live switcher list + pin/surface/recipe (volatile temp slot, never synced). */
 export { SWITCHER_STATE_TITLE };
 /** LOCAL state: the name typed for a wiki not made yet (volatile temp slot, never synced). */
-const NEW_WIKI_STATE = "$:/temp/lares/state/new-wiki";
+const NEW_WIKI_STATE = "$:/temp/lares/state/new-realm";
 const WRAPPER_TITLE   = "$:/lares/ui/surface-switch";
 const WORKING_TITLE   = "$:/lares/ui/working-surface";
 const PAGECTRL_TITLE  = "$:/lares/ui/PageControls/daemon";
@@ -91,14 +91,12 @@ const WRAPPER_BODY = `<$list filter="[{${LARES_SURFACE_STATE}}!is[blank]]" varia
 const WORKING_BODY = `\\whitespace trim
 \\function wiki.field() [<wiki>addprefix[name-]]
 \\function wiki.reads(wiki) [<wiki>addprefix[${NAMES_BOOK}]get[caption]trim[]!is[blank]] ~[[${SWITCHER_STATE_TITLE}]get<wiki.field>!is[blank]] ~[<wiki>]
-\\function wiki.taken() [list[${SWITCHER_STATE_TITLE}]] :map[function[wiki.reads],<currentTiddler>] +[lowercase[]]
-! daemon · Working Surface
-
-<div class="lares-daemon-surface" data-lares-surface="working">
-
-<h2 class="lares-switcher-title">Wikis</h2>
-<div class="lares-switcher-list">
-<$list filter="[list[${SWITCHER_STATE_TITLE}]]" variable="wikiSlug" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No wikis yet — make one below.</p>">
+\\function wiki.page() [<currentTiddler>addprefix[${NAMES_BOOK}]]
+\\function wikis.loose() [list[${SWITCHER_STATE_TITLE}]] :filter[function[wiki.page]get[names]else[]!match[realm]] :filter[function[wiki.page]tags[]field:names[realm]count[]match[0]]
+\\function wikis.in(realm) [list[${SWITCHER_STATE_TITLE}]] :filter[function[wiki.page]tags[]match<realm>]
+\\function words.all() [list[${SWITCHER_STATE_TITLE}]] :map[function[wiki.reads],<currentTiddler>] [prefix[${NAMES_BOOK}]field:names[realm]get[caption]] +[lowercase[]]
+\\function words.in(realm) [function[wikis.in],<realm>] [function[wikis.loose]] :map[function[wiki.reads],<currentTiddler>] [<realm>get[caption]] +[lowercase[]]
+\\procedure wiki-entry(wikiSlug)
 <$let heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}} awakeHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!awake}] +[match<wikiSlug>] }}}>
 <div class="lares-switcher-entry">
 <$button class="lares-switch-btn" data-lares-wiki=<<wikiSlug>>>
@@ -107,26 +105,40 @@ const WORKING_BODY = `\\whitespace trim
 </$button>
 </div>
 </$let>
-</$list>
-</div>
-<$list filter="[{${SWITCHER_STATE_TITLE}!!refused}!is[blank]]" variable="why"><p class="lares-switcher-refused" data-lares-refused><$text text=<<why>>/></p></$list>
-<div class="lares-wiki-new">
-<$let word="${WIKI_WORD.source}" slug={{{ [{${NEW_WIKI_STATE}!!slug}trim[]] }}}>
-<$edit-text tiddler="${NEW_WIKI_STATE}" field="slug" tag="input" placeholder="a short name, like garden"/>&#32;<$list filter="[<slug>regexp<word>] -[function[wiki.taken]]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [function[wiki.taken]match<slug>then[that wiki stands already: open it above]] ~[[a wiki name takes lowercase letters, digits, - and _]] }}}/></span></$list>""">
-<p class="lares-wiki-new-where">Make it in which realm?</p>
-<$list filter="[prefix[${NAMES_BOOK}]field:names[realm]sort[caption]]" variable="realm">
-<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-in-realm={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}}>
-<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>> ${LARES_VERB_ARG_PREFIX}realm={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}} ${LARES_VERB_ARG_PREFIX}new-realm=""/>
-in&#32;<$text text={{{ [<realm>get[caption]] }}}/>
-</$button>&#32;
-</$list>
-<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-new-realm=<<slug>>>
-<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>> ${LARES_VERB_ARG_PREFIX}realm="" ${LARES_VERB_ARG_PREFIX}new-realm=<<slug>>/>
-in a new realm,&#32;<$text text=<<slug>>/>
+\\end
+\\procedure wiki-maker(typed taken into says hint)
+<$let word="${WIKI_WORD.source}" slug={{{ [<typed>get[slug]trim[]] }}} result={{{ [<typed>addsuffix[/answer]] }}}>
+<$edit-text tiddler=<<typed>> field="slug" tag="input" placeholder=<<hint>>/>&#32;<$list filter="[<slug>regexp<word>] -[subfilter<taken>]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [subfilter<taken>match<slug>then[stands already]] ~[[small letters, digits and dashes, with no space]] }}}/></span></$list>""">
+<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-new-in={{{ [<into>!is[blank]] ~[<slug>] }}}>
+<$action-call $word="lar:///engine.place.makes" title={{{ [<into>!is[blank]addsuffix[:lar://]addsuffix<slug>addsuffix[/]] ~[<slug>addsuffix[:lar:///]] }}} create="true" $result=<<result>> $request=<<result>>/>
+<$text text=<<says>>/>&#32;<$text text=<<slug>>/>
 </$button>
 </$list>
+<$list filter="[<result>get[band]match[void]]" variable="_"><$transclude $variable="lares-call-card" result=<<result>> request=<<result>>/></$list>
 </$let>
+\\end
+! daemon · Working Surface
+
+<div class="lares-daemon-surface" data-lares-surface="working">
+
+<h2 class="lares-switcher-title">Wikis</h2>
+<div class="lares-switcher-list">
+<$list filter="[list[${SWITCHER_STATE_TITLE}]limit[1]]" variable="_" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No wikis yet. Make a realm below.</p>"/>
+<$list filter="[function[wikis.loose]]" variable="one"><<wiki-entry wikiSlug=\`$(one)$\`>></$list>
 </div>
+<$list filter="[prefix[${NAMES_BOOK}]field:names[realm]sort[caption]]" variable="realm">
+<$let home={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}}>
+<div class="lares-realm" data-lares-realm=<<home>>>
+<$list filter="[list[${SWITCHER_STATE_TITLE}]match<home>]" variable="_" emptyMessage="<h3><$text text={{{ [<realm>get[caption]] }}}/></h3>"><<wiki-entry wikiSlug=\`$(home)$\`>></$list>
+<div class="lares-realm-wikis" style="padding-left:1.5em">
+<$list filter="[function[wikis.in],<realm>]" variable="one"><<wiki-entry wikiSlug=\`$(one)$\`>></$list>
+<div class="lares-wiki-here"><$transclude $variable="wiki-maker" typed={{{ [<home>addprefix[${NEW_WIKI_STATE}/]] }}} taken="[function[words.in],<realm>]" into=<<home>> says="make the wiki" hint={{{ [[a new wiki in]] [<realm>get[caption]] +[join[ ]] }}}/></div>
+</div>
+</div>
+</$let>
+</$list>
+<$list filter="[{${SWITCHER_STATE_TITLE}!!refused}!is[blank]]" variable="why"><p class="lares-switcher-refused" data-lares-refused><$text text=<<why>>/></p></$list>
+<div class="lares-wiki-new"><$transclude $variable="wiki-maker" typed="${NEW_WIKI_STATE}" taken="[function[words.all]]" says="make the realm" hint="a new realm, like garden"/></div>
 
 <h2 class="lares-recipe-title">Recipe —&#32;<$text text={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}!is[blank]] :map[function[wiki.reads],<currentTiddler>] ~[[(none)]] }}}/></h2>
 <div class="lares-recipe" data-lares-recipe={{${SWITCHER_STATE_TITLE}!!recipeSlug}}>
@@ -226,6 +238,7 @@ export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
       ...Object.fromEntries([...names, ...userIds]) as Record<string, string>,
       title:      SWITCHER_STATE_TITLE,
       list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
+      handed:        JSON.stringify(Array.isArray(args["handed"]) ? args["handed"] : []), // the wikis somebody handed over, each with its maker and that maker's words
       awake:         str("active"),      // the ones whose island stands now
       held:          str("held"),
       surface:       str("surface"),

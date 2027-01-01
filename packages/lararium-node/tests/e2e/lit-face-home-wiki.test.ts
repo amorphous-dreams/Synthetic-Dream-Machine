@@ -124,7 +124,7 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
   finally { await front.close(); }
 }
 
-/** Make a wiki by its word over the composition's served front, as `lares wiki init` asks it; answers the id it runs under, which a setting holds so no rename moves it. */
+/** Make a wiki by its word over the composition's served front; answers the id it runs under, which a setting holds so no rename moves it. */
 async function mintWiki(at: Staged, vessel: NodeVesselResult, slug: string): Promise<string> {
   const minted = await askVerb(at, vessel, "init-wiki", { slug });
   expect(minted["status"], `the face mints its wiki: ${JSON.stringify(minted)}`).toBe("done");

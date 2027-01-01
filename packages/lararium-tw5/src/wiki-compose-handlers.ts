@@ -72,7 +72,7 @@ async function recipeToEdit(
  * "already-in-stack" without mutation.
  *
  * The bag must already resolve to an Automerge doc the daemon's repo
- * can find. Minting fresh bags is out of scope (`wiki init` or specific
+ * can find. Minting fresh bags is out of scope (`init-wiki` or specific
  * mint ceremonies handle that).
  */
 export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
@@ -85,7 +85,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
     // wiki's default (oracle) is adopted into the catalog on the first edit.
     const { recipeTitle, recipeRec, adopt, standsAt } = await recipeToEdit(
       opts, slug, "lares-cli:wiki-add-bag",
-      `recipe not found for "${slug}" — run \`lares wiki init ${slug}\` first`,
+      `recipe not found for "${slug}" — run \`lares put title=${slug}:lar:/// create=true\` first`,
     );
 
     const stack = bagStackFromRec(recipeRec), bagUrl = bagMeant((await opts.catalog.handle()).doc(), named, stack, null);

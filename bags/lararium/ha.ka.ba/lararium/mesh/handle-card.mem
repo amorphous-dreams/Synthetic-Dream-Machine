@@ -80,7 +80,7 @@ derives the semantic act CID from the card's unsigned identity, while `handleCar
 unsigned card. Re-signing or changing a parent set therefore cannot preserve an act identity by accident.
 The KEL carried by the card remains the separate key-rotation and burn chain.
 
-''The announce reader rule'' (`HandleBook` + `foldHandleCardsDetailed`) verifies every card, requires complete
+''The announce reader rule'' (`peopleHeard` · `claimsOnBoard`, over `foldHandleCardsDetailed`) verifies every card, requires complete
 causal ancestry, and fails closed on malformed, cross-nym, self-parent, forged, missing-parent, or equivocal
 fronts. An incomplete descendant is `unavailable`; incomparable admissible heads are `unsettled`; only one
 verified settled head becomes the recognition projection. Persistence crosses the same asynchronous restore boundary,
@@ -229,7 +229,7 @@ rotation, a graft and an owner-burn each name a member key the chain cannot vouc
 their own key "the owner's head", under any bytes for a signature, builds a chain that reads structurally
 whole. So a reader with no resolver trusts the inception's Handle key alone. A chain carrying any later step
 answers `handle-rotation-unverified`: at `verifyHandleCard`, at `recognizeHandle`, at `acceptHandleUpdate`, at
-the card fold, at `HandleBook`, at `verifyAttestation`, at `headHandleKey` and `currentOwnerSet`. No such
+the card fold, at `peopleHeard`, at `verifyAttestation`, at `headHandleKey` and `currentOwnerSet`. No such
 reader ever falls back to the inception key either, since a later step may lawfully rotate it out. One step
 carries its own proof and reads `burned` here: a self-burn standing directly on the inception, which the
 inception's own Handle key signed.
@@ -252,13 +252,16 @@ Both fail CLOSED on the first break. The tiers are the ONE seam where the siblin
 plane, kept as an interface so this module never imports the persona-KEL.
 
 ''The four acts stand once'' (`handleActs`, `handle-acts.ts`): publish, rotate, burn and attest, one law for a node, a
-tab and a phone, each handing in its own ground. Three rules carry them:
+tab and a phone, each handing in its own ground. Four rules carry them:
 
 * ''The board says where a name stands.'' Its settled card gives the chain, the display name and the heads the next card
 links; a device's own record only names which name to look for. A device that never published the name derives it from the
 root, so the phone turns a key the lost laptop held.
 * ''The seated key climbs with the chain'' (`seatedRung`): an act signs under the rung the last rotation seated. A new display
 name keeps the chain whole, and a buried name refuses every act. The face claims its next name on the first free rung of its key ladder, past every key the buried chain seated; each device climbs to the same rung by the board alone.
+* ''The name grows from the face's own root, at one fixed place'' (`NAME_PLACE`), never from the number a device gives that face: a
+face that stands second in a house and first in a browser claims one name. A device that joined the face holds no root, so a page
+there asks for the face's card, whose root signs that one act and rests nowhere.
 * ''Two devices that renamed a name apart'' leave two heads over one chain. The next publish links both, and the name reads
 whole again. Chains that parted by two rotations stay unread, since no card can say which key leads.
 
@@ -281,7 +284,7 @@ the bytes; the read-open oracle plane serves the published blob.
 ''Invariant law.'' The announce board (`handle-announce`) admits ANY nym's card. `writeHandleAnnounce` runs no
 membership check — a card lands at its key though its nym stands in no PersonaGroup, no cabal, and no
 recogniser's book. `readHandleAnnounces` filters SHAPE and certifies nothing. ''Standing arrives only as a READ
-verdict'', off the card's own chain (`verifyHandleCard` · `HandleBook`), at the tier the verdict names.
+verdict'', off the card's own chain (`verifyHandleCard` · `peopleHeard`), at the tier the verdict names.
 
 ''A membership gate on the WRITE path reads as a REGRESSION, never a hardening.'' Refusing a stranger at write
 time obliges the writer to consult a set of who-may-announce, and that set ''IS'' the compiled registry the
@@ -307,6 +310,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoa-v3XzqkPbHmI2BRoQT-mHVxILyckKeWispCc7zXY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lI5dmSTdRjZawS__sFEqBTyc4yCki-wqgBDPDVjCXKA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

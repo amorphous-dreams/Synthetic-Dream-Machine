@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { parseTitleList } from "./field-form.js";
-import { linksOf, livingLink, NAMES_BOOK, titleList as text, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { linksOf, livingLink, NAMES_BOOK, renameThing, titleList as text, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 
 const tagsOn = (link: Pick<HolderLink, "fields">): readonly string[] => (parseTitleList(link.fields["tags"]) ?? []).map(String);
 
@@ -36,6 +36,23 @@ export function standIn(book: PlaceBook, id: string, realm: string): PageToSave 
   if (!link || (link.names !== "wiki" && link.names !== "bag") || (worn.length === 1 && worn[0] === realm)) return null;
   return { ...link.fields as Record<string, string>, title: link.title, tags: text([...tagsOn(link).filter((tag) => !tag.startsWith(NAMES_BOOK)), realmTag(realm)]) };
 }
+
+/**
+ * Turn a place: the word its holder calls it by, the realm a wiki stands in, or both, as ONE page, so no reader meets half of it. Null where it
+ * reads so already, or the book holds no such thing.
+ */
+export function turnThing(book: PlaceBook, id: string, to: { readonly word?: string; readonly realm?: string }): PageToSave | null {
+  const moved = to.realm === undefined ? null : standIn(book, id, to.realm), link = livingLink(linksOf(book), id);
+  if (!link || to.word === undefined || to.word === link.word) return moved;
+  return renameThing(moved === null ? book : { titles: () => book.titles(), page: (title) => title === moved.title ? moved : book.page(title) }, id, to.word);
+}
+
+/**
+ * The first page a holder writes for a wiki or a bag somebody handed them: their own word for it, and the realm of theirs it stands in. It names no
+ * finder, since somebody else began it, so nothing here ever takes it for one this holder made.
+ */
+export const callHanded = (thing: { readonly id: string; readonly names: "wiki" | "bag"; readonly word: string; readonly realm?: string }): PageToSave =>
+  ({ title: NAMES_BOOK + thing.id, caption: thing.word, names: thing.names, ...(thing.realm === undefined ? {} : { tags: realmTag(thing.realm) }) });
 
 /** The tag several things joined into one wear on together: their realm where all stand in the same one, and none where they differ. */
 export function tagsOfAll(links: readonly Pick<HolderLink, "fields">[]): { readonly tags?: string } {

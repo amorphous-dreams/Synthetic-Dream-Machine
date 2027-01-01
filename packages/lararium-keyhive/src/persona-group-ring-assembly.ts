@@ -5,7 +5,7 @@
  * records. `makePersonaGroupIdentityRing` (mesh) holds that verdict; this function hands it the inputs every
  * vessel reads the same way:
  *
- *   · `governs`         — the face's five plane doc-ids, resolved off the vessel's own catalog
+ *   · `governs`         — the face's four plane doc-ids, resolved off the vessel's own catalog
  *                         (`governedPlaneDocIds`, the resolution `DeterministicFederationGate` runs);
  *   · `provenVesselKey` — the trailing 64 hex of what the peer PROVED (`provenVesselKeyOf`), never a claim;
  *   · `isOwnHand`       — the vessel's own in-process hand, never questioned;
@@ -73,7 +73,6 @@ export async function assemblePersonaGroupRing(input: PersonaGroupRingInput): Pr
   const prefix = `${FACE_GRANT_PREFIX}${group}/`;
 
   return makePersonaGroupIdentityRing({
-    personaGroupId: group,                    // the ring holds the face's group: every island this fleet holds keys off it
     governs: (documentId) => governedDocIds.has(documentId),
     ...(input.isOwnHand ? { isOwnHand: input.isOwnHand } : {}),
     provenVesselKey: (peerId) => provenVesselKeyOf(input.provenKeyOf(peerId)),

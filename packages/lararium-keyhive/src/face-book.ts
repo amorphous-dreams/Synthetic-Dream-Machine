@@ -4,7 +4,8 @@
  * THE BOOK RESTS IN THE DAEMON WIKI'S PRIVATE LAYER, at the address the face's private name computes (`wikiLayers`), sealed in the
  * face's own home. So every device of the face finds one book, and nobody else holds a key to it.
  *
- * A FOUNDING OPENS IT (`openFaceBook`), and no later act does. A device that joined holds the layer blank until its pages travel, and a
+ * A FOUNDING OPENS IT (`openFaceBook`), and so does a face brought back by its card and a backup that lacked it, since no other device may live
+ * to send one. No other act does. A device that joined holds the layer blank until its pages travel, and a
  * blank layer reads as a book that has not come (`comeBook`): a device that opened one there would let a person make a wiki twice.
  *
  * A MAKING RESTS ITS PAGE BEFORE IT ANSWERS (`bookOfFace().make`), so a making cut short finds the same id when it runs once more.
@@ -14,14 +15,15 @@
  */
 import type { DocHandle } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { bookOfDoc } from "@lararium/mesh/doc-book";
 
-import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { landRecords, movedFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
-import { realmsWorn, standIn, realmWordsOf } from "@lararium/mesh/stands-in";
+import { callHanded, realmsWorn, standIn, turnThing, realmWordsOf } from "@lararium/mesh/stands-in";
 import { circlesIn, type CircleInBook, type PeopleChange } from "@lararium/mesh/people-book";
 import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
@@ -33,11 +35,7 @@ import type { FaceHome } from "./face-home.js";
 const OWN_FACE_WORD = "mine";
 
 /** The pages a private layer holds, read as a book: a deleted page names nothing. */
-const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => {
-  const tiddlers = layer.doc()?.tiddlers;
-  const standing = (title: string) => { const held = ownEntry(tiddlers, title) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held) ? plainRecordOrNull(held)?.tiddler ?? null : null; };
-  return { titles: () => Object.keys(tiddlers ?? {}).filter((title) => standing(title) !== null), page: standing };
-};
+const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => bookOfDoc(() => layer.doc());
 
 /** `privateName` hands over a fresh copy of the face's private name; each call spends one (`wikiLayers` wipes it). */
 const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): Promise<DocHandle<LarDoc>> =>
@@ -51,6 +49,12 @@ const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, pag
   await home.flush([layer.documentId]);
 };
 
+/** How many people the book in this layer names, or null where the book has not come: a blank layer never reads as a book that knows nobody. */
+export function peopleInLayer(layer: DocHandle<LarDoc>): number | null {
+  const book = comeBook(bookOfLayer(layer), ownFace);
+  return book && new Set(circlesIn(book).flatMap((circle) => circle.people.map(({ nym }) => nym))).size;
+}
+
 /** Open a face's book at its founding: its own face's page, written once. A founding that runs again finds the page and writes none. */
 export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): Promise<void> {
   const layer = await layerOf(home, privateName), page = openBook(bookOfLayer(layer), OWN_FACE_WORD);
@@ -61,6 +65,11 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 export interface FaceBook {
   /** The id of the wiki, the bag or the realm this face calls `word`, made where none stands; a fresh wiki or bag stands in `realm`. One that stands already stays where it stands. */
   make(word: string, names?: "wiki" | "bag" | "realm", realm?: string): Promise<WikiMaking>;
+  /**
+   * Turn a place in one saved page: the word this face calls it by, the realm a wiki stands in, or both (`turnThing`). `handed` says that somebody
+   * handed this face the thing, so a word for one the book holds no page for writes its first (`callHanded`).
+   */
+  turn(id: string, to: { readonly word?: string; readonly realm?: string }, handed?: "wiki" | "bag"): Promise<{ readonly id: string; readonly moved: boolean } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
   /** Move a wiki or a bag to another realm, both by id. */
   stand(id: string, realm: string): Promise<{ readonly realm: string } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
   /** What this face calls each realm. */
@@ -68,6 +77,8 @@ export interface FaceBook {
   /** The realms each wiki and bag stands in: one as a rule, none where its page names none, more where two devices moved it apart. */
   standing(): Promise<ReadonlyMap<string, readonly string[]>>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** The book itself, read as it stands at each ask; null where it has not come. */
+  pages(): Promise<PlaceBook | null>;
   /** What this face calls each bag it made that stands with no wiki around it. */
   bags(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki gathered into another, with the one it goes on as. */
@@ -120,6 +131,23 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
         return { realm: to.id };
       });
     },
+    turn: async (id, to, handed) => {
+      const layer = await layerOf(home, privateName);
+      return inTurn(layer, async () => {
+        const book = comeBook(bookOfLayer(layer), ownFace);
+        if (book === null) return { refusal: "not-here-yet" as const };
+        const links = linksOf(book), thing = livingLink(links, id);
+        if (to.realm !== undefined && livingLink(links, to.realm)?.names !== "realm") return { refusal: "no-such-name" as const };
+        if (thing === null) {
+          if (handed === undefined || to.word === undefined) return { refusal: "no-such-name" as const };
+          await rest(home, layer, callHanded({ id, names: handed, word: to.word, ...(to.realm === undefined ? {} : { realm: to.realm }) }));
+          return { id, moved: true };
+        }
+        const page = turnThing(book, id, to);
+        if (page !== null) await rest(home, layer, page);
+        return { id: thing.id, moved: page !== null };
+      });
+    },
     realms: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "realm"),
     standing: async () => {
       const links = linksOf(bookOfLayer(await layerOf(home, privateName)));
@@ -133,6 +161,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    pages: async () => comeBook(bookOfLayer(await layerOf(home, privateName)), ownFace),
     bags: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "bag"),
     joined: async () => {
       const book = bookOfLayer(await layerOf(home, privateName)), links = book === null ? [] : linksOf(book);

@@ -27,10 +27,10 @@ describe("one word rests a whole house and one word wakes it", () => {
   beforeAll(async () => {
     h = await standWholeHouse(); outbox = join(h.house, "run", "outbox");
     await ok(h.up(), "up");
-    await ok(h.lares("wiki", "init", "garden"), "garden");
+    await ok(h.lares("put", "title=garden:lar:///", "create=true"), "garden");
     await ok(h.lares("put", "title=lar://garden/#Rose", "text=ana's rose"), "rose");
     await ok(h.lares("wear", "1", "yes=true"), "wear 1");
-    await ok(h.lares("wiki", "init", "orchard"), "orchard");
+    await ok(h.lares("put", "title=orchard:lar:///", "create=true"), "orchard");
     await ok(h.lares("put", "title=lar://orchard/#Pear", "text=ben's pear"), "pear");
     await ok(h.lares("put", "title=Home", "text=ben's own page"), "home");
   }, 0);

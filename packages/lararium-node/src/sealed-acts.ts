@@ -3,7 +3,7 @@
  *
  * ── WHY AN ACT NEVER RIDES A STORE VERB ─────────────────────────────────────────────────────────
  * A store verb's output lands in the daemon's document as an outcome, in the clear, and the digest of its
- * arguments lands in its verdict record. A roster key, a pet-name or a handle-book snapshot on that road would leave
+ * arguments lands in its verdict record. A roster key or a pet-name on that road would leave
  * its sealed record and rest in an unsealed document. So these acts ride the CUSTODY DOOR (`custody-frames`, the
  * `act` frame): the vessel's main thread runs the act against the holder a person already unlocked, and the
  * answer returns to the one caller on the owner-only socket and nowhere else.
@@ -36,25 +36,23 @@
  *
  * Node-main only: a worker never imports this module.
  */
-import { renameWikiOwner } from "./realm-labels.js";
 import { faceWho } from "@lararium/mesh/face-who";
 import { faceRouteBindDigest, FaceRouteRefused, withFaceRoute } from "./face-route.js";
 import { wardCredentialOfArgs, type WardCredential } from "./ward-credential.js";
 import { FaceNotNamed, resolveFace } from "./face-selector.js";
 import { unlockedFaceOrdinals } from "./custody-seat.js";
-import { HandleBook, type HandleBookSnapshot } from "@lararium/mesh/handle-book";
 import { type PersonaDeclaration } from "@lararium/mesh/persona-declare";
 import { CarriedCharterError, carriedReadings } from "./carried-set.js";
 import { acceptCofound, joinCofound, openCofound, sealCofoundAct } from "./cofound-ceremony.js";
 import { abandonRollCircleAct, cardOf, fileRollCircleAct, joinRollCircleAct, openRollCircleAct, signRollCircleAct } from "./roll-circle-ceremony.js";
 import { NexusContractError, runNexusAcceptCarriage, runNexusRollPriorAnchorCheck } from "./commands/nexus-contract.js";
-import { loadNodeHandleBook, saveNodeHandleBook } from "./node-circle-store.js";
 import {
   listPersonaRosterLines, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, orphanPersonaRoots,
 } from "./node-vessel-identity.js";
 import type { Repo } from "@automerge/automerge-repo";
-import type { BackupDoor } from "./face-bundle-cut.js";
-import { RestoreRefused, restoreFaceBundle } from "./face-bundle-restore.js";
+import type { BackupDoor } from "@lararium/keyhive/face-bundle-cut";
+import { RestoreRefused } from "@lararium/keyhive/face-restore-read";
+import { restoreFaceBundle } from "./face-bundle-restore.js";
 import { HostRefusal, runHostInvite, runHostRoll, runHostState } from "./commands/host.js";
 import { runWalkInvite, runWalkState, runWalkTake, WalkRefusal } from "./commands/walk.js";
 import { NexusKeyReissueRefused, runNexusKeyReissue } from "./nexus-key-reissue.js";
@@ -64,7 +62,7 @@ import {
   SealCeremonyRefusal, armGenesis, armRoll, bindCrossing, heldSeatsAmong, openCrossing, readBackStandsIn, readCrossing, retireSeats,
   sealCrossing, signCrossing, signLicensedInception, signLicensedSealRoll, witnessCrossing,
 } from "./seal-ceremony.js";
-import { larHouseRoot, larSealHome } from "./vessel-paths.js";
+import { larSealHome } from "./vessel-paths.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 
 /** What an act reads from the composition it runs beside. */
@@ -168,8 +166,6 @@ export const SIGN_IMAGE_LIMIT = 64 * 1024;
 export const TEXT_ARG_LIMIT = 256 * 1024;
 /** The longest label a record takes (a pet-name, a Handle, a chair, a witness's note), in characters. */
 export const LABEL_ARG_LIMIT = 512;
-/** The largest handle-book snapshot a record takes, as the characters of its JSON spelling. */
-export const SNAPSHOT_ARG_LIMIT = 4 * 1024 * 1024;
 
 const label: Kind<string> = { label: `a non-empty string, ${LABEL_ARG_LIMIT} characters at most`, read: (v) => (typeof v === "string" && v.length > 0 && v.length <= LABEL_ARG_LIMIT ? v : undefined) };
 const text: Kind<string> = { label: "a non-empty string", read: (v) => (typeof v === "string" && v.length > 0 && v.length <= TEXT_ARG_LIMIT ? v : undefined) };
@@ -193,16 +189,6 @@ const declaration: Kind<PersonaDeclaration> = {
       ...(typeof d["seat"] === "boolean" ? { seat: d["seat"] } : {}),
       ...(typeof d["chair"] === "string" ? { chair: d["chair"] } : {}),
     };
-  },
-};
-const snapshot: Kind<HandleBookSnapshot> = {
-  label: `a handle-book snapshot, ${SNAPSHOT_ARG_LIMIT} characters of JSON at most`,
-  read: (v) => {
-    if (!v || typeof v !== "object" || Array.isArray(v) || !Array.isArray((v as { records?: unknown }).records)) return undefined;
-    // The bound reads the snapshot's own spelling; the recogniser's restore then verifies every record it keeps.
-    let spelled: string;
-    try { spelled = JSON.stringify(v); } catch { return undefined; }
-    return spelled.length <= SNAPSHOT_ARG_LIMIT ? (v as HandleBookSnapshot) : undefined;
   },
 };
 const selfName: Kind<PersonaSelfNameKind> = {
@@ -370,7 +356,7 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
   // a crossing, its consent to a Nexus's carriage, its first recovery contacts, and its confirm of its own restored standing.
   "persona.reissue", "walk.take", "host.roll", "crossing.sign", "crossing.witness", "carriage.accept", "persona.recovery-contact.enrol", "persona.confirm",
   // Read or write what the face alone keeps: its handle book, and its names in its own selves record.
-  "handle-book.load", "handle-book.save", "selves.carry", "selves.clear",
+  "selves.carry", "selves.clear",
 ]);
 
 /**
@@ -425,7 +411,6 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
  *   host.state            what this hearth hosts: per Nexus, the live epochs, the cap and the redemption counts
  *   host.roll             roll the hosting epoch in one Nexus and land the new act on this hearth's hosting doc
  *   host.invite           mint this hearth's own invite at the current epoch; the answer returns to the one caller
- *   handle-book.load|save the recogniser's private memory, as one snapshot
  *   bundle.restore        bring ONE face back from its backup bundle, as a recovery act: the record takes the bundle's
  *                         body still sealed, the bundle key and the card's two keys for the face, opens the body behind this door, and lands the face
  *                         at a NEW seat (`face-bundle-restore`). A root comes IN through this record; nothing of it
@@ -545,9 +530,7 @@ export const SEALED_ACTS = Object.freeze({
   "petname.entries": act({}, async () => ({ entries: (await (await makeNodePersonaPetnameStore()).entries()).map(([i, n]) => [i, n]) })),
   "petname.set": act({ handleIndex: index, petname: label }, async (a) => {
     const names = await makeNodePersonaPetnameStore();
-    const worn = await names.get(a.handleIndex);
     await names.set(a.handleIndex, a.petname);
-    if (worn !== undefined) renameWikiOwner(larHouseRoot(), worn, a.petname);
     return {};
   }),
   "petname.clear": act({ handleIndex: index }, async (a) => {
@@ -690,14 +673,6 @@ export const SEALED_ACTS = Object.freeze({
     if (!store) throw refuse("no store stands here to read the face's key history from");
     const view = await store.withRepo((repo) => chairLogView({ repo, prefix: a.prefix, seatKey: a.seat }));
     return { view: { ...view } };
-  }),
-
-  "handle-book.load": act({ face: index }, async (a) => ({ snapshot: (await loadNodeHandleBook(a.face)).snapshot() })),
-  "handle-book.save": act({ face: index, snapshot }, async (a) => {
-    // The snapshot crosses the recogniser's own verification before it seals: a record whose causal closure does
-    // not verify drops there, exactly as it would on a load.
-    await saveNodeHandleBook(a.face, await HandleBook.restore(a.snapshot));
-    return {};
   }),
 
   // A NAMED REFUSAL ANSWERS, IT DOES NOT THROW: the command prints the refusal's own name (custody#/the-restore),

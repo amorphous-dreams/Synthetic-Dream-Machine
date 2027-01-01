@@ -468,8 +468,8 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   });
 
   test("EVERY WIKI ITS ENGINE: a wiki the face founds answers the tiddler door in its own engine, on both skins; the daemon wiki reads none of it", async () => {
-    const init = await lar.cli(["wiki", "init", WALK_WIKI, "json=true"]);
-    say(`CLI wiki init ${WALK_WIKI}`, dataOf(init));
+    const init = await lar.cli(["put", `title=${WALK_WIKI}:lar:///`, "create=true", "json=true"]);
+    say(`CLI makes the wiki ${WALK_WIKI}`, dataOf(init));
     walkId = String(dataOf(init)["slug"]);
     expect(init.code, `${init.stdout}\n${init.stderr}`).toBe(0);
     const W = [`title=lar://${WALK_WIKI}/`, "json=true"] as const;

@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/seat-from-backup`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "the paper answers a join: a face's backup and its card seat a device in the circle the face already had"
+source-file = "packages/lararium-keyhive/src/seat-from-backup.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/seat-from-backup"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/seat-from-backup"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The paper answers a join
+
+A device that brings a face back joins it, as any device joins. Where another device of the face would answer, the backup file and the card answer instead. What comes back reads as the one admission every join reads, so a terminal and a browser each land it by the join road they already walk.
+
+# ''The card seats.'' The circle key signs one new seat and closes; the archive it leaves names that seat for the next restore, and rests in the face's own record (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-devices`>>), so no older copy speaks before it.
+# ''The root signs.'' The face's root signs the same admission and edge it signs for any joining device.
+# ''The backup names the floor.'' It carries the acts and the lease epoch its device had accepted; this device signs from there and never below.
+# ''The documents land beside.'' Each document's own history from the backup merges with whatever another device sends later. Where no names book came, the card's act opens a blank one.
+
+A run that stopped runs again whole: the atom, the tag and the edge answer the same, and a second seat for one device changes nothing it may do.
+
+The law of the restore stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z5BajX4UHj352xdc3bN2C18fJ0XtGw-5h6eLiOuIbQQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -3,7 +3,7 @@
  *
  * Exports:
  *   seedLaresDoc          — create the ba satellite doc on first boot
- * A PLACE seeds the daemon bag alone. A FACE seeds its own five planes, each under the id its PersonaGroup's
+ * A PLACE seeds the daemon bag alone. A FACE seeds its own four planes, each under the id its PersonaGroup's
  * tag derives (`personaScopedBagIds`) — so the caller passes the bag id in rather than reading a constant,
  * and a vessel holding a multitude keeps one set of relations per face instead of one per machine.
  */
@@ -13,10 +13,8 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import {
   DAEMON_BAG_ID,
   emptyIdentitiesDoc,
-  emptyCirclesDoc,
   emptySessionsDoc,
   emptyIntentsDoc,
-  circleTiddlerUri,
 } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -28,40 +26,6 @@ export async function seedIdentitiesDoc(repo: Pick<Repo, "create">, bagId: strin
     doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
   });
   console.log(`[social-seed] IdentitiesDoc seeded  url=${handle.url}`);
-  return handle;
-}
-
-// The system circles every FACE carries — adding to a circle IS the follow (Kowloon model, jzellis).
-// Membership never federates; the graph is private to the persona that holds it, and each face carries its
-// own set under its own tag. NEXUS AUTHORIZATION RINGS ARE NOT HERE: a nexus tier names who may act at a
-// Nexus, not who a person reads, so it lives on the nexus plane — one ring per Nexus, never one per mask.
-const SYSTEM_CIRCLES: Array<{ id: string; displayName: string }> = [
-  { id: "following",     displayName: "Following" },
-  { id: "all-following", displayName: "All Following" },
-  { id: "circles",       displayName: "Circles" },
-  { id: "blocked",       displayName: "Blocked" },
-  { id: "muted",         displayName: "Muted" },
-];
-
-export async function seedCirclesDoc(repo: Pick<Repo, "create">, bagId: string): Promise<DocHandle<LarDoc>> {
-  const handle = await repo.create<LarDoc>(emptyCirclesDoc());
-  await handle.change((doc) => {
-    doc.tiddlers[bagId] = storedLarRecord(bagId, { text: handle.url }, "lararium-seed");
-    // The SELF-POINTER answers to the plane's own bag id; every record INSIDE it spells the NAMESPACE.
-    // A title resolves verbatim within its own document, so one internal shape serves every face and a
-    // reader never has to know which face it stands on to name a circle.
-    for (const { id, displayName } of SYSTEM_CIRCLES) {
-      const uri = circleTiddlerUri(id);
-      doc.tiddlers[uri] = storedLarRecord(uri, {
-        text: "",
-        id,
-        displayName,
-        kind: "System",
-        createdAt: "",
-      }, "lararium-seed");
-    }
-  });
-  console.log(`[social-seed] CirclesDoc seeded  url=${handle.url}  systemCircles=${SYSTEM_CIRCLES.length}`);
   return handle;
 }
 

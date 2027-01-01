@@ -347,9 +347,9 @@ describe("the herm — the floor of the lararium cap stack", () => {
   test("R4 — a herm refuses a hearth-scoped act LEGIBLY, never by stack trace", async () => {
     // Either an unknown verb or a named refusal — both say "light a face". Neither may be a raw throw, and
     // neither may be the hang guard firing: a cutoff names no lift, so a refusal that never arrived reads red.
-    // The circles plane arrives with the FACE — a PLACE bootstrap carries the daemon bag alone — so a follow
+    // The names book arrives with the FACE — a PLACE bootstrap carries the daemon bag alone — so a follow
     // verb on this floor names the lift. (A face's own names answer no verb at all: they ride the custody door.) Answering
-    // "circles-<tag> unresolved: the flow registry names no such plane" is true and useless: it reads
+    // "identities-<tag> unresolved: the flow registry names no such plane" is true and useless: it reads
     // as a broken registry to the one human who could fix it by lighting a face.
     // THE KEY OPENS FIRST. The herm's founding sealed its custody at birth, and a locked vessel answers every act beyond the
     // floor `vessel-locked` before any face question reads (a LOCKED HEARTH FAILS CLOSED). Opened, its custody names no

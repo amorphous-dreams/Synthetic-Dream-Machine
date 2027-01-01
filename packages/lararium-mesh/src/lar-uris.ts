@@ -248,19 +248,17 @@ export const LARES_VERB_EVENT_TAG = stableTagUri("lares-verb-event");
 /** The three social NAMESPACES a face carries, each the twin of `PERSONA_NAMESPACE` above and read the
  *  same way — a TITLE prefix inside a document, and the STEM that document's own bag id extends.
  *
- *  A FACE'S RELATIONS TRAVEL WITH THE FACE. Who a persona follows, blocks and mutes; how it recognises
- *  others; the sessions it wears — each answers WHICH FACE is worn, so a vessel holding a multitude keeps
- *  ONE SET PER FACE. `personaScopedBagIds` derives all five names off the one tag a PersonaGroup's own
- *  id yields, and `personaSiblingBagIds` reaches the other four from the persona plane: the name is the
+ *  A FACE'S RELATIONS TRAVEL WITH THE FACE. Which devices stand in it; the
+ *  sessions it wears; what it asks for — each answers WHICH FACE is worn, so a vessel holding a multitude keeps
+ *  ONE SET PER FACE. `personaScopedBagIds` derives all four names off the one tag a PersonaGroup's own
+ *  id yields, and `personaSiblingBagIds` reaches the other three from the persona plane: the name is the
  *  index, so nothing stores a second copy to drift from.
  *
- *  NONE OF THESE NAMES A BAG. Titles inside a plane spell `circles/following` whichever plane holds them,
+ *  NONE OF THESE NAMES A BAG. Titles inside a plane spell `identities/<did>` whichever plane holds them,
  *  exactly as every persona plane's records spell `persona/...`; a title resolves verbatim within its own
- *  document, so one internal shape serves every face. The bag answering to it is `circles-<tag>`, and a
- *  vessel-wide circles plane would put one persona's blocked list in the same document as another's follows
- *  — where anything reading it correlates the faces a multitude exists to hold apart. */
+ *  document, so one internal shape serves every face. The bag answering to it is `identities-<tag>`, and a
+ *  vessel-wide plane would correlate the faces a multitude exists to hold apart. */
 export const IDENTITIES_NAMESPACE = bagUri("identities");
-export const CIRCLES_NAMESPACE    = bagUri("circles");
 export const SESSIONS_NAMESPACE   = bagUri("sessions");
 export const INTENTS_NAMESPACE    = bagUri("intents");
 
@@ -400,18 +398,12 @@ export function bagDescriptorUri(bagId: string): string {
 // lands in, these name the record's own path INSIDE it, and a lister that folds by a bag address finds
 // nothing because no title carries one.
 export const IDENTITIES_INNER = stableLarUri("identities");
-export const CIRCLES_INNER    = stableLarUri("circles");
 export const SESSIONS_INNER   = stableLarUri("sessions");
 export const INTENTS_INNER    = stableLarUri("intents");
 
 /** identityTiddlerUri("did:key:z…") → "lar:///ha.ka.ba/identities/did:key:z…" */
 export function identityTiddlerUri(did: string): string {
   return `${IDENTITIES_INNER}/${did}`;
-}
-
-/** circleTiddlerUri("admins") → "lar:///ha.ka.ba/circles/admins" */
-export function circleTiddlerUri(id: string): string {
-  return `${CIRCLES_INNER}/${id}`;
 }
 
 /** sessionTiddlerUri("sess-abc") → "lar:///ha.ka.ba/sessions/sess-abc" */
@@ -467,14 +459,11 @@ export function nexusHandlesUri(nexusPubkey: string): string {
 
 /** IdentitiesDoc — each principal = one tiddler at identityTiddlerUri(did). */
 export type IdentitiesDoc = LarDoc;
-/** CirclesDoc — each group = one tiddler at circleTiddlerUri(id). */
-export type CirclesDoc = LarDoc;
 /** SessionsDoc — each session = one tiddler at sessionTiddlerUri(id). */
 export type SessionsDoc = LarDoc;
 export type IntentsDoc = LarDoc;
 
 export function emptyIdentitiesDoc(): IdentitiesDoc { return emptyLarDoc(); }
-export function emptyCirclesDoc(): CirclesDoc       { return emptyLarDoc(); }
 export function emptySessionsDoc(): SessionsDoc     { return emptyLarDoc(); }
 export function emptyIntentsDoc(): IntentsDoc       { return emptyLarDoc(); }
 
@@ -567,7 +556,7 @@ const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenab
  * `crossing/papalohe.ts` keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
  * would make a msg record act in the far wiki (`tags`, `type`, `list`, a draft's). A plain name reads lowercase, hyphen-joined.
  */
-const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
+const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
 const PLAIN_FIELD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** A crossing's field: the shape's own, or a plain carry. An answer home carries `crossed` alone (its receipt). */
 const crossingField = (k: string): boolean => NOI_FIELDS.has(k) || (PLAIN_FIELD.test(k) && !NOI_NO_CARRY.has(k));

@@ -153,15 +153,15 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
   // own-hearth crossing opens no face plane until the face proof passes, then exactly the planes the proof's
   // projection names for the worn face. A substituted url (the leaf's own catalog named as `sessions`) never opens.
   test("RED: the own-hearth crossing opens no face plane before the proof, then only the planes the face's signed log names", () => {
-    const PERSONA_URL = generateAutomergeUrl(), CIRCLES_URL = generateAutomergeUrl(), INTENTS_URL = generateAutomergeUrl();
+    const PERSONA_URL = generateAutomergeUrl(), IDENTITIES_URL = generateAutomergeUrl(), INTENTS_URL = generateAutomergeUrl();
     const own = at({});
     expect(opens(own.gate, PERSONA_URL), "no face plane crosses before the proof").toBe(false);
-    // The face's signed log names persona, intents and circles; the bootstrap carries the leaf's catalog as `sessions`.
-    const projection = { planes: { persona: PERSONA_URL, intents: INTENTS_URL, circles: CIRCLES_URL } };
-    const proven = provenCrossingPlanes(projection, { persona: PERSONA_URL, intents: INTENTS_URL, circles: CIRCLES_URL, sessions: CATALOG_URL, identities: null });
-    expect([...proven].sort()).toEqual([PERSONA_URL, INTENTS_URL, CIRCLES_URL].sort());
+    // The face's signed log names persona, intents and identities; the bootstrap carries the leaf's catalog as `sessions`.
+    const projection = { planes: { persona: PERSONA_URL, intents: INTENTS_URL, identities: IDENTITIES_URL } };
+    const proven = provenCrossingPlanes(projection, { persona: PERSONA_URL, intents: INTENTS_URL, identities: IDENTITIES_URL, sessions: CATALOG_URL });
+    expect([...proven].sort()).toEqual([PERSONA_URL, INTENTS_URL, IDENTITIES_URL].sort());
     expect(own.openFacePlanes(proven)).toBe(true);
-    for (const url of [PERSONA_URL, INTENTS_URL, CIRCLES_URL]) expect(opens(own.gate, url)).toBe(true);
+    for (const url of [PERSONA_URL, INTENTS_URL, IDENTITIES_URL]) expect(opens(own.gate, url)).toBe(true);
     expect(opens(own.gate, CATALOG_URL), "a substituted plane never opens").toBe(false);
     // The canon and the boards still open; the daemon bag and the floor stay shut beside the planes.
     expect(opens(own.gate, LARARIUM_URL)).toBe(true);

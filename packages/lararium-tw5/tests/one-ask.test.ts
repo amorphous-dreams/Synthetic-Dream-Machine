@@ -12,7 +12,7 @@ import { bagUri, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
-import { islandBookOf } from "@lararium/mesh/island";
+import { bookReader } from "@lararium/mesh/book-reader";
 import { composeWikiEngine, composeWikiEngineSource, type WikiEngine } from "../src/wiki-engine.js";
 import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, visitedOptions, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
 import { wikiCard, type ReachedWiki, type WikiDirectory } from "../src/wiki-directory.js";
@@ -81,9 +81,7 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
     })),
   ];
   const directory: WikiDirectory<VisitedEngine> = { wikis, asker: "mara", locked: more.locked ?? [], unread: [], reach, stands: more.stands ?? (() => true) };
-  // The house labels each wiki the worn face's recipes stand, as the island book does.
-  home.tw5.setShadowTiddlers("$:/temp/test-book", specs.filter((s) => s.faces[0] === "mara").map(({ slug }) => ({ title: `lar:///ha.ka.ba/lararium/islands/worn/${slug}`, owner: "worn", slug, petname: slug, space: slug })));
-  const opts: TiddlerVerbOptions = { ...base, directory: async () => directory };
+  const opts: TiddlerVerbOptions = { ...base, directory: async () => directory, wikisOf: async () => ({ slugs: specs.filter((s) => s.faces[0] === "mara").map((s) => s.slug), handed: [] }) };
   const filter = makeWikiFilterReactor(opts);
   const ask = (text: string, args: Record<string, unknown> = {}) => filter({ recipe: "default", filter: text, ...args }, ctx());
   return { ask, opts, opened, directory, reach };
@@ -98,7 +96,7 @@ describe("a wiki's card", () => {
     expect(wikiCardOf("forge:lar:///ha.ka.ba/wikis/notes")).toEqual({ realm: "forge", slug: "notes" });
     expect(wikiCardOf("lar:///ha.ka.ba/wikis/notes")).toEqual({ realm: null, slug: "notes" });
     expect(wikiCardOf("lar:///ha.ka.ba/wikis/notes/working")).toBeNull();
-    expect(foldAddressParams({ title: "stranger:lar:///ha.ka.ba/wikis/notes" }, islandBookOf({ labels: {} }))).toEqual({ params: { title: "stranger:lar:///ha.ka.ba/wikis/notes" } });
+    expect(foldAddressParams({ title: "stranger:lar:///ha.ka.ba/wikis/notes" }, bookReader({ mine: null }))).toEqual({ params: { title: "stranger:lar:///ha.ka.ba/wikis/notes" } });
     const card = wikiCard({ realm: "garden", slug: "notes", place: "lar://notes/", faces: ["mara", "engineer"], recipe: recipeOf("notes") });
     expect(card).toMatchObject({ realm: "garden", wiki: "notes", face: "mara engineer", place: "lar://notes/", "writable-bag": wikiSlotUri("notes", "working") });
   });
@@ -111,16 +109,16 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect(out["titles"]).toEqual([
       "engineer:lar:///#Engineer%27s%20boat", "engineer:lar:///#Shelf%20boat",
       "engineer:lar://yard/#Yard%20boat",
-      "lar://notes/ha.ka.ba/boats/skiff", "lar://notes/#Notes%20boat", "lar://notes/#Notes%20canon%20boat",
+      "notes:lar:///ha.ka.ba/boats/skiff", "notes:lar:///#Notes%20boat", "notes:lar:///#Notes%20canon%20boat",
       "mara:lar:///#Mara%27s%20boat",
     ]);
     expect(out["total"]).toBe(7);
     expect(out["visited"]).toEqual({ asked: 4, found: [{ wiki: "engineer:lar:///", total: 2 }, { wiki: "engineer:lar://yard/", total: 1 }, { wiki: "lar://notes/", total: 3 }, { wiki: "mara:lar:///", total: 1 }], failed: [], locked: ["quiet"], unsearched: ["personal", "temp"] });
     expect(h.opened, "the worn face asks where it holds a seat, else the first lit face that does").toEqual(expect.arrayContaining(["mara@notes", "engineer@yard"]));
     // Every address goes back in: the fold hands each to the wiki that answered it.
-    const book = islandBookOf({ labels: { notes: "notes", default: "default" } });
-    for (const address of out["titles"] as string[]) expect(foldAddressParams({ title: address }, book, h.reach).refusal, address).toBeUndefined();
-    expect(addressedAnswer(out, { address: "lar:///engine.filter.pages", params: {} }, { book, ...h.reach }), "no second pass respells them").toEqual(out);
+    const names = bookReader({ mine: null, house: ["notes", "default"] });
+    for (const address of out["titles"] as string[]) expect(foldAddressParams({ title: address }, names, h.reach).refusal, address).toBeUndefined();
+    expect(addressedAnswer(out, { address: "lar:///engine.filter.pages", params: {} }, { names, ...h.reach }), "no second pass respells them").toEqual(out);
   });
 
   test("RED: an address a visit only spelled prints as it stands, and once however many wikis spell it", async () => {
@@ -138,13 +136,13 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect((await h.ask("[all[wikis]face[engineer]!wiki[daemon]] :visit[prefix[Notes]]"))["titles"]).toEqual(["engineer:lar://notes/#Notes%20boat", "engineer:lar://notes/#Notes%20canon%20boat"]);
     expect(h.opened).toEqual(["engineer@yard", "engineer@notes"]);
     for (const typed of ["lar://notes/", "garden:lar://notes/", "lar://mara@notes/", "garden:lar:///ha.ka.ba/wikis/notes", "lar:///ha.ka.ba/wikis/notes"]) {
-      expect((await h.ask(`[[${typed}]] :visit[prefix[Notes b]]`))["titles"], typed).toEqual(["lar://notes/#Notes%20boat"]);
+      expect((await h.ask(`[[${typed}]] :visit[prefix[Notes b]]`))["titles"], typed).toEqual(["notes:lar:///#Notes%20boat"]);
     }
   });
 
   test("a record two wikis stack answers under the wiki whose own bag holds it", async () => {
     const h = await house([NOTES, { slug: "shelf", realm: "zoo", faces: ["mara"], layers: {} }]);
-    expect((await h.ask("[all[wikis]] :visit[prefix[Shelf]]"))["titles"]).toEqual(["lar://shelf/#Shelf%20boat"]);
+    expect((await h.ask("[all[wikis]] :visit[prefix[Shelf]]"))["titles"]).toEqual(["shelf:lar:///#Shelf%20boat"]);
   });
 
   test("personal and temp layers stay unread, and the shared record beneath one answers in its place", async () => {
@@ -154,7 +152,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     } }], { shelf: [] });
     const out = await h.ask("[all[wikis]wiki[notes]] :visit[search[boat]sort[title]]", { fields: ["text"] });
     expect((out["entries"] as { title: string; fields: { text: string } }[]).map((e) => [e.title, e.fields.text])).toEqual([
-      ["lar://notes/#Covered", "the shared boat"], ["lar://notes/#Hidden", "a shared boat she put away"], ["lar://notes/#Plain", "a boat in Plain"],
+      ["notes:lar:///#Covered", "the shared boat"], ["notes:lar:///#Hidden", "a shared boat she put away"], ["notes:lar:///#Plain", "a boat in Plain"],
     ]);
     const daemons = await h.ask("[all[wikis]wiki[daemon]] :visit[search[boat]]");
     expect(JSON.stringify(daemons["titles"])).not.toContain("own");
@@ -226,7 +224,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     const broken: WikiSpec = { ...YARD, open: async () => { throw new Error("cross-face-wiki-unreached: the map names no document"); } };
     const h = await house([NOTES, broken]);
     const out = await h.ask("[all[wikis]!wiki[daemon]] :visit[prefix[Notes b]]");
-    expect(out).toMatchObject({ titles: ["lar://notes/#Notes%20boat"], visited: { asked: 2, failed: [{ wiki: "engineer:lar://yard/", reason: "cross-face-wiki-unreached: the map names no document" }] } });
+    expect(out).toMatchObject({ titles: ["notes:lar:///#Notes%20boat"], visited: { asked: 2, failed: [{ wiki: "engineer:lar://yard/", reason: "cross-face-wiki-unreached: the map names no document" }] } });
     const locking = await house([NOTES, YARD], { stands: (face) => face !== "engineer" });
     const left = await locking.ask("[all[wikis]!wiki[daemon]] :visit[search[boat]]");
     expect(JSON.stringify(left["titles"])).not.toContain("yard");

@@ -5,8 +5,8 @@
  * Proven, each with its control:
  *   · the facets name the face's plane, its three travelling planes and the daemon doc, each in the `plane` layer;
  *     RED: a PersonaGroup the bootstrap carries no plane for has none;
- *   · through the share verdict: a same-operator peer whose session proved face 1 reads face 1's circles plane /
- *     RED: face 2's circles plane, a document of no face, and the same peer with no face view read nothing
+ *   · through the share verdict: a same-operator peer whose session proved face 1 reads face 1's identities plane /
+ *     RED: face 2's identities plane, a document of no face, and the same peer with no face view read nothing
  *     beyond the shelf;
  *   · RED: a session with no face opens no view; a dropped peer's view closes and reads nothing;
  *   · THE BRIDGE: the WORN face's session reads the vessel's books (a wiki doc, the catalog) and never another
@@ -25,7 +25,7 @@ import { faceFleetFacets, faceFleetViews, bridgeBooks } from "../src/face-fleet-
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
 
 const G1 = "0x" + "11".repeat(16), G2 = "0x" + "22".repeat(16);
-const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
+const urls = (g: string) => ({ persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl(), group: g });
 const ONE = urls(G1), TWO = urls(G2);
 const DAEMON = generateAutomergeUrl();
 const STRAY = generateAutomergeUrl();
@@ -36,7 +36,6 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
     out[sib!.identities] = { text: f.identities };
-    out[sib!.circles] = { text: f.circles };
     out[sib!.sessions] = { text: f.sessions };
     out[sib!.intents] = { text: f.intents };
   }
@@ -50,7 +49,7 @@ describe("a same-operator session reads its own face's documents", () => {
   test("the facets: the face's four planes and the daemon doc; RED: a group with no plane has none", () => {
     const facets = faceFleetFacets(bootstrap(ONE, TWO), G1)!;
     expect(facets.documents.map((d) => [d.name, d.document, d.layer])).toEqual([
-      ["persona", ONE.persona, "plane"], ["identities", ONE.identities, "plane"], ["circles", ONE.circles, "plane"],
+      ["persona", ONE.persona, "plane"], ["identities", ONE.identities, "plane"],
       ["sessions", ONE.sessions, "plane"], ["intents", ONE.intents, "plane"], ["daemon", DAEMON, "plane"],
     ]);
     expect(faceFleetFacets(bootstrap(ONE), G2)).toBeNull();
@@ -64,14 +63,14 @@ describe("a same-operator session reads its own face's documents", () => {
       peerId: "device-two", documentId, sessionFace,
       shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
     });
-    expect(await verdict(idOf(ONE.circles))).toBe(true);
+    expect(await verdict(idOf(ONE.identities))).toBe(true);
     expect(await verdict(idOf(ONE.intents))).toBe(true);
     expect(await verdict(idOf(ONE.persona))).toBe(true);
     expect(await verdict(idOf(DAEMON))).toBe(true);
-    expect(await verdict(idOf(TWO.circles))).toBe(false);               // RED: another face's book
+    expect(await verdict(idOf(TWO.identities))).toBe(false);               // RED: another face's book
     expect(await verdict(idOf(TWO.intents))).toBe(false);               // RED: another face's intent log
     expect(await verdict(idOf(STRAY))).toBe(false);                     // RED: a document of no face
-    expect(await verdict(idOf(ONE.circles), null)).toBe(false);         // RED: the class alone reads no plane
+    expect(await verdict(idOf(ONE.identities), null)).toBe(false);         // RED: the class alone reads no plane
   });
 
   test("RED: no face opens no view; a dropped peer's view reads nothing", async () => {
@@ -80,10 +79,10 @@ describe("a same-operator session reads its own face's documents", () => {
     expect(views.gateFor("stranger")).toBeNull();
     views.seat("device-two", grant(G1));
     const gate = views.gateFor("device-two")!;
-    expect(await gate.mayFederate(idOf(ONE.circles))).toBe(true);
+    expect(await gate.mayFederate(idOf(ONE.identities))).toBe(true);
     views.drop("device-two");
     expect(views.gateFor("device-two")).toBeNull();
-    expect(await gate.mayFederate(idOf(ONE.circles))).toBe(false);      // a closed view answers nothing
+    expect(await gate.mayFederate(idOf(ONE.identities))).toBe(false);      // a closed view answers nothing
   });
 });
 
@@ -97,8 +96,8 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     views.seat("worn-device", grant(G1));
     const gate = views.gateFor("worn-device")!;
     expect(await gate.mayFederate(idOf(WIKI))).toBe(true);
-    expect(await gate.mayFederate(idOf(ONE.circles))).toBe(true);
-    for (const theirs of [TWO.persona, TWO.identities, TWO.circles, TWO.sessions, TWO.intents]) expect(await gate.mayFederate(idOf(theirs))).toBe(false);
+    expect(await gate.mayFederate(idOf(ONE.identities))).toBe(true);
+    for (const theirs of [TWO.persona, TWO.identities, TWO.sessions, TWO.intents]) expect(await gate.mayFederate(idOf(theirs))).toBe(false);
     views.drop("worn-device");
     expect(await gate.mayFederate(idOf(WIKI))).toBe(false);              // a closed view reads nothing
   });
@@ -107,7 +106,7 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const views = faceFleetViews(() => pinned, () => G1, books);
     views.seat("other-device", grant(G2));
     const gate = views.gateFor("other-device")!;
-    expect(await gate.mayFederate(idOf(TWO.circles))).toBe(true);        // CONTROL: its own book
+    expect(await gate.mayFederate(idOf(TWO.identities))).toBe(true);        // CONTROL: its own book
     expect(await gate.mayFederate(idOf(WIKI))).toBe(false);
     expect(await gate.mayFederate(idOf(ONE.persona))).toBe(false);
     // The worn group the vessel names wins over the bootstrap's pin.
@@ -122,7 +121,7 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const views = faceFleetViews(() => pinned, () => G1);
     views.seat("worn-device", grant(G1));
     expect(await views.gateFor("worn-device")!.mayFederate(idOf(WIKI))).toBe(false);
-    expect(await views.gateFor("worn-device")!.mayFederate(idOf(ONE.circles))).toBe(true);
+    expect(await views.gateFor("worn-device")!.mayFederate(idOf(ONE.identities))).toBe(true);
   });
 
   test("RED: another face's plane that no catalog entry, no bootstrap entry and no list names reads NOTHING across the bridge (read 6: an omission never lets a document in); CONTROL: the catalog's non-face books are allowed", async () => {
@@ -130,7 +129,6 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const sib = personaSiblingBagIds(personaBagIdFor(G2));
     const catalog = { tiddlers: {
       [personaBagIdFor(G2)]: { tiddler: { title: personaBagIdFor(G2), text: TWO.persona } },
-      [sib!.circles]: { tiddler: { title: sib!.circles, text: TWO.circles } },
       [sib!.intents]: { tiddler: { title: sib!.intents, text: TWO.intents } },
       [personaBagIdFor(G1)]: { tiddler: { title: personaBagIdFor(G1), text: ONE.persona } },
       "lar:///ha.ka.ba/bags/my-wiki": { tiddler: { title: "lar:///ha.ka.ba/bags/my-wiki", text: WIKI } },
@@ -142,15 +140,15 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const withRealm = { tiddlers: { ...(catalog as { tiddlers: object }).tiddlers, "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x": { tiddler: { title: "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x", text: REALM } } } } as never;
     expect(bridgeBooks(withRealm).has(String(idOf(REALM))), "a realm's doc pointer").toBe(true);
     expect(bridgeBooks(withRealm).has(String(idOf(TWO.persona))), "CONTROL: a face-scoped entry stays out").toBe(false);
-    for (const face of [TWO.persona, TWO.circles, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped entries are never books").toBe(false);
+    for (const face of [TWO.persona, TWO.identities, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped entries are never books").toBe(false);
     const onlyWorn = { ...bootstrap(ONE) };    // the bootstrap forgets face two
     const views = faceFleetViews(() => onlyWorn, () => G1, () => allowed);
     views.seat("worn", grant(G1));
     const gate = views.gateFor("worn")!;
     expect(await gate.mayFederate(idOf(STRAYED)), "the document no list names").toBe(false);
-    expect(await gate.mayFederate(idOf(TWO.circles)), "a catalog entry for face two is not a book").toBe(false);
+    expect(await gate.mayFederate(idOf(TWO.identities)), "a catalog entry for face two is not a book").toBe(false);
     expect(await gate.mayFederate(idOf(WIKI))).toBe(true);
-    expect(await gate.mayFederate(idOf(ONE.circles))).toBe(true);
+    expect(await gate.mayFederate(idOf(ONE.identities))).toBe(true);
   });
 });
 

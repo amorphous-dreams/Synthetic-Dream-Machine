@@ -44,7 +44,6 @@ import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { bagProjectedEvent } from "../../dist/src/journal-append-gate.js";
-import { nameRealm, placeInRealm } from "../../dist/src/realm-labels.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -89,16 +88,17 @@ describe("a wear turns the hat over a standing vessel", () => {
     const worn = await vessel.wearMounted();
     return "turned" in worn && worn.turned ? vessel.seatWorn() : worn;
   };
-  /** One call over the vessel's own socket, as the command line sends it. */
+  /** One ask over the vessel's own socket, as the command line sends it. */
   let asks = 0;
-  const call = (params: Record<string, unknown>, verb = "get"): Promise<Record<string, unknown>> => new Promise((resolve, reject) => {
+  const ask = (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => new Promise((resolve, reject) => {
     const sock = createConnection(vessel.storeClaim.socketPath);
     let buf = "";
     sock.setEncoding("utf8");
-    sock.on("connect", () => sock.write(JSON.stringify({ verb: "call", args: { verb, params, surface: "cli" }, requestedBy, requestId: `turn-${++asks}` }) + "\n"));
+    sock.on("connect", () => sock.write(JSON.stringify({ verb, args, requestedBy, requestId: `turn-${++asks}` }) + "\n"));
     sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>); } });
     sock.on("error", reject);
   });
+  const call = (params: Record<string, unknown>, verb = "get"): Promise<Record<string, unknown>> => ask("call", { verb, params, surface: "cli" });
   const reads = async (): Promise<string> => JSON.stringify(await call({ title: PAGE }));
   /** The worn face's page says `words`: written where it says otherwise. */
   const stands = async (words: string): Promise<void> => {
@@ -289,7 +289,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       const named = tiddlersHeld().flatMap(({ tiddlers }) => Object.entries(tiddlers) as Array<[string, { text?: unknown }]>);
       return {
         planes: documentsOf(face).map(idOf),
-        catalog: tiddlersHeld().filter(({ tiddlers }) => bags.circles in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
+        catalog: tiddlersHeld().filter(({ tiddlers }) => bags.identities in tiddlers && bags.sessions in tiddlers).map(({ id }) => id),
         selves: [idOf(selvesRecordOf(group).url)],
         slots: layers[face]!.filter((id) => id in vessel.repo.handles),
         canon: named.flatMap(([title, t]) => title.startsWith(DAEMON_CANON_TITLE_ROOT) ? [idOf(String(t.text))] : []).filter((id) => id in vessel.repo.handles),
@@ -318,13 +318,15 @@ describe("a wear turns the hat over a standing vessel", () => {
   });
 
   test("W6 RED: a folder laid mid-switch takes no watch for the face that leaves, and an event for the restarting island drops by name", async () => {
-    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug }); }
+    // Each folder belongs to the face that made its wiki: "two" makes tide, "one" makes ebb. An empty wiki lays no folder of its own.
+    const ids: Record<string, string> = {};
+    for (const [face, slug] of [[1, "tide"], [0, "ebb"]] as const) { await wear(face); ids[slug] = /"slug":"(id-[a-z2-7]{26})"/.exec(JSON.stringify(await ask("init-wiki", { slug })))![1]!; }
     const folderOf = (slug: string): string => join(ROOT, "realms", slug, "wikis", slug);
-    const watches = (slug: string): string[] => vessel.standingParts().filter((part) => part.startsWith("the workspace ") && part.includes(slug));
+    const watches = (slug: string): string[] => vessel.standingParts().filter((part) => part.startsWith("the workspace ") && (part.includes(slug) || part.includes(ids[slug]!)));
     const lay = (slug: string): void => {
       mkdirSync(folderOf(slug), { recursive: true });
-      const { listenable, payload } = bagProjectedEvent("lar:///probe", { bagId: `lar:///ha.ka.ba/wikis/${slug}/working`, path: folderOf(slug) });
-      vessel.eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId: slug, listenable, payload });
+      const { listenable, payload } = bagProjectedEvent("lar:///probe", { bagId: `lar:///ha.ka.ba/wikis/${ids[slug]}/working`, path: folderOf(slug) });
+      vessel.eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId: ids[slug]!, listenable, payload });
     };
     const undressed = (): boolean => !vessel.standingParts().includes("the disk's declared mints");
     const midway: string[][] = [];
@@ -342,17 +344,18 @@ describe("a wear turns the hat over a standing vessel", () => {
     } finally { hearing.cancel(); said.mockRestore(); faults.mockRestore(); }
     await vessel.poolSettled();
     expect(watches("tide"), "the face now worn watches the folder once").toHaveLength(1);
-    // CONTROL: the same event under a worn face arms the folder's watch.
-    expect(watches("ebb")).toEqual([]);
-    lay("ebb");
-    await expect.poll(() => watches("ebb").length).toBe(1);
+    // CONTROL: the same event under a worn face arms the folder's watch, and each folder waits for the face that made its wiki.
     expect(await wear(0)).toEqual({ turned: true });
     await vessel.poolSettled();
-    // A folder's wiki belongs to the face whose wear founded it: "two" founded tide, "one" founds ebb now, and each folder waits for its owner.
-    expect([watches("tide").length, watches("ebb").length], "worn as one").toEqual([0, 1]);
+    expect([watches("tide").length, watches("ebb").length], "worn as one, ebb's folder not laid").toEqual([0, 0]);
+    lay("ebb");
+    await expect.poll(() => watches("ebb").length).toBe(1);
     expect(await wear(1)).toEqual({ turned: true });
     await vessel.poolSettled();
     expect([watches("tide").length, watches("ebb").length], "worn as two").toEqual([1, 0]);
+    expect(await wear(0)).toEqual({ turned: true });
+    await vessel.poolSettled();
+    expect([watches("tide").length, watches("ebb").length], "worn as one").toEqual([0, 1]);
   });
 
   test("W9 RED: a canon that will not read refuses the turn in its own words, and the house stays up on the face that wears", async () => {

@@ -9,7 +9,7 @@
  *   T2  the steward's page rests in the realm's folder, the engineer's in the engineer's own root, and neither folder holds both
  *   T3  the realm label still names the steward as the founder
  *   T4  the engineer's pour names the steward's folder as another maker's, never as a folder that failed to pour
- *   T5  the steward shares its `notes`: the engineer opens both, `lar://notes/` its own and `lar://steward-notes/` the steward's, and a
+ *   T5  the steward shares its `notes`: the engineer opens both, `lar://notes/` its own and the steward's by the address the survey prints, and a
  *       word written in each stays in each, for both faces, on disk and through the door. Sharing takes a person's hand, so this leg
  *       skips by name under an AI launcher and runs in CI.
  *
@@ -70,9 +70,10 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
   test("SETUP: each face, worn, makes its own notes and writes a page there", async () => {
     for (const face of [0, 1]) {
       await wear(face);
-      const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
-      say(`h${face} wiki init notes`, init);
+      const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
+      say(`h${face} makes the wiki notes`, init);
       expect(init.code, said(init)).toBe(0);
+      if (face === 1) expect(said(init), "the second maker hears of the first, and gets one of its own").toContain("steward:lar://notes/ goes by this word too; yours stands beside it");
       const put = await lar.cli(["put", `title=${PAGES[face]!.title}`, "create=true", `text=${PAGES[face]!.words}`, "json=false"]);
       say(`h${face} put`, put);
       expect(put.code, said(put)).toBe(0);
@@ -96,11 +97,13 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
     expect([realm.includes(PAGES[0]!.words), realm.includes(PAGES[1]!.words)], "the realm's folder").toEqual([true, false]);
     expect([own.includes(PAGES[0]!.words), own.includes(PAGES[1]!.words)], "the engineer's own folder").toEqual([false, true]);
     const label = JSON.parse(readFileSync(join(lar.root, "config", "realm-labels", `${SLUG}.json`), "utf8")) as { realms: Array<{ slug: string; owner?: string }> };
-    expect(label.realms.find((r) => r.slug === SLUG)?.owner).toBe("steward");
+    const founder = label.realms.find((r) => r.slug === SLUG)!.owner!;
+    expect((JSON.parse(readFileSync(join(lar.root, "config", "face-labels", `${founder}.json`), "utf8")) as { petname: string }).petname).toBe("steward");
   });
 
   test("T4: the engineer's pour names the steward's folder as another maker's, never as one that failed", () => {
-    expect(lar.bootLog()).toContain(`realms/${SLUG}/wikis/${SLUG}: this folder holds another maker's "${SLUG}"`);
+    // The pour may meet the folder before the engineer makes its own or after; either way it says whose the folder reads as.
+    expect(lar.bootLog()).toMatch(new RegExp(`realms/${SLUG}/wikis/${SLUG}: (this folder holds another maker's "${SLUG}"|"${SLUG}" waits for its owner steward)`));
     expect(lar.bootLog()).not.toContain(`realms/${SLUG}/wikis/${SLUG}: no road pours it`);
   });
 
@@ -112,7 +115,8 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
   });
 
   test.skipIf(seatLaunched)("T5: shared, both open to the engineer, and a word written in each stays in each", async () => {
-    const theirs = (page: string): string => wikiTitle("steward-notes", `lar:///${PAGE}-${page}`), mine = (page: string): string => wikiTitle(SLUG, `lar:///${PAGE}-${page}`);
+    let steward = "";
+    const theirs = (page: string): string => wikiTitle(steward, `lar:///${PAGE}-${page}`), mine = (page: string): string => wikiTitle(SLUG, `lar:///${PAGE}-${page}`);
     const get = async (title: string): Promise<string> => said(await lar.cli(["get", `title=${title}`, "json=false"]));
     const put = async (title: string, words: string): Promise<void> => { const did = await lar.cli(["put", `title=${title}`, "create=true", `text=${words}`, "json=false"]); expect(did.code, said(did)).toBe(0); };
     await wear(0);
@@ -120,6 +124,9 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
     say("h0 shares notes", shared);
     expect(shared.code, said(shared)).toBe(0);
     await wear(1);
+    const survey = said(await lar.cli(["wiki", "status", "json=false"]));
+    steward = /\(shared by [^\n]*(?:\n\s+↳[^\n]*)*?goes by notes too; lar:\/\/(id-[a-z0-9]{26})\/ opens this one/.exec(survey)?.[1] ?? "";
+    expect(steward, `the survey tells the engineer a second notes arrived, and what opens it: ${survey}`).not.toBe("");
     expect(await get(theirs("h0"))).toContain(PAGES[0]!.words);
     expect(await get(mine("h1"))).toContain(PAGES[1]!.words);
     expect(await get(mine("h0")), "the steward's page never shows under my own word").not.toContain(PAGES[0]!.words);

@@ -248,8 +248,8 @@ export { recoveryContactOffer, signRecoveryContactEnrolment } from "./recovery-c
 // THE STABLE FOUNDING ACT: place, persona zero, the one-seat seed charter and the face that binds its AID — see `found-hearth`.
 export { runFoundHearth, foundSeedCharter, HearthFoundingRefused } from "./commands/found-hearth.js";
 export type { FoundHearthOptions, FoundHearthResult, HearthCard } from "./commands/found-hearth.js";
-// THE ROOT-CARD READER: the split-root cards build a face's body in the person's own process — see `face-card-restore`.
-export { buildCardBody, restoreCardFor, CardRestoreRefused, CARD_REFUSALS } from "./face-card-restore.js";
+// THE ROOT-CARD READER: the split-root cards build a face's body in the person's own process — see `face-card-read`.
+export { buildCardBody, restoreCardFor, CardRestoreRefused, CARD_REFUSALS } from "@lararium/keyhive/face-card-read";
 // THE REALM LABELS: each realm's local pet name and the canon realms and bags its folder holds (`realm-labels`).
 export { idMarkedAt } from "./folder-marks.js";
 export { realmWikiLabels, realmWikiOwner, houseRealmLabels, type RealmWiki } from "./realm-wiki-labels.js";
@@ -259,8 +259,8 @@ export { REALM_LABELS_DIR, REALM_LABEL_SCHEMA, realmLabelsDir, realmLabelPath, r
 // THE FACE LABELS: each face's pet-name and its copies' override bases, in plaintext outside every mirror (`face-labels`).
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, faceLabelsDir, faceLabelPath, readFaceLabel, writeFaceLabel, labelledRelations,
   moveFaceLabelFile, faceSiteOf, petnameWornElsewhere, petnameCollisionWhy, type FaceLabel } from "./face-labels.js";
-export type { RestoreCard } from "./commands/init.js";
-export type { CardRefusal, FaceNamed } from "./face-card-restore.js";
+export type { RestoreCard } from "@lararium/keyhive/face-restore-read";
+export type { CardRefusal, FaceNamed } from "@lararium/keyhive/face-card-read";
 // The live read path onto `mesh/dyad` — a vessel enumerates the relationships it already holds.
 export { makeBagTierReader, bagNameFromBagUrl } from "./vessel-bag-tier.js";
 export type { InitOptions, InitResult, FoundFaceOptions, FoundFaceResult } from "./commands/init.js";
@@ -374,14 +374,13 @@ export { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey } from "./no
 export type { PersonaRosterLine } from "./node-vessel-identity.js";
 // The two-layer pet-names (#64 stage 4): the PRIVATE own-persona label map (fleet-only; never PUBLICLY
 // federates) + the PUBLIC own-published-face record (persona → crossroads-plane glamour, the one act that binds a
-// persona to a public name). Distinct stores, distinct from the handle-book.
+// persona to a public name). Distinct stores, distinct from the names book.
 export { makeNodePersonaPetnameStore, makeNodePublicHandleStore } from "./node-vessel-identity.js";
 // The DECLARATION store — the Handle a persona answers to + whether it stands for a Kahu seat. Sits between
 // the private label and the published record so a private compartment name never becomes a public commitment.
 export { makeNodePersonaDeclarationStore } from "./node-vessel-identity.js";
 
 // The handle book: cards this face has met, under the identity home and sealed under the vessel key.
-export { loadNodeHandleBook, saveNodeHandleBook, handleBookFile, HANDLE_BOOK_FILE } from "./node-circle-store.js";
 // QR transport — GENERATE a scannable carriage QR (terminal / PNG / SVG / matrix, ECC H) + DECODE a still PNG
 // through an injected decoder shore (the headless node scanner + the browser camera both plug in behind it).
 export {
@@ -570,7 +569,7 @@ export { readGenesisCasManifest, genesisProtectSet, genesisCasDir, genesisSeedCi
   readGenesisEngineCid, readGenesisPluginsCid,
   GENESIS_ENGINE_CID } from "./genesis-artifact.js";
 export { makeCustodyHolder, CustodyLocked, CustodyRecordUnknown, CustodyRecordUnavailable, CustodyAdoptRefused, UNLOCK_ATTEMPTS_PER_BOOT } from "./custody-holder.js";
-export { runSealedAct, isSealedActName, SealedActRefused, SEALED_ACTS, SESSION_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, TEXT_ARG_LIMIT, LABEL_ARG_LIMIT, SNAPSHOT_ARG_LIMIT, type SealedActName, type SealedActContext, type SealedActRefusalReason, type PersonaSelvesPlane, type PersonaSelfLine, type PersonaSelfNameKind } from "./sealed-acts.js";
+export { runSealedAct, isSealedActName, SealedActRefused, SEALED_ACTS, SESSION_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, TEXT_ARG_LIMIT, LABEL_ARG_LIMIT, type SealedActName, type SealedActContext, type SealedActRefusalReason, type PersonaSelvesPlane, type PersonaSelfLine, type PersonaSelfNameKind } from "./sealed-acts.js";
 export { gateMemoryRecords, gateMemoryRecordFile, GateMemoryRecordRefused } from "./gate-memory-records.js";
 export { gateGrantFor, gateGrantRing } from "./gate-rings.js";
 export type { GateGrantRing, GateGrantRingReaders, GateRootHolding } from "./gate-rings.js";

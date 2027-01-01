@@ -34,11 +34,13 @@ export const houseRealmLabels = (): readonly RealmWord[] => houseWords(larHouseR
 
 /**
  * Every word one house root names: each says whether its wiki serves as the realm's starting place, and what names the realm wore.
+ * A wiki gets said once: where the line that carries its id stands, the label's bare word for it stays unsaid.
  * A realm a person calls `Galley` answers as `galley`, the letters an address reads a name in; its label keeps the name as given.
  */
 export function houseWords(root: string): readonly RealmWord[] {
   const labels = readRealmLabels(root);
-  const words: readonly RealmWord[] = [...handedWords(root), ...realmWikiLabels(root)];
+  const handed = handedWords(root), bare = realmWikiLabels(root).filter((one) => !handed.some((full) => full.maker !== true && full.owner === one.owner && full.slug === one.slug));
+  const words: readonly RealmWord[] = [...handed, ...bare];
   return words.map((word) => {
     const label = word.maker === true ? undefined : labels.find((l) => l.petName === word.owner);
     const owner = word.owner.toLowerCase();

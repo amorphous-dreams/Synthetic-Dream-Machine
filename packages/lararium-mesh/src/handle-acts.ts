@@ -34,7 +34,7 @@ import { signHandleCard, type HandleCard } from "./handle-card.js";
 import { attestUnderHead, normalizeHandleClaim, type HandleAttestation, type HandleClaim, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
 import { burnOwnHandle, headsThisCallerPresents, rotateOwnHandle, seatedRung } from "./handle-orchestration.js";
 import { didFromVerifyingKey } from "./lar-did.js";
-import { mintPersonaGlamour, publishPersonaGlamour, NAME_RUNGS, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore } from "./persona-glamour.js";
+import { mintPersonaGlamour, publishPersonaGlamour, NAME_PLACE, NAME_RUNGS, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore } from "./persona-glamour.js";
 import { deriveVeiledUserKey } from "./persona-identity.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
 import { announceToWhoFace } from "./who-face.js";
@@ -133,7 +133,7 @@ export function handleActs(ground: HandleGround): HandleActs {
 
   /** The key seated at the chain's rung; `holds` says whether the chain's head names it. */
   const seatedKey = async (seed: Uint8Array, base: number, chain: readonly HandleKelEvent[]): Promise<{ readonly sign: Signer; readonly holds: boolean }> => {
-    const key = await deriveVeiledUserKey(seed, h, seatedRung(chain, base));
+    const key = await deriveVeiledUserKey(seed, NAME_PLACE, seatedRung(chain, base));
     return { sign: ed25519SignerFromSeed(hexToBytes(key.signingKey)), holds: didFromVerifyingKey(key.verifyingKey).toLowerCase() === chain.at(-1)!.handleKeyDid.toLowerCase() };
   };
   const FOREIGN = "this root derives another key than the one the name seats, so nothing gets signed";

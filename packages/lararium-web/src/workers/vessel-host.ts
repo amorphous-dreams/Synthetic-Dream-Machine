@@ -45,11 +45,16 @@
  * answers them for a session still asking, and for a connection that holds none. Every other request keeps its wait on admission.
  */
 declare const __LAR_WALK_DOOR__: boolean;
+import { askForBackup } from "./backup-ask.js";
+import { askToEndDevice } from "./lost-device-ask.js";
+import { askForName } from "./name-ask.js";
+import { deviceNamed, endLostDevice, type CardKeys } from "@lararium/keyhive/lost-device";
+import { CARD_ACTS } from "@lararium/mesh/hand-refusal";
 import { CarriedSeatRefused } from "@lararium/keyhive";
 import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
-  browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
+  backUpBrowserFace, returnBrowserFace, browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, floorAdmitAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
@@ -66,7 +71,8 @@ import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { waitingImage } from "../kept-build.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
-import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk, type GlassHandDeps } from "./glass-hand.js";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { handRefusalCodeOf, handStatePainter, runCardHand, runGlassHand, type GlassHandAsk, type GlassHandDeps } from "./glass-hand.js";
 import { dialRoad, seatGrantRoad, teardownRoad, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
@@ -369,17 +375,40 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     else console.warn("[vessel] a wear reached no tab: no one tab wearing this face asked it");
   };
 
+  /** End one device of the face that pressed, by that face's card, asked at the tab that pressed and only once a seat stands to end. */
+  const endDeviceAt = async (conn: Conn, lit: BrowserVesselResult, face: string, { act, args }: GlassHandAsk): Promise<string> => {
+    const word = typeof args["device"] === "string" ? args["device"] : "";
+    if (act !== "edge-seat-end" || word === "") throw new ConsoleRefused("usage", "usage: this page ends a device's seat alone, and the press names which device");
+    const h = await house, s = conn.session;
+    if (!h || !s) throw new VesselSessionRefused("session-unadmitted");
+    return h.faceAct(s.sessionId, face, async () => {
+      const { prefix, devices } = await lit.faceDevices.read(face);
+      let keys: CardKeys | null = null;
+      try {
+        const ended = await endLostDevice(devices, word, async () => (keys = await askToEndDevice(conn.door, prefix, deviceNamed(devices, word).name ?? "the device you picked")));
+        const went = ended.went.length;
+        if (ended.did === "already-ended") return "That device holds no seat in this face already.";
+        return `That device holds no seat in this face any longer. Words it read before stay with it. Your other devices hear of it as each one connects.${went === 0 ? "" : ` ${went} ${went === 1 ? "guest" : "guests"} it alone had let in left with it.`}`;
+      } finally {
+        const held = keys as CardKeys | null; held?.rootSeed.fill(0); held?.circleSeed.fill(0);
+        lit.faceDevices.draw(face);
+      }
+    });
+  };
+
   const glassHand = async (ask: GlassHandAsk, pressed: SessionFace): Promise<void> => {
     const lit = litVessel;
     if (!lit) return;
     const conn = askingTab(askKey(ask.verb, ask.args), pressed);
     const surface = lit.surfaceOf(pressed);
     if (!surface) return;
+    const paint = (args: Record<string, unknown>): void => { lit.paintPanel(pressed, "hand-state", args); };
+    if (CARD_ACTS.has(ask.act)) { await runCardHand(ask, { run: conn && pressed !== null ? () => endDeviceAt(conn, lit, pressed, ask) : null, paint }); return; }
     await runGlassHand(ask, {
       glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
       run: (verb, args) => surface.proven(verb, args),
-      paint: (args) => lit.paintPanel(pressed, "hand-state", args),
+      paint,
     });
   };
 
@@ -450,12 +479,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       placeFoundingCard: ceremonyPlaceCard(conn.door),
       // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
       faceCard: ceremonyFaceCard(conn.door, standingFaces),
+      askNameRoot: (act, prefix) => askForName(conn.door, act, prefix),
       onPagePress: ofThisLight((session: string, verb: string, args: Record<string, unknown>) => {
         const conn = conns.get(session);
         if (conn) pressedBy(conn, conn.session?.face ?? null, askKey(verb, args));
       }),
       glassWear: ofThisLight((face: string, pressed: SessionFace) => { void glassWear(face, pressed); }),
-      ...(keeperSeatOf(b.idbName) ? { glassHand: ofThisLight((ask: GlassHandAsk, pressed: SessionFace) => { void glassHand(ask, pressed); }), glassRekey } : {}),
+      glassHand: ofThisLight((ask: GlassHandAsk, pressed: SessionFace) => { void glassHand(ask, pressed); }),
+      ...(keeperSeatOf(b.idbName) ? { glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),
       ...(b.floorAnchor ? { floorAnchor: b.floorAnchor } : {}),
@@ -737,6 +768,19 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       if (joinsLanded.has(group)) await turnTab(conn, group);
       return { kind: "landed", signerDid: admit.signerDid, face: admit.personaGroupId };
     },
+    /** THE PAPER ANSWERS THIS JOIN: the file and the card bring the face back, and no ask for a new passphrase comes before both read true. */
+    paper: async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, file: Uint8Array, name?: string): Promise<unknown> => {
+      const { repo, kelIsland } = h.require(s.sessionId), { body, card } = await askForBackup(conn.door, file);
+      try {
+        const { personaGroup, signerDid } = await returnBrowserFace({
+          idbName, repo, kelIsland, body, card, ...(name !== undefined ? { name } : {}), ward: { route: askWardOf(conn) },
+          within: async (group, act) => { await h.joinFace(s.sessionId, group, askCustodyOf(conn, "fleet-join")); return h.faceAct(s.sessionId, group, act); },
+        });
+        await tellJoins();
+        if (joinsLanded.has(personaGroup)) await turnTab(conn, personaGroup);
+        return { kind: "landed", signerDid, face: personaGroup };
+      } finally { card.circle.fill(0); }
+    },
     /** Leaving asks no secret. It waits for a standing vessel, so no light finishes the same join beneath it, and a later light finds no act to finish. */
     abandon: async (h: VesselHouse<BrowserVesselResult>, s: VesselSession, face: string): Promise<unknown> => {
       h.require(s.sessionId);
@@ -933,10 +977,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             }); return;
             case "wiki:call": reply(msg.callId, async () => (await ownSurface()).call(msg.surface, msg.subject, msg.args)); return;
             case "open-wiki": reply(msg.callId, async () => (await ownSurface()).openWiki(msg.surface)); return;
-            case "read:address": reply(msg.callId, async () => (await ownSurface()).readAddress(msg.address)); return;
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;
             case "join:offer": reply(msg.callId, async () => { const { h, s } = await own(); return join.offer(conn, h, s, msg.text, msg.name); }); return;
             case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(conn, h, s, msg.text); }); return;
+            case "face:return": reply(msg.callId, async () => { const { h, s } = await own(); return join.paper(conn, h, s, msg.file, msg.name); }); return;
             case "join:abandon": reply(msg.callId, async () => { const { h, s } = await own(); return join.abandon(h, s, msg.face); }); return;
             // ── leaf-fleet (Leaf-Wright): the root holder's half. The ward ask rides this connection's ceremony door, once per answer. ──
             case "fleet-root:faces": reply(msg.callId, async () => ({ kind: "faces", faces: await (await fleetRoot(conn)).faces() })); return;
@@ -945,6 +989,15 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               const { h, s } = await own();
               const answer = await h.faceAct(s.sessionId, msg.personaGroup, async () => (await fleetRoot(conn)).answer(msg.personaGroup, JSON.parse(msg.text) as unknown));
               return { kind: "answer", text: JSON.stringify(answer) };
+            }); return;
+            case "face:backup": reply(msg.callId, async () => {
+              const { h, s } = await own(), v = await litFaceVessel(), group = msg.personaGroup, overlay = (await keptOverlays(idbName))[group];
+              if (!overlay) throw new VesselSessionRefused("face-not-worn");
+              const { file, carries } = await h.faceAct(s.sessionId, group, () => backUpBrowserFace({
+                idbName, repo: v.repo, group, overlay, kelIsland: v.kelIsland, standing: v.edgeStanding, askWard: askWardOf(conn),
+                carried: async () => ((await openBrowserSecretHome(idbName, v.repo).catch(() => null))?.handle.doc() as LarDoc | undefined) ?? null,
+              }));
+              return { kind: "backup", file, people: carries.people };
             }); return;
             case "fleet-root:seat": {
               // THE GRANT WAITS ON THE INTENT DOOR, and a person may end that wait (clockless pattern P): the page's end, or this

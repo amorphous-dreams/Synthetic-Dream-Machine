@@ -68,7 +68,7 @@ export type { PrfHost, PrfDetection, SeedWrapRecord, SeedWrapKeyClass } from "./
 export type { BrowserVesselIdentity } from "./browser-vessel-identity.js";
 // The two-layer pet-names (#64 stage 4): the PRIVATE own-persona label map (fleet-only; never PUBLICLY
 // federates) + the PUBLIC own-published-face record. Browser twins of the node fs stores; distinct from the
-// handle-book.
+// names book.
 export {
   makeBrowserPersonaPetnameStore, makeBrowserPublicHandleStore, makeBrowserPersonaDeclarationStore,
 } from "./browser-vessel-identity.js";
@@ -108,3 +108,5 @@ export { dialBrowserKeeper, mintVesselLife, type BrowserKeeperClient, type Keepe
 export { buildTakeAct, floorAdmitAct, inviteAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, keeperSeatOf, type HandPass, type KeeperRoute, type KeeperSeat } from "./keeper-seat.js";
 export type { WardRoute } from "./ward-core.js";
 export { rekeyBrowserCustody, rekeyTreeOf, BrowserRekeyRefused, type TreeRekey, type RekeyTree } from "./browser-custody-rekey.js";
+export { backUpBrowserFace, type BrowserFaceBackup } from "./browser-face-backup.js";
+export { readBackupFile, returnBrowserFace } from "./browser-face-return.js";

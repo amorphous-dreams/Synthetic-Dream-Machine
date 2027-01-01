@@ -39,6 +39,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promoted item's digest, 64 lowercase hex`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the act address names the promotion wiki; absent, the herm wiki`>>
+<<has entity=`arg` name=`address` params=`takes/lar-address seat/2 as/<act-address> ~ the act spelled as lar://<wiki>/realm.kapae.flags, which names the promotion wiki`>>
 <<has entity=`arg` name=`why` params=`takes/words needs/required ~ the reason the brake should rise`>>
 <<has entity=`arg` name=`keep` params=`kind/switch ~ read by no kapae act: the trust door's orphan decision names it, and a kapae line ignores it`>>
 <<has entity=`arg` name=`drop` params=`kind/switch ~ read by no kapae act: the trust door's orphan decision names it, and a kapae line ignores it`>>
@@ -114,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CO_Wwf7gi-yJut_6f3VmFqYiCyY05PBgOH2rnxcty20`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iUG5S5JSWi9QpYUsFbvWIYelKj8NOtAa1cvelkSqEkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

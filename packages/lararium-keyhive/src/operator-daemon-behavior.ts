@@ -23,7 +23,7 @@ import {
   makeDraftReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
-  nameWikis, makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
+  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, namesFor, carriesCrossings, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, makeIngestAlertRail,
   makeSwitcherStateReactor, makePromoteStateReactor,
@@ -387,19 +387,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   });
   /** Whether the face this island mounts asks, by the presenter its door settled. */
   const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
-  /** Settles once the worn face's own words first reach this engine's label book, or its book opens for none. */
+  /** Settles once the worn face's names book first answers here, or opens for none. */
   let wornNamed: Promise<void> = Promise.resolve();
   /** Whether the worn face's book of names still travels here: a device that just joined holds it blank. */
   let bookWaits = false;
   /**
-   * A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null), once
-   * its words have arrived: a call that comes right after a wear waits for them, so a name the person gave never reads as unknown.
+   * The face that asks brings its own book and its own catalog's wikis to the address fold, the worn face once its words have arrived: a call that comes right after a wear waits for them, so a name the person gave never reads as unknown.
    */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
-    if (typeof handleIndex === "number" && handleIndex !== daemonAuth.handleIndex) return wikisOfFace(ctx, handleIndex).catch(() => null);
-    await wornNamed;
-    return null;
+    if (typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex) await wornNamed;
+    const asks = typeof handleIndex === "number" ? handleIndex : daemonAuth.handleIndex;
+    return typeof asks === "number" ? wikisOfFace(ctx, asks).catch(() => null) : null;
   };
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
@@ -735,19 +734,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // edit/action split, wiki-layer-ontology#write-law).
       // A new bag is born WITH its cap: register its Keyhive Document + hand the
       // operator's PersonaGroup the reach below, in the same act as the mint (the
-      // resolveOrMintBinding sequence). Shared by CREATE and wiki init — a mint
+      // resolveOrMintBinding sequence). Shared by CREATE and `init-wiki` — a mint
       // that only writes a catalog entry leaves the bag cap-denied until restart.
       // `kh` binds late — booted before dispatch.
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
-      // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
-      wornNamed = (wornCanonHome(ctx).book?.watch((words, came, stands, homes) => {
-        bookWaits = !came; nameWikis(ctx.tw5, { slugs: [], handed: [], words });
+      // The worn face's names book gets watched here, so a call right after a wear waits for it, and a moved wiki's folder follows.
+      wornNamed = (wornCanonHome(ctx).book?.watch((_words, came, stands, homes) => {
+        bookWaits = !came;
         // THE FOLDER FOLLOWS THE PAGE: an edit of a names page moves its wiki, so the vessel hears each one that stands in a single realm. Two moves made apart wait for a person.
         const at = foldersFollow(stands, homes);
         if (came && Object.keys(at).length > 0) ctx.post(mkDaemonWikiSeatsMoved([], [], [], {}, at, homes.filter((id) => at[id] !== undefined)));
       }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
-        .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
+        .catch((error: unknown) => { console.warn(`[names] the face's names book did not open: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {
           repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
@@ -878,7 +877,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const caller = callerOf(vctx), worn = typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
         const siblings = [...litSiblings.values()].flatMap((entry) => typeof entry.handleIndex === "number" ? [entry.handleIndex] : []);
         const census = await censusOf({ ctx, bindings, worn, siblings, realms: realmLabels?.() ?? [] });
-        const spoken = { book: await addressBookFor(doorOpts, vctx) };
+        const spoken = { names: await namesFor(doorOpts, vctx) };
         // An engine one ask opens reads alone, so it holds no road to leave a thing for another face.
         const { wikis: _wikis, directory: _directory, leave: _leave, ...ownOpts } = engineOpts;
         return reachedWikis<VisitedEngine>({
@@ -1000,7 +999,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // action tiddler live in the wiki's own engine under the caller's face; its answer carries the receipts of the records it moved (receipts where an act or a votum moves a record; the CRDT remembers every hand).
       registry.register("carrier-act", engineVerb("carrier-act", makeCarrierActReactor), { summary: "Run a carrier's own act (the `acts/<title>` action tiddler its skin line names) live in the wiki's own engine under the caller's face: the bound params ride as variables, its answer carries the receipt of each record it moved (receipts where an act or a votum moves a record; the CRDT remembers every hand), a writing message (`tm-rename-tiddler`, `tm-relink-tiddler`) runs through the rename door, and `dry` previews the writes over a capture view, landing nothing.", surfaces: [] });
       registry.register("ewer-pour", engineVerb("ewer-pour", makeEwerPourReactor), { summary: "Hear one stream in the wiki's own engine (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): the ewer's act (`$:/lares/ewer/pour`) compares the pins to their marks at `$:/state/lares/ewer/<key>`, moves them and answers `heard` (what moved, or null) and `pending`; `count: true` counts and moves nothing.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("tiddler-put", engineVerb("tiddler-put", makeTiddlerPutReactor), { summary: "Patch one tiddler: set fields, unset fields, add and remove tags, and move the text only where named (`text` whole); `base` = the hash last read (stale answers `conflict`), `create` lands only where no tiddler stands. `recipe` lands in that wiki's working layer through its engine; `bag` lands in that one bag through its store. A meme family's text (a root's carrier, a slot `<root>#/<slot>`, a `cut` of named slots) lands through the three-way gate and reseals: a slot the text omits stays (`kept`), and a partial base guards a slot within the span it read.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("tiddler-put", carriesCrossings(engineOpts, engineVerb("tiddler-put", makeTiddlerPutReactor)), { summary: "Patch one tiddler: set fields, unset fields, add and remove tags, and move the text only where named (`text` whole); `base` = the hash last read (stale answers `conflict`), `create` lands only where no tiddler stands. `recipe` lands in that wiki's working layer through its engine; `bag` lands in that one bag through its store. A meme family's text (a root's carrier, a slot `<root>#/<slot>`, a `cut` of named slots) lands through the three-way gate and reseals: a slot the text omits stays (`kept`), and a partial base guards a slot within the span it read.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-delete", engineVerb("tiddler-delete", makeTiddlerDeleteReactor), { summary: "Remove one tiddler by the family law: with no `mode` a delete deletes plainly (each record leaves its own layer, no tombstone; `mode: plain` in the answer) and retracts a kāpae that hides nothing; a meme root or slot answers its `consequence` and `decision: refused` (`tiddler-delete-in-a-family`) unless `family: true` names the family act, which lands every member as one change; where a lower layer holds the title too, no mode refuses `delete-mode-needed` and the caller names one: `kapae` tombstones in a writable layer and shadows the records beneath, `reveal` retracts the topmost record so the one beneath surfaces; each act names `holds` and `shadowed` or `reveals`; `base` = the hash last read. A slot (`<root>#/<slot>`) leaves by the explicit cut of its parent's text (`mode: cut`), and the answer names what the cut tombstoned; `bag` removes a record, or with `family: true` a family, from that one bag through its store.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-rename", engineVerb("tiddler-rename", makeTiddlerRenameReactor), { summary: "Rename one tiddler (or a meme root, its slots following) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite (core: tags and list fields; text links only where a relink plugin mounts) follows to `to`, and the old title stays as a forwarder (a pointer tiddler whose `forward-to` names the new title and whose text transcludes it). The move lands in the working layer alone: a record resting elsewhere refuses `rename-source-layer`, referrers outside it refuse `rename-referrers-unreachable` (a count, never titles), a standing target refuses `rename-target-stands`, a slot refuses `slot-without-root`, a `lar:` title another layer holds takes a hand alone, a `$:/` title on either side refuses `rename-system-title`; an answer names only records the face reads and counts the rest (`withheld`); `base` = the hash last read.", surfaces: [VERB_SURFACE.cli] });
       registry.register("course-leave", engineVerb("course-leave", makeCourseLeaveReactor), { summary: "Cut one course item out of state/course by the bold title its words lead with (`title`), in one change under the course's base guard; a founding om calls it once the shrine its `intent=` seeds stands, so the item leaves the course as it becomes a spirit's work (rulings/om-founds-with-intent). A title no item carries answers `absent` and moves nothing; `dry` previews the item.", surfaces: [] });

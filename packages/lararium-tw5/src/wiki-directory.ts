@@ -9,7 +9,7 @@
  * the filter door walks them (`tiddler-verbs.ts`).
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { ownNamed, reachAskingWho, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
+import { reachAskingWho, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
 import { readSlot } from "@lararium/mesh/names-at-the-shore";
 import type { WikiGrantCards } from "@lararium/mesh/island-protocol";
 import { WIKI_CARD_TAG, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
@@ -20,6 +20,17 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 export const WIKI_CARDS_PLUGIN = "$:/temp/lares/wiki-cards";
 /** The daemon wiki's slug; its realm reads as the face that wears it. */
 const DAEMON_SLUG = "daemon";
+
+/**
+ * THE STARTING PLACE WEARS ITS REALM'S OWN NAME, so a realm's name in the wiki slot opens it. Null where the word names no such realm.
+ * A wiki that wears the word itself answers ahead of this.
+ */
+export function ownNamed(slug: string, owner: string | null, reach: AddressFoldContext): { readonly owner: string; readonly slug: string } | null {
+  const realm = readRealm(slug, reach), held = (reach.realms ?? []).filter((word) => word.maker !== true);
+  if (realm.found !== "one" || (owner !== null && realm.thing !== owner) || held.some((word) => word.owner === realm.thing && word.slug === slug)) return null;
+  const start = startingWord(realm.thing, reach);
+  return held.some((word) => word.owner === realm.thing && word.slug === start) ? { owner: realm.thing, slug: start } : null;
+}
 
 /** One wiki the lit faces reach. `E` names what a road answers: an engine and the standing it reads under. */
 export interface ReachedWiki<E> {

@@ -149,7 +149,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
       // A face founded beside another carries none of that face's fields into its own overlay: only its own pins ride it.
       const overlay: BrowserBootstrap & { personaGroupId: string } = {
         ...(first ? floor : {}),
-        identitiesUrl: f.identitiesUrl, circlesUrl: f.circlesUrl, sessionsUrl: f.sessionsUrl, intentsUrl: f.intentsUrl, daemonUrl: f.daemonUrl, personaUrl: f.personaUrl, personaBagId: f.personaBagId,
+        identitiesUrl: f.identitiesUrl, sessionsUrl: f.sessionsUrl, intentsUrl: f.intentsUrl, daemonUrl: f.daemonUrl, personaUrl: f.personaUrl, personaBagId: f.personaBagId,
         personaPlanes: [{ personaGroupId: f.personaGroupId, url: f.personaUrl }],
         personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex,
         signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge,

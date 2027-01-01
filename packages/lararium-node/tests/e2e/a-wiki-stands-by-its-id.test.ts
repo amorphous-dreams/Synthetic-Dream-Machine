@@ -112,7 +112,7 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
   finally { await front.close(); }
 }
 
-/** Make a wiki over the served front, as `lares wiki init` asks it, and hear what the house made. */
+/** Make a wiki over the served front, and hear what the house made. */
 async function makeWiki(at: Staged, vessel: NodeVesselResult, word: string): Promise<Record<string, unknown>> {
   const answer = await askVerb(at, vessel, "init-wiki", { slug: word });
   expect(answer["status"], JSON.stringify(answer).slice(0, 600)).toBe("done");

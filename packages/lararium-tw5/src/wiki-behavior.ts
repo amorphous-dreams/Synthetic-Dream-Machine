@@ -33,7 +33,6 @@ import { hasPortLease } from "./record-port-lease.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
 import { hasFloorJudge } from "./floor-judge-cap.js";
 import { hasTriad } from "./triad-grant-cap.js";
-import { hasIslandBook } from "./island-book-cap.js";
 import { hasLibraryShelf } from "./library-shelf-cap.js";
 import { hasClaimsBoard } from "./claims-board-cap.js";
 import { hasWaveShore } from "./wave-shore.js";
@@ -226,5 +225,5 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
   // recipe · engine · projection-cleanup · registry-null. hasProjection is
   // the SHARED render cap the daemon also inherits — one VM, one surface path. Caller-supplied caps
   // fold at the tail — added capability, never a re-ordering of the base channels.
-  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease(opts.recordPort), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasTriad(), hasIslandBook(), hasLibraryShelf(), hasClaimsBoard(), hasWaveShore(), ...(opts.caps ?? [])]);
+  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease(opts.recordPort), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasTriad(), hasLibraryShelf(), hasClaimsBoard(), hasWaveShore(), ...(opts.caps ?? [])]);
 }
