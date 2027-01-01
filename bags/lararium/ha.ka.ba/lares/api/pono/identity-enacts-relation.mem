@@ -61,7 +61,7 @@ A ''bond'' is a relation between two roots, enacted by an act each end signs dow
 | the atom (a face on a vessel) | a vessel key and a PersonaGroup | the device joining that face's fleet | the veil, random per (vessel, PersonaGroup) | that face's FCK on that vessel, vessel-local, never bundled | never; outward it reads mint-shaped | departure or kapae of the dyad; it never resurrects |
 | the fleet edge | two atoms of one face | each signs its own half | none | each atom's custody | never | either half withdrawing |
 | wearing a face (a session) | a session and a face on this vessel | a tab's unlock or a node run's face proof | none; the open FCK | the holder, while some session of that face stands | never | the face's last session closing |
-| the graft (a face in a cabal) | a face and a cabal's closure | the threshold's graft; the face's own leaving | the vouches that hold it; a seat on the realm's lock follows from them | the face's own identity | to co-members, as a face | departure, kapae at threshold, a fork by omission |
+| the graft (a face in a cabal) | a face and a cabal's closure | the threshold's graft; the face's own leaving | the vouches that hold it; a seat on the realm's lock is to follow from them (UNBUILT) | the face's own identity | to co-members, as a face | departure, kapae at threshold, a fork by omission |
 | the carriage contract | a place or face and a charter | consent plus at least k Kahu | the contract, carry apart from read | the deny-only board | to the Nexus | kapae or a roll |
 | the seat | a seat key and a charter | the seal lineage | the seat key, committed per seat | its holder | to the quorum | a roll alone |
 | the Handle | a quorum owner-set and a public name | the Handle KEL's inception and grafts | the seated Handle key, signing collective acts alone | the presenting set | publicly, by its card | a burn or a graft |
@@ -75,7 +75,7 @@ A ''bond'' is a relation between two roots, enacted by an act each end signs dow
 !!!! Closures, custody, sessions
 
 
-''Law 5 — no closure holds a root.'' A fleet, a cabal, a realm and a Nexus resolve as the reciprocal-edge closure of their bonds (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/group-as-closure`>>); only a fleet, one face and its devices, holds a Keyhive group, and where a closure speaks as one name a quorum of its members presents. The operator, 2026-09-02: //"I think we only use KeyHive "group" to represent the vails and PersonaGroup (the cloud of a single human's digital footprints), NOT groups like Cabals on the network (yet)"//.
+''Law 5 — no closure holds a root.'' A fleet, a cabal, a realm and a Nexus resolve as the reciprocal-edge closure of their bonds (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/group-as-closure`>>); today a Keyhive group stands for a fleet, one face and its devices, and for the veils; a cabal holds none yet. Where a closure speaks as one name a quorum of its members presents. The operator, 2026-09-02: //"I think we only use KeyHive "group" to represent the vails and PersonaGroup (the cloud of a single human's digital footprints), NOT groups like Cabals on the network (yet)"//.
 
 ''Law 6 — a shared act never makes a shared secret.'' A vessel's at-rest records sort D (a face's bonds on this vessel, under that face's FCK), F (public by design, at the floor) or S (the place's named secrets); the browser holds no vessel custody key.
 
@@ -383,6 +383,6 @@ Provisional (operator, 2026-07-28): `pili` — cling/adhere/''pertain'', one ver
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gRAptei3bSZNgHYSq6q-BlYWWdOF_RVK-tbbz2suJsI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yEZy8Jt0p4FniRIjU6LBUqH_93L6ylfF6SlKs9HnPCE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
