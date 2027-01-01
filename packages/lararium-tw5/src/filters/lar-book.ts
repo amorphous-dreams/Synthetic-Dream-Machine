@@ -29,7 +29,7 @@ declare const $tw: { readonly wiki: BookWiki };
 /** Each key the book names, with its name. */
 export function bookOf(wiki: BookWiki): Array<{ key: string; name: string }> {
   return wiki.allTitles().filter((title) => title.startsWith(BOOK) && KEY.test(title.slice(BOOK.length)))
-    .map((title) => ({ key: title.slice(BOOK.length), name: String(wiki.getTiddler(title)?.fields["text"] ?? "").trim() }))
+    .map((title) => ({ key: title.slice(BOOK.length), name: String(wiki.getTiddler(title)?.fields["caption"] ?? "").trim() }))
     .filter((entry) => entry.name !== "")
     .sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 }

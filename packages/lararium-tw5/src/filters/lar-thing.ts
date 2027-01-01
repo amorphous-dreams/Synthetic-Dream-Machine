@@ -10,13 +10,13 @@ module-type: filteroperator
  *   [<word>lar.thing:why[wiki]]   -> why no single id answers: `no-such-name`, `not-here-yet`, `several` or `unread-page`
  *
  * The operand says what the word names (`realm`, `wiki`, `bag` or `circle`), a wiki where it stands blank. Two things under one word
- * answer both ids, and a hand chooses. A miss in a book whose own circle's page has not come reads `not-here-yet`, so nobody makes a
+ * answer both ids, and a hand chooses. A miss in a book whose own face's page has not come reads `not-here-yet`, so nobody makes a
  * thing twice because a device joined a moment ago.
  *
  * DAM: no clock, no state, no document; the wiki's own pages answer.
  */
 import { comeBook, walk, type Page, type PlaceBook, type ThingKind, type Walked } from "@lararium/mesh/place-book";
-import { ownCircle } from "@lararium/mesh/thing-id";
+import { ownFace } from "@lararium/mesh/thing-id";
 
 interface BookWiki { allTitles(): string[]; getTiddler(title: string): { fields: Record<string, unknown> } | undefined }
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
@@ -27,7 +27,7 @@ const HERE = "here";
 export function thingOf(wiki: BookWiki, names: ThingKind, word: string): Walked {
   const book: PlaceBook = { titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields as Page | undefined };
   const got = walk(() => book, HERE, [{ names, word }]);
-  return "stopped" in got && got.stopped === "no-such-name" && comeBook(book, ownCircle) === null ? { ...got, stopped: "not-here-yet" } : got;
+  return "stopped" in got && got.stopped === "no-such-name" && comeBook(book, ownFace) === null ? { ...got, stopped: "not-here-yet" } : got;
 }
 
 function larThing(source: Source, operator: { readonly operand: string; readonly suffix?: string }, { wiki }: { wiki: BookWiki }): string[] {

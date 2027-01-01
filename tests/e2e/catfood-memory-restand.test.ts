@@ -135,7 +135,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
       const got = await house.cli(["get", `title=${title}`, "json=true"]);
       return ((got.json?.["data"] as Record<string, unknown> | undefined)?.["tiddler"] as Record<string, unknown> | undefined)?.["bag"] ?? null;
     };
-    const named = await house.cli(["put", `title=${BOOK}`, "text=Mara", "json=true"]);
+    const named = await house.cli(["put", `title=${BOOK}`, 'fields={"caption":"Mara"}', "json=true"]);
     expect(named.json?.["ok"], `${named.stdout}\n${named.stderr}`).toBe(true);
     expect(await bagOf(BOOK)).toBe(PERSONAL);
     // A layer the call names takes the write, with no reason asked, and a plain read shows it.

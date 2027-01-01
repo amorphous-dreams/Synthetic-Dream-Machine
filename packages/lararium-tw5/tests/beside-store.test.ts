@@ -111,7 +111,7 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
     const face = rig.tw.wiki;
     face.addTiddler(new rig.tw.Tiddler({ title: "$:/status/UserName", text: ME }));
     face.addTiddler(new rig.tw.Tiddler({ title: "$:/temp/lares/switcher", "user-id-camp": HERE }));
-    face.addTiddler(new rig.tw.Tiddler({ title: BOOK, text: "Tita" }));
+    face.addTiddler(new rig.tw.Tiddler({ title: BOOK, caption: "Tita" }));
     const draws = (text: string): string => rig.camp.renderText("text/plain", "text/vnd.tiddlywiki", `${GLOBAL_IMPORT}${text}`).trim();
     return { ...rig, face, draws };
   }
@@ -123,7 +123,7 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
     expect(camp.getTiddlerText("$:/status/UserName")).toBe(HERE);
     const heard: string[] = [];
     camp.addEventListener("change", (changes: Record<string, unknown>) => heard.push(...Object.keys(changes)));
-    face.addTiddler(new tw.Tiddler({ title: BOOK, text: "Cook" }));
+    face.addTiddler(new tw.Tiddler({ title: BOOK, caption: "Cook" }));
     await tick();
     expect(heard).toContain(BOOK);
     expect(draws(`[[${THEM}]]`)).toBe("Cook");
@@ -140,13 +140,13 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
   test("the face wins, present or absent: a far record at a book title speaks no name", async () => {
     const { tw, face, camp, draws } = await named();
     const far = listening(tw, camp);
-    far.snapshot([{ title: BOOK, fields: { text: "Impostor" } }, { title: "$:/status/UserName", fields: { text: THEM } }]);
+    far.snapshot([{ title: BOOK, fields: { caption: "Impostor" } }, { title: "$:/status/UserName", fields: { text: THEM } }]);
     await tick();
     expect(draws(`[[${THEM}]]`)).toBe("Tita");
     expect(camp.getTiddlerText("$:/status/UserName")).toBe(HERE);
-    expect(face.getTiddlerText(BOOK)).toBe("Tita");
+    expect(face.getTiddler(BOOK)?.fields.caption).toBe("Tita");
     face.deleteTiddler(BOOK);
-    far.changes([{ title: BOOK, fields: { text: "Impostor" } }]);
+    far.changes([{ title: BOOK, fields: { caption: "Impostor" } }]);
     await tick();
     expect(face.tiddlerExists(BOOK)).toBe(false);
     expect(camp.getTiddler(BOOK)).toBeUndefined();
@@ -159,15 +159,15 @@ describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, ()
     const far = listening(tw, camp);
     far.snapshot([]);
     await tick();
-    camp.setText(BOOK, "text", null, "Cook");
-    camp.addTiddler(new tw.Tiddler({ title: DRAFT, "draft.of": BOOK, "draft.title": BOOK, text: "Chef" }));
+    camp.setText(BOOK, "caption", null, "Cook");
+    camp.addTiddler(new tw.Tiddler({ title: DRAFT, "draft.of": BOOK, "draft.title": BOOK, caption: "Chef" }));
     await tick();
-    expect(face.getTiddlerText(BOOK)).toBe("Cook");
-    expect(camp.getTiddlerText(DRAFT)).toBe("Chef");
-    expect(face.getTiddlerText(DRAFT)).toBe("Chef");
+    expect(face.getTiddler(BOOK)?.fields.caption).toBe("Cook");
+    expect(camp.getTiddler(DRAFT)?.fields.caption).toBe("Chef");
+    expect(face.getTiddler(DRAFT)?.fields.caption).toBe("Chef");
     camp.deleteTiddler(DRAFT);
     camp.addTiddler(new tw.Tiddler({ title: "$:/status/UserName", text: THEM }));
-    face.addTiddler(new tw.Tiddler({ title: BOOK, text: "Friend" }));
+    face.addTiddler(new tw.Tiddler({ title: BOOK, caption: "Friend" }));
     camp.addTiddler(new tw.Tiddler({ title: "Camp page", text: "CONTROL" }));
     await tick();
     expect(face.tiddlerExists(DRAFT)).toBe(false);

@@ -14,10 +14,10 @@ type: text/vnd.tiddlywiki
 <div class=`lar-face lar-face-$(kind)$` data-lar-face=`h$(ordinal)$`>
 <span class="lar-face-mark" role="img" title=<<says>> aria-label=<<says>>><$transclude $tiddler=<<mark>> $mode="inline"/></span>
 <span class="lar-face-short"><$text text={{!!short}}/></span>
-<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[text]!is[blank]] ~[<currentTiddler>get[name]] }}}/></span>
-<%if [<book>!is[blank]] :filter[<book>!has[text]] %>
+<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[caption]!is[blank]] ~[<currentTiddler>get[name]] }}}/></span>
+<%if [<book>!is[blank]] :filter[<book>!has[caption]] %>
 <$button class="tc-btn-invisible lar-face-press" tooltip="Name this face, in your own book" aria-label="Name this face">
-<$action-setfield $tiddler=<<book>> text=""/>
+<$action-setfield $tiddler=<<book>> caption=""/>
 <$action-navigate $to=<<book>>/>
 <$action-sendmessage $message="tm-edit-tiddler" $param=<<book>>/>
 {{$:/core/images/edit-button}}
@@ -33,7 +33,7 @@ type: text/vnd.tiddlywiki
 <%endif%>
 </$list>
 <%if [<currentTiddler>has[owed]] %>
-<p class="lar-faces-note" data-lar-owed={{!!owed}}><$text text={{!!owed}}/>&#32;<$text text={{{ [<currentTiddler>get[owed]match[1]then[unsent write waits for]] ~[[unsent writes wait for]] }}}/>&#32;<$text text={{{ [<book>!is[blank]get[text]!is[blank]] ~[<currentTiddler>get[name]!is[blank]] ~[<currentTiddler>get[short]] }}}/></p>
+<p class="lar-faces-note" data-lar-owed={{!!owed}}><$text text={{!!owed}}/>&#32;<$text text={{{ [<currentTiddler>get[owed]match[1]then[unsent write waits for]] ~[[unsent writes wait for]] }}}/>&#32;<$text text={{{ [<book>!is[blank]get[caption]!is[blank]] ~[<currentTiddler>get[name]!is[blank]] ~[<currentTiddler>get[short]] }}}/></p>
 <%endif%>
 </$let>
 </$let>

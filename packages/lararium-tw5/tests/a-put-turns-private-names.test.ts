@@ -14,7 +14,7 @@ const house = async (left?: Array<Record<string, unknown>>) => {
     leave: async (input: { args: Record<string, unknown> }) => { left.push(input.args); return { status: "landed", id: "one" }; },
   } }) } as never);
   r.wiki.addTiddler({ title: islandLabelTitle("worn", "garden"), owner: "worn", slug: "garden", petname: "shed", space: "garden" });
-  r.wiki.addTiddler({ title: `$:/lares/names/${TITA}`, text: "Tita" });
+  r.wiki.addTiddler({ title: `$:/lares/names/${TITA}`, caption: "Tita" });
   return { r, forge };
 };
 const WORDS = "[[beds|lar://shed/#Beds]] {{lar://shed/#Beds}} Ask at lar://shed/ and `[[lar://shed/#Beds]]`.";
@@ -120,7 +120,7 @@ describe("a put's private names", () => {
   });
 
   test("a word two things wear stays as typed, and the answer says so", async () => {
-    const { r } = await house(); r.wiki.addTiddler({ title: `$:/lares/names/81b0e2c8ae58`, text: "Tita" });
+    const { r } = await house(); r.wiki.addTiddler({ title: `$:/lares/names/81b0e2c8ae58`, caption: "Tita" });
     const put = await r.call("put", { title: "lar:///t/ask", text: "[[Tita]]" }, me) as { turned?: { words: string } };
     expect([r.wiki.getTiddlerText("lar:///t/ask"), put.turned?.words]).toEqual(["[[Tita]]", "Tita names more than one here, so it stays as typed"]);
   });

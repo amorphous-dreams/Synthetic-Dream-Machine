@@ -97,11 +97,11 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
 
   test("a far wiki's own setting answers in its frame; its book entry and username never do", async () => {
     const { tw, face, camp, put } = await pages(), BOOK = "$:/lares/names/123456789abc";
-    face.addTiddler(new tw.Tiddler({ title: "$:/palette", text: "the reader's" })); face.addTiddler(new tw.Tiddler({ title: BOOK, text: "Tita" }));
+    face.addTiddler(new tw.Tiddler({ title: "$:/palette", text: "the reader's" })); face.addTiddler(new tw.Tiddler({ title: BOOK, caption: "Tita" }));
     expect(camp.getTiddlerText("$:/palette")).not.toBe("the far wiki's");
     put({ title: "$:/palette", text: "the far wiki's" });
-    for (const title of [BOOK, "$:/status/UserName"]) face.addTiddler(new tw.Tiddler(atItsAddress("camp", { title, text: "Impostor" })));
-    expect([camp.getTiddlerText("$:/palette"), face.getTiddlerText("$:/palette"), camp.getTiddlerText(BOOK), camp.getTiddlerText("$:/status/UserName")]).toEqual(["the far wiki's", "the reader's", "Tita", undefined]);
+    for (const title of [BOOK, "$:/status/UserName"]) face.addTiddler(new tw.Tiddler(atItsAddress("camp", { title, text: "Impostor", caption: "Impostor" })));
+    expect([camp.getTiddlerText("$:/palette"), face.getTiddlerText("$:/palette"), camp.getTiddler(BOOK)?.fields.caption, camp.getTiddlerText("$:/status/UserName")]).toEqual(["the far wiki's", "the reader's", "Tita", undefined]);
     expect(camp.allTitles().filter((title: string) => title === BOOK || title === "$:/status/UserName")).toEqual([]);
   });
 
