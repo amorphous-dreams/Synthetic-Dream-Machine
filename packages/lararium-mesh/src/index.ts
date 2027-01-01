@@ -72,6 +72,8 @@ export * from "./thing-id.js";
 export * from "./place-book.js";
 export * from "./onomancy-walk.js";
 export * from "./thing-at.js";
+export * from "./book-reader.js";
+export * from "./doc-book.js";
 export * from "./wiki-by-word.js";
 export * from "./gather-twins.js";
 export * from "./stands-in.js";
