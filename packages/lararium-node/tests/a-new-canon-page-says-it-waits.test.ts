@@ -71,3 +71,13 @@ test("several pages read as one notice, and a list git cannot give says why", as
   await checkoutFloorPorts({ cut: () => { throw new Error("unreached"); }, moved: () => undefined, stands: () => true, untracked: () => { throw new Error("git fell"); }, waits: (why) => { said.push(why); }, log: () => undefined }).catchUp();
   expect(said).toEqual([expect.stringContaining("git fell")]);
 });
+
+test("a cut that refuses says its own reason, and still names the new page; a reason both share speaks once", async () => {
+  const waits = async (untracked: () => readonly string[]): Promise<string | null> => {
+    const said: (string | null)[] = [];
+    await checkoutFloorPorts({ cut: () => { throw new Error("two carriers wear one title"); }, moved: () => undefined, untracked, waits: (why) => { said.push(why); }, log: () => undefined }).catchUp();
+    return said.at(-1)!;
+  };
+  expect(await waits(() => [NEW])).toBe(`two carriers wear one title; ${untrackedWords([NEW])}`);
+  expect(await waits(() => { throw new Error("two carriers wear one title"); })).toBe("two carriers wear one title");
+});
