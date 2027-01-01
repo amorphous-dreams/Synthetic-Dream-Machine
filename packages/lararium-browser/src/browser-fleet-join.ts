@@ -37,6 +37,8 @@ import {
   type FleetJoinOffer,
   type FleetJoinRequest,
 } from "@lararium/mesh/fleet-join";
+import type { CircleFile } from "@lararium/mesh/anchor-store";
+import type { FaceBundleCircle } from "@lararium/mesh/face-bundle";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type VesselFaceKeyCustody } from "@lararium/mesh/face-authority-door";
 import { base64ToBytes } from "@lararium/mesh/keeper-wire";
@@ -75,7 +77,12 @@ export const faceRecord = (personaGroup: string): string => `record:${personaGro
 /** What this browser keeps while its join stands pending; `landed` holds the answer that landed, awaiting the face's boot. */
 interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly archive: string; readonly landed?: FleetJoinAnswer;
   /** The pet name the person chose for the face in this browser. It rests here under the face's own tree and crosses to nobody. */
-  readonly name?: string }
+  readonly name?: string;
+  /** What a backup file brought beside its answer, where the paper answered this join: the boot that lands the join lands these documents too. */
+  readonly returned?: ReturnedCircle }
+
+/** A face's circle as its backup file carried it, and the circle's key as this device's own seat closed it. */
+export interface ReturnedCircle { readonly circle: FaceBundleCircle; readonly closed: CircleFile }
 
 /** A join that waits here, as a page may read it with every face locked: the face it joins, and what it waits on (the root
  *  holder's `answer` still to come, or the face's own `boot` over an answer already kept). */
@@ -281,6 +288,23 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
 export async function browserJoiningArchive(idbName: string, personaGroup: string): Promise<Uint8Array | undefined> {
   const pending = await readPending(idbName, personaGroup);
   return pending === null ? undefined : base64ToBytes(pending.archive);
+}
+
+/** The offer a waiting join here answers, or null where none waits. The same face brought back twice goes on from the same offer. */
+export async function browserFleetJoinOfferHere(idbName: string, personaGroup: string): Promise<FleetJoinOffer | null> {
+  return (await readPending(idbName, personaGroup))?.offer ?? null;
+}
+
+/** Keep what the backup brought beside the join it answers, sealed under the face's own tree. It leaves with the join, in the write that lands the face's record. */
+export async function keepReturnedCircle(idbName: string, personaGroup: string, returned: ReturnedCircle): Promise<void> {
+  await withCustodyRecords(idbName, async (records) => {
+    const pending = await records.read(pendingRecord(personaGroup)) as PendingJoin | undefined;
+    if (!pending) throw new BrowserFleetJoinRefused("join-absent", "no join for this face waits in this browser.");
+    await records.write(pendingRecord(personaGroup), { ...pending, returned } satisfies PendingJoin);
+  });
+}
+export async function browserReturnedCircle(idbName: string, personaGroup: string): Promise<ReturnedCircle | null> {
+  return (await readPending(idbName, personaGroup))?.returned ?? null;
 }
 
 /** The admit of the answer this browser kept for `personaGroup`, or null where none landed (or its join ended). The answer read
