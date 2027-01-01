@@ -16,6 +16,7 @@
  */
 import { base32Encode, sha256BytesSync, utf8Bytes } from "./crypto.js";
 import { answersFor, JOINED_BY_HOLDER, linksOf, livingLink, nameThing, readWord, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { realmsWorn, tagsOfAll } from "./stands-in.js";
 import { thingId } from "./thing-id.js";
 
 /** One gathering: the third thing's id, the ids it gathers, and the pages that say so. */
@@ -29,7 +30,7 @@ export function gatheredThing(ids: readonly string[], foundBy: string): { readon
 
 /**
  * Settle each word one holder gave twice at a making. A thing renamed onto a word began as something else and stands apart, and
- * so does a realm, since people joined each one apart. `own` says
+ * so does a realm, since people joined each one apart. Two made in two realms stand apart as well: each was made somewhere on purpose. `own` says
  * which finders stand as this holder's own face (`ownFace`), since two devices may each have begun one and one private name finds both.
  * `apart` names what gathers with nothing: one that somebody else reads, one a person put away, one whose entries have not come.
  */
@@ -38,12 +39,12 @@ export function settleTwins(book: PlaceBook, own: (foundBy: string) => boolean, 
   for (const link of links) {
     const { names, foundBy, madeAs, word, id } = link;
     if (names === "face" || names === "realm" || names === "circle" || foundBy === undefined || madeAs === undefined || wordKey(word) !== wordKey(madeAs) || livingLink(links, id) !== link || apart(id)) continue;
-    const wish = JSON.stringify([names, wordKey(madeAs), own(foundBy) || foundBy]);
+    const wish = JSON.stringify([names, wordKey(madeAs), own(foundBy) || foundBy, realmsWorn(link)]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), { ...link, foundBy, madeAs }]);
   }
   return [...wishes.values()].filter((twins) => twins.length > 1).map((twins) => {
     const from = twins.map(({ id }) => id).sort(), third = gatheredThing(from, twins.map(({ foundBy }) => foundBy).sort()[0]!), first = twins.find(({ id }) => id === from[0])!;
-    return { into: third.id, from, pages: [nameThing({ ...third, word: first.madeAs, names: first.names }), ...twins.map(({ title, fields }) => ({ ...fields as Record<string, string>, title, "joined-to": third.id }))] };
+    return { into: third.id, from, pages: [{ ...nameThing({ ...third, word: first.madeAs, names: first.names }), ...tagsOfAll(twins) }, ...twins.map(({ title, fields }) => ({ ...fields as Record<string, string>, title, "joined-to": third.id }))] };
   });
 }
 
@@ -52,7 +53,7 @@ export function joinByWord(book: PlaceBook, word: string, own: (foundBy: string)
   const wearing = readWord(linksOf(book), "wiki", word).filter((link) => link.names === "wiki" && link.foundBy !== undefined && own(link.foundBy));
   if (wearing.length < 2) return { refusal: wearing.length === 0 ? "no-such-name" : "already-one" };
   const from = wearing.map(({ id }) => id).sort(), third = gatheredThing(from, wearing.map(({ foundBy }) => foundBy!).sort()[0]!);
-  return { into: third.id, from, pages: [nameThing({ ...third, word: wearing[0]!.word, names: "wiki" }), ...wearing.map(({ title, fields }) => ({ ...fields as Record<string, string>, title, "joined-to": third.id, "joined-by": JOINED_BY_HOLDER }))] };
+  return { into: third.id, from, pages: [{ ...nameThing({ ...third, word: wearing[0]!.word, names: "wiki" }), ...tagsOfAll(wearing) }, ...wearing.map(({ title, fields }) => ({ ...fields as Record<string, string>, title, "joined-to": third.id, "joined-by": JOINED_BY_HOLDER }))] };
 }
 
 /** Each wiki its holder joined to another, with the one it goes on as. A hop the holder never said ends the road there. */

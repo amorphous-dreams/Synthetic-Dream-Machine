@@ -1,0 +1,46 @@
+/**
+ * stands-in: which realm a wiki or a bag stands in, as its holder's own book says it.
+ *
+ * A wiki gets made IN a realm its maker chooses (the operator, 1 January 2027: "What Realm has she chosen to make the wiki IN?"). The
+ * wiki's page then wears the realm's page as a tag, so TiddlyWiki draws each realm with `[tag[...]]` and keeps its order. The page says where
+ * its holder's files go. What a realm shows its members rests on the list they share (`listThing`), by a later act.
+ *
+ * TWO MOVES MADE APART BOTH STAY. A tag edits its list member by member, so two devices that each moved one wiki leave two realms on its page, and
+ * the book names both for a person to settle. Whoever writes the page names the version they read, or one of the moves vanishes.
+ *
+ * Pure: no document, no disk, no clock.
+ * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
+ */
+import { parseTitleList } from "./field-form.js";
+import { linksOf, livingLink, NAMES_BOOK, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+
+const tagsOn = (link: Pick<HolderLink, "fields">): readonly string[] => (parseTitleList(link.fields["tags"]) ?? []).map(String);
+const text = (tags: readonly string[]): string => tags.map((tag) => (/\s/.test(tag) ? `[[${tag}]]` : tag)).join(" ");
+
+/** The tag a page wears to stand in a realm. */
+export const realmTag = (realm: string): string => NAMES_BOOK + realm;
+/** Every realm a page wears, once each, in id order. */
+export const realmsWorn = (link: Pick<HolderLink, "fields">): readonly string[] =>
+  [...new Set(tagsOn(link).filter((tag) => tag.startsWith(NAMES_BOOK)).map((tag) => tag.slice(NAMES_BOOK.length)))].sort();
+
+/** The realm a thing stands in, null where its page names none, and every one where two devices moved it apart. A home wiki goes by its realm's own id. */
+export function realmOf(book: PlaceBook, id: string): { readonly realm: string | null } | { readonly several: readonly string[] } {
+  const link = livingLink(linksOf(book), id);
+  if (link?.names === "realm") return { realm: link.id };
+  const worn = link ? realmsWorn(link) : [];
+  return worn.length > 1 ? { several: worn } : { realm: worn[0] ?? null };
+}
+
+/** The page that stands a thing in a realm, its other tags kept; null where it stands there already, or the book names no such wiki or bag. */
+export function standIn(book: PlaceBook, id: string, realm: string): PageToSave | null {
+  const link = livingLink(linksOf(book), id), worn = link ? realmsWorn(link) : [];
+  if (!link || (link.names !== "wiki" && link.names !== "bag") || (worn.length === 1 && worn[0] === realm)) return null;
+  return { ...link.fields as Record<string, string>, title: link.title, tags: text([...tagsOn(link).filter((tag) => !tag.startsWith(NAMES_BOOK)), realmTag(realm)]) };
+}
+
+/** The tag several things joined into one wear on together: their realm where all stand in the same one, and none where they differ. */
+export function tagsOfAll(links: readonly Pick<HolderLink, "fields">[]): { readonly tags?: string } {
+  const worn = new Set(links.map((link) => realmsWorn(link).join(" ")));
+  const [realms] = worn;
+  return worn.size === 1 && realms ? { tags: text(realms.split(" ").map(realmTag)) } : {};
+}

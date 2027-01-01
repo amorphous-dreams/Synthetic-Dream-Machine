@@ -16,6 +16,7 @@ import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
 import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import { realmTag } from "./stands-in.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
 /** Why a word names nothing here. The first two may heal by themselves; the rest want a person. */
@@ -64,11 +65,11 @@ export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
 /** What a making answers: the page to save for a fresh thing, the one the word already names, or why nothing gets made. */
 export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | { readonly shut: WikiShut; readonly ids: readonly string[] };
 /**
- * Make a wiki or a bag under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
+ * Make a wiki, a bag or a realm under `word`, once; `realm` names the one a wiki or a bag gets made in (`stands-in`). A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
  * its own page waited on the disk, and one word would lead to two. A word the book already holds answers the thing it names. A wiki
  * and a bag may wear one word, and each keeps its own id.
  */
-export function makeThing(book: PlaceBook | null, names: "wiki" | "bag", word: string): WikiMaking {
+export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm", word: string, realm?: string): WikiMaking {
   if (houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownFace);
   if (!held) return { shut: "not-here-yet", ids: [] };
@@ -77,5 +78,5 @@ export function makeThing(book: PlaceBook | null, names: "wiki" | "bag", word: s
   if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
   // Two devices that each opened a book apart hold two pages of one face, and one private name opens both: the first by id serves.
   const own = linksOf(held).find((link) => link.names === "face" && ownFace(link))!, thing = mintThing(own.id);
-  return { id: thing.id, page: nameThing({ ...thing, word, names }) };
+  return { id: thing.id, page: { ...nameThing({ ...thing, word, names }), ...(realm === undefined ? {} : { tags: realmTag(realm) }) } };
 }
