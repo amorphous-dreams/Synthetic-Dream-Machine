@@ -54,6 +54,7 @@ import {
   type OwedGrant,
   type ShareFace,
   type ShareEntry,
+  faceByKey,
 } from "@lararium/mesh/share-config";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -289,7 +290,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   // alone opens and would read as the owner's. Where an entry names its owner, only that face owns the bag here: a
   // reader never delegates the bag onward, and the grant waits for its owner's wear, unnamed and unflagged.
   const namedOwner = (entry: ShareEntry): number | null | undefined =>
-    entry.owner ? deps.faces.find((f) => f.key === entry.owner)?.handleIndex ?? null : undefined;
+    entry.owner ? faceByKey(entry.owner, deps.faces)?.handleIndex ?? null : undefined;
   // The face that holds `title` (the bag's own entry, or a house canon wiki's recipe entry) in an open half, the entry's named owner winning.
   const ownerOf = (entry: ShareEntry, title: string = shareEntryBag(entry)): number | null => {
     const named = namedOwner(entry);

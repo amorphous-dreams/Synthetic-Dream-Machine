@@ -143,7 +143,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // A LIST THAT WOULD NOT READ never passes for an empty house: a name that needs it refuses by that cause.
     let unread: string | null = null;
     const faces = await doors.faces().catch((e: unknown) => { unread = e instanceof Error ? e.message : String(e); return [] as readonly ShareFace[]; });
-    try { entries = keyedShareEntries(entries, faces, formerFace(doors)); }
+    try { entries = keyedShareEntries(entries, faces); }
     catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)} (in ${SHARE_CONFIG_FILE})`); return 2; }
     const said = (word: string): string => sharedWord(doors, word);
     if (args.flags["list"] === true) {

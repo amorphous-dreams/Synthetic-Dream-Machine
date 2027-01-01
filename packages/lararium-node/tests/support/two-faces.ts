@@ -18,10 +18,10 @@ import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
-import { houseFaceCard } from "../support/test-face-card.js";
+import { houseCardByName } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
-seatFaceCard(houseFaceCard);
+seatFaceCard(houseCardByName);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
 const ROOT = mkdtempSync(join(tmpdir(), "a-guest-leaves-"));
@@ -44,7 +44,7 @@ export interface TwoFaces {
   standAgain(): Promise<void>;
   close(): Promise<void>;
   /** The hearth clears as a re-founding clears it (the faces, realms and share file stay), and the same two people found again. */
-  refound(): Promise<void>;
+  refound(order?: readonly string[]): Promise<void>;
 }
 
 export async function standTwoFaces(): Promise<TwoFaces> {
@@ -99,10 +99,10 @@ export async function standTwoFaces(): Promise<TwoFaces> {
 
     mkdirSync(STORAGE, { recursive: true });
     cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
-    const foundIt = async (): Promise<void> => {
+    const foundIt = async (order: readonly string[] = ["ana", "ben"]): Promise<void> => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
-      for (const [handleIndex, petname] of [[0, "ana"], [1, "ben"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
+      for (const [handleIndex, petname] of order.entries()) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
       const holder = custody = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
       seatCustody(holder);
@@ -116,13 +116,13 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
     };
-    release = (await holdLarRoot(ROOT, foundIt)).release;
-    const refound = async (): Promise<void> => {
+    release = (await holdLarRoot(ROOT, () => foundIt())).release;
+    const refound = async (order?: readonly string[]): Promise<void> => {
       await front?.close(); await vessel.teardown(); seatCustody(null);
       for (const gone of ["hearth", "genesis", "config/last-worn-face", "config/face-labels", "run", "lock"]) rmSync(join(ROOT, gone), { recursive: true, force: true });
       mkdirSync(STORAGE, { recursive: true });
       cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
-      await foundIt();
+      await foundIt(order);
     };
   const openKeys = async (): Promise<void> => {
     await custody.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
