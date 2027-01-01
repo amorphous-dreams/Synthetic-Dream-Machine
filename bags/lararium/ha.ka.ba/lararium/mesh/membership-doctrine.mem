@@ -485,7 +485,7 @@ the public planes + its own private data ''through that node's blind relay'' (tr
 #identity-classes). It signs no carriage contract, so it leaves no roster trace.
 
 ''Users build their OWN social graphs — inversion of control.'' The user owns the graph (its own
-handle-book of others' nyms, #persona-policy), never the Nexus. The Nexus federates only the public
+names book of other people, #persona-policy), never the Nexus. The Nexus federates only the public
 Handle-cards a user consciously posts to `crossroads`; the connections a user draws between them stay
 the user's own, off any central plane. The Kowloon-submodule pattern
 carries this (partially wired, polish deferred — a 2a build).
@@ -545,6 +545,6 @@ someone asks for "just a little telemetry." Built as the floor, it stays the flo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ic6iNRdx9U9XCB9jmSttBijuz6ahsaIWExM1Rb5KYyo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YsfIX4mDP3QV9Uoe6BaL6dyVSscMRdsVchtyski-ZZk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

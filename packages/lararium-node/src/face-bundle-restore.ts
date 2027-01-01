@@ -11,7 +11,7 @@
  *   2  PREFLIGHT   every target record and every relation, before any write (each refusal below).
  *   3  COMMIT      ONE cold record, `restore-pending`, holds everything the restore will land. Before it nothing
  *                  moved; after it the restore completes, in this run or the next.
- *   4  LAND        each record from the pending record: the provisional mark, the proof keys, the names, the handle-book
+ *   4  LAND        each record from the pending record: the provisional mark, the proof keys, the names,
  *                  records, the recovery contact set, the root and its roster line. Each lands only where nothing stands or where the same bytes stand.
  *   5  RE-ADMIT    the carried key history seats on this vessel's own board, and the card seats this device in the circle
  *                  the face already had: the same group, the same planes, a new device edge the root signs, and the
@@ -39,7 +39,7 @@
  *
  * ── A RESTORE LANDS ADDITIVELY ──────────────────────────────────────────────────────────────────
  * It never replaces a name, a label, a record or a key the vessel holds. A name fills only where the vessel holds
- * none; a handle-book record this vessel holds keeps its cards and its label.
+ * none.
  *
  * ── A STOPPED RESTORE COMPLETES ─────────────────────────────────────────────────────────────────
  * A pending record that names this same root resumes at step 4, from the record and never from the bundle handed in. The
@@ -61,7 +61,6 @@ import {
   verifyPersonaKelFull,
   type PersonaKelEvent,
 } from "@lararium/mesh/persona-kel";
-import { HANDLE_BOOK_SNAPSHOT_ERA } from "@lararium/mesh/handle-book";
 import {
   openFaceBundleBody,
   readFaceBundleBody,
@@ -78,7 +77,6 @@ import { recoveryContactKeysOfOtherFaces, recoveryContactSetFile, readRecoveryCo
 import { couldConfirm, markProvisional } from "./face-provisional.js";
 import { faceProofKeyStanding, landFaceProofKey } from "./face-key-custody.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
-import { loadNodeHandleBook, saveNodeHandleBook } from "./node-circle-store.js";
 import {
   landPersonaRoot, listPersonaRosterLines, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, orphanPersonaRootKey,
 } from "./node-vessel-identity.js";
@@ -122,7 +120,6 @@ export interface FaceBundleRestored {
   readonly provisional: { readonly couldConfirm: readonly string[] };
   readonly landed:   {
     readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean;
-    readonly handleBook: { readonly landed: number; readonly kept: number };
   };
 }
 
@@ -249,11 +246,10 @@ async function preflight(body: FaceBundleBody, target: number, founding: boolean
   if (orphan !== null && orphan !== body.root.verifyingKey) refuse("orphan-names-another-key", `a root record stands at h${target} under another key, with no roster line. Nothing moved.`);
   if ((await loadIdentityAnchors(target)) !== null || (target === 0 && faceStands())) refuse("index-held", `a face already stands lit at h${target}. Nothing moved; name a free index with as=<N>.`);
   if (target > 0 && !faceStands()) refuse("founding-face-unlit", `no founding face stands on this vessel, and a face at h${target} rides beside one. Nothing moved; restore at index 0 (as=0), or light the founding face first.`);
-  // EVERY RECORD THE LANDING WILL READ, read now: a names record or a handle-book that stands and does not read whole
+  // EVERY RECORD THE LANDING WILL READ, read now: a names record that stands and does not read whole
   // refuses here, by its own name, before the commit record. The landing then meets no record it has not already read.
   await (await makeNodePersonaPetnameStore()).get(target);
   await (await makeNodePersonaDeclarationStore()).get(target);
-  await loadNodeHandleBook(target);
   for (const key of body.faceProofKeys) {
     const secret = Uint8Array.from(Buffer.from(key.secret, "hex"));
     try {
@@ -298,9 +294,6 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
     const standing = await store.get(target);
     if (standing?.handle === undefined) { await store.set(target, { ...(standing ?? {}), handle: body.names.handle }); handle = true; }
   }
-  const book = await loadNodeHandleBook(target);
-  const handleBook = await book.landFor(body.root.verifyingKey, { era: HANDLE_BOOK_SNAPSHOT_ERA, records: body.handleBook.records });
-  if (handleBook.landed > 0 || handleBook.kept > 0) await saveNodeHandleBook(target, book);
   // THE RECOVERY CONTACT SET lands where none stands; the same set there stays as it stands.
   let recoveryContactSet: "landed" | "held" | null = null;
   const record = recoveryContactRecordOf(body);
@@ -317,7 +310,7 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
   // THE ROOT AND ITS ROSTER LINE LAND LAST among the records: every reader that asks "does this vessel hold the face"
   // reads the roster, so a restore that stopped sooner still reads as one that owes.
   await landPersonaRoot(target, { signingKey: body.root.signingKey, verifyingKey: body.root.verifyingKey }, ward!);
-  return { faceProofKeys: body.faceProofKeys.length, petname, handle, handleBook, recoveryContactSet };
+  return { faceProofKeys: body.faceProofKeys.length, petname, handle, recoveryContactSet };
 }
 
 /**

@@ -10,7 +10,7 @@ import * as ed from "@noble/ed25519";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { whoFaceCap, WHO_FACE_CAP, type WhoFaceComponent } from "../src/who-face-cap.js";
 import { CompositeStore } from "../src/composite-store.js";
-import { HandleBook } from "../src/handle-book.js";
+import { peopleHeard } from "../src/people-heard.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "../src/base-doc.js";
@@ -60,16 +60,13 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     expect(crossroads.doc()?.tiddlers?.[nexusHandlesUri(NEXUS)]).toBeUndefined();   // the cap writes no pointer
     expect(composite.layerIds).toContain(nexusHandlesUri(NEXUS));
 
-    // … and NOTHING of ours published: an ingest finds no face at all
-    const book = new HandleBook();
-    await who.ingest(book);
-    expect(book.get(await pubOf(FASTJACK_SEED))).toBeUndefined();
+    // … and NOTHING of ours published: the board names no face at all
+    const nym = await pubOf(FASTJACK_SEED);
+    expect(await peopleHeard([nym], [who.handle.doc()!])).toEqual([{ nym, stands: "unheard" }]);
 
     // the deliberate act — and ONLY then does a face land
     who.announce(await publish(FASTJACK_SEED, "FastJack"));
-    const after = new HandleBook();
-    await who.ingest(after);
-    expect(after.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
+    expect(await peopleHeard([nym], [who.handle.doc()!])).toMatchObject([{ stands: "stands", word: "FastJack" }]);
 
     await v.dispose();
   });
@@ -86,10 +83,8 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     const who = v.get<WhoFaceComponent>(WHO_FACE_CAP)!;
     who.announce(await publish(FASTJACK_SEED, "FastJack"));   // the holder's deliberate act
 
-    // announced: ingesting the board recognises the Handle this holder published
-    const book = new HandleBook();
-    await who.ingest(book);
-    expect(book.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
+    // announced: a reader of the board recognises the Handle this holder published
+    expect(await peopleHeard([await pubOf(FASTJACK_SEED)], [who.handle.doc()!])).toMatchObject([{ stands: "stands", word: "FastJack" }]);
 
     // the crossroads doc holds no tiddler there; the composite carries the board layer (so a relay syncs it)
     expect(crossroads.doc()?.tiddlers?.[nexusHandlesUri(NEXUS)]).toBeUndefined();

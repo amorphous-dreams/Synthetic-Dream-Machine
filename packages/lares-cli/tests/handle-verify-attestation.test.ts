@@ -24,7 +24,17 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { describe, test, expect, vi, afterEach, beforeEach } from "vitest";
 vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js"));
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => `0x${"ab".repeat(32)}` }));
+const asks: unknown[] = [];
+let held: readonly unknown[] | null = null;
+vi.mock("../src/verb-call.js", async (orig) => ({
+  ...(await orig<typeof import("../src/verb-call.js")>()),
+  runVerb: async (verb: string, args: Record<string, unknown>) => {
+    asks.push([verb, args]);
+    return { requestId: "t", verb, status: "done", results: { summary: { ok: true, output: { verb, nym: args["nym"], chain: held } } } };
+  },
+}));
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -40,28 +50,11 @@ import {
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { dispatch } from "../src/bin/lares.js";
-import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
-import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
 afterEach(() => vi.restoreAllMocks());
 
-// With no card carried, the reader's own handle-book supplies the chain, and that book rests sealed under the
-// vessel key: each test stands on a scratch root with a founded custody.
-let root: string;
-let priorRoot: string | undefined;
-let custody: ScratchCustody;
-beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), "lares-handle-verify-"));
-  priorRoot = process.env["LAR_ROOT"];
-  process.env["LAR_ROOT"] = root;
-  custody = await seatScratchCustody();
-  await landTestRoot(0);   // each face keeps its own recognition book: a recognition needs a face standing
-});
-afterEach(async () => {
-  await custody.drop();
-  if (priorRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorRoot;
-  rmSync(root, { recursive: true, force: true });
-});
+// With no card carried, the house answers the history it holds of that one person: each test lays what it answers.
+beforeEach(() => { asks.length = 0; held = null; });
 
 /** Capture what an AGENT reads: stdout alone. Prose on stderr is the human's channel and never parsed. */
 function captureJson(): { lines: string[] } {
@@ -176,6 +169,23 @@ describe("★ lares handle verify-attestation — the READER-LOCAL chain-verify 
     const out = parse(cap.lines);
     expect(out.ok).toBe(false);
     expect(out.error?.code).toBe("not-found");
+  });
+
+  test("with no card, the history the names book holds checks the statement, and a name since ended refuses", async () => {
+    const { inception, signA } = await foundFace();
+    const stmt = await attestUnderHead([inception], DNS_CLAIM, signA);
+    held = [inception];
+    const cap = captureJson();
+    expect(await dispatch(["handle", "verify-attestation", JSON.stringify(stmt), "json=true"])).toBe(0);
+    expect(asks).toEqual([["circle-list", { nym: inception.prefix }]]);
+    expect(parse(cap.lines).data).toMatchObject({ verdict: "holds", chainSource: "names-book" });
+
+    const burn = await mintHandleBurn({ head: inception, sign: signA });
+    if (!burn.ok) throw new Error(burn.reason);
+    held = [inception, burn.event];
+    cap.lines.length = 0;
+    expect(await dispatch(["handle", "verify-attestation", JSON.stringify(stmt), "json=true"])).toBe(4);
+    expect(parse(cap.lines).data).toMatchObject({ verdict: "refused", chainSource: "names-book" });
   });
 
   test("a MALFORMED statement refuses as usage, through the emit choke point", async () => {

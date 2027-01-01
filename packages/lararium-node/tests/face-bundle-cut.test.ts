@@ -2,7 +2,7 @@
  * face-bundle-cut — the cut builds ONE face's bundle body off a vessel's real sealed records, and refuses by name.
  *
  *   C1  a cut carries the face's root, roster line, two anchor names, key history, names, proof keys, its own
- *       handle-book records and the memory section; the body opens under the bundle key alone.
+ *       names and the memory section; the body opens under the bundle key alone.
  *   C2  the body holds NOTHING of another face, and nothing that names this vessel's seat: no atom seed, no device
  *       edge, no key group id, no seat claim, no chair label, no vessel-face key.   control: the records do hold them
  *   C3  the table's bundle column and the cut's extractors name the same records; a record the column names with no
@@ -22,7 +22,6 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { afterEach, beforeEach, describe, expect, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { HandleBook } from "@lararium/mesh/handle-book";
 import {
   
   mintBundleKey,
@@ -34,14 +33,11 @@ import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registr
 import { hex } from "@lararium/mesh/crypto";
 import { mintRecoveryContactEnrolment, mintPersonaInception, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
-import { mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
-import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { BUNDLE_EXTRACTOR_CARRIERS, BackupRefused, CUT_REFUSALS, cutFaceBundle, type BackupDoor } from "../src/face-bundle-cut.js";
 import { storeFaceProofKey, storeVesselFaceKey } from "../src/face-key-custody.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { keepFaceAtom } from "../src/face-atom-store.js";
-import { saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
   loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../src/node-vessel-identity.js";
@@ -58,13 +54,6 @@ import { recoveryContactSetFile } from "../src/recovery-contact-enrolment.js";
 
 const secretOf = (fill: number): Uint8Array => Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + fill) & 0xff);
 const publicOf = async (secret: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(secret));
-
-async function cardOf(fill: number, glamour: string): Promise<HandleCard> {
-  const seed = new Uint8Array(32).fill(fill);
-  const did = `0x${await publicOf(seed)}`;
-  const chain: HandleKelEvent[] = [mintHandleInception(did, did, "ab".repeat(32), `hkeynext-${"cd".repeat(32)}`)];
-  return signHandleCard({ nym: chain[0]!.prefix, chain, glamour, parents: [], standing: null, fleetProof: null }, (b) => ed.signAsync(b, seed).then(hex));
-}
 
 /** Synthetic PersonaGroup ids, in the lower hex a group id reads as. */
 const GROUP0 = "0a".repeat(32);
@@ -102,14 +91,6 @@ const house = keepHouse("lares-bundle-cut-", async () => {
   await storeFaceProofKey({ faceKey: await publicOf(proof0), nexus: "nexus-test-one" }, proof0, 0);
   await storeFaceProofKey({ faceKey: await publicOf(proof1), nexus: "nexus-test-one" }, proof1, 1);
   await storeVesselFaceKey(0, { faceKey: await publicOf(proof0), nexus: "nexus-test-one" }, vesselFace);
-  const book = new HandleBook();
-  const mine = await cardOf(11, "friend-of-zero"), theirs = await cardOf(12, "FRIEND-OF-ONE"), nobodys = await cardOf(13, "UNTAGGED-FRIEND");
-  await book.ingest(mine, undefined, keys.face0); book.setPetname(mine.nym, "Ana", keys.face0);
-  await saveNodeHandleBook(0, book);
-  const book1 = new HandleBook();
-  await book1.ingest(theirs, undefined, keys.face1); book1.setPetname(theirs.nym, "LABEL-OF-FACE-ONE", keys.face1);
-  await book1.ingest(nobodys); book1.setPetname(nobodys.nym, "LABEL-OF-NOBODY");
-  await saveNodeHandleBook(1, book1);
 });
 beforeEach(() => house.into(root, scratchHome));
 afterEach(async () => {
@@ -164,7 +145,6 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(body.names).toEqual({ petname: "the gardener", handle: "gardener-handle" });
     expect(body.faceProofKeys).toHaveLength(1);
     expect(body.faceProofKeys[0]!.secret).toBe(hex(secretOf(3)));
-    expect(body.handleBook.records.map((r) => (r as { petname: string }).petname)).toEqual(["Ana"]);
     expect(body.personaGroup).toEqual(CIRCLE);
     expect(cut.face).toEqual({ handleIndex: 0, verifyingKey: keys.face0 });
     expect(cut.carries).toEqual({ keyEvents: 1, faceProofKeys: 1, people: 2, petname: true, handle: true, recoveryContacts: 0 });
@@ -183,8 +163,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     const seat = await openCustodyNodeKey({ io: new FsCustodyIo(homes), homes, credentials: [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }] });
     if (seat.reading !== "opens") throw new Error(`the copied vessel key reads ${seat.reading}`);
     const strangers = [
-      otherSeed, keys.face1, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), "FRIEND-OF-ONE", "LABEL-OF-FACE-ONE",
-      "UNTAGGED-FRIEND", "LABEL-OF-NOBODY",
+      otherSeed, keys.face1, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)),
       hex(secretOf(21)), hex(secretOf(22)), hex(secretOf(32)), "DEVICE-EDGE-OF-FACE-ZERO", "GROUP-AGENT-OF-FACE-ZERO",
       "CHAIR-OF-FACE-ZERO", "\"seat\"", hex(secretOf(9)), hex(seat.treeKey),
     ];
@@ -195,7 +174,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     const kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];
     const other = await cutFaceBundle({ face: 1, bundleKey: otherKey, door: door({ mounted: 1, kel: async () => kel1 }).door });
     const otherText = opened(other.sealedBody, otherKey).text;
-    for (const word of [otherSeed, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), hex(secretOf(32)), "LABEL-OF-FACE-ONE"]) expect(otherText.includes(word)).toBe(true);
+    for (const word of [otherSeed, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), hex(secretOf(32))]) expect(otherText.includes(word)).toBe(true);
     expect(otherText.includes("the gardener")).toBe(false);
   });
 });
@@ -203,9 +182,9 @@ describe("a cut carries one face's standing section and its memory section", () 
 describe("the table picks the records a bundle carries", () => {
   test("C3 — the bundle column and the cut's extractors name the same records", () => {
     expect([...BUNDLE_EXTRACTOR_CARRIERS].sort()).toEqual(carriers.bundleCarriers().map((r) => r.record).sort());
-    // The law's table (custody#/the-table): five records ride whole, four ride as one face's lines, the rest stay.
+    // The law's table (custody#/the-table): four records ride whole, four ride as one face's lines, the rest stay.
     const by = (t: string): string[] => carriers.bundleCarriers().filter((r) => r.bundle === t).map((r) => r.record).sort();
-    expect(by("whole")).toEqual(["face-address-secret", "face-proof-key", "handle-book", "persona-root", "recovery-contact-set"]);
+    expect(by("whole")).toEqual(["face-address-secret", "face-proof-key", "persona-root", "recovery-contact-set"]);
     expect(by("lines")).toEqual(["anchors", "persona-declarations", "persona-petnames", "persona-roster"]);
     for (const stays of ["face-atom", "veil-archive", "vessel-face-key", "gate-memory", "public-handles", "restore-pending", "gate-root", "seat-key", "fleet-join-pending", "face-join-record"]) {
       expect(carriers.carrierTable().find((r) => r.record === stays)?.bundle, stays).toBe("stays");

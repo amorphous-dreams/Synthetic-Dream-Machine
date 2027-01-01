@@ -48,6 +48,8 @@ test("a follow off the board writes one page and rests the proof, and with the b
   ana.boards.length = 0;
   expect(await ana.ask("circle-list", { circle: "Following" })).toMatchObject({ members: [card.nym], people: [{ nym: card.nym, petname: "Benny", word: "Kiln" }] });
   expect([await ana.cards(), await ana.ask("circle-add", { nym: card.nym })]).toMatchObject([1, { added: false }]);
+  // One person's keys by name: my own copy answers with no board left, and somebody nobody met answers none.
+  expect([await ana.ask("circle-list", { nym: card.nym }), await ana.ask("circle-list", { nym: NOBODY })]).toMatchObject([{ nym: card.nym, chain: card.chain }, { chain: null }]);
 });
 test("somebody nobody has heard from rests, a late false card refuses, and the true one then speaks", async () => {
   const ana = await stood(), { card, board } = await ben();

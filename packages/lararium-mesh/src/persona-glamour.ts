@@ -19,7 +19,7 @@
  *     causal heads), so a re-publish links its own publication frontier.
  *   · the pet-name map (persona-petname) — the human's PRIVATE label for their own personas; fleet-syncs
  *     among their own vessels, never PUBLICLY federates.
- *   · the handle-book (handle-book) — the recogniser's labels for OTHERS' nyms.
+ *   · the names book (people-book) — my words for OTHER people.
  * The three never fuse: private-own ⊥ public-own ⊥ others.
  *
  * THE BINDING LAW. Only a publicly announced Handle binds a PersonaGroup to a public glamour — the card this
@@ -74,7 +74,7 @@ export interface PersonaPublicHandleRecord {
 
 /**
  * How a runtime persists the vessel's OWN published faces — keyed by handle-index, ONE record per persona.
- * DISTINCT from the pet-name map (private, fleet-only) and the handle-book (others' nyms). A platform
+ * DISTINCT from the pet-name map (private, fleet-only) and the names book (other people). A platform
  * supplies the shore (node fs JSON / browser IDB), mirroring the vault's other stores.
  */
 export interface OwnPublicHandleStore {
@@ -178,7 +178,7 @@ export async function mintPersonaGlamour(opts: {
  * publishPersonaGlamour — the full own-side wire: mint the worn persona's glamour card, persist the advanced
  * record, and announce it onto the resolved WHO board. THREADS the existing announce (`announceToWhoFace`) —
  * no new board machinery. The board syncs the card over the relay the mesh already runs; peers ingest it
- * through their own HandleBook (who-face-cap). Returns the announced card.
+ * off the board itself (people-heard). Returns the announced card.
  */
 export async function publishPersonaGlamour(opts: {
   board: DocHandle<LarDoc>;

@@ -14,7 +14,7 @@
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { HandleCard } from "@lararium/mesh/handle-card";
 import { followIn, unfollowIn, type PeopleChange } from "@lararium/mesh/people-book";
-import { carriedCopy, peopleHeard, proofOf } from "@lararium/mesh/people-heard";
+import { carriedCopy, chainHeard, peopleHeard, proofOf } from "@lararium/mesh/people-heard";
 import type { StoredLarRecord } from "@lararium/mesh/stored-value";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { VerbContext, VerbReactor } from "@lararium/tw5";
@@ -66,7 +66,10 @@ export function makePeopleVerbs(ports: PeopleVerbPorts): Readonly<Record<"circle
       return { verb: "circle-remove", circle, nym, removed, stands: left, federated: false };
     },
     "circle-list": async (args, vctx) => {
-      const word = said(args, "circle"), held = book("circle-list", vctx), circles = await held.people(word === "" ? undefined : word);
+      const held = book("circle-list", vctx), nym = said(args, "nym");
+      // ONE PERSON'S KEYS, by name: the longest history that proves itself over my own copy and every board here; null for somebody nobody here met.
+      if (nym !== "") return { verb: "circle-list", nym, chain: await chainHeard(nym, [...await ports.boards(), await held.copies()]), federated: false };
+      const word = said(args, "circle"), circles = await held.people(word === "" ? undefined : word);
       if (circles === null) throw new VerbRefusal("not-here-yet", `not-here-yet: circle-list: ${WHY["not-here-yet"]}`);
       const everyone = [...new Set(circles.flatMap(({ people }) => people.map(({ nym }) => nym)))];
       const words = new Map((await peopleHeard(everyone, [...await ports.boards(), await held.copies()])).flatMap((one) => "word" in one && one.word !== undefined ? [[one.nym, one.word] as const] : []));

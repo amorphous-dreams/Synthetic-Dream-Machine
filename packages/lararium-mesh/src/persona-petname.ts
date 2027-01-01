@@ -4,7 +4,7 @@
  * ZOOKO'S TRIANGLE, own side (canon: lar:///ha.ka.ba/lares/api/pono/persona-policy). The GLOBAL name of
  * a persona stays the pubkey — the veiled-user key the persona-HD tree derives (persona-identity), secure-
  * and-decentralised because it IS the key. MEMORABILITY rides a LOCAL name the human keeps: on the OWN side
- * this pet-name map (a persona → a human's private label for it), on the OTHER side the handle-book (a nym →
+ * this pet-name map (a persona → a human's private label for it), on the OTHER side the names book (a nym →
  * the recogniser's label for someone ELSE). This module holds the own side ONLY.
  *
  * NEVER PUBLICLY FEDERATES — it FLEET-SYNCS among the human's own vessels. The pet-name map names a human's
