@@ -68,13 +68,19 @@ export function flockOn(file: string, wait: boolean, as: string, bare = false): 
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });
-  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { detached: true, stdio: ["pipe", "pipe", "ignore"] });
+  // A GROUP OF ITS OWN (`detached`): a Ctrl-C at the house's terminal passes the helper by, and its stdin closes with the house.
+  // HEARD FROM THE SPAWN ON: a helper that died before the release closes once and says it once.
+  let left = false;
+  const closed = new Promise<void>((done) => child.once("close", () => { left = true; done(); }));
+  child.stdin.on("error", () => undefined);   // a helper that left takes no more words
   return new Promise((resolve) => {
     child.once("error", () => resolve(bare ? async () => {} : null));
     child.stdout.once("data", () => resolve(async () => {
-      try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
+      // A lock its helper dropped may stand in another holder's name by now, so the file stays theirs.
+      if (!left) try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
       child.stdin.end();
-      await new Promise((done) => child.once("close", done));
+      await closed;
     }));
     child.once("exit", () => resolve(null));
   });
