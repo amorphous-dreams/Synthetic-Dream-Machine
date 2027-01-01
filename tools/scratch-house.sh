@@ -35,6 +35,7 @@
 #        resting on h0, so found -> up stands the house with no `persona new` and no `wear 0`.
 #   tools/scratch-house.sh rest  home=<dir>     closes it as a person would: vessel, then keeper, then nothing stands
 #   tools/scratch-house.sh down  home=<dir>     takes the scratch project down (pūlama profile too) and reads zero containers
+#        and REMOVES THAT PROJECT'S OWN VOLUMES (the keeper's device and its socket); no other project's volume gets touched
 #   tools/scratch-house.sh prove home=<dir> [house=<dir>] [build=true]
 #        [seat (when house= names one)] -> [build] -> stage -> witness before -> found (faces=) -> up -> read -> witness after -> rest -> down
 #        end to end; the down runs whatever any step answered, and takes the project's volumes with it

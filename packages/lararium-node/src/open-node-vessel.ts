@@ -385,7 +385,7 @@ import { askHeldWords, wordsHoldTheTurn, wordsLeftWaiting, type ClosingIsland } 
 import { endHold, hiveWaits, holdHive } from "@lararium/keyhive/hive-waits";
 import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
-import { readFaceCircle } from "./face-circle-part.js";
+import { faceCircleHere } from "./face-circle-here.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
@@ -6278,7 +6278,7 @@ async function prepareNodeBootOn(
         const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
         return standing === "aside" || standing === "unknown";
       },
-      circle: async () => mountFace === null ? { lacks: "a worn face" } : readFaceCircle(repo, mountFace, wornAtomKey()),
+      circle: async () => mountFace === null ? { lacks: "a worn face" } : faceCircleHere(repo, mountFace, wornAtomKey()),
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,
