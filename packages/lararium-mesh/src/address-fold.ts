@@ -36,7 +36,7 @@ import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandWord, RealmWord } from "./island.js";
 import { wordKey } from "./place-book.js";
-import { handedBy, landsOn, placeAt, sharersSaid, type BookReader } from "./book-reader.js";
+import { handedBy, landsOn, placeAt, readerHearing, sharersSaid, type BookReader, type LeadAsked, type Led } from "./book-reader.js";
 export { placeAt };
 import { spellsId } from "./place-book.js";
 import { keyShaped, readSlot, type SlotBook, type SlotReading } from "./names-at-the-shore.js";
@@ -61,7 +61,7 @@ export interface FaceVisits {
    * anywhere else, it would tell the members of one wiki which face of another belongs to the same person. A shut face's id reads as unknown.
    */
   readonly whoOf?: ((id: string, wiki: string) => string | null) | undefined;
-  /** The same question put to whoever holds the faces, where this reader does not (a wiki's own thread): `reachAskingWho` hears it. */
+  /** The same question put to whoever holds the faces, where this reader does not (a wiki's own thread): `reachAsking` hears it. */
   readonly askWho?: ((id: string, wiki: string) => Promise<string | null>) | undefined;
 }
 
@@ -172,25 +172,31 @@ function whoBook(wiki: string, ctx: AddressFoldContext): SlotBook<string> {
 }
 
 /**
- * AN ID GETS ASKED ABOUT WHERE THE FACES STAND. A fold answers at once, and a wiki's own thread holds no face to answer from. So `folds`
- * runs, each id it met beside its wiki gets asked one at a time, and it runs again until it meets none unheard. What comes back reads
- * those answers. The ids a person signs by never cross as a list. A reach with nobody to ask passes as given.
+ * WHAT A READER CANNOT ANSWER GETS ASKED WHERE THE FACES STAND. A fold answers at once, and a wiki's own thread holds neither a face nor its
+ * book. So `folds` runs, each id it met beside its wiki and each word its names lead nowhere gets asked one at a time, and it runs again until
+ * it meets none unheard. What comes back reads those answers. Neither the ids a person signs by nor the words of their book ever cross as a
+ * list. A book still on its way reads as `bookWaits`. A reach with nobody to ask passes as given.
  */
-export async function reachAskingWho<R extends Pick<AddressFoldContext, "visits">>(reach: R, folds: (reach: R) => unknown): Promise<R> {
-  const visits = reach.visits, ask = visits?.askWho;
-  if (visits === undefined || ask === undefined) return reach;
-  const heard = new Map<string, string | null>();
+export async function reachAsking<R extends Pick<AddressFoldContext, "visits"> & { readonly names?: BookReader }>(reach: R, folds: (reach: R) => unknown): Promise<R> {
+  const { visits, names } = reach, askWho = visits?.askWho, askWord = names?.ask;
+  if (askWho === undefined && askWord === undefined) return reach;
+  const signs = new Map<string, string | null>(), leads = new Map<string, Led>();
   for (;;) {
-    const owed = new Map<string, readonly [string, string]>();
+    const owed = new Map<string, () => Promise<void>>();
     const whoOf = (id: string, wiki: string): string | null => {
       const key = `${id}@${wiki}`;
-      if (!heard.has(key)) owed.set(key, [id, wiki]);
-      return heard.get(key) ?? null;
+      if (!signs.has(key)) owed.set(key, async () => { signs.set(key, await askWho!(id, wiki)); });
+      return signs.get(key) ?? null;
     };
-    const asked: R = { ...reach, visits: { ...visits, whoOf } };
+    const wordKeyed = (asked: LeadAsked): string => JSON.stringify([asked.realm, asked.who, asked.wiki]);
+    const asked: R = {
+      ...reach,
+      ...(visits === undefined ? {} : { visits: { ...visits, ...(askWho === undefined ? {} : { whoOf }), ...([...leads.values()].some((led) => led.waits) ? { bookWaits: true } : {}) } }),
+      ...(names === undefined || askWord === undefined ? {} : { names: readerHearing(names, (one) => leads.get(wordKeyed(one)), (one) => { owed.set(`word ${wordKeyed(one)}`, async () => { leads.set(wordKeyed(one), await askWord(one)); }); }) }),
+    };
     try { folds(asked); } catch { /* the caller's own fold speaks each refusal */ }
     if (owed.size === 0) return asked;
-    for (const [key, [id, wiki]] of owed) heard.set(key, await ask(id, wiki));
+    for (const ask of owed.values()) await ask();
   }
 }
 
