@@ -15,7 +15,7 @@ describe("one rule reads every slot", () => {
   });
 
   it("a publisher's handle never answers for a shared wiki's id, and a reader's own wiki of that look still opens", () => {
-    expect(readSlot("camp-0a1b2c3d4e", book([{ thing: "trap", handle: "camp-0a1b2c3d4e" }], {}))).toEqual({ found: "none" });
+    expect(readSlot("id-cccccccccccccccccccccccccc", book([{ thing: "trap", handle: "id-cccccccccccccccccccccccccc" }], {}))).toEqual({ found: "none" });
     expect(readSlot("mum-5551234567", book([{ thing: "calls", petname: "mum-5551234567" }], {}))).toMatchObject({ found: "one", thing: "calls" });
   });
 

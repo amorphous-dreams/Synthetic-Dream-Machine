@@ -46,6 +46,11 @@ test("a making rests its page and answers that id ever after, and the book says 
   const heard: string[][] = [], stop = await book.watch((words) => { heard.push([...words.values()].sort()); });
   await book.make("orchard"); stop(); await book.make("pond"); expect(heard, "each move heard once, and none after the stop").toEqual([["garden"], ["garden", "orchard"]]); expect(await pages()).toHaveLength(4);
 });
+test("a bag and a wiki may wear one word, each with an id of its own, and each list says its own kind alone", async () => {
+  const { book } = await founded(), wiki = await book.make("pears"), bag = await book.make("pears", "bag");
+  const ids = [wiki, bag].map((one) => (one as { id: string }).id); expect(ids[0]).not.toBe(ids[1]);
+  expect([[...await book.words()], [...await book.bags()]]).toEqual([[[ids[0], "pears"]], [[ids[1], "pears"]]]);
+});
 test("two asks at once for one word make one wiki", async () => {
   const { book, pages } = await founded(), [a, b] = await Promise.all([book.make("garden"), book.make("garden")]);
   expect((a as { id: string }).id).toBe((b as { id: string }).id); expect(await pages()).toHaveLength(2);

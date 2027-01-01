@@ -77,4 +77,6 @@ test("a bag's address turns its word into the id, leaves the house's bags as typ
   expect(at("bags/camp")).toEqual({ several: ["worn-camp", "worn-2-camp"] });
   const beside = (said: string) => bagAddressByWord(`lar:///ha.ka.ba/${said}`, book, true);
   expect([beside("bags/garden"), beside("bags/camp"), beside(`bags/${ID}`)], "a plain bag at that very address keeps it").toEqual([uri("bags/garden"), uri("bags/camp"), uri(`bags/${ID}`)]);
+  const [B, C] = [`id-${"b".repeat(26)}`, `id-${"c".repeat(26)}`], mine = (said: string, ids: string[]) => bagAddressByWord(`lar:///ha.ka.ba/${said}`, book, false, ids);
+  expect([mine("bags/garden", [B]), mine("bags/tools", [B, C]), mine("wikis/garden/working", [B])], "a bag I made answers its word, two name both, and a wiki's layer stays the wiki's").toEqual([uri(`bags/${B}`), { several: [`lar:///ha.ka.ba/bags/${B}`, `lar:///ha.ka.ba/bags/${C}`] }, uri(`wikis/${ID}/working`)]);
 });

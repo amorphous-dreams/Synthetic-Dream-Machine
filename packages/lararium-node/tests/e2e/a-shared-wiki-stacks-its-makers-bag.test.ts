@@ -24,13 +24,18 @@ describe("a shared wiki stacks its maker's bag, never the reader's own of the sa
     if (line.status !== "done") throw new Error(line.errorMessage ?? JSON.stringify(line).slice(0, 800));
     return line.results?.summary?.output ?? line.output ?? {};
   };
+  /** A wiki stacks a bag as the terminal asks it: the house reads both names first, then the act runs on what they lead to. */
+  const stacks = async (slug: string, bag: string): Promise<Record<string, unknown>> => {
+    const heard = (await ask("call", { words: ["wiki", "add-bag"], params: { slug, "bag-uri": bag }, surface: "cli", bind: true }))["params"] as Record<string, string>;
+    return ask("add-bag", { slug: heard["slug"], bagUrl: heard["bag-uri"] });
+  };
   const land = async (more: Record<string, unknown> = {}): Promise<Record<string, unknown>> => {
     await two.wear(ANA);
     return ask("share-apply", { faces: [ANA, BEN].map((handleIndex) => ({ handleIndex, petname: ["ana", "ben"][handleIndex], key: keys[handleIndex] })), ...more });
   };
   const share = async (slug: string, kind: "wiki" | "bag"): Promise<Record<string, unknown>> => {
     await two.wear(ANA);
-    await ask("share-set", { slug, kind, owner: keys[ANA], read: keys[BEN], write: "" });
+    await ask("share-set", { slug, kind, owner: keys[ANA], read: keys[BEN], write: "", handle: slug });
     return land();
   };
   const reads = async (face: number, wiki: string, page: string): Promise<string> => { await two.wear(face); return two.call({ title: `lar://${wiki}/#${page}` }); };
@@ -48,7 +53,7 @@ describe("a shared wiki stacks its maker's bag, never the reader's own of the sa
     await writes(BEN, "cooking", "Soup", "ben's soup", { bag: BAG, because: "canon-copy-up" });
     await two.wear(ANA);
     await ask("init-wiki", { slug: "feast" });
-    expect(await ask("add-bag", { slug: "feast", bagUrl: BAG })).toMatchObject({ status: "added", bagUrl: BAG });
+    expect(await stacks("feast", BAG)).toMatchObject({ status: "added", bagUrl: expect.stringMatching(/\/bags\/id-[a-z2-7]{26}$/) });
     await writes(ANA, "feast", "Table", "ana lays the table");
     await soon(() => reads(ANA, "feast", "Soup")).toContain("ana's soup");
   });
@@ -79,7 +84,7 @@ describe("a shared wiki stacks its maker's bag, never the reader's own of the sa
   test("B3 CONTROL: a wiki Ben makes and stacks `cooking` in reads his own", async () => {
     await two.wear(BEN);
     await ask("init-wiki", { slug: "picnic" });
-    expect(await ask("add-bag", { slug: "picnic", bagUrl: BAG }), "the word means his own").toMatchObject({ bagUrl: BAG });
+    expect(await stacks("picnic", BAG)).toMatchObject({ status: "added" });
     await soon(() => reads(BEN, "picnic", "Soup")).toContain("ben's soup");
   });
 

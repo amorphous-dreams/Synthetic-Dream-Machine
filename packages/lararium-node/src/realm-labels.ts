@@ -297,8 +297,8 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
  * case) takes the slug plus the shortest counter (`-2`, `-3`, …) that names it apart, and the line says so. A FOLDER THAT ALREADY HOLDS
  * THE WIKI ANSWERS FIRST: one realm folder with `wikis/<slug>` in it takes the wiki under its own name, so a house that lost its labels
  * never moves a wiki out of its realm. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm. A wiki another
- * house's face handed over (`handed`) takes `<maker>-<word>` for its default, and its label keeps the word and the maker its slug
- * computes from.
+ * house's face handed over (`handed`) takes `by-<maker>-<name>` for its default, and its label keeps the maker and the name they
+ * published.
  */
 export function ensureRealmLabel(projections: string, named: string, handed?: { readonly word: string; readonly maker: string; readonly name: string }): RealmEnsured {
   const slug = folderWordOf(projections, named);

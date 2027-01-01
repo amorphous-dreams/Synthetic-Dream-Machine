@@ -610,7 +610,9 @@ describe("wiki hold and switch wire", () => {
   test("RED: a door that runs its own act asks the house what the name means, takes the wiki it answers, and stops on a name it refuses", async () => {
     const asked: unknown[] = [], answers = (reply: object) => async () => async (verb: string, args: unknown) => { asked.push([verb, args]); return reply as never; };
     const line = (reply: object) => wikiOfLine(["wiki", "retire"], "ben@works", {}, answers(reply));
-    expect(await line({ status: "done", results: { [VERB_RESULT_KEY]: { ok: true, output: { bound: true, params: { slug: "works-x1" } } } } })).toEqual({ slug: "works-x1" });
+    expect(await line({ status: "done", results: { [VERB_RESULT_KEY]: { ok: true, output: { bound: true, params: { slug: "works-x1" } } } } })).toEqual({ slug: "works-x1", beside: {} });
+    expect(await wikiOfLine(["wiki", "add-bag"], "works", { "bag-uri": "bags/notes" }, async () => async () => ({ status: "done", results: { [VERB_RESULT_KEY]: { ok: true, output: { bound: true, params: { slug: "works-x1", "bag-uri": "bags/id-n" } } } } }) as never), "the act hears the bag the name leads to")
+      .toEqual({ slug: "works-x1", beside: { "bag-uri": "bags/id-n" } });
     expect(asked).toEqual([["call", { words: ["wiki", "retire"], params: { slug: "ben@works" }, surface: "cli", bind: true }]]);
     await wikiOfLine(["wiki", "add-bag"], "ben@works", { "bag-uri": "notes" }, answers({ status: "error", errorMessage: "x" }));
     expect(asked[1], "a card that needs a second word hears it, or it refuses the line before it reads the name").toEqual(["call", { words: ["wiki", "add-bag"], params: { slug: "ben@works", "bag-uri": "notes" }, surface: "cli", bind: true }]);

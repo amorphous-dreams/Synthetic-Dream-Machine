@@ -21,7 +21,7 @@ test("the landing answers in the words it was asked in", () => {
     .toEqual({ workingLayers: [{ slug: "garden", owner: 0 }], unowned: [`${ANA}/garden`], waiting: ["cy"] });
 });
 
-test("a word its maker gave to two wikis turns to neither, and so do a bag and a word no book holds", () => {
+test("a word its maker gave to two wikis turns to neither, and so does a word no book holds", () => {
   const twice = [{ key: ANA, words: new Map([[id("a"), "garden"], [id("c"), "garden"]]) }];
   const typed: ShareEntry[] = [garden(ANA), { ...garden(ANA), slug: "shed", kind: "bag" }, { ...garden(ANA), slug: "orchard" }];
   expect(sharesById(typed, twice).entries).toEqual(typed);
@@ -73,4 +73,18 @@ test("RED: an entry whose id no lit book holds keeps its maker's other wikis hom
   expect(sharesById([camp], makers, [ANA, BEN]).household(open), "one of Ana's may hold what she narrowed; Ben's never does").toEqual([id("b"), "crossroads"]);
   expect(sharesById([{ ...camp, owner: "gone-key" }], makers, [ANA, BEN]).household(open)).toEqual(["crossroads"]);
   expect(sharesById([{ ...camp, owner: "dark-key" }], makers, [ANA, BEN, "dark-key"]).household(open), "a dark face's own wikis wear no word and stay home by that").toEqual([id("a"), id("b"), id("d"), "crossroads"]);
+});
+
+test("RED: a bag's word turns in its maker's book of bags, apart from a wiki of the same word, and the landing answers the word", () => {
+  const both = [{ key: ANA, words: new Map([[id("a"), "tools"]]), bags: new Map([[id("t"), "Tools"]]) }], bag: ShareEntry = { slug: "tools", kind: "bag", owner: ANA, read: BEN, write: "" };
+  const turned = sharesById([bag], both);
+  expect(turned.entries).toEqual([{ ...bag, slug: id("t") }]);
+  expect(turned.wikis).toEqual([{ at: `${ANA}/tools`, wiki: id("t"), word: "tools" }]);
+  expect(turned.said({ stayHome: [{ slug: id("t") }] })).toEqual({ stayHome: [{ slug: "tools" }] });
+  expect(sharesById([{ ...bag, slug: "sheds", wiki: id("t") }], both).entries[0], "the id decides once it rests").toMatchObject({ slug: id("t") });
+  // A wiki keeps its pages in a bag that wears the wiki's word, so the word finds it where no bag of its own wears it.
+  const garden = [{ key: ANA, words: new Map([[id("g"), "garden"]]), bags: new Map([[id("t"), "tools"]]) }], beds: ShareEntry = { ...bag, slug: "garden" };
+  expect(sharesById([beds], garden).entries).toEqual([{ ...beds, slug: id("g") }]);
+  expect(sharesById([{ ...beds, wiki: id("g") }], garden).entries).toMatchObject([{ slug: id("g") }]);
+  expect(sharesById([bag], [{ ...both[0]!, bags: new Map([[id("t"), "tools"], [id("u"), "tools"]]) }]).entries, "two bags of one word: neither, and never the wiki's").toEqual([bag]);
 });
