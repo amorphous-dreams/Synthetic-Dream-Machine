@@ -23,7 +23,7 @@
  *   T9  `lar.bag[]` names each title's bag by its lar: address, on the page's own wiki and on the herm beneath.
  *   T7  the Edit button on a `lar://herm/…` frame, typed words and the confirm button write the herm's record alone.
  *   T10 the "Let this edit go" buttons beside the mark call the engine's own delete: canon's words stand again, one edit at a time.
- *   T11 a section the herm hid over canon offers "Show canon's <slot> again": the press lowers the kāpae and canon's section stands.
+ *   T11 a section the herm hid over canon says so in its own place and offers "Show it again", once: the press lowers the kāpae and canon's section stands.
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -280,7 +280,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.deepEqual([pageBack.own, pageBack.whole, await page.locator(".lar-canon-undo").count()], ["held", "held", 0], "the mark reads held and offers nothing more");
   await shot(page, "t10-undo-done");
   // T11: a section canon holds and the herm hid holds no copy here, so no delete reaches it. Its page reads edited and offers
-  // "Show canon's <slot> again": the press lowers the kāpae through the herm's own door, and canon's section stands again. The
+  // "Show it again" where the section stood, and nowhere else: the press lowers the kāpae through the herm's own door, and canon's section stands again. The
   // offer stands after a reload too, since the herm's snapshot names each title it hides over canon.
   console.log("[faced-page] t11 raising");
   // "Hide it from my view" asks the delete door with `way=kapae`, at the section's address in the herm.
@@ -290,7 +290,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   console.log(`[faced-page] t11 raised ${JSON.stringify(hidSection)}`);
   await again.waitFor({ state: "visible", ...FOREVER });
   console.log("[faced-page] t11 offered");
-  assert.match(await again.innerText(), /^Show canon's head again$/);
+  assert.match(await again.innerText(), /^Show it again$/);
   assert.equal(await page.evaluate((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.tiddlerExists(t), SECTION), false, "the hidden section holds no copy in the herm's store");
   await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.unkept().length === 0, undefined, FOREVER);
   await page.reload();
