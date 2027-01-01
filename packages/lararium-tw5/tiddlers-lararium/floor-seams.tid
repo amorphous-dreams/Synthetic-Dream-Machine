@@ -197,8 +197,8 @@ GUARDS floor-fleet-hearth tool floor-unlock-door census-drill
 
 SEAM recovery-keep-backup
 MOVES recovery-keep-backup m recovery-* slip39* shamir-gf256* cold-key-card* custodian-card*
-MOVES recovery-keep-backup k face-bundle-cut* face-circle-part*
-MOVES recovery-keep-backup n recovery-* recard-arms* cut-shore-here* face-circle-here* face-bundle-restore* keep-trees*
+MOVES recovery-keep-backup k face-bundle-cut* face-circle-part* face-restore-read* face-card-read* seat-from-backup*
+MOVES recovery-keep-backup n recovery-* recard-arms* cut-shore-here* face-circle-here* face-bundle-restore* face-card-restore* face-rejoin* keep-trees*
 MOVES recovery-keep-backup c keep-* rite-keep* rite-keep-host* rite-kukulu* cold-card-readback* commands/rite*
 GUARDS recovery-keep-backup e2e leaf-sibling-sync catfood-memory-restand
 GUARDS recovery-keep-backup tool house-keep vault-backup-door vault-restore-door

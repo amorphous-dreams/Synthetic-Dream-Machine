@@ -325,7 +325,7 @@ Faces do not know each other until a person shares between them. A share then se
 * ''The vessel's homes'' (`vessel-hives.ts`, `homes-backend.ts`, `repo-homes.ts`): the place's home and each lit face's under one Repo, on a node (`open-node-vessel.ts`, and `owned-store.ts` where no vessel stands) and in a browser (`open-browser-vessel.ts`).
 * ''The rests'': `packages/lararium-node/src/hive-files.ts` and `packages/lararium-browser/src/hive-idb.ts`.
 * ''The island's door'' (`hive-port.ts`): a daemon island seats, unseats and reads powers at the hive of a face it may ask for, while the hive and its archive stay with the vessel. A dark face has no door.
-* ''The circle'' (`circle-founding.ts`): the card founds it, and seats a returning device (`seatFromCard`, called by `packages/lararium-node/src/face-rejoin.ts`).
+* ''The circle'' (`circle-founding.ts`): the card founds it, and seats a returning device (`seatFromCard`, called by `packages/lararium-keyhive/src/seat-from-backup.ts`).
 * ''The shared layer'' (`share-layer.ts`, `layer-seats.ts`): the owner's hive seats each guest's circle.
 * ''The sealed value'' (`packages/lararium-mesh/src/sealed-chunk.ts`): seal, open, the address, the authorized address and every refusal of #/the-sealed-value.
 * ''The walker's carriage'' (`packages/lararium-mesh/src/walk-carry.ts`): a walker seals each carried document under that document's own key and opens it against its own receipt, which names the address, the document's digest and the key. Carries for one hearth run in turn. The hearth verifies the address and holds no key (`packages/lararium-node/src/hosting-carry.ts`).
@@ -374,6 +374,6 @@ Faces do not know each other until a person shares between them. A share then se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ICPswTJreW4Fv47SdI02pz8EVWi30h7RyqvwiPexh-g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BKVT4fQ9eMQtA8jb6KEd3SeLjfPQslr7Xczpo8j19b4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
