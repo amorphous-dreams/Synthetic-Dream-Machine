@@ -70,8 +70,8 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
   test("SETUP: each face, worn, makes its own notes and writes a page there", async () => {
     for (const face of [0, 1]) {
       await wear(face);
-      const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
-      say(`h${face} wiki init notes`, init);
+      const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
+      say(`h${face} makes the wiki notes`, init);
       expect(init.code, said(init)).toBe(0);
       const put = await lar.cli(["put", `title=${PAGES[face]!.title}`, "create=true", `text=${PAGES[face]!.words}`, "json=false"]);
       say(`h${face} put`, put);

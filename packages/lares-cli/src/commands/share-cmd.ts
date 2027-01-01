@@ -442,7 +442,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         if (owners.length === 1) {
           const at = owners[0]!.handleIndex;
           doors.out(`  waits: ${shareWho(faces, at)} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
-        } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
+        } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares put title=${unownedSlug}:lar:/// create=true\`)`);
       }
       // AN ID THEY ALREADY HOLD FOR SOMETHING ELSE takes nothing of this share, and the sharer hears so by the name of the person.
       const claimed = Array.isArray(applied["claimed"]) ? applied["claimed"] as Array<{ slug: string; grantee: number }> : [];

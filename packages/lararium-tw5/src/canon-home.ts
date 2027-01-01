@@ -1,5 +1,5 @@
 /**
- * canon-home: the road a face's canon documents begin by, as the acts that make one walk it (`wiki init`, `wiki rotate-recipe`,
+ * canon-home: the road a face's canon documents begin by, as the acts that make one walk it (`init-wiki`, `wiki rotate-recipe`,
  * a bag's CREATE).
  *
  * A FACE'S CANON STANDS AT A COMPUTED ADDRESS, so two devices of that face that make one wiki apart open one document. The catalog

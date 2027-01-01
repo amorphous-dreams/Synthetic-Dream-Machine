@@ -112,14 +112,14 @@ wiki_slug() {
 
 walk_document_preflight() {
   slug=$(wiki_slug)
-  wikis=$(lares wiki status json=true) || die "WIKI_DOC_MISSING: cannot read the registered document for $slug; run wiki init for that wiki before starting the walk"
+  wikis=$(lares wiki status json=true) || die "WIKI_DOC_MISSING: cannot read the registered document for $slug; make that wiki by its address (lares put title=<word>:lar:/// create=true) before starting the walk"
   INFO_SLUG=$slug INFO_WIKIS=$wikis node -e '
     const e = process.env;
     const wikis = JSON.parse(e.INFO_WIKIS).data?.catalog?.wikis ?? [];
     const mine = wikis.filter((wiki) => wiki.slug === e.INFO_SLUG);
     const mounted = mine.find((wiki) => wiki.kind === "system") ?? mine.find((wiki) => wiki.kind === "user");
     if (!mounted || typeof mounted.automergeUrl !== "string" || !/^automerge:.+$/.test(mounted.automergeUrl)) {
-      process.stderr.write(`WIKI_DOC_MISSING: wikiDoc is absent or invalid for ${e.INFO_SLUG}; run wiki init for that wiki before starting the walk.\n`);
+      process.stderr.write(`WIKI_DOC_MISSING: wikiDoc is absent or invalid for ${e.INFO_SLUG}; make that wiki by its address (lares put title=<word>:lar:/// create=true) before starting the walk.\n`);
       process.exit(2);
     }
   '
@@ -213,8 +213,6 @@ case "$verb" in
     slug=$(wiki_slug)
     case "$act" in
       add)
-        # The catalog recipe exists before composition changes are applied.
-        json_verb wiki init "$slug" json=true >/dev/null
         # WHERE THIS LANDS: `wiki add-bag` writes the NODE's own composition (its catalog recipe), which shadows a
         # system wiki's default (floor) recipe for the node's mount, its live watch and `get title=lar://<wiki>/…` alike. A
         # catalog never crosses, so an admitted leaf still mounts the default recipe.
@@ -282,7 +280,7 @@ case "$verb" in
       // A system wiki (lares, lararium) registers its canon document on the floor plane.
       const mounted = mine.find((d) => d.kind === "system") ?? mine.find((d) => d.kind === "user") ?? null;
       if (!mounted) {
-        process.stderr.write(`WIKI_DOC_MISSING: wikiDoc is absent for ${e.INFO_SLUG}; run wiki init for that wiki before starting the walk.\n`);
+        process.stderr.write(`WIKI_DOC_MISSING: wikiDoc is absent for ${e.INFO_SLUG}; make that wiki by its address (lares put title=<word>:lar:/// create=true) before starting the walk.\n`);
         process.exit(2);
       }
       const stack = e.INFO_STACK.split("\n").filter((l) => l.startsWith("lar:"));

@@ -14,7 +14,7 @@
 import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor,
-  makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
+  makeInitWikiReactor, makePlace, turnPlace, type Place, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
   makeShareListReactor, makeShareSetReactor, findOrThrow, readShareEntries, vesselStateOf,
   type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
 } from "@lararium/tw5";
@@ -24,6 +24,7 @@ import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import type { FaceBook } from "./face-book.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -70,6 +71,8 @@ export const lightAFace = (verb: string): VerbReactor => async () => {
 /** Each verb this module answers, with what it tells the surfaces; one that declares nothing projects nowhere. */
 const SPECS = {
   "init-wiki": undefined,
+  "place-make": undefined,
+  "place-turn": undefined,
   "retire-wiki": { summary: "Retire a wiki shell the worn face minted (its catalog entries) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] },
   "leave-wiki": LEAVE_WIKI_SPEC,
   "list-wikis": undefined,
@@ -262,24 +265,33 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       if (typeof lit.handleIndex !== "number" || !ports.stands(bareKey(lit.atom.key))) throw shut(vctx);
       return { lit, catalog: makeCatalogAccessor(ctx.repo, catalogUrl, litFaceOf(ctx, lit.handleIndex).catalogUrl) };
     };
-    register("init-wiki",   underFace("init-wiki", async (args, vctx) => {
-      // A FACE BESIDE THE SEAT FOUNDS IN ITS OWN CATALOG, over its own layers and its own home, and the seat stays.
-      const beside = besideTheSeat(vctx), key = beside?.lit.atom.key ?? null;
-      const made = await makeInitWikiReactor({
-        ...wikiMintOpts,
-        // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
-        ...(beside === null || key === null ? wornCanonHome(ctx) : {
-          catalog: beside.catalog,
-          ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
-        }),
-      })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown; standsIn?: readonly string[] };
+    // A FACE BESIDE THE SEAT FOUNDS IN ITS OWN CATALOG, over its own layers and its own home, and the seat stays. A face's canon document
+    // begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
+    const mintOptsOf = (beside: ReturnType<typeof besideTheSeat>) => ({ ...wikiMintOpts, ...(beside === null ? wornCanonHome(ctx) : { catalog: beside.catalog, ...canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret) }) });
+    const beginWiki: VerbReactor = async (args, vctx) => {
+      const beside = besideTheSeat(vctx);
+      const made = await makeInitWikiReactor(mintOptsOf(beside))(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown; standsIn?: readonly string[] };
       // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
       if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) {
         const id = wikiIdAt(auth, beside?.lit ?? auth, made.slug), word = typeof args["slug"] === "string" && args["slug"] !== made.slug ? { [id]: args["slug"] } : {};
         ports.post(mkDaemonWikiSeatsMoved([], [], [id], word, made.standsIn?.length === 1 ? { [id]: made.standsIn[0]! } : {}));
       }
       return made;
-    }, makeInitWikiReactor(veilMintOpts)));
+    };
+    register("init-wiki", underFace("init-wiki", beginWiki, makeInitWikiReactor(veilMintOpts)));
+    // A WHOLE PLACE GETS MADE, MOVED AND RENAMED BY ITS ADDRESS (`place-acts`), in the asking face's own book of names.
+    const placeBook = (vctx: VerbContext): FaceBook => {
+      const { book } = mintOptsOf(besideTheSeat(vctx));
+      if (!book) throw new VerbRefusal("names-unopened", "names-unopened: this face's book of names has not opened here, so no place gets made or moved.");
+      return book as FaceBook;
+    };
+    const placeIn = (args: Record<string, unknown>, name: string): Place => {
+      const at = args[name] as Partial<Place> | undefined;
+      if (typeof at?.realm !== "string" || typeof at.wiki !== "string") throw new VerbRefusal("place-unsaid", "place-unsaid: name the place by its address, as in put title=garden:lar:/// create=true.");
+      return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null };
+    };
+    register("place-make", underFace("place-make", async (args, vctx) => makePlace(placeBook(vctx), placeIn(args, "place"), async (ask) => await beginWiki(ask, vctx) as Record<string, unknown>), lightAFace("place-make")));
+    register("place-turn", underFace("place-turn", async (args, vctx) => turnPlace(placeBook(vctx), placeIn(args, "place"), placeIn(args, "onto")), lightAFace("place-turn")));
     /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
     const askingFace = (vctx: VerbContext) => {
       const beside = besideTheSeat(vctx);

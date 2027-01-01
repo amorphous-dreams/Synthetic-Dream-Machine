@@ -1,0 +1,110 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.place.turns`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "move a wiki to another realm, or call a place by a new word"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.place.turns"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.place.turns"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.place.turns ~ one act moves a place, renames it, or both
+
+`rename` with a title that names a whole place turns that place. `rename title=garden:lar://notes/ to=work:lar://notes/` moves the wiki to the realm `work`. `to=garden:lar://todo/` gives it a new word, and `to=work:lar://todo/` does both at once. `rename title=garden:lar:/// to=yard:lar:///` calls the realm by a new word, and its wikis stay with it.
+
+Its id holds still, so links and shares stand, and an address typed by the former word still opens it while nothing else wears that word. Its folder follows at a quiet point. A wiki another face handed over gets its place the same way: `rename title=lar://id-…/ to=play:lar://garden/`. A title that names a page reaches `rename`'s other card, `lar:///engine.record.renames`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ move · word · realm
+
+```memetic-wikitext
+<<has entity=`example` name=`move` params=`title/[[garden:lar://notes/]] to/[[work:lar://notes/]] ~ move a wiki to another realm`>>
+<<has entity=`example` name=`word` params=`title/[[garden:lar://notes/]] to/[[garden:lar://todo/]] ~ call it by a new word`>>
+<<has entity=`example` name=`realm` params=`title/[[garden:lar:///]] to/[[yard:lar:///]] ~ call a realm by a new word`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ title · to
+
+```memetic-wikitext
+<<has entity=`arg` name=`title` params=`takes/address needs/required seat/1 as/<place> whole/alone ~ the place that stands`>>
+<<has entity=`arg` name=`to` params=`takes/address needs/required seat/2 as/<place> ~ the address it takes`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ vessel
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the act writes the asking face's own book of names and its own catalog; a locked or unworn face refuses`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ no-such-place · exists · place-kinds-crossed · realm-unchosen · realm-unnamed · realm-word-kept · address-word-shared
+
+```memetic-wikitext
+<<has entity=`refusal` name=`no-such-place` params=`~ nothing of this face stands at the title`>>
+<<has entity=`refusal` name=`exists` params=`~ another place stands at the new address; nothing moved`>>
+<<has entity=`refusal` name=`place-kinds-crossed` params=`~ a realm stays a realm and a wiki stays a wiki`>>
+<<has entity=`refusal` name=`realm-unchosen` params=`~ the new address names no realm; the answer lists a line for each one`>>
+<<has entity=`refusal` name=`realm-unnamed` params=`cure/[[engine.place.makes title/[[work:lar:///]] create/true]] ~ no realm of this face goes by that word; found it first`>>
+<<has entity=`refusal` name=`realm-word-kept` params=`~ the house keeps that word for itself (herm, crossroads, daemon); choose another`>>
+<<has entity=`refusal` name=`address-word-shared` params=`~ two things here wear the word; name one by its realm or its id`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ moved · unmoved
+
+```memetic-wikitext
+<<has entity=`band` name=`moved` params=`exit/0 fields/[[id from place status]] ~ status reads moved, or unmoved where it read so already`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp · console
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`spells/[[lares rename]] of/place grammar/call ~ the terminal`>>
+<<has entity=`skin` name=`mcp` params=`spells/rename of/place ~ the seat`>>
+<<has entity=`skin` name=`console` params=`spells/rename of/place ~ a page's button and the one call`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · lar-uri
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PV1VmiGIabN-YZPxepfZ6BTmQeS9_Ji6rFrzkyM8YHg`>>
+
+<<^ code=`&#x0004;` to=`?`>>

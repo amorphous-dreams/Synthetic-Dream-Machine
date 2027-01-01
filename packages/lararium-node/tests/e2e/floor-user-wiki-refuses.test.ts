@@ -27,7 +27,7 @@
  * RED VEIL (the marked tiddler rests on the floor's half, so `facelessWikiWaits` mounts it).
  *
  *   W4  an UNLOCKED VEIL (no face founded, the vessel key open by the test custody route) mints a wiki over its own verb
- *       channel (`init-wiki`, as `lares wiki init` asks it), stands down, boots again asking for that wiki, and mounts it
+ *       channel (`init-wiki`), stands down, boots again asking for that wiki, and mounts it
  *       with none waiting: the tiddler's `vessel-only` mark carries it across the restart.
  *       No control document stands for it (the place mints none until a face lands, operator ruling 2026-11-09): the veil's
  *       wiki takes its name in the floor's registry, in the place's daemon document, and seals under the floor's rest key
@@ -191,7 +191,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       expect([vessel.activeWikiId, vessel.activeWikiSource, vessel.mountOrdinal()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
       const said = warned.mock.calls.map((line) => String(line[0])).filter((line) => line.includes("wiki-not-founded"));
       expect(said, "each stand names the wiki once, with its cure").toHaveLength(stand);
-      expect(said.at(-1)).toContain("lares wiki init gardn");
+      expect(said.at(-1)).toContain("lares put title=gardn:lar:/// create=true");
       await page(vessel, "notes");
       const catalog = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle();
       expect(Object.keys(catalog.doc()!.tiddlers).filter((title) => title.includes("gardn")), "nothing gets filed").toEqual([]);

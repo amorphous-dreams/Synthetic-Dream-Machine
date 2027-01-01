@@ -44,7 +44,7 @@ beforeAll(async () => {
       const second = await cli(["persona", "new", "1", "name=second-face", "json=true"]);
       if (second.code !== 0) throw new Error(`A: persona new 1 failed (${second.code})\n${second.stderr.slice(-800)}`);
       // h0 wears the pet name its hearth was founded with, and keeps a wiki of its own.
-      for (const act of [["wiki", "init", "notes"], ["put", `title=lar://notes/${PAGE}`, "text=written at the desk", "create=true"]]) {
+      for (const act of [["put", "title=notes:lar:///", "create=true"], ["put", `title=lar://notes/${PAGE}`, "text=written at the desk", "create=true"]]) {
         const done = await cli([...act, "json=true"]);
         if (done.code !== 0) throw new Error(`A: ${act.join(" ")} failed (${done.code})\n${done.stdout.slice(-800)}\n${done.stderr.slice(-800)}`);
       }

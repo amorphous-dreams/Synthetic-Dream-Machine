@@ -215,7 +215,7 @@ async function restModule(vessel: NodeVesselResult, slug: string, title: string,
   await vessel.restartWiki(slug);
 }
 
-/** Make a wiki by its word, as `lares wiki init` does; answers the id it runs under, which every raw ask takes. */
+/** Make a wiki by its word; answers the id it runs under, which every raw ask takes. */
 async function mints(at: Staged, vessel: NodeVesselResult, word: string): Promise<string> {
   const minted = await askVerb(at, vessel, "init-wiki", { slug: word });
   expect(minted["status"], `the face mints ${word}: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");

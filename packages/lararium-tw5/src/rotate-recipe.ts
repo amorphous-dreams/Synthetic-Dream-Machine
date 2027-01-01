@@ -59,7 +59,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     const recipeTitle = recipeUri("catalog", slug);
 
     const recipeRec = await opts.catalog.recordOf(recipeTitle);
-    if (!recipeRec) throw new Error(`recipe not found for "${slug}" — run \`lares wiki init ${slug}\` first`);
+    if (!recipeRec) throw new Error(`recipe not found for "${slug}" — run \`lares put title=${slug}:lar:/// create=true\` first`);
 
     makersAlone(slug, recipeRec, "begins its next canon");
 

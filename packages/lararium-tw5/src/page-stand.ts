@@ -44,11 +44,11 @@ export function seatStockPage(options: SeatPageOptions) {
   // Iris-Sprite's domain (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
   // island of the Lararium. The answer crosses as the house said it, a refusal by code; the wikis beside send their saves through it.
   lares["crossingDoor"] = (word: string, params: Readonly<Record<string, string>>) => options.call(word, params);
-  // A WORD THIS WIKI SPELLS NOWHERE GOES TO THE HOUSE AS SPOKEN: a face's daemon wiki holds no command card, and the house reads every card
-  // off the herm. The refusal came of the plan alone, so nothing ran before the house hears it.
+  // A WORD THIS WIKI SPELLS NOWHERE, AND AN ADDRESS WHOSE CARD IT LACKS, GO TO THE HOUSE AS SPOKEN: a face's daemon wiki holds no command
+  // card, and the house reads every card off the herm. The refusal came of the plan alone, so nothing ran before the house hears it.
   const own = lares["call"] as ((word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
   if (own) lares["call"] = (word: string, params: Record<string, unknown> = {}) => own(word, params).catch((fault: unknown) => {
-    if ((fault as { reason?: unknown } | null)?.reason !== "call-unrouted") throw fault;
+    if (!["call-unrouted", "affordance-unseated"].includes(String((fault as { reason?: unknown } | null)?.reason))) throw fault;
     return asked(word, params);
   });
   stops.push(draftsTakeWords(tw.wiki as never, tw.Tiddler as never));

@@ -776,8 +776,8 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
         // log, and the legs that need the herm to reach A assert that it does not.
         crossing.push(`herm dial: ${herm.bootLog().includes("a herm dials no hearth") ? "a herm dials no hearth (said)" : "NO herm dial line"}`);
 
-        const minted = await A.cli(["wiki", "init", bookSlug, "json=true"]);
-        crossing.push(`A wiki init ${bookSlug} → ${minted.code}: ${minted.stdout.trim().slice(0, 200)}`);
+        const minted = await A.cli(["put", `title=${bookSlug}:lar:///`, "create=true", "json=true"]);
+        crossing.push(`A makes the wiki ${bookSlug} → ${minted.code}: ${minted.stdout.trim().slice(0, 200)}`);
         if (minted.code !== 0) throw new Error(`fleet: A minted no user book ${bookSlug} (${minted.code})\n${minted.stderr.slice(-600)}`);
         // The book registers at PUBLIC — the tier the carrier leg reads, and the only one it reads.
         const reg = await A.cli(["nexus", "realm-bag", bookSlug, "tier=public", "json=true"]);

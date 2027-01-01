@@ -2,7 +2,7 @@
  * canon-home: where the canon of a wiki a face makes stands, and the act that opens or begins it in that face's own home.
  *
  * The address computes from the face's private name and the bag's own title (`wikiLayers`), so two devices of one face that make
- * the same wiki or bag apart open one document. A bag titled `bags/<slug>` keys on the slug alone, so `wiki init garden` on one
+ * the same wiki or bag apart open one document. A bag titled `bags/<slug>` keys on the slug alone, so a `garden` made on one
  * device and a bag made as `bags/garden` on the other meet too.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer

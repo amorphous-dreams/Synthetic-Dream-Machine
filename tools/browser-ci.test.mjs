@@ -198,7 +198,7 @@ test("bag creates a bag through lar:///carriage.bag.creates and prints its URI",
   assert.equal((await run(["bag", "Bad Name"])).status, 2);
 });
 
-test("recipe add inits the mounted wiki, then adds; remove only removes", async () => {
+test("recipe add adds to the mounted wiki and makes none; remove only removes", async () => {
   const bag = "lar:///ha.ka.ba/bags/aki-fixture";
   const add = await run(["recipe", "add", bag], {
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [
@@ -206,13 +206,12 @@ test("recipe add inits the mounted wiki, then adds; remove only removes", async 
     ] } }),
   });
   assert.match(add.calls, /wiki status json=true/);
-  assert.match(add.calls, /wiki init lararium json=true/);
+  assert.doesNotMatch(add.calls, /create=true/);
   assert.match(add.calls, /wiki status json=true/);
   assert.match(add.stderr, /note: lararium is a \[system\] wiki/);
   const rm = await run(["recipe", "remove", bag]);
   assert.equal(rm.status, 0);
   assert.match(rm.calls, /wiki remove-bag lararium lar:\/\/\/ha\.ka\.ba\/bags\/aki-fixture/);
-  assert.doesNotMatch(rm.calls, /wiki init/);
   assert.equal((await run(["recipe", "toggle", bag])).status, 2);
 });
 
@@ -383,7 +382,7 @@ test("qa-join refuses a live walk before the runner starts when its wiki documen
   }, ["node", "packages/lararium-web/tests/live-wiki.mjs", "crossing"]);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /WIKI_DOC_MISSING/);
-  assert.match(r.stderr, /wiki init/);
+  assert.match(r.stderr, /create=true/);
   assert.doesNotMatch(r.calls, / run .*qa /, "the QA container stays unstarted");
 });
 
@@ -397,7 +396,7 @@ test("qa-join treats empty and non-Automerge document URLs as absent", async () 
     }, ["node", "packages/lararium-web/tests/live-wiki.mjs", "crossing"]);
     assert.equal(r.status, 2, JSON.stringify({ automergeUrl }));
     assert.match(r.stderr, /WIKI_DOC_MISSING/);
-    assert.match(r.stderr, /wiki init/);
+    assert.match(r.stderr, /create=true/);
     assert.doesNotMatch(r.calls, / run .*qa /, "the QA container stays unstarted");
   }
 });

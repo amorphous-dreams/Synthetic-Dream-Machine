@@ -58,7 +58,7 @@ export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "t
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
 /** The verbs a lit sibling runs over its own catalog, home and layers: it founds, lists, retires and shares wikis of its own, leaves one shared with it, and turns the circles in its own names book. */
-export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "list-wikis", "retire-wiki", "leave-wiki", "share-list", "share-set", "share-apply", "circle-add", "circle-remove", "circle-list"]);
+export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "place-make", "place-turn", "list-wikis", "retire-wiki", "leave-wiki", "share-list", "share-set", "share-apply", "circle-add", "circle-remove", "circle-list"]);
 /** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine, the catalog verbs in its own catalog. */
 export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
 

@@ -379,11 +379,11 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
     houses.push(old);
     // A share to a working layer that rests sealed needs a lit holder of its key to hand the new seat its lockbox: light first.
     await old.unlock();
-    old.must(["wiki", "init", "notes", "json=true"]);
+    old.must(["put", "title=notes:lar:///", "create=true", "json=true"]);
     old.must(["wiki", "share", "notes", "read=engineer"]);
     // A second shared wiki, under its own realm. Each carries a page: the trees road carries a wiki by its leaf on disk
     // (`realms/<pet>/wikis/<slug>/`), and a wiki that holds no page writes no leaf, so it crosses nothing.
-    old.must(["wiki", "init", "quiet", "json=true"]);
+    old.must(["put", "title=quiet:lar:///", "create=true", "json=true"]);
     old.must(["wiki", "share", "quiet", "read=engineer"]);
     // The rite holds each working layer before the down (a cold wiki reads `document-unavailable`), and the wiki carries a page,
     // so its working layer rests on disk and the new founding's pour re-stands it, minting the wiki its realm folder declares.

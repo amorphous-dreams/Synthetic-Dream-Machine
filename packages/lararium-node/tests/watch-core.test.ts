@@ -635,7 +635,7 @@ describe("a wiki minted after the arm pours at the settle", () => {
     });
     expect(await host.armed).toBe("live");
     expect((await host.caughtUp).ran).toBe(false);
-    minted = true;   // `wiki init` on the face already worn: its wear remounts nothing
+    minted = true;   // a wiki made on the face already worn: its wear remounts nothing
     expect(await host.pourAgain()).toEqual({ ran: true, reading });
     expect((await host.caughtUp).ran).toBe(false);
     await host.down("down");
