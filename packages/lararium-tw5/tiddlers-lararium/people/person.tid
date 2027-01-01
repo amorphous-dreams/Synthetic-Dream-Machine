@@ -4,15 +4,19 @@ list-after: $:/core/ui/ViewTemplate/subtitle
 type: text/vnd.tiddlywiki
 caption: the circles a person stands in
 
-<!-- On the page of somebody I know: one box for each circle, ticking TiddlyWiki's own tag, and one for the block. While the block stands it says which
-     circles come back with its lifting, each there to untick first. -->
+<!-- On the page of somebody I know: one box for each circle, turning TiddlyWiki's own tag. While a covering circle stands (blocked) the page says which
+     circles come back with its lifting, each there to untick first. A box reads ticked by any circle that leads to this one, and unticking takes each
+     of those tags off. -->
 \whitespace trim
+\procedure lar-person-box(circle, class)
+<$checkbox class=<<class>> filter="[function[people.worn],<circle>match<currentTiddler>]" checkactions="<$action-listops $tags='[<circle>]'/>" uncheckactions="<$list filter='[function[people.gathers],<circle>]' variable='one'><$action-listops $tags='-[<one>]'/></$list>">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox>&#32;
+\end
 <%if [all[current]prefix[$:/lares/names/handle-]] %>
 <div class="lar-person">
-<%if [all[current]tags[]has[covers]] %>
-<p class="lar-person-beneath"><%if [all[current]function[people.beneath]] %>Blocked. Lifting this brings them back into the circles ticked here.<%else%>Blocked. Lifting this brings them back into no circle.<%endif%>&#32;Whatever you shared with them stays shared until you end that share.</p>
+<%if [function[people.covered]match<currentTiddler>] %>
+<p class="lar-person-beneath"><%if [function[people.beneath],<currentTiddler>] %>Blocked. Lifting this brings them back into the circles ticked here.<%else%>Blocked. Lifting this brings them back into no circle.<%endif%>&#32;Whatever you shared with them stays shared until you end that share.</p>
 <%endif%>
-<$list filter="[function[people.circles]!has[covers]]" variable="circle"><$checkbox tag=<<circle>> class="lar-person-circle">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox>&#32;</$list>
-<$list filter="[function[people.circles]has[covers]]" variable="circle"><$checkbox tag=<<circle>> class="lar-person-block">&#32;<$text text={{{ [<circle>get[text]] }}}/></$checkbox></$list>
+<$list filter="[function[people.living]!has[covers]]" variable="circle"><$transclude $variable="lar-person-box" class="lar-person-circle" circle=<<circle>>/></$list>
+<$list filter="[function[people.living]has[covers]]" variable="circle"><$transclude $variable="lar-person-box" class="lar-person-block" circle=<<circle>>/></$list>
 </div>
 <%endif%>

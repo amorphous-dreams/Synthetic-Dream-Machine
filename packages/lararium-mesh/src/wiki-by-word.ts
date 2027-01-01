@@ -111,12 +111,12 @@ export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
 /** What a making answers: the page to save for a fresh thing, the one the word already names, or why nothing gets made. */
 export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | Shut;
 /**
- * Make a wiki or a bag under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
+ * Make a wiki, a bag or a circle of people under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
  * its own page waited on the disk, and one word would lead to two. A word the book already holds answers the thing it names. A wiki
  * and a bag may wear one word, and each keeps its own id.
  */
-export function makeThing(book: PlaceBook | null, names: "wiki" | "bag", word: string): WikiMaking {
-  if (houseWiki(word)) return { id: word, page: null };
+export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "people", word: string): WikiMaking {
+  if (names !== "people" && houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownCircle);
   if (!held) return { shut: "not-here-yet", ids: [] };
   const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names, word }]);

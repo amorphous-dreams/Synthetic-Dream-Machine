@@ -67,9 +67,9 @@ export interface PlaceBook { titles(): Iterable<string>; page(title: string): Pa
 /** A page for the book's own wiki to save. */
 export type PageToSave = Readonly<Record<string, string>> & { readonly title: string };
 
-/** What an edge names. */
-export type ThingKind = "realm" | "wiki" | "bag" | "circle";
-const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", "circle"]);
+/** What an edge names. A `circle` holds keys; `people` names a circle its holder sorts people into, which opens nothing and holds no secret. */
+export type ThingKind = "realm" | "wiki" | "bag" | "circle" | "people";
+const KINDS: ReadonlySet<unknown> = new Set<ThingKind>(["realm", "wiki", "bag", "circle", "people"]);
 
 /** One edge, as its book writes it. */
 export interface HolderLink {
