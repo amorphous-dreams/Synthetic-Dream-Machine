@@ -3473,10 +3473,13 @@ async function prepareNodeBootOn(
     // too. Climb-only and idempotent by the same construction as the KEL carry — every source comes from
     // `nexusIslandsBelow` (empty at the bottom, empty when torn), and every act writes only what the
     // destination LACKS, so this runs every boot with one effect.
+    // What this vessel knows of a name that sealed. A registration naming one of its private documents never counts here (lane `ralias`).
+    const sealReading = { ...nodeNamesReading({ nexus: nexusPubkey, read: (url) => docAtRest(repo, url) }), vesselPrivate: (id: string) => vesselPrivate.has(id) };
+    const ownRealm = nexusAidOf(readNexusDoc(sealHome));
     if (first) await climbNexusBoards({
       repo, nexusPubkey,
       priorIslands: nexusIslandsBelow(nexusStandsAt),
-      realmId:      nexusAidOf(readNexusDoc(sealHome)),
+      realm:        ownRealm ? { id: ownRealm, sealReading } : null,
     });
     // Name the per-Nexus crossroads document in the vessel catalog (isomorphic with the browser): the crossroads wiki's working layer. Both shores
     // compose the SAME `nexusIdentity` ruling — this one off its charter, a leaf off the anchor gate key it
@@ -3503,8 +3506,7 @@ async function prepareNodeBootOn(
         // material and passes a per-Nexus face key alone (`realm-steward`).
         stewardGuard:     stewardGuard(nodeStewardVault),
         // THE NAMES READING: a Handle steward's seal reads against the key history its boards and its faces' names books prove.
-        // A registration naming one of this vessel's private documents never counts here (lane `ralias`).
-        sealReading:      { ...nodeNamesReading({ nexus: nexusPubkey, read: (url) => docAtRest(repo, url) }), vesselPrivate: (id: string) => vesselPrivate.has(id) },
+        sealReading,
         // MANY REALMS. The planes stand each cabal realm this vessel's own ledger notes under the Nexus standing
         // here, read a peer's lineage standing in a realm off the edge shadow ring, and note a realm under that
         // Nexus the moment an act enters it. A cabal takes no key and no roster: the ledger holds this vessel's

@@ -36,6 +36,9 @@ import { arrival, type Arrival } from "../../lararium-mesh/tests/handshake.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 const REALM = `nexus-${"e1".repeat(32)}`;
 const BAG   = "lar:///ha.ka.ba/bags/ford";
 const DOC_A = deterministicDocUrl("the-registered-book");
@@ -102,7 +105,7 @@ describe("the realm fold moves the wire verdict, and the caller must hear it", (
     let refolds = 0;
     let heard: Arrival<void> | null = null;
     const plane = makeRealmPlane({
-      repo, registry,
+      sealReading: MET_NOBODY, repo, registry,
       membership: noMembers,
       base: denyAll,
       onRefold: () => { refolds += 1; heard?.arrive(); },

@@ -1035,7 +1035,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   await climbNexusBoards({
     repo, nexusPubkey,
     priorIslands: nexusIslandsBelow(nexusStandsAt),
-    realmId:      null,   // a leaf keeps no seal home → no charter → no realm to re-announce
+    realm:        null,   // a leaf keeps no seal home → no charter → no realm to re-announce
   });
 
   const bootKeyWrites: BootKeyWrites = {};

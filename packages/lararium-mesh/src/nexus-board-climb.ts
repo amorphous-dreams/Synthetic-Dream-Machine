@@ -53,7 +53,7 @@
  * Platform-blind: rides ./deterministic-doc + ./base-doc + ./realm-bag only. NO node: imports — a browser
  * leaf climbing from its own island to the anchor it dials composes the identical call. A leaf's gradient
  * runs three rungs (own → anchor → explicit) where a node's runs two, and its realm re-announce stands
- * inert: a leaf keeps no seal home, holds no charter, and passes `realmId: null`.
+ * inert: a leaf keeps no seal home, holds no charter, and passes `realm: null`.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/nexus-identity
  */
@@ -62,8 +62,7 @@ import { type LarDoc, tiddlerText } from "./base-doc.js";
 import { kapaeAntigenDocUrl, realmAnnounceDocUrl, materializeSharedLarDoc } from "./deterministic-doc.js";
 import { ANTIGEN_ENTRY_PREFIX } from "./antigen-board.js";
 import {
-  realmBagAnnounceOf, foldRealmBags, realmBagAnnounceKey, realmDocUrl,
-} from "./realm-bag.js";
+  realmBagAnnounceOf, foldRealmBags, realmBagAnnounceKey, realmDocUrl, type SealReading } from "./realm-bag.js";
 import { storedLarRecord } from "./stored-record.js";
 
 /** What one act of the climb did. `from` names the islands actually READ, so a caller can say where it looked. */
@@ -169,6 +168,9 @@ export function carryAntigenUpTheGradient(opts: {
   });
 }
 
+/** The realm a vessel stands in, with what that vessel knows of the names that seal there: nobody hands over one without the other. */
+export interface StoodRealm { readonly id: string; readonly sealReading: SealReading }
+
 /**
  * THE REALM RE-ANNOUNCE — and the reason a CARRY here would be a fault rather than a shortcut.
  *
@@ -200,18 +202,19 @@ export async function reAnnounceRealmBooksAtIsland(opts: {
   repo:        Repo;
   /** The island this boot RESOLVED — the realm-announce board the announce lands on. */
   nexusPubkey: string;
-  /** The realm this vessel stands in (`nexusAidOf`). Null/absent ⇒ no realm, so nothing to announce. */
-  realmId:     string | null | undefined;
+  /** The realm this vessel stands in. Null ⇒ no realm, so nothing to announce. */
+  realm:       StoodRealm | null;
 }): Promise<BoardClimbResult> {
-  const { repo, nexusPubkey, realmId } = opts;
+  const { repo, nexusPubkey, realm } = opts;
   const nothing: BoardClimbResult = { board: "realm-announce", act: "re-announce", landed: 0, from: [] };
-  if (!realmId) return nothing;   // a vessel outside every realm announces nothing — it registers nothing either
+  if (!realm) return nothing;   // a vessel outside every realm announces nothing — it registers nothing either
 
+  const { id: realmId } = realm;
   let realmDoc: LarDoc | undefined;
   try { realmDoc = (await materializeSharedLarDoc(repo, realmDocUrl(realmId), "realm")).doc(); }
   catch (err) { sourceFault("realm-announce", realmId, err); return nothing; }
 
-  const standing = await foldRealmBags(realmDoc, realmId);
+  const standing = await foldRealmBags(realmDoc, realmId, realm.sealReading);
   if (standing.size === 0) return { ...nothing, from: [realmId] };
 
   const board = await materializeSharedLarDoc(repo, realmAnnounceDocUrl(nexusPubkey), "board:realm-announce");
@@ -255,12 +258,12 @@ export async function climbNexusBoards(opts: {
   nexusPubkey:  string;
   /** The islands beneath it (`nexusIslandsBelow`). Empty ⇒ standing at the bottom, or torn: nothing moves. */
   priorIslands: readonly string[];
-  /** The realm this vessel stands in (`nexusAidOf`), for the realm re-announce alone. */
-  realmId?:     string | null;
+  /** The realm this vessel stands in, for the realm re-announce alone. */
+  realm:        StoodRealm | null;
 }): Promise<NexusBoardClimb> {
   const acts: BoardClimbResult[] = [
     await carryAntigenUpTheGradient(opts),
-    await reAnnounceRealmBooksAtIsland({ repo: opts.repo, nexusPubkey: opts.nexusPubkey, realmId: opts.realmId }),
+    await reAnnounceRealmBooksAtIsland({ repo: opts.repo, nexusPubkey: opts.nexusPubkey, realm: opts.realm }),
   ];
   return { acts, landed: acts.reduce((n, a) => n + a.landed, 0) };
 }
