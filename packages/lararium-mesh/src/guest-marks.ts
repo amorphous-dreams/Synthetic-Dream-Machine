@@ -14,6 +14,7 @@ import { edgeLedgerDocUrl, materializeSharedLarDoc } from "./deterministic-doc.j
 import { edgeKapaeActsFromBoard, landEdgeKapae, type EdgeKapae } from "./edge-kapae.js";
 import { keptFromLedger, landInLedger } from "./edge-ledger.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
+import type { ActSigner } from "./named-act.js";
 import { countGuestActs, markGuest, readGuestMark, type GuestMark } from "./guest-edge.js";
 
 export interface GuestMarksHere {
@@ -40,10 +41,10 @@ export async function hearGuestActs({ repo, group, device, devices }: GuestMarks
 }
 
 /** The person's hand at this device: send a guest of one wiki away, or ask them back, after everything heard here. A word that already stands, and stands alone, signs nothing. */
-export async function sayOfGuest(here: GuestMarksHere, act: { readonly wiki: string; readonly guest: string; readonly away: boolean; readonly sign: (bytes: Uint8Array) => Promise<string> }): Promise<GuestMark> {
+export async function sayOfGuest(here: GuestMarksHere, act: { readonly wiki: string; readonly guest: string; readonly away: boolean; readonly sign: ActSigner }): Promise<GuestMark> {
   const heard = await hearGuestActs(here), before = readGuestMark(heard, act);
   if (before.heads.length === 1 && before.away === act.away) return before;
-  const signed = await markGuest({ ...act, after: before.heads, by: { key: here.device, sign: act.sign } });
+  const signed = await markGuest({ wiki: act.wiki, guest: act.guest, away: act.away, after: before.heads, by: { key: here.device, sign: act.sign } });
   await landEdgeKapae(await faceDevicesRecord(here.repo, here.group), [signed]);
   return readGuestMark(await hearGuestActs(here), act);
 }

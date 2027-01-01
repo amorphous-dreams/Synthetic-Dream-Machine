@@ -232,7 +232,7 @@ describe("the share door", () => {
     const at = `${HUMAN}/garden`, line = args(["garden"], {}, { remove: true });
     const run = async (applied: object | null) => { const f = fake({ file: serializeShareFile([]) }); const code = await cmdShare("wiki", { ...f.doors, verb: async (name) => name === "share-apply" ? applied as never : {} })(line); return [code, f.err.join("\n")] as const; };
     const held = await run({ unshares: [at], cardEnds: [{ slug: at, kind: "wiki", owner: 0, grantee: 1, circle: "c", locks: ["l"] }] });
-    expect(held[0]).toBe(1); expect(held[1]).toContain("On that device, run: lares wiki share garden remove=true");
+    expect(held[0]).toBe(1); expect(held[1]).toContain("takes their seat back by itself once it meets this one");
     const whose = await run({ unshares: [], unsharesAmong: [at, `${ENGINEER}/garden`] }); expect(whose[0]).toBe(2); expect(whose[1]).toMatch(/owner=h0 .*owner=h1 /);
     expect((await run(null))[1]).toContain("no vessel answered"); expect((await run({ unshares: [at], standing: [at] }))[1]).toContain("still reads it");
     expect(seatsElsewhereLines({ unlisted: [at] }, FACES)[0]).toContain("garden left config/");
@@ -440,7 +440,11 @@ describe("the share door", () => {
       expect(parseShareFile(f.file()!)[0], "the file says what this device said").toMatchObject({ read: REFEREE });
       expect(f.verbs.filter((v) => v.name === "share-apply")).toHaveLength(1); expect(f.verbs.some((v) => v.args["afresh"])).toBe(false);
       const said = f.err.join("\n");
-      expect(said).toContain("On that device, run: lares bag share notes read-remove=h1"); expect(said.indexOf("On that device")).toBeLessThan(said.indexOf("recovery card")); expect(said).not.toContain("pulama light");
+      expect(said).toContain("takes their seat back by itself once it meets this one"); expect(said.indexOf("by itself")).toBeLessThan(said.indexOf("recovery card")); expect(said).not.toContain("pulama light");
+    });
+    test("two devices that said two things get both lines: the one that lets the guest in, and the one that keeps them out", () => {
+      const [said] = seatsElsewhereLines({ saidApart: [{ slug: "notes", kind: "bag", grantee: 1 }] }, FACES);
+      expect(said).toContain("They stay away until you choose"); expect(said).toMatch(/lares bag share notes read=\S+/); expect(said).toMatch(/lares bag share notes read-remove=\S+/);
     });
     test("a writer an earlier line took out answers to the card, and the same line without it moves nobody", async () => {
       for (const card of [true, false]) {

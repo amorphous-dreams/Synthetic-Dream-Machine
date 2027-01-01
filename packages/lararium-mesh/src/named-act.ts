@@ -15,7 +15,7 @@
 export type FaceActName =
   | "intent-entry" | "shore-vow" | "seat-roll" | "face-grant" | "canon-offer"
   | "offer-key" | "operation-seal" | "operation-open" | "atom-key" | "place-session"
-  | "promote-act" | "seat-duties-ask" | "hand-store";
+  | "promote-act" | "seat-duties-ask" | "hand-store" | "guest-word";
 
 /** One act and the record it serves, as plain data. */
 export interface NamedAct { readonly act: FaceActName; readonly record: unknown }

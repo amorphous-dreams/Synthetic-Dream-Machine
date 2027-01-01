@@ -15,7 +15,8 @@
  */
 import { canonicalJson, sha256HexSync } from "./crypto.js";
 import { GUEST_EDGE_DOMAIN } from "./domains.js";
-import { countEdgeActs, edgeLineHeads, foldEdgeReadings, signEdgeKapae, type EdgeKapae } from "./edge-kapae.js";
+import { EDGE_KAPAE_DOMAIN, countEdgeActs, edgeKapaeBytes, edgeLineHeads, foldEdgeReadings, signEdgeKapae, type EdgeKapae } from "./edge-kapae.js";
+import type { ActSigner } from "./named-act.js";
 
 const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 
@@ -42,9 +43,26 @@ export function readGuestMark(counted: readonly EdgeKapae[], at: { readonly wiki
   return { away: reading?.stands === true, heads, raises: reading?.raiseCids ?? [], apart: said.size > 1 };
 }
 
+/** One word of the person over one guest, as a device signs it. */
+export interface GuestWord { readonly wiki: string; readonly guest: string; readonly away: boolean; readonly after: readonly string[] }
+
+const actOf = ({ wiki, guest, away, after }: GuestWord) => ({ edgeId: guestEdgeId(wiki, guest), raised: away, hand: "holder" as const, parents: [...after] });
+
+/**
+ * The bytes a device signs for one word over a guest, or null where the record holds no such word. Whoever keeps the key builds them from the
+ * wiki and the guest, so a bare edge id finds no signer there.
+ */
+export function guestWordBytes(record: unknown): Uint8Array | null {
+  const said = record as Partial<GuestWord> | null;
+  if (typeof said !== "object" || said === null || Object.keys(said).some((key) => !["wiki", "guest", "away", "after"].includes(key))) return null;
+  const { wiki, guest, away, after } = said;
+  if (typeof wiki !== "string" || wiki === "" || typeof guest !== "string" || guest === "" || typeof away !== "boolean") return null;
+  if (!Array.isArray(after) || !after.every((act) => typeof act === "string" && /^[0-9a-f]{64}$/.test(act))) return null;
+  return edgeKapaeBytes({ kind: EDGE_KAPAE_DOMAIN, ...actOf({ wiki, guest, away, after }) });
+}
+
 /** One act of the person's hand at one device: send the guest away, or ask them back, after everything this reader counts. */
-export const markGuest = (act: {
-  readonly wiki: string; readonly guest: string; readonly away: boolean; readonly after: readonly string[];
-  readonly by: { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
-}): Promise<EdgeKapae> =>
-  signEdgeKapae({ edgeId: guestEdgeId(act.wiki, act.guest), raised: act.away, hand: "holder", parents: [...act.after] }, [{ signer: act.by.key, sign: act.by.sign }]);
+export const markGuest = ({ by, ...said }: GuestWord & { readonly by: { readonly key: string; readonly sign: ActSigner } }): Promise<EdgeKapae> => {
+  const record: GuestWord = { wiki: said.wiki, guest: said.guest, away: said.away, after: [...said.after] };
+  return signEdgeKapae(actOf(record), [{ signer: by.key, sign: (bytes) => by.sign(bytes, { act: "guest-word", record }) }]);
+};
