@@ -43,7 +43,7 @@ async function realmThere(book: RealmBook, { realm, wiki }: Place): Promise<{ re
  * stands, that act finishes a making cut short or answers `already-exists`, and makes nothing beside it.
  */
 export async function makePlace(book: PlaceActs, at: Place, init: (args: Record<string, unknown>) => Promise<Made>): Promise<Made> {
-  if (at.realm === "") return at.wiki === "" ? Promise.reject(new VerbRefusal("place-unsaid", "place-unsaid: lar:/// names the place you stand in, so there is nothing to make.")) : unsaid(book, at, (realm) => makingLine(realm, at.wiki));
+  if (at.realm === "") return at.wiki === "" ? Promise.reject(new VerbRefusal("place-unsaid", "place-unsaid: lar:/// names the place you stand in, which stands already, so nothing got made.")) : unsaid(book, at, (realm) => makingLine(realm, at.wiki));
   const home = atHome(at);
   if (!home) await realmThere(book, at);
   return { ...await init({ slug: home ? at.realm : at.wiki, realm: at.realm }), place: placeSaid(at.realm, home ? "" : at.wiki) };

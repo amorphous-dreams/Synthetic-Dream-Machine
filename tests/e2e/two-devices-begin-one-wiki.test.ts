@@ -116,7 +116,7 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
         throw error;
       });
       expect(made.B?.canon, "CONTROL: each device began a garden of its own").not.toBe(made.A?.canon);
-      const names = async (side: Side): Promise<unknown> => ((await act(side, "wiki", "status"))["wikis"] as { slug: string; called?: string; automergeUrl?: string }[]).filter((one) => (one.called ?? one.slug) === SLUG).map((one) => one.automergeUrl).join(" and "), [onA, onB] = [await names("A"), await names("B")];
+      const names = async (side: Side): Promise<unknown> => (await act(side, "put", `title=${REALM}:lar://${SLUG}/`, "create=true"))["wikiDocUrl"], [onA, onB] = [await names("A"), await names("B")];
       expect(onB, "one garden answers the word on both devices").toBe(onA);
       expect([made.A?.canon, made.B?.canon], "the garden they share gathers the two, and takes the place of neither").not.toContain(onA);
     });

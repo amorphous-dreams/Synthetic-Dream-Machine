@@ -638,14 +638,15 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
     throw new CallRefusal("call-ambiguous", `"${word}" reaches ${route.choices.map((c) => `${bare(c.address)} by ${c.by}`).join(" · ")}; name exactly one of ${route.choices.map((c) => c.by).join(", ")}`,
       route.choices.map((c) => cureSaid(speak, word, { ...params, [c.by.split(",")[0]!]: `<${c.by.split(",")[0]}>` })).join(" · "));
   }
+  // A card this stack lacks and a card it holds off the surface refuse by two words: a page asks the house for the first alone.
+  const carrier = carrierOf(reader.carriers, route.address);
+  if (carrier === null) {
+    throw new CallRefusal("affordance-unseated", `no carrier on this stack answers ${route.address}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));
+  }
   // THE LEAP: what the API surface lists equals what the door does.
   const listed = reader.listed?.(route.address);
   if (listed !== undefined && listed.length === 0) {
     throw new CallRefusal("act-unlisted", `${route.address} lists on no API surface: no carrier this stack seats at that bearing wears ${AFFORDANCE_TAG}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));
-  }
-  const carrier = carrierOf(reader.carriers, route.address);
-  if (carrier === null) {
-    throw new CallRefusal("affordance-unseated", `no carrier on this stack answers ${route.address}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));
   }
   return { address: route.address, carrier };
 }

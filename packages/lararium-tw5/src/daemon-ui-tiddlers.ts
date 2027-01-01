@@ -107,13 +107,14 @@ const WORKING_BODY = `\\whitespace trim
 </$let>
 \\end
 \\procedure wiki-maker(typed taken into says hint)
-<$let word="${WIKI_WORD.source}" slug={{{ [<typed>get[slug]trim[]] }}}>
+<$let word="${WIKI_WORD.source}" slug={{{ [<typed>get[slug]trim[]] }}} result={{{ [<typed>addsuffix[/answer]] }}}>
 <$edit-text tiddler=<<typed>> field="slug" tag="input" placeholder=<<hint>>/>&#32;<$list filter="[<slug>regexp<word>] -[subfilter<taken>]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [subfilter<taken>match<slug>then[stands already]] ~[[small letters, digits and dashes, with no space]] }}}/></span></$list>""">
 <$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-new-in={{{ [<into>!is[blank]] ~[<slug>] }}}>
-<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>> ${LARES_VERB_ARG_PREFIX}realm={{{ [<into>!is[blank]] ~[<slug>] }}}/>
+<$action-call $word="lar:///engine.place.makes" title={{{ [<into>!is[blank]addsuffix[:lar://]addsuffix<slug>addsuffix[/]] ~[<slug>addsuffix[:lar:///]] }}} create="true" $result=<<result>> $request=<<result>>/>
 <$text text=<<says>>/>&#32;<$text text=<<slug>>/>
 </$button>
 </$list>
+<$list filter="[<result>get[band]match[void]]" variable="_"><$transclude $variable="lares-call-card" result=<<result>> request=<<result>>/></$list>
 </$let>
 \\end
 ! daemon · Working Surface
@@ -129,9 +130,9 @@ const WORKING_BODY = `\\whitespace trim
 <$let home={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}}>
 <div class="lares-realm" data-lares-realm=<<home>>>
 <$list filter="[list[${SWITCHER_STATE_TITLE}]match<home>]" variable="_" emptyMessage="<h3><$text text={{{ [<realm>get[caption]] }}}/></h3>"><<wiki-entry wikiSlug=\`$(home)$\`>></$list>
-<div class="lares-realm-wikis">
+<div class="lares-realm-wikis" style="padding-left:1.5em">
 <$list filter="[function[wikis.in],<realm>]" variable="one"><<wiki-entry wikiSlug=\`$(one)$\`>></$list>
-<div class="lares-wiki-here"><$transclude $variable="wiki-maker" typed={{{ [<home>addprefix[${NEW_WIKI_STATE}/]] }}} taken="[function[words.in],<realm>]" into=<<home>> says="make the wiki" hint="a new wiki here"/></div>
+<div class="lares-wiki-here"><$transclude $variable="wiki-maker" typed={{{ [<home>addprefix[${NEW_WIKI_STATE}/]] }}} taken="[function[words.in],<realm>]" into=<<home>> says="make the wiki" hint={{{ [[a new wiki in]] [<realm>get[caption]] +[join[ ]] }}}/></div>
 </div>
 </div>
 </$let>
