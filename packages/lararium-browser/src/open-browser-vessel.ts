@@ -15,7 +15,7 @@ import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
-import { recipeSlugsOf, type GrantedVerbRoad } from "@lararium/tw5";
+import { recipeSlugsOf, resolveSlotDocs, type GrantedVerbRoad } from "@lararium/tw5";
 /**
  * openBrowserVessel — local-first browser vessel factory.
  *
@@ -1587,6 +1587,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const names = namesOnPages({
     repo, nexus: nexusPubkey, paint: paintPanel,
     prefixOf: async (face) => (await loadBrowserFaceAnchor(idbName, face))?.personaKelPrefix ?? null,
+    bookOf: async (face) => {
+      const page = pageWikiFaceOf(face);
+      return page === null ? null : (await resolveSlotDocs({ resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, { wikiSlug: page.wiki, wikiUrl: page.wikiUrl })).personalUrl;
+    },
   });
   held.stood.push({ what: "the faces' names", down: () => { names.stop(); } });
   /** Paint every panel of one page afresh, as its wiki stands. */

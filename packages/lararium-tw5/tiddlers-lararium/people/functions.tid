@@ -13,9 +13,14 @@ type: text/vnd.tiddlywiki
      A CIRCLE WITH `covers: yes` LIES OVER THE REST, as blocked does. It adds one tag and takes none off. While it stands no other circle counts,
      and lifting it gives back what lay beneath. So a reader asks `people.in`, never a bare `tagging[]`, which would miss the block.
 
+     WHAT A PERSON READS AS  my word for them, else the public name they go by today (`people.goes`, worked out from their signed cards and laid
+                under `$:/status/lares/names/`, never written on their page), else their lasting id.
+
      TWO DEVICES THAT EACH MAKE "FAMILY" APART hold two circles, and nobody agrees ahead of the meeting. A read by word takes both. Once they
      meet, the book gathers both into a third (`gather-twins`); a tag that names a first one goes on leading there (`lar.thing`). -->
 \function people.shelf() $:/lares/names/
+\function people.goes(person) [<person>removeprefix<people.shelf>addprefix[$:/status/lares/names/]] :filter[get[stands]match[stands]] +[get[word]]
+\function people.reads(person) [<person>get[caption]trim[]!is[blank]] ~[function[people.goes],<person>!is[blank]] ~[<person>removeprefix<people.shelf>]
 \function people.all() [all[tiddlers]prefix[$:/lares/names/handle-]]
 \function people.house() [all[shadows+tiddlers]field:names[circle]!prefix[$:/lares/names/id-]!is[draft]]
 \function people.things() [all[tiddlers]field:names[circle]prefix[$:/lares/names/id-]]

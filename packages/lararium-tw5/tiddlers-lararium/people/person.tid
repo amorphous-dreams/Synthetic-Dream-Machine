@@ -13,6 +13,12 @@ caption: the circles a person stands in
 \end
 <%if [all[current]prefix[$:/lares/names/handle-]] %>
 <div class="lar-person">
+<p class="lar-person-goes"><$let heard={{{ [<currentTiddler>removeprefix[$:/lares/names/]addprefix[$:/status/lares/names/]] }}}>
+<%if [<heard>get[stands]match[stands]] %>Goes by&#32;<strong><$text text={{{ [<heard>get[word]] }}}/></strong>&#32;in public today.
+<%elseif [<heard>get[stands]match[burned]] %>They ended the public name&#32;<strong><$text text={{{ [<heard>get[last-word]] }}}/></strong>.
+<%elseif [<heard>get[stands]!is[blank]!match[unheard]] %>A public name of theirs reached this house, and nothing here proves it yet.
+<%else%>No public name of theirs has reached this house yet.<%endif%>
+</$let></p>
 <%if [function[people.covered]match<currentTiddler>] %>
 <p class="lar-person-beneath"><%if [function[people.beneath],<currentTiddler>] %>Blocked. Lifting this brings them back into the circles ticked here.<%else%>Blocked. Lifting this brings them back into no circle.<%endif%>&#32;Whatever you shared with them stays shared until you end that share.</p>
 <%endif%>

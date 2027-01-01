@@ -43,6 +43,8 @@ export const HOUSE_SAYS_PREFIX = "$:/temp/lares/alert/house/";
 export const CLAIMS_TITLE = "$:/status/lares/crossroads/claims";
 /** The worn face's own public names, as its daemon wiki reads them off the same boards, in the same shape. */
 export const FACE_NAMES_TITLE = "$:/temp/lares/face/names";
+/** What the people in a face's own names book go by today: the list, and one tiddler a person beneath it, their lasting id at its end. */
+export const PEOPLE_HEARD_TITLE = "$:/status/lares/names";
 
 /**
  * WHAT THE ISLAND SAYS OF ITS ENGINE, ITS PLUGINS AND ITS COVERED PAGES CROSSES TO THE PAGE. The watches rest these words in the island's temp layer,
@@ -50,7 +52,7 @@ export const FACE_NAMES_TITLE = "$:/temp/lares/face/names";
  * them and lets a person close them, and no save of such a title leaves the page. Every other temp title stays home.
  */
 const ISLAND_SAYS: readonly string[] = [PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, LEFT_DRAFT_ALERT_PREFIX, HOUSE_SAYS_PREFIX];
-export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || title === REBOOT_ALERT_TITLE || [CLAIMS_TITLE, FACE_NAMES_TITLE].some((list) => title === list || title.startsWith(`${list}/`)) || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
+export const islandSays = (title: string): boolean => title === ENGINE_WAITING_ALERT_TITLE || title === REBOOT_ALERT_TITLE || [CLAIMS_TITLE, FACE_NAMES_TITLE, PEOPLE_HEARD_TITLE].some((list) => title === list || title.startsWith(`${list}/`)) || ISLAND_SAYS.some((prefix) => title.startsWith(prefix));
 
 export function projectRecord(record: PortRecord, shape: PortShape): PortRecord {
   if (shape.width === "full") return { title: record.title, fields: record.fields };

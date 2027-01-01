@@ -94,4 +94,19 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     page("Soup", []);
     expect(drawn("Soup").html).not.toContain("lar-person");
   });
+
+  test("a person reads by my word, else by the name they go by today, else by their id, and the page says each state plainly", () => {
+    const ben = BEN.slice(SHELF.length), hear = (fields: object): void => wiki.addTiddler({ title: `$:/status/lares/names/${ben}`, nym: ben, ...fields });
+    const reads = () => [asked(`[function[people.reads],[${BEN}]]`)[0], drawn(BEN).html.replace(/<[^>]+>/g, "").match(/^.*?(today|yet|name [A-Z]\w+)\./)?.[0]];
+    page(BEN, [FOLLOWING]);
+    expect(reads()).toEqual([ben, "No public name of theirs has reached this house yet."]);
+    hear({ stands: "stands", word: "Kiln" });
+    expect(reads()).toEqual(["Kiln", "Goes by Kiln in public today."]);
+    page(BEN, [FOLLOWING], "Ben from the market"); hear({ stands: "stands", word: "Ember" });
+    expect(reads()).toEqual(["Ben from the market", "Goes by Ember in public today."]);
+    page(BEN, [FOLLOWING]); hear({ stands: "unproven", "last-word": "Mallory" });
+    expect(reads()).toEqual([ben, "A public name of theirs reached this house, and nothing here proves it yet."]);
+    hear({ stands: "burned", "last-word": "Ember" });
+    expect(reads()).toEqual([ben, "They ended the public name Ember."]);
+  });
 });
