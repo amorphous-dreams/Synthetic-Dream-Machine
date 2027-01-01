@@ -11,7 +11,7 @@
 import { expect, test } from "vitest";
 import type { Hive, Sealed } from "../src/hive.js";
 import { thingLayer } from "../../lararium-mesh/src/layer-address.js";
-import { mintCircle, mintThing } from "../../lararium-mesh/src/thing-id.js";
+import { mintFinder, mintThing } from "../../lararium-mesh/src/thing-id.js";
 import { deviceHive, said, wordRead } from "./hive-fixture.js";
 
 type Page = Parameters<typeof thingLayer>[1];
@@ -26,7 +26,7 @@ async function campOfThree() {
   const store = await ana.storeBorn(lock);
   await tell();
 
-  const circle = mintCircle("shared").id, secret = crypto.getRandomValues(new Uint8Array(32)), shelf = new Map<string, Sealed[]>();
+  const circle = mintFinder("realm").id, secret = crypto.getRandomValues(new Uint8Array(32)), shelf = new Map<string, Sealed[]>();
   const holds = (known: string) => (asked: string): Uint8Array | null => (asked === known ? secret : null);
   const at = (page: Page): string => { const layer = thingLayer(holds(circle), page, "working"); if (!("url" in layer)) throw new Error(layer.shut); return layer.url; };
   // THE FIRST WORD AFTER SOMEBODY LEAVES PICKS A FRESH KEY, so its hand tells everybody after it writes, Ben too: he hears it all.

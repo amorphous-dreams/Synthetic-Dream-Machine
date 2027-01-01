@@ -18,7 +18,7 @@ import { joinAtMeeting, type TwinPorts } from "../src/join-twin.js";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { linksOf, nameThing, renameThing, walk, type PageToSave } from "@lararium/mesh/place-book";
-import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
+import { mintFinder, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { landRecords, movedFields, storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
@@ -66,7 +66,7 @@ type Device = Awaited<ReturnType<typeof device>>;
 const meet = async (a: Device, b: Device) => { for (const url of new Set([...a.held.keys(), ...b.held.keys()])) { await joinLayer(await a.open(url), await b.open(url)); await joinLayer(await b.open(url), await a.open(url)); } };
 /** One person's devices and their book: each made "camp" alone with words in every layer, and a meeting of two brings their catalogs, layers and books together. */
 const camps = async (...who: string[]) => {
-  const home = mintCircle("own"), at: Device[] = [], ids: string[] = [], shelves: Map<string, PageToSave>[] = [];
+  const home = mintFinder("face"), at: Device[] = [], ids: string[] = [], shelves: Map<string, PageToSave>[] = [];
   for (const one of who) {
     const thing = mintThing(home.id), device_ = await device(), page = nameThing({ ...thing, word: "camp", names: "wiki" });
     await device_.make(thing.id, ...(one === "phone" ? [PEARS] : [])); for (const kind of KINDS) await device_.write(thing.id, kind, `${one} ${kind}`);
@@ -74,7 +74,7 @@ const camps = async (...who: string[]) => {
   }
   const bookOf = (n: number) => ({ titles: () => shelves[n]!.keys(), page: (title: string) => shelves[n]!.get(title) }), save = (n: number) => (page: PageToSave) => void shelves[n]!.set(page.title, page);
   const met = async (a = 0, b = 1) => { await meet(at[a]!, at[b]!); await at[a]!.arrive(); await at[b]!.arrive(); await meet(at[a]!, at[b]!); for (const [x, y] of [[a, b], [b, a]] as const) for (const page of [...shelves[x]!.values()]) { const held = shelves[y]!.get(page.title); if (!held || (page["joined-to"] !== undefined && held["joined-to"] === undefined) || (page["joined-by"] !== undefined && held["joined-by"] === undefined)) save(y)(page); } };
-  const ports = (n: number, heard: readonly string[] = []): TwinPorts => ({ ...at[n]!.ports, shared: (id) => heard.includes(id) }), held = (n: number) => ({ book: bookOf(n), own: (circle: string) => circle === home.id, save: save(n) });
+  const ports = (n: number, heard: readonly string[] = []): TwinPorts => ({ ...at[n]!.ports, shared: (id) => heard.includes(id) }), held = (n: number) => ({ book: bookOf(n), own: (finder: string) => finder === home.id, save: save(n) });
   const tend = async (n: number, heard: readonly string[] = []) => { await joinAtMeeting(ports(n, heard), held(n)); await at[n]!.arrive(); }, opens = (n: number) => walk(() => bookOf(n), "daemon", [{ names: "wiki", word: "camp" }]);
   return { at, ids, home: home.id, met, tend, opens, save, bookOf, ports, held, both: async () => { await met(); await tend(0); await tend(1); await met(); } };
 };
@@ -164,7 +164,7 @@ test("one gathered wiki that cannot be fed holds back no other, and the next mee
 
 /** The holder says "one space" at one device, and the page saying so reaches the other. */
 const says = async (house: Awaited<ReturnType<typeof camps>>, n: number, guests: readonly string[]) => {
-  const { at, met, tend, save, bookOf } = house, joining = joinByWord(bookOf(n), "Camp", (circle) => circle === house.home);
+  const { at, met, tend, save, bookOf } = house, joining = joinByWord(bookOf(n), "Camp", (finder) => finder === house.home);
   if ("refusal" in joining) throw new Error(joining.refusal);
   for (const page of joining.pages) save(n)(page);
   for (const _ of at) { await tend(0, guests); await tend(1, guests); await met(); }
@@ -189,7 +189,7 @@ test("RED: a camp the house gathered before it heard of the guest joins by the s
   expect(oneSpaceOf(linksOf(bookOf(0))).get(ids[0]!)).toBe(one);
 });
 test("RED: a word one camp wears has nothing to join, and neither has a word nobody wears", async () => {
-  const { bookOf, both, home } = await camps(...TWO), own = (circle: string) => circle === home; await both();
+  const { bookOf, both, home } = await camps(...TWO), own = (finder: string) => finder === home; await both();
   expect([joinByWord(bookOf(0), "camp", own), joinByWord(bookOf(0), "orchard", own)]).toEqual([{ refusal: "already-one" }, { refusal: "no-such-name" }]);
 });
 for (const where of ["its own older camp", "the gathered camp"] as const) test(`a page edited in ${where} while the other device deletes it: the words come back as a draft on both devices`, async () => {

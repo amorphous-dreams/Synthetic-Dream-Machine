@@ -42,7 +42,7 @@ export interface TwinPorts {
   shared(id: string): boolean | Promise<boolean>;
 }
 /** The holder's own book, as a meeting reads and writes it. */
-export interface MeetingBook { readonly book: PlaceBook; own(circle: string): boolean; save(page: PageToSave): void | Promise<void> }
+export interface MeetingBook { readonly book: PlaceBook; own(finder: string): boolean; save(page: PageToSave): void | Promise<void> }
 
 const entryAt = (catalog: DocHandle<LarDoc>, title: string): StoredLarRecord | undefined => {
   const held = ownEntry(catalog.doc()?.tiddlers, title) as StoredLarRecord | undefined;
@@ -98,7 +98,7 @@ export async function joinAtMeeting(ports: TwinPorts, held: MeetingBook | null):
     if (guests && !oneSpace) for (const [, out] of layersOf(ports.catalog, ports.address, id)) ports.stop(out);
     if (guests && joinedTo && !oneSpace) await held.save({ ...fields as Record<string, string>, title, "joined-to": "" });
   }
-  for (const { pages } of settleTwins(held.book, (circle) => held.own(circle), (id) => apart.has(id))) if (["wiki", "realm"].includes(pages[0]!["names"]!)) for (const page of pages) await held.save(page);
+  for (const { pages } of settleTwins(held.book, (finder) => held.own(finder), (id) => apart.has(id))) if (pages[0]!["names"] === "wiki") for (const page of pages) await held.save(page);
   const links = linksOf(held.book), feeds = new Map<string, string[]>();
   for (const link of links) { const { id, joinedTo } = link; if (answersFor(link, "wiki") && joinedTo && livingLink(links, id)?.id !== id) feeds.set(joinedTo, [...(feeds.get(joinedTo) ?? []), id]); }
   // A gathered camp may feed another one: what feeds it goes first.

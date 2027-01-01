@@ -21,14 +21,14 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
-import { ownCircle } from "@lararium/mesh/thing-id";
+import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import type { MeetingBook } from "@lararium/tw5";
 import type { FaceHome } from "./face-home.js";
 
-/** What a person calls the circle of their own things, until they say otherwise. */
-const OWN_CIRCLE_WORD = "mine";
+/** What a person calls the page of their own face, until they say otherwise. */
+const OWN_FACE_WORD = "mine";
 
 /** The pages a private layer holds, read as a book: a deleted page names nothing. */
 const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => {
@@ -46,9 +46,9 @@ const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, pag
   await home.flush([layer.documentId]);
 };
 
-/** Open a face's book at its founding: its own circle's page, written once. A founding that runs again finds the page and writes none. */
+/** Open a face's book at its founding: its own face's page, written once. A founding that runs again finds the page and writes none. */
 export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): Promise<void> {
-  const layer = await layerOf(home, privateName), page = openBook(bookOfLayer(layer), OWN_CIRCLE_WORD);
+  const layer = await layerOf(home, privateName), page = openBook(bookOfLayer(layer), OWN_FACE_WORD);
   if (page !== null) await rest(home, layer, page);
 }
 
@@ -88,8 +88,8 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     meeting: async (run) => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, () => {
-        const book = comeBook(bookOfLayer(layer), ownCircle);
-        return run(book && { book, own: (id) => linksOf(book).some((link) => link.id === id && ownCircle(link)), save: (page) => rest(home, layer, page) });
+        const book = comeBook(bookOfLayer(layer), ownFace);
+        return run(book && { book, own: (id) => linksOf(book).some((link) => link.id === id && ownFace(link)), save: (page) => rest(home, layer, page) });
       });
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
@@ -101,9 +101,9 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     join: async (word) => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, async () => {
-        const book = comeBook(bookOfLayer(layer), ownCircle);
+        const book = comeBook(bookOfLayer(layer), ownFace);
         if (book === null) return { refusal: "not-here-yet" as const };
-        const joining = joinByWord(book, word, (id) => linksOf(book).some((link) => link.id === id && ownCircle(link)));
+        const joining = joinByWord(book, word, (id) => linksOf(book).some((link) => link.id === id && ownFace(link)));
         if ("refusal" in joining) return joining;
         for (const page of joining.pages) await rest(home, layer, page);
         return { into: joining.into, from: joining.from };

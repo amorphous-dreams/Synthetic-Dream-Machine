@@ -5,12 +5,12 @@
  */
 import { describe, expect, test } from "vitest";
 import { comeBook, listThing, nameThing, renameThing, type PlaceBook } from "@lararium/mesh/place-book";
-import { mintCircle, mintThing, ownCircle } from "@lararium/mesh/thing-id";
+import { mintFinder, mintThing, ownFace } from "@lararium/mesh/thing-id";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 describe.skipIf(!!wikiSkip)(`a wiki reads its own book of things${skipNote}`, () => {
-  const own = mintCircle("own"), garden = mintThing(own.id), shed = mintThing(own.id);
-  const ownPage = nameThing({ ...own, word: "mine", names: "circle" });
+  const own = mintFinder("face"), garden = mintThing(own.id), shed = mintThing(own.id);
+  const ownPage = nameThing({ ...own, word: "mine", names: "face" });
   const rig = async (pages: ReadonlyArray<Readonly<Record<string, string>>>) => {
     const { $tw } = await bootTestWiki({ tiddlers: pages.map((page) => ({ ...page })) as never }) as unknown as { $tw: { wiki: { filterTiddlers(filter: string): string[]; addTiddler(page: unknown): void; allTitles(): string[]; getTiddler(title: string): { fields: Record<string, unknown> } | undefined } } };
     return { wiki: $tw.wiki, ask: (filter: string) => $tw.wiki.filterTiddlers(filter) };
@@ -32,7 +32,7 @@ describe.skipIf(!!wikiSkip)(`a wiki reads its own book of things${skipNote}`, ()
     expect([ask("[[garden]lar.thing[wiki]]"), ask("[[shed]lar.thing:why[wiki]]")]).toEqual([[garden.id], ["not-here-yet"]]);
     wiki.addTiddler(ownPage);
     expect(ask("[[shed]lar.thing:why[wiki]]")).toEqual(["no-such-name"]);
-    expect(comeBook({ titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields }, ownCircle)).not.toBeNull();
+    expect(comeBook({ titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields }, ownFace)).not.toBeNull();
   });
 
   test("two things under one word answer both, and a page nobody can read stops the walk", async () => {

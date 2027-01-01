@@ -44,7 +44,7 @@ async function face() {
   let circle = "";
   for (const one of ["phone", "laptop"]) {
     await book.meeting(async (held) => {
-      circle = linksOf(held!.book).find((link) => link.names === "circle")!.id;
+      circle = linksOf(held!.book).find((link) => link.names === "face")!.id;
       const thing = mintThing(circle); ids.push(thing.id); await held!.save(nameThing({ ...thing, word: "garden", names: "wiki" }));
     });
     const id = ids.at(-1)!, canon = wikiLayers(name(), id).canon;

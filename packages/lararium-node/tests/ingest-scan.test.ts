@@ -28,7 +28,7 @@
 import { makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
 import { bootTestWiki } from "../../lararium-tw5/tests/test-wiki.js";
 import { nameThing } from "@lararium/mesh/place-book";
-import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
+import { mintFinder, mintThing } from "@lararium/mesh/thing-id";
 import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
@@ -170,8 +170,8 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
   });
 
   test("a wiki's page in the reader's book comes home from the private folder whole, so its word finds the id it had", async () => {
-    const at = "daemon/wikis/daemon/personal", circle = mintCircle("own"), garden = mintThing(circle.id);
-    const pages = [nameThing({ ...circle, word: "mine", names: "circle" }), nameThing({ ...garden, word: "garden", names: "wiki" })];
+    const at = "daemon/wikis/daemon/personal", circle = mintFinder("face"), garden = mintThing(circle.id);
+    const pages = [nameThing({ ...circle, word: "mine", names: "face" }), nameThing({ ...garden, word: "garden", names: "wiki" })];
     for (const page of pages) put(`${at}/${page.title.replace("$:/", "$__").replaceAll("/", "_")}.tid`, `${Object.entries(page).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`);
     const daemon = island(), { sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: daemon.submit, sense }), log: () => {} }).catchUp();
