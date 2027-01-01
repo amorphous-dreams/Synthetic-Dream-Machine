@@ -469,7 +469,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     seatSettings(root, opts.settings ?? {});
     log = ""; partial = ""; phases.length = 0;
     env.LAR_PORT = String(atPort);
-    const child: ChildProcess = spawn(process.execPath, [NODE_MAIN, "--root", root, "--port", String(atPort)], {
+    const child: ChildProcess = spawn(process.execPath, ["--import", TEST_WARD_ROUTE, NODE_MAIN, "--root", root, "--port", String(atPort)], {
       cwd: NODE_CWD,
       env: { ...process.env, ...env, ...(opts.daemonEnv ?? {}) },
     });
