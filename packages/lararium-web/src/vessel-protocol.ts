@@ -127,6 +127,8 @@ export type JoinOfferReply = { readonly kind: "request"; readonly text: string }
 /** `face` names the PersonaGroup the landed join joins: the tab selects it, so its next hello wears it. */
 /** leaf-fleet (Leaf-Wright): the root holder's replies. `faces` lists the faces this browser holds a root for; a file reply carries one file's text. */
 export type FleetRootFacesReply = { readonly kind: "faces"; readonly faces: readonly { readonly personaGroup: string; readonly label: string }[] };
+/** One face's backup file, sealed, and how many people its names book carries: null where that book stands on another device. */
+export type FaceBackupReply = { readonly kind: "backup"; readonly file: Uint8Array; readonly people: number | null };
 export type FleetRootFileReply = { readonly kind: "offer" | "answer" | "seat-request" | "seat-grant"; readonly text: string };
 export type FleetSeatLandReply = { readonly kind: "seat-kept"; readonly face: string };
 /** The active wiki's working layer as this vessel mounted it: the slug, and the document the vessel's composite reads it from. */
@@ -162,6 +164,8 @@ export type PageToVessel =
   | { readonly t: "fleet-root:faces"; readonly callId: string }
   | { readonly t: "fleet-root:offer"; readonly callId: string; readonly personaGroup: string }
   | { readonly t: "fleet-root:answer"; readonly callId: string; readonly personaGroup: string; readonly text: string }
+  /** Back up the face: the person proves it by its passphrase at the ceremony door, and the sealed file comes back. */
+  | { readonly t: "face:backup"; readonly callId: string; readonly personaGroup: string }
   // THE CARRIED SEAT (a second round of two files): the root holder grants a carried seat request; the joined leaf asks and lands.
   | { readonly t: "fleet-root:seat"; readonly callId: string; readonly text: string }
   /** THE PERSON ENDS A SEAT WAIT: the seat call `callId` names stops waiting on the intent door, and answers `seat-grant-abandoned`. */
@@ -238,6 +242,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-root:faces": { callId: 1 },
     "fleet-root:offer": { callId: 1, personaGroup: 1 },
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
+    "face:backup": { callId: 1, personaGroup: 1 },
     "fleet-root:seat": { callId: 1, text: 1 },
     "fleet-root:seat-end": { callId: 1 },
     "fleet-seat:faces": { callId: 1 },
@@ -302,7 +307,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-a80e116fd0cc41f5bdd7ea4e140f641c9b5e8af660d870a5bb5492af37f752d5";
+export const VESSEL_PROTOCOL = "sha256-0f98e929815df9c6a0d6fa8a8c550ec599a40ffaae635c1372fd715f8a027776";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

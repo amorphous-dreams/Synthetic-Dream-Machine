@@ -56,7 +56,7 @@ import type { FloorManifestRead } from "./browser-rested-floor.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree, seatWardWorkerSpawn } from "./browser-ward.js";
 import type { WardWorkerSpawn } from "./page-ward.js";
-import { mintBrowserWardedRoot, crossBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
+import { mintBrowserWardedRoot, crossBrowserWardedRoot, openBrowserWardedRoot, sealBrowserBackup } from "./browser-ward-tree.js";
 import type { ServedBundle } from "./browser-bundle-closure.js";
 import { buildTakeAct, FLOOR_ACCEPT_ACT, floorAdmitAct, inviteAct, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
 import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
@@ -132,6 +132,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "ward.key-sign": (idb, [group, route, bytes]) => browserWardKeySign(idb, group as string, route as Credential, bytes as Uint8Array),
   "ward.key-mint": (idb, [group, deviceKey, route]) => browserWardKeyMint(idb, group as string, deviceKey as string, route as Credential),
   "ward.root-open": (idb, [faceTree, route]) => openBrowserWardedRoot(idb, faceTree as string, route as Credential),
+  "backup.seal": (idb, [faceTree, route, body]) => sealBrowserBackup(idb, faceTree as string, route as Credential, body as Uint8Array),
   "ward.root-mint": (idb, [faceTree, route, keypair]) => mintBrowserWardedRoot(idb, faceTree as string, route as Credential, keypair as { verifyingKey: string; signingKey: string }),
   "ward.root-cross": (idb, [from, into, route]) => crossBrowserWardedRoot(idb, from as string, into as string, route as Credential),
   // A RETYPED ROUTE compares here, where both rest: whether two passphrases match, and nothing of either.
