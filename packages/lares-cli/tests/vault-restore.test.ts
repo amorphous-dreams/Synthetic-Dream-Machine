@@ -11,7 +11,7 @@
  *       where it read it, and say the sealed bytes must survive elsewhere.
  *   C1  `cards=true`: the person's card builds the face's body in this process; the act carries it SEALED
  *       under a fresh key, beside that key and the index, and no card code rides the act. The body names the root
- *       the card grows, at the index, with no names, proof key, handle-book record or circle.
+ *       the card grows, at the index, with no names, proof key or circle.
  *   C2  the card reader's refusals keep their names and send no act: a malformed code, no face named, another face's root.
  *
  * Synthetic names and keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
@@ -42,7 +42,7 @@ const CARD = coldKeyCode(new Uint8Array(32).fill(5));
 const cardCode = async (): Promise<string> => CARD;
 let BODY: Uint8Array;
 const FACE = { handleIndex: 0, verifyingKey: "ab".repeat(32) };
-const RESTORED = { face: FACE, prefix: "E-test-prefix-0123456789", resumed: false, checked: { seq: 0, from: "bundle" }, recoveryContactSet: "none", provisional: { couldConfirm: ["a chair seated in a charter this face stands in, with its own view"] }, landed: { faceProofKeys: 1, petname: true, handle: false, handleBook: { landed: 2, kept: 1 } } };
+const RESTORED = { face: FACE, prefix: "E-test-prefix-0123456789", resumed: false, checked: { seq: 0, from: "bundle" }, recoveryContactSet: "none", provisional: { couldConfirm: ["a chair seated in a charter this face stands in, with its own view"] }, landed: { faceProofKeys: 1, petname: true, handle: false } };
 
 let dir: string;
 let file: string;
@@ -146,7 +146,7 @@ describe("one card restores a face through the same act", () => {
     const body = readFaceBundleBody(plain)!;
     expect(body.root.verifyingKey).toBe(rootKey);
     expect(body.rosterLine).toEqual({ handleIndex: 2, verifyingKey: rootKey });
-    expect(body).toMatchObject({ names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, personaGroup: null });
+    expect(body).toMatchObject({ names: {}, faceProofKeys: [], recoveryContactSet: null, personaGroup: null });
   });
 
   it("C2 — the card reader's refusals keep their names and send no act", async () => {

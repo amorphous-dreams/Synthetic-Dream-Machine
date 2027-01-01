@@ -16,7 +16,7 @@ uri-path  = "face.handle.verifies"
 
 ! face.handle.verifies ~ the chain half of an attestation: did the Handle say it
 
-`lares handle verify-attestation <statement | @file | ->` checks the chain half of a statement `lares handle attest` printed, reader-locally: the chain comes from a carried card (`card=<file>`) or the worn face's handle-book, and the answer says whether it verifies, stands unburned, matches the prefix and seats the head that signed. A pass says the Handle said it, never that the claim holds in the world: the surface half stays out of scope. An unmet Handle with no card refuses `not-found`.
+`lares handle verify-attestation <statement | @file | ->` checks the chain half of a statement `lares handle attest` printed, reader-locally: the chain comes from a carried card (`card=<file>`) or the longest history that proves itself over the worn face's names book and the boards this house holds, and the answer says whether it verifies, stands unburned, matches the prefix and seats the head that signed. A pass says the Handle said it, never that the claim holds in the world: the surface half stays out of scope. An unmet Handle with no card refuses `not-found`.
 
 <<~/ahu>>
 
@@ -26,7 +26,7 @@ uri-path  = "face.handle.verifies"
 
 ```memetic-wikitext
 <<has entity=`example` name=`file` params=`statement/@statement.json card/card.json ~ verify against a carried card`>>
-<<has entity=`example` name=`book` params=`statement/@statement.json ~ verify against the handle-book`>>
+<<has entity=`example` name=`book` params=`statement/@statement.json ~ verify against the names book`>>
 ```
 
 <<~/ahu>>
@@ -49,7 +49,7 @@ uri-path  = "face.handle.verifies"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ reads a card or the handle-book; nothing dials out`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ reads a card, or the names book and the boards here; nothing dials out`>>
 ```
 
 <<~/ahu>>
@@ -60,7 +60,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.handle.verifies statement/@statement.json]] ~ the statement reads as no JSON, lacks prefix, headEventCid or sig, or names no structured claim; a card names another Handle or no chain`>>
-<<has entity=`refusal` name=`not-found` params=`cure/[[face.handle.verifies statement/@statement.json card/card.json]] ~ this vessel never met the Handle; carry its card`>>
+<<has entity=`refusal` name=`not-found` params=`cure/[[face.handle.verifies statement/@statement.json card/card.json]] ~ nobody here met the Handle; carry its card`>>
 <<has entity=`refusal` name=`verb-error` params=`~ the chain refused the statement; the reason rides the answer`>>
 ```
 
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i7YO7w3EdxsVHs6zuVHuI18GOfchYoUbpP54SjBZmIE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rjhx1r0vggvQ2ZHdDo1Yr4amGPBJtbyCMVZwpJ8xNBs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

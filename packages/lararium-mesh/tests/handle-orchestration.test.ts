@@ -6,7 +6,7 @@
  * folded — a compare-and-swap (git force-with-lease · KERI accept-on-quorum). A stale head that tried to
  * extend anyway would fork the KEL — two heads, one identity, the equivocation the mesh exists to catch. The
  * lease is a write-side guard against the COMMON stale-view case; a truly-concurrent partition fork is still
- * caught sovereign at READ by the recogniser's HandleBook. This pins both: resolve reads the board, and a
+ * caught sovereign at READ by every reader. This pins both: resolve reads the board, and a
  * moved head refuses the mint.
  *
  * Research rhyme: lar:///ha.ka.ba/lares/api/pono/field-collision (event-sourcing · git refs · KERI KERL)

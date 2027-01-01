@@ -9,7 +9,7 @@
  *
  * It then BUILDS the body `restoreFaceBody` lands: the root and its verifying key, a roster line at the target
  * index, the anchors (the signer's name, and the prefix of the inception), the inception alone as the carried key
- * history, no names, no proof keys, no handle-book records, no recovery contact set, the address
+ * history, no names, no proof keys, no recovery contact set, the address
  * secret the card grows, and no circle: the restore founds a fresh one under the card's circle key. The board supplies any later key event, and the restore's head check folds
  * both: a rotation away from the root refuses `root-superseded`.
  *
@@ -86,7 +86,7 @@ export async function buildCardBody(args: CardAsk): Promise<FaceBundleBody> {
       rosterLine: { handleIndex: args.as, verifyingKey },
       anchors: { signerDid: `0x${verifyingKey}`, personaKelPrefix: inception.prefix },
       kel: [inception],
-      names: {}, faceProofKeys: [], handleBook: { records: [] }, recoveryContactSet: null, addressSecret: bare(face.name),
+      names: {}, faceProofKeys: [], recoveryContactSet: null, addressSecret: bare(face.name),
       personaGroup: null,
     };
   } finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }

@@ -34,7 +34,6 @@ import { listFaceProofKeys } from "./face-key-custody.js";
 import { readFaceAddressSecret } from "./fleet-join-custody.js";
 import { readRecoveryContactSet } from "./recovery-contact-enrolment.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
-import { loadNodeHandleBook } from "./node-circle-store.js";
 import {
   listPersonaRosterLines, loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
   type PersonaRosterLine,
@@ -115,11 +114,6 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   "persona-declarations": async (line, parts) => {
     const handle = (await (await makeNodePersonaDeclarationStore()).get(line.handleIndex))?.handle;
     if (typeof handle === "string" && handle.length > 0) parts.names.handle = handle;
-  },
-  // whole: the records this face recognised, each under this face's own label; the book rests in the face's own record.
-  "handle-book": async (line, parts) => {
-    const mine = (await loadNodeHandleBook(line.handleIndex)).snapshot();
-    parts.handleBook = { records: JSON.parse(JSON.stringify(mine.records)) as Record<string, unknown>[] };
   },
   // whole: the face's address secret, so the face restored elsewhere derives the catalog document it derives here.
   "face-address-secret": async (line, parts) => {
@@ -218,7 +212,7 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
 
   const body: FaceBundleBody = {
     root: parts.root!, rosterLine: parts.rosterLine!, anchors: parts.anchors!, kel,
-    names: parts.names, faceProofKeys: parts.faceProofKeys ?? [], handleBook: parts.handleBook ?? { records: [] }, recoveryContactSet,
+    names: parts.names, faceProofKeys: parts.faceProofKeys ?? [], recoveryContactSet,
     addressSecret: parts.addressSecret!,
     personaGroup: circle,
   };

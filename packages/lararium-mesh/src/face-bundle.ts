@@ -16,7 +16,7 @@
  *
  * ── WHAT THE BODY NAMES ─────────────────────────────────────────────────────────────────────────
  * One face: its root, the roster line that names it, the two fixed names of its anchors, its key event log, its
- * own names, its face proof keys, its own handle-book records, the recovery contact set its typed first enrolment committed
+ * own names, its face proof keys, the recovery contact set its typed first enrolment committed
  * (null where its log commits none), its address secret (the 32 bytes the face's own catalog document derives its
  * address from; null where a reader built the body from the card, which grows it) and its CIRCLE: the face's circle key, closed,
  * with everything a new device needs to take a seat beside that key. `readFaceBundleBody`
@@ -118,8 +118,6 @@ export interface FaceBundleBody {
   readonly names:      { readonly petname?: string; readonly handle?: string };
   /** Each face proof key the cutting vessel held for this face: the scope's own name and the key's 32 bytes. */
   readonly faceProofKeys: readonly { readonly scope: string; readonly secret: string }[];
-  /** The handle-book records this face itself recognised, each with this face's own label. */
-  readonly handleBook: { readonly records: readonly Record<string, unknown>[] };
   /** The recovery contact set the face's log commits by its typed first enrolment; null where the log still stands one-of-one. */
   readonly recoveryContactSet: FaceBundleRecoveryContactSet | null;
   /** The face's circle; null where the body came from the card alone, which founds a fresh one. */
@@ -190,7 +188,7 @@ function readCircle(v: unknown): FaceBundleCircle | null {
 export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   let raw: unknown;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { return null; }
-  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "handleBook", "recoveryContactSet", "personaGroup"], ["addressSecret"]);
+  const top = plain(raw, ["root", "rosterLine", "anchors", "kel", "names", "faceProofKeys", "recoveryContactSet", "personaGroup"], ["addressSecret"]);
   if (!top) return null;
   const addressSecret = top["addressSecret"];
   if (addressSecret !== undefined && addressSecret !== null && (typeof addressSecret !== "string" || !HEX64.test(addressSecret))) return null;
@@ -198,13 +196,12 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   const rosterLine = plain(top["rosterLine"], ["handleIndex", "verifyingKey"]);
   const anchors = plain(top["anchors"], ["signerDid", "personaKelPrefix"]);
   const names = plain(top["names"], [], ["petname", "handle"]);
-  const handleBook = plain(top["handleBook"], ["records"]);
-  if (!root || !rosterLine || !anchors || !names || !handleBook) return null;
+  if (!root || !rosterLine || !anchors || !names) return null;
   if (typeof root["signingKey"] !== "string" || !HEX64.test(root["signingKey"]) || typeof root["verifyingKey"] !== "string" || !HEX64.test(root["verifyingKey"])) return null;
   if (!isIndex(rosterLine["handleIndex"]) || typeof rosterLine["verifyingKey"] !== "string" || !HEX64.test(rosterLine["verifyingKey"])) return null;
   if (!isLabel(anchors["signerDid"]) || !isLabel(anchors["personaKelPrefix"])) return null;
   if ((names["petname"] !== undefined && !isLabel(names["petname"])) || (names["handle"] !== undefined && !isLabel(names["handle"]))) return null;
-  if (!Array.isArray(top["kel"]) || !Array.isArray(top["faceProofKeys"]) || !Array.isArray(handleBook["records"])) return null;
+  if (!Array.isArray(top["kel"]) || !Array.isArray(top["faceProofKeys"])) return null;
   const kel: PersonaKelEvent[] = [];
   for (const one of top["kel"] as unknown[]) {
     const event = coercePersonaKelEvent(one);
@@ -219,23 +216,6 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
     scopes.add(record["scope"]);
     faceProofKeys.push({ scope: record["scope"], secret: record["secret"] });
   }
-  const records: Record<string, unknown>[] = [];
-  for (const one of handleBook["records"] as unknown[]) {
-    // A record's own five parts and its one face's tag, and no part beside them. The cards inside verify afresh
-    // where the record lands (`HandleBook.landFor`); this reader holds the record's outer shape closed.
-    const record = plain(one, ["nym", "card", "heads", "accepted", "petname"], ["recognisedBy"]);
-    if (!record || !isLabel(record["nym"]) || (record["petname"] !== null && !isLabel(record["petname"]))) return null;
-    if (record["card"] !== null && (typeof record["card"] !== "object" || Array.isArray(record["card"]))) return null;
-    if (!Array.isArray(record["heads"]) || !(record["heads"] as unknown[]).every((h) => typeof h === "string")) return null;
-    if (!Array.isArray(record["accepted"]) || !(record["accepted"] as unknown[]).every((c) => !!c && typeof c === "object" && !Array.isArray(c))) return null;
-    if (record["recognisedBy"] !== undefined) {
-      const tags = record["recognisedBy"];
-      if (!Array.isArray(tags) || tags.length !== 1) return null;
-      const tag = plain(tags[0], ["face", "petname"]);
-      if (!tag || typeof tag["face"] !== "string" || !HEX64.test(tag["face"]) || (tag["petname"] !== null && !isLabel(tag["petname"]))) return null;
-    }
-    records.push(record);
-  }
   const recoveryContactSet = top["recoveryContactSet"] === null ? null : readRecoveryContactSet(top["recoveryContactSet"]);
   if (top["recoveryContactSet"] !== null && recoveryContactSet === null) return null;
   const personaGroup = top["personaGroup"] === null ? null : readCircle(top["personaGroup"]);
@@ -246,7 +226,7 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
     anchors: { signerDid: anchors["signerDid"], personaKelPrefix: anchors["personaKelPrefix"] },
     kel,
     names: { ...(names["petname"] !== undefined ? { petname: names["petname"] as string } : {}), ...(names["handle"] !== undefined ? { handle: names["handle"] as string } : {}) },
-    faceProofKeys, handleBook: { records }, recoveryContactSet, personaGroup,
+    faceProofKeys, recoveryContactSet, personaGroup,
     ...(addressSecret !== undefined ? { addressSecret: addressSecret as string | null } : {}),
   };
   // ONE BODY, ONE SPELLING: the bytes must equal the canonical image of what they parsed to.

@@ -117,7 +117,6 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/.persona-petnames-h0.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/.persona-declarations-h0.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/.persona-public-handles-h0.json`]: "{}",
-  [`identity/faces/${CUSTODY_ID}/.handle-book-h0.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/recovery-contact-set-h0.json`]:              "{}",
   [`identity/faces/${CUSTODY_ID}/face-provisional-h0.json`]:          "{}",
   [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/state.json`]:        "{}",
@@ -149,7 +148,7 @@ const RULED: Record<string, CustodyClass> = {
   // A session switch's acts name two faces together, so they rest sealed on this vessel and in no document.
   "switch-acts": "hot", "mailbox": "hot", "hand-store-records": "hot", "enroll-pending": "hot", "grant-pending": "hot", "recovery-contact-set": "face-hot", "admissions": "hot", "anchors": "face-hot",
   "persona-roster": "face-hot", "persona-petnames": "face-hot", "persona-declarations": "face-hot",
-  "public-handles": "face-hot", "handle-book": "face-hot",
+  "public-handles": "face-hot",
   "hosting-state": "face-hot", "hosting-spent": "face-hot", "hosting-carry": "face-hot", "walk": "face-hot", "gate-memory": "face-hot",
   "transition-pending": "floor-plain", "transitions": "floor-plain",
   // The face root seed rests under the face's WARD key, which stays sealed while custody stands unlocked (seat-harness#/the-ward).

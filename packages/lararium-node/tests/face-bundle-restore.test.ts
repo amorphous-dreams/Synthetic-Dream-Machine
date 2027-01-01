@@ -44,7 +44,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { HandleBook } from "@lararium/mesh/handle-book";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { faceLogViewLine, signFaceLogView } from "@lararium/mesh/face-log-view";
 import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
@@ -80,7 +79,6 @@ import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { SealedActRefused, runSealedAct } from "../src/sealed-acts.js";
 import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anchors.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
-import { loadNodeHandleBook, saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
   listPersonaRosterLines, loadVesselVerifyingKey, makeNodePersonaDeclarationStore,
   makeNodePersonaPetnameStore,
@@ -207,11 +205,6 @@ async function cutOnDestroyedVessel(label: string, faceLabel = "the gardener", p
   await (await makeNodePersonaDeclarationStore()).set(0, { handle: `${faceLabel}-handle`, seat: true, chair: "CHAIR-ON-A" });
   const proof = secretOf(proofFill);
   await storeFaceProofKey({ faceKey: await publicOf(proof), nexus: "nexus-test-one" }, proof, 0);
-  const book = new HandleBook();
-  const friend = await cardOf(11, "a-friend");
-  await book.ingest(friend, undefined, rootKey);
-  book.setPetname(friend.nym, "Ana", rootKey);
-  await saveNodeHandleBook(0, book);
   const anchors = (await loadIdentityAnchors(0))!;
   let enrolled: Cut["enrolled"];
   if (recoveryContacts > 0) {
@@ -290,7 +283,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(restored.prefix).toBe(a.prefix);
     expect(restored.resumed).toBe(false);
     expect(restored.checked).toEqual({ seq: 0, from: "bundle" });
-    expect(restored.landed).toEqual({ faceProofKeys: 1, petname: true, handle: true, handleBook: { landed: 1, kept: 0 } });
+    expect(restored.landed).toEqual({ faceProofKeys: 1, petname: true, handle: true });
 
     // THE LINEAGE RETURNED: the same root, the same fixed prefix, the same signer name.
     expect(await listPersonaRosterLines()).toEqual([own, { handleIndex: 1, verifyingKey: a.rootKey }]);
@@ -311,11 +304,9 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(a.vesselKey.toLowerCase());
     // The board holds the face's key history.
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, a.prefix))).map((e) => e.eventCid)).toEqual(a.body.kel.map((e) => e.eventCid));
-    // THE CARRIED RECORDS LANDED: the names, the record under the face's own tag, the proof key. The seat claim and the chair label stayed behind.
+    // THE CARRIED RECORDS LANDED: the names, the proof key. The seat claim and the chair label stayed behind.
     expect(await (await makeNodePersonaPetnameStore()).get(1)).toBe("the gardener");
     expect(await (await makeNodePersonaDeclarationStore()).get(1)).toEqual({ handle: "the gardener-handle" });
-    const friend = (await loadNodeHandleBook(1)).snapshotFor(a.rootKey).records;
-    expect(friend.map((r) => r.petname)).toEqual(["Ana"]);
     expect(faceRecordNames().filter((n) => FACE_PROOF_KEY_FILE.test(n))).toHaveLength(1);
     expect(pendingStands(), "the pending record leaves once the face stands lit").toBe(false);
 

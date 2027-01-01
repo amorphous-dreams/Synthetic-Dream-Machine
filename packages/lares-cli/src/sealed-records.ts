@@ -3,11 +3,10 @@
  *
  * A command never opens a sealed record by a node function of its own: it asks `sealedAct` (`sealed-act-door`), which
  * runs the act inside the standing vessel when one answers and in this process otherwise. This module spells the
- * acts a command needs as the shapes commands already hold: the roster, the two own-persona stores, the
- * handle-book, and the seal rite's own acts: the arming of a head, a seat's hand on a roll, and the retirement of a
+ * acts a command needs as the shapes commands already hold: the roster, the two own-persona stores,
+ * and the seal rite's own acts: the arming of a head, a seat's hand on a roll, and the retirement of a
  * seat key nothing needs. A seat's key mints, signs and leaves behind the door; a command holds public halves alone.
  */
-import { HandleBook, type HandleBookSnapshot } from "@lararium/mesh/handle-book";
 import { type OwnPersonaPetnameStore } from "@lararium/mesh/persona-petname";
 import { type PersonaDeclaration, type PersonaDeclarationStore } from "@lararium/mesh/persona-declare";
 import type { ArmedGenesis, ArmedRoll, SeatKept } from "@lararium/node";
@@ -51,37 +50,6 @@ export function sealedDeclarationStore(): PersonaDeclarationStore {
     clear: async (handleIndex) => { await sealedAct("declaration.clear", { handleIndex }); },
     entries,
   };
-}
-
-/**
- * The root key of face `face`, or undefined where this vessel holds no root for it. A recognition made under a face whose root
- * stands here rests under that face's tag in the handle-book, so that face's backup bundle carries it; made under a face held
- * by no root here, it rests untagged and stays on this vessel.
- */
-export async function faceRootKey(face: number): Promise<string | undefined> {
-  return (await readPersonaRoots()).roots.find((r) => r.handleIndex === face)?.verifyingKey;
-}
-
-/**
- * The face whose recognition book a command reads and writes: `face`, refused by name where this vessel holds no root for it.
- * Each face keeps its own recognition book in its own entry.
- */
-export async function bookFace(face: number): Promise<number> {
-  if (!(await readPersonaRoots()).roots.some((r) => r.handleIndex === face)) {
-    throw new Error(`recognition keeps its book in a face whose root this vessel holds, and it holds none at face=${face}: name a face it founded (face=N)`);
-  }
-  return face;
-}
-
-/** Load a face's handle-book: the snapshot crosses the recogniser's own verification on the way in. */
-export async function loadHandleBook(face: number): Promise<HandleBook> {
-  const { snapshot } = await sealedAct<{ snapshot: HandleBookSnapshot }>("handle-book.load", { face });
-  return HandleBook.restore(snapshot);
-}
-
-/** Seal a face's handle-book as it stands. */
-export async function saveHandleBook(face: number, book: HandleBook): Promise<void> {
-  await sealedAct("handle-book.save", { face, snapshot: book.snapshot() });
 }
 
 /**
