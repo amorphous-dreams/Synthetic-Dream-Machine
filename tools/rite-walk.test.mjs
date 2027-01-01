@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, pageWords, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
+import { FOUND_SLOT, pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, pageWords, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
 import { carrierIdentity, parseArgs } from "./rite-walk.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
@@ -34,9 +34,9 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
   assert.ok(commands.length >= 30, `the probe read ${commands.length} fence commands; the rite carries more`);
-  assert.deepEqual(joined.bound.flatMap((s) => s.lines?.map(([command]) => command) ?? s.fence ?? []), commands.map((c) => c.command), "the steps type the page's commands, in the page's order");
+  assert.deepEqual(joined.bound.filter((s) => !s.slot).flatMap((s) => s.lines?.map(([command]) => command) ?? s.fence ?? []), commands.map((c) => c.command), "the steps type the page's commands, in the page's order");
   const slot = riteSlot(LIVE);
-  for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
+  for (const s of joined.bound.filter((one) => !one.slot)) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
   assert.equal(new Set(STEPS.map((s) => s.id)).size, STEPS.length, "step ids repeat");
 });
 
@@ -460,17 +460,24 @@ test("RED: a torn pour's last reason rides the entry whole, past the answer's cu
 });
 
 // Each of the page's four record acts takes its arguments from the act's own carrier, so a word the house refuses reads red here, with no house standing.
-const TAKERS = { get: "reads", put: "puts", delete: "removes", rename: "renames" }, AT_THE_TERMINAL = new Set(["aperture", "file", "json"]);
+const TAKERS = { get: ["record.reads", "filter.pages"], put: ["record.puts"], delete: ["record.removes"], rename: ["record.renames"] }, AT_THE_TERMINAL = new Set(["aperture", "file", "json"]);
 const unknownArgs = (command) => {
   const [, verb, ...words] = command.split(" > ")[0].replace(/'[^']*'/g, "…").split(/\s+/);
   if (!TAKERS[verb]) return [];
-  const takes = new Set([...readFileSync(join(ROOT, `bags/lararium/engine.record.${TAKERS[verb]}.mem`), "utf8").matchAll(/entity=`arg` name=`([^`]+)`/g)].map(([, name]) => name));
+  const takes = new Set(TAKERS[verb].flatMap((act) => [...readFileSync(join(ROOT, `bags/lararium/engine.${act}.mem`), "utf8").matchAll(/entity=`arg` name=`([^`]+)`/g)].map(([, name]) => name)));
   return words.flatMap((word) => { const name = /^([a-z-]+)=/.exec(word)?.[1]; return name === undefined || takes.has(name) || AT_THE_TERMINAL.has(name) ? [] : [name]; });
 };
 
 test("each record line on the page names only arguments its act takes", () => {
-  const lines = riteCommands(LIVE).map((c) => c.command).filter((command) => TAKERS[command.split(" ")[1]]);
+  const lines = [...riteCommands(LIVE), ...riteCommands(LIVE, FOUND_SLOT)].map((c) => c.command).filter((command) => TAKERS[command.split(" ")[1]]);
   assert.ok(lines.length >= 9, `the probe read ${lines.length} record lines; the rite carries more`);
   assert.deepEqual(lines.flatMap((line) => unknownArgs(line).map((name) => `${name} in ${line}`)), []);
   assert.deepEqual(unknownArgs("lares delete title=lar://herm/ha.ka.ba/walk/offered mode=reveal"), ["mode"]);
+});
+
+test("the founding day's own lines bind too: a line the day gains, and one it drops, each stop the walk by name", () => {
+  const gained = bindSteps(LIVE.replace("lares vessel census      ", "lares vessel weather\nlares vessel census      "));
+  assert.deepEqual(gained.unmapped.map((u) => u.command), ["lares vessel weather"]);
+  const dropped = bindSteps(LIVE.replace(/^lares shore flush .*$/m, ""));
+  assert.deepEqual(dropped.orphans, [{ step: "before-the-rest", names: "lares shore flush" }]);
 });

@@ -22,6 +22,10 @@ import { stageTitleOf } from "../stage-root.mjs";
 
 export const RUNBOOK = "bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem";
 export const RITE_SLOT = "#/the-three-face-rite";
+/** The founding walk a person types on the day. The rite walks the part of it a practice house can answer. */
+export const FOUND_SLOT = "#/found";
+/** The day's own two acts, which the walk runs on its staged custody under the rite's `Stand` line. */
+const DAY_ACTS = /^lares (?:found|up)\b/;
 export const RITE_URI = `lar:///ha.ka.ba/lararium/mesh/founding-runbook${RITE_SLOT}`;
 
 /** What the walk cannot reach, by cause. `blocked:<step>` joins these at run time for a step whose ground never stood. */
@@ -40,21 +44,21 @@ export class RiteWalkRefusal extends Error {
 
 // ── the runbook join ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The rite slot's lines, each with its 1-based line in the carrier. A carrier holding no such slot refuses. */
-export function riteSlot(text) {
+/** A slot's lines, each with its 1-based line in the carrier; the rite's own unless named. A carrier holding no such slot refuses. */
+export function riteSlot(text, slot = RITE_SLOT) {
   const lines = text.split("\n");
-  const open = lines.findIndex((l) => l.includes("<<~ ahu slot=`" + RITE_SLOT + "`>>"));
-  if (open < 0) throw new RiteWalkRefusal(`the runbook carries no slot ${RITE_SLOT}`);
+  const open = lines.findIndex((l) => l.includes("<<~ ahu slot=`" + slot + "`>>"));
+  if (open < 0) throw new RiteWalkRefusal(`the runbook carries no slot ${slot}`);
   const span = lines.slice(open).findIndex((l) => l.trim() === "<<~/ahu>>");
-  if (span < 0) throw new RiteWalkRefusal(`the slot ${RITE_SLOT} never closes`);
+  if (span < 0) throw new RiteWalkRefusal(`the slot ${slot} never closes`);
   return lines.slice(open, open + span + 1).map((textOf, i) => ({ line: open + 1 + i, text: textOf }));
 }
 
 /** Every command the slot's `sh` fences instruct, in order: `{ line, command }`. */
-export function riteCommands(text) {
+export function riteCommands(text, slot = RITE_SLOT) {
   const out = [];
   let fenced = false;
-  for (const { line, text: raw } of riteSlot(text)) {
+  for (const { line, text: raw } of riteSlot(text, slot)) {
     const t = raw.trim();
     if (t.startsWith("```")) { fenced = !fenced && t === "```sh"; continue; }
     if (!fenced || !/^(?:lares|git|mkdir) /.test(t)) continue;
@@ -72,14 +76,15 @@ export function riteCommands(text) {
 export function bindSteps(text, steps = STEPS) {
   const slot = riteSlot(text);
   const prose = slot.filter((l) => !l.text.trim().startsWith("lares "));
-  const commands = riteCommands(text);
+  const commands = [...riteCommands(text).map((c) => ({ ...c, slot: RITE_SLOT })),
+    ...(steps.some((s) => s.slot === FOUND_SLOT) ? riteCommands(text, FOUND_SLOT).filter((c) => !DAY_ACTS.test(c.command)).map((c) => ({ ...c, slot: FOUND_SLOT })) : [])];
   const claimed = new Set();
   const bound = [], orphans = [], unquoted = [];
   for (const step of steps) {
     let line = null;
     const typed = step.lines?.map(([command]) => command) ?? (step.fence === undefined ? [] : [step.fence]);
     if (typed.length > 0) {
-      const found = typed.map((command) => { const at = commands.findIndex((c, i) => c.command === command && !claimed.has(i)); if (at >= 0) claimed.add(at); return at; });
+      const found = typed.map((command) => { const at = commands.findIndex((c, i) => c.command === command && c.slot === (step.slot ?? RITE_SLOT) && !claimed.has(i)); if (at >= 0) claimed.add(at); return at; });
       const lost = typed.filter((_, i) => found[i] < 0);
       if (lost.length > 0) { orphans.push(...lost.map((names) => ({ step: step.id, names }))); continue; }
       line = commands[found[0]].line;
@@ -329,7 +334,7 @@ async function type(ctx, command, expect) {
   const { words, into } = pageWords(command), [program, ...rest] = words.map((word) => { const cut = word.indexOf("=") + 1; return word.slice(0, cut) + at(word.slice(cut)); });
   if (program !== "lares") { execFileSync(program, rest, { cwd: ctx.root, stdio: "pipe" }); return { ok: true, said: `${program} ran` }; }
   if (rest[0] === "wear") { const worn = await wear(Number(rest[1]))(ctx); return { ok: worn.ok, said: worn.ok ? `wears ${rest[1]}` : worn.answer }; }
-  const r = await ctx.cli([...rest, "json=false"]), text = `${r.stdout}\n${r.stderr}`;
+  const r = await ctx.cli(rest.some((word) => word.startsWith("json=")) ? rest : [...rest, "json=false"]), text = `${r.stdout}\n${r.stderr}`;
   if (r.code !== 0) return /\bhand-(?:unattested|act-only)\b/.test(text) ? { unreached: "hand" } : { ok: false, said: refusalOf(r) };
   if (into !== null) writeFileSync(at(into), r.stdout);
   return { ok: !expect || text.includes(expect), said: into === null ? lineOf(text, expect) : `${into} holds ${Buffer.byteLength(r.stdout)} bytes` };
@@ -450,10 +455,18 @@ export const STEPS = Object.freeze([
   // Carry across a re-founding.
   { id: "hold-referee", lines: [["lares wear 2"], ["lares wiki hold notes"]], via: SC, needs: ["unlock-all", "notes-share"], run: typed },
   { id: "hold-steward", lines: [["lares wear 0"], ["lares wiki hold notes"]], via: SC, needs: ["unlock-all", "notes-share"], run: typed },
+  // The founding day's own lines, typed while the old house still answers.
+  { id: "before-the-rest", slot: FOUND_SLOT, needs: ["hold-steward"], expect: "every pet name; each wiki, and nothing unwritten", run: typed, lines: [
+    ["lares persona list", FACES.referee], ["lares wiki status", "notes"], ["lares get title=lar://notes/ filter='[tag[none]]'"], ["lares shore flush", "0 unwritten"],
+  ] },
   { id: "down-to-refound", prose: REFOUND, needs: ["unlock-all"], expect: "the vessel stops", run: down },
   { id: "reset", prose: REFOUND, unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
   { id: "refound", prose: REFOUND, via: SC, needs: ["reset"], expect: "Next, type:", run: found },
   { id: "up-refounded", prose: POURS, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
+  // The founding day's read-back, typed on the house the second founding stood.
+  { id: "day-read-back", slot: FOUND_SLOT, needs: ["up-refounded"], expect: "the census, the live node, three faces, one seated key", run: typed, lines: [
+    ["lares vessel census"], ["lares vessel read"], ["lares persona list json=true", FACES.referee], ["lares nexus seal show", "SEED"],
+  ] },
   { id: "pour-wear-steward", prose: POURS, via: SC, needs: ["up-refounded"], expect: "wears 0", run: wear(0) },
   { id: "pour-wear-engineer", prose: POURS, via: SC, needs: ["up-refounded"], run: pourEngineer },
   { id: "pour-wear-referee", prose: POURS, via: SC, needs: ["up-refounded"], expect: "wears 2", run: wear(2) },
