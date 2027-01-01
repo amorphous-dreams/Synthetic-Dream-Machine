@@ -4,7 +4,8 @@
  * THE BOOK RESTS IN THE DAEMON WIKI'S PRIVATE LAYER, at the address the face's private name computes (`wikiLayers`), sealed in the
  * face's own home. So every device of the face finds one book, and nobody else holds a key to it.
  *
- * A FOUNDING OPENS IT (`openFaceBook`), and no later act does. A device that joined holds the layer blank until its pages travel, and a
+ * A FOUNDING OPENS IT (`openFaceBook`), and so does a face brought back by its card and a backup that lacked it, since no other device may live
+ * to send one. No other act does. A device that joined holds the layer blank until its pages travel, and a
  * blank layer reads as a book that has not come (`comeBook`): a device that opened one there would let a person make a wiki twice.
  *
  * A MAKING RESTS ITS PAGE BEFORE IT ANSWERS (`bookOfFace().make`), so a making cut short finds the same id when it runs once more.
