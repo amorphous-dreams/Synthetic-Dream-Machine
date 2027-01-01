@@ -29,7 +29,8 @@ export function gatheredThing(ids: readonly string[], foundBy: string): { readon
 
 /**
  * Settle each word one holder gave twice at a making. A thing renamed onto a word began as something else and stands apart, and
- * so does a realm, since people joined each one apart. `own` says
+ * so does a realm, since people joined each one apart. A circle of people joins, since it opens nothing: a share names each
+ * person, never their circle. WHOEVER LETS A SHARE FOLLOW A CIRCLE SETTLES THIS FIRST, or a meeting would seat somebody nobody chose. `own` says
  * which finders stand as this holder's own face (`ownFace`), since two devices may each have begun one and one private name finds both.
  * `apart` names what gathers with nothing: one that somebody else reads, one a person put away, one whose entries have not come.
  */
