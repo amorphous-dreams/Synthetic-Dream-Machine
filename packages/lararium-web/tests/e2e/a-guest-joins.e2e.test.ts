@@ -19,9 +19,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { awaitRendezvous, foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, type LarInstance } from "../../../../tests/harness/instance.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
-import { named, pageRested } from "./page-rest.js";
+import { pageRested } from "./page-rest.js";
 import { standPreview, vite } from "./preview.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
 type Tw = { $tw: any; lares: any };
 const BAG = "lar:///ha.ka.ba/bags/ford", SHORE = "ford-shore", STATE = "$:/temp/lares/nexuses";
@@ -38,12 +38,7 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
   });
   const cut = (): void => { open = false; for (const socket of sockets) socket.destroy(); };
 
-  const until = async <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => {
-    let it = await read();
-    // A press the vessel refused, or a panel the page could not draw, ends the walk by its own words.
-    const looks = async (): Promise<T> => { while (!settled(it)) { const fault = lines.find((line) => /did not run:|did not take its|^\[pageerror\]/.test(line)); if (fault) throw new Error(`${what}: ${fault}`); await new Promise((done) => setTimeout(done, 500)); it = await read(); } return it; };
-    return named(what, looks(), async () => ({ it, page: lines.slice(-6) }));
-  };
+  const until = <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => seen(what, read, settled, lines, { fells: true });
   const did = async (...args: string[]): Promise<Record<string, any>> => {
     const r = await mara!.cli([...args, "json=true"]);
     if (r.json?.["ok"] !== true) throw new Error(`${args.slice(0, 3).join(" ")} refused: ${said(r).slice(-900)}`);

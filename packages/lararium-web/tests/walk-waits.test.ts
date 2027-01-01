@@ -5,7 +5,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
-import { LIMIT, reportsWaits } from "./e2e/walk-waits.js";
+import { LIMIT, reportsWaits, until } from "./e2e/walk-waits.js";
 
 const late = (): Error => Object.assign(new Error("Timeout exceeded."), { name: "TimeoutError" });
 
@@ -33,6 +33,17 @@ test("a hung page reads as answering nothing, and another fault passes as it cam
   const { page } = stand(() => Promise.reject(new Error("Target closed")));
   expect(await page.locator().waitFor().catch((error: Error) => error.message)).toContain("the page gave no reading: Error: Target closed");
   await expect(page.locator().click()).rejects.toThrow(/^the element left$/);
+});
+
+test("a walk reads until its state settles, past a page that loads again, and ends by the page's own words where it asked to", async () => {
+  const answers: Array<() => number> = [() => 1, () => { throw new Error("Execution context was destroyed"); }, () => 2];
+  expect(await until("two", async () => answers.shift()!(), (it) => it === 2, [])).toBe(2);
+  await expect(until("a true fault", async () => { throw new Error("no such panel"); }, () => true, [])).rejects.toThrow("no such panel");
+  const lines = ["[log] open", "[log] join did not run: no-such-key"];
+  await expect(until("the join", async () => 0, (it) => it === 1, lines, { fells: true })).rejects.toThrow("the join: [log] join did not run: no-such-key");
+  // CONTROL: a walk that expects such a line reads past it.
+  let looks = 0;
+  expect(await until("the join", async () => ++looks, (it) => it === 2, lines)).toBe(2);
 });
 
 /** The walks other hands hold. */
