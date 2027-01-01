@@ -65,12 +65,12 @@ describe.skipIf(!!wikiSkip)(`a listener that leaves a change event${skipNote}`, 
 
   test("the lent wiki's opener, as its wiki stands", async () => {
     const tw = await boot(), opened: string[] = [], heard: string[] = [];
-    const { joined } = added(tw.wiki, () => openLent(tw, { bag: "lar:///t/camp", nexus: "n" }, (word) => { opened.push(word); }));
-    tw.wiki.addEventListener("change", (changes: Record<string, unknown>) => { if ("$:/temp/lares/switcher" in changes) heard.push("switcher"); });
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/switcher", list: "camp-shore" }));
+    const { joined } = added(tw.wiki, () => openLent(tw, { bag: "lar:///t/camp", answer: "$:/temp/lares/lent/camp/answer" }, (id) => { opened.push(id); }));
+    tw.wiki.addEventListener("change", (changes: Record<string, unknown>) => { if ("$:/temp/lares/lent/camp/answer" in changes) heard.push("answer"); });
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/lent/camp/answer", band: "answered", answer: JSON.stringify({ slug: "id-camp" }) }));
     await turn();
-    expect(opened).toEqual(["camp-shore"]);
-    expect(heard, "the next listener hears the change the opener left on").toEqual(["switcher"]);
+    expect(opened).toEqual(["id-camp"]);
+    expect(heard, "the next listener hears the change the opener left on").toEqual(["answer"]);
     expect(listeners(tw.wiki).includes(joined[0]!), "and the opener left").toBe(false);
   });
 
