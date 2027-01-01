@@ -38,6 +38,27 @@ export async function standingWaits(page: Page): Promise<string> {
   try { return await Promise.race([read, silent]); } finally { clearTimeout(timer); }
 }
 
+/** The page's own words for a press that ran nothing: a refused act, a panel it could not draw, an error nobody caught. */
+const FELL = /did not run:|did not take its|^\[pageerror\]/;
+
+/**
+ * Read until `settled`, looking twice a second. A page that loads again mid-read answers at the next look. `lines` holds what the page has
+ * printed; `fells` ends the walk by the page's own words where a press ran nothing, for a walk that expects no such line.
+ */
+export async function until<T>(what: string, read: () => Promise<T>, settled: (it: T) => boolean, lines: readonly string[], { fells = false }: { readonly fells?: boolean } = {}): Promise<T> {
+  let it: T | undefined;
+  const looks = async (): Promise<T> => {
+    for (;;) {
+      const got = await read().then((value) => ({ value }), (error: unknown) => { if (/context was destroyed|navigat/i.test(String(error))) return null; throw error; });
+      if (got !== null) { it = got.value; if (settled(got.value)) return got.value; }
+      const fault = fells ? lines.find((line) => FELL.test(line)) : undefined;
+      if (fault !== undefined) throw new Error(`${what}: ${fault}`);
+      await new Promise((done) => { setTimeout(done, 500); });   // clockless: P — the pause spaces two looks; the state read alone ends the wait
+    }
+  };
+  return named(what, looks(), async () => ({ it, page: lines.slice(-6) }));
+}
+
 type Waiter = (...args: unknown[]) => Promise<unknown>;
 const PAGE_WAITS = ["waitForFunction", "waitForSelector", "waitForURL", "waitForEvent", "waitForLoadState", "goto", "reload"];
 const LOCATOR_WAITS = ["waitFor", "click", "dblclick", "fill", "press", "pressSequentially", "hover", "check", "selectText", "selectOption", "innerText", "innerHTML", "textContent", "inputValue", "getAttribute", "boundingBox", "evaluate", "screenshot"];

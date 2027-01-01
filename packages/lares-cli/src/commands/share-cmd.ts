@@ -146,6 +146,7 @@ export function seatsElsewhereLines(applied: Record<string, unknown> | null, fac
   const called = ({ grantee }: Seat): string => faces.find((f) => f.handleIndex === grantee)?.petname ?? `h${grantee}`;
   return [
     ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
+    ...seats("saidApart").map((seat) => `your devices said two things about ${shareWho(faces, seat.grantee)} in ${word(seat)}: one sent them away while another let them in. They stay away until you choose; to let them in, run ${line(seat, `read=${called(seat)}`)}; to keep them out, run ${line(seat, `read-remove=${called(seat)}`)}`),
     ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
     ...(Array.isArray(applied?.["unlisted"]) ? applied["unlisted"] as string[] : []).map((slug) => `${slug.slice(slug.lastIndexOf("/") + 1)} left config/${SHARE_CONFIG_FILE}, and this device lost its note of whom it let in, so they may read it yet; name each of them in a share line, then run that line with remove=true`),
     ...(Array.isArray(applied?.["unremembered"]) ? applied["unremembered"] as string[] : []).map((slug) => `this device lost its note of whom it let into ${slug.slice(slug.lastIndexOf("/") + 1)}, so it lets nobody in there; to share it with everyone its line names, name one of them in a share line again`),
@@ -157,11 +158,16 @@ const heldSeats = (applied: Record<string, unknown> | null, share: string): Seat
   (Array.isArray(applied?.["cardEnds"]) ? applied["cardEnds"] as SeatHeld[] : []).filter((one) => one.slug === share);
 
 /**
- * THE DEVICE THAT GAVE A SEAT ENDS IT, with the same line and no card. The card serves where that device cannot answer: it stays in its
+ * THE DEVICE THAT GAVE A SEAT ENDS IT, with no card: by itself where the person sent the guest away, or by the same line where only the right turned. The card serves where that device cannot answer: it stays in its
  * drawer until a line says `card=true`. Then this asks for it, ends each seat, and answers whether they left.
  */
-async function endHeldSeats(doors: ShareDoors, faces: readonly ShareFace[], held: readonly SeatHeld[], what: string, line: string, card: boolean): Promise<boolean> {
+async function endHeldSeats(doors: ShareDoors, faces: readonly ShareFace[], held: readonly SeatHeld[], what: string, line: string, card: boolean, sentAway: boolean): Promise<boolean> {
   const who = held.map((one) => one.grantee === undefined ? "somebody no face here answers to" : shareWho(faces, one.grantee)).join(", ");
+  if (!card && sentAway) {
+    doors.err(`  ${who} can still open ${what} for now: another of your devices let them in. It takes their seat back by itself once it meets this one.`);
+    doors.err(`  If that device got lost or never wakes, your recovery card ends the seat from here: ${line} card=true`);
+    return false;
+  }
   if (!card) {
     doors.err(`  ${who} can still open ${what}: another of your devices let them in, and its word still stands.`);
     doors.err(`  On that device, run: ${line}`);
@@ -252,7 +258,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         const sits = (): boolean => Array.isArray(ended?.["standing"]) && ended["standing"].includes(share);
         const byCard = heldSeats(ended, share);
         if (byCard.length > 0) {
-          const first = whoLeft(ended, faces, share), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
+          const first = whoLeft(ended, faces, share), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked, true);
           if (byHand) ended = await unshare();
           // ONLY A LANDING THAT FINDS NOBODY LEFT says so: one that answered nothing, or names a seat still held, leaves the line to run once more.
           if (!byHand || ended === null || heldSeats(ended, share).length > 0 || sits()) {
@@ -278,7 +284,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       let taken = await unshare();
       const byCard = heldSeats(taken, shareEntryKey(standing));
       if (byCard.length > 0) {
-        if (!await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked)) {
+        if (!await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked, true)) {
           const gone = whoLeft(taken, faces, shareEntryKey(standing));
           if (gone !== null) doors.err(`  ${gone} left already, though config/${SHARE_CONFIG_FILE} still names them; no landing gives a seat back until a read= line names them.`);
           doors.err(`lares ${kind} share: ${slug} stays shared with whoever your other device let in; the entry stays in config/${SHARE_CONFIG_FILE}. To try again: ${lineTyped}`);
@@ -374,7 +380,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const byCard = heldSeats(applied, shareEntryKey(entry));
     // THE CARD ENDS THE WHOLE SEAT, so a writer this line turns reader takes the smaller one afresh. Without it this device's own word
     // ends all the same, and the file says so: a seat given back here would hold the guest against the device that let them in.
-    const heldOn = retract.length > 0 && byCard.length > 0 && !await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
+    const heldOn = retract.length > 0 && byCard.length > 0 && !await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked, byCard.every((one) => one.grantee !== undefined && !resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces }).read.includes(one.grantee)));
     if (retract.length > 0 && byCard.length > 0 && !heldOn) applied = await landShares(doors, faces, { retract: pairs(retract), afresh: pairs([...new Set([...afresh, ...retract])]) });
     if (retract.length > 0 && applied !== null) {
       const still = (Array.isArray(applied["stillGranted"]) ? applied["stillGranted"] as Array<{ slug?: unknown; grantee?: unknown }> : [])

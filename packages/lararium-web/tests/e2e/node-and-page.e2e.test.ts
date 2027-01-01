@@ -29,8 +29,8 @@ import { armTestCustody, blankPaper } from "../../../lararium-node/dist/probes/b
 // @ts-expect-error — a plain module with no types of its own
 import { houseCardSeed } from "../../../../tools/test-ward-route.mjs";
 import { coldKeyCode } from "../../../lararium-mesh/src/cold-key-card.js";
-import { named, pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden";
 type Tw = { $tw: any; lares: any };
@@ -70,11 +70,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   const wire = new Wire(), lines: string[] = [], paper = blankPaper();
   let node: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
 
-  const until = async <T,>(what: string, read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
-    let at = await read();
-    const looks = async (): Promise<T> => { while (!settled(at)) { await new Promise((done) => setTimeout(done, 500)); at = await read(); } return at; };
-    return named(what, looks(), async () => ({ at, page: lines.slice(-5) }));
-  };
+  const until = <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => seen(what, read, settled, lines);
 
   // ── the node, through its own CLI ──
   const ask = (...args: string[]): Promise<CliResult> => node!.cli([...args, "json=true"]);

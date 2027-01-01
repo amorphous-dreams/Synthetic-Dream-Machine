@@ -4,6 +4,7 @@ import { VesselIslandPoolCore } from "../src/vessel-island-pool-core.js";
 import { openRepo } from "../src/automerge-repo.js";
 import { MemoryBackend } from "../src/document-backend.js";
 import { BagStowage } from "../src/bag-residency.js";
+import { docsBeneath } from "../src/island-repo.js";
 import { activationRefusal, makeWikiActivationCap } from "../src/wiki-activation.js";
 import { NO_PLUGINS, islandRig, mountSpec, turns } from "./island-rig.js";
 
@@ -114,13 +115,13 @@ describe("a hold", () => {
 
 describe("a wiki whose words no linked device holds", () => {
   /** A vessel whose one Repo says of every document what `see` last said. */
-  function lacking() {
+  function lacking(why: () => string | null = () => null) {
     const { host, islands, held } = islandRig({ held: ["manifest"] }), hears = new Set<(s: { state: string }) => void>();
     let at = { state: "loading" };
     const see = (state: string): void => { at = { state }; for (const hear of [...hears]) hear(at); };
     const query = { subscribe: (hear: (s: { state: string }) => void) => { hears.add(hear); return () => { hears.delete(hear); }; }, peek: () => at, whenReady: () => new Promise<never>(() => {}) };
     const mainRepo = Object.assign(openRepo({ backend: new MemoryBackend() }), { findWithProgress: () => query as never });
-    const pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS, mainRepo, docBooks: { bagOf: () => null, vesselOnly: () => false } });
+    const pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS, mainRepo, docBooks: { bagOf: () => null, vesselOnly: () => false }, docsOf: () => ({ ...docsBeneath(mainRepo), why }) });
     const residency = new BagStowage({ typeCaps: { wiki: 2 }, onHydrate: async (id) => { await pool.ensureWiki(id); }, onEvict: async (id) => { await pool.unmountWiki(id); } });
     const cap = makeWikiActivationCap(residency, pool, { activationCap: 2, holdBudget: 1 }, async (id) => ({ ok: true, spec: mountSpec({}, id) }));
     const asks = (askId: string, slot: string): void => islands[0]!.say({ type: "slot:ask", askId, slot, docUrl: "automerge:canon" });
@@ -144,5 +145,22 @@ describe("a wiki whose words no linked device holds", () => {
     expect(await settled(next), "the words came: the door waits for the wake again").toBe(false);
     islands[0]!.answer("manifest");
     expect([await next, await patient, pool.has("garden")]).toEqual([{ ok: true }, { ok: true }, true]);
+  });
+
+  test("RED the wait board names the missing layer and its home's own reason, and a door says the same", async () => {
+    let why: string | null = null;
+    const { cap, pool, islands, see, asks } = lacking(() => why), blocker = (): (string | null)[] => pool.waitRoad().map((wait) => wait.blocker);
+    void cap.ensureActive("garden");
+    while (islands.length === 0) await turns();
+    asks("one", "the working layer of garden");
+    expect(blocker(), "a layer still loading blocks nothing yet").toEqual([null]);
+    let moved = 0; pool.onWaitsMoved(() => { moved++; });
+    see("unavailable");
+    expect([blocker(), moved]).toEqual([["no device linked to this one now holds the working layer of garden"], 1]);
+    why = "its words rest on this device, and nobody here has said whose lock guards them";
+    expect(blocker()).toEqual([`the working layer of garden: ${why}`]);
+    expect(await cap.ensureActive("garden", { now: true })).toMatchObject({ cause: "not-here-yet", detail: expect.stringContaining(why) });
+    see("ready");
+    expect(blocker(), "the words came").toEqual([null]);
   });
 });

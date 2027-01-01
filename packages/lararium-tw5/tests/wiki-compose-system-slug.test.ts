@@ -119,6 +119,14 @@ describe("a system slug composes through the vessel's own record", () => {
     await expect(makeInitWikiReactor({ ...r.mint, floor: undefined as never })({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag/);
   });
 
+  test("RED add-bag says so where no bag stands at the address, and says nothing of one that does", async () => {
+    const r = rig(), add = makeAddBagReactor({ catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post });
+    expect(await add({ slug: "lararium", bagUrl: X }, ctx)).toMatchObject({ status: "added", notHere: expect.stringContaining(X) });
+    expect(await add({ slug: "lararium", bagUrl: X }, ctx)).toMatchObject({ status: "already-in-stack", notHere: expect.stringContaining(X) });
+    r.catalog.tiddlers[X] = rec(X, { text: "automerge:arrived" });
+    expect(await add({ slug: "lararium", bagUrl: X }, ctx), "the bag came").not.toHaveProperty("notHere");
+  });
+
   test("add-bag adopts the default into the catalog, once; the floor stays byte-identical", async () => {
     const r = rig();
     const floorBefore = JSON.stringify(r.floor.tiddlers);

@@ -16,7 +16,7 @@ uri-path  = "engine.recipe.adds"
 
 ! engine.recipe.adds ~ a layer joins the recipe, hot-reloaded
 
-`lares wiki add-bag <slug> <bag-uri>` asks the daemon to add the bag to the wiki's recipe; the composite adds the layer live and the answer names the stack.
+`lares wiki add-bag <slug> <bag-uri>` asks the daemon to add the bag to the wiki's recipe; the composite adds the layer live and the answer names the stack. A bag may arrive after its name: where none stands at the address yet, the answer says so, and the wiki reads nothing from it until one comes. A bag shared through a realm goes by the address `lares nexus realm-bags` lists.
 
 <<~/ahu>>
 
@@ -70,7 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ added
 
 ```memetic-wikitext
-<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>
+<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack notHere]] ~ the recipe's stack after the add; `notHere` says so where no bag stands at that address on this device yet`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J4vYS_CF4h_-mRQtnn0Ht_DIsUbOvVrEmwSDjJH6mjM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cTTfpYpgchz6K24MwwlYt4fL8elj3qesTI88OB6btNs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

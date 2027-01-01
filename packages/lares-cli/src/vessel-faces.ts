@@ -4,6 +4,7 @@
  * (`./face-labels.ts`): the relation and the pet-name rest in plaintext outside the hearth, so a re-founding reads each face's
  * fork base off disk alone.
  */
+import { listFaceOrdinals } from "@lararium/node";
 import { readPersonaRoots, sealedPetnameStore } from "./sealed-records.js";
 import { makeFleetPetnameStore } from "./daemon-persona-store.js";
 import { storeFailure, storeVerb } from "./store-door.js";
@@ -43,11 +44,14 @@ export function faceRelationRead(output: Readonly<Record<string, unknown>>): Pic
   return { relation, ...mounted, ...(typeof output["unread"] === "string" ? { unread: output["unread"] } : {}) };
 }
 
-/** Every face the persona roots name, each read through the store door; the face labels follow the read. */
+/**
+ * Every face this vessel holds, each read through the store door; the face labels follow the read. The floor's own index names them, since a
+ * device that joined a face holds no root for it. A root the index does not name yet counts beside them.
+ */
 export async function liveFaces(): Promise<VesselFace[]> {
   const petnames = makeFleetPetnameStore(sealedPetnameStore());
   const out: VesselFace[] = [];
-  for (const { handleIndex } of (await readPersonaRoots()).roots) {
+  for (const handleIndex of [...new Set([...(await readPersonaRoots()).roots.map((root) => root.handleIndex), ...listFaceOrdinals()])].sort((a, b) => a - b)) {
     let read: Pick<VesselFace, "relation" | "mounted" | "unread">;
     try { read = faceRelationRead((await storeVerb("face-relation", { face: handleIndex })).output); }
     catch (e) { read = { relation: null, unread: `${storeFailure(e).code}: ${e instanceof Error ? e.message : String(e)}` }; }

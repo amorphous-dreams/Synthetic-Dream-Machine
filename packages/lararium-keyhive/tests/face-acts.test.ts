@@ -14,6 +14,7 @@ import type { FaceActName } from "@lararium/mesh/named-act";
 import { signSeatRoll, verifiedSeatRoll } from "@lararium/mesh/seat-duties";
 import { readShoreVotum, vowShoreVotum } from "@lararium/mesh/shore-votum";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
+import { countGuestActs, markGuest, readGuestMark } from "@lararium/mesh/guest-edge";
 import { FACE_ACTS } from "../src/face-acts.js";
 import { faceHand, type FaceHand } from "../src/face-hand.js";
 import { signFaceGrantRecord } from "../src/face-grant-record.js";
@@ -91,6 +92,13 @@ describe("each named act writes the signature its own reader counts", () => {
     const elsewhere = await sealCheckpoint({ secret: "another record of this face" }, SEED, FACE_OPERATION_RECORD_INFO);
     await expect(seal.open(elsewhere)).rejects.toThrow("face-act-shape");
   });
+});
+
+test("a word over a guest, whose edge the keeper builds itself", async () => {
+  const by = await hand(), at = { wiki: "id-gardengardengardengardenga", guest: OTHER };
+  const away = await markGuest({ ...at, away: true, after: [], by });
+  expect(readGuestMark(await countGuestActs([away], [KEY]), at).away).toBe(true);
+  await expect(asks(by, "guest-word", { ...at, away: true, after: [], edgeId: away.edgeId })).rejects.toThrow("face-act-shape");
 });
 
 describe("the door answers named acts alone", () => {
