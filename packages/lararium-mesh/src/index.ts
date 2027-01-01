@@ -436,6 +436,8 @@ export { requestCertificate, issueCertificate, mintVesselFaceKey, checkVesselCha
 export type { VesselFaceKeyCustody, MintedKey, VesselChainVerdict } from "./face-authority.js";
 export type { VesselFaceCertificate, VesselFaceCertificateRequest, VesselFaceKey, FaceKey } from "./face-proof-subjects.js";
 export * from "./fleet-join.js";
+// ONE FACE IN TWO HOMES: the order in which a joined home takes the older one over, for every vessel (`older-home`).
+export * from "./older-home.js";
 // THE SEAT a face's root holder gives one joining device (the tag law, the admission, the edge): one core for the node's
 // `device-admit` and the browser's `browser-fleet-root`.
 export * from "./device-seat.js";

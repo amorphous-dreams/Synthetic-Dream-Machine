@@ -34,7 +34,8 @@ import { readFaceAddressSecret } from "../../dist/src/fleet-join-custody.js";
 import { listFaceOrdinals, loadIdentityAnchors } from "../../dist/src/identity-anchors.js";
 import { makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { takeOlderHomes } from "../../dist/src/older-home.js";
-import { facesInTwoHomes, rootsCross } from "../../dist/src/older-root.js";
+import { facesInTwoHomes } from "@lararium/mesh/older-home";
+import { openHomes, rootsCross } from "../../dist/src/older-root.js";
 import { pulamaHandDoor } from "../../dist/src/pulama-hand.js";
 import { servePulama } from "../../dist/src/pulama-server.js";
 import { pulamaImage, pulamaRecords } from "../../dist/src/pulama-state.js";
@@ -159,7 +160,7 @@ test("H1 RED: the joined garden takes the older one's page, its pet name and its
 test("H2 the older garden's files rest where they lay, and the act run again takes nothing", async () => {
   await at(desktop, async () => {
     expect(existsSync(join(larIdentityDir(), "faces", olderId))).toBe(true);
-    expect(await facesInTwoHomes()).toEqual([]);
+    expect(facesInTwoHomes(await openHomes())).toEqual([]);
     expect(await holdStore(desktop.storage, (repo) => takeOlderHomes(repo))).toEqual([]);
   });
 });
