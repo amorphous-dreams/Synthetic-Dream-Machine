@@ -23,7 +23,7 @@ const lives = (pid) => { try { const stat = readFileSync(`/proc/${pid}/stat`, "u
 const node = process.execPath, socket = join(at, "pulama.sock");
 const base = { PATH: process.env.PATH, HOME: join(at, "inside"), LAR_ROOT: root, LAR_GENESIS: genesis, LAR_PORT: String(port), LARES_HEALTH_PORT: String(port), LAR_ENGINE: "host", LARES_VESSEL_IMAGE: "1" };
 const services = {
-  lares: { env: { ...base, LAR_PUBLIC_URL: `http://localhost:${port}`, LAR_SAME_ORIGIN: "true", LAR_PULAMA_SOCKET: socket, LAR_KUKULU_OFFER: join(house, "config", "kukulu-offer.json") }, run: [node, "packages/lararium-node/dist/src/main.js", "--root", root, "--genesis", genesis] },
+  lares: { env: { ...base, LAR_PUBLIC_URL: `http://localhost:${port}`, LAR_SAME_ORIGIN: "true", LAR_PULAMA_SOCKET: socket, LAR_KUKULU_OFFER: join(house, "config", "kukulu-offer.json") }, run: [node, "--import", "./tools/test-ward-route.mjs", "packages/lararium-node/dist/src/main.js", "--root", root, "--genesis", genesis] },
   pulama: { env: { ...base, LAR_PULAMA_SOCKET: socket, LAR_PULAMA_HAND: join(at, "hand.sock"), LAR_PULAMA_STATE: state }, run: [node, "packages/lararium-node/dist/src/pulama-main.js", "serve"] },
   "pulama-b": { env: { ...base, LAR_PULAMA_SOCKET: socket, LAR_PULAMA_HAND: join(at, "hand-b.sock"), LAR_PULAMA_STATE: state }, run: [node, "packages/lararium-node/dist/src/pulama-main.js", "serve"] },
   "forge-node": { env: base, run: [node, "-e", "setInterval(() => {}, 1e6); process.on('SIGTERM', () => process.exit(0));"] },

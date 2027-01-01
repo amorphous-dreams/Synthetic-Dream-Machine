@@ -4,7 +4,8 @@
 // the CLI with no terminal loads THIS module ahead of the binary (`node --import tools/test-ward-route.mjs lares.js …`), and it seats
 // the published test route as that process's ward gatherer and new-face route, only in a `lares` CLI process and only under a root
 // the harness staged (`.lar-test-scratch`); the e2e configs hand it to their children through NODE_OPTIONS. The binary then
-// keeps the gatherer it finds seated. Nothing in the product imports this file.
+// keeps the gatherer it finds seated. A vessel the rig stands under such a root takes a lent hand the same way. Nothing in the
+// product imports this file.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -43,6 +44,17 @@ if (cli && !storageOverride && root && existsSync(join(root, ".lar-test-scratch"
   const { setFaceCardPrompt } = await import(new URL("../packages/lares-cli/dist/src/face-card-prompt.js", import.meta.url).href);
   const { coldKeyCode } = await import(new URL("../packages/lararium-mesh/dist/cold-key-card.js", import.meta.url).href);
   setFaceCardPrompt(async () => coldKeyCode(houseCardSeed(process.env.LAR_TEST_CARD_OF ?? join(root, "hearth", "identity"))));
+}
+
+// THE VESSEL A RIG STANDS under a root it staged: lend it a hand (`test-hand`), so an act a person's hand alone runs reaches a walk in
+// a place whose socket table reads nothing. The vessel proves the route against its own keys at each ask, and a peer that reads as an
+// AI still refuses. A suite's own process names neither entry, so it seats nothing here.
+if (/lararium-node[\\/]dist[\\/]src[\\/]main\.js$/.test(process.argv[1] ?? "")) {
+  const at = process.argv.indexOf("--root"), served = at < 0 ? process.env.LAR_ROOT : process.argv[at + 1];
+  if (served && existsSync(join(served, ".lar-test-scratch"))) {
+    const { seatTestHand } = await import(new URL("../packages/lararium-node/dist/src/test-hand.js", import.meta.url).href);
+    seatTestHand([{ kind: "passphrase", passphrase: "test-founding-passphrase" }]);
+  }
 }
 
 /**

@@ -249,6 +249,12 @@ describe("the settle door's ask, off status's args (step-5b §N)", () => {
     expect(floorSettleAsk({ title: "lar:///no.such.title", file: carrier })).toEqual({ usage: expect.stringMatching(/declares no record titled/) });
   });
 
+  test("RED: a file git tracks nowhere refuses at once and names `git add`, since no floor would list it; CONTROL: a tracked one, and a checkout git cannot read, ask on", () => {
+    expect(floorSettleAsk({ title, file: carrier }, undefined, (at) => ({ untracked: [at] }))).toEqual({ usage: expect.stringMatching(/git tracks no .*git add /) });
+    expect(floorSettleAsk({ title, file: carrier }, undefined, () => ({ untracked: [] }))).toMatchObject({ title });
+    expect(floorSettleAsk({ title, file: carrier }, undefined, () => ({ why: "git cannot run in this runtime" }))).toMatchObject({ title });
+  });
+
   test("the answer reads as one line: the carrying floor, or the hold's end", () => {
     expect(floorSettledLine(title, { settled: true, floor: "f".repeat(64) })).toBe(`floor status → SETTLED: the floor ${"f".repeat(64)} carries ${title}`);
     expect(floorSettledLine(title, { settled: false, why: "withdrawn" })).toMatch(/^floor status → WITHDRAWN: /);

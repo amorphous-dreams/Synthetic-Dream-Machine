@@ -36,6 +36,7 @@ import {
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, signerFor, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
+import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
 import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
@@ -275,6 +276,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
     }));
+    // ITS CATALOG OPENS WITHIN THE LIGHT, ahead of every reader: whoever waits on this light (`facesSettled`) then reads which wikis the
+    // face holds. A face whose circle has not seated this device begins nothing, as its wikis' layers do (`hatSeats`), and a catalog
+    // that will not open yet leaves the face lit: its own daemon wiki's mount asks again.
+    const faceSecret = face.faceAddressSecret;
+    if (faceSecret) {
+      try {
+        if (await door.knows(bareKey(face.personaGroupId))) await bootWait(`${part}-catalog`, "the joined face's own catalog, which opens through its home", foundFaceCatalog(faceSecret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) }));
+      } catch (error) { console.warn(`[operator-daemon] face ${handle} lights while its own catalog waits: ${error instanceof Error ? error.message : String(error)}`); }
+    }
     litLives.set(key, { life: {}, group: face.personaGroupId });
     litInputs.set(key, faceInputsDigest(face));
     // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.

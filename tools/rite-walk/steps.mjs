@@ -12,6 +12,7 @@
 // THE OUTCOMES. A step reads `pass`, `fail` or `unreached`. `via` names the stand-in a pass rode (`staged-custody` for
 // every passphrase ward the test custody answered, `seat-stdio` for the MCP seat spoken over its own stdio), so such a
 // step prints `pass (staged-custody)` and never a bare `pass`. `unreached` always carries its cause.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
@@ -256,7 +257,8 @@ export async function walk(bound, { run, standIn = async () => {}, now = () => p
       if (result?.unreached) entry = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? CAUSES[result.unreached] ?? "") };
       else if (result?.ok) { entry = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer) }; passed.add(step.id); }
       else {
-        const refusal = refusalIn(result?.answer);
+        // A FAILED STEP KEEPS EVERY WORD: where the cut would end an answer that names no refusal of its own, the whole of it rides here.
+        const said = String(result?.answer ?? "").replace(/\s+/g, " ").trim(), refusal = refusalIn(result?.answer) || (quote(said) === said ? "" : said);
         entry = { ...base, outcome: "fail", answer: quote(result?.answer), ...(refusal ? { refusal } : {}) };
       }
     }
@@ -282,6 +284,12 @@ export function memeText(uri, body, meta = []) {
   return "<<^ code=`&#x0001;` from=`?` to=`" + uri + "`>>\n<<^ code=`&#x0002;`>>\n\n```toml meta\n" +
     [...meta, `uri-path = "${path}"`].join("\n") + "\n```\n\n<<~ ahu slot=`#/entry`>>\n\n! " + body + "\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n";
 }
+
+/** A meme's whole text off a `get` at arc: the carrier as the house draws it, its title named, the way a canon file rests. */
+export const wholeText = (said) => {
+  const held = (o) => o === null || typeof o !== "object" ? "" : typeof o.meme?.text === "string" ? o.meme.text : Object.values(o).map(held).find(Boolean) ?? "";
+  try { return held(JSON.parse(said)); } catch { return ""; }
+};
 
 /** A CLI act: exit 0 and the expected text in its answer. */
 const cli = (args, expect) => async (ctx) => {
@@ -348,9 +356,6 @@ export const STEPS = Object.freeze([
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
   { id: "unlock-all", prose: STAND, via: SC, needs: ["up"], expect: "wears 1", run: wear(1, true) },
   { id: "wear-steward", prose: "wearing the steward (`lares wear 0`)", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
-  { id: "share-lares", fence: "lares wiki share lararium write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
-    expect: "working layer: wiki lararium shares its owner's layer with 2 member face(s)", quoted: ["working layer: wiki lararium shares its owner's layer with 2 member face(s)"],
-    run: cli(["wiki", "share", "lararium", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], "working layer: wiki lararium shares its owner's layer with 2 member face(s)") },
 
   // Memory, the engineer's word, another face.
   { id: "memory", prose: "''Memory.''", via: "seat-stdio", needs: ["wear-steward"], expect: "put lands a stage meme; get(aperture=arc) reads it back",
@@ -419,22 +424,26 @@ export const STEPS = Object.freeze([
       const list = await ctx.cli(["meme", "offer", "show", "bag=lararium", "json=true"]);
       const cid = /"cid"\s*:\s*"([^"]+)"/.exec(list.stdout)?.[1];
       if (list.code !== 0 || !cid) return { ok: false, answer: `meme offer show: ${list.code === 0 ? "names no offer" : refusalOf(list)}` };
-      // The carry: the steward writes the offered bytes into the checkout's `bags/` (the scratch root's own copy, where this walk's canon source stands), then canon holds them and the offer reads `carried`.
-      const text = memeText(OFFERED, "the engineer offers this record to house canon");
+      // The carry: the steward reads the offered page out whole and writes it into the checkout's `bags/` (the scratch root's own copy, where this walk's canon source stands), then canon holds them and the offer reads `carried`.
+      const read = await ctx.cli(["get", `title=${wikiTitle("herm", OFFERED)}`, "aperture=arc", "json=true"]);
+      const text = read.code === 0 ? wholeText(read.stdout) : "";
+      if (!text) return { ok: false, answer: `the offered page reads back no whole text: ${refusalOf(read)}` };
       const at = join(ctx.root, "bags", "lararium", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
       mkdirSync(dirname(at), { recursive: true });
       writeFileSync(at, text);
+      execFileSync("git", ["-C", ctx.root, "add", at]);   // the floor lists canon as git tracks it
       // THE SETTLE DOOR holds until the vessel's canon source has followed this write: the daemon's floor entry names a floor whose
       // record index carries the offered record at the bytes just written. The entry's change event ends the hold; no clock does.
       const settled = await ctx.cli(["vessel", "floor", "status", `title=${OFFERED}`, `file=${at}`, "json=true"]);
       if (settled.code !== 0) return { ok: false, answer: `the settle door: ${refusalOf(settled)}` };
       const shown = await ctx.cli(["meme", "offer", "show", cid, "json=true"]);
-      const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lararium", "aperture=arc", "json=false"]);
+      // The lararium wiki stacks canon and never the herm's working copy, so these words come from canon alone.
+      const got = await ctx.cli(["get", `title=${wikiTitle("lararium", OFFERED)}`, "aperture=arc", "json=false"]);
       const carried = shown.code === 0 && /\bcarried\b/.test(shown.stdout);
       const holds = got.code === 0 && got.stdout.includes("the engineer offers this record to house canon");
       return carried && holds
         ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text on floor ${(/"floor"\s*:\s*"([^"]+)"/.exec(settled.stdout)?.[1] ?? "?").slice(0, 16)}…` }
-        : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text` };
+        : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text${holds ? "" : ` (${refusalOf(got)})`}` };
     } },
   { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
@@ -461,7 +470,7 @@ export const STEPS = Object.freeze([
   { id: "pour-wear-referee", prose: POURS, via: SC, needs: ["up-refounded"], expect: "wears 2", run: wear(2) },
 
   // The read-backs.
-  { id: "read-back", prose: "Read back per face", via: SC, needs: ["pour-wear-referee", "two-face-put"], expect: "each face reads its own personal layer of the shared wiki",
+  { id: "read-back", prose: "Read back per face", via: SC, needs: ["pour-wear-referee", "two-face-put", "memory", "carry"], expect: "each face reads its own page of the shared wiki, the steward its memory, and the floor the carried page",
     run: async (ctx) => {
       const said = [];
       for (const [face, name] of [[1, "engineer"], [2, "referee"]]) {
@@ -470,6 +479,15 @@ export const STEPS = Object.freeze([
         const got = await ctx.cli(["get", `title=${NOTE(name).replace("lar:///", "lar://notes/")}`, "meme=true", "aperture=arc", "json=false"]);
         const ok = got.code === 0 && got.stdout.includes(`the ${name} wrote this page`);
         said.push(`${name}: ${ok ? "its page reads back" : refusalOf(got)}`);
+        if (!ok) return { ok: false, answer: said.join(" · ") };
+      }
+      // The memory the seat wrote rode the steward's own folder, and the page carried into the checkout's canon rides the new floor.
+      const worn = await ctx.wear(0);
+      if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
+      for (const [what, title, words] of [["the steward's memory", MEMORY, MEMORY_LINE], ["the carried canon page", wikiTitle("lararium", OFFERED), "the engineer offers this record to house canon"]]) {
+        const got = await ctx.cli(["get", `title=${title}`, "aperture=arc", "json=false"]);
+        const ok = got.code === 0 && got.stdout.includes(words);
+        said.push(`${what}: ${ok ? "reads back" : refusalOf(got)}`);
         if (!ok) return { ok: false, answer: said.join(" · ") };
       }
       return { ok: true, answer: said.join(" · ") };

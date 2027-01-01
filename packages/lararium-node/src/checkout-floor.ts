@@ -178,6 +178,15 @@ export function floorCodeFieldsOf(manifestBytes: Uint8Array | null): { readonly 
   return "refusal" in read ? null : { engine: read.manifest.engine, plugins: read.manifest.plugins };
 }
 
+/** What a person reads about pages git has never met: the first by name, the rest by count, and the act that lands them. */
+export function untrackedWords(pages: readonly string[]): string | null {
+  const [first] = pages;
+  if (first === undefined) return null;
+  return pages.length === 1
+    ? `git tracks no ${first} yet; \`git add ${first}\` lets it in`
+    : `git tracks no ${first} yet, nor ${pages.length - 1} more; \`git add\` each one you mean to keep (\`git status bags\` lists them)`;
+}
+
 /** A pass reads afresh this many times while the checkout keeps moving under it; the next hint runs it again. */
 const MOVING_REREADS = 3;
 
@@ -199,13 +208,22 @@ export function checkoutFloorPorts(o: {
   readonly waits?: (why: string | null) => void;
   /** Whether the checkout still stands as the floor standing now read it: a pass that finds it so cuts nothing. */
   readonly stands?: () => boolean;
+  /** The canon pages saved in the checkout that git tracks nowhere (`untrackedCanonPages`): no cut reads them, so a landed pass says them. */
+  readonly untracked?: () => readonly string[];
   readonly log?: (line: string) => void;
 }): { catchUp: () => Promise<void>; wave: (files: readonly string[]) => Promise<void>; commit: () => Promise<{ committed: false; why: "checkout-history" }> } {
   const log = o.log ?? ((line: string) => console.log(`[floor] ${line}`));
   let known: readonly string[] | null = o.known ?? null;
+  // The floor reads what git tracks. A page outside git moves no floor and refuses none, so only these words tell its writer.
+  const settled = (): void => {
+    let why: string | null = null;
+    try { why = untrackedWords(o.untracked?.() ?? []); }
+    catch (error) { why = error instanceof Error ? error.message : String(error); }
+    o.waits?.(why);
+  };
   const pass = async (): Promise<boolean> => {
     // THE BOOT'S CUT ANSWERS THE ARM'S CATCH-UP: over canon nothing moved since, a pass reads digests and cuts nothing.
-    if (o.stands?.() === true) { o.waits?.(null); return true; }
+    if (o.stands?.() === true) { settled(); return true; }
     let cut: CheckoutFloorCut;
     try { cut = o.cut(known); }
     catch (error) {
@@ -219,7 +237,7 @@ export function checkoutFloorPorts(o: {
     if (withdrawn.length > 0) log(`the checkout withdrew ${withdrawn.length} carrier(s) from the floor: ${withdrawn.join(", ")}`);
     known = cut.paths;
     if (cut.moved) await o.moved(cut);
-    o.waits?.(null);
+    settled();
     return true;
   };
   let running: Promise<void> | null = null;

@@ -1,5 +1,8 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { findOrThrow } from "@lararium/mesh/find-or-throw";
+import { hexToBytes } from "@lararium/mesh/crypto";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
@@ -41,4 +44,25 @@ test("a refused sibling leaves the mounted and healthy faces serving", async () 
   expect(await ask(c.daemonAuth.atom.key)).toMatchObject({ ok: true });
   // The sibling whose light refused answers by that refusal, with the light's own words.
   expect(await ask(b.daemonAuth.atom.key)).toMatchObject({ ok: false, reason: expect.stringMatching(/^face-light-refused: .*anchor-missing/) });
+});
+
+test("a face lit beside the worn one opens its own catalog within its light", async () => {
+  const a = await standFoundedIsland(teardown), b = await standFoundedIsland(teardown, { seedOffset: 10 });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [] } } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
+  await opts.verifierFactory!(a.ctx);
+  const lit = entry(b.daemonAuth), read = () => findOrThrow((a.ctx as { repo: Parameters<typeof findOrThrow>[0] }).repo, faceCatalogDocUrl(hexToBytes(lit.faceAddressSecret)), "the face's catalog");
+  await opts.onHostMessage!({ type: "daemon:face-lit", entry: lit } as never, a.ctx);
+  expect((await read()).isReady()).toBe(true);
+});
+
+test("a face whose own catalog will not open still lights, and says its catalog waits", async () => {
+  const a = await standFoundedIsland(teardown), b = await standFoundedIsland(teardown, { seedOffset: 10 });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [] } } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
+  const verifier = await opts.verifierFactory!(a.ctx);
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  try {
+    await opts.onHostMessage!({ type: "daemon:face-lit", entry: { ...entry(b.daemonAuth), faceAddressSecret: "no secret at all" } } as never, a.ctx);
+    expect(warned.mock.calls.flat().join("\n")).toMatch(/lights while its own catalog waits/);
+  } finally { warned.mockRestore(); }
+  expect(await verifier.verify({ presenter: `0x${b.daemonAuth.atom.key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" })).toMatchObject({ ok: true });
 });
