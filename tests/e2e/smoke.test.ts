@@ -6,7 +6,7 @@
  *   1. the vessel boots to live with the lares hearth wiki seated (quine default)
  *   2. the vessel catalog carries the operator-minted lares-bag pointer
  *   3. LOAD feeds the hearth carrier-borne (boot meme → 17 records)
- *   4. wiki init + add-bag write the user registry (catalog composition lane)
+ *   4. a place made + add-bag write the user registry (catalog composition lane)
  *
  * Staged-only tests guard on instance.mode — a LIVE target never gets reset,
  * re-seeded, or asserted against genesis state.
@@ -135,11 +135,11 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
     expect(err?.message).toContain("lar://herm/");
   });
 
-  test("wiki init + add-bag compose the user registry", async () => {
-    const g = await lar.cli(["wiki", "init", "garden", "json=true"]);
+  test("a place made + add-bag compose the user registry", async () => {
+    const g = await lar.cli(["put", "title=garden:lar:///", "create=true", "json=true"]);
     expect(g.json?.["ok"]).toBe(true);
     expect((g.json?.["data"] as { recipeUri?: string })?.recipeUri).toMatch(/recipes\/id-[a-z0-9]+$/);
-    const v = await lar.cli(["wiki", "init", "grove", "json=true"]);
+    const v = await lar.cli(["put", "title=grove:lar:///", "create=true", "json=true"]);
     expect(v.json?.["ok"]).toBe(true);
     const grove = String((v.json?.["data"] as { slug?: string })?.slug);
     expect(grove).toMatch(/^id-/);

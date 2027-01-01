@@ -16,7 +16,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the catalog answers at it
     const list = () => lar.cli(["get", "title=lar://catalog/", "filter=[field:kind[registry]]", "all=true", "json=true"]);
     const before = await list();
     expect(before.code, before.stderr).toBe(0);
-    const made = await lar.cli(["wiki", "init", "garden", "json=true"]);
+    const made = await lar.cli(["put", "title=garden:lar:///", "create=true", "json=true"]);
     expect(made.code, made.stderr + made.stdout).toBe(0);
     const garden = `lar:///ha.ka.ba/bags/${String((made.json?.["data"] as { slug?: string })?.slug)}`, at = `title=${garden.replace("lar:///", "lar://catalog/")}`;
     expect(garden).toMatch(/\/id-[a-z0-9]+$/);

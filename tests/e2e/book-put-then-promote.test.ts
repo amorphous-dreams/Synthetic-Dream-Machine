@@ -3,7 +3,7 @@
  *
  * The walk `tools/mesh-scenarios.sh meme` rides on its first hearth, on one staged vessel:
  *
- *   wiki init <book>  →  put title=lar://<book>/…  →  act MOVE <uri> --from <book working> --to <book canon>
+ *   put title=<book>:lar:/// create=true  →  put title=lar://<book>/…  →  act MOVE <uri> --from <book working> --to <book canon>
  *
  *   B1 RED      the put's own answer names the layer it rested in, and a MOVE from THAT layer carries the family.
  *   B2 CONTROL  the canon read says the author's words under the hash of canon's own file. The lines that named the working layer's hands stay
@@ -35,7 +35,7 @@ afterAll(async () => {
 
 describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () => {
   test("B1 RED the put rests in the book's working layer and a MOVE from there carries the family; B2 CONTROL canon answers the author's words under its own file's hash", async () => {
-    const minted = await lar.cli(["wiki", "init", BOOK, "json=true"]);
+    const minted = await lar.cli(["put", `title=${BOOK}:lar:///`, "create=true", "json=true"]);
     expect(minted.json?.["ok"], `mint refused: ${JSON.stringify(minted.json)}`).toBe(true);
     const id = String((minted.json?.["data"] as { slug?: unknown }).slug), WORKING = `lar:///ha.ka.ba/wikis/${id}/working`, CANON = `lar:///ha.ka.ba/bags/${id}`;
 

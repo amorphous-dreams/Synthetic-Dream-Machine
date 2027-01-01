@@ -10,6 +10,8 @@
  *   G4  A rotates the garden's canon twice while B rotates it once: every page of every canon reads on both
  *   G5  A retires the garden while B writes a page in its working layer: the garden stands on both, and the page reads
  *
+ * Both stand in one realm the face made before they part, and each garden gets made there.
+ *
  * The device that writes second wakes while the first stands down, so neither hears the other before it writes.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -19,7 +21,7 @@ import { crossingOpens } from "../harness/crossing.js";
 
 type Side = "A" | "B";
 const SIDES = ["A", "B"] as const;
-const SLUG = "garden", MEET_MS = 120_000;
+const SLUG = "garden", REALM = "play", MEET_MS = 120_000;
 const CANON = `lar:///ha.ka.ba/bags/${SLUG}`, SATCHEL = "lar:///ha.ka.ba/bags/satchel";
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
 const data = (r: CliResult): Record<string, unknown> => (r.json?.["data"] ?? {}) as Record<string, unknown>;
@@ -79,11 +81,17 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
   };
 
   beforeAll(async () => {
-    pair = await openStagedJoinee({ tag: "begin", dial: "pin" });
+    pair = await openStagedJoinee({ tag: "begin", dial: "pin", beforeB: async (a) => {
+      const made = await a.cli(["put", `title=${REALM}:lar:///`, "create=true"]);
+      if (made.code !== 0) throw new Error(`A made no realm: ${said(made)}`);
+    } });
     if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
     up.A = pair.A; up.B = pair.B;
     for (const side of SIDES) seats[side] = { root: house(side).root, port: house(side).port };
     await crossingOpens(pair.B);
+    // Both hold one realm before they part: two realms made apart stay two. A garden with no realm named gets refused, and the refusal lists the realms that device knows.
+    const offers = await meet(async () => said(await house("B").cli(["put", `title=lar://${SLUG}/`, "create=true"])), (at) => at.includes(`${REALM}:lar://${SLUG}/`));
+    expect(offers, "B heard of the realm A made").toContain(`${REALM}:lar://${SLUG}/`);
   });
   afterAll(async () => { for (const side of ["B", "A"] as const) await up[side]?.stopDaemonOnly(); await pair?.stop(); });
 
@@ -91,7 +99,7 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
     const made: Partial<Record<Side, { readonly canon: unknown; readonly satchel: unknown }>> = {};
     beforeAll(async () => {
       await alone(async (side) => {
-        const wiki = await act(side, "wiki", "init", SLUG);
+        const wiki = await act(side, "put", `title=${REALM}:lar://${SLUG}/`, "create=true");
         expect(wiki["status"], `CONTROL: ${side} heard of no garden before it made one`).toBe("minted");
         await writeInto(side, CANON, "canon-page");
         await act(side, "put", `title=${wikiTitle(SLUG, SOUP)}`, `text=${words(side, "soup")}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
@@ -108,7 +116,7 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
         throw error;
       });
       expect(made.B?.canon, "CONTROL: each device began a garden of its own").not.toBe(made.A?.canon);
-      const names = async (side: Side): Promise<unknown> => (await act(side, "wiki", "init", SLUG))["wikiDocUrl"], [onA, onB] = [await names("A"), await names("B")];
+      const names = async (side: Side): Promise<unknown> => (await act(side, "put", `title=${REALM}:lar://${SLUG}/`, "create=true"))["wikiDocUrl"], [onA, onB] = [await names("A"), await names("B")];
       expect(onB, "one garden answers the word on both devices").toBe(onA);
       expect([made.A?.canon, made.B?.canon], "the garden they share gathers the two, and takes the place of neither").not.toContain(onA);
     });
@@ -124,10 +132,12 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
     });
 
     test("G2: one satchel answers on both devices, holding both pages", async () => {
-      const ask = async (side: Side): Promise<unknown> => { const { docUrl, count, alreadyStood } = await act(side, "lar:///carriage.bag.creates", `bag=${SATCHEL}`, "yes=true"); return { docUrl, count, alreadyStood }; };
-      const want = { docUrl: made.A?.satchel, count: 2, alreadyStood: true };
-      const at = await meet(async () => ({ A: await ask("A"), B: await ask("B") }), (now) => JSON.stringify(now) === JSON.stringify({ A: want, B: want }));
-      expect(at).toEqual({ A: want, B: want });
+      const ask = async (side: Side): Promise<{ docUrl: unknown; count: unknown; alreadyStood: unknown }> => { const { docUrl = null, count = null, alreadyStood = null } = await act(side, "lar:///carriage.bag.creates", `bag=${SATCHEL}`, "yes=true"); return { docUrl, count, alreadyStood }; };
+      const one = { docUrl: expect.stringMatching(/^automerge:/), count: 2, alreadyStood: true };
+      const at = await meet(async () => ({ A: await ask("A"), B: await ask("B") }), (now) => now.A.count === 2 && now.B.count === 2 && now.A.docUrl === now.B.docUrl);
+      expect(at).toEqual({ A: one, B: one });
+      expect(at.A.docUrl, "both devices name one document").toBe(at.B.docUrl);
+      expect([made.A?.satchel, made.B?.satchel], "a third document holds both, and neither first one took the other's page").not.toContain(at.A.docUrl);
     });
   });
 

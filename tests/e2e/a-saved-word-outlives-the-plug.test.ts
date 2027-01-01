@@ -55,7 +55,7 @@ describe.skipIf(!stagedTarget || !existsSync(CLI_BIN))("a saved word outlives th
     lar = await openStaged({ root, tag: "plug" });
     port = lar.port;
     expect(await awaitRendezvous(lar)).toBe(true);
-    const init = await lar.cli(["wiki", "init", SLUG, "json=false"]);
+    const init = await lar.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=false"]);
     expect(init.code, said(init)).toBe(0);
   });
   afterAll(async () => {

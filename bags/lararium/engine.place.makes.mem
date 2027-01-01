@@ -1,0 +1,107 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.place.makes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "make a place: a realm with its home wiki, or a wiki in a realm"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.place.makes"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.place.makes"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.place.makes ~ the realm leads, and its wikis stand in it
+
+`put` with a title that names a whole place makes that place. `put title=garden:lar:/// create=true` founds the realm `garden`, with its home wiki standing in it. `put title=garden:lar://notes/ create=true` makes the wiki `notes` in the realm `garden`, which must stand already, so a typing slip founds nothing. An address with no realm in front makes nothing and answers the whole line for each realm this face knows.
+
+Each realm holds its own wikis by word, so `work:lar://notes/` and `garden:lar://notes/` name two. A place goes by an id made by chance, and the words stay in the face's own book of names. A title that names a page reaches `put`'s other card, `lar:///engine.record.puts`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ realm · wiki
+
+```memetic-wikitext
+<<has entity=`example` name=`realm` params=`title/[[garden:lar:///]] create/true ~ found a realm, with its home wiki`>>
+<<has entity=`example` name=`wiki` params=`title/[[garden:lar://notes/]] create/true ~ make a wiki in that realm`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ title · create
+
+```memetic-wikitext
+<<has entity=`arg` name=`title` params=`takes/address needs/required seat/1 as/<place> whole/alone ~ the place: <realm>:lar:/// a realm, <realm>:lar://<wiki>/ a wiki in it`>>
+<<has entity=`arg` name=`create` params=`kind/switch needs/required ~ make it where nothing stands; a place that stands refuses`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ vessel
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the act writes the asking face's own book of names and its own catalog; a locked or unworn face refuses`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ realm-unchosen · realm-unnamed · realm-word-worn · realm-word-kept · address-word-shared
+
+```memetic-wikitext
+<<has entity=`refusal` name=`realm-unchosen` params=`cure/[[engine.place.makes title/[[garden:lar://notes/]] create/true]] ~ the address names no realm; the answer lists a line for each one`>>
+<<has entity=`refusal` name=`realm-unnamed` params=`cure/[[engine.place.makes title/[[garden:lar:///]] create/true]] ~ no realm of this face goes by that word; found it first`>>
+<<has entity=`refusal` name=`realm-word-worn` params=`~ a wiki of this face already goes by that word, and a realm's home would take it too`>>
+<<has entity=`refusal` name=`realm-word-kept` params=`~ the house keeps that word for itself (herm, crossroads, daemon); choose another`>>
+<<has entity=`refusal` name=`address-word-shared` params=`~ two things here wear the word; name one by its realm or its id`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ minted
+
+```memetic-wikitext
+<<has entity=`band` name=`minted` params=`exit/0 fields/[[place slug status standsIn wikiUri canonBag]] ~ status reads minted, completed or already-exists`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp · console
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`spells/[[lares put]] of/place grammar/call ~ the terminal`>>
+<<has entity=`skin` name=`mcp` params=`spells/put of/place ~ the seat`>>
+<<has entity=`skin` name=`console` params=`spells/put of/place ~ a page's button and the one call`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · lar-uri
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9ZGE6uZ6KnBzXk92wkApl5jzq_CsY6bRBFZGWpGurQM`>>
+
+<<^ code=`&#x0004;` to=`?`>>

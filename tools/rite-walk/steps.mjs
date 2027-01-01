@@ -415,7 +415,7 @@ export const STEPS = Object.freeze([
   { id: "wear-referee", prose: "''Wearing another face.''", via: SC, needs: ["unlock-all"], expect: "wears 2", run: wear(2) },
 
   // A shared working layer.
-  { id: "notes-init", lines: [["lares wear 0"], ["lares wiki init notes new-realm=notes", "minted"]], via: SC, needs: ["unlock-all"], expect: "status: minted", run: typed },
+  { id: "notes-init", lines: [["lares wear 0"], ["lares put title=notes:lar:/// create=true", "minted"]], via: SC, needs: ["unlock-all"], expect: "status: minted", run: typed },
   { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0' handle=notes", says: "working layer: wiki notes shares its owner's layer", needs: ["notes-init"], expect: "working layer: wiki notes shares its owner's layer", run: typed },
   { id: "notes-list", fence: "lares wiki share notes list=true", says: "wiki notes:", needs: ["notes-share"], expect: "wiki notes:", run: typed },
   { id: "two-face-put", via: SC, needs: ["notes-share"], expect: "the engineer's page in the working layer · the referee's in its personal layer", quoted: ["a layer that ends in `/working`", "your personal layer, which reaches nobody but you"], run: typed, lines: [

@@ -176,7 +176,7 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
         wikis.push(entry);
       }
     }
-    // User wikis — the catalog RECIPE entries `wiki init` writes (`catalog/recipes/{slug}`).
+    // User wikis — the catalog RECIPE entries `init-wiki` writes (`catalog/recipes/{slug}`).
     const userRecipePrefix = recipeUri("catalog", "");
     const userEntries: typeof wikis = [];
     for (const [title, rec] of Object.entries(catTiddlers)) {

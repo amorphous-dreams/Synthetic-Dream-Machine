@@ -104,7 +104,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     }
     if (lar === kaiHouse) await wears(lar, face);
     step(`${who} holds the pen`);
-    await did(lar, ["wiki", "init", `${who}-shore`]); await did(lar, ["wiki", "add-bag", `${who}-shore`, BAG]);
+    await did(lar, ["put", `title=${who}-shore:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", `${who}-shore`, BAG]);
     await until(`${who} writes`, () => lar.cli(["put", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${who}`)}`, `bag=${BAG}`, "because=realm-book", "create=true", `text=${words}`, "json=true"]), ok);
     await until(`Mara reads ${who}`, () => mara.cli(["get", `title=${wikiTitle("ford-shore", `lar:///t.guest.writes/${who}`)}`, "json=true"]), (r) => said(r).includes(words)); step(`Mara reads ${who}`);
   };
@@ -116,7 +116,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     const kai = await stands("card-kai", "steward", {}, ["engineer"]), ash = await stands("card-ash", "highland"); kaiHouse = kai;
     await did(kai, ["persona", "new", "1", "name=engineer"]); step("three houses stand, and Kai's keeps two faces");
     BAG = String((await did(mara, ["lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ford", "yes=true"]))["bag"]);
-    await did(mara, ["wiki", "init", "ford-shore"]); await did(mara, ["wiki", "add-bag", "ford-shore", BAG]);
+    await did(mara, ["put", "title=ford-shore:lar:///", "create=true"]); await did(mara, ["wiki", "add-bag", "ford-shore", BAG]);
     const first = join(mara.root, "first.mem");
     writeFileSync(first, "<<^ code=`&#x0001;` from=`?` to=`lar:///t.mara.writes/first`>>\n<<^ code=`&#x0002;`>>\n\n```toml meta\nuri-path = \"t.mara.writes/first\"\n```\n\n<<~ ahu slot=`#/count`>>\n\n! count\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n");
     await seedUserBag(mara, first, BAG);

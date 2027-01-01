@@ -5,7 +5,7 @@
  * custody door hands the outcome back on a settled wear, and the CLI answers by it.
  *
  * THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki on this house
- * mints it at the pour, by the one road `wiki init` walks, so a founding runs no `wiki init` by hand. Every face of the one
+ * mints it at the pour, by the one road `init-wiki` walks, so a founding makes no wiki by hand. Every face of the one
  * human seats in every household realm by default; a share entry in `config/share.tid` narrows that, and only an entry does.
  *
  * A leaf reads one of four ways: POURED (its catch-up ran; the reading counts what landed, what the island refused and what

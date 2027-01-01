@@ -40,7 +40,7 @@ const ok = (r: CliResult): boolean => r.json?.["ok"] === true;
 /** The book's address, as its making answers it: the word "ford" stays in its maker's own names, so another person's house reads the address. */
 let BAG = "";
 const read = (): string[] => ["get", `title=${wikiTitle(SHORE, URI)}`, `bag=${BAG}`, "meme=true", "mu=!0"];
-const stackFord = async (lar: LarInstance): Promise<void> => { await did(lar, ["wiki", "init", SHORE]); await did(lar, ["wiki", "add-bag", SHORE, BAG]); };
+const stackFord = async (lar: LarInstance): Promise<void> => { await did(lar, ["put", `title=${SHORE}:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", SHORE, BAG]); };
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat on every device", () => {
   let A: LarInstance, laptop: LarInstance, phone: LarInstance;

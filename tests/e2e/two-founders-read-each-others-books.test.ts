@@ -52,7 +52,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
   };
   const logs = (): string => stood.map((lar, i) => `${"AB"[i]}\n${tail(lar)}`).join("\n");
   const file = (name: string): string => join(A.root, name);
-  const stack = async (lar: LarInstance, slug: string): Promise<void> => { await did(lar, ["wiki", "init", `${slug}-shore`]); await did(lar, ["wiki", "add-bag", `${slug}-shore`, bagOf(slug)]); };
+  const stack = async (lar: LarInstance, slug: string): Promise<void> => { await did(lar, ["put", `title=${slug}-shore:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", `${slug}-shore`, bagOf(slug)]); };
   /** `guest` accepts, `host` opens the admit, the other founder signs it too, and `host` lands it: the guest then calls `host`. */
   const admits = async (host: LarInstance, guest: LarInstance, tag: string): Promise<void> => {
     const other = host === A ? B : A, url = `sync-url=ws://127.0.0.1:${host.port}/ws`;

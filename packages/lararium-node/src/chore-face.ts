@@ -46,7 +46,7 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
  * own working document, or in its own lane's document where the call names that bag. Every other chore still spends the
  * mount's authority alone and refuses from a sibling's session.
  */
-export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "retire-wiki", "leave-wiki", "share-set", "share-apply", "circle-add", "circle-remove"]);
+export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "place-make", "place-turn", "retire-wiki", "leave-wiki", "share-set", "share-apply", "circle-add", "circle-remove"]);
 
 /**
  * The chore-free verbs that still write into a face's daemon layer, each with its reason. A chore-free verb passes the chore

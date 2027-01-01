@@ -111,7 +111,7 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
 
   beforeAll(async () => {
     pair = await openStagedJoinee({ tag: "apart", dial: "pin", beforeB: async (a) => {
-      const made = await a.cli(["wiki", "init", SLUG, "json=true"]);
+      const made = await a.cli(["put", `title=${SLUG}:lar:///`, "create=true", "json=true"]);
       if (made.code !== 0) throw new Error(`A made no wiki: ${said(made)}`);
     } });
     if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);

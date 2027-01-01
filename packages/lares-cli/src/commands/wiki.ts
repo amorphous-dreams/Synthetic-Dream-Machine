@@ -10,7 +10,7 @@
  *
  * Verbs (full E-arc surface ships; the residency acts ride `lares lar:///carriage.*`):
  *   list                       — enumerate the standing wikis
- *   init / open / sync       — lifecycle: mint, set-active, ingest memes
+ *   (a wiki gets made and moved by its address: `lares put title=<realm>:lar://<wiki>/ create=true`, `lares rename`)
  *   retire                   — the owner face's unmint of a shell it minted by mistake (canon untouched)
  *   leave                    — a guest's own act: a wiki another face shared leaves this face's list, or comes back
  *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
@@ -22,7 +22,6 @@
  *                              the record verbs and a filter's pages (`lares get filter=<filter>`)
  */
 
-import { refuseStandingWiki } from "@lararium/mesh/kahu-canon-reach";
 import { vesselDid } from "../env.js";
 import { emit } from "../render.js";
 import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-result.js";
@@ -61,96 +60,6 @@ async function call(
   }
 }
 
-/** The hold a mint takes: held within the budget, or a named refusal that drops no hold. */
-async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; note: string }> {
-  const active = await call("wiki-active", {}, did);
-  const live = (active.status === "error" ? null : summaryOutput(active)) as { held?: unknown; holdBudget?: unknown } | null;
-  const holds = Array.isArray(live?.held) ? live.held.map(String) : [];
-  const budget = typeof live?.holdBudget === "number" ? live.holdBudget : null;
-  if (budget !== null && holds.length >= budget && !holds.includes(slug)) {
-    return { held: false, note: `not held: the hold budget stands full (${holds.length}/${budget}: ${holds.join(", ")}); \`lares wiki release <slug>\` frees one, then \`lares wiki hold ${slug}\` holds this wiki` };
-  }
-  const r = await call("wiki-hold", { slug }, did);
-  const out = (r.status === "error" ? null : summaryOutput(r)) as { held?: unknown; cause?: unknown; detail?: unknown } | null;
-  const held = out?.held === true;
-  const why = typeof out?.cause === "string" ? `${out.cause}: ${String(out.detail ?? "")}` : r.errorMessage ?? "the wiki would not activate";
-  return { held, note: held ? `held (your hold list)` : `not held: ${why}; \`lares wiki hold ${slug}\` retries` };
-}
-
-/**
- * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon entry it reused (the floor's, or the face's
- * own), the recipe entry it wrote. Null where it stood nothing of these.
- */
-export function initCompletedLine(result: Record<string, unknown>): string | null {
-  if (result["status"] !== "completed") return null;
-  const parts: string[] = [];
-  if (result["canonReused"] === "floor") parts.push("canon reused from the floor");
-  else if (result["canonReused"] === "own") parts.push("canon reused from this face's catalog");
-  if (result["recipeWritten"] === true) parts.push("recipe entry written");
-  return parts.length > 0 ? parts.join("; ") : null;
-}
-
-const INIT_USAGE = "usage: lares wiki init <slug> realm=<a realm you have> | new-realm=<a word>";
-
-export async function cmdWikiInit(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error(INIT_USAGE);
-    return 2;
-  }
-  try { refuseStandingWiki(slug, "wiki init"); }
-  catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "wiki-word-kept", message }, human: () => console.error(`init refused: ${message}`) });
-    return 1;
-  }
-  // ITS MAKER PICKS THE REALM, and nothing gets made until they do. The one act (`init-wiki`) stands the wiki there, and its folder follows.
-  const [realm, fresh] = [args.options["realm"], args.options["new-realm"]];
-  if ([realm, fresh].some((one) => one !== undefined && (typeof one !== "string" || one === ""))) { console.error(INIT_USAGE); return 2; }
-  const did    = await vesselDid();
-  if (realm === undefined && fresh === undefined) {
-    const listed = await call("list-wikis", {}, did), house = (listed.status === "error" ? null : summaryOutput(listed)) as { realms?: unknown; wikis?: unknown } | null;
-    const stands = (Array.isArray(house?.wikis) ? house.wikis as { slug?: unknown; called?: unknown }[] : []).some((one) => one.slug === slug || one.called === slug);
-    // A vessel with no face worn keeps no book, so it has no realm to pick.
-    if (!stands && Array.isArray(house?.realms)) {
-      const realms = (house.realms as { word?: unknown }[]).flatMap(({ word }) => typeof word === "string" ? [word] : []).sort();
-      const lines = [...realms.map((word) => `lares wiki init ${slug} realm=${word}`), `lares wiki init ${slug} new-realm=${slug}`];
-      const message = `"${slug}" stands in no realm until you pick one, so nothing got made`;
-      emit(args, { ok: false, error: { code: "realm-unchosen", message }, human: () => { console.error(`init waits: ${message}:`); for (const line of lines) console.error(`  ${line}`); } });
-      return 2;
-    }
-  }
-  const r = await call("init-wiki", { slug, ...(realm === undefined ? {} : { realm }), ...(fresh === undefined ? {} : { "new-realm": fresh }) }, did);
-  if (r.status === "error") {
-    const msg = r.errorMessage ?? "unknown";
-    emit(args, { ok: false, requestId: r.requestId, error: msg, human: () => console.error(`init failed: ${msg}`) });
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  // The mint holds the wiki it mints within the hold budget; past it the wiki stands cold, and a read or a put reaches its layers all the
-  // same (K1). A wiki that already stood is left as it was.
-  const hold = result["status"] === "minted" || result["status"] === "completed" ? await holdTheMint(slug, did) : null;
-  const standsIn = Array.isArray(result["standsIn"]) ? result["standsIn"].map(String) : [];
-  emit(args, {
-    ok: true, requestId: r.requestId, data: { slug, ...result, ...(hold ? { held: hold.held, holdNote: hold.note } : {}) },
-    human: () => {
-      console.log("");
-      console.log(`wiki: ${slug}`);
-      console.log(`  status:    ${result["status"]}`);
-      const done = initCompletedLine(result);
-      if (done) console.log(`  completed: ${done}`);
-      console.log(`  wiki URI:  ${result["wikiUri"]}`);
-      console.log(`  canon bag: ${result["canonBag"]}`);
-      console.log(`  canon doc: ${result["wikiDocUrl"]}`);
-      console.log(`  recipe:    ${result["recipeUri"]}`);
-      if (hold) console.log(`  hold:      ${hold.note}`);
-      if (standsIn.length > 0) console.log(`  realm:     ${standsIn.join(" and ")}`);
-      console.log("");
-    },
-  });
-  return 0;
-}
-
 const RETIRE_USAGE = "usage: lares wiki retire <slug> [dry-run=true] [force=true count=<records>]";
 /** The refusals `retire-wiki` (and the session door before it) names by code (`<code>: <detail>`); any other failure reads as the transport's. */
 const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open)\b/;
@@ -169,7 +78,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 };
 
 /**
- * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
+ * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face laid over a slug (its catalog
  * entries) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face opened by the `cli` hand, so a seat session refuses at the
@@ -246,7 +155,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       console.log(`  kept:                  ${kept.canonBag ?? `bags/${slug}`} (its document and files untouched)`);
       if (kept.canonDoc) console.log(`  canon doc kept:        ${kept.canonDoc} (a re-mint that finds a floor canon entry reuses it; one that finds none mints a fresh one and leaves this one orphaned)`);
       if (done.folder) console.log(`  folder set aside:      ${done.folder.to} (renamed, never deleted)`);
-      console.log(`  next: wear the face that should hold it, then \`lares wiki init ${slug}\``);
+      console.log(`  next: wear the face that should hold it, then \`lares put title=${slug}:lar:/// create=true\``);
       console.log("");
     },
   });
@@ -398,7 +307,6 @@ const ofWiki = (name: string, verb: WikiSubcommand, second?: string): WikiSubcom
 
 /** The wiki door's verbs, each to its handler; each verb's words ride its carrier (`lares help wiki <verb>`). */
 const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">, WikiSubcommand>> = {
-  "init":         (a) => cmdWikiInit(a),
   "retire":       ofWiki("retire", (a) => cmdWikiRetire(a)),
   "leave":        cmdWikiLeave,
   "share":        cmdShare("wiki"),
