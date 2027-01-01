@@ -577,7 +577,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     idbName = b.idbName;
     // THE KEEPER SEATS FIRST: this worker's life mints here, where it stands its house, and the keeper names it as holding the
     // store; every custody door on this thread then reaches the keeper's keys.
-    house = (env.keeper ? env.keeper.then((port) => { keeperClient = dialBrowserKeeper({ idbName: b.idbName, port }); }) : Promise.resolve()).then(() => standVesselHouse<BrowserVesselResult>({
+    // No house stands before the keeper said what it holds: until then a face that stands open there reads as shut here.
+    house = (env.keeper ? env.keeper.then((port) => { keeperClient = dialBrowserKeeper({ idbName: b.idbName, port }); return keeperClient.opened; }) : Promise.resolve()).then(() => standVesselHouse<BrowserVesselResult>({
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
