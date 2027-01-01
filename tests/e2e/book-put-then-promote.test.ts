@@ -18,8 +18,6 @@ import { stagedTarget, targetInstance, wikiCanonBagDir, wikiWorkspaceDir, type L
 
 const BOOK    = "put-promote-book";
 const URI     = "lar:///t.witness.npc/inventory";
-const WORKING = `lar:///ha.ka.ba/wikis/${BOOK}/working`;
-const CANON   = `lar:///ha.ka.ba/bags/${BOOK}`;
 const MEME = [
   "<<^ code=`&#x0001;` from=`?` to=`" + URI + "`>>", "<<^ code=`&#x0002;`>>", "",
   "```toml meta", 'uri-path = "t.witness.npc/inventory"', 'bag = "backpack: rope, lantern"', "```", "",
@@ -39,6 +37,7 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
   test("B1 RED the put rests in the book's working layer and a MOVE from there carries the family; B2 CONTROL canon answers the author's words under its own file's hash", async () => {
     const minted = await lar.cli(["wiki", "init", BOOK, "json=true"]);
     expect(minted.json?.["ok"], `mint refused: ${JSON.stringify(minted.json)}`).toBe(true);
+    const id = String((minted.json?.["data"] as { slug?: unknown }).slug), WORKING = `lar:///ha.ka.ba/wikis/${id}/working`, CANON = `lar:///ha.ka.ba/bags/${id}`;
 
     const file = join(lar.root, "npc.mem");
     writeFileSync(file, MEME);

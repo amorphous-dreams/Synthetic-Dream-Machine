@@ -2780,6 +2780,8 @@ async function prepareNodeBootOn(
           if (word !== undefined) markFolder(larHouseRoot(), { folder }, { id: slug, word });
           if (realm !== undefined) placeFounded(larHouseRoot(), slug, { realm, owner: folder });
           settleOwnWiki(larHouseRoot(), slug, { folder });
+          for (const w of readWorkspaces()) if (w.slug === slug && unmadeFolders.delete(resolvePath(w.dir))) laidFolders.add(resolvePath(w.dir));
+          folderLaid();
           // A folder that already holds files founds its wiki through the pour, which clears before it mints.
           const shelf = wikiHomeOf(larHouseRoot(), slug, folder)?.shelf("wikis") ?? null, dir = shelf === null ? null : join(shelf, folderWordOf(larHouseRoot(), slug));
           if (dir !== null && mirrorFiles(dir).length === 0) void bornClean(id, dir).catch((err: unknown) => console.warn(`[realms] ${slug}: a retired wiki's agreements stay (${err instanceof Error ? err.message : String(err)})`));
@@ -5226,6 +5228,8 @@ async function prepareNodeBootOn(
   // face's pour arms the watch no start could, since the folder stood nowhere then. Folders named ahead of the pour's arm wait here.
   const laidFolders = new Set<string>();
   let folderLaid: () => void = () => {};
+  /** The bound workspaces whose wiki nobody has made yet, by folder: each arms at its wiki's making. */
+  const unmadeFolders = new Set<string>();
   /** A wiki stands that an earlier reference found nowhere: the worn face's pour lands the files that waited for it. */
   let wikiStood: (slug: string) => void = () => {};
   /** The catalog each wiki lookup reads on this thread, from the moment the pool stands. */
@@ -5821,7 +5825,7 @@ async function prepareNodeBootOn(
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
           // EACH WIKI THE ISLAND LISTS STANDS IN THIS THREAD'S CATALOG before any folder pours into it (`catalogNames`).
-          const standing = await askDaemon("list-wikis", {}).then((a) => ((a as { wikis?: unknown } | null)?.wikis ?? []) as Array<{ uri?: unknown; kind?: unknown; automergeUrl?: unknown }>, () => []);
+          const standing = await askDaemon("list-wikis", {}).then((a) => ((a as { wikis?: unknown } | null)?.wikis ?? []) as Array<{ slug?: unknown; uri?: unknown; kind?: unknown; automergeUrl?: unknown }>, () => []);
           const listedBags = standing.flatMap((w) => w.kind === "user" && typeof w.automergeUrl === "string" && typeof w.uri === "string" ? [w.uri] : []);
           if (lookupCatalog && catalogViewOf(lookupCatalog)?.faceHandle() && !await catalogNames(lookupCatalog as never, listedBags, pourEnds,
             (waits) => console.log(`[faces] the folders wait for this vessel's catalog to name ${waits.join(" · ")}`))) return;
@@ -5860,6 +5864,12 @@ async function prepareNodeBootOn(
             if (leaf !== undefined && isNamed(leaf)) continue;
             const outside = leaf !== undefined ? outsideOf(leaf) : null;
             if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
+            // A SHARE MAY NAME A FOLDER BEFORE ITS WIKI STANDS: the word leads to no bag yet, so the folder waits for the wiki and takes its watch then.
+            if (leaf === undefined && standing.length > 0 && !isPlaceWiki(slug) && !standing.some((w) => w.slug === slug)) {
+              unmadeFolders.add(resolvePath(dir));
+              console.log(`[workspaces] ${name}: this face holds no wiki "${slug}" yet, so the folder waits for one`);
+              continue;
+            }
             const canon = canonPoured.get(slug);
             pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree, canon !== undefined ? { behind: canon } : {}) });
           }
@@ -5879,7 +5889,7 @@ async function prepareNodeBootOn(
             const runs = runsAs(leaf), canon = canonPoured.get(runs);
             pouring.push({ leaf: at, slug: runs, watch: armWorkspace(runs, leaf.dir, at, pool, canon !== undefined ? { behind: canon } : {}) });
           }
-          const watched = new Set([...folders.map((f) => resolvePath(f.dir)), ...leaves.map((l) => l.dir)]);
+          const watched = new Set([...folders.map((f) => resolvePath(f.dir)), ...leaves.map((l) => l.dir)].filter((dir) => !unmadeFolders.has(dir)));
           folderLaid = (): void => {
             if (downed) return;
             for (const { slug, dir, name, tree } of readWorkspaces()) {

@@ -48,6 +48,9 @@ const threads = (): Map<string, string> => new Map(readdirSync("/proc/self/task"
   try { return [[id, readFileSync(`/proc/self/task/${id}/comm`, "utf8").trim()] as const]; } catch { return []; }
 }));
 
+/** The id a wiki took at its making: a verb pressed by its own name takes it. */
+const madeId = (said: string): string => { expect(said, said.slice(0, 600)).toContain('"status":"done"'); return /"slug":"(id-[a-z2-7]{26})"/.exec(said)![1]!; };
+
 describe("a wear moves the pointer among lit faces", () => {
   let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;
   let release = (): void => {};
@@ -300,26 +303,34 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(1);
     const title = "lar://almanac/ha.ka.ba/memory/a-day";
     const lands = async (answer: Promise<string>): Promise<string> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); return said; };
-    await lands(place("init-wiki", { slug: "almanac" }));
+    const twos = madeId(await lands(place("init-wiki", { slug: "almanac" })));
     await lands(call({ title, text: "two's day" }, "put"));
     await wear(0);
-    await lands(place("init-wiki", { slug: "almanac" }));
+    const ones = madeId(await lands(place("init-wiki", { slug: "almanac" })));
     await lands(call({ title: "lar://almanac/#Draft%20of%20a-day", text: "half a day", fields: { "draft.of": "a-day", "draft.title": "a-day" } }, "put"));
     seated = 0;
     // A half-typed page rests in the draft layer: the retire names it, and nothing leaves.
-    expect(await lands(place("retire-wiki", { slug: "almanac", "dry-run": true }))).toMatch(/"total":1/);
-    expect(await place("retire-wiki", { slug: "almanac" })).toContain("wiki-not-empty");
-    expect(await lands(place("retire-wiki", { slug: "almanac", force: true, count: 1 }))).toContain('"status":"retired"');
-    expect(await place("list-wikis", {})).not.toContain('"almanac"');
+    expect(await lands(place("retire-wiki", { slug: ones, "dry-run": true }))).toMatch(/"total":1/);
+    expect(await place("retire-wiki", { slug: ones })).toContain("wiki-not-empty");
+    expect(await lands(place("retire-wiki", { slug: ones, force: true, count: 1 }))).toContain('"status":"retired"');
+    expect(await place("list-wikis", {})).not.toContain(ones);
     expect([seated, vessel.mountOrdinal()], "the seat stayed").toEqual([0, 1]);
     await wear(1);
-    expect(await place("list-wikis", {})).toContain('"almanac"');
+    expect(await place("list-wikis", {})).toContain(twos);
     expect(await reads(title)).toContain("two's day");
   });
 
   test("P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears and whichever sits", async () => {
     await seats(1);
-    expect(await place("init-wiki", { slug: "workbench" })).toContain('"status":"done"');
+    // A file lay in the bound folder before anybody made its wiki.
+    const older = join(ROOT, "workspaces", "workbench", "ha.ka.ba", "memory", "an-older-plank.tid");
+    mkdirSync(join(older, ".."), { recursive: true });
+    writeFileSync(older, "title: lar:///ha.ka.ba/memory/an-older-plank\ntype: text/vnd.tiddlywiki\n\nlay here first\n");
+    const bench = madeId(await place("init-wiki", { slug: "workbench" }));
+    const first = "lar://workbench/ha.ka.ba/memory/an-older-plank";
+    await expect.poll(() => reads(first), { timeout: 60_000, interval: 500 }).toContain("lay here first");
+    edits(older, "lay here first", "lay here and changed");
+    await expect.poll(() => reads(first), { timeout: 60_000, interval: 500 }).toContain("lay here and changed");
     const title = "lar://workbench/ha.ka.ba/memory/a-plank";
     const put = await call({ title, text: "a plank rests" }, "put");
     expect(put, put.slice(0, 600)).toContain('"status":"done"');
@@ -337,7 +348,7 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(0);
     edits(file, "a plank sawn", "a plank planed");
     await new Promise((done) => setTimeout(done, 3_000));
-    expect(await place("list-wikis", {})).not.toContain('"workbench"');
+    expect(await place("list-wikis", {})).not.toContain(bench);
     expect(await reads(title)).not.toContain("a plank");
     await wear(1);
     await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank planed");
@@ -353,15 +364,18 @@ describe("a wear moves the pointer among lit faces", () => {
     // The code answers for itself: a filter operator that says it runs, asked through each face's own door.
     const module = { title: "lar://workshop/ha.ka.ba/rites/a-rite", text: "exports.arite=function(){return [\"the rite runs\"];};", fields: { type: "application/javascript", "module-type": "filteroperator" } };
     const answers = (): Promise<string> => call({ title: "lar://workshop/", filter: "[arite[]]" });
+    let workshop = "";
     for (const face of [1, 0]) {
       await seats(face);
-      for (const ask of [() => place("init-wiki", { slug: "workshop" }), () => call(module, "put")]) { const said = await ask(); expect(said, said.slice(0, 600)).toContain('"status":"done"'); }
-      await vessel.restartWiki("workshop");
+      workshop = madeId(await place("init-wiki", { slug: "workshop" }));
+      const said = await call(module, "put");
+      expect(said, said.slice(0, 600)).toContain('"status":"done"');
+      await vessel.restartWiki(workshop);
       await expect.poll(answers, { timeout: 60_000, interval: 500 }).toContain("the rite runs");
     }
     // Below the hand's gate: what a person sets aside lands in the first face's own store and on its own board.
     const board = (action: "list" | "raise" | "lower", digest?: string): Promise<Record<string, unknown>> =>
-      runPromoteVerb({ repo: vessel.repo, catalogUrl: readCatalogPointer(STORAGE)!, face: 0, action, args: { recipe: "workshop", ...(digest ? { digest } : {}) }, casDir: larDataDir(), restartWiki: (wiki, at) => vessel.restartWiki(wiki, at) });
+      runPromoteVerb({ repo: vessel.repo, catalogUrl: readCatalogPointer(STORAGE)!, face: 0, action, args: { recipe: workshop, ...(digest ? { digest } : {}) }, casDir: larDataDir(), restartWiki: (wiki, at) => vessel.restartWiki(wiki, at) });
     const { running } = await board("list") as { running: Array<{ title: string; digest: string }> };
     const digest = running.find((one) => one.title.endsWith("a-rite"))!.digest;
     await board("raise", digest);

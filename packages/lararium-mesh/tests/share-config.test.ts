@@ -13,7 +13,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, faceKeyOf, householdShareEntries, keyedShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, faceKeyOf, householdShareEntries, unseatedHousehold, keyedShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
@@ -134,6 +134,12 @@ describe("the share config", () => {
 });
 
 describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
+  test("RED: each face hears the maker's own word, and a word no address spells leaves the id alone to open it", () => {
+    const words = new Map([["kahu", "Forge Notes"], ["forge", "???"], ["plain", "garden"]]);
+    const said = householdShareEntries([], [...words.keys()], () => "hearth", FACES, (slug) => words.get(slug) ?? null);
+    expect(Object.fromEntries(said.map((entry) => [entry.slug, entry.handle]))).toEqual({ forge: undefined, kahu: "Forge Notes", plain: "garden" });
+  });
+
   const faces: ShareFace[] = [{ handleIndex: 0, key: "hearth", petname: "a" }, { handleIndex: 1, key: "second", petname: "b" }, { handleIndex: 2, key: "third", petname: "c" }];
   test("RED: a realm wiki no entry names takes the default entry, and the landing owes every sibling face a writer's grant", () => {
     const entries = householdShareEntries([], ["kahu", "forge"], () => "hearth", faces);
@@ -190,6 +196,7 @@ describe("household scope by default (operator ruling 2026-12-09): every face of
   test("RED: a default entry names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default entry this landing", () => {
     const entries = householdShareEntries([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null), faces);
     expect(entries.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
+    expect(unseatedHousehold(["kahu", "forge", "herm", "daemon"], entries, faces), "the wiki nobody here made says so; the herm and a private one stay quiet").toEqual(["forge"]);
   });
 });
 
