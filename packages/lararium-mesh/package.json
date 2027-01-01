@@ -61,7 +61,6 @@
     "./gate-exchange": null,
     "./gate-withdrawal-store": null,
     "./gaussian-cmi": null,
-    "./handle-announce": null,
     "./holder-continuity": null,
     "./holdings-witness": null,
     "./hosting-delegation": null,

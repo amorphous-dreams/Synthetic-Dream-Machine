@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "follow a nym by adding it to a circle, local and private"
+role      = "put somebody in one of my circles, in my own names book"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.circle.follows"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,9 +14,13 @@ uri-path  = "face.circle.follows"
 
 <<~ ahu slot=`#/head`>>
 
-! face.circle.follows ~ the follow: recognise the nym, label it, add it to a circle
+! face.circle.follows ~ the follow: put somebody in one of my circles
 
-`lares circle add <nym> to=<circle>` follows a nym in one gesture over three local stores: the handle-book recognises it (already known, or TOFU-admitted from a carried self-certifying card, `card=<file>`), `petname=<label>` sets its private local label, and the circle takes it. The membership rides the private circles doc, which syncs to the operator's own devices and never federates to a stranger. An unmet nym with no card refuses: carry its card first.
+`lares circle add <nym> to=<circle>` writes one page for the person in the worn face's own names book and tags it with the circle, which gets made where no circle goes by that word. `petname=<word>` holds my own word for them, and their published word never rests on that page. The book travels to each device of that face and to nobody else.
+
+A page's own boxes turn the same tag with no verb: see the page of anybody I know, or the Following panel.
+
+''Their signed card'' rests beside the page, off the boards this house holds or carried by `card=`. Somebody whose card has not come still gets a page, and the answer says so: their lasting id grows from their name's first signed act, so a later card proves itself against it or never counts. A carried card that proves false refuses, and nobody gets followed on the strength of it.
 
 <<~/ahu>>
 
@@ -25,8 +29,8 @@ uri-path  = "face.circle.follows"
 !! shows ~ follow · admit
 
 ```memetic-wikitext
-<<has entity=`example` name=`follow` params=`nym/<nym> ~ follow a known nym`>>
-<<has entity=`example` name=`admit` params=`nym/<nym> card/card.json petname/Mara ~ admit an unmet nym from its card and follow it`>>
+<<has entity=`example` name=`follow` params=`nym/<nym> ~ follow somebody by their lasting id`>>
+<<has entity=`example` name=`admit` params=`nym/<nym> card/card.json petname/Mara ~ follow somebody by the card they handed me`>>
 ```
 
 <<~/ahu>>
@@ -37,9 +41,9 @@ uri-path  = "face.circle.follows"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`nym` params=`takes/nym needs/required seat/1 as/<nym> ~ the handle's lasting id, which holds while its key and its name turn`>>
-<<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle; following, the primary system circle, stands by default`>>
-<<has entity=`arg` name=`petname` params=`takes/label ~ the nym's private local label`>>
-<<has entity=`arg` name=`card` params=`takes/host-path ~ a carried HandleCard JSON file that TOFU-admits an unmet nym`>>
+<<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle, by my own word for it; following stands by default`>>
+<<has entity=`arg` name=`petname` params=`takes/label ~ my own word for them`>>
+<<has entity=`arg` name=`card` params=`takes/host-path ~ their signed card: a file, a dash for stdin, or the card token itself`>>
 ```
 
 <<~/ahu>>
@@ -58,11 +62,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · error
+!! refuses ~ usage · no-such-person · card-rejected · not-here-yet
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.circle.follows nym/<nym>]] ~ add needs a nym; an unmet nym with no card refuses (FollowRefused); a card file that reads no JSON refuses`>>
-<<has entity=`refusal` name=`error` params=`~ the follow store refused; the line names why`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.circle.follows nym/<nym>]] ~ add needs a nym or a card; a card that does not read refuses`>>
+<<has entity=`refusal` name=`no-such-person` params=`~ the nym spells nobody's lasting id, whole`>>
+<<has entity=`refusal` name=`card-rejected` params=`~ the carried card belongs to another name or proves false; nobody got followed`>>
+<<has entity=`refusal` name=`not-here-yet` params=`~ this face's book of names has not reached this device yet`>>
 ```
 
 <<~/ahu>>
@@ -72,7 +78,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ followed
 
 ```memetic-wikitext
-<<has entity=`band` name=`followed` params=`exit/0 fields/[[nym circle recognized petname federated]] ~ the nym stands in the circle; federated reads false`>>
+<<has entity=`band` name=`followed` params=`exit/0 fields/[[nym circle added heard word petname federated]] ~ they stand in the circle; heard says what their card proves here, unheard where none has come`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NnJI7W26wQQn00OByb1QXBEcwt2SY3HgLaam8oGxL54`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6Kun0v7HOyIHftwhr7TGIOuDyE8sPhVv7K7Mz_sIPBg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -87,6 +87,22 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     expect(inside("the cousins")).toEqual([CY]);
   });
 
+  test("the panel lists each circle with its people under my word or their public one, takes somebody out, and follows by a whole id alone", () => {
+    const family = circle("family"), DEE = `${SHELF}handle-${"d".repeat(64)}`, at = () => {
+      const box = doc.createElement("div"), widget = wiki.makeTranscludeWidget("$:/lares/ui/circle-surface", { document: doc, importPageMacros: true }); widget.render(box, null);
+      const buttons = (one: Widget, cls: string): Widget[] => [...(one.parseTreeNode?.type === "button" && (one as unknown as { getAttribute(n: string): string }).getAttribute("class") === cls ? [one] : []), ...(one.children ?? []).flatMap((child) => buttons(child, cls))];
+      return { html: box.innerHTML, buttons: (cls: string) => buttons(widget, cls) as unknown as { invokeActions(by: unknown, event: object): void; getAttribute(n: string): string }[] };
+    };
+    page(BEN, [FOLLOWING, family], "Benny"); page(CY, [family, BLOCKED]);
+    wiki.addTiddler({ title: `$:/status/lares/names/${BEN.slice(SHELF.length)}`, nym: BEN.slice(SHELF.length), stands: "stands", word: "Kiln" });
+    expect(at().html.match(/Benny/g)).toHaveLength(2); expect(at().html).toContain("goes by Kiln");
+    expect(at().buttons("lares-circle-unfollow"), "Ben twice, Cy under the block alone").toHaveLength(3);
+    const first = at().buttons("lares-circle-unfollow")[0]!; first.invokeActions(first, {});
+    expect([inside("following"), inside("family"), inside("blocked")]).toEqual([[BEN], [], [CY]]);
+    const follow = (typed: string): string => { wiki.addTiddler({ title: "$:/temp/lares/circles/typed", text: typed }); const button = at().buttons("lares-circle-follow")[0]!, shut = button.getAttribute("disabled"); if (shut === "no") button.invokeActions(button, {}); return shut; };
+    expect([follow("handle-abc"), follow(` ${DEE.slice(SHELF.length)} `), inside("following")]).toEqual(["yes", "no", [BEN, DEE]]);
+  });
+
   test("one box writes one tag and leaves the rest of the page, and no other page draws the boxes", () => {
     page(BEN, ["old friend"], "Benny");
     drawn(BEN).press(FOLLOWING, true);

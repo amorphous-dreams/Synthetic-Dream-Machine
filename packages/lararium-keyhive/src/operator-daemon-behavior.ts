@@ -30,7 +30,7 @@ import {
   makePersonaStateReactor,
   makeHandStateReactor,
   runLocalVerb, INTENT_VIEW_CAP, MemoryTiddlerStore,
-  makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
+  makeOfferMakeReactor, offerCanonOf, paintIntents, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, 
   islandShore, wordsOwed, WORDS_OWED_VERB, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
@@ -1120,7 +1120,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // THE WIKI, SHARE AND CIRCLE VERBS (`house-verbs`) stand here, beside the engine.
       const answered: AnsweredHouse = async (verb, answer) => {
-        if (verb === "circle-add" || verb === "circle-remove" || verb === "circle-list") paintCircle(ctx.tw5, answer);
         // A RETIRED SHELL OR A MOVED SEAT CLOSES THE NAMED WIKIS' ENGINES: each composed over the layers its face held then, so the next ask
         // composes afresh.
         if (movesASeat(verb, answer)) {

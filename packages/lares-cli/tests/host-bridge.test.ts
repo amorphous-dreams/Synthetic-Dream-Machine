@@ -213,7 +213,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     expect(ok(["nexus", "admit-take", `${W}/admit.json`])).toEqual(["nexus", "admit-take", "/workspace/admit.json"]);
     expect(ok(["fleet", "join", "land", `${H}/config/answer.json`])).toEqual(["fleet", "join", "land", "/lar/config/answer.json"]);
     expect(ok(["nexus", "seal", "roll", "file", `${W}/r.mem`])).toEqual(["nexus", "seal", "roll", "file", "/workspace/r.mem"]);
-    expect(ok(["circle", "card", `@${W}/card.txt`])).toEqual(["circle", "card", "@/workspace/card.txt"]);
+    expect(ok(["circle", "add", `card=${W}/card.txt`])).toEqual(["circle", "add", "card=/workspace/card.txt"]);
   });
 
   it("a relative path reads from the cwd: inside the checkout it lands under /workspace", () => {

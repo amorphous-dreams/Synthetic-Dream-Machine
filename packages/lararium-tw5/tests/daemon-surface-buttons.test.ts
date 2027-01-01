@@ -5,8 +5,8 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import {
-  DAEMON_UI_TIDDLERS, DAEMON_PERSONA_TIDDLERS, DAEMON_CIRCLE_TIDDLERS, DAEMON_INTENT_TIDDLERS, DAEMON_ROSTER_TIDDLERS,
-  SWITCHER_STATE_TITLE, PERSONA_STATE_TITLE, CIRCLE_STATE_TITLE, ROSTER_STATE_TITLE, INTENT_VIEW_CAP,
+  DAEMON_UI_TIDDLERS, DAEMON_PERSONA_TIDDLERS, DAEMON_INTENT_TIDDLERS, DAEMON_ROSTER_TIDDLERS,
+  SWITCHER_STATE_TITLE, PERSONA_STATE_TITLE, ROSTER_STATE_TITLE, INTENT_VIEW_CAP,
 } from "../src/index.js";
 import { PERSONA_MINT_NAME_TITLE } from "../src/daemon-persona-tiddlers.js";
 import { recordSurface, type RecordedSurface } from "./recorded-surface.js";
@@ -32,11 +32,6 @@ const FAMILIES: ReadonlyArray<{ name: string; specs: readonly Spec[]; marker: st
     name: "persona", specs: DAEMON_PERSONA_TIDDLERS as readonly Spec[], marker: "lares-persona-mint-btn",
     state: [{ title: PERSONA_STATE_TITLE, list: "0 1", active: "0", held: "0", others: "AFaceThisBrowserHolds", custody: "sealed", custodyClears: "face h0" }],
     clicks: [{ verb: "persona-wear", cls: "lares-persona-wear" }, { verb: "persona-mint", cls: "lares-persona-mint-btn" }, { verb: "custody-clear", cls: "lares-persona-clear-btn" }],
-  },
-  {
-    name: "circle", specs: DAEMON_CIRCLE_TIDDLERS as readonly Spec[], marker: "lares-circle-unfollow",
-    state: [{ title: CIRCLE_STATE_TITLE, list: "0", "nym-0": "nym-a", circle: "following" }],
-    clicks: [{ verb: "circle-remove", cls: "lares-circle-unfollow" }],
   },
   {
     name: "intent", specs: DAEMON_INTENT_TIDDLERS as readonly Spec[], marker: "data-lares-intent-refresh",

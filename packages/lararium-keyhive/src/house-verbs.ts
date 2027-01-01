@@ -2,8 +2,7 @@
  * house-verbs — THE VERBS THAT WRITE A FACE'S CATALOG, ITS SHARES AND ITS CIRCLES, stood where the vessel's documents rest.
  *
  * One stand of this module serves a vessel: a face founds, lists and retires its wikis, composes their recipes, shares them and
- * keeps its circles here. It reads documents, catalogs and hives through `face-bindings`, and holds no engine: a circle's answer
- * names its members, and whoever holds an engine paints them.
+ * keeps its circles here. It reads documents, catalogs and hives through `face-bindings`, and holds no engine.
  *
  * ONE STAND PER VESSEL. On a node the daemon island stands it on its own table. In a browser the vessel worker stands it.
  *
@@ -14,7 +13,7 @@
  */
 import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
-  VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
+  VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
   makeShareListReactor, makeShareSetReactor, findOrThrow, readShareEntries, vesselStateOf,
   type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
@@ -27,8 +26,6 @@ import { spellsId } from "@lararium/mesh/place-book";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { faceWho } from "@lararium/mesh/face-who";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -37,10 +34,13 @@ import { mkDaemonWikiSeatsMoved, type IslandMsg_Manifest, type JoinedFaceAuth } 
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import type { CapTier } from "@lararium/mesh/cap-tier";
-import type { DocHandle } from "@lararium/mesh/automerge";
+import type { AutomergeUrl, DocHandle } from "@lararium/mesh/automerge";
+import { personaKelBoardDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { crossroadsNexus } from "@lararium/mesh/who-face";
 import { bareId as bareKey } from "./bare-id.js";
 import type { BindingContext, FaceBindings } from "./face-bindings.js";
 import { LEAVE_WIKI_SPEC, endHandedWiki, guestHalfOf, makeLeaveWikiReactor, watchLeftWikis, type GuestWikiPorts } from "./guest-wiki.js";
+import { makePeopleVerbs } from "./people-verbs.js";
 import { followHandedBags } from "./handed-bags.js";
 import { landsUnderAHand } from "./layer-seats.js";
 import { watchLateWords } from "./late-words.js";
@@ -154,56 +154,26 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     return auth.atom.key;
   };
 
-  // The FOLLOW-GRAPH verbs — the SOURCE OF TRUTH over the sovereign circles doc. "Adding to a circle IS
-  // the follow"; circle-add/circle-remove write circles.memberDids, circle-list reads it back. The daemon
-  // reaches this face's `circles-<tag>` by ACCESS off the catalog registry — access≠load, write-
-  // then-sync. The circles doc rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator (so a follow
-  // lands on ALL the operator's own devices) and the DeterministicFederationGate NEVER volunteers it to a
-  // cross-operator (the circles doc sits outside its federatable set). A follow writes ONLY the circles doc — no board shore
-  // is reachable here, the never-federates wall made structural. `ctx.tw5` lets a mutation/list re-render
-  // the daemon follow surface (a browser paints it; a headless node daemon rests the temp tiddler).
   if (ctx.floorUrl) {
     // The registry a face's planes answer to: the persona, circles, identities, sessions and intents planes share one tag and one home.
-    const facePlane = ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null;
-    // THE FOLLOW GRAPH BELONGS TO THE FACE THAT IS WORN, AND A FACE'S PLANES ARE USER BAGS.
-    //
-    // `circles-<tag>` names this PersonaGroup's own circles, derived off the same tag as its persona
-    // plane, so a vessel holding a multitude reads the circles of the face it stands in and never
-    // another's. The tag comes from the plane id itself — the name is the index — so nothing here holds
-    // a second copy to drift from.
-    //
-    // It resolves from the catalog registry, beside the persona plane it shares a tag with: the oracle plane names the SYSTEM
-    // bags, the universal floor every vessel carries, and a person's relations are not universal. Which
-    // registry a face's planes answer to reads as an OWNERSHIP question rather than a measured one — the
-    // pair matches wherever both halves are written, so evidence alone never settled it (canon:
-    // wiki-layer-ontology, ruled by the operator).
-    const resolveCirclesStore = async () => {
-      const face = auth.personaGroupId ? personaSiblingBagIds(personaBagIdFor(auth.personaGroupId)) : null;
-      if (!face) throw new Error("circle-verb: this vessel's PersonaGroup plane names no face");
-      if (!facePlane) throw new Error("circle-verb: this place carries no catalog plane — a user bag has no registry to resolve from");
-      const store = await facePlane.storeOf(face.circles);
-      if (!store) throw new Error(`circle-verb: ${face.circles} unresolved — the catalog registry names no such plane for the face this vessel wears`);
-      return store;
-    };
-    // THIS device's own did (M5′): `cold-boot-ceremony` mints a fresh genesis follow's dot as
-    // `<did>.0` off this SAME `vesselVerifyingKey` — injecting it here as the replica id keeps every
-    // circle-verb dot this device mints disjoint from every OTHER device of the same operator by
-    // construction, matching the dot a device's own genesis follow already carries.
-    const circleReactors = auth.personaGroupId && auth.atom ? makeCircleReactors({
-      resolveStore: resolveCirclesStore,
-      replica: didFromVerifyingKey(auth.atom.key),
-    }) : null;
-
     // A FACE'S OWN NAMES ANSWER NO VERB. The private pet-name and the declared Handle ride the persona plane, and
     // the vessel's main thread writes them there from its custody door, only onto a plane whose rest seals (the
     // node package's `sealed-acts`, entries `selves.read` and `selves.carry`). A verb's outcome rests in the daemon's document in the clear and the
     // digest of its arguments rests in a receipt, so no table registers a verb that takes or answers a
     // pet-name or a declared Handle.
-    // THE FOLLOW-GRAPH RIDES THE FACE. Founding writes the circles doc in the same breath as the PersonaGroup plane, and the boot
-    // refuses a partial set outright, so the two stand or fall together; absent a face each verb answers with the act that lights one.
-    register("circle-add",    circleReactors?.add    ?? lightAFace("circle-add"));
-    register("circle-remove", circleReactors?.remove ?? lightAFace("circle-remove"));
-    register("circle-list",   circleReactors?.list   ?? lightAFace("circle-list"));
+    // WHO I FOLLOW rests in the names book of the face that asks (`people-verbs`): the seated one, or one lit beside it.
+    const standing = (url: AutomergeUrl): LarDoc | null => { const query = ctx.repo.findWithProgress<LarDoc>(url).peek(); return query.state === "ready" ? query.handle.doc() ?? null : null; };
+    const people = makePeopleVerbs({
+      bookOf: (vctx) => {
+        const asker = askerOf(vctx);
+        return asker === auth ? wornCanonHome(ctx).book ?? null : canonHomeAt(ctx, (asker as JoinedFaceAuth).atom.key, () => (asker as JoinedFaceAuth).faceAddressSecret).book;
+      },
+      boards: async () => {
+        const catalog = ctx.catalogUrl ? standing(ctx.catalogUrl as AutomergeUrl) : null, nexus = ctx.nexus ?? (catalog && crossroadsNexus(catalog));
+        return nexus ? [standing(whoBoardDocUrl(nexus)), standing(personaKelBoardDocUrl(nexus))] : [];
+      },
+    });
+    for (const verb of ["circle-add", "circle-remove", "circle-list"] as const) register(verb, auth.personaGroupId && auth.atom ? people[verb] : lightAFace(verb));
     // The CABAL-REALM verbs over the vessel's fixed-title state, where the per-writer lease slots rest. `realm-feed` rolls the
     // presenter's own leaf slot, its writer bound through the face→leaf bond — the offering a realm lives by; `realm-clock` reads every slot back and reports
     // who feeds and how deep, VERDICT-FREE (what spread counts as capture stays the operator's

@@ -103,7 +103,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     atom: { key: atom.key },
     placeVerifyingKey: key,
     // The place's KEL prefix and the face's address secret, as the opener reads them from main-thread custody.
-    faceAddressSecret: hex(seed(73)),
+    faceAddressSecret: hex(seed(73 + (opts.seedOffset ?? 0))),
     personaGroupId: cer.personaGroupId,
     meshCabalDocIdHex: cer.meshCabalDocIdHex, registerBags: [DAEMON_BAG_ID], signerDid: cer.signerDid,
     personaKel: { prefix: cer.personaKelPrefix, chain }, deviceEdge: cer.founderEdge, archiveOpens: true,

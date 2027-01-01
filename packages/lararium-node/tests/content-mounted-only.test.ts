@@ -14,8 +14,7 @@ import { DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
-import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
+import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
@@ -115,19 +114,13 @@ test("a wiki verb runs for the face that asked, once this island's hand, fence a
   const slugs = async (who: string) => JSON.stringify(await ask("list-wikis", who, {}));
   expect(await slugs(sibling)).toContain(made.slug);
   expect(await slugs(mounted)).not.toContain(made.slug);
-  await expect(ask("circle-list", sibling, {}), "a verb outside a sibling's lane").rejects.toMatchObject({ reason: "content-mounted-only" });
-  await expect(ask("add-bag", sibling, { slug: "hers", bagUrl: BAG })).rejects.toMatchObject({ reason: "content-mounted-only" });
+  // WHOM SHE FOLLOWS RESTS IN HER OWN BOOK: the worn face's holds none of it.
+  const friend = `handle-${"d".repeat(64)}`;
+  await ask("circle-add", sibling, { nym: friend });
+  expect(await ask("circle-list", sibling, { circle: "following" })).toMatchObject({ members: [friend] });
+  await expect(ask("circle-list", mounted, {}), "the worn face opens a book of its own, and here it has not come").rejects.toMatchObject({ reason: "not-here-yet" });
+  await expect(ask("add-bag", sibling, { slug: "hers", bagUrl: BAG }), "a verb outside a sibling's lane").rejects.toMatchObject({ reason: "content-mounted-only" });
   await expect(ask("bag-census", mounted, { bagUrl: BAG }, { asker: "seat", cap: async () => ({ ok: false, reason: "no grant" }) })).rejects.toMatchObject({ reason: "cap-denied" });
-});
-
-test("a circle's answer paints in the engine beside the table that ran it", async () => {
-  const { a, registry, ctx, ctxOf, mounted } = await standTwoFaces();
-  const { circles } = personaSiblingBagIds(personaBagIdFor(a.daemonAuth.personaGroupId as string))!, plane = await ctx.repo.create(emptyLarDoc());
-  (await ctx.repo.find(ctx.faceCatalogUrl ?? ctx.catalogUrl)).change((d: LarDoc) => { d.tiddlers[circles] = storedLarRecord(circles, { text: plane.url }, "test"); });
-  const painted: any[] = [];
-  ctx.tw5.setTiddler = (fields: object) => { painted.push(fields); };
-  expect(await registry.get("circle-list")!({ circle: "following" }, ctxOf(mounted, true))).toMatchObject({ circle: "following" });
-  expect(painted).toEqual([expect.objectContaining({ title: "$:/temp/lares/circles", circle: "following" })]);
 });
 
 test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {
