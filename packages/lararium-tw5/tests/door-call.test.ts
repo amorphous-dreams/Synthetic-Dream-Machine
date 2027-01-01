@@ -173,8 +173,9 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     // A card that names a page of its own holds it: a dangling name would draw nothing.
     expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
-    // A page's line that names no handler takes the terminal's, and the press then answers with nothing run: each card says `handler/registry`.
-    expect(cards.filter((card) => addressOfTitle(card)! in seats && skinLines(reader.textOf, card).some((entry) => entry.name === "console") && handlerOf(reader, card, "console") !== null)).toEqual([]);
+    // A page presses on the `tw5` surface (page-call.ts). A card with no `tw5` line takes the terminal's handler, and the press answers with nothing run.
+    expect(cards.filter((card) => addressOfTitle(card)! in seats && skinLines(reader.textOf, card).some((entry) => entry.name === "console" || entry.name === "tw5")
+      && (handlerOf(reader, card, "tw5") !== null || handlerOf(reader, card, "console") !== null))).toEqual([]);
   });
 
   test("RED: each realm act takes its wiki from its own address; CONTROL: no card offers wiki=", async () => {

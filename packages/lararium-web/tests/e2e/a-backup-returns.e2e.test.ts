@@ -119,8 +119,9 @@ test("K1 · K2 · K3 · K4 a face leaves a laptop as one file and comes back in 
   const laptopCard = clean.page.locator(".lar-device", { has: clean.page.locator(".lar-device-lost") });
   await laptopCard.locator("input").fill("old laptop");
   await laptopCard.locator(".lar-device-name").click();
-  const answered = await clean.page.waitForFunction(() => { const { wiki } = (window as unknown as Tw).$tw; return wiki.filterTiddlers("[prefix[$:/temp/lares/device-name/]suffix[/answer]has[band]]").filter((t: string) => wiki.getTiddler(t).fields.band !== "owed").map((t: string) => { const f = wiki.getTiddler(t).fields; return { band: f.band, refused: f.refused, text: f.text }; })[0] ?? null; }).then((h) => h.jsonValue() as Promise<Record<string, string>>);
+  const answered = await clean.page.waitForFunction(() => { const { wiki } = (window as unknown as Tw).$tw; return wiki.filterTiddlers("[prefix[$:/temp/lares/device-name/]suffix[/answer]has[band]]").filter((t: string) => wiki.getTiddler(t).fields.band !== "owed").map((t: string) => { const f = wiki.getTiddler(t).fields; return { band: f.band, refused: f.refused, text: f.text, elsewhere: JSON.parse(String(f.answer ?? "{}")).handler }; })[0] ?? null; }).then((h) => h.jsonValue() as Promise<Record<string, string>>);
   assert.equal(answered["band"], "answered", `the name got turned back: ${JSON.stringify(answered)}`);
+  assert.equal(answered["elsewhere"], undefined, `the press ran nothing here, and a terminal was named instead: ${JSON.stringify(answered)}`);
   await laptopCard.getByText("old laptop").waitFor();
   if (SHOTS) { await motionsRest(clean.page); await clean.page.screenshot({ path: `${SHOTS}/my-devices.png` }); }
   await laptopCard.locator(".lar-device-lost").click();

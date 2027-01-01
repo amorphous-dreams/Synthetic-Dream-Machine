@@ -18,7 +18,7 @@ import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-r
 import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type LeaveAnswer, type LeaveInput, type VerbContext, type VerbReactor, speaksFrom } from "./verb-dispatcher.js";
 import { keepPacks } from "./kept-packs.js";
-import type { CallPack, CallSeat } from "./modules/call.js";
+import { seatVerbsOf, type CallPack, type CallSeat } from "./modules/call.js";
 import { OFFER_SHOWS_SEAT } from "./offer-card-seat.js";
 import { seatHouseCards } from "./house-card-seat.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
@@ -90,7 +90,7 @@ export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
   "lar:///face.intent.reads": { verb: "intent-view" },
   "lar:///face.delegation.reads": { verb: "intent-view" },
   "lar:///realm.offer.shows": OFFER_SHOWS_SEAT,
-  "lar:///fleet.device.names": { verb: "edge-devices", verbOf: (args) => (args["name"] === undefined && args["device"] === undefined ? "edge-devices" : "edge-device-name") },
+  "lar:///fleet.device.names": { verb: "edge-devices", others: ["edge-device-name"], verbOf: (args) => (args["name"] === undefined && args["device"] === undefined ? "edge-devices" : "edge-device-name") },
 });
 
 /** Whom an id names beside its wiki, asked of the house that placed this call. */
@@ -158,8 +158,7 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string)
   const door: Readonly<Record<string, VerbReactor>> = { "tiddler-get": get, "wiki-render": drawn("wiki-render"), "wiki-parse": drawn("wiki-parse"), "meme-project": drawn("meme-project", "uri"), "wiki-status": statusByAddress(opts, run("wiki-status")) };
   for (const verb of GRANTED.keys()) if (!PAST_A_CALL.has(verb)) table.register(verb, door[verb] ?? run(verb));
   for (const [address, seat] of Object.entries({ ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS, ...FORGE_CALL_SEATS, ...HOUSE_CALL_SEATS })) {
-    const { verb } = seat;
-    if (!table.has(verb)) table.register(verb, past !== null ? pastIt(verb) : async () => {
+    for (const verb of seatVerbsOf(seat)) if (!table.has(verb)) table.register(verb, past !== null ? pastIt(verb) : async () => {
       throw new VerbRefusal("call-needs-daemon", `call-needs-daemon: ${verb} (${address}) runs at the daemon's door, and this island serves its own wiki alone; nothing landed. Run the same call again once the house stands (\`lares shore\` tells when)`);
     });
     table.answer(address, seat);
