@@ -343,7 +343,7 @@ export interface DaemonVmCore {
   /** Carry a verb that arrives with a grant to its wiki's own island. Without one, such a verb refuses. */
   onGrantedVerb: (fn: GrantedVerbRoad) => void;
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
-  onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>) => void) => void;
+  onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>, realms?: Readonly<Record<string, string>>, homes?: readonly string[]) => void) => void;
   /**
    * Verb OUT-path for the daemon's OWN surface — the twin of a pool wiki's worker.event→placeVerb
    * bridge. A DOM click in the projected daemon writes a verb-carrying summon tiddler; its reaction-router
@@ -394,7 +394,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // A granted verb's road to its wiki's island — set via onGrantedVerb() after the pool exists.
   let _grantedHandler: GrantedVerbRoad | null = null;
   // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
-  let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>) => void) | null = null;
+  let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>, realms?: Readonly<Record<string, string>>, homes?: readonly string[]) => void) | null = null;
   // Verb OUT-path forwarding — set via onVerbEvent() after the vessel's placeVerb exists.
   /** Take down the reach this island stood: a daemon that goes leaves no grant standing. */
   let _unseatReach: () => void = () => {};
@@ -711,7 +711,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
     if (raw.type === "daemon:wiki-seats-moved") {
       const msg = raw as DaemonMsg_WikiSeatsMoved;
-      _wikiSeatsHandler?.(msg.slugs, msg.left ?? [], msg.founded ?? [], msg.words ?? {});
+      _wikiSeatsHandler?.(msg.slugs, msg.left ?? [], msg.founded ?? [], msg.words ?? {}, msg.realms ?? {}, msg.homes ?? []);
       return;
     }
 
@@ -918,7 +918,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       _wikiAlertHandler = fn;
     },
     onGrantedVerb: (fn: GrantedVerbRoad) => { _grantedHandler = fn; },
-    onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>) => void) => {
+    onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[], words?: Readonly<Record<string, string>>, realms?: Readonly<Record<string, string>>, homes?: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;
     },
     onVerbEvent: (fn: (e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) => {

@@ -485,7 +485,7 @@ lares vessel floor status                                                 # the 
 ''A shared working layer.'' The first share of a wiki you made asks for the name its readers will see: type one, or press enter to let them see your own word. `handle='<name>'` on the line answers ahead.
 
 ```sh
-lares wear 0 && lares wiki init notes                     # the steward makes it, and owns its working layer
+lares wear 0 && lares wiki init notes new-realm=notes                     # the steward makes it, and owns its working layer
 lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'
 lares wiki share notes list=true
 ```
@@ -632,6 +632,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3n-34jikyFspKKP6crUF6-vIRKQN3i_Ci1WYtiGGNKA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5dCzI-CYmYrNhp66fSlh1vikKSp0gdGLwOS3lrNE_ys`>>
 
 <<^ code=`&#x0004;` to=`?`>>

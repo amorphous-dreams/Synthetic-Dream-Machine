@@ -72,6 +72,7 @@ export * from "./thing-id.js";
 export * from "./place-book.js";
 export * from "./wiki-by-word.js";
 export * from "./gather-twins.js";
+export * from "./stands-in.js";
 export * from "./begin-layer.js";
 export * from "./layer-feed.js";
 export * from "./wiki-folder.js";

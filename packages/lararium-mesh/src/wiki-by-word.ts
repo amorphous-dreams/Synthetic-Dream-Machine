@@ -16,6 +16,7 @@ import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
 import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import { realmTag } from "./stands-in.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
@@ -30,7 +31,7 @@ export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG ||
  * private book and hands them to an engine; no engine opens the book, and the labels rest in its volatile shadows alone.
  * A wiki gathered into another leaves its word to that one, and answers by its id. Asked for `bag`, it says the same of each bag they made.
  */
-export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" = "wiki"): ReadonlyMap<string, string> {
+export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" | "realm" = "wiki"): ReadonlyMap<string, string> {
   const links = book === null ? [] : linksOf(book);
   return new Map(links.filter((link) => answersFor(link, names) && link.word !== "" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
 }
@@ -80,18 +81,19 @@ export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
 /** What a making answers: the page to save for a fresh thing, the one the word already names, or why nothing gets made. */
 export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | { readonly shut: WikiShut; readonly ids: readonly string[] };
 /**
- * Make a wiki, a bag or a circle of people under `word`, once. A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
- * its own page waited on the disk, and one word would lead to two. A word the book already holds answers the thing it names. A wiki
- * and a bag may wear one word, and each keeps its own id.
+ * Make a wiki, a bag, a realm or a circle of people under `word`, once; `realm` names the one a wiki or a bag gets made in (`stands-in`). A book that
+ * has not opened makes nothing: a folder poured ahead of its book would take a fresh id while its own page waited on the disk, and one word would
+ * lead to two. A word the book already holds answers the thing it names. A wiki and a bag may wear one word, and each keeps its own id.
  */
-export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "circle", word: string): WikiMaking {
+export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm" | "circle", word: string, realm?: string): WikiMaking {
   if (names !== "circle" && houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownFace);
   if (!held) return { shut: "not-here-yet", ids: [] };
+  if (realm !== undefined && livingLink(linksOf(held), realm)?.names !== "realm") return { shut: "no-such-name", ids: [realm] };
   const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names, word }]);
   if (!("stopped" in got)) return { id: got.route.at(-1)!, page: null };
   if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
   // Two devices that each opened a book apart hold two pages of one face, and one private name opens both: the first by id serves.
   const own = linksOf(held).find((link) => link.names === "face" && ownFace(link))!, thing = mintThing(own.id);
-  return { id: thing.id, page: nameThing({ ...thing, word, names }) };
+  return { id: thing.id, page: { ...nameThing({ ...thing, word, names }), ...(realm === undefined ? {} : { tags: realmTag(realm) }) } };
 }

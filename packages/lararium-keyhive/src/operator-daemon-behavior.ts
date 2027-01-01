@@ -148,6 +148,7 @@ import { faceJoinEffect, type FaceJoinEffect } from "./face-join-effect.js";
 import { faceVotums, type FaceOrdinal } from "./face-votums.js";
 import { landIntent } from "@lararium/mesh/intent-entry";
 import { buildIntent } from "@lararium/mesh/intent-issue";
+import { foldersFollow } from "@lararium/mesh/stands-in";
 import { mkDaemonFaceSettled, mkDaemonWikiSeatsMoved } from "@lararium/mesh/island-protocol";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { PLACE_HELD_BAGS } from "./place-held-verifier.js";
@@ -740,7 +741,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
       // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
-      wornNamed = (wornCanonHome(ctx).book?.watch((words, came) => { bookWaits = !came; nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
+      wornNamed = (wornCanonHome(ctx).book?.watch((words, came, stands, homes) => {
+        bookWaits = !came; nameWikis(ctx.tw5, { slugs: [], handed: [], words });
+        // THE FOLDER FOLLOWS THE PAGE: an edit of a names page moves its wiki, so the vessel hears each one that stands in a single realm. Two moves made apart wait for a person.
+        const at = foldersFollow(stands, homes);
+        if (came && Object.keys(at).length > 0) ctx.post(mkDaemonWikiSeatsMoved([], [], [], {}, at, homes.filter((id) => at[id] !== undefined)));
+      }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
         .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {

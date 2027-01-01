@@ -21,6 +21,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
+import { realmsWorn, standIn, realmWordsOf } from "@lararium/mesh/stands-in";
 import { circlesIn, type CircleInBook, type PeopleChange } from "@lararium/mesh/people-book";
 import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
@@ -42,6 +43,7 @@ const bookOfLayer = (layer: DocHandle<LarDoc>): PlaceBook => {
 const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): Promise<DocHandle<LarDoc>> =>
   home.stand<LarDoc>(documentIdOfUrl(wikiLayers(privateName(), DAEMON_WIKI_SLUG).personal)!, emptyLarDoc());
 
+/** A page this book lacks lands whole. Over a standing page the moved fields land alone, so what another device says of it at the same moment stays beside them. */
 const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, page: PageToSave): Promise<void> => {
   const after = storedLarRecord(page.title, { ...page }, "face-book"), held = ownEntry(layer.doc()?.tiddlers, page.title) as StoredLarRecord | undefined;
   // Over a standing page only what moved gets written, so a word or a circle another device turned at the same moment stands beside it.
@@ -57,8 +59,14 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 
 /** One face's book, as its vessel reads and writes it. No engine opens it: the vessel hands out the words (`words`). */
 export interface FaceBook {
-  /** The id of the wiki, or the bag, this face calls `word`, made where none stands. */
-  make(word: string, names?: "wiki" | "bag"): Promise<WikiMaking>;
+  /** The id of the wiki, the bag or the realm this face calls `word`, made where none stands; a fresh wiki or bag stands in `realm`. One that stands already stays where it stands. */
+  make(word: string, names?: "wiki" | "bag" | "realm", realm?: string): Promise<WikiMaking>;
+  /** Move a wiki or a bag to another realm, both by id. */
+  stand(id: string, realm: string): Promise<{ readonly realm: string } | { readonly refusal: "no-such-name" | "not-here-yet" }>;
+  /** What this face calls each realm. */
+  realms(): Promise<ReadonlyMap<string, string>>;
+  /** The realms each wiki and bag stands in: one as a rule, none where its page names none, more where two devices moved it apart. */
+  standing(): Promise<ReadonlyMap<string, readonly string[]>>;
   words(): Promise<ReadonlyMap<string, string>>;
   /** What this face calls each bag it made that stands with no wiki around it. */
   bags(): Promise<ReadonlyMap<string, string>>;
@@ -80,7 +88,7 @@ export interface FaceBook {
    * Hear the words, and hear them afresh whenever a page of the book moves, here or on another device; `came` says whether the book
    * reached this device at all. Answers the act that stops it.
    */
-  watch(hear: (words: ReadonlyMap<string, string>, came: boolean) => void): Promise<() => void>;
+  watch(hear: (words: ReadonlyMap<string, string>, came: boolean, stands: ReadonlyMap<string, readonly string[]>, homes: readonly string[]) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -92,13 +100,30 @@ const inTurn = <T>(layer: object, act: () => Promise<T>): Promise<T> => {
 };
 export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): FaceBook {
   return {
-    make: async (word, names = "wiki") => {
+    make: async (word, names = "wiki", realm) => {
       const layer = await layerOf(home, privateName);
       return inTurn(layer, async () => {
-        const made = makeThing(bookOfLayer(layer), names, word);
+        const made = makeThing(bookOfLayer(layer), names, word, realm);
         if ("page" in made && made.page !== null) await rest(home, layer, made.page);
         return made;
       });
+    },
+    stand: async (id, realm) => {
+      const layer = await layerOf(home, privateName);
+      return inTurn(layer, async () => {
+        const book = comeBook(bookOfLayer(layer), ownFace);
+        if (book === null) return { refusal: "not-here-yet" as const };
+        const links = linksOf(book), thing = livingLink(links, id), to = livingLink(links, realm);
+        if (to?.names !== "realm" || (thing?.names !== "wiki" && thing?.names !== "bag")) return { refusal: "no-such-name" as const };
+        const page = standIn(book, id, to.id);
+        if (page !== null) await rest(home, layer, page);
+        return { realm: to.id };
+      });
+    },
+    realms: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName)), "realm"),
+    standing: async () => {
+      const links = linksOf(bookOfLayer(await layerOf(home, privateName)));
+      return new Map(links.filter((link) => (link.names === "wiki" || link.names === "bag") && livingLink(links, link.id) === link).map((link) => [link.id, realmsWorn(link)]));
     },
     meeting: async (run) => {
       const layer = await layerOf(home, privateName);
@@ -143,7 +168,10 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);
       let said = "";
-      const say = (): void => { const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, next = JSON.stringify([came, ...words]); if (next !== said) { said = next; hear(words, came); } };
+      const say = (): void => {
+        const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, stands = realmWordsOf(book), next = JSON.stringify([came, ...words, ...stands]);
+        if (next !== said) { said = next; hear(words, came, stands, [...wordsOfWikis(book, "realm").keys()]); }
+      };
       layer.on("change", say); say();
       return () => { layer.off("change", say); };
     },

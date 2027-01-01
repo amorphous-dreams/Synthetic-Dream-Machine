@@ -245,11 +245,12 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { spellsId } from "@lararium/mesh/place-book";
+import { houseWiki } from "@lararium/mesh/wiki-by-word";
 import { folderWordOf, formerIdsAt, idAtFolder, idMarkedAt, markFolder, marksTorn } from "./folder-marks.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
 import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, sharesFollowId, type LeafPour, type PourOutcome } from "./founding-pour.js";
@@ -2762,15 +2763,22 @@ async function prepareNodeBootOn(
         catch (err) { console.warn(`[realms] ${calledOf(handed)}: a handed wiki took no place on disk (${err instanceof Error ? err.message : String(err)})`); }
       } },
     {
+      onWikiStands: (id, realm, home) => {
+        const folder = hats.worn()?.folder ?? null;
+        if (folder === null) return;
+        try { const from = followPage(larHouseRoot(), id, { realm, folder, home }); if (from !== null) console.log(`[realms] ${folderWordOf(larHouseRoot(), id)}: its page names the realm ${realm}, so its folder leaves ${from} at the next lock or re-stand`); }
+        catch (err) { console.warn(`[realms] ${id}: its folder stays where it rests, though its page names the realm ${realm} (${err instanceof Error ? err.message : String(err)})`); }
+      },
       // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn. A word another
       // founder holds takes a folder of this face's own, laid here before any island mounts the wiki.
-      onWikiFounded: (id, word) => {
+      onWikiFounded: (id, word, realm) => {
         const slug = hatSlugOf(id) ?? id, keyId = hatOfWikiId(id);
         const beside = keyId === null ? undefined : [...hatKeyIds].find(([, one]) => one === keyId)?.[0];
         const folder = keyId === null ? hats.worn()?.folder ?? null : beside === undefined ? null : hatFolderOf(beside)?.folder ?? null;
         if (folder === null) return;
         try {
           if (word !== undefined) markFolder(larHouseRoot(), { folder }, { id: slug, word });
+          if (realm !== undefined) placeFounded(larHouseRoot(), slug, { realm, owner: folder });
           settleOwnWiki(larHouseRoot(), slug, { folder });
           // A folder that already holds files founds its wiki through the pour, which clears before it mints.
           const shelf = wikiHomeOf(larHouseRoot(), slug, folder)?.shelf("wikis") ?? null, dir = shelf === null ? null : join(shelf, folderWordOf(larHouseRoot(), slug));
@@ -5752,11 +5760,16 @@ async function prepareNodeBootOn(
           /** TORN MARKS BEGIN NOTHING: with no mark to read, a word might found a second wiki beside the one its folder holds. */
           const tornMarks = (word: string): string | null => wornFace.key !== null && marksTorn(houseRoot, wornFace.key)
             ? `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${word}" names none yet; its files rest whole` : null;
+          /** What the pour says of the realm whose folder holds a wiki. The house's own realms take no wiki a person makes, so their folders say nothing. */
+          const realmAtPour = (pet: string | null): { readonly "new-realm"?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { "new-realm": pet, "realm-or-none": "yes" };
           /** Begin the wiki a folder's word names, under the id this face's mark holds or its book answers; the folder takes the mark. */
-          const beginWiki = async (word: string): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
+          const beginWiki = async (word: string, inRealm: string | null = null): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
             const torn = tornMarks(word);
             if (torn !== null) throw new Error(torn);
-            const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word, word }) as { slug?: unknown; status?: unknown; follows?: unknown } | null;
+            const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word, word, ...realmAtPour(inRealm) }) as { slug?: unknown; status?: unknown; follows?: unknown; standsIn?: readonly string[]; realmUnmet?: string } | null;
+            if (begun?.realmUnmet !== undefined) console.warn(`[realms] realms/${inRealm}/wikis/${word}: its pages pour, and its wiki stands in no realm yet (${begun.realmUnmet})`);
+            const says = begun?.standsIn ?? [];
+            if (inRealm !== null && says.length > 1) console.warn(`[realms] ${word}: its folder rests in the realm ${inRealm}, and two moves made apart left its page in ${says.join(" and ")}. Nothing moved; \`lares realm move ${word} to=<realm>\` settles it`);
             if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
             // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
             // short here finds the former mark standing and turns the entry then.
@@ -5785,7 +5798,7 @@ async function prepareNodeBootOn(
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
               // A folder that arrives while the house stands begins its wiki.
               if (arrives) { await bornClean(own, leaf.dir); if (downed) return; }
-              const minted = await beginWiki(leaf.slug);
+              const minted = await beginWiki(leaf.slug, leaf.owner === "realm" ? leaf.pet : null);
               // A START THAT MAKES A RETIRED WIKI AGAIN clears as well, before the folder pours: that wiki's island went down with the last house.
               if (!arrives && typeof minted?.follows === "string") openSyncedTree().leavePaths(leaf.dir);
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
@@ -5803,7 +5816,7 @@ async function prepareNodeBootOn(
             // A word another face's label founds stands as that face's wiki, whatever slug this one runs it under.
             const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [folderWordOf(houseRoot, (x as { slug: string }).slug)] : [])) : []; }));
             for (const slug of [...exceptions.map((e) => e.slug), ...readRealmLabels(houseRoot).flatMap((l) => l.realms.map((r) => r.slug))]) if (ownedElsewhere(ownerOf(slug), petname) || unsettled(folderWordOf(houseRoot, slug)).length > 0) now.add(folderWordOf(houseRoot, slug));
-            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await beginWiki(slug); });
+            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await beginWiki(slug, slug); });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
