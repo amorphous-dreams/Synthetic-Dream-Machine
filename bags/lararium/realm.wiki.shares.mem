@@ -36,7 +36,7 @@ A share opens the whole past: whoever joins can read every page the wiki ever he
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ wiki · read · write · read-remove · write-remove · owner · handle · note · workspace · list · remove
+!! takes ~ wiki · read · write · read-remove · write-remove · owner · handle · note · workspace · list · remove · card
 
 ```memetic-wikitext
 <<has entity=`arg` name=`recipe` params=`takes/slug rides/inside seat/1 as/<wiki> ~ the act address names the wiki the entry changes`>>
@@ -50,6 +50,7 @@ A share opens the whole past: whoever joins can read every page the wiki ever he
 <<has entity=`arg` name=`workspace` params=`takes/name ~ the operator-configured directory the workspace mirror rests in`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ show every entry and the resolver's answer`>>
 <<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the entry leaves the file and the vessel state`>>
+<<has entity=`arg` name=`card` params=`kind/switch ~ end a seat another of your devices gave, by this face's recovery card, when that device is lost or can't answer`>>
 ```
 
 <<~/ahu>>
@@ -126,6 +127,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sBca_hF2PfW3d6jB86LIIRE2HSe9Y03cBfNdL2uZaq0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;26dzwPr9wtGRr1WxMC30uPQxs4270n5iYtBEzMTGWRI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
