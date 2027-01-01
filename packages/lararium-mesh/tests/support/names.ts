@@ -1,5 +1,5 @@
 /** A reader's names for a test: the wikis this house stands by word, and whatever else the reader holds. */
-import { namesReader, type NamesFrom, type NamesReader } from "../../src/names-reader.js";
+import { bookReader, type NamesFrom, type BookReader } from "../../src/book-reader.js";
 import { nameThing, type PageToSave, type PlaceBook } from "../../src/place-book.js";
 import { realmTag } from "../../src/stands-in.js";
 import { mintFace } from "../../src/thing-id.js";
@@ -15,4 +15,4 @@ export function bookOf(...words: string[]): PlaceBook {
   return { titles: () => pages.keys(), page: (title) => pages.get(title) };
 }
 /** The reader a faceless house has: the wikis it stands, each by its word. */
-export const namesOf = (house: readonly string[], more: Partial<NamesFrom> = {}): NamesReader => namesReader({ mine: null, house, ...more });
+export const namesOf = (house: readonly string[], more: Partial<NamesFrom> = {}): BookReader => bookReader({ mine: null, house, ...more });

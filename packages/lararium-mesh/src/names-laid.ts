@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { calledOf, type HandedWiki } from "./island.js";
-import type { NamesFrom } from "./names-reader.js";
+import type { NamesFrom } from "./book-reader.js";
 import { comeBook, linksOf, livingLink, nameThing, NAMES_BOOK, spellsId, titleList, type Page, type PlaceBook } from "./place-book.js";
 import { parseTitleList } from "./field-form.js";
 import { realmsWorn, realmTag } from "./stands-in.js";

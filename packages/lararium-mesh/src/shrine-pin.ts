@@ -4,7 +4,7 @@
  * no state; imports the address reader and the shrine's names. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
 import { islandWordOf, qualifiedLarOf, titleOfLar } from "./realm-prefix.js";
-import { placeAt, type NamesReader } from "./names-reader.js";
+import { placeAt, type BookReader } from "./book-reader.js";
 import { streamPartsOf, type StreamParts } from "./wake-line.js";
 export * from "./wake-line.js";
 
@@ -50,7 +50,7 @@ export const ISLAND_LABELS_FILTER = "[all[shadows+tiddlers]prefix[lar:///ha.ka.b
  * The space (recipe) a reader runs to reach an island: hostless reads `here` (the reader's own space); a petname or a key the book
  * holds reads its space; any other island reads null, OUT OF REACH from this reader.
  */
-export const spaceOfIsland = (island: string | null | undefined, here: string, names: NamesReader): string | null =>
+export const spaceOfIsland = (island: string | null | undefined, here: string, names: BookReader): string | null =>
   island ? placeAt(island, names) : here;
 
 /** `<head>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare head pins nothing. */

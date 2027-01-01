@@ -123,7 +123,7 @@ describe("the walk itself", () => {
 });
 
 describe("a word something wore before", () => {
-  // Every shape of the rule stands in `names-reader` and `handed-wiki` (HW8, HW9); this one holds the walk itself to it.
+  // Every shape of the rule stands in `book-reader` and `handed-wiki` (HW8, HW9); this one holds the walk itself to it.
   test("RED: a wiki that arrived under its publisher's word never takes an old link of mine, and my own word still wins", () => {
     const face = mintFace(), old = mintThing(face.id), theirs = mintThing(mintFace().id);
     const pages = [nameThing({ ...face, word: "me", names: "face" }), { ...nameThing({ ...old, word: "orchard", names: "wiki" }), wore: "yard" }, nameThing({ ...theirs, word: "yard", names: "wiki" })];

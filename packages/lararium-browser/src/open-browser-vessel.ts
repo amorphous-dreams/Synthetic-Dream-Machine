@@ -166,6 +166,7 @@ import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
 import { browserFaceKeeping } from "./browser-face-keeper.js";
 import { mintFaceAnchor, raiseFaceFrontier, type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
+import type { PlaceBook } from "@lararium/mesh/place-book";
 import { readFace, faceRecordsOf } from "@lararium/mesh/face-reading";
 import { joinFaceDocumentsOnArrival } from "@lararium/mesh/join-face-documents";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
@@ -1505,6 +1506,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const url = face === null ? undefined : siblingCatalogs.get(face);
     return url === undefined ? null : heldDocOf(repo, url);
   };
+  /** What a face's own book says here, and whether that book still travels. */
+  const bookHere = (face: SessionFace): { mine: PlaceBook | null; waits: boolean } => { const mine = face === null ? null : names.placeBook(face); return { mine, waits: face !== null && mine === null }; };
   /** Point one face at one surface. */
   const showSurface = (surfaceId: string, face: SessionFace = wornFace()): void => { islands.show(face, surfaceId); };
   /** Wake a wiki and show it to one face: null once it shows, else why it stays shut, whether the wake refuses or throws. The booted
@@ -1626,7 +1629,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const catalog = catalogOf(face), named = wikisNamed(catalog), handed = handedWikisOf(catalog);
       paintPanel(face, "switcher-state", {
         wikis:         [...new Set([...named, ...active])].join(" "),
-        names:         wordsInVessel(named, handed),
+        names:         wordsInVessel({ ...bookHere(face), wikis: named, handed }),
         userIds,
         handed,
         active:        active.join(" "),
@@ -2703,7 +2706,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     activeSurface: () => islands.shownBy(face),
     engines: (surface) => { const island = islands.islandOf(face, surface); return island === null ? [] : engines.engines(island); },
     openWiki: (slug) => openWiki(slug, face),
-    readAddress: (address) => { const catalog = catalogOf(face); return addressInVessel(address, wikisNamed(catalog ?? null), handedWikisOf(catalog)); },
+    readAddress: (address) => { const catalog = catalogOf(face); return addressInVessel(address, { ...bookHere(face), wikis: wikisNamed(catalog ?? null), handed: handedWikisOf(catalog) }); },
     // Flip this face's gate synchronously (its daemon wiki and the home wiki stand mounted, or wake at their first call). An
     // active-surface change moves a projection gate and rebuilds no manifest.
     setActiveSurface: (surfaceId) => {

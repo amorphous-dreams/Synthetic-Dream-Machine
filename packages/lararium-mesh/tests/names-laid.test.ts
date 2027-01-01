@@ -1,7 +1,7 @@
 /** A wiki reads a face's words from records laid in it, and learns nothing else from them. Canon: lar:///ha.ka.ba/lararium/mesh/place-book */
 import { describe, expect, test } from "vitest";
 import { HOUSE_WIKIS, LAID_NAMES, layNames, namesLaid } from "../src/names-laid.js";
-import { namesReader, type NamesFrom } from "../src/names-reader.js";
+import { bookReader, type NamesFrom } from "../src/book-reader.js";
 import { nameThing, renameThing, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { realmTag } from "../src/stands-in.js";
 import { mintFace, mintThing } from "../src/thing-id.js";
@@ -15,14 +15,14 @@ const from: NamesFrom = { mine: shelf(face, play.page, rest.page, camp.page, twi
 
 describe("the words laid in a wiki", () => {
   test("lead where the book leads, word for word", () => {
-    const book = namesReader(from), laid = namesReader(namesLaid(layNames(from)));
+    const book = bookReader(from), laid = bookReader(namesLaid(layNames(from)));
     for (const asked of [{ wiki: "camp" }, { realm: "play", wiki: "camp" }, { realm: "rest" }, { wiki: "my songs" }, { wiki: "beach" }, { wiki: "cove" }, { wiki: "garden" }, { wiki: "yard" }, { wiki: "herm" }, { wiki: "shed" }, { realm: "play", wiki: "shed" }, { wiki: camp.id }])
       expect(laid.lead(asked), JSON.stringify(asked)).toEqual(book.lead(asked));
     for (const id of [play.id, camp.id, twin.id, songs.id, beach.id, ben.slug, "herm"]) expect(laid.wordOf(id)).toEqual(book.wordOf(id));
     expect(laid.near()).toEqual(book.near());
   });
   test("a wiki of mine keeps its word beside one handed over", () => {
-    const garden = thing("garden"), laid = namesReader(namesLaid(layNames({ ...from, mine: shelf(face, garden.page) })));
+    const garden = thing("garden"), laid = bookReader(namesLaid(layNames({ ...from, mine: shelf(face, garden.page) })));
     expect(laid.lead({ wiki: "garden" })).toMatchObject({ route: [expect.anything(), garden.id] });
   });
   test("RED: nothing laid tells which face found a thing, what its id grew from, or whom a circle gathers", () => {
@@ -30,8 +30,8 @@ describe("the words laid in a wiki", () => {
     for (const secret of [me.id, me.seed, camp.seed, circle.id, "old friends", "found-by", "seed", "made-as"]) expect(said).not.toContain(secret);
   });
   test("a book still on its way says so, and what somebody handed over waits with it", () => {
-    for (const mine of [null, shelf(camp.page)]) expect(namesReader(namesLaid(layNames({ ...from, mine }))).lead({ wiki: "camp" })).toMatchObject({ stopped: "not-here-yet" });
-    expect(namesReader(namesLaid([])).lead({ wiki: "camp" })).toMatchObject({ stopped: "not-here-yet" });
+    for (const mine of [null, shelf(camp.page)]) expect(bookReader(namesLaid(layNames({ ...from, mine }))).lead({ wiki: "camp" })).toMatchObject({ stopped: "not-here-yet" });
+    expect(bookReader(namesLaid([])).lead({ wiki: "camp" })).toMatchObject({ stopped: "not-here-yet" });
   });
   test("two layings of the same words read alike, in title order", () => {
     const once = layNames(from); expect(layNames(from)).toEqual(once);

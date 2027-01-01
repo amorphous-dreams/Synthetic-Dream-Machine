@@ -35,7 +35,7 @@
 import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandWord, RealmWord } from "./island.js";
-import { handedBy, landsOn, placeAt, sharersSaid, type NamesReader } from "./names-reader.js";
+import { handedBy, landsOn, placeAt, sharersSaid, type BookReader } from "./book-reader.js";
 export { placeAt };
 import { spellsId } from "./place-book.js";
 import { keyShaped, readSlot, type SlotBook, type SlotReading } from "./names-at-the-shore.js";
@@ -90,7 +90,7 @@ const ordinalOf = (raw: unknown): number | null => {
  * record inside one wiki, so a `to` that names another wiki than the title's (or another face's visit) refuses `address-wikis-crossed`
  * by name; a hostless `to` rides the title's wiki, and an address that names the same wiki folds to its hostless title.
  */
-export function foldRenameTarget(params: Readonly<Record<string, unknown>>, folded: AddressFold, names: NamesReader, ctx: AddressFoldContext = {}): AddressFold {
+export function foldRenameTarget(params: Readonly<Record<string, unknown>>, folded: AddressFold, names: BookReader, ctx: AddressFoldContext = {}): AddressFold {
   const to = params["to"];
   if (folded.refusal !== undefined || typeof to !== "string" || to.trim() === "") return folded;
   const read = foldAddressParams({ title: to }, names, ctx);
@@ -197,7 +197,7 @@ export async function reachAskingWho<R extends Pick<AddressFoldContext, "visits"
  * Fold `title` into the hostless title and the space the reader's own names binds its word to; every other param passes as given.
  * Hostless titles, titles outside the scheme (`Room 4`, `$:/config/x`) and session forms pass untouched.
  */
-export function foldAddressParams(params: Readonly<Record<string, unknown>>, names: NamesReader, ctx: AddressFoldContext = {}): AddressFold {
+export function foldAddressParams(params: Readonly<Record<string, unknown>>, names: BookReader, ctx: AddressFoldContext = {}): AddressFold {
   const title = params["title"];
   if (typeof title !== "string") return { params: { ...params } };
   const said = title.trim();
@@ -417,7 +417,7 @@ export const DAEMON_WORD = "daemon";
 const DOOR_SPACE = "default";
 
 /** Where an answer's reader stands and what it can reach: the reader's own names, each face's daemon space, and the reader's own space. */
-export interface AddressReach extends AddressFoldContext { readonly names: NamesReader }
+export interface AddressReach extends AddressFoldContext { readonly names: BookReader }
 
 /** The pet name a visit's target reads as: another lit face's, null where no lit face bears that ordinal; undefined where the word names no visit. */
 export function faceOfVisit(target: unknown, reach: AddressReach): string | null | undefined {

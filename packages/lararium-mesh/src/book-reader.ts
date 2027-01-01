@@ -1,5 +1,5 @@
 /**
- * names-reader: one reader of names, for every door alike.
+ * book-reader: one reader of names, for every door alike.
  *
  *   lead     where an address's words lead (`thing-at`), with the house's own wikis beside the reader's pages
  *   wordOf   the word an address prints for an id, which leads back to that very id
@@ -47,7 +47,7 @@ export interface NamesFrom {
 export interface Sharer { readonly address: string; readonly by?: string }
 /** Several things under one word, as a sentence lists them. */
 export const sharersSaid = (several: readonly Sharer[]): string => several.map(({ address, by }) => (by === undefined ? address : `${address} (from ${by})`)).join(", ");
-export interface NamesReader {
+export interface BookReader {
   lead(asked: WordsAsked): Walked;
   /** Each of several wikis sharing this word, by an address that leads to it alone; empty where the word names one or none. */
   shared(asked: WordsAsked): readonly Sharer[];
@@ -80,15 +80,15 @@ export const landsOn = (got: Walked): string | null => ("stopped" in got ? null 
  * WHERE A WORD LEADS, the one answer for a word that opens a wiki and a word that leaves with a page. `word` reads `<wiki>`, `<realm>:<wiki>` or
  * `<who>@<wiki>`; null says nothing here wears it, or several things do. A realm's own name opens its starting place where no wiki wears the word.
  */
-export function placeAt(word: string, names: NamesReader): string | null {
+export function placeAt(word: string, names: BookReader): string | null {
   const cut = word.indexOf(":"), realm = cut < 0 ? "" : word.slice(0, cut), rest = word.slice(cut + 1), at = rest.indexOf("@");
   return at < 0 ? landsOn(names.lead({ realm, wiki: rest })) : handedBy(rest.slice(0, at), rest.slice(at + 1), names);
 }
 /** The one wiki somebody handed over under a word, or null where they handed none or several. */
-export const handedBy = (who: string, wiki: string, names: NamesReader): string | null => { const ids = names.from(who, wiki); return ids.length === 1 ? ids[0]! : null; };
+export const handedBy = (who: string, wiki: string, names: BookReader): string | null => { const ids = names.from(who, wiki); return ids.length === 1 ? ids[0]! : null; };
 
-export function namesReader({ mine, handed = [], house = [], listed, realms = [], within = null }: NamesFrom): NamesReader {
-  const given = [...handed], slugs = new Set([...house].filter((slug) => !spellsId(slug)));
+export function bookReader({ mine, handed = [], house = [], listed, realms = [], within = null }: NamesFrom): BookReader {
+  const given = [...handed], stood = [...house], slugs = new Set(stood.filter((slug) => !spellsId(slug))), reached = new Set([...stood, ...given.map((one) => one.slug)]);
   const book = mine === null ? null : handedPages(mine, given), links = book === null ? [] : linksOf(book);
   const theirs: MakersWiki[] = within === null ? [] : given.filter((one) => one.maker === within).map((one) => ({ id: one.slug, words: [arrivesAs(one), ...woreBefore(one)] }));
   const missed = (got: Walked): boolean => "stopped" in got && (got.stopped === "no-such-name" || got.stopped === "not-here-yet");
@@ -111,6 +111,8 @@ export function namesReader({ mine, handed = [], house = [], listed, realms = []
     const word = realm === "" ? wordKey(wiki) : home && wordKey(realm) !== DOOR_WORD ? wordKey(realm) : "", stands = slugs.has(word);
     const got = thingAt(stands ? mine : book, { realm, wiki }, { ...lists, within: theirs, arrived });
     if (!missed(got)) return got;
+    // AN ID NEEDS NO BOOK: a wiki this house names or somebody handed over opens by its own id before the face's words came.
+    if (mine === null && realm === "" && spellsId(wiki) && reached.has(wiki)) return { route: [MY_BOOK, wiki] };
     // A realm's own name in the wiki slot opens its home, unless a wiki standing there wears that word itself.
     const start = home && wiki !== "" ? thingAt(stands ? mine : book, { realm }, lists) : got;
     if (!missed(start)) return start;
