@@ -13,11 +13,11 @@ import { describe, expect, test } from "vitest";
 import { faceBundleBodyBytes, readFaceBundleBody, type FaceBundleBody } from "@lararium/mesh/face-bundle";
 import { custodyFrameHandler } from "../src/custody-frames.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
-import { ROOT_AT_THE_PULAMA } from "@lararium/keyhive/face-bundle-cut";
+import { ROOT_AT_THE_KEEPER } from "@lararium/mesh/face-bundle";
 
 const ROOT_KEY = "ab".repeat(32);
 const body: FaceBundleBody = {
-  root: { signingKey: ROOT_AT_THE_PULAMA, verifyingKey: ROOT_KEY }, rosterLine: { handleIndex: 0, verifyingKey: ROOT_KEY },
+  root: { signingKey: ROOT_AT_THE_KEEPER, verifyingKey: ROOT_KEY }, rosterLine: { handleIndex: 0, verifyingKey: ROOT_KEY },
   anchors: { signerDid: "did:key:z6Mk-test", personaKelPrefix: "E-test" }, kel: [], names: {}, faceProofKeys: [],
   recoveryContactSet: null, personaGroup: null, addressSecret: "cd".repeat(32),
 };
@@ -51,7 +51,7 @@ describe("the custody door's backup under a pūlama", () => {
     expect(a).toMatchObject({ op: "backup", bundle: Buffer.from("the-whole-bundle").toString("base64"), face: { handleIndex: 0 } });
     expect(d.cutTo).toEqual([0]);
     const handed = readFaceBundleBody(Uint8Array.from(Buffer.from(d.sealed[0]!, "base64")));
-    expect(handed?.root.signingKey).toBe(ROOT_AT_THE_PULAMA);
+    expect(handed?.root.signingKey).toBe(ROOT_AT_THE_KEEPER);
     expect(Buffer.from(faceBundleBodyBytes(body)).toString("base64")).toBe(d.sealed[0]);
   });
 

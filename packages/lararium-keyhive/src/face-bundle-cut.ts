@@ -27,6 +27,7 @@
  */
 import { hex } from "@lararium/mesh/crypto";
 import {
+  ROOT_AT_THE_KEEPER,
   faceBundleBodyBytes,
   sealFaceBundleBody,
   type FaceBundleBody,
@@ -85,16 +86,13 @@ type Parts = Partial<Mutable<Omit<FaceBundleBody, "names" | "recoveryContactSet"
 };
 type Extractor = (line: FaceLine, parts: Parts, shore: CutShore) => Promise<void>;
 
-/** The seed a body carries where its root seals AT THE PŪLAMA: the vessel never holds it, so the keeper writes it in. */
-export const ROOT_AT_THE_PULAMA = "0".repeat(64);
-
 /** One extractor per record the table's `bundle` column names: what of that record one face's bundle carries. */
 const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   // whole: the face's root, the seed its lineage signs with. Where the root rests with a keeper alone, the body carries a placeholder and
   // the keeper writes the seed in as it seals.
   "persona-root": async ({ handleIndex, verifyingKey }, parts, shore) => {
     const seed = shore.root && await shore.root(handleIndex);
-    try { parts.root = { signingKey: seed ? hex(seed) : ROOT_AT_THE_PULAMA, verifyingKey }; } finally { seed?.fill(0); }
+    try { parts.root = { signingKey: seed ? hex(seed) : ROOT_AT_THE_KEEPER, verifyingKey }; } finally { seed?.fill(0); }
   },
   // whole: each proof key this vessel holds for the face, under its scope's own name.
   "face-proof-key": async (line, parts, shore) => {
@@ -166,7 +164,7 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
 
 /**
  * Cut face `face`'s bundle BODY.
- * Where the shore lends no root, it seals at the pūlama: the body carries `ROOT_AT_THE_PULAMA` where the seed would
+ * Where the shore lends no root, it seals at the pūlama: the body carries `ROOT_AT_THE_KEEPER` where the seed would
  * stand, and the keeper writes the seed in and seals the body under a key this vessel never holds. Refuses as `cutFaceBundle` does.
  */
 export async function cutFaceBundleBody(args: { readonly face: number; readonly door: BackupDoor | null; readonly shore: CutShore }): Promise<FaceBundleBodyCut> {
