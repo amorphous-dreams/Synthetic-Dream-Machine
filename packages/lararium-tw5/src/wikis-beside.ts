@@ -43,7 +43,7 @@ import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { viewWiki, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 import { farAlertTitle, sendFarWrites } from "./far-writes.js";
 import type { CrossingDoor } from "@lararium/mesh/crossing/call";
-import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
+import { addressIn, placeOfAddress, SWITCHER_STATE_TITLE, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { placeHere, sharedLine } from "./page-names.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
@@ -237,16 +237,37 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     beside.set(word, entry);
     show(entry); showList();
     options.moved?.(entry, "opened");
-    void Promise.resolve(options.wake ? options.wake(word) : null).then((refused) => {
-      if (!beside.has(word) || beside.get(word) !== entry) return;
-      if (refused !== null) { entry.status = "shut"; entry.why = refused; show(entry); return; }
-      seatPort(entry);
-    }, (error: unknown) => {
-      if (beside.get(word) !== entry) return;
-      entry.status = "shut"; entry.why = error instanceof Error ? error.message : String(error); show(entry);
-    });
+    wake(entry);
     return entry;
   };
+
+  /** Ask the vessel for the wiki, and seat its port once it stands. */
+  const wake = (entry: Entry): void => {
+    const shut = (why: string): void => { if (beside.get(entry.word) === entry) { entry.status = "shut"; entry.why = why; show(entry); } };
+    void Promise.resolve(options.wake ? options.wake(entry.word) : null).then((refused) => {
+      if (refused !== null) shut(refused);
+      else if (beside.get(entry.word) === entry) seatPort(entry);
+    }, (error: unknown) => shut(error instanceof Error ? error.message : String(error)));
+  };
+  /** A wiki the vessel refused gets asked for once more. One that holds a port asks by that port alone (`glass-port-adaptor`). */
+  const wakeAgain = (entry: Entry | undefined): void => {
+    if (closed || !entry || entry.status !== "shut" || entry.adaptor !== null) return;
+    entry.status = "opening"; entry.why = ""; show(entry);
+    wake(entry);
+  };
+  /**
+   * A WIKI THAT COMES UP LATE OPENS ON THE PAGE THAT ASKED FOR IT. Its words may reach this device long after the vessel said so, and the
+   * vessel then wakes it by itself. The switcher names each wiki that runs; one that joins them while it stands shut here gets asked for again.
+   */
+  const running = (): Set<string> => new Set(String(face.getTiddler(SWITCHER_STATE_TITLE)?.fields["awake"] ?? "").split(" "));
+  let ran = running();
+  const onRunning = (changes: Record<string, unknown>): void => {
+    if (closed || !Object.hasOwn(changes, SWITCHER_STATE_TITLE)) return;
+    const before = ran;
+    ran = running();
+    for (const word of ran) if (!before.has(word)) wakeAgain(beside.get(word));
+  };
+  face.addEventListener("change", onRunning as never);
 
   /** Let a wiki go: its port closes, its store leaves, and what the page showed of it clears. The herm beneath stays. */
   const close = (word: string): boolean => {
@@ -366,7 +387,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every far page whose save waits in this page's memory, by address. */
     unkept: (): string[] => sends.waiting(),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; sends.close(); leaveTheWalk(face, board as never); leaveTheWalk(face, onDraft as never); leaveTheWalk(face, onSkin as never); leaveTheWalk(face, onPin as never); for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; sends.close(); leaveTheWalk(face, board as never); leaveTheWalk(face, onDraft as never); leaveTheWalk(face, onSkin as never); leaveTheWalk(face, onRunning as never); leaveTheWalk(face, onPin as never); for (const word of [...beside.keys()]) close(word); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.
@@ -390,8 +411,8 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   };
   // THE SWITCHER'S MESSAGES: a button under the page's root sends the wiki's word (or its whole address) as the param.
   const wordIn = (event: { param?: string }): string | null => placeHere(String(event.param ?? ""), face)?.word ?? null;
-  tw.rootWidget?.addEventListener("tm-lar-wiki-pin", (event) => { const word = wordIn(event); if (word !== null) wikis.pin(word); return false; });
-  tw.rootWidget?.addEventListener("tm-lar-wiki-open", (event) => { const word = wordIn(event); if (word !== null) open(word); return false; });
+  tw.rootWidget?.addEventListener("tm-lar-wiki-pin", (event) => { const word = wordIn(event); if (word !== null) { wikis.pin(word); wakeAgain(beside.get(word)); } return false; });
+  tw.rootWidget?.addEventListener("tm-lar-wiki-open", (event) => { const word = wordIn(event); if (word !== null) { open(word); wakeAgain(beside.get(word)); } return false; });
   tw.rootWidget?.addEventListener("tm-lar-wiki-unpin", (event) => { const word = wordIn(event); if (word !== null) wikis.unpin(word); return false; });
   lares["serviceDoor"] = door;
   lares["wikis"] = wikis;
