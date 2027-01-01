@@ -60,7 +60,13 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
     expect(reads(bookOf([], [moved]), `lar://anas-garden/${PAGE}`), "a link under the name it wore still leads there").toBe(mara.slug);
     expect(addressOf(`lar:///${PAGE}`, mara.slug, { book: bookOf([], [moved]) })).toBe(`lar://the-rose-yard/${PAGE}`);
     expect(reads(bookOf(["anas-garden"], [moved]), `lar://anas-garden/${PAGE}`), "until something else wears it").toBe("anas-garden");
-    expect(reads(bookOf([], [moved, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`)).toBe(bram.slug);
+    const mine = bookOf([], [moved, { ...bram, handle: "anas garden" }], { hand: [{ title: islandLabelTitle("mine", "anas-garden"), petname: "anas-garden", space: mara.slug }] });
+    expect(reads(mine, `lar://anas-garden/${PAGE}`), "a name the reader gives settles it").toBe(mara.slug);
+    const taken = bookOf([], [moved, { ...bram, handle: "anas garden" }]), named = foldAddressParams({ title: `lar://anas-garden/${PAGE}` }, taken).refusal;
+    expect(named?.reason, "another maker publishing the word takes no old link").toBe("address-word-shared");
+    for (const word of ["the-rose-yard", "by-2c2c2c2c-anas-garden"]) expect(named?.detail).toContain(`lar://${word}/`);
+    for (const wiki of [mara.slug, bram.slug]) expect(reads(taken, addressOf(`lar:///${PAGE}`, wiki, { book: taken }) ?? ""), "each answer folds back").toBe(wiki);
+    expect(reads(bookOf([], [{ ...mara, word: "garden", slug: handedSlugOf(MARA, "garden"), handle: "rose", wore: ["tools"] }, given(BRAM, "tools")], { within: BRAM }), `lar://tools/${PAGE}`), "inside Bram's wiki his own word stands").toBe(handedSlugOf(BRAM, "tools"));
     expect(reads(bookOf([], [moved, { ...bram, handle: "bram", wore: ["anas-garden"] }]), `lar://anas-garden/${PAGE}`), "two that wore it: neither gets picked").not.toMatch(/^notes-/);
     for (const word of ["herm", "crossroads", "daemon", "default", "catalog", "library", "floor", "lararium", "tw5-docs"]) for (const given of [{ ...mara, handle: word }, { ...mara, handle: "rose", wore: [word] }])
       expect(reads(bookOf([], [given]), `lar://${word}/${PAGE}`), `${word} stays the house's own, listed or not`).not.toBe(mara.slug);
@@ -69,6 +75,24 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
     expect([reads(own, `lar://anas-garden/${PAGE}`), reads(own, `lar://by-1b1b1b1b-anas-garden/${PAGE}`)], "my own wiki of that word keeps it").toEqual(["anas-garden", mara.slug]);
     expect(reads(bookOf([], [garden, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`), "two makers, one published word: neither gets picked").not.toMatch(/^notes-/);
     expect(reads(bookOf([], [garden], { within: MARA }), `lar://notes/${PAGE}`), "a link she stored in it still means it").toBe(mara.slug);
+  });
+
+  it("HW9 — every small book: what shows for a wiki opens it, and a word two makers wore or wear opens neither's wiki", () => {
+    const words = ["garden", "forge"], makers = [MARA, BRAM, "3d3d3d3d-0000-4000-8000-000000000003"], looks = words.flatMap((now) => [[], ...words.filter((w) => w !== now).map((w) => [w])].map((wore) => ({ now, wore })));
+    const faults: string[] = [];
+    for (const own of [[], ["garden"], ["forge"]]) for (const a of looks) for (const b of looks) for (const c of [null, ...looks]) {
+      const handed = [a, b, c].flatMap((look, i) => look === null ? [] : [{ ...given(makers[i]!, `w${i}`), handle: look.now, wore: look.wore }]), book = bookOf(own, handed);
+      const told = JSON.stringify([own, a, b, c]);
+      for (const space of [...own, ...handed.map((h) => h.slug)]) {
+        const shown = addressOf(`lar:///${PAGE}`, space, { book });
+        if (shown === null || reads(book, shown) !== space) faults.push(`${told}: ${space} shows ${shown}`);
+      }
+      for (const word of words.filter((w) => !own.includes(w))) {
+        const claims = handed.filter((h) => h.handle === word || h.wore.includes(word)), opens = reads(book, `lar://${word}/${PAGE}`);
+        if (claims.length === 1 ? opens !== claims[0]!.slug : claims.length > 1 && opens !== "address-word-shared") faults.push(`${told}: ${word} opens ${opens} of ${claims.length}`);
+      }
+    }
+    expect([faults.length, faults.slice(0, 6)]).toEqual([0, []]);
   });
 
   it("HW3 — with none of mine the word means the one handed wiki, and its longer word still answers", () => {

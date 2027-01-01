@@ -10,8 +10,12 @@
  *
  * THE NEXUS REFUSES A PERSON, BY QUORUM (`kapae-antigen`): the caller names the refused ids, and a refusal outlasts any later card.
  *
- * AN OWNER'S ACT NEEDS THE OWNER'S KEYS. Where `heads` cannot vouch for a turn or an ending, a true one and a stranger's look alike, so
- * the claim answers `waits` and keeps its last proved word beside it.
+ * AN OWNER'S ACT READS AGAINST THE OWNER'S KEY HISTORY (`OwnerKeys`), and no clock decides:
+ *   · signed by the key that stands now: the act counts.
+ *   · signed by a key that owner once held: nobody can say whether the act came before the turn, so the claim waits.
+ *   · signed by a key that owner never held, as far as this house has heard: a stranger's card, which leaves the reading. Where a newer
+ *     key of the owner's arrives later, the same card counts from then on.
+ *   · the history has not arrived: the claim waits.
  *
  * Pure: a document in, claims out. It holds no key, opens no document and asks no network.
  *
@@ -20,7 +24,9 @@
 import type { LarDoc } from "./base-doc.js";
 import { readHandleAnnounces } from "./handle-announce.js";
 import { foldHandleCardsDetailed, verifyHandleCard, type HandleCard } from "./handle-card.js";
-import type { HandleKelEvent, OwnerHeadResolver } from "./handle-kel.js";
+import { verifyHandleKelFull, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
+import { headOpKey, type PersonaKelEvent } from "./persona-kel.js";
+import { personaKelChainForPrefix } from "./persona-kel-board.js";
 
 /** A name as its board stands: the chain, what it shows, and the card heads the next card links. */
 export interface StandingName { readonly nym: string; readonly chain: HandleKelEvent[]; readonly glamour: string; readonly heads: readonly string[] }
@@ -37,15 +43,57 @@ export type NameReading =
  */
 const AWAITS: ReadonlySet<string> = new Set(["unavailable", "handle-rotation-unverified", "owner-head-refused"]);
 
+/** The keys one owner acted under: the one that stands now (null where the history settles none) and every one it ever seated, in lower case. */
+export interface OwnerKeys { readonly now: string | null; readonly held: ReadonlySet<string> }
+/** An owner's keys by its persona prefix; null where its history has not arrived here. */
+export type OwnerKeysOf = (personaPrefix: string) => Promise<OwnerKeys | null>;
+
+/** The keys a persona's chain seats. Null for no chain. */
+export async function ownerKeysOfChain(chain: readonly PersonaKelEvent[] | null | undefined): Promise<OwnerKeys | null> {
+  if (!chain || chain.length === 0) return null;
+  return { now: (await headOpKey(chain))?.toLowerCase() ?? null, held: new Set(chain.map((e) => e.opKeyDid.toLowerCase())) };
+}
+/** Owners' keys off the public board of persona histories. */
+export function ownerKeysFromBoard(kel: LarDoc | null | undefined): OwnerKeysOf {
+  return (prefix) => ownerKeysOfChain(personaKelChainForPrefix(kel, prefix));
+}
+
+/**
+ * Whether a card names an owner's act nobody here could ever count: a signature that fails under the very key it names, or a key its owner
+ * never held as far as the history here says.
+ */
+async function strangersAct(card: HandleCard, owners: OwnerKeysOf | undefined): Promise<boolean> {
+  if (!(await verifyHandleKelFull(card.chain, async () => true)).ok) return true;
+  if (!owners) return false;
+  for (const step of card.chain) {
+    const signers = [...(step.ownerAuthMemberPrefix !== null && step.ownerAuthKeyDid !== null ? [{ prefix: step.ownerAuthMemberPrefix, key: step.ownerAuthKeyDid }] : []),
+      ...(step.coSigs ?? []).map((s) => ({ prefix: s.memberPrefix, key: s.keyDid }))];
+    for (const { prefix, key } of signers) {
+      const keys = await owners(prefix);
+      if (keys && !keys.held.has(key.toLowerCase())) return true;
+    }
+  }
+  return false;
+}
+
+/** What a reader may lean on for an owner's acts: the history, or the bare heads where a caller holds no more. */
+export interface OwnersRead { readonly heads?: OwnerHeadResolver; readonly owners?: OwnerKeysOf }
+const headsOf = ({ heads, owners }: OwnersRead): OwnerHeadResolver | undefined =>
+  heads ?? (owners ? async (prefix, key) => (await owners(prefix))?.now === key.toLowerCase() : undefined);
+
 /**
  * How one name stands, from every card that bears its id. Anybody may write to the board, so a card that proves false to every reader leaves
  * before the reading folds: a stranger's forgery under somebody's id costs that person nothing.
  */
-export async function readNameCards(rested: readonly HandleCard[], heads?: OwnerHeadResolver): Promise<NameReading> {
+export async function readNameCards(rested: readonly HandleCard[], by: OwnersRead = {}): Promise<NameReading> {
+  const heads = headsOf(by);
   const nym = rested[0]?.nym;
   if (nym === undefined) return { reads: "absent" };
-  const read = await Promise.all(rested.map(async (card) => ({ card, verdict: await verifyHandleCard(card, heads) })));
-  const proved = read.filter(({ verdict: { reject } }) => reject === undefined || reject === "burned" || AWAITS.has(reject));
+  const read = await Promise.all(rested.map(async (card) => {
+    const verdict = await verifyHandleCard(card, heads), { reject } = verdict;
+    return { card, verdict, counts: reject === undefined || reject === "burned" || (AWAITS.has(reject) && !(await strangersAct(card, by.owners))) };
+  }));
+  const proved = read.filter((r) => r.counts);
   const kept = proved.length > 0 ? proved : read;
   const cards = kept.map((r) => r.card), verdicts = kept.map((r) => r.verdict);
   if (verdicts.some((v) => v.reject === "burned")) return { reads: "buried" };
@@ -73,13 +121,13 @@ export interface BoardClaim {
 }
 
 /** Every claim on a board, by word and then by id. */
-export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly heads?: OwnerHeadResolver; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
+export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly owners?: OwnerKeysOf; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
   const byNym = new Map<string, HandleCard[]>();
   for (const card of doc ? readHandleAnnounces(doc) : []) if (typeof card.nym === "string") byNym.set(card.nym, [...byNym.get(card.nym) ?? [], card]);
   const claims = await Promise.all([...byNym].map(async ([nym, cards]): Promise<BoardClaim> => {
-    const reading = await readNameCards(cards, at.heads), refused = at.refused?.has(nym) === true;
+    const reading = await readNameCards(cards, at), refused = at.refused?.has(nym) === true;
     if (reading.reads === "standing" && !refused) return { nym, word: reading.name.glamour, stands: "stands" };
-    const lastWord = await provedWord(cards, at.heads), last = lastWord === null ? {} : { lastWord };
+    const lastWord = await provedWord(cards, headsOf(at)), last = lastWord === null ? {} : { lastWord };
     if (refused) return { nym, ...last, stands: "refused" };
     return reading.reads === "unread" ? { nym, ...last, stands: reading.waits ? "waits" : "unproven", why: reading.why } : { nym, ...last, stands: "burned" };
   }));

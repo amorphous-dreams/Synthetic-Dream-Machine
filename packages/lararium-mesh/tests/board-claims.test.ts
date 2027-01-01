@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import { claimsOnBoard } from "../src/board-claims.js";
+import { claimsOnBoard, type OwnerKeys } from "../src/board-claims.js";
 import type { LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
 import { writeHandleAnnounce } from "../src/handle-announce.js";
@@ -78,15 +78,38 @@ describe("claims on the public board", () => {
     return { card: await post(n, mine.glamour, [mine.actCid], [...mine.chain, burn.event]), key };
   }
 
-  test("an owner's ending holds after that owner's key turned: the handle never stands again", async () => {
-    const mine = await post(1, "Kiln"), { card, key } = await endedFromAbove(mine, 8), doc = board(mine, card);
-    const knowing = async (_member: string, asked: string) => asked === key;
-    expect((await claimsOnBoard(doc, { heads: knowing })).map((c) => [c.lastWord, c.stands])).toEqual([["Kiln", "burned"]]);
-    expect((await claimsOnBoard(doc, { heads: async () => false })).map((c) => [c.word, c.lastWord, c.stands])).toEqual([[undefined, "Kiln", "waits"]]);
+  /** An owner whose history here seats the keys of these seeds, the last one standing now. */
+  async function ownerHolding(...seeds: number[]): Promise<{ readonly owners: () => Promise<OwnerKeys> }> {
+    const keys = await Promise.all(seeds.map(async (n) => `0x${hex(await ed.getPublicKeyAsync(seed(n)))}`));
+    return { owners: async () => ({ now: keys.at(-1)!, held: new Set(keys) }) };
+  }
+  const told = async (doc: LarDoc, at: Parameters<typeof claimsOnBoard>[1]) => (await claimsOnBoard(doc, at)).map((c) => [c.word ?? c.lastWord, c.stands]);
+
+  test("the owner's key of today ends the handle", async () => {
+    const mine = await post(1, "Kiln"), { card } = await endedFromAbove(mine, 8);
+    expect(await told(board(mine, card), await ownerHolding(7, 8))).toEqual([["Kiln", "burned"]]);
   });
 
-  test("an ending nobody here can vouch for leaves the word readable and the claim waiting", async () => {
+  test("an ending by a key its owner has since turned waits, and the handle never stands again", async () => {
+    const mine = await post(1, "Kiln"), { card } = await endedFromAbove(mine, 7);
+    expect(await told(board(mine, card), await ownerHolding(7, 8))).toEqual([["Kiln", "waits"]]);
+  });
+
+  test("an ending by a key its owner never held leaves the claim standing, until news of that key arrives", async () => {
+    const mine = await post(1, "Kiln"), { card } = await endedFromAbove(mine, 9), doc = board(mine, card);
+    expect(await told(doc, await ownerHolding(7, 8))).toEqual([["Kiln", "stands"]]);
+    expect(await told(doc, await ownerHolding(7, 8, 9))).toEqual([["Kiln", "burned"]]);
+  });
+
+  test("with no history of the owner here, the claim waits and keeps its word", async () => {
     const mine = await post(1, "Kiln"), { card } = await endedFromAbove(mine, 9);
-    expect(await said(board(mine, card))).toEqual([{ nym: mine.nym, lastWord: "Kiln", stands: "waits" }]);
+    expect(await told(board(mine, card), { owners: async () => null })).toEqual([["Kiln", "waits"]]);
+    expect(await told(board(mine, card), {})).toEqual([["Kiln", "waits"]]);
+  });
+
+  test("a stranger who names the owner's own key without holding it ends nothing", async () => {
+    const mine = await post(1, "Kiln"), { card } = await endedFromAbove(mine, 8);
+    const burn = card.chain.at(-1)!, torn = { ...card, chain: [...card.chain.slice(0, -1), { ...burn, authSig: "ab".repeat(64) }] };
+    for (const at of [{}, await ownerHolding(7, 8)]) expect(await told(board(mine, torn), at)).toEqual([["Kiln", "stands"]]);
   });
 });
