@@ -133,14 +133,16 @@ const answerTitle = (uri: string, listenable: string, verb: string): string =>
 /**
  * Lay the answer beside each summon that fires, so the next load reads it as spent the way the wire pass reads a delivered wire:
  * by `caused-by`. A volatile summon never stands at a load and keeps none; an engine where nobody hears the verse event (a face's
- * second engine) answered nothing and says so by laying none.
+ * second engine) answered nothing and says so by laying none. Every changed page walks through here, so a page that summons nothing
+ * leaves before its words get hashed.
  */
 function answerSummon(wiki: TW5Wiki, uri: string, listenables: ReadonlyMap<string, Reaction>): void {
+  const summons = [...listenables].flatMap(([listenable, { verb }]) => verb === undefined ? [] : [{ listenable, verb }]);
+  if (summons.length === 0) return;
   const fields = wiki.getTiddler(uri)?.fields;
   if (!fields || isVolatileVmUri(uri) || !verseHeard(wiki)) return;
   const head = summonHead(fields);
-  for (const [listenable, { verb }] of listenables) {
-    if (verb === undefined) continue;
+  for (const { listenable, verb } of summons) {
     const title = answerTitle(uri, listenable, verb);
     if (wiki.getTiddler(title)?.fields["caused-by"] === head) continue;
     wiki.addTiddler({ title, "msg-from": uri, "msg-to": uri, listenable, subscribable: verb, "caused-by": head });
