@@ -6,11 +6,17 @@
  */
 import type { StewardVault } from "@lararium/keyhive/realm-steward";
 import type { RealmBagFoldOptions } from "@lararium/mesh/realm-bag";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { personaKelBoardDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { chainHeard } from "@lararium/mesh/people-heard";
 import { StewardRefused } from "@lararium/mesh/realm-plane";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { FaceNotNamed } from "./face-selector.js";
 import { heldNexusLeaves, mintFaceNexusLeaf } from "./nexus-leaf.js";
-import { loadNodeHandleBook } from "./node-circle-store.js";
+import { readFaceAddressSecret } from "./fleet-join-custody.js";
 import { unlockedFaceOrdinals } from "./custody-seat.js";
+import { loadIdentityAnchors } from "./identity-anchors.js";
 import { listPersonaRoots, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey } from "./node-vessel-identity.js";
 
 /** The node vault's reading: the acting face's key at the Nexus, and every key class this vessel can name. */
@@ -36,20 +42,19 @@ export const nodeStewardVault: StewardVault = {
 };
 
 /**
- * What this vessel knows of a Handle that sealed: the chain its own HANDLE BOOK holds for that one prefix (the
- * recogniser's private memory of the cards it verified). The realm plane reads every Handle steward's seal
- * against it, so a seal under a head this vessel saw retired stops counting here. A book that will not open
- * (custody at the floor) throws, and the seal's verifier then reads the seal as no seal.
+ * What this vessel knows of a Handle that sealed: the longest key history that proves itself on the boards it holds and in the names
+ * book of each face lit here, where a follow rests its proof. The realm plane reads every Handle steward's seal against it, so a seal
+ * under a key this vessel saw retired stops counting here. A document that will not open throws, and the verifier then counts no seal.
  */
-export function nodeHandleBookReading(): RealmBagFoldOptions {
+export function nodeNamesReading(at: { readonly nexus: string; readonly read: (url: string) => Promise<LarDoc | null> }): RealmBagFoldOptions {
   return {
     heldChain: async (prefix) => {
-      // Each unlocked face keeps its own book; the chain any of them verified answers.
-      for (const face of await unlockedFaceOrdinals()) {
-        const chain = (await loadNodeHandleBook(face)).get(prefix)?.card?.chain;
-        if (chain) return chain;
-      }
-      return null;
+      const books = await Promise.all((await unlockedFaceOrdinals()).map(async (face) => {
+        const group = (await loadIdentityAnchors(face))?.personaGroupId, secret = group ? await readFaceAddressSecret(group) : null;
+        return secret && wikiLayers(secret, DAEMON_WIKI_SLUG).personal;
+      }));
+      const held = [whoBoardDocUrl(at.nexus), personaKelBoardDocUrl(at.nexus), ...books.flatMap((url) => url ?? [])];
+      return chainHeard(prefix, await Promise.all(held.map(at.read)));
     },
   };
 }
