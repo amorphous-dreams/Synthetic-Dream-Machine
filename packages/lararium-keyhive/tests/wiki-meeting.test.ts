@@ -21,16 +21,17 @@ import { Hive } from "../src/hive.js";
 import { standVesselHives, type HiveRests } from "../src/vessel-hives.js";
 import { hivesOverPort, serveHives } from "../src/hive-port.js";
 import { standWikiMeeting } from "../src/wiki-meeting.js";
+import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { readParallelDrafts } from "@lararium/mesh/parallel-drafts";
 
 const name = () => new Uint8Array(32).fill(0x5a), seeded = (fill: number) => async () => new Uint8Array(32).fill(fill), CIRCLE = "c1".repeat(32);
 function rests(): HiveRests {
   let archive: Uint8Array | null = null; const pieces = new Map<string, Map<string, Uint8Array>>(), locks: [string, string][] = [], of = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
   return {
-    archive: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } },
-    pieces: { names: async (s) => [...of(s).keys()], read: async (s, n) => of(s).get(n) ?? null, write: async (s, n, p) => { of(s).set(n, Uint8Array.from(p)); }, drop: async (s, n) => { of(s).delete(n); } },
-    folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [...locks], add: async (s, l) => { locks.push([s, l]); } }, close: () => {},
-  } as HiveRests;
+    archive: { read: async () => archive, swap: async (next: Uint8Array) => { archive = Uint8Array.from(next); } },
+    pieces: { names: async (s: string) => [...of(s).keys()], read: async (s: string, n: string) => of(s).get(n) ?? null, write: async (s: string, n: string, p: Uint8Array) => { of(s).set(n, Uint8Array.from(p)); }, drop: async (s: string, n: string) => { of(s).delete(n); } },
+    folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [...locks], add: async (s: string, l: string) => { locks.push([s, l]); } }, close: () => {},
+  } as unknown as HiveRests;
 }
 /** One lit face whose book already holds "garden" twice, as it stands once two devices met, each garden with a page of its own. */
 async function face() {
@@ -71,7 +72,7 @@ test("a garden whose lock seats somebody else stands apart, and two gardens keep
 });
 test("one title written in both gardens keeps both wordings: one shows, and the other stands beside it as a draft", async () => {
   const at = await face(), meeting = await at.stand(); await meeting.tend(); await expect.poll(at.pages).toHaveLength(3);
-  const doc = (await at.repo.find<LarDoc>(wikiLayers(name(), at.gathered).canon as AutomergeUrl)).doc()!, shown = String(doc.tiddlers["soup"]!.tiddler.text), drafts = readParallelDrafts(doc.tiddlers, "soup", doc).map((draft) => String(draft.tiddler["text"]));
+  const doc = (await at.repo.find<LarDoc>(wikiLayers(name(), at.gathered).canon as AutomergeUrl)).doc()!, shown = String(plainRecordOrNull(doc.tiddlers["soup"])!.tiddler["text"]), drafts = readParallelDrafts(doc.tiddlers, "soup", doc).map((draft) => String(draft.tiddler["text"]));
   expect([shown, ...drafts].filter((words, n, all) => all.indexOf(words) === n).sort()).toEqual(["soup by laptop", "soup by phone"]);
   expect(at.faults).toEqual([]); meeting.stop(); await at.close();
 });

@@ -16,7 +16,7 @@ import type { DocHandle } from "@automerge/automerge-repo";
 const device = () => openRepo({ backend: new MemoryBackend() });
 const put = (h: DocHandle<LarDoc>, title: string, text: string) => h.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text }, "hand"); });
 const drop = (h: DocHandle<LarDoc>, title: string) => h.change((d) => { delete d.tiddlers[title]; });
-const pages = (h: DocHandle<LarDoc>) => Object.fromEntries(Object.keys(h.doc().tiddlers).sort().map((t) => [t, tiddlerText(ownEntry(h.doc().tiddlers, t))]));
+const pages = (h: DocHandle<LarDoc>) => Object.fromEntries(Object.keys(h.doc()!.tiddlers).sort().map((t) => [t, tiddlerText(ownEntry(h.doc()!.tiddlers, t))]));
 
 describe("beginning a layer", () => {
   test("a layer begins blank at the address asked for, or at a fresh one of its own", async () => {
