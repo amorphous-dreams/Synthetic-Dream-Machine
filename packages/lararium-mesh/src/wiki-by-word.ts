@@ -12,6 +12,7 @@
  * Pure: no document, no disk, no clock, no secret.
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
+import { landsOn, type BookReader } from "./book-reader.js";
 import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
@@ -36,9 +37,6 @@ export function wordsOfWikis(book: PlaceBook | null, names: "wiki" | "bag" | "re
   return new Map(links.filter((link) => answersFor(link, names) && link.word !== "" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
 }
 
-/** What a book of labels answers about a word: the space it leads to, and each name a shared word might mean. */
-export interface WordsHeard { spaceOf(word: string): string | null; choices(word: string): readonly string[] }
-
 /**
  * A bag's address as a person types it (`bags/garden`, `wikis/garden/working`), with the word turned into the id its wiki runs under. A
  * word that leads to no id stands as typed: the house's bags, and a bag with no wiki around it. A word two wikis wear answers both names.
@@ -46,13 +44,14 @@ export interface WordsHeard { spaceOf(word: string): string | null; choices(word
  * AN ADDRESS SOMETHING STANDS AT MEANS THAT THING (`stands`): a plain bag keeps its whole address though a wiki wears its word, and that
  * wiki's bag answers by the id, or under `wikis/<word>`. A bag of the person's own that wears the word (`bagsCalled`) answers ahead of a wiki.
  */
-export function bagAddressByWord(uri: string, book: WordsHeard, stands = false, bagsCalled: readonly string[] = []): { readonly uri: string } | { readonly several: readonly string[] } {
+export function bagAddressByWord(uri: string, names: Pick<BookReader, "lead">, stands = false, bagsCalled: readonly string[] = []): { readonly uri: string } | { readonly several: readonly string[] } {
   if (stands) return { uri };
   const head = [bagUri(""), wikiUri("")].find((one) => uri.startsWith(one));
   if (head === undefined) return { uri };
   if (head === bagUri("") && bagsCalled.length > 0) return bagsCalled.length === 1 ? { uri: bagUri(bagsCalled[0]!) } : { several: bagsCalled.map(bagUri) };
-  const [word, ...rest] = uri.slice(head.length).split("/") as [string, ...string[]], several = book.choices(word), space = book.spaceOf(word);
-  if (several.length > 1) return { several };
+  const [word, ...rest] = uri.slice(head.length).split("/") as [string, ...string[]], got = names.lead({ wiki: word });
+  if ("stopped" in got && got.stopped === "several") return { several: got.ids.map((id) => [head + id, ...rest].join("/")) };
+  const space = landsOn(got);
   return { uri: space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri };
 }
 

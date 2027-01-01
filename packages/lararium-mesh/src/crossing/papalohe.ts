@@ -9,17 +9,21 @@
  * THE TRIAD CARRIES THE CROSSING (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad), granted in every wiki. Papalohe
  * names an island target (`to=lar://<island>/<path>`); Kilo's `wire` pass hears the Nalu wave of the source, lands ONE msg HERE
  * under the target's local address carrying `place` (the island word), and in the same pass fires the one noi verb: a
- * `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book reads for that word, `title` the msg's own, `fields`
- * the msg's fields and `from-space`, this wiki's own word), which the island kernel posts as `IslandMsg_Event`, the vessel places
- * on its `VerbDispatcher`, and the far space hears as its own wave.
+ * `tm-verse-event` carrying `tiddler-put` (`recipe` the word as its author wrote it, `title` the msg's own, `fields` the msg's fields
+ * and `from-space`, this wiki's own word), which the island kernel posts as `IslandMsg_Event`, the vessel places on its
+ * `VerbDispatcher`, and the far space hears as its own wave.
+ *
+ * THE CARRYING HAND READS THE WORD (`crossingRead`). A wiki knows only the word it runs under and holds no names book, so it sends
+ * every word on as written. The vessel reads it by the names of the face the crossing wears, and turns each address among the msg's
+ * fields into a word the far wiki can open. A word that leads nowhere answers home as a receipt too.
  *
  * THE RECEIPT READS ARRIVAL. The fire lays `fired` (the head it carried) and nothing more: a fire claims no arrival. The far space's
  * own `wire` pass hears the arrived msg (its record standing there, carrying `from-space`), and answers home over the same road:
- * one `tiddler-put` into the space the book reads for `from-space`, landing the RECEIPT (`<msg>/crossed`, its one field `crossed`,
+ * one `tiddler-put` into the space `from-space` names, landing the RECEIPT (`<msg>/crossed`, its one field `crossed`,
  * the head that arrived), and lays `answered` on its own copy. The origin's own `wire` pass hears the receipt and lays `crossed` on
  * its msg, in its own engine (`landReceipts`). So `crossed` stands only where the far record stood; a msg reading `fired` alone
- * names a fire with no arrival heard. A word the book binds no space to lays `unreached` (`<island> @ <head>`) aloud and fires
- * nothing.
+ * names a fire with no arrival heard. Where the vessel reaches no wiki by the word, or that wiki refuses the msg, the receipt carries
+ * `unreached` (`<island> @ <head>`) in place of `crossed`, and the origin lays it on its msg.
  *
  * WHY THE RECEIPT CROSSES AS ITS OWN RECORD (noi.lands.the-far-record, traced on a real vessel): the answer's put runs against the
  * placing island's replica of the origin's working layer, which the origin's msg may not have reached yet. A put onto the msg's
@@ -27,9 +31,7 @@
  * whole, and either `fired` or `crossed` vanished. The receipt has one creator (the far space), and the msg one writer (its own
  * wiki): causes cross, derivations stay (lar:///ha.ka.ba/memory/forge/causes-cross-derivations-stay).
  *
- * The word names a SPACE by its recipe name (`default` the worn face's wiki, `forge` the forge's) and reads through the ONE island
- * book, whose labels rest as records in each wiki (`@lararium/mesh` `islandBookOfRecords`), never as a realm. It imports the
- * address grammar's word shapes alone (`realm-prefix`, a leaf).
+ * It imports the address grammar's word shapes alone (`realm-prefix`, a leaf).
  */
 import { HANDLE_SOURCE, OWNER_SOURCE, WIKI_WORD_SOURCE } from "../realm-prefix.js";
 
@@ -64,7 +66,7 @@ const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by"
  * stay home: the title and text (the verb names the title; a msg carries no text), `place`, the pass's receipts, the clock
  * stamps, and `from-space`, which only this wiki's own word sets.
  */
-const STAYS_HOME: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "from-space"]);
+const STAYS_HOME: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "created", "modified", "revision", "bag", "from-space"]);
 
 /** The verse event one crossing fires: the verb leg's shape, as the reaction router's `lares-dispatch` summon fires it. */
 export interface CrossingEvent {
@@ -76,7 +78,7 @@ export interface CrossingEvent {
   readonly args: { readonly recipe: string; readonly title: string; readonly fields: Readonly<Record<string, string>> };
 }
 
-/** The island book's read: the space (recipe) an island word reaches on this vessel, or null where it reaches none. */
+/** What a reader's names say of a word: the space (recipe) it reaches on this vessel, or null where it reaches none or several. */
 export type SpaceOf = (island: string) => string | null;
 
 /** The place an address names, up to its first slash. A session form (`alias:grant@host`) carries a colon the last part refuses, so it matches nowhere.
@@ -100,37 +102,46 @@ export const addressesLeaving = (words: string, spaceOf: SpaceOf): string => wor
 export const unreachedMark = (island: string, head: string): string => `${island} @ ${head}`;
 
 /**
- * IRIS-SPRITE'S DOMAIN: the crossing one record asks: null where it asks none (not a papalohe msg naming `msg-to`, `caused-by` and `place`, or a receipt
- * already names its head: `fired`, `crossed` or `unreached`); `{ unreached }` where the book reaches no space for its island; else
- * the verse event, carrying `from-space` where this wiki knows its own word (`here`). Pure.
+ * IRIS-SPRITE'S DOMAIN: the crossing one record asks: null where it asks none (not a papalohe msg naming `msg-to`, `caused-by` and `place`, or
+ * one that already carried its head: `fired` or `crossed`); else the verse event, its word as written, carrying `from-space` where this
+ * wiki knows its own word (`here`). Pure.
  */
-export function crossingAsk(title: string, fields: Readonly<Record<string, unknown>> | undefined, spaceOf: SpaceOf, here?: string | null): CrossingEvent | { readonly unreached: string } | null {
+export function crossingAsk(title: string, fields: Readonly<Record<string, unknown>> | undefined, here?: string | null): CrossingEvent | null {
   if (!fields || !title.startsWith("lar:///") || !title.includes(MSG_SEGMENT)) return null;
   const place = fields["place"], head = fields["caused-by"], to = fields["msg-to"];
   if (typeof place !== "string" || !place || typeof head !== "string" || !head || typeof to !== "string" || !to) return null;
-  if (fields["fired"] === head || fields["crossed"] === head || fields["unreached"] === unreachedMark(place, head)) return null;
-  const space = spaceOf(place);
-  if (!space) return { unreached: unreachedMark(place, head) };
+  if (fields["fired"] === head || fields["crossed"] === head) return null;
   const carried: Record<string, string> = {};
-  for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = k === "msg-from" ? addressesLeaving(fields[k] as string, spaceOf) : fields[k] as string;
-  for (const [k, v] of Object.entries(fields)) if (!(k in carried) && !STAYS_HOME.has(k) && typeof v === "string" && v !== "") carried[k] = addressesLeaving(v, spaceOf);
+  for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = fields[k] as string;
+  for (const [k, v] of Object.entries(fields)) if (!(k in carried) && !STAYS_HOME.has(k) && typeof v === "string" && v !== "") carried[k] = v;
   if (here) carried[FROM_SPACE] = here;
-  return { uri: title, listenable: CROSS_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: space, title, fields: carried } };
+  return { uri: title, listenable: CROSS_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: place, title, fields: carried } };
+}
+
+/** What a crossing's put carries, or a receipt's. */
+type CrossingArgs = CrossingEvent["args"];
+/** The crossing as its far wiki takes it: the word turned into the space it leads to, and each address in the msg's words with it. Null where the word leads nowhere. Pure. */
+export function crossingRead({ recipe, title, fields }: CrossingArgs, spaceOf: SpaceOf): CrossingArgs | null {
+  const space = spaceOf(recipe);
+  if (space === null) return null;
+  const turned = Object.entries(fields).map(([k, v]) => [k, k === "msg-to" || k === FROM_SPACE ? v : addressesLeaving(v, spaceOf)] as const);
+  return { recipe: space, title, fields: Object.fromEntries(turned) };
+}
+/** The receipt that tells the origin its msg reached no wiki, or null where the msg names no origin. Pure. */
+export function unreachedAnswer({ recipe, title, fields }: CrossingArgs): CrossingArgs | null {
+  const from = fields[FROM_SPACE], head = fields["caused-by"];
+  return from === undefined || head === undefined ? null : { recipe: from, title: receiptTitleOf(title), fields: { unreached: unreachedMark(recipe, head) } };
 }
 
 /**
  * THE ARRIVAL'S ANSWER HOME, in Iris-Sprite's domain: an arrived msg (a papalohe msg carrying `from-space` and `caused-by`, and no `place`) answers its
- * origin once per head: the verse event landing the receipt (`<msg>/crossed`, `crossed` the head), in the space the book reads for
- * `from-space`. A receipt never answers (it carries no `from-space`).
- * Null where the record asks none or its `answered` already names its head; `{ unanswered }` where the book binds no space to the
- * origin's word. Pure.
+ * origin once per head: the verse event landing the receipt (`<msg>/crossed`, `crossed` the head), in the space `from-space` names. A
+ * receipt never answers (it carries no `from-space`). Null where the record asks none or its `answered` already names its head. Pure.
  */
-export function arrivalAnswer(title: string, fields: Readonly<Record<string, unknown>> | undefined, spaceOf: SpaceOf): CrossingEvent | { readonly unanswered: string } | null {
+export function arrivalAnswer(title: string, fields: Readonly<Record<string, unknown>> | undefined): CrossingEvent | null {
   if (!fields || !title.startsWith("lar:///") || !title.includes(MSG_SEGMENT) || msgOfReceipt(title) !== null) return null;
   const from = fields[FROM_SPACE], head = fields["caused-by"];
   if (typeof from !== "string" || !from || typeof head !== "string" || !head || (typeof fields["place"] === "string" && fields["place"] !== "")) return null;
-  if (fields["answered"] === head || fields["unanswered"] === unreachedMark(from, head)) return null;
-  const space = spaceOf(from);
-  if (!space) return { unanswered: unreachedMark(from, head) };
-  return { uri: title, listenable: ARRIVAL_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: space, title: receiptTitleOf(title), fields: { crossed: head } } };
+  if (fields["answered"] === head) return null;
+  return { uri: title, listenable: ARRIVAL_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: from, title: receiptTitleOf(title), fields: { crossed: head } } };
 }

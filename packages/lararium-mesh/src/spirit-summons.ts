@@ -15,7 +15,6 @@
 import { sha256HexSync } from "./crypto.js";
 import { streamAddressOf, type StreamParts } from "./shrine-pin.js";
 export * from "./shrine-pin.js";
-export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 import type { WakingStream } from "./spirit-unfold.js";
 
 /** A stream by its Spirit's pet and the bearing it takes; `instance` the session key derived from both (8 hex, never shown as `#`). */

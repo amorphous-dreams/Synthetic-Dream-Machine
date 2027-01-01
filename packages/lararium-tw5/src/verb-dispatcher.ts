@@ -60,7 +60,7 @@ import { spellsId } from "@lararium/mesh/place-book";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
 import { addressedAnswer } from "./answer-address.js";
 import { WIKI_ANSWER_BYTES_MAX } from "./filter-page.js";
-import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
+import { bookReader, type BookReader } from "@lararium/mesh/book-reader";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
@@ -446,10 +446,10 @@ export interface CallSource {
   /** The host's clock seam: the time a `takes/time needs/always` arg left unnamed reads, as testimony (bindCall). Absent, none stamps. */
   readonly now?: (() => string) | undefined;
   /**
-   * The island book the vessel's own wiki holds (its label records), read at each call: the one resolver `title=lar://<wiki>/…`
-   * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
+   * What the caller's face calls things (`bookReader`), asked at each call: the one reading `title=lar://<wiki>/…` folds through. Absent, no
+   * word leads anywhere, and every address that names a wiki refuses as out of reach.
    */
-  readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
+  readonly names?: ((ctx: VerbContext) => BookReader | Promise<BookReader>) | undefined;
   /** Whether a bag of this very address stands, so it keeps its address though a wiki wears its word. */
   readonly bagStands?: ((uri: string) => Promise<boolean>) | undefined;
   /** The id of each bag the caller's face made and calls by this word. */
@@ -543,7 +543,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       let runCtx = ctx;
       if (plan.address === "lar:///engine.msg.lands" && reach && typeof plan.params["to"] === "string") {
         const spoken = String(plan.params["to"]);
-        const dest = foldAddressParams({ title: spoken }, reach.book, { ...reach, leaving: true });
+        const dest = foldAddressParams({ title: spoken }, reach.names, { ...reach, leaving: true });
         // An id reads only while its face stands open here, so an answer to a locked one says so before anything reads the address as a plain title.
         if (dest.refusal?.reason === "address-who-unknown") throw new CallRefusal(dest.refusal.reason, `${dest.refusal.detail.replace(/^title=/, "to=")}. A face that rests locked answers to its pet name alone. Nothing landed`);
         if (dest.refusal === undefined && dest.visit !== undefined && typeof dest.params["title"] === "string") {
@@ -582,7 +582,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
  */
 function actAddressOf(verb: string, reach: AddressReach): { readonly word: string; readonly space: string | null; readonly spoken: string } {
   if (!/(?:^|:)lar:\/\//.test(verb)) return { word: verb, space: null, spoken: verb };
-  const folded = foldAddressParams({ title: verb }, reach.book, { ...reach, leaving: false });
+  const folded = foldAddressParams({ title: verb }, reach.names, { ...reach, leaving: false });
   if (folded.refusal !== undefined) throw new CallRefusal(folded.refusal.reason, folded.refusal.detail.replace(/^title=/, ""));
   if (folded.visit !== undefined) throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; an act runs in a wiki the worn face stands in, so wear that face first (\`lares wear <n>\`). Nothing ran`);
   const word = typeof folded.params["title"] === "string" && folded.params["title"] !== "" ? folded.params["title"] : verb;
@@ -618,7 +618,7 @@ async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReac
   for (const name of bags) {
     // A BARE WORD MEANS THE BAG OF THAT WORD, as a bare word means a wiki.
     const typed = String(params[name]), said = WIKI_WORD.test(typed) && !OWN_LAYER_WORDS.has(typed) ? bagUri(typed) : typed, stands = await hold.bagStands?.(said) ?? false, word = faceBagWord(said);
-    const called = stands || word === null ? [] : await hold.bagsCalled?.(word, ctx) ?? [], heard = bagAddressByWord(said, asked.book, stands, called);
+    const called = stands || word === null ? [] : await hold.bagsCalled?.(word, ctx) ?? [], heard = bagAddressByWord(said, asked.names, stands, called);
     if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} wears a word two of yours wear; name one: ${heard.several.join(", ")}`);
     params[name] = heard.uri;
   }
@@ -637,7 +637,7 @@ function wordsAtRest(source: CallSource, ctx: VerbContext, reach: AddressReach |
   const fields = fieldsSaid(params["fields"]), text = typeof params["text"] === "string" ? params["text"] : fields?.["text"];
   if (source.referencesOf === undefined || reach === null || typeof text !== "string" || String(params["title"] ?? "").startsWith("$:/") || framesCarrier(text)) return { params };
   const shared = new Set<string>();
-  const runs = runsAt(reach), spaceOf: SpaceOf = (word) => { const space = runs(word); if (space === null && reach.book.choices(word).length > 1) shared.add(word); return space; };
+  const runs = runsAt(reach), spaceOf: SpaceOf = (word) => { const space = runs(word); if (space === null && reach.names.shared({ wiki: word }).length > 1) shared.add(word); return space; };
   const placeOf = (place: string): string | null => { const named = wikiNamed(place, { ...reach, leaving: false }); return "space" in named ? named.space : null; };
   const { text: rests, moved, two } = source.referencesOf(ctx, (address) => addressBy(address, spaceOf, placeOf))(text, typeof fields?.["type"] === "string" ? fields["type"] : "", elsewhere);
   const said = [
@@ -692,9 +692,9 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   if (source.keysOf !== undefined) params = namesTurned(params, source.keysOf(ctx));
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-  let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook(ctx) : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
+  let reach: AddressReach = { names: source.names !== undefined ? await source.names(ctx) : bookReader({ mine: null }), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
   reach = await reachAskingWho(reach, (asking) => {
-    for (const said of [params["title"], params["to"], verb]) if (typeof said === "string") foldAddressParams({ title: said }, asking.book, { ...asking, leaving: true, whole: true });
+    for (const said of [params["title"], params["to"], verb]) if (typeof said === "string") foldAddressParams({ title: said }, asking.names, { ...asking, leaving: true, whole: true });
   });
   const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
   // AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN: the word folds to its hostless bearing here, before anything routes by it.
@@ -717,8 +717,8 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   }
   // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
   const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
-  const read = foldAddressParams(params, reach.book, reach);
-  const folded = renames ? foldRenameTarget(params, read, reach.book, reach) : read;
+  const read = foldAddressParams(params, reach.names, reach);
+  const folded = renames ? foldRenameTarget(params, read, reach.names, reach) : read;
   if ((verb === "msg" || verb.endsWith("/engine.msg.lands")) && params["mu"] === "00" && folded.refusal === undefined && folded.visit !== undefined) {
     throw new CallRefusal("msg-withdraw-cross-face", `a withdrawal cannot inspect replies in ${folded.visit}'s wiki; wear that face to withdraw the message. Nothing moved`);
   }
@@ -752,7 +752,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   if (here !== "" && folded.visit === undefined && speaksBlankWiki(spokenTitle) && wikiRidesInside(await source.readerOf(ctx, { recipe: here }), verb, params)) params = { ...params, recipe: here };
   // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
   // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
-  const atShore = source.islandBook !== undefined;
+  const atShore = source.names !== undefined;
   // An act whose own address named the wiki says it there again, and the `recipe` it folded to leaves.
   const speak: CallSpeech | undefined = acted.space !== null
     ? Object.assign(({ recipe: _folded, ...said }: Readonly<Record<string, unknown>>) => said, { word: (word: string) => (word === acted.word ? acted.spoken : word) })

@@ -66,7 +66,6 @@ import { DEFAULT_PASSES, passesOf, placePass, sourceOf, KILO_POINTER, PLACE } fr
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
-import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
@@ -137,11 +136,6 @@ export interface KiloGrants {
   readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross;
   /** Where the `offering` pass fires a fold ask: the wiki's `dispatchEvent` as a verse event, which the vessel's fold hand hears. */
   readonly fold?: (ask: OfferingAsk) => void;
-}
-
-/** The island book this wiki's own label records hold, read at the moment of a crossing (a record added reads at once). */
-export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterTiddlers">) {
-  return islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
 }
 
 /** Before the router seats its graph no wire stands, and the pass still answers arrivals and lays receipts. */
@@ -258,7 +252,6 @@ export function startup(): void {
     elsewhere: () => handElsewhere(tw!.lares),
     wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
     ...(typeof wiki.dispatchEvent === "function" ? { cross: {
-      spaceOf: (island: string) => islandBookOfWiki(wiki).spaceOf(island),
       here: () => { const w = tw!.lares?.[SPACE_WORD]; return typeof w === "string" ? w : null; },
       fire: (type, event) => wiki.dispatchEvent!(type, event),
     } satisfies WireCross, fold: (ask: OfferingAsk) => wiki.dispatchEvent!(VERSE_EVENT, ask) } : {}),

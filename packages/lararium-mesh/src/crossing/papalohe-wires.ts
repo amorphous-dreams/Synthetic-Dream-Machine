@@ -17,7 +17,7 @@
  * a receipt (`<msg>/crossed`); this pass hears the receipt and lays `crossed` on its own msg: the receipt reads arrival, never the
  * fire (`papalohe.ts`).
  */
-import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe.js";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, VERSE_EVENT, type CrossingEvent } from "./papalohe.js";
 import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "../realm-prefix.js";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
@@ -98,19 +98,18 @@ export function crossingOf(uri: string, realm: string | null = null): { readonly
 }
 
 /**
- * THE CROSSING PORT: the island book's read (`spaceOf`, the book this wiki's own label records hold: `@lararium/mesh`
- * `islandBookOfRecords`), this wiki's own space word (`here`, lent with the triad grant, which an arrival answers home to), and
- * the verse event's fire (`fire`, the wiki's `dispatchEvent`). A pass standing without it lands a crossing msg carrying `place`
- * and fires nothing.
+ * THE CROSSING PORT: this wiki's own space word (`here`, lent with the triad grant, which an arrival answers home to), and the verse
+ * event's fire (`fire`, the wiki's `dispatchEvent`). The port reads no names: the vessel that carries the msg does. A pass standing
+ * without it lands a crossing msg carrying `place` and fires nothing.
  */
-export interface WireCross { readonly spaceOf: SpaceOf; readonly here?: () => string | null | undefined; fire(type: typeof VERSE_EVENT, event: CrossingEvent): void }
+export interface WireCross { readonly here?: () => string | null | undefined; fire(type: typeof VERSE_EVENT, event: CrossingEvent): void }
 
 /**
  * IRIS-SPRITE'S DOMAIN: deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
  * HERE, under the target's local address, carrying `place` (the island word), and, where the `cross` port stands, the same pass
- * fires ONE noi verb carrying that msg to the space the island book reads for the word and lays `fired` (the head carried) on
- * it; a word the book binds no space to lays `unreached` aloud and fires nothing. No pass writes past its own wiki: the far space
- * hears the put as its own wave, and its answer home lays `crossed`. Answers the titles it wrote.
+ * fires ONE noi verb carrying that msg to the word it names and lays `fired` (the head carried) on it. No pass writes past its own
+ * wiki: the far space hears the put as its own wave, and the answer home lays `crossed`, or `unreached` where no wiki took it. Answers
+ * the titles it wrote.
  */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string, cross?: WireCross): string[] {
   // Most pages wire nothing: the bindings answer first, and the source's words hash only where a wire asks for its head.
@@ -133,9 +132,8 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
     // A STANDING WIRE CARRIES NO TEXT: a router scans a record's text for wires.
     const msg: Record<string, unknown> = { title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": cause,
       ...(crossing ? { place: crossing.place } : {}) };
-    const ask = crossing && cross ? crossingAsk(title, msg, cross.spaceOf, cross.here?.()) : null;
-    if (ask && "unreached" in ask) msg["unreached"] = ask.unreached;
-    else if (ask) { cross!.fire(VERSE_EVENT, ask); msg["fired"] = cause; }
+    const ask = crossing && cross ? crossingAsk(title, msg, cross.here?.()) : null;
+    if (ask) { cross!.fire(VERSE_EVENT, ask); msg["fired"] = cause; }
     wiki.put(msg);
     written.push(title);
   }
@@ -144,18 +142,17 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
 
 /**
  * IRIS-SPRITE'S DOMAIN: answer each ARRIVED msg among the changed uris home, once per head: the far space's half of the receipt (`arrivalAnswer`). It
- * fires the answer through the `cross` port and lays `answered` (the head it answered) on the arrived record, or `unanswered`
- * aloud where the book binds no space to the origin's word. Answers the titles it wrote.
+ * fires the answer through the `cross` port and lays `answered` (the head it answered) on the arrived record. Answers the titles it wrote.
  */
 export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: WireCross): string[] {
   if (!cross) return [];
   const written: string[] = [];
   for (const uri of uris) {
     const fields = wiki.fields(uri);
-    const answer = arrivalAnswer(uri, fields, cross.spaceOf);
+    const answer = arrivalAnswer(uri, fields);
     if (answer === null) continue;
-    if ("unanswered" in answer) wiki.put({ ...fields, unanswered: answer.unanswered });
-    else { cross.fire(VERSE_EVENT, answer); wiki.put({ ...fields, answered: String(fields!["caused-by"]) }); }
+    cross.fire(VERSE_EVENT, answer);
+    wiki.put({ ...fields, answered: String(fields!["caused-by"]) });
     written.push(uri);
   }
   return written;
@@ -163,7 +160,7 @@ export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: 
 
 /**
  * IRIS-SPRITE'S DOMAIN: lay each receipt on its msg, in this wiki's own engine: a changed receipt (`<msg>/crossed`) or a changed msg whose receipt
- * stands, where the receipt's `crossed` names the head the msg `fired` and the msg does not yet read it. The receipt crossed as its
+ * stands, where the receipt names the head the msg `fired` (`crossed`, or `unreached` where no wiki took it) and the msg does not yet read it. The receipt crossed as its
  * own record, so no far write ever touches the msg (`papalohe.ts` "why the receipt crosses as its own record"). Answers the
  * titles it wrote.
  */
@@ -171,10 +168,12 @@ export function landReceipts(wiki: WireWiki, uris: readonly string[]): string[] 
   const written: string[] = [];
   for (const msgTitle of new Set(uris.map((u) => msgOfReceipt(u) ?? u))) {
     if (!msgTitle.includes(PAPALOHE_MSG_SEGMENT)) continue;
-    const crossed = wiki.fields(receiptTitleOf(msgTitle))?.["crossed"];
-    const msg = wiki.fields(msgTitle);
-    if (typeof crossed !== "string" || crossed === "" || !msg || msg["fired"] !== crossed || msg["crossed"] === crossed) continue;
-    wiki.put({ ...msg, crossed });
+    const receipt = wiki.fields(receiptTitleOf(msgTitle)), msg = wiki.fields(msgTitle), fired = msg?.["fired"];
+    if (!receipt || !msg || typeof fired !== "string" || fired === "") continue;
+    const lays = receipt["crossed"] === fired ? { crossed: fired } : { unreached: unreachedMark(String(msg["place"] ?? ""), fired) };
+    const [[name, said]] = Object.entries(lays) as [[string, string]];
+    if (receipt[name] !== said || msg[name] === said) continue;
+    wiki.put({ ...msg, ...lays });
     written.push(msgTitle);
   }
   return written;
