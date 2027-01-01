@@ -55,7 +55,7 @@ describe("the browser's face atom", () => {
 
   test("A3 — isolation red: the device seed derives no atom and opens no group secret sealed to one; CONTROL: it opens one sealed to its own key", async () => {
     const idbName = await vessel();
-    await generateOrLoadBrowserVesselIdentity(idbName, "face-atom fixture");
+    await generateOrLoadBrowserVesselIdentity(idbName);
     const deviceSeed = await placeSeed(idbName);
     const atom = await browserFaceAtom(idbName, GROUP_A);
     const seal = await sealGroupSecret({ opSeed, prefix: "prefix-a", deviceVerifyingKey: atom.key });

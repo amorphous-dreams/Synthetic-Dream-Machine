@@ -163,6 +163,16 @@ export interface RealmPlanesHolder extends RealmPlaneHolder {
   enter(realm: string): Promise<RealmPlaneHolder>;
 }
 
+/** What a refused ask may name instead, each bag by its address and the hands whose seals verify: a word the maker chose stays in their own book. */
+async function heldHere(records: readonly RealmBagRegistration[], says: string, reading?: RealmBagFoldOptions): Promise<string> {
+  const lines = new Set<string>();
+  for (const rec of records) {
+    const sealed = await realmBagSealedBy(rec, reading);
+    if (sealed.length > 0) lines.add(`${rec.bagUri} (sealed by ${sealed.map((name) => `${name.slice(0, 16)}…`).join(" + ")})`);
+  }
+  return lines.size === 0 ? "" : `; ${says}: ${[...lines].sort().join(" · ")}`;
+}
+
 export function makeRealmPlane(opts: {
   readonly repo: Repo;
   /** The vessel's own catalog plane — the pointer to the realm doc lands here. */
@@ -438,8 +448,8 @@ export function makeRealmPlane(opts: {
       async join({ bagUri, ...asker }) {
         await opts.stewardGuard?.(asker, nexusAid());
         const nym = asker.signer.trim().toLowerCase();
-        const stands = (await foldRealmBags(realmHandle.doc(), realmId, opts.sealReading)).get(bagUri);
-        if (!stands) throw new Error(`realm-bag: no registration stands for "${bagUri}" on the realm doc this vessel holds — a hand asks to keep a bag another hand already keeps (the keeping hand registers it first, and the realm doc syncs)`);
+        const standing = await foldRealmBags(realmHandle.doc(), realmId, opts.sealReading), stands = standing.get(bagUri);
+        if (!stands) throw new Error(`realm-bag: no registration stands for "${bagUri}" on the realm doc this vessel holds — a hand asks to keep a bag another hand already keeps (the keeping hand registers it first, and the realm doc syncs)${await heldHere([...standing.values()], "this realm holds", opts.sealReading)}`);
         if (stands.keptBy.includes(nym)) throw new Error(`realm-bag: this steward already keeps "${bagUri}"`);
         // THE STANDING RECORD'S OWN BYTES, widened by one name: the same doc, tier, charters and lease. Every name
         // it carries beside the asker's own already sealed the record that stands.
@@ -480,7 +490,10 @@ export function makeRealmPlane(opts: {
           const image = hex(realmBagBytes(rec));
           (groups.get(image) ?? (groups.set(image, []), groups.get(image)!)).push({ rec, sealed: sealedBy.length });
         }
-        if (groups.size === 0) throw new Error(`realm-bag: no standing proposal on the realm doc names this steward for "${bagUri}" — a hand that would keep the bag asks from its own vessel first (\`lares nexus realm-bag <bag> join=true\`), and a keeping hand names a steward by the key that steward's acting face presents here (\`steward=<key>\`)`);
+        if (groups.size === 0) {
+          const waiting = realmBagRegistrationsFromDoc(doc).filter((r) => r.realmId === realmId && r.bagUri !== bagUri && r.keptBy.includes(nym) && !r.signatures.some((one) => one.signer === nym));
+          throw new Error(`realm-bag: no standing proposal on the realm doc names this steward for "${bagUri}" — a hand that would keep the bag asks from its own vessel first (\`lares nexus realm-bag <bag> join=true\`), and a keeping hand names a steward by the key that steward's acting face presents here (\`steward=<key>\`)${await heldHere(waiting, "waiting for this steward", opts.sealReading)}`);
+        }
         // WHERE NO REGISTRATION STANDS, nothing holds a proposal to a book: the signer names the hand it consents
         // with, so one planted proposal never draws a seal from a bare co-sign.
         if (!stands && withName === undefined) {

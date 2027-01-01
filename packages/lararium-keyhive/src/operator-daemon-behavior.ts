@@ -329,8 +329,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     seatsMoved: (slugs, left) => seatsPost?.(mkDaemonWikiSeatsMoved(slugs, left)),
     onStop: (stop) => { stops.push(stop); },
   });
-  const { callingFace, signsAs, wikisOfFace, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, hatSlotsOf, litDaemonDocs, recipeAtFace, layerOfFace, 
+  const { callingFace, signsAs, wikisOfFace, wordsOfFaces, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, hatSlotsOf, litDaemonDocs, recipeAtFace, layerOfFace, 
     announced, slotDocsOf, standSeat, seatOver, faceComposed } = bindings;
+
+  /** The worn face's home setting may hold its own word for a wiki; a house with no face open reads it as it stands. */
+  const homeNamed = (ctx: IslandContext) => async (said: string): Promise<string> =>
+    typeof daemonAuth.handleIndex === "number" ? slugAtFace(ctx, daemonAuth.handleIndex, said) : said;
 
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
@@ -722,8 +726,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // adoption reads each moved title, and every named wiki engine it composed re-reads its floor on the same event
       // (`floorSwapped`). A floor that moved its code mounts at the next boot; the vessel keeps the herm's restand proposal.
       ctx.floorFollow?.((floor, why) => { console.warn(`[floor] the daemon keeps its floor; ${floor.slice(0, 12)}… waits for the next boot: ${why}`); });
-      // What closing this island now would lose, its own wiki's and each named wiki's engine beside it.
-      registry.register(WORDS_OWED_VERB, async () => ({ owed: await wordsOwed(ctx.repo, [islandShore(ctx), ...(await namedWikiEngines?.standing() ?? []).map((engine) => engine.shore)], ctx.recipe.wikiSlug) }));
+      // What closing this island now would lose, its own wiki's and each named wiki's engine beside it, with the word a person knows each by.
+      registry.register(WORDS_OWED_VERB, async () => ({ words: await wordsOfFaces(ctx), owed: await wordsOwed(ctx.repo, [islandShore(ctx), ...(await namedWikiEngines?.standing() ?? []).map((engine) => engine.shore)], ctx.recipe.wikiSlug) }));
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
       // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by
@@ -771,7 +775,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A copy between shared books leaves this house's own pet names behind (`transferRecord`).
           ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
           // A wave's render warnings ride the wiki-alert rail into the operator's pinned VM.
-          alert: makeIngestAlertRail(ctx.composite, ctx.post),
+          alert: makeIngestAlertRail(ctx.composite, ctx.post, homeNamed(ctx)),
         });
         // THE OFFERING DOOR (offering#/the-canon-offer): a face offers working records toward house canon on the Nexus's offer table, and
         // the steward carries what it keeps into canon by the checkout. The two reads stand on every vessel (`house-reads`). The Nexus reads
@@ -1102,7 +1106,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // Disk-ward refusals (wiki-island projector → worker.event bridge) — audit
       // in the daemon bag + $:/tags/Alert into the operator's pinned VM.
-      registry.register("ward-alert", makeWardAlertReactor(ctx.composite, ctx.post));
+      registry.register("ward-alert", makeWardAlertReactor(ctx.composite, ctx.post, homeNamed(ctx)));
 
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));

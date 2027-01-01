@@ -330,7 +330,6 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       atomSeed: admitSeed,
       daemonHandle: admitDaemon,
       secretHandle: secret.handle,
-      vesselDisplayName:  operatorIdentity.displayName ?? "operator",
       payload,
       ...(opts.archiveBytes ? { archiveBytes: opts.archiveBytes } : {}),
       // THE ISLAND. An admit carries a SNAPSHOT of the founder's own RESOLVED NexusIdentity — `kind` +
@@ -693,7 +692,6 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     atomSeed,
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
-    vesselDisplayName:  vesselIdentity.displayName ?? "operator",
     binding: { signerSeed, recoveryVerifyingKey: card ? card.recovery.verifyingKey : opts.restoredBy!.recovery, circleSeed: card ? card.circle.seed : opts.restoredBy!.circle },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the

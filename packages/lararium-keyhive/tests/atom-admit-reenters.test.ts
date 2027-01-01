@@ -30,7 +30,7 @@ describe("atom admit re-entry", () => {
     const founderRepo = repo();
     const place = await withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), repo: founderRepo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
-      placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder", binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
+      placeVerifyingKey: key(vesselSeed), binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed });
     const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(key(vesselSeed)), "board:persona-kel");
     const chain = personaKelChainForPrefix(board.doc(), face.personaKelPrefix);
@@ -45,7 +45,7 @@ describe("atom admit re-entry", () => {
     const daemonHandle = await seedDaemonDoc(joineeRepo);
     const secretHandle = await seedDaemonDoc(joineeRepo);
     const input = { lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle, secretHandle, vesselSeed: joineeVesselSeed, placeVerifyingKey: key(joineeVesselSeed),
-      atomSeed: joineeAtomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(joineeVesselSeed),
+      atomSeed: joineeAtomSeed, payload, nexusPubkey: key(joineeVesselSeed),
       };
     // The admit seats no pin in the daemon document: its checkpoint lands first in the secret home, then the dyad, seal
     // and carried acts land beside it, so the cut falls between those two secret-home writes.

@@ -81,6 +81,14 @@ test('a door with no table reads its next word as an argument, never a sub-door'
   assert.match(r.stdout, /3 commands instructed, 1 sub-doors checked/);
 });
 
+test('an address or a named argument after a sub-door ends the command', () => {
+  for (const said of ['lar:///ha.ka.ba/walk', 'bag=lararium']) {
+    const r = run({ rite: RITE.replace('lares seal\n', `lares seal open ${said}\n`) });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /2 commands instructed, 2 sub-doors checked/);
+  }
+});
+
 test('a tree table reads three words deep: a live third word answers, and a dead one fails at its path', () => {
   const live = run({ rite: RITE.replace('lares seal\n', 'lares seal open now\n') });
   assert.equal(live.status, 0, live.stdout + live.stderr);

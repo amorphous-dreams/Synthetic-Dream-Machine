@@ -39,7 +39,6 @@ export interface FaceMakingSeat {
   readonly idbName: string;
   readonly repo: Repo;
   readonly vesselVerifyingKey: string;
-  readonly displayName?: string;
   readonly nexusPubkey: string;
   readonly lightHome: Parameters<typeof foundTheFace>[0]["lightHome"];
   readonly faceCard: FaceCardAsk;
@@ -117,8 +116,6 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
           daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
           secretHandle: secret.handle,
           placeVerifyingKey: seat.vesselVerifyingKey,
-          vesselDisplayName:  seat.displayName ?? "Browser Operator",
-          // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
           // The root signer stays distinct from the place KEL seed.
           binding: { signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed },
           hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade

@@ -256,7 +256,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     const stand = async () => {
       const made = await page();
       made.roads.get("herm")!.snapshot([
-        { title: MEME, fields: { text: "the person's notes" }, canon: "edited" },
+        { title: MEME, fields: { type: "text/memetic-wikitext+tiddlywiki", text: `the person's notes\n\n<<~ kahea ahu slot=\`${MEME}#/third\`>>` }, canon: "edited" },
         { title: `${MEME}#/first`, fields: { text: "the person's first part" }, canon: "edited" },
         { title: `${MEME}#/second`, fields: { text: "canon's second part" }, canon: "held" },
         { title: "Room 5", fields: { text: "canon's fifth room" }, canon: "held" },
@@ -292,10 +292,11 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: undefined }, { title: `${MEME}#/first`, mode: undefined }]);
     expect(two.herm.wiki.tiddlerExists(`${MEME}#/second`)).toBe(true);
     expect(two.face.sent.map((message) => message["type"])).toEqual(["port:open", "port:presence"]);
-    // A section canon holds and the herm hid draws its own button: the press calls the delete door with `way=reveal`, on the herm's port.
+    // A section canon holds and the herm hid offers the way back in its own place: the press calls the delete door with `way=reveal`, on the herm's port.
     const three = await stand();
     await three.show(AT);
-    expect(three.html()).toContain("Show canon's third again");
+    expect(three.html().split("data-lar-show=").length - 1, "one way back, where the section stood").toBe(1);
+    expect(three.html()).toContain("Show it again");
     const shows = three.find(three.root, (widget) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("data-lar-show") === `${MEME}#/third`);
     shows.invokeActions(shows, {});
     await turn();

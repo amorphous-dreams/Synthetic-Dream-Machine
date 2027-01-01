@@ -112,6 +112,7 @@ if (gaps.length > 0) console.error(`herm-reshares-public-blob: SKIPPED — missi
 let fleet: StagedFleet | null = null;
 let standGate = "";
 let cid = "";
+let book = "";   // the public book by its lasting address
 
 describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes dark — does the Herm re-share it to C? ★", () => {
   beforeAll(async () => {
@@ -164,7 +165,10 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     expect(ld.json?.["ok"], said(ld)).toBe(true);
     const moved = await A.cli(["lar:///carriage.bag.moves", `title=${`lar:///${LOCI}/photo`}`, `from=${BOOK_WORKING}`, `to=${BOOK_BAG}`, "yes=true", "json=true"]);
     expect(moved.json?.["ok"], said(moved)).toBe(true);
-    await expectEntry(A, { kind: "bag-projected", match: (entry) => (entry.data as Record<string, unknown>)["bagId"] === BOOK_BAG }, { budgetMs: 90_000 });
+    const kept = (await A.cli(["nexus", "realm-bags", "json=true"])).json?.["data"] as { bags?: Array<{ bag: string; readTier: string }> } | undefined;
+    book = kept?.bags?.find((one) => one.readTier === "public" && one.bag.includes("/bags/id-"))?.bag ?? "";
+    expect(book, "the realm names the book by its lasting address").not.toBe("");
+    await expectEntry(A, { kind: "bag-projected", match: (entry) => (entry.data as Record<string, unknown>)["bagId"] === book }, { budgetMs: 90_000 });
     const casA = listCas(A);
     cid = casA.includes(CID_RAW) ? CID_RAW : casA.includes(CID_BASE64) ? CID_BASE64 : "";
     expect(cid, `A's CAS cache holds neither sha256(raw) nor sha256(base64); it holds ${casA.map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
@@ -176,7 +180,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
   test("④ C lists its face's public book and A's canon through its stood realms", async () => {
     const aBags = await fleet!.A.cli(["nexus", "realm-bags", "json=true"]);
     const aEntries = (aBags.json?.["data"] as { bags?: Array<Record<string, unknown>> } | undefined)?.bags ?? [];
-    const aBook = aEntries.find((item) => item["bag"] === BOOK_BAG && item["readTier"] === "public");
+    const aBook = aEntries.find((item) => item["bag"] === book && item["readTier"] === "public");
     expect(typeof aBook?.["doc"] === "string" && aBook["doc"].length > 0, said(aBags)).toBe(true);
     await vi.waitFor(async () => {
       const bags = await fleet!.C.cli(["nexus", "realm-bags", "json=true"]);
@@ -184,7 +188,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
       const data = bags.json?.["data"] as { realms?: string[]; bags?: Array<Record<string, unknown>> } | undefined;
       expect(data?.realms?.length, said(bags)).toBeGreaterThan(0);
       expect(data?.bags, said(bags)).toContainEqual(expect.objectContaining({
-        realm: expect.any(String), bag: BOOK_BAG, readTier: "public", doc: aBook!["doc"],
+        realm: expect.any(String), bag: book, readTier: "public", doc: aBook!["doc"],
       }));
     }, { timeout: 90_000, interval: 500 });
   });

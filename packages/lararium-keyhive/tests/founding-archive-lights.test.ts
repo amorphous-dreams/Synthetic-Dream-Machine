@@ -27,7 +27,7 @@ test("a founded face's home lights on the ceremony's archive and reads the found
   const placeKey = groupSecretOpenerFromSeed(placeSeed).deviceKey;
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
-    vesselDisplayName: "place", binding: { signerSeed: new Uint8Array(32).fill(42), recoveryVerifyingKey: (await testFaceCard(200)).recovery.verifyingKey, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
+    binding: { signerSeed: new Uint8Array(32).fill(42), recoveryVerifyingKey: (await testFaceCard(200)).recovery.verifyingKey, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
     nexusPubkey: placeKey, atomSeed });
   const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId), mine = rests();
 

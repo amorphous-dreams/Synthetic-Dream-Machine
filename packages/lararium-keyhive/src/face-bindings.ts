@@ -339,6 +339,11 @@ export function faceBindings(ports: FaceBindingPorts) {
     const words = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.words().catch(() => null) : null;
     return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), ...(words ? { words } : {}) };
   };
+  /** What each face standing here calls its own wikis, by id: for a sentence this house says to its own person, never for another house. */
+  const wordsOfFaces = async (ctx: BindingContext): Promise<Record<string, string>> => {
+    const faces = [daemonAuth, ...ports.siblings().values()].flatMap(({ handleIndex }) => typeof handleIndex === "number" ? [handleIndex] : []);
+    return Object.fromEntries((await Promise.all(faces.map((face) => wikisOfFace(ctx, face).catch(() => null)))).flatMap((held) => [...held?.words ?? []]));
+  };
   /**
    * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; any
    * other word reads by the same label book the face itself reads by, its own words first, and two wikis of one word refuse by name.
@@ -634,7 +639,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, callingFace, wikisOfFace, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

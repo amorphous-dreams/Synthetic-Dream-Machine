@@ -35,7 +35,6 @@ describe("THE_ROSTER_LAW", () => {
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
-      vesselDisplayName: "founder",
       binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),
@@ -74,7 +73,6 @@ describe("THE_ROSTER_LAW", () => {
       repo: joineeRepo,
       daemonHandle: joineePlace.daemonHandle, secretHandle: joineePlace.secretHandle, 
       atomSeed: joineeAtomSeed,
-      vesselDisplayName: "joinee",
       payload,
       nexusPubkey: key(joineeVesselSeed),
     });
@@ -106,7 +104,6 @@ describe("THE_ROSTER_LAW", () => {
       repo: founderRepo,
       daemonHandle: founderPlace.daemonHandle, secretHandle: founderPlace.secretHandle, 
       placeVerifyingKey: key(founderVesselSeed),
-      vesselDisplayName: "founder",
       binding: { signerSeed: rootSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "hearth",
       nexusPubkey: key(founderVesselSeed),

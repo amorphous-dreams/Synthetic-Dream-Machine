@@ -1893,6 +1893,8 @@ run_wikis() {
   local INIT WRITABLE
   INIT=$($COMPOSE exec -T lararium-a $LARES wiki init "$SLUG" json=true 2>&1)
   WRITABLE=$(printf '%s' "$INIT" | grep -oE '"writableBag":"[^"]*"' | head -1 | cut -d'"' -f4)
+  # A wiki's id comes by chance and holds no typed word, so each address below reads the id the mint answered.
+  SLUG=$(printf '%s' "$INIT" | grep -oE '"slug":"[^"]*"' | head -1 | cut -d'"' -f4)
   if [ "$WRITABLE" = "lar:///ha.ka.ba/wikis/${SLUG}/working" ]; then ok
   elif [ "$WRITABLE" = "lar:///ha.ka.ba/bags/${SLUG}" ]; then
     bad "THE CANON BAG TOOK THE OFFICE — a working layer must own bagless writes"

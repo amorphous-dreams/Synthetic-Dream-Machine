@@ -33,7 +33,7 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(r.json?.["ok"], `CREATE on the catalog plane failed: ${JSON.stringify(r.json)}`).toBe(true);
     const data = r.json?.["data"] as Record<string, unknown> | undefined;
     expect(data?.["verb"]).toBe("CREATE");
-    expect(JSON.stringify(data), "minted bag not named in the result").toContain("bags/witness-cat");
+    expect(data?.["bag"], "the bag answers by a lasting id, and its maker's word stays out").toMatch(/^lar:\/\/\/ha\.ka\.ba\/bags\/id-[a-z0-9]+$/);
     catDocUrl = String(data?.["docUrl"] ?? "");
     expect(catDocUrl, "no docUrl minted").toMatch(/^automerge:/);
   });

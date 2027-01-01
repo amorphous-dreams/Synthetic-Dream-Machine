@@ -55,7 +55,7 @@ async function react(
   composite: CompositeStore,
   post: (m: DaemonMsg_WikiAlert) => void,
 ): Promise<Record<string, unknown>> {
-  const reactor = makeWardAlertReactor(composite, post);
+  const reactor = makeWardAlertReactor(composite, post, async (said) => said);
   return (await reactor({
     bagId:    DAEMON_BAG_ID,
     uri:      "lar:///ha.ka.ba/identity/keyhive-archive.bin",

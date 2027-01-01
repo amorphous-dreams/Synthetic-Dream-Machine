@@ -138,15 +138,17 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
   test("wiki init + add-bag compose the user registry", async () => {
     const g = await lar.cli(["wiki", "init", "garden", "json=true"]);
     expect(g.json?.["ok"]).toBe(true);
-    expect((g.json?.["data"] as { recipeUri?: string })?.recipeUri).toMatch(/recipes\/garden/);
+    expect((g.json?.["data"] as { recipeUri?: string })?.recipeUri).toMatch(/recipes\/id-[a-z0-9]+$/);
     const v = await lar.cli(["wiki", "init", "grove", "json=true"]);
     expect(v.json?.["ok"]).toBe(true);
+    const grove = String((v.json?.["data"] as { slug?: string })?.slug);
+    expect(grove).toMatch(/^id-/);
 
-    const a = await lar.cli(["wiki", "add-bag", "garden", "lar:///ha.ka.ba/bags/grove", "json=true"]);
-    expect(a.json?.["ok"]).toBe(true);
+    const a = await lar.cli(["wiki", "add-bag", "garden", "grove", "json=true"]);
+    expect(a.json?.["ok"], JSON.stringify(a.json)).toBe(true);
     const data = a.json?.["data"] as { status?: string; stack?: string[] };
     expect(data?.status).toBe("added");
-    expect(data?.stack?.join(" ")).toMatch(/bags\/grove/);
+    expect(data?.stack).toContain(`lar:///ha.ka.ba/bags/${grove}`);
   });
 
   test("bag stats answers with the operator's real identity (no placeholder DID)", async () => {

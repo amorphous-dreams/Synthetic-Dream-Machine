@@ -9,6 +9,8 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { materializeSharedLarDoc, personaKelBoardDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { nexusHandlesUri } from "@lararium/mesh/lar-uris";
+import { NAMES_BOOK } from "@lararium/mesh/place-book";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -16,9 +18,9 @@ import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
 import { mintHandleBurn, mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { announceToWhoFace, registerCrossroadsPointer } from "@lararium/mesh/who-face";
-import { hasClaimsBoard, paintNameSaid } from "../src/claims-board-cap.js";
+import { hasClaimsBoard, hearPeople, paintNameSaid, paintPeople } from "../src/claims-board-cap.js";
 import { glassFedTitle } from "../src/glass-port-adaptor.js";
-import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "../src/record-port-projection.js";
+import { CLAIMS_TITLE, FACE_NAMES_TITLE, PEOPLE_HEARD_TITLE } from "../src/record-port-projection.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { houseSkins, skipNote, vendoredCore, wikiSkip } from "./test-wiki.js";
 
@@ -121,5 +123,28 @@ describe.skipIf(wikiSkip)(`the crossroads reads its board${skipNote}`, () => {
     at.wear(null);
     await expect.poll(() => [at.board(), at.claims()]).toEqual(["unheard", []]);
     expect([glassFedTitle(FACE_NAMES_TITLE), glassFedTitle(`${FACE_NAMES_TITLE}/${kiln.nym}`), glassFedTitle(`${FACE_NAMES_TITLE}x`)]).toEqual([true, true, false]);
+  });
+
+  test("Ben renames himself: Ana's daemon wiki says his new word, her own word stays, and somebody she never met goes unnamed", async () => {
+    const at = await crossroads("daemon"), names = await materializeSharedLarDoc(at.vessel, whoBoardDocUrl(NEXUS), "board:who-face");
+    const kiln = await claim(2, "Kiln"), river = await claim(3, "River"), page = `${NAMES_BOOK}${kiln.nym}`;
+    const ember = await signHandleCard({ nym: kiln.nym, chain: [...kiln.chain], glamour: "Ember", parents: [kiln.actCid], standing: null, fleetProof: null }, signer(2));
+    const book = await at.vessel.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>, said: unknown[][] = [];
+    const rest = (title: string, fields: Record<string, string> | null) => { book.change((doc) => { if (fields) doc.tiddlers[title] = storedLarRecord(title, fields, "test"); else delete doc.tiddlers[title]; }); };
+    await announceToWhoFace(names, river);
+    stops.push(hearPeople(at.vessel, NEXUS, book.url, (people) => {
+      said.push([...people]); paintPeople(at.tw5, people);
+    }));
+    const drawn = () => at.wiki.filterTiddlers(`[list[${PEOPLE_HEARD_TITLE}]]`).map((t: string) => { const f = at.wiki.getTiddler(t)!.fields; return [t, f["word"], f["stands"]]; });
+    rest(page, { caption: "Ben from the market" });
+    await expect.poll(drawn).toEqual([[`${PEOPLE_HEARD_TITLE}/${kiln.nym}`, undefined, "unheard"]]);
+    await announceToWhoFace(names, kiln);
+    await expect.poll(drawn).toEqual([[`${PEOPLE_HEARD_TITLE}/${kiln.nym}`, "Kiln", "stands"]]);
+    const held = JSON.stringify(book.doc());
+    await announceToWhoFace(names, ember);
+    await expect.poll(drawn).toEqual([[`${PEOPLE_HEARD_TITLE}/${kiln.nym}`, "Ember", "stands"]]);
+    expect([JSON.stringify(book.doc()) === held, JSON.stringify(said).includes(river.nym), glassFedTitle(`${PEOPLE_HEARD_TITLE}/${kiln.nym}`)], "hearing writes nothing in her book").toEqual([true, false, true]);
+    rest(page, null);
+    await expect.poll(drawn).toEqual([]);
   });
 });

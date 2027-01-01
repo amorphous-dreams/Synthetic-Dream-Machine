@@ -17,7 +17,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { awaitRendezvous, bootDocUrl, openStaged, readStagedAtRest, stagedTarget, type LarInstance } from "../harness/instance.js";
 import { catalogEntryHalf } from "../../packages/lararium-mesh/src/catalog-view.js";
 
-const BAG = `lar:///ha.ka.ba/bags/split-${process.pid}`;
+/** The word the maker gives the bag; the house answers the address it rests at. */
+const WORD = `split-${process.pid}`;
 let A: LarInstance | null = null;
 let root = "";
 let port = 0;
@@ -49,8 +50,10 @@ afterAll(async () => { await A?.stop(); });
 
 describe.skipIf(!stagedTarget)("the catalog splits by face on a running node vessel", () => {
   test("S1 — a lit vessel's user bag rests in the face's own catalog, in the face's own hive; the floor's names no face-class entry", async () => {
-    const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true", "json=true"]);
+    const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${WORD}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
+    const BAG = String((mint.json?.["data"] as { bag?: string }).bag);
+    expect(BAG, said(mint)).toMatch(/^lar:\/\/\/ha\.ka\.ba\/bags\/id-[a-z0-9]+$/);
     const faceUrl = faceCatalogOf(A!);
     const floorUrl = bootDocUrl(A!, "catalog");
     expect(faceUrl, A!.bootLog().slice(-3000)).not.toBeNull();

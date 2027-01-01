@@ -63,6 +63,12 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     expect(await two.vessel.lightFace(0)).toBe("lit");
     await two.wear(0);
     expect(await two.place("init-wiki", { slug: "clover" })).toContain('"status":"minted"');
+    // The name she typed for the refused one rests in her book, so asking again finishes it: one meadow, listed once.
+    const listed = async (): Promise<number> => ((JSON.parse(await two.place("list-wikis", {})) as { results: { summary: { output: { wikis: unknown[] } } } }).results.summary.output.wikis).length;
+    const before = await listed();
+    expect(await two.place("init-wiki", { slug: "meadow" })).toMatch(/"status":"(minted|completed)"/);
+    expect(await listed()).toBe(before + 1);
+    expect(await put("lar://meadow/#Grass", "grass words")).toMatchObject({ rested: true });
     expect(await put("lar://orchard/#Pear", "pear words")).toMatchObject({ rested: true });
   });
 

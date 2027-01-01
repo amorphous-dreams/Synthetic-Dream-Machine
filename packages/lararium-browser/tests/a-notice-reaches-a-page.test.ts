@@ -49,16 +49,17 @@ beforeAll(async () => {
       press("add-bag", { slug: "garden", bagUrl: "lar:///ha.ka.ba/bags/soup" });
       seen["refused"] = await within(refused);
       seen["made"] = await surface.proven("init-wiki", { slug: "garden" });
-      seen["opened wiki"] = await surface.openWiki("garden");
-      seen["woke"] = await surface.wake("garden", "beside");
-      seen["opened"] = surface.place("garden", "beside", { type: "port:open", portId: "beside", wikiUri: "garden", width: "full", actor: "beside", edits: true, maxBatchBytes: 1 << 20 });
+      const garden = String((seen["made"] as { slug?: unknown }).slug);
+      seen["opened wiki"] = await surface.openWiki(garden);
+      seen["woke"] = await surface.wake(garden, "beside");
+      seen["opened"] = surface.place(garden, "beside", { type: "port:open", portId: "beside", wikiUri: garden, width: "full", actor: "beside", edits: true, maxBatchBytes: 1 << 20 });
       await within(heard((said) => said.includes("port:snapshot")));
       const crossed = heard((said) => said.includes("Bag added to"));
-      press("add-bag", { slug: "garden", bagUrl: "lar:///ha.ka.ba/bags/crossroads" });
+      press("add-bag", { slug: garden, bagUrl: "lar:///ha.ka.ba/bags/crossroads" });
       seen["crossed"] = await within(crossed);
       seen["port"] = said.filter((one) => one.includes("$:/temp/lares/alert/")).map((one) => one.slice(0, 300));
       seen["alerts"] = $tw.wiki.filterTiddlers("[all[tiddlers]prefix[$:/temp/lares/alert/]]").map((t: string) => `${t}: ${$tw.wiki.getTiddlerText(t)}`);
-      seen["engines"] = [surface.engines("daemon"), surface.engines("garden")];
+      seen["engines"] = [surface.engines("daemon"), surface.engines(garden)];
     } finally { await v.close(); }
   } finally { globalThis.fetch = real; }
   console.log("NOTICE", JSON.stringify(seen));

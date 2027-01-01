@@ -59,7 +59,6 @@ async function foundFace(
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo,
     daemonHandle, ...await secretOf(repo),
     placeVerifyingKey: verifyingKey,
-    vesselDisplayName:  "Multitude Shrine",
     binding:            { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:     "",
     nexusPubkey:        verifyingKey,

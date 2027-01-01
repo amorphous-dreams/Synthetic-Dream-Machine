@@ -17,6 +17,7 @@ import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
 import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
 import { realmTag } from "./stands-in.js";
+import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
 /** Why a word names nothing here. The first two may heal by themselves; the rest want a person. */
@@ -55,6 +56,21 @@ export function bagAddressByWord(uri: string, book: WordsHeard, stands = false, 
   return { uri: space !== null && spellsId(space) ? [head + space, ...rest].join("/") : uri };
 }
 
+/** One wiki as `list-wikis` answers it: the id it runs under, and the word its person calls it by where that reads otherwise. */
+export interface WikiListed { readonly slug: string; readonly called?: string }
+
+/**
+ * The wiki a person's own setting names (their home, their hold list), turned to the id it runs under. An id stands as it reads, so a
+ * setting that holds one goes on through a rename. A word their wikis don't wear stands too, and the wiki's own opening says why nothing
+ * came. A word two of theirs wear refuses and names both.
+ */
+export function wikiInSetting(said: string, wikis: readonly WikiListed[]): string {
+  if (houseWiki(said) || wikis.some((wiki) => wiki.slug === said)) return said;
+  const ids = wikis.filter((wiki) => wiki.called?.toLowerCase() === said.toLowerCase()).map((wiki) => wiki.slug);
+  if (ids.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: this face holds ${ids.length} wikis it calls ${said}; name one by its id: ${ids.join(" · ")}`);
+  return ids[0] ?? said;
+}
+
 /**
  * The page that opens a book: its holder's own face, or null where the book already holds one. Whoever founds a house asks this once the
  * private folder on its disk has poured, so a book that comes back keeps the face it had. A device that joins never asks: its book travels.
@@ -65,12 +81,12 @@ export const openBook = (book: PlaceBook, word: string): PageToSave | null =>
 /** What a making answers: the page to save for a fresh thing, the one the word already names, or why nothing gets made. */
 export type WikiMaking = { readonly id: string; readonly page: PageToSave | null } | { readonly shut: WikiShut; readonly ids: readonly string[] };
 /**
- * Make a wiki, a bag or a realm under `word`, once; `realm` names the one a wiki or a bag gets made in (`stands-in`). A book that has not opened makes nothing: a folder poured ahead of its book would take a fresh id while
- * its own page waited on the disk, and one word would lead to two. A word the book already holds answers the thing it names. A wiki
- * and a bag may wear one word, and each keeps its own id.
+ * Make a wiki, a bag, a realm or a circle of people under `word`, once; `realm` names the one a wiki or a bag gets made in (`stands-in`). A book that
+ * has not opened makes nothing: a folder poured ahead of its book would take a fresh id while its own page waited on the disk, and one word would
+ * lead to two. A word the book already holds answers the thing it names. A wiki and a bag may wear one word, and each keeps its own id.
  */
-export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm", word: string, realm?: string): WikiMaking {
-  if (houseWiki(word)) return { id: word, page: null };
+export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm" | "circle", word: string, realm?: string): WikiMaking {
+  if (names !== "circle" && houseWiki(word)) return { id: word, page: null };
   const held = book && comeBook(book, ownFace);
   if (!held) return { shut: "not-here-yet", ids: [] };
   if (realm !== undefined && livingLink(linksOf(held), realm)?.names !== "realm") return { shut: "no-such-name", ids: [realm] };
