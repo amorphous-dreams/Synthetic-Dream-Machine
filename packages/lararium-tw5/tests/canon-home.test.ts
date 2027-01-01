@@ -355,7 +355,7 @@ describe("a face's book gives each wiki it makes an id", () => {
 });
 
 test("RED: a bag takes its id at its making, so two people's `tools` stand apart; the same word makes no second, and a preview names nothing", async () => {
-  const open = () => { const mine = nameThing({ ...mintCircle("own"), word: "mine", names: "circle" }); return new Map([[mine.title, mine]]); };
+  const open = () => { const mine = nameThing({ ...mintFace(), word: "mine", names: "face" }); return new Map([[mine.title, mine]]); };
   const TOOLS = bagUri("tools"), shelf = open(), mine = await device(NAME, true, shelf), theirs = await device(new Uint8Array(32).fill(0x6d), true, open());
   const made = async (one: Awaited<ReturnType<typeof device>>, more: object = {}) => await one.creates(TOOLS, more) as Record<string, unknown>;
   expect(await made(mine, { "dry-run": true })).toMatchObject({ bag: TOOLS }); expect(shelf.size, "a preview writes no page").toBe(1);
