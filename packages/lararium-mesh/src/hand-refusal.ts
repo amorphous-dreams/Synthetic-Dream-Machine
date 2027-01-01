@@ -121,6 +121,10 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.free
 /** The hand acts a face's own card stands behind, in place of a passphrase: the end of a lost device's seat, and of a guest's. */
 export const CARD_ACTS: ReadonlySet<unknown> = new Set(["edge-seat-end", "guest-seat-end"]);
 
+/** The acts on a face's public name, which its root signs: a passphrase opens that root where this vessel holds it, and the face's card grows it where
+ *  the vessel joined the face and holds none. */
+export const NAME_SIGNING_ACTS: ReadonlySet<unknown> = new Set(["handle-publish", "handle-take-down", "handle-put-back", "handle-rotate", "handle-burn", "handle-attest"]);
+
 /** The code a hand act refuses by, or undefined where the act stands open (never a prototype key). */
 export function handCodeOf(act: string): string | undefined {
   return Object.hasOwn(HAND_ADMITS, act) ? HAND_ADMITS[act]!.code : undefined;
