@@ -3918,16 +3918,17 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     const shows = read.acts.find((entry) => entry.act === "retract" && entry.title === title)?.reveals ?? null;
     const letsGo = shows !== null;
     const stays = named !== "kapae" && live.length > 0 && read.refusals.some((entry) => entry.code === "reveal-top-unwritable" && entry.title === title);
-    // Hiding a slot a layer beneath holds sheds its call too, so the cut serves `way=kapae` there; over nothing beneath, a mode names nothing.
+    // HIDING A SLOT A LAYER BENEATH HOLDS MARKS THAT SLOT ALONE: the page keeps its text and the call, so lowering the mark gives the page back
+    // whole, and a later change beneath still shows. Over nothing beneath a mode names nothing, and the cut answers.
     const hides = named === "kapae" && live.some((layer) => layer.bag !== anchor.bag);
-    if (!letsGo && !stays && cutsAsSlot(standsAs)) {
+    if (!letsGo && !stays && !hides && cutsAsSlot(standsAs)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
-      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, base, hides ? null : named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, base, named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
     // THE FAMILY WORD GUARDS WHAT THE HAND NEVER NAMED: a root whose delete moves its own record alone hides nothing, so it leaves plainly.
-    if (!letsGo && (moves > 1 || read.position !== "root") && !(stays && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
+    if (!letsGo && (moves > 1 || read.position !== "root") && !((stays || hides) && standsAs.position === "slot") && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
@@ -3935,8 +3936,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     if (named === null) {
       // A PLAIN DELETE TAKES ONE COPY, as TiddlyWiki's own delete of an edited shadow does: the copy beneath shows, and `shows` names its bag. A
       // record this face cannot retract stays, so hiding it takes the word `way=kapae`.
+      // Where a page shows from beneath, a section kept there belongs to that page, so it holds this copy back no more than any other.
       const kept = read.refusals.find((entry) => entry.code === "reveal-top-unwritable")?.title
-        ?? read.leaves.find((entry) => entry.why.startsWith("reveal-keeps:"))?.title;
+        ?? (letsGo ? undefined : read.leaves.find((entry) => entry.why.startsWith("reveal-keeps:"))?.title);
       if (kept !== undefined) {
         const rests = layers.of.get(kept)?.find((layer) => layer.state === "live")?.bag ?? bag ?? "a lower layer";
         return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`, { "hides-in": anchor.bag });
@@ -3949,8 +3951,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
         : `"${first.title}" refuses this delete; nothing moved.`;
       return refused(first.code, why);
     }
-    // A slot its parent calls leaves with the call: the parent's text would move, and that rides a put of the parent's text.
-    const dangling = letsGo ? undefined : read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
+    // A slot its parent calls leaves with the call: the parent's text would move, and that rides a put of the parent's text. A hidden slot
+    // stays called, and the call finds the mark.
+    const dangling = letsGo || hides ? undefined : read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
     if (dangling) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a slot "${dangling.title}" calls by \`kahea\`; the call leaves with the slot, and the parent's text moves by its own put: \`lares put ${calledIn(anchor.recipe, dangling.title)} cut-slot='${String(title).slice(rootAddressOf(title).length)}'\` cuts the slot and its call in one put.`);
     }

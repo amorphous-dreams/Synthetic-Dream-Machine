@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: which circle of devices stands behind each contracted key, by that key's own signature on the register"
 source-file   = "packages/lararium-mesh/src/realm-members.ts"
-source-sha256 = "sha256:7e4b52b2ae9d576ea50b590f6d707c9ffa0cc4b8d6f2c835215a6e7643016134"
+source-sha256 = "sha256:e2efa9eba74c031063faf5bec19fd0c2855c053467ee2a92d2923ec92ddcb25e"
 title         = "lar:///ha.ka.ba/lararium/mesh/realm-members"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
@@ -27,6 +27,6 @@ Proof: `packages/lararium-mesh/tests/realm-members.test.ts`, and a forger at a l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_KpQDDp6oeV-q9c9FypcBuKlW_mbZymBxQk1DaUC7cI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FLHprkIb6LtfQsxDTHuvdRieBuVE_XTGKResZpn5lg8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

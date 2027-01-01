@@ -258,7 +258,7 @@ tab and a phone, each handing in its own ground. Three rules carry them:
 links; a device's own record only names which name to look for. A device that never published the name derives it from the
 root, so the phone turns a key the lost laptop held.
 * ''The seated key climbs with the chain'' (`seatedRung`): an act signs under the rung the last rotation seated. A new display
-name keeps the chain whole, and a buried name refuses every act.
+name keeps the chain whole, and a buried name refuses every act. The face claims its next name on the first free rung of its key ladder, past every key the buried chain seated; each device climbs to the same rung by the board alone.
 * ''Two devices that renamed a name apart'' leave two heads over one chain. The next publish links both, and the name reads
 whole again. Chains that parted by two rotations stay unread, since no card can say which key leads.
 
@@ -307,6 +307,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MwEoFBYh2TkMkN7MFj0sDjxcaMG3TR_kgkZxgIIrFNQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoa-v3XzqkPbHmI2BRoQT-mHVxILyckKeWispCc7zXY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

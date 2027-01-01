@@ -370,7 +370,7 @@ export async function restoreFaceBody(args: {
   }
   const { signerDid, recoveryCommit } = await consistent(body);
   const card = args.card ?? refuse("card-absent", "a backup file brings a face back only beside its card, since the card alone seats a new device in the face's circle. Nothing moved. Two ways on: run this again with the card or any two of its sheets, or join this device from one that still wears the face (`lares fleet join`).");
-  if (sealKeySetHash([card.recovery], 1) !== recoveryCommit || (body.circle !== null && bare(body.circle.key) !== publicOfSeed(Buffer.from(card.circle).toString("hex")))) {
+  if (sealKeySetHash([card.recovery], 1) !== recoveryCommit || (body.personaGroup !== null && bare(body.personaGroup.key) !== publicOfSeed(Buffer.from(card.circle).toString("hex")))) {
     refuse("card-another-face", "this card grew another face than the one the backup carries. Nothing moved.");
   }
 
@@ -412,7 +412,7 @@ export async function restoreFaceBody(args: {
     if (args.founding) await args.founding();
     const carried = pending.body.addressSecret ? Uint8Array.from(Buffer.from(pending.body.addressSecret, "hex")) : null;
     try {
-      const { circle, kel, anchors } = pending.body, genesis = args.genesisDir ? { genesisDir: args.genesisDir } : {};
+      const { personaGroup: circle, kel, anchors } = pending.body, genesis = args.genesisDir ? { genesisDir: args.genesisDir } : {};
       if (circle) {
         await rejoinFaceByCard({ repo, handleIndex: pending.target, circle, kel, prefix: anchors.personaKelPrefix, signerDid, circleSeed: card.circle, addressSecret: carried, hearthTrueName: hearthAid()!, ...genesis, ...(ward ? { ward } : {}) });
       } else {

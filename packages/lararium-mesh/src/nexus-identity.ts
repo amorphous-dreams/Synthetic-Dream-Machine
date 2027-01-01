@@ -76,6 +76,9 @@ const GENESIS_RE = NEXUS_AID_PATTERN;
 /** A gate key names an island only as hex — anything else addresses a board no peer resolves. */
 const KEY_RE = /^[0-9a-f]{16,64}$/;
 
+/** Whether a word has the shape of an island's name: a charter's (`nexus-…`), or the key of a vessel that holds none. */
+export const isNexusScope = (word: unknown): word is string => typeof word === "string" && (GENESIS_RE.test(word) || KEY_RE.test(word));
+
 /**
  * ── AND THE TWO NULLS ANSWER UNDER DIFFERENT NAMES ──────────────────────────────────────────────
  * "This vessel stands in no Nexus" and "this vessel's Nexus reads TORN" are UNLIKE FACTS, and a

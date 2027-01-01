@@ -61,7 +61,7 @@ describe("readFaceOwner — the selected face's sealed anchor names the owner", 
 describe("a publish takes its owner through the door", () => {
   const ground = (f: Awaited<ReturnType<typeof faceOf>>, anchor: typeof f.anchor | null, chain: PersonaKelEvent[] | null) => {
     const names = store(), board = fakeBoard();
-    return handleActs({ handleIndex: 1, board: async () => board as never, names: async () => names, rootSeed: async () => Uint8Array.from(SEED), anchor: async () => anchor, ownerChain: async () => chain });
+    return handleActs({ handleIndex: 1, nexus: "ab".repeat(32), board: async () => board as never, names: async () => names, rootSeed: async () => Uint8Array.from(SEED), anchor: async () => anchor, ownerChain: async () => chain });
   };
 
   test("★ the selected face's anchor owns the name, whatever other faces stand in the world ★", async () => {

@@ -1,7 +1,7 @@
 /**
  * cut-move: a vessel stops hard while a shared book moves to its home at another Nexus, with one record over and the rest still to come.
  *
- * A suite loads this ahead of one vessel (`NODE_OPTIONS=--import=…`) and names a file in `LAR_CUT_MOVE`. The first move writes how many
+ * A suite loads this ahead of one vessel, FIRST among its `NODE_OPTIONS` imports: a module another import already read never passes here. It names a file in `LAR_CUT_MOVE`. The first move writes how many
  * records stood to go into that file and kills the process, as a power cut does. While the file stands, moves run whole. A seam that
  * moved throws at the vessel's boot.
  */

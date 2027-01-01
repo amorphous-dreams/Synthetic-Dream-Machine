@@ -25,7 +25,7 @@ function whoBoard(): { doc(): LarDoc; change(fn: (d: LarDoc) => void): void } {
 }
 /** Fresh acts at each call, so nothing but the origin's own storage carries a name between them. */
 const actsOn = (idbName: string, board: unknown, kelBoard: unknown) => () =>
-  browserHandleActs({ board: board as never, kelBoard: kelBoard as never, handleIndex: 0, idbName, ward: FIXTURE_WARD });
+  browserHandleActs({ board: board as never, kelBoard: kelBoard as never, nexus: "ab".repeat(32), handleIndex: 0, idbName, ward: FIXTURE_WARD });
 
 async function stand() {
   const name = idb();

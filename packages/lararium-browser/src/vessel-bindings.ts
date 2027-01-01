@@ -193,7 +193,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
 
   const calls = (at: VesselCallPorts): VesselCalls => {
     const stands = (key: string): boolean => siblings.has(key) || (auth.atom !== undefined && key === bareId(auth.atom.key));
-    const names = faceNamesOf({ auth, siblings: () => siblings, callingFace: bindings.callingFace, faceRealms: at.faceRealms });
+    const names = faceNamesOf({ auth, siblings: () => siblings, callingFace: bindings.callingFace, faceRealms: at.faceRealms, joined: bindings.joinedOf(ctx) });
     const house = { ctx, auth, bindings, siblings: () => siblings, stands };
     const placeKey = bareId(auth.placeVerifyingKey), registered = new Set(auth.registerBags), holds = (key: string, bag: string): boolean => owned.get(key)?.bags.has(bag) === true;
     const verifier = auth.atom ? houseVerifier({ ...house, owns: holds }) : floorVerifier((bag) => registered.has(bag) || holds(placeKey, bag));

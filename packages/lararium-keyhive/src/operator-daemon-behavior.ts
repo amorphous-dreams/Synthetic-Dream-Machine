@@ -838,7 +838,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
       const callerOf = (vctx: { readonly presenter?: string }): number | null => callingFace(vctx)?.handleIndex ?? null;
-      const faceRealmsNow = faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace });
+      const faceRealmsNow = faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace, joined: bindings.joinedOf(ctx) });
       const grants = wikiGrants({
         ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), settled: litOrRefused, verifier: () => intentVerifier,
         recipeOf: async (slug) => await memeOpts.recipeOf?.(slug) ?? null, names: faceRealmsNow, realmLabels, kahuReach,

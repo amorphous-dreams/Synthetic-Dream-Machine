@@ -218,7 +218,7 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
     root: parts.root!, rosterLine: parts.rosterLine!, anchors: parts.anchors!, kel,
     names: parts.names, faceProofKeys: parts.faceProofKeys ?? [], handleBook: parts.handleBook ?? { records: [] }, recoveryContactSet,
     addressSecret: parts.addressSecret!,
-    circle,
+    personaGroup: circle,
   };
   return {
     body,

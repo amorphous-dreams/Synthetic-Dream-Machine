@@ -163,6 +163,7 @@ export function mkManifest(
     hearth?:         string | null;
     view?:           true;
     resolved?:       Readonly<Record<string, string>>;
+    nexus?:          string;
   },
 ): IslandMsg_Manifest {
   const msg: IslandMsg_Manifest = {
@@ -182,6 +183,7 @@ export function mkManifest(
   if (opts?.hearth)              msg.hearth      = opts.hearth;
   if (opts?.view)                msg.view        = opts.view;
   if (opts?.resolved)            msg.resolved    = opts.resolved;
+  if (opts?.nexus)               msg.nexus       = opts.nexus;
   return msg;
 }
 

@@ -110,7 +110,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
   beforeAll(async () => {
     door = await import(join(import.meta.dirname, "..", "..", "tools", "unlock-test-custody.mjs")) as typeof door;
     heardAt = join(process.env["LAR_E2E_RUN_DIR"]!, "gate-listener.ndjson");
-    mara = await stands("card-mara", "ford-keeper", { LAR_GATE_LISTENER: heardAt, NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --import=${pathToFileURL(LISTENER).href}` });
+    mara = await stands("card-mara", "ford-keeper", { LAR_GATE_LISTENER: heardAt, NODE_OPTIONS: `--import=${pathToFileURL(LISTENER).href} ${process.env["NODE_OPTIONS"] ?? ""}` });
     const kai = await stands("card-kai", "steward", {}, ["engineer"]), ash = await stands("card-ash", "highland"); kaiHouse = kai;
     await did(kai, ["persona", "new", "1", "name=engineer"]); step("three houses stand, and Kai's keeps two faces");
     await did(mara, ["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true"]);

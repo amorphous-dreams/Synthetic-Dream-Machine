@@ -50,7 +50,7 @@ export interface CarriageConsent {
   readonly sealEpochCid: string;
   readonly contractSig:  string;
   /** The circle that waits at the Nexus, and the key's signature for it (`realm-members`). A consent no home stood behind carries none. */
-  readonly seat?:        { readonly circle: string; readonly sig: string };
+  readonly seat?:        { readonly personaGroup: string; readonly sig: string };
 }
 
 /** Sign a face's consent to a charter's verified head, with the key the face keeps for that Nexus; null where the charter seats no head. */
@@ -70,8 +70,8 @@ export function readConsentText(text: string): CarriageConsent | null {
     const raw = JSON.parse(text) as Partial<CarriageConsent>;
     if (typeof raw.nym !== "string" || typeof raw.sealEpochCid !== "string" || typeof raw.contractSig !== "string") return null;
     if (raw.nym.length === 0 || raw.sealEpochCid.length === 0) return null;
-    const { circle, sig } = raw.seat ?? {};
-    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig, ...(typeof circle === "string" && typeof sig === "string" ? { seat: { circle, sig } } : {}) };
+    const { personaGroup, sig } = raw.seat ?? {};
+    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig, ...(typeof personaGroup === "string" && typeof sig === "string" ? { seat: { personaGroup, sig } } : {}) };
   } catch { return null; }
 }
 
