@@ -10,6 +10,7 @@
     "a-leave-meets-the-fence.test.ts": 88,
     "a-leave-reaches-named-wikis.test.ts": 77,
     "a-lit-face-takes-the-delete.test.ts": 80,
+    "a-guest-sent-away-leaves-every-device.test.ts": 400,
     "a-lost-device-loses-its-seat.test.ts": 240,
     "a-moved-page-keeps-both-words.test.ts": 104,
     "a-newcomer-opens-what-a-sibling-began.test.ts": 207,
