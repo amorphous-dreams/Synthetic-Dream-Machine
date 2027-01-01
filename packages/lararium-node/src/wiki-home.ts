@@ -20,7 +20,7 @@ import type { HandedWiki } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { readFaceLabelsHere } from "./face-labels.js";
 import { DAEMON_SHELF_SLUG, ENTITY_SHELVES, FACES_PROJECTION_DIR, faceRoot, faceSegmentRefusal, isPrivateProjectionSlug } from "./bag-paths.js";
-import { folderWordOf, idAtFolder, marksHere, unmarkFolder } from "./folder-marks.js";
+import { folderWordOf, idAtFolder, marksHere, unmarkFolder, type FolderFace } from "./folder-marks.js";
 import { layHandedRoot, markWikiFounded, readRealmLabels, realmPlacement, unmarkWikiFounder, wikiOwnerOf } from "./realm-labels.js";
 
 /** The owner root a wiki's folders rest under: whose it is, the folder's name, and the shelf each plane lays on. */
@@ -53,7 +53,7 @@ function wordsMadeBy(root: string, face: { readonly petname: string }): string[]
   return [...new Set([
     ...marksHere(root).filter((one) => one.petname === face.petname).map((one) => one.word),
     ...names(join(root, FACES_PROJECTION_DIR, folder, ENTITY_SHELVES.wikis)).filter((word) => WIKI_WORD.test(word) && word !== DAEMON_SHELF_SLUG),
-    ...readRealmLabels(root).flatMap((l) => l.realms).filter((r) => r.owner !== undefined && sameFace(r.owner, { folder, petname: face.petname })).map((r) => r.slug),
+    ...readRealmLabels(root).flatMap((l) => l.realms).filter((r) => { const founder = wikiOwnerOf(root, r.slug); return founder !== undefined && sameFace(founder, { folder, petname: face.petname }); }).map((r) => r.slug),
   ])];
 }
 
@@ -75,7 +75,7 @@ export function runsUnder(root: string, word: string, maker: string | undefined,
 export function handedWords(root: string): RealmWord[] {
   const labels = readRealmLabels(root), out: RealmWord[] = [];
   for (const face of readFaceLabelsHere(root)) for (const word of wordsMadeBy(root, face)) {
-    const space = ownSlug(root, face, word), realm = labels.find((l) => l.realms.some((r) => r.slug === word && r.owner !== undefined && sameFace(r.owner, { folder: face.petname.normalize("NFC"), petname: face.petname })));
+    const space = ownSlug(root, face, word), founder = wikiOwnerOf(root, word), realm = labels.find((l) => l.realms.some((r) => r.slug === word) && founder !== undefined && sameFace(founder, { folder: face.petname.normalize("NFC"), petname: face.petname }));
     out.push({ owner: spokenName(face.petname), slug: word, space, maker: true });
     if (realm !== undefined && realm.petName !== spokenName(face.petname)) out.push({ owner: realm.petName, slug: word, space });
   }
@@ -89,7 +89,7 @@ export function handedWords(root: string): RealmWord[] {
 export function settleHandedWiki(root: string, handed: HandedWiki): void {
   const { slug, maker } = handed, face = readFaceLabelsHere(root).find((f) => f.relation === maker);
   if (face === undefined) layHandedRoot(root, slug);
-  else settleOwnWiki(root, slug, { folder: face.petname.normalize("NFC"), petname: face.petname });
+  else settleOwnWiki(root, slug, { folder: face.petname.normalize("NFC"), petname: face.petname, relation: face.relation });
 }
 
 /**
@@ -136,11 +136,11 @@ export const keepsItsOwn = (root: string, slug: string, worn: string | null): bo
  * (a second device hears of them by sync alone). The first maker of a word names the realm label's founder. A face whose word another
  * founder already holds takes a folder in its own root, so two makers' files never share one. Run again it changes nothing.
  */
-export function settleOwnWiki(root: string, slug: string, face: { readonly folder: string; readonly petname?: string | undefined }): "founder" | "own-folder" | "stands" {
+export function settleOwnWiki(root: string, slug: string, face: FolderFace): "founder" | "own-folder" | "stands" {
   const word = folderWordOf(root, slug);
   if (isPlaceWiki(word) || isPrivateProjectionSlug(word) || keepsItsOwn(root, word, face.folder) && wikiOwnerOf(root, word) !== undefined) return "stands";
   const home = wikiHomeOf(root, word, face.folder), founder = wikiOwnerOf(root, word) ?? (home?.holder === "face" ? home.pet : undefined);
-  if (founder === undefined || sameFace(founder, face)) return markWikiFounded(root, word, face.petname ?? face.folder) ? "founder" : "stands";
+  if (founder === undefined || sameFace(founder, face)) return markWikiFounded(root, word, face) ? "founder" : "stands";
   mkdirSync(join(faceRoot(root, face.folder), ENTITY_SHELVES.wikis, word), { recursive: true });
   return "own-folder";
 }

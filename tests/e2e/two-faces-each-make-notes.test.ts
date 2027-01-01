@@ -96,7 +96,8 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
     expect([realm.includes(PAGES[0]!.words), realm.includes(PAGES[1]!.words)], "the realm's folder").toEqual([true, false]);
     expect([own.includes(PAGES[0]!.words), own.includes(PAGES[1]!.words)], "the engineer's own folder").toEqual([false, true]);
     const label = JSON.parse(readFileSync(join(lar.root, "config", "realm-labels", `${SLUG}.json`), "utf8")) as { realms: Array<{ slug: string; owner?: string }> };
-    expect(label.realms.find((r) => r.slug === SLUG)?.owner).toBe("steward");
+    const founder = label.realms.find((r) => r.slug === SLUG)!.owner!;
+    expect((JSON.parse(readFileSync(join(lar.root, "config", "face-labels", `${founder}.json`), "utf8")) as { petname: string }).petname).toBe("steward");
   });
 
   test("T4: the engineer's pour names the steward's folder as another maker's, never as one that failed", () => {

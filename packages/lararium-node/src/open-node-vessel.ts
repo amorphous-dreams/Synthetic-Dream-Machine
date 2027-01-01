@@ -5761,7 +5761,7 @@ async function prepareNodeBootOn(
               catch (e) { console.warn(`[realms] ${w.word ?? w.slug}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
             }
             if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;
-            try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }
+            try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, markFace); }
             catch (e) { console.warn(`[realms] ${w.slug}: its place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
@@ -5810,7 +5810,7 @@ async function prepareNodeBootOn(
             }
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
-              if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
+              if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, markFace);
               // A folder that arrives while the house stands begins its wiki.
               if (arrives) { await bornClean(own, leaf.dir); if (downed) return; }
               const minted = await beginWiki(leaf.slug, leaf.owner === "realm" ? leaf.pet : null);

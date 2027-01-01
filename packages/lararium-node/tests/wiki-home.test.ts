@@ -18,7 +18,9 @@ import { placeAsked } from "@lararium/mesh/address-fold";
 import { fillsFolder, handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
 
 let house: string;
+const RELATION = { Heron: "1b1b1b1b-0000-4000-8000-000000000001", Egret: "2c2c2c2c-0000-4000-8000-000000000002" } as const, FAR = "3d3d3d3d-0000-4000-8000-000000000003";
 beforeEach(() => { house = mkdtempSync(join(tmpdir(), "wiki-home-")); });
+beforeEach(() => { for (const [petname, relation] of Object.entries(RELATION)) expect(writeFaceLabel({ relation, petname, handleIndex: petname === "Heron" ? 0 : 1 }, house)).toBe(true); });
 afterEach(() => { rmSync(house, { recursive: true, force: true }); });
 
 const HERON = { folder: "Heron", petname: "Heron" }, EGRET = { folder: "Egret", petname: "Egret" };
@@ -71,12 +73,10 @@ describe("two faces of one house each make a `notes`", () => {
 });
 
 describe("a handed wiki rests where its maker keeps it", () => {
-  const RELATION = { Heron: "1b1b1b1b-0000-4000-8000-000000000001", Egret: "2c2c2c2c-0000-4000-8000-000000000002" } as const, FAR = "3d3d3d3d-0000-4000-8000-000000000003";
 const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: `id-${"f".repeat(26)}` } as const;
   /** A face makes a `notes` of its own: its book hands the id, a mark keeps the word beside it, and the folder settles. */
   const makes = (face: keyof typeof RELATION): void => { const who = { folder: face, petname: face, relation: RELATION[face] }; markFolder(house, who, { id: ID[face], word: "notes" }); settleOwnWiki(house, ID[face], who); };
   const folder = (slug: string, worn: string) => { const home = wikiHomeOf(house, slug, worn); return home === null ? null : join(home.shelf("wikis")!, home.word); };
-  beforeEach(() => { for (const [petname, relation] of Object.entries(RELATION)) expect(writeFaceLabel({ relation, petname, handleIndex: petname === "Heron" ? 0 : 1 }, house)).toBe(true); });
 
   test("RED WH5 — two faces that made and shared a `notes` each lead to one folder a wiki, from either reader, in either order", () => {
     for (const order of [["Heron", "Egret"], ["Egret", "Heron"]] as const) {
@@ -156,7 +156,7 @@ describe("a founding: does a sibling mint a twin of a realm wiki before the shar
   });
 
   test("TW3 — a hand's label for a restored folder names whoever pours it", () => {
-    markWikiFounded(house, "notes", "Heron");
+    markWikiFounded(house, "notes", HERON);
     expect(mints("Heron")).toBe(true);
     expect(settleOwnWiki(house, "notes", HERON)).toBe("stands");
     expect(at("Heron")).toBe(REALM());
@@ -174,7 +174,7 @@ describe("the folder follows the page", () => {
     expect([at("Heron"), at("Egret")]).toEqual([REALM(), OWN()]);
   });
   test("an edit of the names page moves the folder's realm; told again, or told of a wiki no mark of this face holds, nothing moves", () => {
-    const relation = "1b1b1b1b-0000-4000-8000-000000000001", id = mintThing("x").id;
+    const relation = RELATION.Heron, id = mintThing("x").id;
     writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, house); markFolder(house, { ...HERON, relation }, { id, word: "notes" });
     placeFounded(house, id, { realm: "work", owner: "Heron" }); settleOwnWiki(house, id, HERON);
     mkdirSync(join(house, "realms", "work", "wikis", "notes"), { recursive: true }); writeFileSync(join(house, "realms", "work", "wikis", "notes", "a.tid"), "title: a\n\nwords");
@@ -185,7 +185,7 @@ describe("the folder follows the page", () => {
     expect([at("Heron"), existsSync(join(house, "realms", "play", "wikis", "notes", "a.tid")), existsSync(join(house, "realms", "work", "wikis"))]).toEqual([join(house, "realms", "play", "wikis"), true, false]);
   });
   test("a realm that takes another word turns whole: its wikis and its starting place go with it, so nothing founds a second home", () => {
-    const relation = "1b1b1b1b-0000-4000-8000-000000000001", home = mintThing("x").id, other = mintThing("x").id, who = { ...HERON, relation };
+    const relation = RELATION.Heron, home = mintThing("x").id, other = mintThing("x").id, who = { ...HERON, relation };
     writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, house);
     for (const [id, word] of [[home, "work"], [other, "notes"]] as const) { markFolder(house, who, { id, word }); placeFounded(house, id, { realm: "work", owner: "Heron" }); settleOwnWiki(house, id, HERON); }
     expect(followPage(house, home, { realm: "atelier", folder: "Heron", home: true })).toBe("work"); expect(followPage(house, other, { realm: "atelier", folder: "Heron" })).toBeNull();
