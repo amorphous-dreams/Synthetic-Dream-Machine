@@ -12,6 +12,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
+import { sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
@@ -455,10 +456,19 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       for (const f of faces) if (f.group !== null && f.key !== null) minted.push({ key: f.key, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
       return (slug) => minted.find((face) => mintedWiki(face.catalog, slug))?.key ?? null;
     };
+    // Each lit face's own book says which wiki its words mean. A book that has not come says nothing, and its shares wait as typed.
+    const makers: MakerWords[] = [];
+    for (const f of faces) {
+      if (f.group === null || f.key === null) continue;
+      const own = litFaceOf(ctx, f.handleIndex);
+      if (own.secret) makers.push({ key: f.key, words: await canonHomeAt(ctx, own.key, () => own.secret).book.words() });
+    }
+    const shares = sharesById(await readShareEntries(state), makers);
+    const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
       ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
-      entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner(), faces), faces,
+      entries: async () => shared, faces,
       salt: auth.placeVerifyingKey,
       log: (line) => console.log(line),
       flag: {
@@ -483,15 +493,15 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         const landed = await landSharedLayer({
           slug: entry.slug, handedAs: owner.handedAs, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
           catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
-          ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
+          ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${shares.said(entry.slug)}\`` }),
         });
         return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed,
           demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
       },
       // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);
       // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
-      ...(unshare.length > 0 ? { unshare } : {}),
-      ...(retract.length > 0 ? { retract } : {}),
+      ...(unshare.length > 0 ? { unshare: unshare.map(shares.keyOf) } : {}),
+      ...(retract.length > 0 ? { retract: retract.map((r) => ({ ...r, slug: shares.keyOf(r.slug) })) } : {}),
       ended: async (grantee, slug, maker) => {
         const who = litAt(grantee);
         if (!who) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
@@ -501,6 +511,6 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
       grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access }),
     }));
-    return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
+    return shares.said({ ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) });
   });
 }
