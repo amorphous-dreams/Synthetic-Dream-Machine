@@ -51,6 +51,12 @@ const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, pag
   await home.flush([layer.documentId]);
 };
 
+/** How many people the book in this layer names, or null where the book has not come: a blank layer never reads as a book that knows nobody. */
+export function peopleInLayer(layer: DocHandle<LarDoc>): number | null {
+  const book = comeBook(bookOfLayer(layer), ownFace);
+  return book && new Set(circlesIn(book).flatMap((circle) => circle.people.map(({ nym }) => nym))).size;
+}
+
 /** Open a face's book at its founding: its own face's page, written once. A founding that runs again finds the page and writes none. */
 export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, privateName: () => Uint8Array): Promise<void> {
   const layer = await layerOf(home, privateName), page = openBook(bookOfLayer(layer), OWN_FACE_WORD);

@@ -102,7 +102,8 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { homesOf } from "@lararium/keyhive/repo-homes";
-import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { writeHandleAnnounce } from "@lararium/mesh/handle-announce";
 import { followIn } from "@lararium/mesh/people-book";
 import { chainHeard } from "@lararium/mesh/people-heard";
@@ -186,13 +187,13 @@ async function readHeldKeys(): Promise<{ fck: Uint8Array; nodeKey: Uint8Array; c
 }
 
 /** Cut face 0's bundle on the standing vessel under a fresh key, its circle read off its own hive. */
-async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Array; body: FaceBundleBody }> {
+async function cutHere(): Promise<{ sealedBody: Uint8Array; bundleKey: Uint8Array; body: FaceBundleBody; people: number | null }> {
   const bundleKey = mintBundleKey();
   const cut = await cutFaceBundle({
     face: 0, bundleKey,
     door: backupDoorHere(withRepo),
   });
-  return { sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
+  return { people: cut.carries.people, sealedBody: cut.sealedBody, bundleKey, body: readFaceBundleBody(openFaceBundleBody(cut.sealedBody, bundleKey)!)! };
 }
 /**
  * Found vessel A, light a face, give it names, a proof key and a recognised friend, cut its bundle, and DESTROY A.
@@ -374,6 +375,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     await withRepo(async (repo) => { await (await bookHere(repo, 0)).turnPeople(follows(ben.nym, "Benny"), proof.tiddlers); });
     expect(await people(0)).toEqual([[ben.nym, "Benny"]]);
     const cut = await cutHere();
+    expect(cut.people, "the cut counts who it carries").toBe(1);
     await leave();
     rmSync(root, { recursive: true, force: true });
 
@@ -387,6 +389,23 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     await withRepo(async (repo) => { await (await bookHere(repo, 1)).turnPeople(follows(cara.nym, "Cara")); });
     expect((await people(1)).map(([, petname]) => petname).sort(), "a book that came back goes on taking words").toEqual(["Benny", "Cara"]);
     expect(await people(0), "CONTROL: the other face of this place heard of nobody").toEqual([]);
+  });
+
+  test("R19 — a device asked for a backup before the names book reached it still keeps the face safe, and says the file brings nobody back", async () => {
+    await foundVessel("a");
+    expect((await cutHere()).people, "a book that came and names nobody").toBe(0);
+    const url = wikiLayers((await readFaceAddressSecret((await loadIdentityAnchors(0))!.personaGroupId))!, DAEMON_WIKI_SLUG).personal as AutomergeUrl;
+    await withRepo(async (repo) => {
+      await hiveHere(repo, 0);
+      const layer = await repo.find<LarDoc>(url);
+      layer.change((doc) => { for (const title of Object.keys(doc.tiddlers)) delete doc.tiddlers[title]; });
+      await repo.flush([layer.documentId]);
+    });
+    const cut = await cutHere();
+    expect(cut.people, "a layer whose pages have not come").toBeNull();
+    await foundVessel("b");
+    await restoreFaceBundle({ ...cut, as: 1, withRepo });
+    expect((await loadIdentityAnchors(1))!.signerDid).toBe(cut.body.anchors.signerDid);
   });
 
   test("R16 — the bundle carries the face's address secret, so the face restored on B derives the working address it derived on A; CONTROL: a second face derives another; a bundle without the secret refuses no-address-secret before any write", async () => {
