@@ -546,6 +546,7 @@ export * from "./vouch-dag.js";
 export * from "./handle-card.js";
 export * from "./handle-acts.js";
 export * from "./board-claims.js";
+export * from "./people-heard.js";
 export * from "./handle-orchestration.js";
 export * from "./ahi-ka.js";
 export * from "./cas-caps.js";
