@@ -162,7 +162,7 @@ import { PromoteRefused } from "@lararium/mesh/promote";
 import type { FaceMount } from "@lararium/mesh/persona-vault";
 import { hatGateReaders, hatPromotes, hatPromoteWiring, hatWithdrawals } from "@lararium/mesh/hat-readers";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
-import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
+import { promotePanelApi } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
@@ -3417,13 +3417,9 @@ async function prepareNodeBootOn(
           });
           const push = async (data: string) => { daemonVm.placeVerb({ verb: "promote-state", args: { data }, requestedBy: "promote", origin: "channel" }); };
           // A quiet panel stays unpushed (the island starts quiet): a push is a verb tiddler in the daemon document, and a boot mints no content head.
-          let panelQuiet = true;
           pushPromoteSnapshot = async () => {
-            const snapshot = await core.snapshot();
-            const quiet = isQuietSnapshot(snapshot);
-            if (quiet && panelQuiet) return;
-            panelQuiet = quiet;
-            await push(JSON.stringify(snapshot));
+            const news = await core.news();
+            if (news) await push(JSON.stringify(news));
           };
           promoteHandlers = promoteMainVerbs({ api: core, push });
         };
