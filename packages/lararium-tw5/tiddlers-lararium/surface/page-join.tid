@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/page-join
 caption: Join
-role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, keeps a backup of it, or joins another person's Nexus
+role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, keeps a backup of it, brings one back from its backup, or joins another person's Nexus
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki
 
@@ -67,7 +67,11 @@ For the pen, the other person runs at their terminal:
 
 You are in, as <$text text={{$:/temp/lares/join/state!!who}}/>.
 
-This wiki starts with what stands in this browser. What the face wrote on its other device arrives later, once both reach a house that carries it.
+<$list filter="[[$:/temp/lares/join/state]get[back]match[yes]]" variable="none" emptyMessage="This wiki starts with what stands in this browser. What the face wrote on its other device arrives later, once both reach a house that carries it.">
+
+The names you gave people and the face's private pages came back with the file, as they stood the day you saved it. Pages you wrote in its wikis stay where they rested: another device or a house that holds them can still bring them.
+
+</$list>
 
 </$list>
 <$list filter="[<step>!match[in]]" variable="none">
@@ -199,3 +203,11 @@ They send you a reply. Paste it here, and your ward's passphrase signs their wel
 One file holds this face: its keys, its names and its private pages, sealed under your passphrase. Your browser asks for the passphrase, then saves the file.
 
 <$button class="lar-face-backup" message="tm-lares-join" param="backup">Save a backup</$button>
+
+!! Bring a face back from its backup
+
+No device of yours holds the face any more? Its backup file and its card bring it back here. If another device still holds it, join from that device instead.
+
+<$edit-text tiddler="$:/temp/lares/join/return-name" tag="input" default="" placeholder="a new name, if you like"/> <$button class="lar-face-return" message="tm-lares-join" param="return">Bring it back</$button>
+
+Leave the name blank and the face keeps the one it had. Choose the file, then type the passphrase it got saved with and the card's three code records. After that you choose a passphrase for this browser.

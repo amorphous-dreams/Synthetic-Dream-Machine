@@ -230,7 +230,9 @@ import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { VesselSessionRefused } from "./vessel-sessions.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
-import { browserJoiningArchive, fleetJoinRecords } from "./browser-fleet-join.js";
+import { base64ToBytes } from "@lararium/mesh/keeper-wire";
+import { landBackupDocuments } from "@lararium/keyhive/seat-from-backup";
+import { browserJoiningArchive, browserReturnedCircle, fleetJoinRecords } from "./browser-fleet-join.js";
 import { faceTreeIdOf, faceTreeStands, listUnlistedFaces } from "./browser-face-custody.js";
 import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
 import { keeperSeatOf } from "./keeper-seat.js";
@@ -1117,6 +1119,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     }
     // THE FACE'S MOUNT ENTRY, off the admit's pinned binding: every boot after lights the joined face from it (`readFaceMount`).
     await keepBrowserFaceMount(idbName, { personaGroupId: admit.personaGroupId, meshCabalDocIdHex: admit.meshCabalDocIdHex, signerDid: admit.signerDid, personaKelPrefix: admit.personaKelPrefix, deviceEdge: a.deviceEdge });
+    // A FACE ITS BACKUP BROUGHT BACK lands the documents the file carried, its names book among them, before any record calls the join done.
+    const returned = await browserReturnedCircle(idbName, admit.personaGroupId);
+    if (returned !== null) {
+      const book = await readBrowserFaceAddressSecret(idbName, admit.personaGroupId);
+      try {
+        await landBackupDocuments(repo, returned.circle, { key: returned.closed.key, archive: base64ToBytes(returned.closed.archive) }, a.deviceEdge.deviceVerifyingKey, book);
+        await repo.flush();
+      } finally { book?.fill(0); }
+    }
     // THE ADMIT LANDS AS AN OVERLAY: the floor record and every face joined earlier stay as they stood (`overlayFace`).
     bootstrap = overlayFace(bootstrap, {
       identitiesUrl: a.identitiesUrl, sessionsUrl: a.sessionsUrl, intentsUrl: a.intentsUrl,

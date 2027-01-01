@@ -1,0 +1,31 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/browser/browser-face-backup`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "a browser saves the face it wears as one sealed file, with no house near"
+source-file = "packages/lararium-browser/src/browser-face-backup.ts"
+title       = "lar:///ha.ka.ba/lararium/browser/browser-face-backup"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/browser/browser-face-backup"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! A browser backs its face up alone
+
+A person who met the house in a browser may own no other device. So the Join tab saves the face this tab wears as one file, sealed under the passphrase its person types for that one act.
+
+# ''One cut, every shore.'' What a backup holds stands once for a terminal and a browser (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-cut`>>); this browser lends it the readings of its own stores.
+# ''A device set aside cuts nothing.'' Where this browser's own seat ended, or reads unknown, the act refuses before it asks for a passphrase.
+# ''The file says whom it carries.'' The answer counts the people in the face's names book, and says so where that book has not reached this browser yet.
+
+The file comes back by <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/browser-face-return`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nEE2ns8Vm9SlwkQk9BS92J6LaBHqTwVj_Uo-ewEulCA`>>
+
+<<^ code=`&#x0004;` to=`?`>>
