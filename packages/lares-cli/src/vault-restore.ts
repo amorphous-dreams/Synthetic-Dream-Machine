@@ -39,7 +39,7 @@ export interface RestoreLanded {
   readonly checked: { readonly seq: number; readonly from: "board" | "bundle" };
   readonly recoveryContactSet: "none" | "landed" | "held" | "absent";
   readonly provisional: { readonly couldConfirm: readonly string[] };
-  readonly landed: { readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean; readonly handleBook: { readonly landed: number; readonly kept: number } };
+  readonly landed: { readonly faceProofKeys: number; readonly petname: boolean; readonly handle: boolean };
 }
 /** One act of the sealed-act table, as `sealed-act-door` runs it: the act's answer and where it ran. */
 export type RunAct = (act: "bundle.restore", args: Readonly<Record<string, unknown>>) => Promise<{ readonly result: Record<string, unknown>; readonly via: "vessel" | "direct" }>;
@@ -101,7 +101,7 @@ function landedOf(result: Record<string, unknown>, via: "vessel" | "direct"): Re
 /**
  * Grow the named face from its card and run its restore at `as`. Refuses by name: the card reader's own refusals (a
  * malformed card, no face named, a card that grows no such face), then
- * whatever the vessel's own act refuses. The face lands with no names, proof keys or handle-book,
+ * whatever the vessel's own act refuses. The face lands with no names or proof keys,
  * and founds a fresh circle: the card alone opens nothing sealed before.
  */
 export async function restoreFromCard(args: {
@@ -132,7 +132,7 @@ export function restoreLines(landed: RestoreLanded): string[] {
   const lines = [
     `${landed.resumed ? "restored (a restore that stood pending completed)" : "restored"}: the face ${landed.face.verifyingKey.slice(0, 16)}… stands at face=${landed.face.handleIndex} under its own fixed prefix ${landed.prefix.slice(0, 16)}….`,
     "  a recovery act, never a record copy: this vessel derived its OWN veil and took a NEW seat. No seat of the lost vessel stands again.",
-    `  landed: the root and its roster line, ${landed.landed.faceProofKeys} face proof key(s), ${landed.landed.handleBook.landed} handle-book record(s) (${landed.landed.handleBook.kept} already held)` +
+    `  landed: the root and its roster line, ${landed.landed.faceProofKeys} face proof key(s)` +
       `${landed.landed.petname ? ", its pet-name" : ""}${landed.landed.handle ? ", its declared Handle" : ""}. A name this vessel already held stays.`,
     landed.checked.from === "board"
       ? `  key history: this vessel's own board held the face's history, and its newest head (sequence ${landed.checked.seq}) still accepts this root.`

@@ -24,7 +24,6 @@ import {
   verifyHandleKelFull, type HandleKelEvent, type OwnerHeadResolver,
 } from "../src/handle-kel.js";
 import { acceptHandleUpdate, foldHandleCardsDetailed, recognizeHandle, signHandleCard, verifyHandleCard } from "../src/handle-card.js";
-import { HandleBook } from "../src/handle-book.js";
 
 const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const did = async (n: number): Promise<string> => `0x${hex(await ed.getPublicKeyAsync(seed(n)))}`;
@@ -80,7 +79,6 @@ describe("THE TAKEOVER: a stranger's appended rotation gains nothing", () => {
     expect(await recognizeHandle(card, inception.prefix)).toBe(false);                           // handle-card.ts recognizeHandle
     expect(await acceptHandleUpdate(card, { expectedNym: inception.prefix })).toEqual({ ok: false, reject: "handle-rotation-unverified" });
     expect((await foldHandleCardsDetailed([card])).status).toBe("rejected");                     // the fold
-    expect(await new HandleBook().ingest(card)).toEqual({ ok: false, reject: "handle-rotation-unverified" });   // handle-book.ts ingest
     expect(await verifyHandleCard(card, resolver)).toEqual({ ok: false, reject: "owner-head-refused" });
   });
 
@@ -99,7 +97,6 @@ describe("THE TAKEOVER: a stranger's appended rotation gains nothing", () => {
     expect(currentOwnerSet([inception])!.members).toEqual([owner.prefix]);
     const first = await cardOver([inception], HANDLE);
     expect(await verifyHandleCard(first)).toMatchObject({ ok: true, tier: 1 });
-    expect(await new HandleBook().ingest(first)).toMatchObject({ ok: true });
 
     const rotated = await mintHandleRotation({
       head: inception, freshHandleKeyDid: await did(NEXT), ownerAuthMemberPrefix: owner.prefix, ownerHeadOpKeyDid: ownerDid,

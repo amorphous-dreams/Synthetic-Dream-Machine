@@ -5,7 +5,7 @@
  * from a card of its own, and the reader restores.
  *
  *   C1  the card restores the face at a free index: the same root, the same fixed prefix, a NEW seat (another key group, another
- *       veil, a device edge for B's own key). The face holds no memory entry, proof key, name or handle-book record.
+ *       veil, a device edge for B's own key). The face holds no memory entry, proof key or name.
  *   C2  a malformed code, no face named, a wrong name and another person's card each refuse by name before any write.
  *       controls: the honest card lands each face under its own name, by key and by prefix.
  *   C3  a board that holds a rotation away from the root refuses `root-superseded` and moves nothing.
@@ -48,7 +48,6 @@ import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { homesOf } from "@lararium/keyhive";
 import { hiveDir } from "../src/hive-files.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
-import { loadNodeHandleBook } from "../src/node-circle-store.js";
 import {
   listPersonaRosterLines, loadVesselVerifyingKey, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../src/node-vessel-identity.js";
@@ -179,11 +178,10 @@ describe("one card re-lands a face's lineage and root, and opens nothing sealed 
     expect(restored.prefix).toBe(face.prefix);
     expect(restored.resumed).toBe(false);
     expect(restored.recoveryContactSet).toBe("none");
-    // PAPER LANDED THE ROOT AND NOTHING ELSE: no proof key, no name, no handle-book record. The face founds a fresh circle under its old name.
-    expect(restored.landed).toEqual({ faceProofKeys: 0, petname: false, handle: false, handleBook: { landed: 0, kept: 0 } });
+    // PAPER LANDED THE ROOT AND NOTHING ELSE: no proof key, no name. The face founds a fresh circle under its old name.
+    expect(restored.landed).toEqual({ faceProofKeys: 0, petname: false, handle: false });
     expect(faceRecordNames().filter((n) => FACE_PROOF_KEY_FILE.test(n))).toHaveLength(0);
     expect(await (await makeNodePersonaPetnameStore()).get(1)).toBeUndefined();
-    expect((await loadNodeHandleBook(1)).snapshotFor(face.rootKey).records).toEqual([]);
 
     // THE LINEAGE RETURNED: the same root, the same fixed prefix, the same signer name, at a NEW seat.
     expect(await listPersonaRosterLines()).toEqual([own, { handleIndex: 1, verifyingKey: face.rootKey }]);

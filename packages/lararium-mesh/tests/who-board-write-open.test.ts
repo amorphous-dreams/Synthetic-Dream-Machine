@@ -4,7 +4,7 @@
  * THE LAW THIS FENCES: **WRITE-OPEN, READ-CERTIFIED.** `writeHandleAnnounce` gates nothing — it lands a card
  * at its key for any nym whatever, one standing in no PersonaGroup, no cabal, no book, no membership anywhere.
  * `readHandleAnnounces` gates nothing either: it filters SHAPE and certifies nothing. The recogniser
- * (`verifyHandleCard` / `HandleBook`) decides standing, alone, off the card's own chain.
+ * (`verifyHandleCard`) decides standing, alone, off the card's own chain.
  *
  * A FUTURE MEMBERSHIP GATE ON THE WRITE PATH READS AS A REGRESSION, NEVER A HARDENING. To refuse a stranger's
  * card at write time, the writer must consult a set of who-may-announce — and that set IS the compiled
@@ -21,9 +21,9 @@ import * as ed from "@noble/ed25519";
 import { save, load, change, type Doc } from "@automerge/automerge";
 import { signHandleCard, verifyHandleCard, type HandleCard } from "../src/handle-card.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
-import { HandleBook } from "../src/handle-book.js";
+import { peopleHeard } from "../src/people-heard.js";
 import {
-  writeHandleAnnounce, readHandleAnnounces, ingestAnnounceDoc, handleAnnounceKey,
+  writeHandleAnnounce, readHandleAnnounces, handleAnnounceKey,
 } from "../src/handle-announce.js";
 import { type LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
@@ -79,9 +79,7 @@ describe("the WHO board writes open and certifies on read", () => {
 
     // CONTROL — the recogniser refuses it, naming why.
     expect((await verifyHandleCard(read[0]!)).reject).toBe("rejected");
-    const book = new HandleBook();
-    expect((await ingestAnnounceDoc(book, overTheWire(doc))).get(forged.nym)?.ok).toBe(false);
-    expect(book.get(forged.nym)).toBeUndefined();          // nothing entered the held face
+    expect(await peopleHeard([forged.nym], [overTheWire(doc)]), "nobody reads the forged word").not.toMatchObject([{ stands: "stands" }]);
   });
 
   test("CONTROL — a nym that does not match its own chain rides the board and the recogniser refuses it", async () => {
@@ -102,9 +100,6 @@ describe("the WHO board writes open and certifies on read", () => {
     let doc = freshLarDoc();
     doc = change(doc, (d) => writeHandleAnnounce(d, card));
 
-    const book = new HandleBook();
-    const verdicts = await ingestAnnounceDoc(book, overTheWire(doc));
-    expect(verdicts.get(card.nym)?.ok).toBe(true);
-    expect(book.get(card.nym)?.card?.glamour).toBe("Nobody At All");
+    expect(await peopleHeard([card.nym], [overTheWire(doc)])).toMatchObject([{ stands: "stands", word: "Nobody At All" }]);
   });
 });

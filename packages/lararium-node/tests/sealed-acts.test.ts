@@ -15,7 +15,7 @@
  *   T4  NO ACT HANDS OUT A SEED, and none hands out what rebuilds one: every answer of every act that takes no
  *       carriage, searched whole, holds neither the persona root seed nor the vessel's signing seed, and the table
  *       names no recovery split.                                  control: the search finds a seed laid in on purpose
- *   T5  the pet-name, declaration and handle-book records round-trip through their acts, and rest sealed.
+ *   T5  the pet-name and declaration records round-trip through their acts, and rest sealed.
  *   T6  an act that meets a record it cannot open refuses under the record's own name, never an empty answer.
  *   T7  the restore's two records answer a named refusal as an ANSWER (`refused`), never a thrown fault: a body that
  *       fails its tag, an import with no composition standing. A restore with no store to land on refuses the act.
@@ -30,13 +30,15 @@ import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { sealRollBytes } from "@lararium/mesh/wax-stamp";
 import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
-import { handleBookFile } from "../src/node-circle-store.js";
 import { generateOrLoadVesselIdentity, loadPersonaGroupRootSeed, vesselPlaceSignerDoor, setMountedFace } from "../src/node-vessel-identity.js";
 import { landTestRoot } from "./support/test-face-root.js";
-import { LABEL_ARG_LIMIT, SEALED_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, SNAPSHOT_ARG_LIMIT, SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
+import { LABEL_ARG_LIMIT, SEALED_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { seatChairs } from "./seat-fixture.js";
+
+/** Face 0's own pet-name record. */
+const PETNAMES = ".persona-petnames-h0.json";
 
 const ctx: SealedActContext = { kelHead: null, personaSelves: null, walk: null, hosting: null, backup: null, island: null };
 const drops: SeatedScratchCustody[] = [];
@@ -73,7 +75,6 @@ describe("the sealed-act table", () => {
     expect(await reasonOf(runSealedAct("seat.retire", { keys: ["AB".repeat(32)] }, ctx))).toBe("bad-args");
     expect(await reasonOf(runSealedAct("petname.set", { handleIndex: 0, petname: "x".repeat(LABEL_ARG_LIMIT + 1) }, ctx))).toBe("bad-args");
     expect(await reasonOf(runSealedAct("declaration.set", { handleIndex: 0, declaration: { chair: "x".repeat(LABEL_ARG_LIMIT + 1) } }, ctx))).toBe("bad-args");
-    expect(await reasonOf(runSealedAct("handle-book.save", { face: 0, snapshot: { era: 1, records: ["x".repeat(SNAPSHOT_ARG_LIMIT)] } }, ctx))).toBe("bad-args");
     expect(await reasonOf(runSealedAct("declaration.set", { handleIndex: 0, declaration: { handle: "x", extra: 1 } }, ctx))).toBe("bad-args");
     // CONTROL: a sound call reaches the seat, and the locked seat answers by its own name.
     await expect(runSealedAct("persona.roots", {}, ctx)).rejects.toBeInstanceOf(CustodyLocked);
@@ -151,7 +152,7 @@ describe("the sealed-act table", () => {
     const calls: Array<[Parameters<typeof runSealedAct>[0], Record<string, unknown>]> = [
       ["persona.roots", {}],
       ["crossing.state", {}],
-      ["petname.entries", {}], ["declaration.entries", {}], ["handle-book.load", { face: 0 }],
+      ["petname.entries", {}], ["declaration.entries", {}],
     ];
     for (const [name, args] of calls) answers[name as string] = await runSealedAct(name, args, ctx);
     const spoken = JSON.stringify(answers).toLowerCase();
@@ -164,7 +165,7 @@ describe("the sealed-act table", () => {
     expect(JSON.stringify({ ...answers, laid: seeds[0] }).toLowerCase().includes(seeds[0]!)).toBe(true);
   });
 
-  test("T5 — pet-names, declarations and the handle-book round-trip through their acts and rest sealed", async () => {
+  test("T5 — pet-names and declarations round-trip through their acts and rest sealed", async () => {
     await vessel("acts-t5");
     await runSealedAct("petname.set", { handleIndex: 1, petname: "the-burner" }, ctx);
     await runSealedAct("petname.set", { handleIndex: 0, petname: "home" }, ctx);
@@ -175,22 +176,18 @@ describe("the sealed-act table", () => {
     expect(await runSealedAct("declaration.entries", {}, ctx)).toEqual({ entries: [[0, { handle: "Synthetic", seat: true }]] });
     await runSealedAct("declaration.clear", { handleIndex: 0 }, ctx);
     expect(await runSealedAct("declaration.entries", {}, ctx)).toEqual({ entries: [] });
-    const { snapshot } = await runSealedAct("handle-book.load", { face: 0 }, ctx) as { snapshot: { era: unknown; records: unknown[] } };
-    expect(snapshot.records).toEqual([]);                              // nothing at the path: a book that recognises nobody
-    await runSealedAct("handle-book.save", { face: 0, snapshot }, ctx);
-    expect(readFckCarrier(readFileSync(handleRecordPath(handleBookFile(0))))).toBe("sealed");
-    expect(await runSealedAct("handle-book.load", { face: 0 }, ctx)).toEqual({ snapshot });
+    expect(readFckCarrier(readFileSync(handleRecordPath(PETNAMES)))).toBe("sealed");
   });
 
   test("T6 — an act that meets a record it cannot open refuses under the record's name", async () => {
-    const c = await vessel("acts-t6");
-    await c.holder.writeRecord("identity", handleBookFile(0), new TextEncoder().encode("{}"));
-    writeFileSync(handleRecordPath(handleBookFile(0)), "{\"cleartext\":true}");
-    const refusal = await runSealedAct("handle-book.load", { face: 0 }, ctx).catch((e: unknown) => e);
+    await vessel("acts-t6");
+    await runSealedAct("petname.set", { handleIndex: 0, petname: "home" }, ctx);
+    writeFileSync(handleRecordPath(PETNAMES), "{\"cleartext\":true}");
+    const refusal = await runSealedAct("petname.entries", {}, ctx).catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(CustodyRecordUnavailable);
-    expect(refusal).toMatchObject({ home: "identity", file: handleBookFile(0) });
-    await expect(runSealedAct("handle-book.save", { face: 0, snapshot: { era: 1, records: [] } }, ctx)).rejects.toBeInstanceOf(CustodyRecordUnavailable);
-    expect(readFileSync(handleRecordPath(handleBookFile(0)), "utf8")).toBe("{\"cleartext\":true}");
+    expect(refusal).toMatchObject({ home: "identity", file: PETNAMES });
+    await expect(runSealedAct("petname.set", { handleIndex: 0, petname: "other" }, ctx)).rejects.toBeInstanceOf(CustodyRecordUnavailable);
+    expect(readFileSync(handleRecordPath(PETNAMES), "utf8")).toBe("{\"cleartext\":true}");
   });
 
   test("T7 — the restore's records answer a named refusal, and a restore with no store refuses the act", async () => {

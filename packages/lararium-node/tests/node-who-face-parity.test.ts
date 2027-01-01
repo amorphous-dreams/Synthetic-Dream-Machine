@@ -18,7 +18,7 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { whoFaceCap, WHO_FACE_CAP, type WhoFaceComponent } from "@lararium/mesh/who-face-cap";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { HandleBook } from "@lararium/mesh/handle-book";
+import { readHandleAnnounces } from "@lararium/mesh/handle-announce";
 import { materializeSharedLarDoc, crossroadsDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { nexusHandlesUri } from "@lararium/mesh/lar-uris";
 
@@ -72,9 +72,7 @@ describe("node WHO-plane parity — anchor and leaf reach one board", () => {
     const anchor = await composeWhoPlane(repo, ANCHOR_GATE_KEY, new CompositeStore());
 
     // the board resolved, and it carries no card at all — boot binds the vessel, it never announces it
-    const book = new HandleBook();
-    const verdicts = await anchor.who.ingest(book);
-    expect(verdicts.size).toBe(0);
+    expect(readHandleAnnounces(anchor.who.handle.doc()!)).toEqual([]);
 
     await anchor.vessel.dispose();
   });

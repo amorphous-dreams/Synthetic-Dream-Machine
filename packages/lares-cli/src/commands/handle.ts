@@ -19,8 +19,6 @@
  */
 import { readFileSync } from "node:fs";
 import type { ParsedArgs } from "../parse-args.js";
-import { bookFace, loadHandleBook } from "../sealed-records.js";
-import { actingFace } from "../face-option.js";
 import {
   verifyAttestation,
   normalizeHandleClaim,
@@ -32,6 +30,9 @@ import {
 } from "@lararium/mesh/handle-kel";
 import { type HandleCard } from "@lararium/mesh/handle-card";
 import { storeVerb } from "../store-door.js";
+import { runVerb } from "../verb-call.js";
+import { summaryOutput } from "../verb-result.js";
+import { vesselDid } from "../env.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { tableCovers } from "../verb-table.js";
@@ -93,8 +94,8 @@ function asAttestation(value: unknown): HandleAttestation | null {
  * `lares handle verify-attestation <statement | @file | -> [card=<file>]` — the RECOGNISER's door.
  *
  * THE CHAIN-VERIFY HALF, AND ONLY THAT HALF. The chain the statement claims under comes from the reader's own
- * side: a carried card (`card=`), else the local handle-book (what this vessel already recognises). Nothing
- * dials out, nothing consults a board. `verifyAttestation` then answers whether the chain verifies, stands
+ * side: a carried card (`card=`), else the longest history that proves itself over the
+ * worn face's names book and the boards this house holds. Nothing dials out. `verifyAttestation` then answers whether the chain verifies, stands
  * unburned, matches the statement's prefix, seats the head the statement bound, and carries that head key's
  * signature over this exact claim.
  *
@@ -139,30 +140,27 @@ async function handleVerifyAttestation(args: ParsedArgs): Promise<number> {
     chain = card.chain as HandleKelEvent[];
     chainSource = "card";
   } else {
-    const face = await bookFace(await actingFace());
-    const book = await loadHandleBook(face);
-    const record = book.get(statement.prefix);
-    if (!record) {
+    const r = await runVerb("circle-list", { nym: statement.prefix }, await vesselDid());
+    if (r.status === "error") throw new Error(r.errorMessage ?? "the names book did not answer");
+    const held = summaryOutput(r)?.["chain"];
+    if (!Array.isArray(held) || held.length === 0) {
       emit(args, {
         ok: false,
         error: {
           code: "not-found",
-          message: `this vessel has never met ${statement.prefix.slice(0, 24)}… — no chain to verify the statement against`,
+          message: `nobody here has met ${statement.prefix.slice(0, 24)}…, so no key history of theirs stands to check the statement against`,
           hint: "carry the Handle's card: `lares handle verify-attestation <statement> card=<card.json>`",
         },
         data: { verdict: "unknown", prefix: statement.prefix, chainSource: "none" },
         human: () => {
-          console.error(`lares handle verify-attestation: this vessel has never met ${statement.prefix.slice(0, 24)}….`);
+          console.error(`lares handle verify-attestation: nobody here has met ${statement.prefix.slice(0, 24)}….`);
           console.error("  carry its card: card=<card.json>");
         },
       });
       return exitFor("not-found");
     }
-    if (!record.card || record.card.chain.length === 0) {
-      return refuse(args, `this vessel recognises ${statement.prefix.slice(0, 24)}… but has no carried handle-KEL chain to verify the statement against`);
-    }
-    chain = record.card.chain;
-    chainSource = "handle-book";
+    chain = held as HandleKelEvent[];
+    chainSource = "names-book";
   }
 
   const verdict = await verifyAttestation(chain, statement);
