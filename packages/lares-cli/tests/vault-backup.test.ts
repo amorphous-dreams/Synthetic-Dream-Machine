@@ -29,7 +29,7 @@ const routes: SlotSpec[] = [{ t: 1, pins: [{ kind: "passphrase", passphrase: BUN
 const vesselCredentials = [{ kind: "passphrase", passphrase: VESSEL_ROUTE }] as const;
 const BODY = new TextEncoder().encode("a body the vessel sealed for this test");
 const FACE = { handleIndex: 2, verifyingKey: "ab".repeat(32) };
-const CARRIES = { keyEvents: 1, faceProofKeys: 1, handleBookRecords: 3, petname: true, handle: false, recoveryContacts: 0 };
+const CARRIES = { keyEvents: 1, faceProofKeys: 1, people: 3, petname: true, handle: false, recoveryContacts: 0 };
 
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "vault-backup-")); });
@@ -120,6 +120,8 @@ describe("a cut writes a bundle only where the vessel answered a sealed body", (
     if (!landed.ok) throw new Error("setup");
     const text = backupLines(landed).join("\n");
     expect(text).toContain(SEALED_BYTES_LINE);
+    expect(text).toContain("people: 3 the face follows");
+    expect(backupLines({ ...landed, carries: { ...landed.carries, people: null } }).join("\n"), "a book that has not come gets said, never passed over").toContain("brings back nobody it follows");
     expect(text).toContain("this file alone seats nobody");
     expect(text).toContain("Keep the card apart");
   });

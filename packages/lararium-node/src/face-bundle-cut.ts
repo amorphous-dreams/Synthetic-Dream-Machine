@@ -28,7 +28,6 @@ import {
   sealFaceBundleBody,
   type FaceBundleBody,
   type FaceBundleRecoveryContactSet,
-  type FaceBundleCircle,
 } from "@lararium/mesh/face-bundle";
 import { verifyPersonaKelFull, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { listFaceProofKeys } from "./face-key-custody.js";
@@ -40,6 +39,7 @@ import {
   listPersonaRosterLines, loadPersonaGroupRootSeed, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
   type PersonaRosterLine,
 } from "./node-vessel-identity.js";
+import type { FaceCircleRead } from "./face-circle-part.js";
 import { bundleCarriers } from "./vault-carriers.js";
 
 /** The names a cut refuses under (custody#/the-cut). */
@@ -59,7 +59,7 @@ export interface BackupDoor {
   /** This vessel's own reading of its edge on the mounted face's fleet: true under its own shadow. */
   readonly ownEdgeShadowed: () => Promise<boolean>;
   /** The worn face's circle for the backup (`face-circle-part`), or the name of the part this vessel lacks. */
-  readonly circle: () => Promise<FaceBundleCircle | { readonly lacks: string }>;
+  readonly circle: () => Promise<FaceCircleRead | { readonly lacks: string }>;
   /** The face's key event log as this vessel's board holds it, inception first; empty where the board holds none. */
   readonly kel: (prefix: string) => Promise<readonly PersonaKelEvent[]>;
 }
@@ -146,8 +146,8 @@ export const BUNDLE_EXTRACTOR_CARRIERS: readonly string[] = Object.freeze(Object
 export interface FaceBundleCut {
   readonly sealedBody: Uint8Array;
   readonly face:       { readonly handleIndex: number; readonly verifyingKey: string };
-  /** How many of each standing part the body carries, for the command's own words. */
-  readonly carries:    { readonly keyEvents: number; readonly faceProofKeys: number; readonly handleBookRecords: number; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
+  /** How many of each standing part the body carries, for the command's own words. `people` reads null where the face's names book has not reached this vessel. */
+  readonly carries:    { readonly keyEvents: number; readonly faceProofKeys: number; readonly people: number | null; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
 }
 
 /** A cut's body before it seals: the body itself, the face, and what it carries. */
@@ -204,8 +204,10 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
   }
 
   // THE CIRCLE rides whole or the cut refuses: a file without it could bring the root back and never the words.
-  const circle = await door.circle();
-  if ("lacks" in circle) throw new BackupRefused("circle-unread", `this vessel holds no ${circle.lacks} for h${face}, and a restore could not rejoin the face's circle without it. Nothing was cut.`);
+  const read = await door.circle();
+  if ("lacks" in read) throw new BackupRefused("circle-unread", `this vessel holds no ${read.lacks} for h${face}, and a restore could not rejoin the face's circle without it. Nothing was cut.`);
+
+  const { circle, people } = read;
 
   // THE RECOVERY CONTACT SET rides where the history's head commits it, under this face's own prefix.
   const head = kel[kel.length - 1]!;
@@ -224,7 +226,7 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
     body,
     face: { handleIndex: line.handleIndex, verifyingKey: line.verifyingKey },
     carries: {
-      keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, handleBookRecords: body.handleBook.records.length,
+      keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, people,
       petname: body.names.petname !== undefined, handle: body.names.handle !== undefined,
       recoveryContacts: body.recoveryContactSet?.recoveryContacts.length ?? 0,
     },
