@@ -555,6 +555,14 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect((await desktop.land()).endedElsewhere, "a lock nobody asked on tells of no ending").toBeUndefined(); expect(locks.layer.get(1)).toBe("read");
   });
 
+  test("RED: a wiki's first line names whom the household default still seats, where the file alone narrowed it", async () => {
+    const locks = both(), desktop = device(locks, [line("ben cy")]), byDefault = { landed: { read: async () => new Map(desktop.memory), rest: async (share: string, one: LandedShare) => void desktop.memory.set(share, one), line: () => false, goesOn: () => false } };
+    expect((await desktop.land(byDefault)).endingsOwed).toBeUndefined(); expect(ben(locks)).toEqual(["read", "read"]);
+    desktop.at.lines = [line("cy")];
+    expect((await desktop.land(byDefault)).endingsOwed, "CONTROL: the default itself ends nobody and owes nobody").toBeUndefined();
+    expect((await desktop.land()).endingsOwed).toEqual([{ slug: "owner/notes", kind: "wiki", grantee: 1 }]);
+  });
+
   test("a name that left the file keeps its seat and gets named while the lock holds it; the line that names it ends it", async () => {
     const locks = both(), desktop = device(locks, [line("ben cy")]);
     await desktop.land(); desktop.at.lines = [line("cy")];

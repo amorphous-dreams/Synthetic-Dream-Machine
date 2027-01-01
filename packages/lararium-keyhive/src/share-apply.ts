@@ -638,8 +638,9 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   }
   // WHO LEFT THE FILE AND SITS ON A LOCK STILL gets named; one the lock lacks leaves the memory.
   const unlisted: string[] = [];
-  for (const [share, { entry, line, torn: unread }] of remembered) {
-    const stands = lines.find((one) => shareEntryKey(one) === share), held = seats.get(share)!;
+  for (const [share, { entry, line: wasLine, torn: unread }] of remembered) {
+    // A WIKI'S FIRST LINE may come by the file alone, so whoever the household default seated counts from this landing on.
+    const stands = lines.find((one) => shareEntryKey(one) === share), held = seats.get(share)!, line = wasLine || (stands !== undefined && deps.landed!.line(stands));
     if (!line || (!stands && deps.landed!.goesOn(share))) continue;
     if (unread && !stands) { unlisted.push(share); continue; }
     const owner = deps.faces.find((f) => f.key !== null && f.key === entry.owner)?.handleIndex ?? (stands ? ownerOf(stands) : null);
