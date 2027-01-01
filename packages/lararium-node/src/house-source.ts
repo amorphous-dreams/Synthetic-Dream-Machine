@@ -10,6 +10,7 @@
  * Tests, builds and generated files count for nothing. A house with no written digest runs from the tree it reads, so its canon and
  * its code stand together already. Node's own modules alone load here: the image runs this file before anything stands built.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
@@ -90,19 +91,35 @@ function gitFolderOf(tree: string): string | null {
   return named ? resolve(tree, named.trim()) : null;
 }
 
-/** Git at work on a checkout: `moving` while it holds the index, and one word to `settled` each time it lets go. */
+/** Git at work on a checkout: `moving` while it holds the index, and one word to `settled` each time what it tracks may have moved. */
 export interface CheckoutMoves { moving(): boolean; stop(): void }
+
+/** The canon files git tracks in a checkout, or null where git reads no list there. */
+function trackedCanon(tree: string): string | null {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+  try { return execFileSync("git", ["-c", "safe.directory=*", "ls-files", "-z", "--", "bags"], { cwd: tree, env, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
+}
 
 /**
  * GIT WRITES A CHECKOUT FILE BY FILE, canon before code, and holds `index.lock` the whole while. A cut that reads in between would
  * meet new canon beside old code, so a pass that finds the lock waits, and the lock's own leaving asks the pass again.
+ *
+ * A `git add` MOVES NO FILE, yet it makes a page canon: the list git tracks under `bags/` changed, and that asks a pass too. A look
+ * alone (`git status`) writes the index again with the same list, so it asks nothing.
  */
 export function checkoutMoves(tree: string, settled: () => void): CheckoutMoves {
   const git = gitFolderOf(tree);
   if (git === null) return { moving: () => false, stop: () => undefined };
   const lock = join(git, "index.lock");
-  let held = false;
-  const seat = watch(git, (_event, name) => { if (held && (name === null || name === "index.lock" || name === "index") && !existsSync(lock)) { held = false; settled(); } });
+  let held = false, tracked = trackedCanon(tree);
+  const seat = watch(git, (_event, name) => {
+    if ((name !== null && name !== "index.lock" && name !== "index") || existsSync(lock)) return;
+    const now = trackedCanon(tree), moved = now !== null && now !== tracked;
+    if (now !== null) tracked = now;
+    if (!held && !moved) return;
+    held = false;
+    settled();
+  });
   seat.on("error", () => undefined);
   return { moving: () => { if (existsSync(lock)) held = true; return held && existsSync(lock); }, stop: () => seat.close() };
 }

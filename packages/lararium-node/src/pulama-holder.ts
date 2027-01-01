@@ -392,6 +392,7 @@ export function makePulamaHolder(a: {
     },
     bindFaceAsk: () => needsHuman("a face's founding ask"),
     retireFaceAsk: () => needsHuman("a face's founding ask"),
+    async retireFace(custodyId, into) { await call("face.retire", { custodyId, into }); },
     faceStanding: (face) => faceOf(face),
     lockFace: () => needsHuman("a face's lock"),
     unlockedFaces: () => session?.standing.faces ?? [],
