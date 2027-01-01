@@ -107,6 +107,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`skin` name=`cli` params=`handler/host spells/[[lares edge kapae]] ~ the terminal`>>
 ```
 
+In a browser the control panel's Devices tab ends a lost device by the same order (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/lost-device`>>).
+
 <<~/ahu>>
 
 <<~/ahu>>
@@ -120,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gDp-iL-m37bET-NSqlj2DjQmtkGUZYufyCbpREwFXpA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EfauWsYL9ibVze3wFBPDQMmFBwrCCgWgihPEmpNxQNE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

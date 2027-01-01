@@ -6,10 +6,8 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
  */
 import type { Repo } from "@automerge/automerge-repo";
-import { devicesNamed, readDeviceName, writeDeviceName } from "@lararium/mesh/face-devices";
-import { landOn } from "@lararium/mesh/land-on";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { devicesHere, deviceNamed, EdgeDeviceError, endLostDevice, listedDevices, spelledDevice, type FaceDevice } from "@lararium/keyhive/lost-device";
+import { devicesHere, deviceNamed, EdgeDeviceError, endLostDevice, listedDevices, nameDevice, type FaceDevice } from "@lararium/keyhive/lost-device";
 import { homesOf } from "@lararium/keyhive/repo-homes";
 import { resolveFace } from "../face-selector.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
@@ -66,15 +64,7 @@ export async function deviceKeyNamed(at: At, word: string | undefined): Promise<
 
 /** Give a device a name its face's other devices read too; none named, this device takes it. */
 export async function runNameDevice(at: At & { readonly name: string; readonly device?: string }): Promise<{ readonly device: FaceDevice }> {
-  const s = await standing(at), name = readDeviceName(at.name);
-  if (name === null) throw new EdgeDeviceError("a device's name reads as one short line, up to 60 letters, and never as a key.");
-  const key = at.device === undefined ? [...s.seats].find((k) => s.device(k).here) : deviceNamed(s.devices, at.device).key;
-  if (key === undefined) throw new EdgeDeviceError("this device holds no seat in the face yet; name it once it does.");
-  const other = devicesNamed(name, s.names).find((k) => k !== key);
-  if (other !== undefined) throw new EdgeDeviceError(`another device goes by "${name}" already: ${spelledDevice(s.device(other))}`);
-  await landOn(s.record, (draft) => writeDeviceName(draft, key, name));
-  await at.repo.flush([s.record.documentId]);
-  return { device: { ...s.device(key), name } };
+  return { device: await nameDevice((await standing(at)).devices, at.name, at.device) };
 }
 
 /** Somebody the lost device alone had let in. `face` names one of this house's own; a guest from elsewhere reads as null. */

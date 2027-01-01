@@ -6,12 +6,15 @@
  *       browser backs the face up again.
  *   R2  RED: a wrong passphrase, another person's card, and a file whose circle stayed behind each refuse, and the browser holds no join.
  *   R3  RED: a return stopped before its answer rested goes on from the same file, and the face takes one seat.
+ *   R4  RED: the returned browser lists the laptop the file came from, names it, and ends its seat by the card; another person's card, no
+ *       card at all, and this browser itself each move nothing, and a second run asks for no card.
  */
 import { afterEach, expect, test } from "vitest";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { hex } from "@lararium/mesh/crypto";
 import type { RestoreCard } from "@lararium/keyhive/face-restore-read";
+import { endLostDevice, listedDevices, nameDevice, type CardKeys } from "@lararium/keyhive/lost-device";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
@@ -19,6 +22,7 @@ import { readBrowserFaceAddressSecret } from "../src/browser-face-atom.js";
 import { backUpBrowserFace } from "../src/browser-face-backup.js";
 import { bindFirstFaceSlot, browserFaceOrdinal, faceTreeStands } from "../src/browser-face-custody.js";
 import { browserFaceKeeping } from "../src/browser-face-keeper.js";
+import { browserFaceDevices } from "../src/browser-face-devices.js";
 import { readBackupFile, returnBrowserFace } from "../src/browser-face-return.js";
 import { browserFleetJoinKept, browserFleetJoinsWaiting } from "../src/browser-fleet-join.js";
 import { browserRootFaces, keptOverlays } from "../src/browser-fleet-root.js";
@@ -119,4 +123,29 @@ test("R3 RED: a return the person stopped at the last passphrase goes on from th
   await returns(idbName, file);
   expect((await browserFleetJoinsWaiting(idbName)).map((join) => join.waitsOn)).toEqual(["boot"]);
   expect(hex((await readBrowserFaceAddressSecret(idbName, group))!)).toHaveLength(64);
+});
+
+test("R4 RED: the returned browser ends the seat of the laptop it lost, by the card alone", async () => {
+  const { file, group } = await saved(), idbName = await fresh();
+  await returns(idbName, file);
+  await start(idbName, { face: group, faceName: "garden", admit: (await browserFleetJoinKept(idbName, group))! });
+  const keys = async (n: number): Promise<CardKeys> => { const face = await testFaceCard(n, 0); return { rootSeed: face.root.seed, circleSeed: face.circle.seed }; };
+  const lost = await homes(idbName, [group], async (repo) => {
+    const read = async () => (await browserFaceDevices({ idbName, repo, group, overlay: (await keptOverlays(idbName))[group]!, kelIsland: await islandOf(idbName) })).devices;
+    const first = listedDevices(await read()), here = first.find((d) => d.here)!, laptop = first.find((d) => !d.here)!;
+    expect(first).toHaveLength(2);
+    expect([here.seated, laptop.seated, laptop.aside]).toEqual([true, true, false]);
+    await nameDevice(await read(), "old laptop", laptop.key);
+    await expect(endLostDevice(await read(), here.key, () => keys(1)), "this browser ends no seat of its own").rejects.toThrow("the device you type on");
+    await expect(endLostDevice(await read(), "old laptop", () => keys(2))).rejects.toThrow("this card grows another root");
+    await expect(endLostDevice(await read(), "old laptop", () => null)).rejects.toThrow("only the face's recovery card");
+    expect(listedDevices(await read()).every((d) => d.seated && !d.aside), "CONTROL: nothing moved yet").toBe(true);
+    expect((await endLostDevice(await read(), "old laptop", () => keys(1))).did).toBe("ended");
+    return laptop.key;
+  });
+  await homes(idbName, [group], async (repo) => {
+    const at = (await browserFaceDevices({ idbName, repo, group, overlay: (await keptOverlays(idbName))[group]!, kelIsland: await islandOf(idbName) })).devices;
+    expect(at.device(lost), "the end rests in this browser").toMatchObject({ name: "old laptop", seated: false, aside: true });
+    expect((await endLostDevice(at, lost, () => { throw new Error("nobody asks for a card"); })).did).toBe("already-ended");
+  });
 });
