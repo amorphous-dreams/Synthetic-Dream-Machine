@@ -44,7 +44,7 @@ import {
   openedCustodySlot, overwriteBrowserCustody, sealBrowserKeystore, unbindBrowserCustodySlot, unlockBrowserCustody, type ConfirmDoor,
 } from "./browser-custody.js";
 import {
-  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, heldFaceTabs, listFace, lockFaceCustody, nameFace, noteFaceOpenedBy, onFaceIndex, onFaceSeat,
+  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, retireFaceCustody, faceKeyOpens, faceRecordNames, heldFaceEntries, heldFaceTabs, listFace, lockFaceCustody, nameFace, noteFaceOpenedBy, onFaceIndex, onFaceSeat,
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
@@ -55,7 +55,7 @@ import { floorNexusOf } from "./browser-floor-read.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree, seatWardWorkerSpawn } from "./browser-ward.js";
 import type { WardWorkerSpawn } from "./page-ward.js";
-import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
+import { mintBrowserWardedRoot, crossBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import type { ServedBundle } from "./browser-bundle-closure.js";
 import { buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
 import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
@@ -124,6 +124,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.list": (idb, [face]) => listFace(idb, face as string),
   "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
   "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
+  "face.retire": (idb, [older, newer]) => retireFaceCustody(idb, older as string, newer as string),
   "face.opened-by": (idb, [face, tab]) => noteFaceOpenedBy(idb, face as string, tab as string),
   "face.drop-unstood": (idb, [face, minted]) => dropUnstoodFace(idb, face as string, minted as readonly string[]),
   "ward.sign": (idb, [faceTree, route, bytes]) => browserWardSignOnTree(idb, faceTree as string, route as Credential, bytes as Uint8Array),
@@ -131,6 +132,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "ward.key-mint": (idb, [group, deviceKey, route]) => browserWardKeyMint(idb, group as string, deviceKey as string, route as Credential),
   "ward.root-open": (idb, [faceTree, route]) => openBrowserWardedRoot(idb, faceTree as string, route as Credential),
   "ward.root-mint": (idb, [faceTree, route, keypair]) => mintBrowserWardedRoot(idb, faceTree as string, route as Credential, keypair as { verifyingKey: string; signingKey: string }),
+  "ward.root-cross": (idb, [from, into, route]) => crossBrowserWardedRoot(idb, from as string, into as string, route as Credential),
   // A RETYPED ROUTE compares here, where both rest: whether two passphrases match, and nothing of either.
   "route.same": (_idb, [a, b]) => {
     const x = a as Credential, y = b as Credential;

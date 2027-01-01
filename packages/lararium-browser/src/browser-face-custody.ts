@@ -248,7 +248,8 @@ export function faceCustodyKeysHeld(idbName?: string): number {
 
 // ── the index ─────────────────────────────────────────────────────────────────────────────────────
 
-interface IndexEntry { readonly group: string; readonly custodyId: string; readonly removed?: true }
+/** `into`: the face that took this one's home over (`retireFaceCustody`), by its custody id. */
+interface IndexEntry { readonly group: string; readonly custodyId: string; readonly removed?: true; readonly into?: string }
 
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const enc = (s: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(s);
@@ -345,11 +346,11 @@ export async function faceTreeIdOf(idbName: string, face: string): Promise<strin
 
 /**
  * Whether the face tree `custodyId` stands LIVE: a seat on this thread holds it (a founding's unnamed face included), or an index
- * entry not removed routes to it. A tree neither holds answers no face again. Routing only; nothing opens.
+ * entry not removed routes to it, or a place whose face another took over keeps it (`into`). A tree none of them holds answers no face again. Routing only; nothing opens.
  */
 export async function faceTreeIdLive(idbName: string, custodyId: string): Promise<boolean> {
   for (const [, held] of seatedEntries(idbName)) if (held === custodyId) return true;
-  return (await readIndex(idbName)).some((e) => e.custodyId === custodyId && !e.removed);
+  return (await readIndex(idbName)).some((e) => e.custodyId === custodyId && (!e.removed || e.into !== undefined));
 }
 
 /**
@@ -685,6 +686,22 @@ export async function clearFaceCustody(idbName: string, face: string | null, rou
     });
   }
   return { reading: "cleared", records: await removeFaceTree(idbName, named, entry.custodyId) };
+}
+
+/**
+ * A face whose home another face took over leaves the index, its place naming that one. Its tree and every sealed record rest where they
+ * lie. Both must stand open, so nobody retires a face they cannot open.
+ */
+export async function retireFaceCustody(idbName: string, older: string, newer: string): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) { await keeper.act("face.retire", [older, newer]); return; }
+  const from = seatedCustodyId(idbName, checkFaceName(older)), into = seatedCustodyId(idbName, checkFaceName(newer));
+  if (from === undefined || into === undefined || from === into) throw new FaceCustodyRefused("face-locked");
+  await browserKeystoreCustodyIo(idbName).exclusive(async () => {
+    // One step always: a place that named the leaving face names its successor.
+    await writeIndex(idbName, (await readIndex(idbName)).map((e) => e.custodyId === from ? { group: e.group, custodyId: from, removed: true as const, into } : e.into === from ? { ...e, into } : e));
+  });
+  lockFaceCustody(idbName, older);
 }
 
 /** Remove one face's ward key, its sealed records, then its tree and its index line: the one removal both the clear and the drop run. */
