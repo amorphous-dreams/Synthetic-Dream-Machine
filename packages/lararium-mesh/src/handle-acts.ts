@@ -34,7 +34,7 @@ import { signHandleCard, type HandleCard } from "./handle-card.js";
 import { attestUnderHead, normalizeHandleClaim, type HandleAttestation, type HandleClaim, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
 import { burnOwnHandle, headsThisCallerPresents, rotateOwnHandle, seatedRung } from "./handle-orchestration.js";
 import { didFromVerifyingKey } from "./lar-did.js";
-import { mintPersonaGlamour, publishPersonaGlamour, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore } from "./persona-glamour.js";
+import { mintPersonaGlamour, publishPersonaGlamour, NAME_RUNGS, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore } from "./persona-glamour.js";
 import { deriveVeiledUserKey } from "./persona-identity.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
 import { announceToWhoFace } from "./who-face.js";
@@ -144,9 +144,9 @@ export function handleActs(ground: HandleGround): HandleActs {
   };
 
   /**
-   * THE FACE'S NAME ON THIS BOARD: the first rung of its key ladder that holds no buried name. A burial ends one name for good, and the
-   * face claims its next above it, past every key that chain seated and the one it promised. The board alone says where that stands, so
-   * each device climbs to the same rung.
+   * THE FACE'S NAME ON THIS BOARD: the first of its ladders that holds no buried name. A burial ends one name for good, and the face claims
+   * its next at the foot of the ladder after (`NAME_RUNGS` apart), however often the ended one turned its key. Two devices that count
+   * those turns apart still claim one name.
    */
   const nameHere = async (seed: Uint8Array, board: DocHandle<LarDoc>, names: OwnPublicHandleStore, ownerPersonaKelPrefix: string, by: OwnersRead) => {
     const unlinked: OwnPublicHandleStore = { ...names, load: async () => null, save: (r) => names.save(r), list: () => names.list() };
@@ -154,7 +154,7 @@ export function handleActs(ground: HandleGround): HandleActs {
       const { record } = await mintPersonaGlamour({ seed, handleIndex: h, glamour: "-", contextIndex: base, store: unlinked, ownerPersonaKelPrefix });
       const found = await readName(board, record.nym, by);
       if (found.reads !== "buried") return { base, found, buried, store: unlinked };
-      base += found.turns + 2; buried = true;
+      base += NAME_RUNGS; buried = true;
     }
   };
 

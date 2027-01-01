@@ -240,6 +240,21 @@ describe("a claim taken down for now", () => {
     expect((await mara.shown()).map(([, stands]) => stands).sort()).toEqual(["burned", "burned", "stands"]);
   });
 
+  test("two devices end one name apart, one of them after a turn the other never heard, and their fresh names meet as one", async () => {
+    const [home, away] = [await person(), await person()], laptop = home.device(), phone = away.device();
+    const first = await laptop.publish("Kiln");
+    Object.assign(away.doc.tiddlers, home.doc.tiddlers);
+    await laptop.burn();
+    await phone.rotate(); await phone.burn();
+    const [ember, lamp] = [await laptop.publish("Ember"), await phone.publish("Lamp")];
+    expect(lamp.nym).toBe(ember.nym);
+    const both = { ...home.doc.tiddlers, ...away.doc.tiddlers };
+    Object.assign(home.doc.tiddlers, both); Object.assign(away.doc.tiddlers, both);
+    expect((await laptop.publish("Hearth")).nym).toBe(ember.nym);
+    expect((await home.shown()).sort()).toEqual([["Hearth", "stands"], ["Kiln", "burned"]]);
+    expect(first.nym).not.toBe(ember.nym);
+  });
+
   test("a stranger's marker, and one by a key that turned away, take nothing down", async () => {
     const mara = await person(), laptop = mara.device(), card = await laptop.publish("Kiln");
     const mark = async (sign: (b: Uint8Array) => Promise<string>, seatedKey: string) =>
