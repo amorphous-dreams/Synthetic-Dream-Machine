@@ -25,7 +25,7 @@ describe.skipIf(!!wikiSkip)(`a lent wiki opens${skipNote}`, () => {
     e.setTiddler({ title: SWITCHER, list: [] });
     await turn();
     openLent(tw, { bag: BAG, nexus: "nexus-a" }, (word) => opened.push(word));
-    expect({ ...e.wiki.getTiddler(`${VERB}init-wiki`)!.fields }).toMatchObject({ verb: "init-wiki", "lares-dispatch": "1", "arg-slug": "ford-shore" });
+    expect({ ...e.wiki.getTiddler(`${VERB}init-wiki`)!.fields }).toMatchObject({ verb: "init-wiki", "lares-dispatch": "1", "arg-slug": "ford-shore", "arg-new-realm": "ford-shore" });
     await turn();
     expect([e.wiki.tiddlerExists(`${VERB}add-bag`), opened]).toEqual([false, []]);
     e.setTiddler({ title: SWITCHER, list: ["ford-shore"] });

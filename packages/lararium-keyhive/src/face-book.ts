@@ -21,7 +21,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
-import { realmsWorn, standIn } from "@lararium/mesh/stands-in";
+import { realmsWorn, standIn, realmWordsOf } from "@lararium/mesh/stands-in";
 import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -80,7 +80,7 @@ export interface FaceBook {
    * Hear the words, and hear them afresh whenever a page of the book moves, here or on another device; `came` says whether the book
    * reached this device at all. Answers the act that stops it.
    */
-  watch(hear: (words: ReadonlyMap<string, string>, came: boolean) => void): Promise<() => void>;
+  watch(hear: (words: ReadonlyMap<string, string>, came: boolean, stands: ReadonlyMap<string, readonly string[]>) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -145,7 +145,10 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);
       let said = "";
-      const say = (): void => { const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, next = JSON.stringify([came, ...words]); if (next !== said) { said = next; hear(words, came); } };
+      const say = (): void => {
+        const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, stands = realmWordsOf(book), next = JSON.stringify([came, ...words, ...stands]);
+        if (next !== said) { said = next; hear(words, came, stands); }
+      };
       layer.on("change", say); say();
       return () => { layer.off("change", say); };
     },

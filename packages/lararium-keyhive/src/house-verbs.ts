@@ -300,11 +300,11 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
           catalog: beside.catalog,
           ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
         }),
-      })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
+      })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown; standsIn?: readonly string[] };
       // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
       if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) {
         const id = wikiIdAt(auth, beside?.lit ?? auth, made.slug), word = typeof args["slug"] === "string" && args["slug"] !== made.slug ? { [id]: args["slug"] } : {};
-        ports.post(mkDaemonWikiSeatsMoved([], [], [id], word));
+        ports.post(mkDaemonWikiSeatsMoved([], [], [id], word, made.standsIn?.length === 1 ? { [id]: made.standsIn[0]! } : {}));
       }
       return made;
     }, makeInitWikiReactor(veilMintOpts)));
@@ -360,10 +360,12 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
       const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<{ slug: string }> };
-      // `called`: what the face's own book of names calls a wiki that runs under an id.
+      // `called`: what the face's own book of names calls a wiki that runs under an id. `realms`: every realm it knows, and `standsIn` the ones a wiki stands in.
       const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
       const words = await book?.words().catch(() => null) ?? new Map<string, string>();
-      return { ...listed, wikis: listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)! } : wiki) };
+      const realms = await book?.realms().catch(() => null) ?? new Map<string, string>(), standing = await book?.standing().catch(() => null) ?? new Map<string, readonly string[]>();
+      const standsIn = (slug: string): readonly string[] => (realms.has(slug) ? [slug] : standing.get(slug) ?? []).map((id) => realms.get(id) ?? id);
+      return { ...listed, ...(book ? { realms: [...realms].map(([id, word]) => ({ id, word })) } : {}), wikis: listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)!, standsIn: standsIn(wiki.slug) } : wiki) };
     });
     // Recipe composition — write the catalog recipe. NO
     // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.

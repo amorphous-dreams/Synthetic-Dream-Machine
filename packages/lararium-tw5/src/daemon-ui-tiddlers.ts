@@ -27,6 +27,7 @@
 // Leaf subpath (NOT the barrel) — keeps automerge WASM out of any CJS plugin bundle this
 // module's constants get pulled into (the reaction-router leaf-import rule).
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { NAMES_BOOK } from "@lararium/mesh/place-book";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { SWITCHER_STATE_TITLE, userIdField } from "./beside-scope.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -109,9 +110,16 @@ const WORKING_BODY = `\\whitespace trim
 <div class="lares-wiki-new">
 <$let word="${WIKI_WORD.source}" slug={{{ [{${NEW_WIKI_STATE}!!slug}trim[]] }}}>
 <$edit-text tiddler="${NEW_WIKI_STATE}" field="slug" tag="input" placeholder="a short name, like garden"/>&#32;<$list filter="[<slug>regexp<word>] -[enlist{${SWITCHER_STATE_TITLE}!!list}]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [enlist{${SWITCHER_STATE_TITLE}!!list}match<slug>then[that wiki stands already: open it above]] ~[[a wiki name takes lowercase letters, digits, - and _]] }}}/></span></$list>""">
-<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>>>
-<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>>/>
-make this wiki
+<p class="lares-wiki-new-where">Make it in which realm?</p>
+<$list filter="[prefix[${NAMES_BOOK}]field:names[realm]sort[caption]]" variable="realm">
+<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-in-realm={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}}>
+<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>> ${LARES_VERB_ARG_PREFIX}realm={{{ [<realm>removeprefix[${NAMES_BOOK}]] }}} ${LARES_VERB_ARG_PREFIX}new-realm=""/>
+in&#32;<$text text={{{ [<realm>get[caption]] }}}/>
+</$button>&#32;
+</$list>
+<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>> data-lares-new-realm=<<slug>>>
+<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>> ${LARES_VERB_ARG_PREFIX}realm="" ${LARES_VERB_ARG_PREFIX}new-realm=<<slug>>/>
+in a new realm,&#32;<$text text=<<slug>>/>
 </$button>
 </$list>
 </$let>

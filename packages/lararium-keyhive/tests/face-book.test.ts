@@ -72,11 +72,11 @@ test("a device that joined and has heard no page makes nothing, and begins no bo
 async function onTwoDevices() {
   const at = wikiLayers(name(), DAEMON_WIKI_SLUG).personal, repos = [memoryRepo(), memoryRepo()] as const;
   const bookIn = (repo: (typeof repos)[number]) => { const begun = new Set<string>(); return faceHomeOver(repo, { begins: (id) => { begun.add(id); }, holds: async (id) => begun.has(id) }); };
-  const homes = repos.map(bookIn), books = homes.map((home) => bookOfFace(home, name)), made = async (got: ReturnType<(typeof books)[number]["make"]>) => (await got as { id: string }).id;
+  const homes = repos.map(bookIn), books = homes.map((home) => bookOfFace(home, name)), made = async (got: ReturnType<(typeof books)[number]["make"]>) => (await got as unknown as { id: string }).id;
   await openFaceBook(homes[0]!, name);
   const realms = await Promise.all(["work", "play", "rest"].map((word) => made(books[0]!.make(word, "realm")))), garden = await made(books[0]!.make("garden", "wiki", realms[0]!));
   const layers = async () => [await repos[0].find<LarDoc>(at), await repos[1].find<LarDoc>(at)] as const;
-  repos[1].import<LarDoc>((await repos[0].export(at))!, { docId: documentIdOfUrl(at)! });
+  repos[1].import<LarDoc>((await repos[0].export(at))!, { docId: documentIdOfUrl(at)! as never });
   const meet = async () => { const [a, b] = await layers(); a.merge(b); b.merge(a); };
   return { laptop: books[0]!, phone: books[1]!, realms, garden, meet };
 }
@@ -92,4 +92,11 @@ test("two devices that move one wiki apart both stay heard, until a person picks
   for (const book of [laptop, phone]) expect((await book.standing()).get(garden)).toEqual([realms[1]!, realms[2]!].sort());
   await laptop.stand(garden, realms[0]!); await meet();
   expect((await phone.standing()).get(garden)).toEqual([realms[0]]);
+});
+test("a wiki moved on one device reaches the other's watch by the words of its realms, and both words stay until somebody settles two moves", async () => {
+  const { laptop, phone, realms, garden, meet } = await onTwoDevices(), heard: (readonly string[] | undefined)[] = [];
+  const stop = await phone.watch((_words, _came, stands) => { heard.push(stands.get(garden)); });
+  await laptop.stand(garden, realms[1]!); await meet(); expect(heard).toEqual([["work"], ["play"]]);
+  await Promise.all([laptop.stand(garden, realms[0]!), phone.stand(garden, realms[2]!)]); await meet();
+  expect([...heard.at(-1)!].sort()).toEqual(["rest", "work"]); stop();
 });

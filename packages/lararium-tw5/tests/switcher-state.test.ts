@@ -84,3 +84,27 @@ describe.skipIf(wikiSkip)(`the switcher as a person sees it${skipNote}`, () => {
     expect(e.wiki.renderTiddler("text/html", body["title"]!), "with no wiki on the surface the heading says none").toContain("(none)");
   });
 });
+
+describe.skipIf(!!wikiSkip)(`the page makes a wiki in the realm its person presses${skipNote}`, () => {
+  interface Drawn { readonly children?: readonly Drawn[]; readonly parseTreeNode?: { readonly type?: string }; getAttribute?(name: string): string | undefined; invokeActions?(by: unknown, event: unknown): boolean }
+  const walk = (one: Drawn): Drawn[] => [one, ...(one.children ?? []).flatMap(walk)];
+
+  test("one button stands for each realm in the book and one for a new realm; each press names one realm, and a later press drops the earlier choice", async () => {
+    const e = await bootTestWiki(), tw = e.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }, verb = "lar:///lararium.local.vm/verb/init-wiki";
+    const wiki = e.wiki as unknown as { makeTranscludeWidget(title: string, options: object): Drawn & { render(parent: unknown, next: null): void } };
+    for (const tiddler of DAEMON_UI_TIDDLERS) e.setTiddler(tiddler as never);
+    const surface = DAEMON_UI_TIDDLERS.find((one) => String((one as unknown as { text?: unknown }).text).includes("lares-wiki-new-btn"))! as unknown as { title: string; text: string };
+    for (const [id, caption] of [["id-work", "work"], ["id-play", "play"]]) e.setTiddler({ title: `$:/lares/names/${id}`, names: "realm", caption: caption! });
+    e.setTiddler({ title: "$:/lares/names/id-old", names: "wiki", caption: "old" });
+    const typed = /tiddler="([^"]+)" field="slug"/.exec(surface.text)![1]!;
+    const buttons = (word: string): Drawn[] => {
+      e.setTiddler({ title: typed, slug: word });
+      const drawn = wiki.makeTranscludeWidget(surface.title, { document: tw.fakeDocument, parseAsInline: false });
+      drawn.render(tw.fakeDocument.createElement("div"), null);
+      return walk(drawn).filter((one) => one.parseTreeNode?.type === "button" && one.getAttribute?.("data-lares-new-wiki") !== undefined);
+    };
+    const pressed = (button: Drawn): unknown[] => { button.invokeActions!(button, {}); const { "arg-slug": slug, "arg-realm": realm, "arg-new-realm": fresh } = e.wiki.getTiddler(verb)!.fields; return [slug, realm, fresh]; };
+    expect(buttons("")).toEqual([]);
+    expect(buttons("garden").map(pressed)).toEqual([["garden", "id-play", ""], ["garden", "id-work", ""], ["garden", "", "garden"]]);
+  });
+});

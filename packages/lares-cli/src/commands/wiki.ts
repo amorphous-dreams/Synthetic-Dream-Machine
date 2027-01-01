@@ -28,10 +28,9 @@ import { emit } from "../render.js";
 import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-result.js";
 import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
 import { cmdShare } from "./share-cmd.js";
-import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
+import { LIVE_REALM_DOORS, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { liveFaces } from "../vessel-faces.js";
-import { RealmRefused } from "@lararium/node";
 import { engineContainerArgs } from "../container-target.js";
 import { guardDoor, refusedDoor, runDoor, wordOf } from "./door-call.js";
 import { helpLines } from "../command-help.js";
@@ -91,10 +90,12 @@ export function initCompletedLine(result: Record<string, unknown>): string | nul
   return parts.length > 0 ? parts.join("; ") : null;
 }
 
-export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIVE_REALM_DOORS): Promise<number> {
+const INIT_USAGE = "usage: lares wiki init <slug> realm=<a realm you have> | new-realm=<a word>";
+
+export async function cmdWikiInit(args: ParsedArgs): Promise<number> {
   const slug = args.positional[0];
   if (!slug) {
-    console.error("usage: lares wiki init <slug> [realm=<pet>]");
+    console.error(INIT_USAGE);
     return 2;
   }
   try { refuseStandingWiki(slug, "wiki init"); }
@@ -103,20 +104,23 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
     emit(args, { ok: false, error: { code: "wiki-word-kept", message }, human: () => console.error(`init refused: ${message}`) });
     return 1;
   }
-  // `realm=<pet>` PLACES THE WIKI IN AN EXISTING NAMED REALM BEFORE IT MINTS, so its first mount lays its working layer there; an
-  // unnamed realm refuses before anything mints.
-  const realm = args.options["realm"];
-  if (realm !== undefined) {
-    if (typeof realm !== "string" || realm === "") { console.error("usage: lares wiki init <slug> [realm=<pet>]"); return 2; }
-    try { await placeWikiInRealm(realmDoors, slug, realm); }
-    catch (err) {
-      if (!(err instanceof RealmRefused)) throw err;
-      emit(args, { ok: false, error: { code: err.code, message: err.message }, human: () => console.error(`init refused: ${err.message}`) });
-      return 1;
+  // ITS MAKER PICKS THE REALM, and nothing gets made until they do. The one act (`init-wiki`) stands the wiki there, and its folder follows.
+  const [realm, fresh] = [args.options["realm"], args.options["new-realm"]];
+  if ([realm, fresh].some((one) => one !== undefined && (typeof one !== "string" || one === ""))) { console.error(INIT_USAGE); return 2; }
+  const did    = await vesselDid();
+  if (realm === undefined && fresh === undefined) {
+    const listed = await call("list-wikis", {}, did), house = (listed.status === "error" ? null : summaryOutput(listed)) as { realms?: unknown; wikis?: unknown } | null;
+    const stands = (Array.isArray(house?.wikis) ? house.wikis as { slug?: unknown; called?: unknown }[] : []).some((one) => one.slug === slug || one.called === slug);
+    // A vessel with no face worn keeps no book, so it has no realm to pick.
+    if (!stands && Array.isArray(house?.realms)) {
+      const realms = (house.realms as { word?: unknown }[]).flatMap(({ word }) => typeof word === "string" ? [word] : []).sort();
+      const lines = [...realms.map((word) => `lares wiki init ${slug} realm=${word}`), `lares wiki init ${slug} new-realm=${slug}`];
+      const message = `"${slug}" stands in no realm until you pick one, so nothing got made`;
+      emit(args, { ok: false, error: { code: "realm-unchosen", message }, human: () => { console.error(`init waits: ${message}:`); for (const line of lines) console.error(`  ${line}`); } });
+      return 2;
     }
   }
-  const did    = await vesselDid();
-  const r = await call("init-wiki", { slug }, did);
+  const r = await call("init-wiki", { slug, ...(realm === undefined ? {} : { realm }), ...(fresh === undefined ? {} : { "new-realm": fresh }) }, did);
   if (r.status === "error") {
     const msg = r.errorMessage ?? "unknown";
     emit(args, { ok: false, requestId: r.requestId, error: msg, human: () => console.error(`init failed: ${msg}`) });
@@ -126,13 +130,9 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
   // The mint holds the wiki it mints within the hold budget; past it the wiki stands cold, and a read or a put reaches its layers all the
   // same (K1). A wiki that already stood is left as it was.
   const hold = result["status"] === "minted" || result["status"] === "completed" ? await holdTheMint(slug, did) : null;
-  // The mint bound (or found) the wiki's working layer realm: the label records its canon realm id beside the pet name. EVERY REALM
-  // CARRIES A PET NAME: with no `realm=`, the wiki takes its own realm label under its slug (`realms/<slug>/wikis/<slug>/`).
-  let placed: { readonly petName: string } | null = null;
-  try { placed = typeof realm === "string" ? await placeWikiInRealm(realmDoors, slug, realm) : (await ensureWikiRealm(realmDoors, slug)).label; }
-  catch (err) { if (!(err instanceof RealmRefused)) throw err; }
+  const standsIn = Array.isArray(result["standsIn"]) ? result["standsIn"].map(String) : [];
   emit(args, {
-    ok: true, requestId: r.requestId, data: { slug, ...result, ...(hold ? { held: hold.held, holdNote: hold.note } : {}), ...(placed ? { realm: placed.petName } : {}) },
+    ok: true, requestId: r.requestId, data: { slug, ...result, ...(hold ? { held: hold.held, holdNote: hold.note } : {}) },
     human: () => {
       console.log("");
       console.log(`wiki: ${slug}`);
@@ -144,7 +144,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
-      if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under realms/${placed.petName}/wikis/${slug}/)`);
+if (standsIn.length > 0) console.log(`  realm:     ${standsIn.join(" and ")}`);
       console.log("");
     },
   });

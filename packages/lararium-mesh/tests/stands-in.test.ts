@@ -6,9 +6,9 @@
 import { expect, test } from "vitest";
 import { nameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { joinByWord, settleTwins } from "../src/gather-twins.js";
-import { mintFace, mintThing } from "../src/thing-id.js";
+import { mintFace } from "../src/thing-id.js";
 import { makeThing } from "../src/wiki-by-word.js";
-import { realmOf, standIn } from "../src/stands-in.js";
+import { realmOf, realmWordsOf, standIn } from "../src/stands-in.js";
 
 const face = mintFace(), mine = nameThing({ ...face, word: "mine", names: "face" });
 const bookOf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
@@ -50,4 +50,11 @@ test("a person joins two gardens out of two realms: the joined one names no real
   const one = made(realms, "wiki", "garden", work.id), far = made(realms, "wiki", "garden", play.id), said = joinByWord(bookOf(mine, one.page, far.page), "garden", () => true);
   if ("refusal" in said) throw new Error(said.refusal);
   expect(realmOf(bookOf(mine, work.page, play.page, ...said.pages), said.into)).toEqual({ realm: null });
+});
+test("each wiki answers the words of the realms it stands in, and follows when its realm takes another word", () => {
+  const garden = made(realms, "wiki", "garden", work.id), lone = made(realms, "wiki", "lone"), book = (...pages: PageToSave[]) => bookOf(mine, work.page, play.page, garden.page, lone.page, ...pages);
+  const where = (held: PlaceBook) => { const said = realmWordsOf(held); return [garden.id, lone.id, work.id].map((id) => said.get(id)); };
+  expect(where(book())).toEqual([["work"], [], ["work"]]);
+  expect(where(book({ ...work.page, caption: "atelier" }))).toEqual([["atelier"], [], ["atelier"]]);
+  expect(where(book(standIn(book(), garden.id, play.id)!))[0]).toEqual(["play"]); expect(realmWordsOf(null).size).toBe(0);
 });

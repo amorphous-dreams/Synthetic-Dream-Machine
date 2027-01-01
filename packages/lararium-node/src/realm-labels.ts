@@ -36,7 +36,7 @@ import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
-import { folderWordOf } from "./folder-marks.js";
+import { folderWordOf, marksHere } from "./folder-marks.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 
 /** The folder, under the house's `config/`, the realm labels rest in. */
@@ -227,6 +227,30 @@ export function placeInRealm(projections: string, petName: string, named: { read
   const next: RealmLabel = { ...label, realms, bags };
   if (JSON.stringify(next) !== JSON.stringify(label)) writeRealmLabel(projections, next);
   return next;
+}
+
+/**
+ * THE FOLDER FOLLOWS THE PAGE: a wiki its maker stood in a realm (`stands-in`) lays under that realm's folder, named now where no label wears it.
+ * A folder another face founded under this word keeps its place, and this face's own goes where `settleOwnWiki` lays it. Answers whether it placed.
+ */
+export function placeFounded(projections: string, slug: string, at: { readonly realm: string; readonly owner: string }): boolean {
+  const owner = wikiOwnerOf(projections, slug);
+  if ((owner !== undefined && owner !== at.owner) || isPlaceWiki(folderWordOf(projections, slug))) return false;
+  placeInRealm(projections, nameRealm(projections, at.realm).label.petName, { slug });
+  return true;
+}
+
+/**
+ * A WIKI ITS PAGE MOVED: the label that holds its folder turns to the realm the page names, and the folder follows at the next quiet point
+ * (`settleRealmMoves`). Only a folder `folder`'s own mark holds moves, and only where a realm's shelf carries it; a wiki resting in its face's root,
+ * or founded by another face, stays. Answers the realm it left, or null where nothing moved.
+ */
+export function followPage(projections: string, id: string, at: { readonly realm: string; readonly folder: string }): string | null {
+  const mark = marksHere(projections).find((one) => one.id === id && one.folder === at.folder.normalize("NFC"));
+  if (mark === undefined || isPlaceWiki(mark.word)) return null;
+  const from = readRealmLabels(projections).find((label) => label.realms.some((realm) => realm.slug === mark.word)), owner = wikiOwnerOf(projections, mark.word);
+  if (from === undefined || fold(from.petName) === fold(at.realm) || (owner !== undefined && owner !== mark.petname && owner !== mark.folder)) return null;
+  return moveWikiToRealm(projections, mark.word, at.realm).from;
 }
 
 const wikiOwnerIn = (labels: readonly RealmLabel[], slug: string): string | undefined =>

@@ -44,3 +44,10 @@ export function tagsOfAll(links: readonly Pick<HolderLink, "fields">[]): { reado
   const [realms] = worn;
   return worn.size === 1 && realms ? { tags: text(realms.split(" ").map(realmTag)) } : {};
 }
+
+/** What their holder calls the realm each wiki stands in, by the wiki's id: every one where two devices moved it apart, none where its page names none. A home wiki answers its realm's own word. */
+export function realmWordsOf(book: PlaceBook | null): ReadonlyMap<string, readonly string[]> {
+  const links = book === null ? [] : linksOf(book), called = (id: string): string => livingLink(links, id)?.word || id;
+  return new Map(links.filter((link) => (link.names === "wiki" || link.names === "realm") && livingLink(links, link.id) === link)
+    .map((link) => [link.id, (link.names === "realm" ? [link.id] : realmsWorn(link)).map(called)]));
+}

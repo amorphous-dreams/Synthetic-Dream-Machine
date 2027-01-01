@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { leafOwner, mintsAtPour, ownedElsewhere } from "../src/founding-pour.js";
 import { faceRealmOf } from "../src/face-realm-folders.js";
-import { ensureRealmLabel, markWikiFounded, readRealmLabels, wikiOwnerOf } from "../src/realm-labels.js";
+import { ensureRealmLabel, followPage, markWikiFounded, placeFounded, readRealmLabels, settleRealmMoves, wikiOwnerOf } from "../src/realm-labels.js";
 import { markFolder } from "../src/folder-marks.js";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { mintThing } from "@lararium/mesh/thing-id";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { realmWikiLabels } from "../src/realm-wiki-labels.js";
 import { fillsFolder, handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
@@ -130,5 +131,28 @@ describe("a founding: does a sibling mint a twin of a realm wiki before the shar
     expect(mints("Heron")).toBe(true);
     expect(settleOwnWiki(house, "notes", HERON)).toBe("stands");
     expect(at("Heron")).toBe(REALM());
+  });
+});
+
+describe("the folder follows the page", () => {
+  test("a wiki founded in a realm lays under that realm's folder, and a realm nobody named on this disk gets named then", () => {
+    expect(placeFounded(house, "notes", { realm: "work", owner: "Heron" })).toBe(true); settleOwnWiki(house, "notes", HERON);
+    expect(at("Heron")).toBe(join(house, "realms", "work", "wikis")); expect(readRealmLabels(house).map((label) => label.petName)).toEqual(["work"]);
+  });
+  test("a word another face founded keeps its folder, and the second maker's own goes to that face's root", () => {
+    settleOwnWiki(house, "notes", HERON);
+    expect(placeFounded(house, "notes", { realm: "work", owner: "Egret" })).toBe(false); settleOwnWiki(house, "notes", EGRET);
+    expect([at("Heron"), at("Egret")]).toEqual([REALM(), OWN()]);
+  });
+  test("an edit of the names page moves the folder's realm; told again, or told of a wiki no mark of this face holds, nothing moves", () => {
+    const relation = "1b1b1b1b-0000-4000-8000-000000000001", id = mintThing("x").id;
+    writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, house); markFolder(house, { ...HERON, relation }, { id, word: "notes" });
+    placeFounded(house, id, { realm: "work", owner: "Heron" }); settleOwnWiki(house, id, HERON);
+    mkdirSync(join(house, "realms", "work", "wikis", "notes"), { recursive: true }); writeFileSync(join(house, "realms", "work", "wikis", "notes", "a.tid"), "title: a\n\nwords");
+    const page = { realm: "play", folder: "Heron" };
+    expect([followPage(house, id, { ...page, folder: "Egret" }), followPage(house, mintThing("x").id, page), followPage(house, id, page), followPage(house, id, page)]).toEqual([null, null, "work", null]);
+    expect(at("Heron"), "until the quiet point the wiki reads where its folder stands").toBe(join(house, "realms", "work", "wikis"));
+    settleRealmMoves(house);
+    expect([at("Heron"), existsSync(join(house, "realms", "play", "wikis", "notes", "a.tid")), existsSync(join(house, "realms", "work", "wikis"))]).toEqual([join(house, "realms", "play", "wikis"), true, false]);
   });
 });

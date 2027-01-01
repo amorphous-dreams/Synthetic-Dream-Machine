@@ -736,7 +736,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
       // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
-      wornNamed = (wornCanonHome(ctx).book?.watch((words, came) => { bookWaits = !came; nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
+      wornNamed = (wornCanonHome(ctx).book?.watch((words, came, stands) => {
+        bookWaits = !came; nameWikis(ctx.tw5, { slugs: [], handed: [], words });
+        // THE FOLDER FOLLOWS THE PAGE: an edit of a names page moves its wiki, so the vessel hears each one that stands in a single realm. Two moves made apart wait for a person.
+        const at = Object.fromEntries([...stands].flatMap(([id, realms]) => realms.length === 1 ? [[id, realms[0]!]] : []));
+        if (came && Object.keys(at).length > 0) ctx.post(mkDaemonWikiSeatsMoved([], [], [], {}, at));
+      }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
         .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {

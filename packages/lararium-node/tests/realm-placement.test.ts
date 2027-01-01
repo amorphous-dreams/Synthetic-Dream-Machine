@@ -71,7 +71,7 @@ describe("a shared wiki's placement", () => {
     const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
     expect(vessel).toMatch(/bagId: "working",[^\n]*realmBase: realmBaseOf\("wikis"/);
     expect(vessel).toMatch(/bagId: "self",[^\n]*realmBase: realmBaseOf\("bags"/);
-    expect(vessel).toMatch(/ensureRealmLabel\(projectionRoot, slug\)/);
+    expect(vessel).toMatch(/ensureRealmLabel\(projectionRoot, /);
     expect(vessel).toMatch(/for \(const slug of \[\.\.\.standingRealms\]\.sort\(\)\)[^\n]*ensureRealm\(slug\)/);
     expect(vessel).toMatch(/settleRealmFolders\(\);\n/);
     expect(vessel).toMatch(/if \(workspaceWatches\.size === 0\) settleRealmFolders\(\);/);
