@@ -26,12 +26,17 @@ describe("landRecords", () => {
 });
 
 describe("landCeremonyTiddlers", () => {
+  test("a device's record names it by its key alone, and holds no word for the person behind it", () => {
+    const [device] = buildCeremonyTiddlers(KEY);
+    expect(Object.keys(device!.fields).sort()).toEqual(["createdAt", "did", "kind", "readPolicy", "verifyingKey"]);
+  });
+
   test("each tiddler lands on its plane once, a held title stays, and an absent plane takes none", async () => {
     const [identity, circle] = [await plane(), await plane()];
-    const tiddlers = buildCeremonyTiddlers(KEY, "first");
+    const tiddlers = buildCeremonyTiddlers(KEY);
     await landCeremonyTiddlers(identity, circle, tiddlers);
     const heldHeads = identity.heads();
-    await landCeremonyTiddlers(identity, circle, buildCeremonyTiddlers(KEY, "second"));
+    await landCeremonyTiddlers(identity, circle, buildCeremonyTiddlers(KEY));
     expect(identity.heads()).toEqual(heldHeads);
     expect(Object.keys(identity.doc()!.tiddlers).length + Object.keys(circle.doc()!.tiddlers).length).toBe(tiddlers.length);
     await expect(landCeremonyTiddlers(null, undefined, tiddlers)).resolves.toBeUndefined();

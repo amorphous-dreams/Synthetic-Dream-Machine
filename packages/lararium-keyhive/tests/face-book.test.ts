@@ -26,7 +26,7 @@ async function founded() {
   const repo = memoryRepo(), begun = new Map<string, string>(), place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const found = () => foundTheFace({
     vesselTag: testVesselTagDoor(1), lightHome: homeOnRepo(repo, begun), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(filled(81)),
-    vesselDisplayName: "founder", binding: { signerSeed: filled(91), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: filled(0xc1) }, hearthTrueName: "hearth", nexusPubkey: key(filled(81)), atomSeed: filled(101),
+    binding: { signerSeed: filled(91), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: filled(0xc1) }, hearthTrueName: "hearth", nexusPubkey: key(filled(81)), atomSeed: filled(101),
     privateName: `0x${NAME}`,
   });
   await found();

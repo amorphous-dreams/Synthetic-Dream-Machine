@@ -4,7 +4,6 @@
  * Browser analog of node-vessel-identity.ts (Node). Platform deltas:
  *   - crypto.subtle.generateKey({name:"Ed25519"}) instead of Node generateKeyPairSync
  *   - IndexedDB for persistence instead of NodeFS (mode 0o600)
- *   - No git-config lookup; displayName passed by caller
  *
  * The vessel key rests clear in the origin's IndexedDB under `<idbName>` / "bootstrap" beside its place KEL, as a node's
  * `.vessel-key.json` rests beside its KEL; every other secret rests in "keystore", sealed under the place tree once a slot
@@ -110,7 +109,6 @@ interface PersistedBrowserKey {
 
 export interface BrowserVesselIdentity {
   verifyingKey: string;
-  displayName?: string;
 }
 
 // ── IDB helpers ───────────────────────────────────────────────────────────────
@@ -313,11 +311,9 @@ function idbKeypairStore(idbName: string): KeypairStore {
  * Subsequent calls: loads from IDB.
  *
  * @param idbName  IDB database name (default "lares:vessel")
- * @param displayName  Optional operator display name for identity tiddler.
  */
 export async function generateOrLoadBrowserVesselIdentity(
   idbName    = "lares:vessel",
-  displayName?: string,
   opts: { readonly placeFoundingCard?: PlaceFoundingCard; readonly entropy?: RandomProvider } = {},
 ): Promise<BrowserVesselIdentity> {
   let continuity: unknown;
@@ -361,8 +357,7 @@ export async function generateOrLoadBrowserVesselIdentity(
   // A seated founding card arms the place KEL in the same act; with none seated the leaf founds no KEL, and the explicit door
   // below refuses by name until a ceremony seats one.
   if (opts.placeFoundingCard) await foundBrowserPlaceKel(idbName, { placeFoundingCard: opts.placeFoundingCard, ...(opts.entropy ? { entropy: opts.entropy } : {}) });
-  const base: BrowserVesselIdentity = { verifyingKey };
-  return displayName ? { ...base, displayName } : base;
+  return { verifyingKey };
 }
 
 // ── The place KEL — the armed chain the device key signs under ───────────────────────────────────

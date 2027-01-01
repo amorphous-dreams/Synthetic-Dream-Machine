@@ -431,7 +431,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   idbName?:        string;
   /** The Web Locks host the one-holder-per-store law rides; the platform's own when omitted (the test door). */
   locks?:          LockHost | null;
-  displayName?:    string;
   /** The ceremony that reads the new place's cold card back; seated, a founding arms the place KEL (a vessel that holds a face
    *  already keeps the place it stands on), and absent the leaf founds none. */
   placeFoundingCard?: PlaceFoundingCard;
@@ -701,7 +700,7 @@ export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<Bro
 async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promise<Omit<BrowserVesselResult, "flush" | "close">> {
   const {
     wikiId,
-    idbName = "lares:vessel", displayName, onPhase, placeFoundingCard,
+    idbName = "lares:vessel", onPhase, placeFoundingCard,
     genesisSeed,
     genesisCasBaseUrl,
     workerScriptUrl, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
@@ -813,7 +812,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // throwaway rung on its bare device key, with no card to write down. The place KEL arms, and its card reads back, at the
   // first join or founding (an admit or the founding ask rides this boot); a KEL that already stands is kept.
   const founding = placeFoundingCard !== undefined && (admit !== undefined || (opts.foundFace !== undefined && opts.foundFace !== false));
-  const vesselIdentity = await generateOrLoadBrowserVesselIdentity(idbName, displayName, founding ? { placeFoundingCard } : {});
+  const vesselIdentity = await generateOrLoadBrowserVesselIdentity(idbName, founding ? { placeFoundingCard } : {});
   const vesselVerifyingKey      = vesselIdentity.verifyingKey;
 
   // The secret home stays on this vessel, and the floor registry names the floor wikis a wiki island still reaches.
@@ -1092,7 +1091,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         daemonHandle:       place.daemonHandle,
         secretHandle:       secret.handle,
         atomSeed,
-        vesselDisplayName:  displayName ?? "Browser Operator",
         payload:              admit,
         // The ISLAND this leaf crosses into keys the KEL board — an admitted leaf seeds its inception onto the
         // board its HEARTH stands, never onto one only it resolves (a leaf alone on a board reads as agreement).
@@ -1148,7 +1146,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   /** The making's seat in this vessel, with the doors of the person who asked. */
   const faceMaking = (doors: FaceMakingDoors): FaceMakingSeat => ({
     idbName, repo, vesselVerifyingKey, nexusPubkey, lightHome: lightFounded, faceCard: doors.faceCard,
-    ...(displayName !== undefined ? { displayName } : {}), ...(doors.askCustody ? { askCustody: doors.askCustody } : {}),
+    ...(doors.askCustody ? { askCustody: doors.askCustody } : {}),
     // The person who asked for the face answers for it: a door they lack refuses, and never falls to another tab's.
     wardRouteFor: (act) => wardRouteFor(act, doors.askWardRoute ?? null), wardBindRouteFor: (act) => wardBindRouteFor(act, doors.askWardRoute ?? null),
   });
@@ -1974,7 +1972,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           });
           // THIS DEVICE'S OWN ENTRY joins the face's shared documents the moment its replica holds them (a causal read, never a timer or the next boot).
           if (foundingFace && social.identitiesUrl && social.circlesUrl) {
-            const joining = joinFaceDocumentsOnArrival(repo, { identities: social.identitiesUrl, circles: social.circlesUrl }, wornAtom.key, displayName);
+            const joining = joinFaceDocumentsOnArrival(repo, { identities: social.identitiesUrl, circles: social.circlesUrl }, wornAtom.key);
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }

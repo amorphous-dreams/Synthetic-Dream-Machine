@@ -32,7 +32,6 @@ async function found() {
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo,
     placeVerifyingKey: verifyingKey,
-    vesselDisplayName:  "The Strandbeest Shrine",
     binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName:       "",
     nexusPubkey:          verifyingKey,

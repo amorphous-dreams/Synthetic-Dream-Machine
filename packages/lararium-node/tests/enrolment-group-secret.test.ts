@@ -51,8 +51,7 @@ async function restedSeal(repo: Repo, secretUrl: string, group: string): Promise
 async function founded() {
   const repo = openRepo({ backend: new MemoryBackend() });
   const verifyingKey = await pubOf(FOUNDER_SEED);
-  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: new Uint8Array(32).fill(8), placeVerifyingKey: verifyingKey, vesselDisplayName: "founder",
-    binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: new Uint8Array(32).fill(8), placeVerifyingKey: verifyingKey,     binding: { signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
   const chain = personaKelChainForPrefix(board.doc(), f.personaKelPrefix)!;
@@ -73,7 +72,7 @@ async function admitFor(founder: Awaited<ReturnType<typeof founded>>, joineeKey:
 const apply = async (payload: Awaited<ReturnType<typeof runDeviceAdmitEdge>>, atomSeed: Uint8Array = JOINEE_SEED) => {
   const repo = openRepo({ backend: new MemoryBackend() });
   const joineeKey = await pubOf(JOINEE_PLACE_SEED);
-  const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: await seedDaemonDoc(repo), ...(await memorySecretHome(repo)), atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: joineeKey });
+  const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(repo), repo, daemonHandle: await seedDaemonDoc(repo), ...(await memorySecretHome(repo)), atomSeed, payload, nexusPubkey: joineeKey });
   return { repo, applied };
 };
 

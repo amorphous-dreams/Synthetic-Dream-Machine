@@ -102,8 +102,7 @@ async function founderForB() {
   const place = await foundThePlace({ repo: founderRepo });
   const face = await foundTheFace({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: place.daemonHandle, ...(await memorySecretHome(founderRepo)),
-    placeVerifyingKey: founderKey, vesselDisplayName: "founder B",
-    binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName,
+    placeVerifyingKey: founderKey,     binding: { signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName,
     nexusPubkey: founderKey, atomSeed,
   });
   const board = await materializeSharedLarDoc(founderRepo, personaKelBoardDocUrl(founderKey), "board:persona-kel");
