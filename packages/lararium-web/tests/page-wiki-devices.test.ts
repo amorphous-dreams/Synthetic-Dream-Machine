@@ -1,58 +1,44 @@
 /**
- * page-wiki-devices: the Devices pane (`page-devices.tid`, `devices-panel.ts`) in a real TiddlyWiki, over a stand-in for the vessel's port.
+ * page-wiki-devices: the Devices pane (`page-devices.tid`) in a real TiddlyWiki, over the tiddlers the vessel paints (`devices-panel`).
  *
- *   DP1 RED  the pane lists each device of the worn face, names one, and ends one; this browser alone offers no "I lost this one".
- *   DP2 RED  a refusal says why and the list stands as it stood: no face worn, no name typed, a card that never read.
+ *   DP1 RED  the pane draws each device that holds a seat, this browser first; this browser alone offers no "I lost this one".
+ *   DP2 RED  a name given elsewhere and a seat ended elsewhere redraw it, and a refused name says why beside that device alone.
  */
 import { createRequire } from "node:module";
 import { expect, test } from "vitest";
+import { paintDevices } from "@lararium/tw5";
 import { houseTiddlers } from "./house-pack.js";
-import { seatDevices, type DevicesPort } from "../src/page/devices-panel.js";
 
-const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-devices", HERE = "aa".repeat(32), LAPTOP = "bb".repeat(32);
+const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-devices", HERE = "bb".repeat(32), LAPTOP = "aa".repeat(32), STATE = "$:/temp/lares/devices";
 
-function page(o: { face?: string | null; refuses?: string; went?: number } = {}) {
+function page() {
   const $tw = createRequire(import.meta.url)("tiddlywiki").TiddlyWiki();
   $tw.boot.argv = ["--version"]; $tw.boot.boot();
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: houseTiddlers[PANE]!.text }));
-  const names = new Map<string, string>(), ended = new Set<string>(), asked: string[] = [];
-  const list = () => [HERE, LAPTOP].map((key) => ({ key, ...(names.has(key) ? { name: names.get(key)! } : {}), here: key === HERE, aside: ended.has(key), seated: !ended.has(key) }));
-  const port: DevicesPort = {
-    session: () => ({ face: o.face === undefined ? "g-gecko" : o.face }),
-    faceDevices: async (face) => { asked.push(`read ${face}`); return { kind: "devices", devices: list() }; },
-    nameDevice: async (_face, device, name) => { names.set(device, name); return { kind: "devices", devices: list() }; },
-    endDevice: async (_face, device) => { if (o.refuses) throw new Error(o.refuses); ended.add(device); return { kind: "devices", devices: list(), ended: { did: "ended", went: o.went ?? 0 } }; },
-  };
-  const seat = seatDevices({ wiki: $tw.wiki, Tiddler: $tw.Tiddler, rootWidget: { addEventListener: () => {} } } as never, () => port);
-  const type = (key: string, text: string): void => $tw.wiki.addTiddler(new $tw.Tiddler({ title: `$:/temp/lares/device-name/${key}`, text }));
+  const put = (fields: Record<string, unknown>): void => $tw.wiki.addTiddler(new $tw.Tiddler(fields));
+  const paint = (devices: unknown): void => paintDevices({ $tw, setTiddler: put } as never, { devices });
   const reads = (): string => $tw.wiki.renderTiddler("text/plain", PANE).replace(/\s+/g, " ");
   const count = (cls: string): number => $tw.wiki.renderTiddler("text/html", PANE).split(`class="${cls}"`).length - 1;
-  return { seat, type, reads, count, asked };
+  return { $tw, put, paint, reads, count };
 }
+const here = { key: HERE, here: true, seated: true }, laptop = { key: LAPTOP, here: false, seated: true };
 
-test("DP1 RED a person reads their devices, names one and ends one", async () => {
-  const p = page({ went: 1 });
-  expect(p.count("lar-device"), "nothing stands before the press").toBe(0);
-  await p.seat.press("read");
-  expect([p.count("lar-device"), p.count("lar-device-lost"), p.asked]).toEqual([2, 1, ["read g-gecko"]]);
-  expect(p.reads()).toContain("(this browser)");
-  expect(p.reads(), "two unnamed devices still tell apart").toMatch(/aaaaaaaa.*bbbbbbbb|bbbbbbbb.*aaaaaaaa/);
-  p.type(LAPTOP, " old laptop ");
-  await p.seat.press("name", LAPTOP);
-  expect(p.reads()).toContain("old laptop");
-  await p.seat.press("lost", LAPTOP);
-  expect([p.count("lar-device"), p.count("lar-device-lost")]).toEqual([1, 0]);
-  expect(p.reads()).toContain("1 guest it alone had let in left with it");
+test("DP1 RED a person reads their devices, this one first, and only another one can be lost", () => {
+  const p = page();
+  expect(p.reads()).toContain("No device to show yet");
+  p.paint([laptop, here]);
+  expect([p.count("lar-device"), p.count("lar-device-name"), p.count("lar-device-lost")]).toEqual([2, 2, 1]);
+  expect(p.reads()).toMatch(/\(this browser\) bbbbbbbb.*aaaaaaaa/);
 });
 
-test("DP2 RED a refusal says why and moves nothing on the page", async () => {
-  const bare = page({ face: null });
-  await bare.seat.press("read");
-  expect(bare.reads()).toContain("This tab wears no face");
-  const p = page({ refuses: "the face card never read back, so nothing landed." });
-  await p.seat.press("read"); await p.seat.press("name", LAPTOP);
-  expect(p.reads()).toContain("Type a name for that device first.");
-  await p.seat.press("lost", LAPTOP);
-  expect(p.reads()).toContain("nothing landed");
-  expect(p.count("lar-device"), "both still stand on the list").toBe(2);
+test("DP2 RED the list follows what the vessel paints, and a refused name stands beside its device alone", () => {
+  const p = page();
+  p.paint([here, { ...laptop, name: "old laptop" }]);
+  expect(p.reads()).toContain("old laptop");
+  p.put({ title: `$:/temp/lares/device-name/${LAPTOP}/answer`, band: "void", refused: "EdgeDeviceError", text: "another device goes by that" });
+  expect(p.$tw.wiki.filterTiddlers(`[list[${STATE}]]`)).toEqual([`${STATE}/${HERE}`, `${STATE}/${LAPTOP}`]);
+  p.paint([here, { ...laptop, seated: false }]);
+  expect([p.count("lar-device"), p.count("lar-device-lost"), p.$tw.wiki.tiddlerExists(`${STATE}/${LAPTOP}`)]).toEqual([1, 0, false]);
+  p.paint("no list at all");
+  expect(p.count("lar-device"), "another shape paints nothing").toBe(1);
 });

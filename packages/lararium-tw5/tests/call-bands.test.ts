@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "vitest";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { CallRefusal, bandOf, refusalHas, stampAnswer, voicedRefusal, type CallReader } from "../src/modules/call.js";
+import { CallRefusal, bandOf, hostAnswer, refusalHas, stampAnswer, voicedRefusal, type CallPlan, type CallReader } from "../src/modules/call.js";
 
 const RECEIPT = { carrier: "lar:///engine.record.reads", bag: "canon", base: "sha256-ab" };
 const reader = { textOf: () => undefined } as unknown as CallReader;
@@ -33,6 +33,15 @@ describe("bands ride the has line", () => {
     const cast = stampAnswer({ has: "<<~ has name=`c` params=`n/1`>>", carrier: { carrier: "slot#/record", bag: "b", base: "h" } }, "a", RECEIPT);
     expect(cast["has"]).toBe("<<~ has name=`c` params=`n/1 band/answered`>>");
     expect(cast["carrier"]).toEqual({ carrier: "slot#/record", bag: "b", base: "h" });
+  });
+
+  test("RED: a call handed back for a terminal or a seat to run rides band/asks, on the answer and its has line alike", () => {
+    const plan = { address: "lar:///fleet.device.names", params: { name: "old laptop" }, host: true } as unknown as CallPlan;
+    for (const [given, seat] of [[plan, "host"], [{ ...plan, seat: true }, "seat"]] as const) {
+      const out = hostAnswer(given as CallPlan, RECEIPT);
+      expect(out).toMatchObject({ band: "asks", handler: seat });
+      expect(String(out["has"])).toContain(`band/asks seat/${seat}`);
+    }
   });
 
   test("a seat run past the registry rides the has line once, before the tagline; a has line naming its seat keeps it", () => {

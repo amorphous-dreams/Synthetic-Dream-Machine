@@ -22,7 +22,7 @@ import { deriveVeiledUserKey } from "./persona-identity.js";
 import { didFromVerifyingKey } from "./lar-did.js";
 import { ed25519SignerFromSeed } from "./ed25519-door.js";
 import { hexToBytes } from "./crypto.js";
-import { PERSONA_GLAMOUR_CONTEXT } from "./persona-glamour.js";
+import { NAME_PLACE, PERSONA_GLAMOUR_CONTEXT } from "./persona-glamour.js";
 import type { HandleCard } from "./handle-card.js";
 import type { LarDoc } from "./base-doc.js";
 
@@ -220,7 +220,7 @@ export function seatedRung(chain: readonly HandleKelEvent[], base: number): numb
 /**
  * ROTATE a Handle over the causal-head conditioning core — a settled holder seats a fresh presentation key under the
  * same name, the owning persona authorizing (rotate · Option A: the CONTEXT-LADDER). The fresh key derives at
- * `deriveVeiledUserKey(seed, handleIndex, contextBase + rotationCountAfter)`, where `contextBase` is the face's
+ * `deriveVeiledUserKey(seed, NAME_PLACE, contextBase + rotationCountAfter)`, where `contextBase` is the face's
  * inception context and `rotationCountAfter` counts this rotation — so the seated key is ALWAYS re-derivable
  * from (seed, handleIndex, chain-rotation-count), reproducible and seed-rooted. The rotation itself commits the
  * NEXT rung's digest (KERI pre-rotation), so a chain a thief cannot advance stays advanceable by the seed-holder.
@@ -264,11 +264,11 @@ export async function rotateOwnHandle(opts: {
     mintNext:        async (chain): Promise<HandleMintResult> => {
       const head        = chain[chain.length - 1]!;
       const nextContext = seatedRung(chain, base) + 1;   // this rotation seats the next rung
-      const fresh       = await deriveVeiledUserKey(opts.seed, opts.handleIndex, nextContext);
+      const fresh       = await deriveVeiledUserKey(opts.seed, NAME_PLACE, nextContext);
       const freshHandleKeyDid = didFromVerifyingKey(fresh.verifyingKey);
       freshSign = ed25519SignerFromSeed(hexToBytes(fresh.signingKey));
       // Pre-commit the rung AFTER this one — the seated key here revealed the prior commitment; this commits the next.
-      const after              = await deriveVeiledUserKey(opts.seed, opts.handleIndex, nextContext + 1);
+      const after              = await deriveVeiledUserKey(opts.seed, NAME_PLACE, nextContext + 1);
       const nextHandleKeyDigest = handleKeyDigestOf(didFromVerifyingKey(after.verifyingKey));
       return mintHandleRotation({
         head, freshHandleKeyDid,

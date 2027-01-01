@@ -11,6 +11,7 @@ const LIST_ONLY = ["bag", "all", "after", "limit"] as const;
 
 export const OFFER_SHOWS_SEAT: CallSeat = {
   verb: "offer-list",
+  others: ["offer-show"],
   verbOf: (args) => (args["cid"] ? "offer-show" : "offer-list"),
   around: (run) => async (args, ctx) => {
     const narrowed = LIST_ONLY.filter((name) => args[name] !== undefined && args[name] !== false);

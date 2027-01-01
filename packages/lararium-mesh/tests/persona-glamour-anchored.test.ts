@@ -11,7 +11,7 @@
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { hex } from "../src/crypto.js";
-import { mintPersonaGlamour, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore, type PersonaPublicHandleRecord } from "../src/index.js";
+import { mintPersonaGlamour, NAME_PLACE, PERSONA_GLAMOUR_CONTEXT, type OwnPublicHandleStore, type PersonaPublicHandleRecord } from "../src/index.js";
 import { deriveVeiledUserKey } from "../src/persona-identity.js";
 import { didFromVerifyingKey } from "../src/lar-did.js";
 import {
@@ -66,8 +66,8 @@ describe("the personal face is persona-anchored", () => {
     const personaHead = await didOf(PERSONA_OP_SEED);
     // KERI pre-rotation: the inception pre-committed the context-1 key, so the rotation REVEALS that ladder
     // key (the seed-holder's next rung) and commits the context-2 digest — a thief's arbitrary key would miss.
-    const freshHandleKeyDid  = didFromVerifyingKey((await deriveVeiledUserKey(SEED, 3, PERSONA_GLAMOUR_CONTEXT + 1)).verifyingKey);
-    const nextHandleKeyDigest = handleKeyDigestOf(didFromVerifyingKey((await deriveVeiledUserKey(SEED, 3, PERSONA_GLAMOUR_CONTEXT + 2)).verifyingKey));
+    const freshHandleKeyDid  = didFromVerifyingKey((await deriveVeiledUserKey(SEED, NAME_PLACE, PERSONA_GLAMOUR_CONTEXT + 1)).verifyingKey);
+    const nextHandleKeyDigest = handleKeyDigestOf(didFromVerifyingKey((await deriveVeiledUserKey(SEED, NAME_PLACE, PERSONA_GLAMOUR_CONTEXT + 2)).verifyingKey));
 
     // The persona (owner), not the handle key, rotates the face to a fresh presentation key.
     const rot = await mintHandleRotation({

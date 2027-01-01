@@ -12,8 +12,8 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { houseWiki } from "@lararium/mesh/wiki-by-word";
 import { realmChosen, type RealmBook } from "./realm-chosen.js";
 
-/** What an address names: its words as typed, "" where blank, and the id standing there, or null. */
-export interface Place { readonly realm: string; readonly wiki: string; readonly id: string | null }
+/** What an address names: its words as typed, "" where blank, and the id standing there, or null. `beside` lists what other faces made under that word. */
+export interface Place { readonly realm: string; readonly wiki: string; readonly id: string | null; readonly beside?: readonly string[] }
 /** The book a place's acts read and write. */
 export interface PlaceActs extends RealmBook {
   turn(id: string, to: { readonly word?: string; readonly realm?: string }): Promise<{ readonly id: string; readonly moved: boolean } | { readonly refusal: string }>;
@@ -48,7 +48,9 @@ export async function makePlace(book: PlaceActs, at: Place, init: (args: Record<
   const home = atHome(at);
   if (!home) await realmThere(book, at);
   const made = await init({ slug: home ? at.realm : at.wiki, realm: at.realm });
-  return { ...made, decision: made["status"] === "already-exists" ? "noop" : "put", place: placeSaid(at.realm, home ? "" : at.wiki) };
+  const fresh = made["status"] !== "already-exists", beside = at.beside ?? [];
+  // One person may wear every face here, so a second wiki of one word gets made as asked and says where the first one stands.
+  return { ...made, decision: fresh ? "put" : "noop", place: placeSaid(at.realm, home ? "" : at.wiki), ...(fresh && beside.length > 0 ? { note: `${beside.join(" and ")} ${beside.length > 1 ? "go" : "goes"} by this word too; yours stands beside ${beside.length > 1 ? "them" : "it"}` } : {}) };
 }
 
 /** Turn a place to the one `to` names: a realm takes a new word; a wiki moves to another realm, takes a new word, or both at once. */

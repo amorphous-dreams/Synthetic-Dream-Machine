@@ -118,5 +118,5 @@ export function wordFor<T>(thing: T, book: SlotBook<T>): { readonly word: string
   return null;
 }
 
-/** A pet name as an address spells it: small letters, and a hyphen wherever the name holds anything else. */
-export const spokenName = (petname: string): string => petname.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+/** A pet name as an address spells it: small letters, each without its marks (`Kīnā` reads `kina`), and a hyphen wherever the name holds anything else. */
+export const spokenName = (petname: string): string => petname.normalize("NFD").replace(/[\p{M}ʻ]/gu, "").toLowerCase().replace(/[^a-z0-9-]+/g, "-");

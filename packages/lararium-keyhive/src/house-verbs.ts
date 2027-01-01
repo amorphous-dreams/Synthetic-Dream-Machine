@@ -290,7 +290,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const placeIn = (args: Record<string, unknown>, name: string): Place => {
       const at = args[name] as Partial<Place> | undefined;
       if (typeof at?.realm !== "string" || typeof at.wiki !== "string") throw new VerbRefusal("place-unsaid", "place-unsaid: name the place by its address, as in put title=garden:lar:/// create=true.");
-      return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null };
+      return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null, ...(Array.isArray(at.beside) ? { beside: at.beside.map(String) } : {}) };
     };
     /** The same book, which takes a first word for a wiki the asking face's own catalog says somebody handed it. */
     const namesHanded = (vctx: VerbContext): FaceBook => {
