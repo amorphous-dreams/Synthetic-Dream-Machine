@@ -40,6 +40,7 @@ interface PenWiki extends BookWiki {
   parseText: ReferenceAsks["parse"];
   renderText(out: string, type: string, text: string, options: { variables: Record<string, string> }): string;
   filterTiddlers(filter: string): string[];
+  getGlobalCache<T>(name: string, make: () => T): T;
   addTiddler(tiddler: Saved): void;
   deleteTiddler(title: string): void;
 }

@@ -44,7 +44,7 @@ import { viewWiki, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 import { farAlertTitle, sendFarWrites } from "./far-writes.js";
 import type { CrossingDoor } from "@lararium/mesh/crossing/call";
 import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
-import { placeHere } from "./page-names.js";
+import { placeHere, sharedLine } from "./page-names.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
@@ -376,7 +376,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     ask(kind, args, settle) {
       if (kind !== "route" || args["action"] !== "open") { if (prior) prior.ask(kind, args, settle); else settle("page-action-unavailable"); return; }
       const place = placeHere(args["address"] ?? "", face);
-      if (place === null) { if (prior) prior.ask(kind, args, settle); else settle("no wiki this page can open answers to that address"); return; }
+      if (place === null) { if (prior) prior.ask(kind, args, settle); else settle(sharedLine(args["address"] ?? "", face) ?? "no wiki this page can open answers to that address"); return; }
       // The face's own wiki, named from a wiki beside it: the title opens in the face's story.
       if (place.word === options.here) { if (place.title !== "") new tw.Story({ wiki: face }).navigateTiddler(place.title); settle("ok"); return; }
       const entry = open(place.word);
