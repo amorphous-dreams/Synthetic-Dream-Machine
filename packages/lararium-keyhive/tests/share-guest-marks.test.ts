@@ -38,9 +38,9 @@ async function household(first: readonly ShareEntry[], second: readonly ShareEnt
       return seats !== null;
     };
     /** The hive's rule: this device's word leaves, and another device's word keeps the guest seated. */
-    const take = (lock: "bag" | "layer", who: number): boolean => {
+    const take = (lock: "bag" | "layer", who: number, stays?: "read"): boolean => {
       const words = at[lock].get(who);
-      if (!words) return false;
+      if (!words || (stays && ![...words.values()].includes("edit"))) return false;
       words.delete(key);
       if (words.size > 0) throw new SeatNeedsCard(`g${who}`, [lock], null);
       return at[lock].delete(who);
@@ -50,7 +50,7 @@ async function household(first: readonly ShareEntry[], second: readonly ShareEnt
       entries: async () => me.lines, salt: "salt", flag: { set: async () => {}, clear: async () => {} },
       faces: KEYS.map((name, face) => ({ handleIndex: face, key: name, petname: name, group: me.shut.has(face) ? null : `g${face}`, catalog: async () => me.shut.has(face) ? null : halves[face]! })),
       grant: async (g) => give("bag", g.grantee, g.access, g.landed) ? { locks: ["bag"] } : { locks: ["bag"], gone: true as const },
-      revoke: async (g) => take("bag", g.grantee),
+      revoke: async (g) => take("bag", g.grantee, g.stays),
       workingLayer: async (entry, _owner, members, ends) => {
         const held = new Map<string, string[]>();
         for (const who of [...at.layer.keys()]) if (ends === "all" || ends.includes(`g${who}`)) { try { take("layer", who); } catch { held.set(`g${who}`, ["layer"]); } }
@@ -141,4 +141,12 @@ test("a writer turned reader stays a guest: nobody gets sent away", async () => 
   const { at, laptop, phone, meet } = await household([line("kai", "kai")]);
   await laptop.land({ afresh: [KAI] }); await phone.land(); laptop.me.lines = [line("kai")]; await laptop.land({ retract: [KAI] }); meet();
   expect((await phone.land()).endedElsewhere).toBeUndefined(); expect(sits(at)).toEqual([true, true]); expect([...at.bag.get(1)!.values()]).toEqual(["read"]);
+});
+
+test("each device narrows the household's pen to reading in its own line, and the second asks for no card", async () => {
+  const { at, laptop, phone, meet } = await household([line("kai cy", "kai cy")]);
+  await laptop.land(); await phone.land(); meet();
+  laptop.me.lines = [line("kai")]; await laptop.land({ retract: [KAI], afresh: [KAI] }); meet();
+  phone.me.lines = [line("kai")]; const landed = await phone.land({ retract: [KAI], afresh: [KAI] });
+  expect(landed.cardEnds).toBeUndefined(); expect(landed.stillGranted ?? []).toEqual([]); expect([...at.bag.get(1)!.values()]).toEqual(["read"]);
 });

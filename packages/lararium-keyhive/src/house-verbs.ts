@@ -545,7 +545,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return endHandedWiki(guestAt(who, () => catalogOfFace(ctx, litFaceOf(ctx, grantee))), slug, maker);
       },
       standsAgain: (grantee, slug) => { const who = litAt(grantee); if (who) ports.left(wikiIdAt(auth, who, slug)); },
-      revoke: async (g) => unseatGrantee(await seatOf(g)),
+      revoke: async (g) => unseatGrantee({ ...(await seatOf(g)), ...(g.stays ? { stays: g.stays } : {}) }),
       grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access, ...(g.landed ? { landed: g.landed } : {}), ...(vouch ? { vouch } : {}) }),
       sits: async (owner, grantee, locks) => {
         let own: ReturnType<typeof litFaceOf>, to: ReturnType<typeof litFaceOf>;

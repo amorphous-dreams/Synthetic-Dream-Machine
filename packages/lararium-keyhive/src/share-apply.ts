@@ -125,7 +125,7 @@ export interface ShareApplyDeps {
    * Take `bag` back from the grantee's hive at the owner's (both lit): the undoing of `grant`. Only a landing that names `unshare`
    * calls it. It answers false where nobody sat there. Absent, an unshared entry's grants stay standing and the landing names them (`standing`).
    */
-  readonly revoke?: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | boolean>;
+  readonly revoke?: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string; /** A writer turned reader keeps this much. */ readonly stays?: "read" }) => Promise<void | boolean>;
   /** The entries (`shareEntryKey`; a slug alone names its first) the operator unshares now: their grants revoke instead of landing, and their working layers seat no one. The entries still stand in `entries` for this landing. */
   readonly unshare?: readonly string[];
   /**
@@ -545,7 +545,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (ownerIndex === null || !owner?.group || !grantee?.group || !halves.get(ownerIndex) || !deps.revoke) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); continue; }
     try {
       // A seat this landing ended itself tells of no other device, so a writer turned reader takes the smaller one.
-      if (await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group }) !== false) { bagFreed.add(pair(entry, r.grantee)); leaves(entry, r.grantee); }
+      if (await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group, ...(stillNamed(entry, ownerIndex, r.grantee) ? { stays: "read" as const } : {}) }) !== false) { bagFreed.add(pair(entry, r.grantee)); leaves(entry, r.grantee); }
       if (!stillNamed(entry, ownerIndex, r.grantee)) await endFor(entry, ownerIndex, r.grantee);
       retracted++;
       for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: ownerIndex, grantee: r.grantee, access }, deps.salt));
