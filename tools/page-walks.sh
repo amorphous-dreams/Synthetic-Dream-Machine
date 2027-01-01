@@ -14,8 +14,21 @@ if [ "${1:-}" = "--list" ]; then for n in $(seq 1 "$SHARDS"); do echo "shard-$n 
 n="${BASH_REMATCH[1]}"
 house="${RUNNER_TEMP:-$(mktemp -d)}/page-walks-$n"
 mkdir -p "$house"
-cd "$(git rev-parse --show-toplevel)/packages/lararium-web"
-export PW_HOUSE=1 LAR_BROWSER=1 LAR_ROOT="$house" PW_ENV="LAR_BROWSER LAR_ROOT" PW_MOUNTS="$house"
-exec ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run \
+top="$(git rev-parse --show-toplevel)"
+cd "$top"
+# A LATER RELEASE OF CANON, for the walk where a shipped page moves under a person's copy: this checkout's with one line more on two pages,
+# and every page whole, since the committed release carries the doors' pages alone. It rests in this run's own folder, and the two pages go
+# back as they stood, whichever way this script ends.
+pages=(bags/lararium/ha.ka.ba/lares/ref/RFC-4151.mem bags/lararium/ha.ka.ba/lares/ref/RFC-6962.mem)
+git diff --quiet HEAD -- "${pages[@]}" || { echo "page-walks: ${pages[*]} hold unsaved edits, and this run would write over them" >&2; exit 2; }
+trap 'git -C "$top" checkout -q HEAD -- "${pages[@]}"' EXIT
+for page in "${pages[@]}"; do sed -i '0,/^<<~ ahu /s//the shipped page says more\n\n&/' "$page"; done
+cp -r genesis "$house/genesis-moved"
+LAR_ROOT="$house" packages/lararium-node/node_modules/.bin/tsx packages/lararium-node/scripts/build-genesis-island.ts --release --genesis "$house/genesis-moved"
+git checkout -q HEAD -- "${pages[@]}"
+cd packages/lararium-web
+export PW_HOUSE=1 LAR_BROWSER=1 LAR_ROOT="$house" LAR_GENESIS_MOVED="$house/genesis-moved"
+export PW_ENV="LAR_BROWSER LAR_ROOT LAR_GENESIS_MOVED" PW_MOUNTS="$house"
+../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run \
   --project shore-writes-e2e --project ceremony-e2e --project a-tab-keeps-its-name-e2e --project rest-before-reload-e2e \
   --maxWorkers=1 --shard="$n/$SHARDS"
