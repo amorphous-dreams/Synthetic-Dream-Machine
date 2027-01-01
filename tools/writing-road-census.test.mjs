@@ -114,6 +114,7 @@ test("a file marked `gated` writes to a layer through the nalu's out gate alone"
 const BARE = /["'`]tiddler-put["'`]/g, SPIRIT = "handed to spirit/door.ts, which sends every text through call";
 const TERMINAL = {
   "commands/floor.ts": [1, "a drift card the house writes"], "commands/library.ts": [1, "a shelf's own index"],
+  "commands/realm.ts": [1, "a person's own new word for a realm, on its page in their own book"],
   "commands/shore-settlement.ts": [1, "the house's settlement record"], "commands/spirit/door.ts": [1, "a breath's marks, with no words"],
   "commands/spirit.ts": [1, SPIRIT], "commands/spirit-otakiage.ts": [2, SPIRIT], "commands/spirit-summon.ts": [3, SPIRIT],
   "commands/spirit/ah.ts": [1, SPIRIT], "commands/spirit/hum.ts": [2, SPIRIT], "commands/spirit/om.ts": [1, SPIRIT],

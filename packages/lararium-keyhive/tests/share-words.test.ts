@@ -48,6 +48,17 @@ test("UNKNOWN NEVER READS AS EVERYBODY: a household wiki an entry may narrow tak
   expect(sharesById([], []).household(open)).toEqual(["crossroads"]);
 });
 
+test("RED: a house names its folders by word, and each word finds its maker's wiki; two makers of one word go by the folder's own", () => {
+  const open = ["garden", "diary", "crossroads"];
+  const one = [{ key: ANA, words: new Map([[id("a"), "garden"], [id("d"), "Diary"]]) }];
+  expect(sharesById([], one).household(open)).toEqual([id("a"), id("d"), "crossroads"]);
+  expect(sharesById([], one).wordOf(id("a"))).toBe("garden");
+  expect(sharesById([{ slug: "diary", kind: "wiki", owner: ANA, read: "", write: "" }], one).household(open), "her entry says who reads the diary").toEqual([id("a"), "crossroads"]);
+  const two = [...one, { key: BEN, words: new Map([[id("b"), "garden"]]) }];
+  expect(sharesById([], two).household(["garden"], () => BEN)).toEqual([id("b")]);
+  expect(sharesById([], two).household(["garden"]), "nobody says whose, so neither opens").toEqual([]);
+});
+
 test("THE ID DECIDES: a shared garden its maker calls orchard stays the one she shared, whatever she calls garden since", () => {
   const since = [{ key: ANA, words: new Map([[id("a"), "orchard"], [id("n"), "garden"]]) }];
   const turned = sharesById([{ ...garden(ANA), wiki: id("a") }], since);

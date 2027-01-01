@@ -48,7 +48,9 @@ export interface SharesTurned {
    * names takes no default either, whoever the entry calls its owner: that entry alone says who reads it. An entry whose id no lit book holds
    * may narrow any wiki its maker renamed, so each of theirs that no entry names stays home; where no face here is its maker, everybody's does.
    */
-  readonly household: (slugs: readonly string[]) => string[];
+  readonly household: (slugs: readonly string[], ownerOf?: (word: string) => string | null) => string[];
+  /** The word a wiki's maker calls it by; null where no lit book says. */
+  readonly wordOf: (id: string) => string | null;
   /** An answer of the landing with each id, alone or under its owner's key, said as the word that was typed. */
   readonly said: <T>(answer: T) => T;
 }
@@ -95,7 +97,14 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
   const holds = (maker: MakerWords, wiki: string): boolean => maker.words.has(goesOnAs(wiki));
   const strays = entries.filter((entry) => entry.kind === "wiki" && entry.wiki !== undefined && !makers.some((maker) => holds(maker, entry.wiki!)));
   const mayHold = (wiki: string): boolean => strays.some(({ owner }) => owner === undefined || !house.includes(owner) || makers.some((maker) => maker.key === owner && holds(maker, wiki)));
-  const household = (slugs: readonly string[]): string[] => slugs.filter((slug) => {
+  // A folder's word turns to the id its maker's book gives it. Where two makers wear one word, the folder's own maker (`ownerOf`) says which.
+  const idsAt = (word: string, owner: string | null): string[] => {
+    if (spellsId(word)) return [word];
+    const wearing = makers.filter((maker) => idOfWord(maker.words, word) !== null);
+    const meant = wearing.length > 1 ? wearing.filter((maker) => maker.key === owner) : wearing;
+    return wearing.length === 0 ? [word] : meant.map((maker) => idOfWord(maker.words, word)!);
+  };
+  const household = (slugs: readonly string[], ownerOf: (word: string) => string | null = () => null): string[] => slugs.flatMap((slug) => idsAt(slug, ownerOf(slug))).filter((slug) => {
     if (!spellsId(slug)) return true;
     const runs = goesOnAs(slug), word = wordOf.get(runs);
     if (named.has(runs) || mayHold(runs)) return false;
@@ -106,5 +115,5 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
   const said = (value: unknown): unknown => typeof value === "string" ? words.get(value) ?? byBook(value)
     : Array.isArray(value) ? value.map(said)
     : value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, held]) => [key, said(held)])) : value;
-  return { entries: [...lists.values()], wikis, before, keyOf: (typed) => keys.get(typed) ?? typed, household, said: said as SharesTurned["said"] };
+  return { entries: [...lists.values()], wikis, before, keyOf: (typed) => keys.get(typed) ?? typed, household, wordOf: (id) => wordOf.get(goesOnAs(id)) ?? null, said: said as SharesTurned["said"] };
 }

@@ -9,7 +9,8 @@ import { hex } from "../src/crypto.js";
 import { writeHandleAnnounce } from "../src/handle-announce.js";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { handleKeyDigestOf, mintHandleBurn, mintHandleInception, mintHandleRotation, type HandleKelEvent } from "../src/handle-kel.js";
-import { peopleHeard, proofOf } from "../src/people-heard.js";
+import { chainHeard, peopleHeard, proofOf } from "../src/people-heard.js";
+import { sealAsSteward, verifyStewardSeal } from "../src/steward-seal.js";
 import type { PersonaKelEvent } from "../src/persona-kel.js";
 import { writePersonaKelEvent } from "../src/persona-kel-board.js";
 import { realKel } from "./kel-fixture.js";
@@ -104,5 +105,28 @@ describe("the people in my book", () => {
     expect(Object.keys(phone)).toHaveLength(1 + ben.history.length);
     expect(Object.keys(laptop).sort()).toEqual(Object.keys(phone).sort());
     expect(JSON.stringify(phone)).not.toContain("Lamp");
+  });
+
+  test("a seal under a key Ben retired gets refused on the strength of her own copy, and one she never followed reads by itself", async () => {
+    const ben = await person(1), first = await card(1, "Kiln", ben.chain), next = await card(2, "Kiln", ben.turned, first), record = new TextEncoder().encode("a shared book");
+    const stolen = await sealAsSteward({ signer: first.nym, sign: signer(1), chain: ben.chain }, record);
+    const read = (...copies: (LarDoc | null)[]) => verifyStewardSeal(stolen, first.nym, record, { heldChain: (nym) => chainHeard(nym, copies) });
+    const before = { tiddlers: await proofOf(first.nym, [copy([first], ben.history)]) } as LarDoc, after = { tiddlers: await proofOf(first.nym, [copy([first, next], ben.history)]) } as LarDoc;
+    expect(await read(before, null)).toEqual({ ok: true });
+    expect(await read(after, null)).toEqual({ ok: false, reason: "stale-seal" });
+    expect(await read(before, copy([first, next], ben.history))).toEqual({ ok: false, reason: "stale-seal" });
+    expect(await chainHeard(first.nym, [null, copy([])])).toBeNull();
+  });
+
+  test("an ended name refuses every seal, and a stranger's card under his name moves nothing", async () => {
+    const ben = await person(1), first = await card(1, "Kiln", ben.chain), burn = await mintHandleBurn({ head: ben.chain[0]!, sign: signer(1) });
+    if (!burn.ok) throw new Error(burn.reason);
+    const end = await card(1, "Kiln", [...ben.chain, burn.event], first);
+    expect((await chainHeard(first.nym, [copy([first], ben.history), copy([end])]))?.at(-1)?.eventCid).toBe(burn.event.eventCid);
+    const { chain: mallory } = await realKel([await pub(60)]), forged = await mintHandleRotation({ head: ben.chain[0]!, freshHandleKeyDid: await did(2), ownerAuthMemberPrefix: ben.history[0]!.prefix,
+      ownerHeadOpKeyDid: await did(60), sign: signer(60), nextHandleKeyDigest: handleKeyDigestOf(await did(3)) });
+    if (!forged.ok) throw new Error(forged.reason);
+    const lie = await card(2, "Kiln", [...ben.chain, forged.event], first);
+    expect(await chainHeard(first.nym, [copy([first, lie], ben.history, mallory)])).toEqual(ben.chain);
   });
 });

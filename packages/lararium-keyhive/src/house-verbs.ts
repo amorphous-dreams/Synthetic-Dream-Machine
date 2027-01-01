@@ -21,7 +21,7 @@ import {
 import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
-import { householdShareEntries, shareEntryKey } from "@lararium/mesh/share-config";
+import { householdShareEntries, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -442,6 +442,9 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     // default entry seating every face, unless an entry of the share config narrows that wiki. The entry names its owner, the lit
     // face whose own realm the ledger binds the slug to; with that face shut the wiki waits for a landing under its light.
     const household = Array.isArray(args["household"]) ? (args["household"] as unknown[]).filter((s): s is string => typeof s === "string") : [];
+    // The face whose folder wears a word, by the key it goes by here.
+    const makersSaid = (args["householdMakers"] ?? {}) as Record<string, unknown>;
+    const folderMaker = (word: string): string | null => faces.find((f) => f.petname !== null && Object.hasOwn(makersSaid, word) && f.petname === makersSaid[word])?.key ?? null;
     const householdOwner = async (): Promise<(slug: string) => string | null> => {
       const minted: Array<{ key: string; catalog: LarDoc | null }> = [];
       for (const f of faces) if (f.group !== null && f.key !== null) minted.push({ key: f.key, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
@@ -458,7 +461,10 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     }
     const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
     const { ends, among } = unshare.length === 0 ? { ends: [], among: [] } : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) }, args["kind"] === "bag" || args["kind"] === "wiki" ? args["kind"] : undefined);
-    const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
+    const homes = shares.household(household, folderMaker), shared = householdShareEntries(shares.entries, homes, await householdOwner(), faces, shares.wordOf);
+    // A WIKI THAT SEATS NOBODY SAYS SO: a silent skip once shut two faces out of a whole founding.
+    const unseated = unseatedHousehold(homes, shared, faces);
+    if (unseated.length > 0) console.warn(`[share-apply] no other face takes a seat in ${unseated.map((slug) => shares.wordOf(slug) ?? slug).join(", ")}: no open face here made a wiki of that name`);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
       ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
