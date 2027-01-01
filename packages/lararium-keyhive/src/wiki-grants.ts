@@ -135,9 +135,12 @@ export interface FaceNames {
   readonly faceRealms: (at: Asker) => Readonly<Record<string, string>>; readonly visits: (at: Asker) => FaceVisits;
 }
 
+/** Each wiki one lit face gathered into another, with the one it goes on as, off that face's own book. */
+export type JoinedWikis = (handleIndex: number) => ReadonlyMap<string, string>;
+
 /** The faces lit now, read at each call, since a face may light, shut or rename while the house stands. Null where the house reads no names. */
-export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { readonly callingFace: FaceBindings["callingFace"]; readonly faceRealms?: FaceRealms | undefined }): FaceNames | null {
-  const { auth, siblings, callingFace, faceRealms } = ports;
+export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { readonly callingFace: FaceBindings["callingFace"]; readonly faceRealms?: FaceRealms | undefined; readonly joined?: JoinedWikis | undefined }): FaceNames | null {
+  const { auth, siblings, callingFace, faceRealms, joined } = ports;
   if (faceRealms === undefined) return null;
   /** Each lit face beside its private name, which stays in here: what a face signs by grows from it, one wiki at a time. */
   const litNow = (): { readonly face: NamedFace; readonly secret: string | undefined }[] =>
@@ -151,11 +154,15 @@ export function faceNamesOf(ports: Pick<LitHouse, "auth" | "siblings"> & { reado
   /**
    * AN ID READS BESIDE ITS OWN WIKI ALONE. One person may stand in two shared wikis as two faces; an id of the one that answered from
    * the other would tell whoever planted it there that both faces belong to one person.
+   *
+   * A GATHERED WIKI CARRIES PAGES SIGNED IN THE ONES IT CAME FROM. The face that asks knows its own there, through its own book's joins. An
+   * id of any other face stays unread: that book says nothing of where another face signed.
    */
   const whoOf = (at: Asker) => (id: string, wiki: string): string | null => {
-    const signer = litNow().find(({ secret }) => secret !== undefined && wiki !== "" && userIdOf(secret, wiki) === id)?.face.handleIndex;
+    const faces = litNow(), { own, self, lit } = read(at), mine = faces.find(({ face }) => face.handleIndex === self)?.secret;
+    const signer = faces.find(({ secret }) => secret !== undefined && wiki !== "" && userIdOf(secret, wiki) === id)?.face.handleIndex
+      ?? (mine !== undefined && typeof self === "number" && [...joined?.(self) ?? []].some(([from, on]) => on === wiki && userIdOf(mine, from) === id) ? self : undefined);
     if (signer === undefined) return null;
-    const { own, self, lit } = read(at);
     return self === signer ? Object.keys(own)[0] ?? null : Object.entries(lit).find(([, ordinal]) => ordinal === signer)?.[0] ?? null;
   };
   const ownFace = (word: string): boolean => {
