@@ -2,6 +2,7 @@
  * spirit-summons.test.ts — a stream's address read apart, its breath, what a wake on it hands the card, and the one wake line. The
  * line welds to the host launch tool: this suite runs `wakeLineOfStream` through the tool's own `launchPlan`.
  */
+import { idOf, namesOf } from "./support/names.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, test } from "vitest";
 import * as S from "../src/spirit-summons.js";
@@ -65,8 +66,10 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(S.streamAddressOf(OWN, null)).toBe(OWN);
     expect(S.streamAddressOf(OWN, "forge")).toBe(FORGE_OWN);
     // A reader binds an island to the space it runs through the book its label records hold; an island it binds none for reads out of reach.
-    const book = S.islandBookOfRecords([{ title: S.islandLabelTitle("forge", "forge") }]);
+    const book = namesOf(["forge"]);
     expect([S.spaceOfIsland("forge", "default", book), S.spaceOfIsland(null, "default", book), S.spaceOfIsland("elyncia", "default", book)]).toEqual(["forge", "default", null]);
+    const friends = namesOf([], { handed: [{ slug: idOf("garden"), maker: "1b1b1b1b", handle: "garden" }], realms: [{ owner: "ana", slug: "garden", space: idOf("garden"), maker: true }] });
+    expect([S.spaceOfIsland("ana@garden", "default", friends), S.spaceOfIsland("ben@garden", "default", friends)]).toEqual([idOf("garden"), null]);
     expect("recipeOfRealm" in S).toBe(false);
     // THE CARRIAGE ACT absolutizes here to there; a stream's address names its island.
     expect(S.carriedAddress(OWN, "forge")).toBe(FORGE_OWN);

@@ -24,7 +24,11 @@ describe("a wiki somebody handed me", () => {
     const other = given("notes", "2c2c2c2c"), mineOf = renameThing(shelf(nameThing({ id: notes.slug, seed: "", word: "notes", names: "wiki" } as never)), notes.slug, "anas")!;
     expect(namesReader({ mine: shelf(face), handed: [notes, other] }).lead({ wiki: "notes" })).toMatchObject({ stopped: "several", ids: [notes.slug, other.slug].sort() });
     const called = namesReader({ mine: shelf(face, mineOf), handed: [notes, other] });
-    expect(called.lead({ wiki: "notes" })).toEqual(lands(other.slug)); expect(called.lead({ wiki: "anas" })).toEqual(lands(notes.slug));
+    expect(called.lead({ wiki: "anas" })).toEqual(lands(notes.slug));
+    // An old link of mine may mean the one I renamed, so the word asks until I give the other a name of my own.
+    expect(called.lead({ wiki: "notes" })).toMatchObject({ stopped: "several" });
+    const otherOf = nameThing({ id: other.slug, seed: "", word: "notes", names: "wiki" } as never);
+    expect(namesReader({ mine: shelf(face, mineOf, otherOf), handed: [notes, other] }).lead({ wiki: "notes" })).toEqual(lands(other.slug));
   });
   test("an earlier word of theirs leads there last, and a page they wrote means theirs", () => {
     const turned = given("garden", "1b1b1b1b", ["yard"]), yard = thing("yard");
@@ -78,5 +82,44 @@ describe("what this house's folders say", () => {
   test("one word from two people parts by who handed it, and an earlier word leads there too", () => {
     expect(reader.lead({ wiki: "garden" })).toMatchObject({ stopped: "several" });
     expect(reader.from("steward", "Garden")).toEqual([garden.slug]); expect(reader.from("ben", "garden")).toEqual([other.slug]); expect(reader.from("ben", "plot")).toEqual([other.slug]); expect(reader.from("cy", "garden")).toEqual([]);
+  });
+});
+
+describe("a word nobody takes by publishing it", () => {
+  const reads = (handed: ReturnType<typeof given>[], more: Partial<Parameters<typeof namesReader>[0]> = {}) => namesReader({ mine: shelf(face), handed, ...more });
+  test("RED: a word the house keeps stays the house's, published now or before, and the wiki answers by its id", () => {
+    for (const word of ["herm", "crossroads", "daemon", "default", "Herm"]) for (const one of [given(word), given("rose", "1b1b1b1b", [word])]) {
+      const reader = reads([one], { house: ["default"] });
+      expect(reader.lead({ wiki: word }), word).not.toMatchObject({ route: [MY_BOOK, one.slug] }); expect(reader.lead({ wiki: one.slug })).toEqual(lands(one.slug));
+      expect(reads([one], { house: ["default"], within: "1b1b1b1b" }).lead({ wiki: word }), `${word}, inside their wiki`).not.toMatchObject({ route: [MY_BOOK, one.slug] });
+    }
+  });
+  test("RED: this house's own folder may say a kept word, where no publisher may: my other face's library opens by its name", () => {
+    const shelf1 = given("library"), folder = [{ owner: "library", slug: "library", space: shelf1.slug }, { owner: "steward", slug: "library", space: shelf1.slug, maker: true as const }];
+    const reader = reads([shelf1], { realms: folder });
+    for (const asked of [{ wiki: "library" }, { realm: "library" }, { realm: "library", wiki: "library" }]) expect(reader.lead(asked), JSON.stringify(asked)).toEqual(lands(shelf1.slug));
+    expect(reader.wordOf(shelf1.slug)).toEqual({ owner: null, slug: "library" });
+    expect(reads([shelf1]).lead({ wiki: "library" }), "CONTROL: with no folder saying so, the word stays shut").toMatchObject({ stopped: "no-such-name" });
+  });
+  test("RED: a wiki this house stands keeps its word over one handed over", () => {
+    const theirs = given("yard"); expect(reads([theirs], { house: ["yard"] }).lead({ wiki: "yard" })).toEqual(lands("yard")); expect(reads([theirs]).lead({ wiki: "yard" })).toEqual(lands(theirs.slug));
+  });
+  test("RED: a word something wore before counts twice, mine or theirs, so no old link turns to a newer wiki", () => {
+    const old = thing("yard"), turned = renameThing(shelf(old.page), old.id, "orchard")!, yard = given("yard"), moved = given("rose", "2c2c2c2c", ["yard"]);
+    expect(reads([yard], { mine: shelf(face, turned) }).lead({ wiki: "yard" })).toMatchObject({ stopped: "several", ids: [old.id, yard.slug].sort() });
+    expect(reads([yard, moved]).lead({ wiki: "yard" })).toMatchObject({ stopped: "several", ids: [yard.slug, moved.slug].sort() });
+    expect(reads([given("lily", "1b1b1b1b", ["yard"]), moved]).lead({ wiki: "yard" })).toMatchObject({ stopped: "several" });
+    expect(reads([moved], { mine: shelf(face, turned) }).lead({ wiki: "orchard" })).toEqual(lands(old.id));
+  });
+  test("each of several gets an address that leads to it alone", () => {
+    const ana = given("garden", "1b1b1b1b"), ben = given("garden", "2c2c2c2c"), reader = reads([ana, ben], { realms: [{ owner: "ana", slug: "garden", space: ana.slug, maker: true }] });
+    expect(reader.shared({ wiki: "garden" })).toEqual([{ address: `lar://${ana.slug}/`, by: "ana" }, { address: `lar://${ben.slug}/` }].sort((a, b) => (a.address < b.address ? -1 : 1)));
+    expect(JSON.stringify(reader.shared({ wiki: "garden" })), "RED: an address somebody may save names no seat").not.toContain("@"); expect(reader.shared({ wiki: "shed" })).toEqual([]);
+    const left = thing("play", "realm"), right = thing("play", "realm"), twins = reads([], { mine: shelf(face, left.page, right.page) });
+    expect(twins.shared({ realm: "play", wiki: "camp" }).map((one) => one.address).sort()).toEqual([left.id, right.id].sort().map((id) => `${id}:lar://camp/`));
+  });
+  test("a folder's label names a wiki by word alone, and a realm's name opens the place it starts at", () => {
+    const notes = given("notes"), reader = reads([notes], { house: ["cooking"], realms: [{ owner: "lei", slug: "notes" }, { owner: "kitchen", slug: "cooking", starts: true }] });
+    expect(reader.lead({ realm: "lei", wiki: "notes" })).toEqual(lands(notes.slug)); for (const asked of [{ realm: "kitchen" }, { wiki: "kitchen" }, { realm: "kitchen", wiki: "kitchen" }]) expect(reader.lead(asked), JSON.stringify(asked)).toEqual(lands("cooking"));
   });
 });
