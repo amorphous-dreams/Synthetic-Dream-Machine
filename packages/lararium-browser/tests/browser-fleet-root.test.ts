@@ -9,6 +9,9 @@
  *   R4  the same request answered again serves the seated edge and appends nothing
  *   R5  a wrong ward route opens nothing: no act lands and no answer leaves
  *   R6  a request whose bytes a courier moved refuses by name, and no act lands
+ *   B1  the founder backs its face up: the file opens under the face's passphrase, names the card's own root and key, and carries its
+ *       signed history, its name, its planes and its private layer; nothing on the vessel's own side held the seed
+ *   B2  a wrong passphrase, a device whose seat ended or reads unknown, and a browser with no root each refuse, and no file gets made
  *   R7  the same vessel under another atom refuses `vessel-already-admitted`: the tag law holds on a leaf's root
  */
 import { browserFaceKeeping } from "../src/browser-face-keeper.js";
@@ -26,6 +29,11 @@ import { generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed } from "../
 import { faceAtomRecord, readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { withCustodyRecords } from "../src/browser-custody.js";
 import { browserFleetJoinLand, browserFleetJoinAbandon, browserFleetJoinRequest } from "../src/browser-fleet-join.js";
+import { backUpBrowserFace, type BrowserFaceBackup } from "../src/browser-face-backup.js";
+import { keptOverlays } from "../src/browser-fleet-root.js";
+import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { nobleKdf } from "@lararium/mesh/keyslot-door";
 import { browserFleetJoinOffer, browserFleetRootDoor, browserRootFaces, type BrowserRootFace, type BrowserSeatFace } from "../src/browser-fleet-root.js";
 import { seatWardWorkerSpawn } from "../src/testing.js";
 import { runWardAct } from "../src/ward-core.js";
@@ -99,6 +107,37 @@ const actsOf = (f: Founder, act: string, deviceKey: string) => logOf(f).filter((
 const answerOf = (f: Founder, request: unknown, ward: string = FIXTURE_WARD_PASSPHRASE): Promise<FleetJoinAnswer> =>
   browserFleetRootDoor({ idbName: f.idbName, repo: f.repo, kelIsland: f.kelIsland, askWard: async (act) => { f.asks.push(act); return ward; } })
     .answer(f.root.personaGroup, request);
+
+const backup = async (f: Founder, over: { ward?: string; standing?: "clear" | "aside" | "unknown"; idbName?: string } = {}): Promise<BrowserFaceBackup> => backUpBrowserFace({
+  idbName: over.idbName ?? f.idbName, repo: f.repo, group: f.root.personaGroup, overlay: (await keptOverlays(f.idbName))[f.root.personaGroup]!, kelIsland: f.kelIsland,
+  carried: async () => null, standing: () => over.standing ?? "clear", askWard: async (act) => { f.asks.push(act); return over.ward ?? FIXTURE_WARD_PASSPHRASE; } });
+
+describe("a browser backs up the face it founded, with no node", () => {
+  test("B1, B2: the file carries the whole face, and every lack refuses by name", async () => {
+    const founder = await foundFace(), group = founder.root.personaGroup;
+    // B2 first: no refusal leaves anything that helps the file below.
+    await expect(backup(founder, { standing: "aside" })).rejects.toMatchObject({ reason: "own-edge-shadowed" });
+    await expect(backup(founder, { standing: "unknown" })).rejects.toMatchObject({ reason: "own-edge-shadowed" });
+    expect(founder.asks, "a refusal the vessel can give alone asks the person nothing").toEqual([]);
+    await expect(backup(founder, { ward: "not the route this face was born under" })).rejects.toThrow();
+
+    const made = await backup(founder), read = readFaceBundle(made.file);
+    if (!("tree" in read)) throw new Error("the file reads as no bundle");
+    const opened = await openBundleKey(read.tree, [{ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }], nobleKdf);
+    if (opened.reading !== "opens") throw new Error(opened.reading);
+    const body = readFaceBundleBody(openFaceBundleBody(read.sealedBody, opened.bundleKey)!)!, circle = body.personaGroup!, card = await testCardAsk({ index: 0 } as Parameters<typeof testCardAsk>[0]);
+    expect(body.root.verifyingKey).toBe(card!.root.verifyingKey);
+    expect(body.root.signingKey).toBe([...card!.root.seed].map((b) => b.toString(16).padStart(2, "0")).join(""));
+    expect(body.kel[0]!.prefix).toBe(founder.face.personaKelPrefix);
+    expect(body.names.petname).toBe("gecko");
+    expect(circle.group).toBe(group);
+    expect(circle.key).toBe(founder.face.circle!.key);
+    expect(Object.keys(circle.planes)).toContain(founder.face.personaUrl);
+    const book = wikiLayers((await readBrowserFaceAddressSecret(founder.idbName, group))!, "daemon").personal;
+    expect(made.carries.people === null, "the count reads null exactly where the book stays behind").toBe(!Object.keys(circle.planes).includes(book));
+    expect(made.carries).toMatchObject({ keyEvents: body.kel.length, petname: true, faceProofKeys: 0, recoveryContacts: 0 });
+  });
+});
 
 describe("a leaf fleet: a browser that founded a face offers and answers, with no node", () => {
   test("R1–R6: found, offer, request, answer, land; the replay, the wrong route and the moved bytes", async () => {

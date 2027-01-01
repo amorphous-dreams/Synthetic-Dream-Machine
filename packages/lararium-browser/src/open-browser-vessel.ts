@@ -114,6 +114,7 @@ import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
 import type { BrowserUnlockedSession } from "./browser-place-session.js";
 import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js";
+import type { DyadReader } from "@lararium/mesh/capability-record";
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -591,6 +592,8 @@ export interface FaceSurface {
 export interface BrowserVesselResult extends Omit<VesselResult<BrowserVesselIslandPool, never>, "daemon"> {
   // ── leaf-fleet (Leaf-Wright): the island this vessel's persona-KEL board keys on, for the fleet-root door's seat ──
   kelIsland: string;
+  /** How a device of a face this vessel follows stands on that face's own board. */
+  edgeStanding: DyadReader;
   // ── /leaf-fleet ──
   /** The public identity receipt composed by this vessel. Private signing material never leaves the vessel. */
   identity: BrowserVesselIdentity;
@@ -757,6 +760,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // Each lit face's fleet by its bare fleet root, the worn one among them: a face's edge reads off its own fleet board, so the
   // island's Binding Gate never reads it `aside` while another face stands worn. Whoever asks for the worn face's reads by the pointer.
   const fleets = new Map<string, Omit<BrowserFleetFollow, "shadows"> & { readonly shadows: () => FleetShadowsRead | null; readonly ledger: () => DocHandle<LarDoc> | null }>();
+  const edgeStanding = browserDyadDoor(() => [...fleets.values()]);
   const wornFleet = () => fleets.get(fleetRootOf(hats.worn()) ?? "") ?? null;
   /** FOLLOW ONE FACE'S FLEET BOARD into this vessel's edge ledger (the face's own atom names the ledger). A board move turns the
    *  reading dark and sets off the read that lands next; a read the move overtook lands nothing. The answer settles with the first read. */
@@ -2100,7 +2104,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       watchFloorRegistry(wornDaemon);
       const seats = bindings = standVesselBindings({
         repo, auth: daemonAuth, daemon: wornDaemon, grants: { ...laidGrants, floorUrl: assembly.islandHandle.url },
-        secretHome: secretHome?.handle ?? null, hives, dyadReading: browserDyadDoor(() => [...fleets.values()]), fileSlot,
+        secretHome: secretHome?.handle ?? null, hives, dyadReading: edgeStanding, fileSlot,
       });
       held.stood.push({ what: "the wikis' bindings", down: () => seats.stop() });
       seats.stand();
@@ -2771,6 +2775,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   return {
     identity: vesselIdentity,
     face: bootedFace,
+    edgeStanding,
     kelIsland: nexusPubkey,   // leaf-fleet (Leaf-Wright): read by `browserFleetRootDoor`
     faceProviders: {
       // THE BOOTED FACE lights in its daemon manifest; every other face lights through its own actor in the lit set (B2a).

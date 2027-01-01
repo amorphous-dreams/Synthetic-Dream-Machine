@@ -31,7 +31,7 @@
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { canonicalJsonBytes, defaultCryptoProvider, utf8Bytes, type RandomProvider } from "./crypto.js";
+import { canonicalJsonBytes, defaultCryptoProvider, hex, utf8Bytes, type RandomProvider } from "./crypto.js";
 import type { CircleFile } from "./anchor-store.js";
 import { FACE_BUNDLE_BODY_INFO, FACE_BUNDLE_DOMAIN } from "./domains.js";
 import { bindSlot, decodeSlotTree, encodeSlotTree, openTreeKey, type Credential, type KdfPort, type SlotSpec, type SlotTree } from "./keyslot.js";
@@ -313,4 +313,18 @@ export function faceBundleResidue(bytes: Uint8Array): { readonly length: number;
   const read = readFaceBundle(bytes);
   if (read.reading !== "readable") return null;
   return { length: bytes.length, slots: read.tree.slots.map((s) => ({ t: s.t, pins: s.pins.map((p) => p.kind) })) };
+}
+
+/** The seed a body carries where the root rests with a keeper alone: the keeper writes the seed in as it seals. */
+export const ROOT_AT_THE_KEEPER = "0".repeat(64);
+
+/**
+ * THE KEEPER'S HALF OF A BACKUP. `body` names the face's own root, with `ROOT_AT_THE_KEEPER` where the seed stands; the keeper writes the
+ * seed in, seals the whole and answers the bundle. Null where the body names another root or line, or carries a seed of its own.
+ */
+export function sealBundleAtKeeper(body: Uint8Array, root: { readonly seed: Uint8Array; readonly verifyingKey: string; readonly handleIndex: number }, tree: SlotTree, bundleKey: Uint8Array): Uint8Array | null {
+  const read = readFaceBundleBody(body);
+  if (read === null || read.root.verifyingKey !== root.verifyingKey || read.rosterLine.handleIndex !== root.handleIndex || read.root.signingKey !== ROOT_AT_THE_KEEPER) return null;
+  const whole = faceBundleBodyBytes({ ...read, root: { signingKey: hex(root.seed), verifyingKey: root.verifyingKey } });
+  try { return encodeFaceBundle(tree, sealFaceBundleBody(whole, bundleKey)); } finally { whole.fill(0); }
 }

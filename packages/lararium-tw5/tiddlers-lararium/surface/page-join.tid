@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/page-join
 caption: Join
-role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, or joins another person's Nexus
+role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, keeps a backup of it, or joins another person's Nexus
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki
 
@@ -193,3 +193,9 @@ They send you a reply. Paste it here, and your ward's passphrase signs their wel
 </$list>
 
 <<join.shown slot=`welcome`>>
+
+!! Keep a backup of this face
+
+One file holds this face: its keys, its names and its private pages, sealed under your passphrase. Your browser asks for the passphrase, then saves the file.
+
+<$button class="lar-face-backup" message="tm-lares-join" param="backup">Save a backup</$button>

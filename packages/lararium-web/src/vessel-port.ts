@@ -14,7 +14,7 @@ import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
 import { helloTabName } from "./page/tab-name.js";
 import type {
-  FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAbandonReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
+  FaceBackupReply, FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAbandonReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
 } from "./vessel-protocol.js";
 
 /** The vessel's own thread failed: its script never loaded, or threw. */
@@ -231,6 +231,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     joinOffer: (text: string, name?: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, ...(name !== undefined ? { name } : {}) })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),
     joinAbandon: (face: string) => call<JoinAbandonReply>((callId) => ({ t: "join:abandon", callId, face })),
+    backUpFace: async (personaGroup: string) => { const { file, people } = await call<FaceBackupReply>((callId) => ({ t: "face:backup", callId, personaGroup })); return { file, people }; },
     // ── leaf-fleet (Leaf-Wright): the root holder's three verbs (`fleet/fleet-root-door` `FleetRootPort`) ──
     fleetRoot: {
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-root:faces", callId }))).faces,
