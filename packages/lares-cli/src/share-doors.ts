@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { SHARE_CONFIG_FILE, faceByKey, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -248,7 +248,7 @@ export function matchlessLine(doors: Pick<ShareDoors, "projections" | "file">, f
   if (kept === null) return null;
   if ("torn" in kept) return `shares: config/${SHARE_CONFIG_FILE} does not read (${kept.torn}), so no wiki opened to every face; mend the file, then run \`lares wear\` again`;
   const { keyed } = kept, shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private; a face that first wore another name comes back from its card under that one";
-  const left = keyed.filter((entry) => !entry.owner || faces.some((f) => f.key === entry.owner)).flatMap((entry) => {
+  const left = keyed.filter((entry) => !entry.owner || faceByKey(entry.owner, faces) !== null).flatMap((entry) => {
     const { waiting } = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces });
     return waiting.length === 0 ? [] : [`${entry.slug} leaves out ${waiting.map((word) => sharedWord(doors, word)).join(", ")}, whom no face here matches`];
   });

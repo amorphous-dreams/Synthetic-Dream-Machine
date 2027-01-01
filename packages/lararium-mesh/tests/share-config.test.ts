@@ -157,6 +157,15 @@ describe("household scope by default (operator ruling 2026-12-09): every face of
     const again: ShareEntry = { ...left, owner: faces[0]!.key! };
     expect(matchlessShares([left, again], faces), "its maker shared it again, so nothing waits on the old entry").toEqual([]);
   });
+  test("RED: two faces here wearing one key match nobody, so neither reads, writes or owns by it", () => {
+    const key = "83d8fe64-a567-4cea-add2-c2127fe773ed", twins: ShareFace[] = [{ handleIndex: 0, petname: "ana", key: "ana-key" }, { handleIndex: 1, petname: "ben", key }, { handleIndex: 2, petname: "copy", key }];
+    const garden: ShareEntry = { slug: "garden", kind: "wiki", read: "", write: key, owner: "ana-key" }, diary: ShareEntry = { slug: "diary", kind: "wiki", read: "", write: "", owner: key };
+    const by = (faces: ShareFace[]) => resolveShare({ bag: bagUri("garden"), entries: [garden], faces, owner: 0 });
+    expect(by(twins)).toMatchObject({ read: [0], write: [0], waiting: [key] });
+    expect(faceKeyOf(key, twins)).toBeNull();
+    expect(matchlessShares([diary], twins)).toEqual(["diary"]);
+    expect(by(twins.slice(0, 2)), "CONTROL: one face wearing it writes").toMatchObject({ write: [0, 1], waiting: [] });
+  });
   test("RED: a share finds its people by key alone: back from their cards in any order they match, and on new cards the same names and places match nobody", () => {
     const wasAna = "83d8fe64-a567-4cea-add2-c2127fe773ed", wasBen = "542c50a0-8687-46c1-be86-7acba350db01";
     const diary: ShareEntry = { slug: "diary", kind: "wiki", read: "", write: wasBen, owner: wasAna };

@@ -91,16 +91,22 @@ export function shareFileNames(text: string | null): FormerFaceOf {
   return (key) => names.get(key) ?? null;
 }
 
+/** The one face here that carries a key. Two carrying one key prove neither, so the key then finds nobody. */
+export function faceByKey<F extends Pick<ShareFace, "key">>(key: string, faces: readonly F[]): F | null {
+  const wear = faces.filter((f) => f.key === key);
+  return wear.length === 1 ? wear[0]! : null;
+}
+
 /** Which face a typed word names here, by the one rule an address reads a name by (`names-at-the-shore`): capitals and accents typed another way name the same person. */
 export const faceNamedHere = (word: string, faces: readonly ShareFace[]): SlotReading<ShareFace> =>
-  readSlot(word, { here: null, things: faces.map((face) => ({ thing: face, petname: face.petname })), holds: (id) => faces.find((f) => f.key === id) ?? null, idOf: (face) => face.key });
+  readSlot(word, { here: null, things: faces.map((face) => ({ thing: face, petname: face.petname })), holds: (id) => faceByKey(id, faces), idOf: (face) => face.key });
 
 /**
  * THE KEY OF THE FACE A WORD NAMES: a key a face here carries stands for itself, and a pet-name a person typed names the one face
  * that wears it. A key no face here carries names nobody, whatever word it went by. Null where the word names no face, or two.
  */
 export function faceKeyOf(word: string, faces: readonly ShareFace[]): string | null {
-  if (faces.some((f) => f.key === word)) return word;
+  if (faceByKey(word, faces) !== null) return word;
   if (isFaceLabelRelation(word)) return null;
   const got = faceNamedHere(word, faces.filter((f) => f.key !== null));
   return got.found === "one" ? got.thing.key : null;
@@ -266,7 +272,7 @@ export function resolveShare(input: {
     if (parsed.all) return every;
     const out: number[] = [];
     for (const name of parsed.names) {
-      const face = input.faces.find((f) => f.key === name);
+      const face = faceByKey(name, input.faces);
       if (face) out.push(face.handleIndex); else waiting.add(name);
     }
     return out;
@@ -289,7 +295,7 @@ export function resolveShare(input: {
  * another entry answers for, by an owner standing here or by naming none, reads as answered.
  */
 export function matchlessShares(entries: readonly ShareEntry[], faces: readonly Pick<ShareFace, "key">[]): string[] {
-  const wikis = entries.filter((e) => e.kind === "wiki"), stands = (e: ShareEntry): boolean => !e.owner || faces.some((f) => f.key === e.owner);
+  const wikis = entries.filter((e) => e.kind === "wiki"), stands = (e: ShareEntry): boolean => !e.owner || faceByKey(e.owner, faces) !== null;
   return [...new Set(wikis.filter((e) => !stands(e) && !wikis.some((o) => o.slug === e.slug && stands(o))).map((e) => e.slug))].sort();
 }
 
