@@ -13,6 +13,19 @@ import { memoryRepo } from "./memory-repo.js";
 
 const ENGINEER = "ab".repeat(32);
 
+test("RED: a face's own catalog, begun in its home at the light or at a later mount, hears each lock a share lands there", async () => {
+  const repo = memoryRepo(), heard: string[] = [], begun: string[] = [], secret = "11".repeat(32);
+  const bindings = faceBindings({
+    auth: { atom: { key: "cd".repeat(32) }, handleIndex: 0 }, onStop: () => {}, owns: () => {}, siblings: () => new Map(),
+    hiveDoor: async () => ({ begins: async (id: string) => { begun.push(id); }, handed: async (_id: string, locks: readonly string[]) => { heard.push(locks.join()); } }) as unknown as HiveDoor,
+  } as unknown as FaceBindingPorts);
+  const catalog = await bindings.beginsCatalog({ repo } as unknown as BindingContext, ENGINEER, secret);
+  expect(begun, "its own home begins it").toEqual([catalog.documentId]);
+  const url = privateDocUrl("seeds"), title = `${wikiUri(`id-${"g".repeat(26)}`)}/stores/${parseAutomergeUrl(url as never).documentId}`;
+  await catalog.change((d) => { d.tiddlers[title] = storedRecord({ tiddler: { title, text: url, kind: "registry", owner: "0xsteward", locks: "lock-seeds" } } as never) as never; });
+  await expect.poll(() => heard).toContain("lock-seeds");
+});
+
 test("RED: a catalog that would not open at the light says its locks once it opens, says each later one, and falls quiet when the face leaves", async () => {
   const repo = memoryRepo(), catalog = await repo.import<LarDoc>(automergeSave(pinnedDoc(emptyLarDoc() as never)));
   const handed: string[] = [], shares = async (word: string): Promise<string> => {

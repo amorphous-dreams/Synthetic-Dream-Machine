@@ -38,7 +38,6 @@ import {
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, signerFor, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
 import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
@@ -285,11 +284,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const faceSecret = face.faceAddressSecret;
     if (faceSecret) {
       try {
-        if (await door.knows(bareKey(face.personaGroupId))) {
-          const catalog = await bootWait(`${part}-catalog`, "the joined face's own catalog, which opens through its home", foundFaceCatalog(faceSecret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) }));
-          // Its home reads what others shared with it, whichever face sits (`handed-bags`).
-          await bindings.hearsLocks(key, catalog);
-        }
+        // Its home then trusts what others shared with it, whichever face sits (`handed-bags`).
+        if (await door.knows(bareKey(face.personaGroupId))) await bootWait(`${part}-catalog`, "the joined face's own catalog, which opens through its home", bindings.beginsCatalog(ctx, key, faceSecret));
       } catch (error) { console.warn(`[operator-daemon] face ${handle} lights while its own catalog waits: ${error instanceof Error ? error.message : String(error)}`); }
     }
     litLives.set(key, { life: {}, group: face.personaGroupId });

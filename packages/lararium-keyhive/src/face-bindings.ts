@@ -284,7 +284,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   const hatSeats = async (ctx: BindingContext, lit: JoinedFaceAuth, fingerprint: string, trace: { wikiDocId: string; libraryBagDocIds: readonly string[] }): Promise<SlotBindings> => {
     const at = litFaceOf(ctx, lit.handleIndex!), door = await doorOf(at.key);
     if (!(await door.knows(bareKey(at.group)))) throw new VerbRefusal("face-unseated", `face-unseated: ${faceWho(lit.handleIndex!)} waits for its seat in its own circle on this device, so its daemon wiki begins no layer yet`);
-    if (at.secret) await foundFaceCatalog(at.secret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) });
+    if (at.secret) await beginsCatalog(ctx, at.key, at.secret);
     return hatSlotsOf(ctx, lit).bindings(fingerprint, trace, DAEMON_WIKI_SLUG);
   };
   /** What an unseated hat's island mounts for a wiki beside its daemon wiki. */
@@ -326,6 +326,12 @@ export function faceBindings(ports: FaceBindingPorts) {
       (e: unknown) => { if (locksHeard.get(key) === heard) locksHeard.delete(key); fault(e); }) };
     locksHeard.set(key, heard);
     await heard.hearing;
+  };
+  /** A lit face's own catalog begins in that face's own home, at its light or at its daemon wiki's mount. */
+  const beginsCatalog = async (ctx: BindingContext, key: string, secret: string): Promise<DocHandle<LarDoc>> => {
+    const door = await doorOf(key), catalog = await foundFaceCatalog(secret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) });
+    await hearsLocks(key, catalog);
+    return catalog;
   };
   /** A lit face's own catalog, or null where this island holds no address for it. Every reader opens it here. */
   const catalogOfFace = async (ctx: BindingContext, face: { readonly key: string; readonly catalogUrl: string | null }): Promise<DocHandle<LarDoc> | null> => {
@@ -663,7 +669,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId);
   };
   return {
-    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, hearsLocks,
+    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },
