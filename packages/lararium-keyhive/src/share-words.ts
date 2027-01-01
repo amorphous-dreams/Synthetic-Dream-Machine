@@ -10,6 +10,7 @@
  * A word the maker's book gives to two wikis turns to neither: the entry stands as typed and its share waits.
  * A house canon wiki and a word no book holds stand as typed.
  */
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { parseShareFilter, shareEntryKey, shareFilterOf, type ShareEntry } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
 
@@ -81,6 +82,13 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
   for (const entry of turned) {
     const key = `${entry.kind} ${shareEntryKey(entry)}`, held = lists.get(key);
     lists.set(key, held === undefined || !spellsId(entry.slug) ? entry : { ...held, read: both(held.read, entry.read), write: both(held.write, entry.write) });
+  }
+  // A wiki and the bag it keeps its pages in wear one id, and one thing takes one guest list: two would end each other's seats.
+  const kinds = new Map<string, number>();
+  for (const [at, entry] of turned.entries()) {
+    const key = shareEntryKey(entry), first = kinds.get(key);
+    if (first === undefined) { kinds.set(key, at); continue; }
+    if (turned[first]!.kind !== entry.kind) throw new VerbRefusal("share-entry-twice", `share-entry-twice: "${entries[first]!.slug}" and "${entries[at]!.slug}" lead to one wiki and its own bag; sharing the wiki already opens its bag, so take out the entry that no longer holds`);
   }
   const before = (entry: ShareEntry): ShareEntry[] => [...one].filter(([, on]) => on === entry.slug).map(([id]) => ({ ...entry, slug: id })).sort((a, b) => (a.slug < b.slug ? -1 : 1));
   const named = new Set(turned.flatMap((entry) => entry.kind === "wiki" ? [goesOnAs(entry.slug)] : []));

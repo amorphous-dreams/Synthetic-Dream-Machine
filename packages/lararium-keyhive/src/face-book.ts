@@ -67,8 +67,11 @@ export interface FaceBook {
   join(word: string): Promise<{ readonly into: string; readonly from: readonly string[] } | { readonly refusal: "no-such-name" | "already-one" | "not-here-yet" }>;
   /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
   meeting<T>(run: (held: MeetingBook | null) => Promise<T>): Promise<T>;
-  /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
-  watch(hear: (words: ReadonlyMap<string, string>) => void): Promise<() => void>;
+  /**
+   * Hear the words, and hear them afresh whenever a page of the book moves, here or on another device; `came` says whether the book
+   * reached this device at all. Answers the act that stops it.
+   */
+  watch(hear: (words: ReadonlyMap<string, string>, came: boolean) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -116,7 +119,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
     watch: async (hear) => {
       const layer = await layerOf(home, privateName);
       let said = "";
-      const say = (): void => { const words = wordsOfWikis(bookOfLayer(layer)), next = JSON.stringify([...words]); if (next !== said) { said = next; hear(words); } };
+      const say = (): void => { const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, next = JSON.stringify([came, ...words]); if (next !== said) { said = next; hear(words, came); } };
       layer.on("change", say); say();
       return () => { layer.off("change", say); };
     },
