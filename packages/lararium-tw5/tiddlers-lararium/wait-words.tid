@@ -2,9 +2,10 @@ title: lar:///ha.ka.ba/lararium/functions/wait-words
 tags: $:/tags/Global
 type: text/vnd.tiddlywiki
 
-<!-- A WAIT'S WORDS AS THE CORNER AND THE BOARD DRAW THEM: a long run of hex (a face's or a document's key) reads by its first eight. -->
+<!-- A WAIT'S WORDS AS THE CORNER AND THE BOARD DRAW THEM: a long run of hex (a face's or a document's key) reads by its first eight, and a wiki named by id goes
+     by the reader's own word for it. The hover keeps what the house said. -->
 \procedure lar.wait.long() ([0-9a-f]{8})[0-9a-f]{4,}
 \procedure lar.wait.cut() $1…
 \function lar.wait.stands() [all[tiddlers]prefix[$:/temp/lares/waits/]] [all[tiddlers]prefix[$:/temp/lares/far-waits/]]
 \function lar.wait.hover(wait) [<wait>get[says]] ~[<wait>get[waits-on]]
-\function lar.wait.short(words) [<words>search-replace:g:regexp<lar.wait.long>,<lar.wait.cut>]
+\function lar.wait.short(words) [<words>lar.name:said[]search-replace:g:regexp<lar.wait.long>,<lar.wait.cut>]
