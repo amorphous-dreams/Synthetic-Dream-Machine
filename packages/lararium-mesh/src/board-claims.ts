@@ -1,0 +1,95 @@
+/**
+ * board-claims — WHO CLAIMS WHICH WORD ON A NEXUS'S PUBLIC BOARD, read from the signed cards that rest there.
+ *
+ * A Nexus keeps a board where people claim words, and it grants none (lar:///ha.ka.ba/memory/rulings/the-crossroads-serves-as-the-board-of-claims).
+ * A person posts by publishing a handle's card and takes the claim down by burning that handle. Both rest on the WHO board, signed,
+ * so this fold writes nothing and trusts no writer: each card proves itself, or its claim says what it lacks.
+ *
+ * ONE WORD MAY WEAR SEVERAL CLAIMS. Each stands under the id its own key grew, and nothing here ranks them or says whose came first.
+ * Two houses that hold the same cards read the same claims, in one order.
+ *
+ * THE NEXUS REFUSES A PERSON, BY QUORUM (`kapae-antigen`): the caller names the refused ids, and a refusal outlasts any later card.
+ *
+ * AN OWNER'S ACT NEEDS THE OWNER'S KEYS. Where `heads` cannot vouch for a turn or an ending, a true one and a stranger's look alike, so
+ * the claim answers `waits` and keeps its last proved word beside it.
+ *
+ * Pure: a document in, claims out. It holds no key, opens no document and asks no network.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/handle-card
+ */
+import type { LarDoc } from "./base-doc.js";
+import { readHandleAnnounces } from "./handle-announce.js";
+import { foldHandleCardsDetailed, verifyHandleCard, type HandleCard } from "./handle-card.js";
+import type { HandleKelEvent, OwnerHeadResolver } from "./handle-kel.js";
+
+/** A name as its board stands: the chain, what it shows, and the card heads the next card links. */
+export interface StandingName { readonly nym: string; readonly chain: HandleKelEvent[]; readonly glamour: string; readonly heads: readonly string[] }
+export type NameReading =
+  | { readonly reads: "absent" }
+  | { readonly reads: "buried" }
+  | { readonly reads: "standing"; readonly name: StandingName }
+  | { readonly reads: "unread"; /** An earlier card has not arrived here; where false, the cards that did arrive prove no claim. */ readonly waits: boolean; readonly why: string; /** Cards that part over one same chain: the next publish joins them. */ readonly parted?: StandingName };
+
+/**
+ * What a card lacks here rather than what it got wrong: a card before it, or the owner's own keys. `owner-head-refused` stands among
+ * them: a reader knows an owner by the key that stands now, so an ending signed before the owner's key turned fails that check, as a
+ * stranger's does. Such a card stays in the reading, or a handle its owner ended would stand again.
+ */
+const AWAITS: ReadonlySet<string> = new Set(["unavailable", "handle-rotation-unverified", "owner-head-refused"]);
+
+/**
+ * How one name stands, from every card that bears its id. Anybody may write to the board, so a card that proves false to every reader leaves
+ * before the reading folds: a stranger's forgery under somebody's id costs that person nothing.
+ */
+export async function readNameCards(rested: readonly HandleCard[], heads?: OwnerHeadResolver): Promise<NameReading> {
+  const nym = rested[0]?.nym;
+  if (nym === undefined) return { reads: "absent" };
+  const read = await Promise.all(rested.map(async (card) => ({ card, verdict: await verifyHandleCard(card, heads) })));
+  const proved = read.filter(({ verdict: { reject } }) => reject === undefined || reject === "burned" || AWAITS.has(reject));
+  const kept = proved.length > 0 ? proved : read;
+  const cards = kept.map((r) => r.card), verdicts = kept.map((r) => r.verdict);
+  if (verdicts.some((v) => v.reject === "burned")) return { reads: "buried" };
+  const folded = await foldHandleCardsDetailed(cards, heads);
+  const nameOf = (card: HandleCard): StandingName => ({ nym, chain: [...card.chain] as HandleKelEvent[], glamour: card.glamour, heads: folded.heads });
+  if (folded.status === "held" && folded.card) return { reads: "standing", name: nameOf(folded.card) };
+  const tops = folded.cards.filter((c) => folded.heads.includes(c.actCid));
+  const oneChain = tops.length > 1 && new Set(tops.map((c) => c.chain.at(-1)!.eventCid)).size === 1;
+  const refusals = [...new Set(verdicts.flatMap((v) => v.reject ?? []))];
+  return {
+    reads: "unread", waits: folded.status === "unavailable" || (!verdicts.some((v) => v.reject !== undefined && !AWAITS.has(v.reject)) && verdicts.some((v) => !v.ok)),
+    why: `its cards on the WHO board read ${folded.status}${refusals.length > 0 ? ` (${refusals.join(", ")})` : ""}`,
+    ...(oneChain ? { parted: nameOf(tops[0]!) } : {}),
+  };
+}
+
+/** One claim as a reader sees it. `word` speaks for a standing claim alone; `lastWord` says what its cards last proved, where it stands no more or not yet. */
+export interface BoardClaim {
+  readonly nym: string;
+  readonly word?: string;
+  readonly lastWord?: string;
+  /** `waits`: something this claim rests on has not arrived here yet. `unproven`: what arrived proves no claim. */
+  readonly stands: "stands" | "burned" | "refused" | "waits" | "unproven";
+  readonly why?: string;
+}
+
+/** Every claim on a board, by word and then by id. */
+export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly heads?: OwnerHeadResolver; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
+  const byNym = new Map<string, HandleCard[]>();
+  for (const card of doc ? readHandleAnnounces(doc) : []) if (typeof card.nym === "string") byNym.set(card.nym, [...byNym.get(card.nym) ?? [], card]);
+  const claims = await Promise.all([...byNym].map(async ([nym, cards]): Promise<BoardClaim> => {
+    const reading = await readNameCards(cards, at.heads), refused = at.refused?.has(nym) === true;
+    if (reading.reads === "standing" && !refused) return { nym, word: reading.name.glamour, stands: "stands" };
+    const lastWord = await provedWord(cards, at.heads), last = lastWord === null ? {} : { lastWord };
+    if (refused) return { nym, ...last, stands: "refused" };
+    return reading.reads === "unread" ? { nym, ...last, stands: reading.waits ? "waits" : "unproven", why: reading.why } : { nym, ...last, stands: "burned" };
+  }));
+  const shown = (c: BoardClaim): string => c.word ?? c.lastWord ?? "";
+  return claims.sort((a, b) => (shown(a) < shown(b) ? -1 : shown(a) > shown(b) ? 1 : a.nym < b.nym ? -1 : 1));
+}
+
+/** The word the cards that prove themselves say together, an ending and every unproved card left out; null where they say none. */
+async function provedWord(cards: readonly HandleCard[], heads: OwnerHeadResolver | undefined): Promise<string | null> {
+  const proved: HandleCard[] = [];
+  for (const card of cards) if ((await verifyHandleCard(card, heads)).ok) proved.push(card);
+  return (await foldHandleCardsDetailed(proved, heads)).card?.glamour ?? null;
+}

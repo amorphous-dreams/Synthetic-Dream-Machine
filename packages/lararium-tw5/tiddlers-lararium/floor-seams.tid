@@ -310,7 +310,7 @@ MOVES nexus-cabal-realm n pronaos-* commands/walk* node-walk-store*
 MOVES nexus-cabal-realm t cabal-realm-verbs*
 MOVES nexus-cabal-realm c commands/walk-cmd* nexus-phase*
 
-MOVES gate-sync-wire m crossroads-cry* crossing-direction* rendezvous-path* peer-arrivals* cert-expiry-gauge*
+MOVES gate-sync-wire m crossing-direction* rendezvous-path* peer-arrivals* cert-expiry-gauge*
 MOVES gate-sync-wire n relay-gate-seed* file-membership-channel* qr-transport*
 
 MOVES promote-offering m kukulu-vouch*
