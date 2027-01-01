@@ -140,6 +140,7 @@ export * from "./sibling-plane-mount.js";
 export * from "./face-reading.js";
 export * from "./join-face-documents.js";
 export * from "./edge-frontier-board.js";
+export * from "./fleet-edge-act.js";
 export * from "./fleet-frontier.js";
 export * from "./realm-frontier.js";
 export * from "./frontier-carry.js";

@@ -109,3 +109,5 @@ export { buildTakeAct, floorAdmitAct, inviteAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_A
 export type { WardRoute } from "./ward-core.js";
 export { rekeyBrowserCustody, rekeyTreeOf, BrowserRekeyRefused, type TreeRekey, type RekeyTree } from "./browser-custody-rekey.js";
 export { backUpBrowserFace, type BrowserFaceBackup } from "./browser-face-backup.js";
+export { readBackupFile, returnBrowserFace } from "./browser-face-return.js";
+export { browserFaceDevices } from "./browser-face-devices.js";
