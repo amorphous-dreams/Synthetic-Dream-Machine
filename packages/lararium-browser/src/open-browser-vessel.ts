@@ -166,7 +166,6 @@ import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
 import { browserFaceKeeping } from "./browser-face-keeper.js";
 import { mintFaceAnchor, raiseFaceFrontier, type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
-import type { PlaceBook } from "@lararium/mesh/place-book";
 import { readFace, faceRecordsOf } from "@lararium/mesh/face-reading";
 import { joinFaceDocumentsOnArrival } from "@lararium/mesh/join-face-documents";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
@@ -237,7 +236,7 @@ import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { makeBrowserFace, type FaceMakingDoors, type FaceMakingSeat } from "./browser-face-making.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "./guarded-boot.js";
-import { addressInVessel, type AddressRead, wordsInVessel } from "./address-in-vessel.js";
+import { wordsInVessel } from "./words-in-vessel.js";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
 
 const BOOTSTRAP_KEY  = "social-bootstrap";
@@ -579,8 +578,6 @@ export interface FaceSurface {
   setActiveSurface(surfaceId: string): void;
   /** Wake one of this face's wikis and show it, as the switcher does: null once it shows, else why it stays shut. */
   openWiki(slug: string): Promise<string | null>;
-  /** Which of this vessel's wikis an address names, and the title there; or why none answers. It opens nothing. */
-  readAddress(address: string): AddressRead;
   /** The engines that stand one of this face's wikis: each page by its session, and `worker`. */
   engines(surface: string): readonly string[];
   /** Run one act this face's person proved with a password, as that face. */
@@ -1506,8 +1503,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const url = face === null ? undefined : siblingCatalogs.get(face);
     return url === undefined ? null : heldDocOf(repo, url);
   };
-  /** What a face's own book says here, and whether that book still travels. */
-  const bookHere = (face: SessionFace): { mine: PlaceBook | null; waits: boolean } => { const mine = face === null ? null : names.placeBook(face); return { mine, waits: face !== null && mine === null }; };
   /** Point one face at one surface. */
   const showSurface = (surfaceId: string, face: SessionFace = wornFace()): void => { islands.show(face, surfaceId); };
   /** Wake a wiki and show it to one face: null once it shows, else why it stays shut, whether the wake refuses or throws. The booted
@@ -1629,7 +1624,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const catalog = catalogOf(face), named = wikisNamed(catalog), handed = handedWikisOf(catalog);
       paintPanel(face, "switcher-state", {
         wikis:         [...new Set([...named, ...active])].join(" "),
-        names:         wordsInVessel({ ...bookHere(face), wikis: named, handed }),
+        names:         wordsInVessel({ mine: face === null ? null : names.placeBook(face), wikis: named, handed }),
         userIds,
         handed,
         active:        active.join(" "),
@@ -2706,7 +2701,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     activeSurface: () => islands.shownBy(face),
     engines: (surface) => { const island = islands.islandOf(face, surface); return island === null ? [] : engines.engines(island); },
     openWiki: (slug) => openWiki(slug, face),
-    readAddress: (address) => { const catalog = catalogOf(face); return addressInVessel(address, { ...bookHere(face), wikis: wikisNamed(catalog ?? null), handed: handedWikisOf(catalog) }); },
     // Flip this face's gate synchronously (its daemon wiki and the home wiki stand mounted, or wake at their first call). An
     // active-surface change moves a projection gate and rebuilds no manifest.
     setActiveSurface: (surfaceId) => {

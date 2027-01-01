@@ -47,11 +47,20 @@ describe("a navigation that carries an address", () => {
     const f = fixture(["notes", "yard"], "notes");
     expect(f.navigate("$:/config/x")["navigateTo"]).toBe("$:/config/x");
     expect(f.navigate("Room 4")["navigateTo"]).toBe("Room 4");
-    expect(landingOf(f.wiki, "$:/config/x", "notes")).toEqual({ to: "$:/config/x" });
+    expect(landingOf("$:/config/x", "notes")).toEqual({ to: "$:/config/x" });
   });
 
   test("CONTROL: an address the parser refuses by name opens nothing", () => {
     const f = fixture(["notes"], "notes");
     expect(f.navigate("lar://notes/Bad_Root/x")["navigateTo"]).toBe("");
+  });
+});
+
+describe("a wiki that knows its own word alone", () => {
+  const here = `id-${"n".repeat(26)}`, page = "lar:///ha.ka.ba/page";
+  test("RED: it opens its own id and a blank wiki, and hands every other word on as its writer typed it", () => {
+    for (const own of [`lar://${here}/ha.ka.ba/page`, page]) expect(landingOf(own, here), own).toEqual({ to: page });
+    for (const other of ["lar://notes/ha.ka.ba/page", "garden:lar://notes/ha.ka.ba/page", "garden:lar:///ha.ka.ba/page", "lar://daemon/ha.ka.ba/page"]) expect(landingOf(other, here), other).toEqual({ elsewhere: other });
+    expect(landingOf("lar://daemon/ha.ka.ba/page"), "the face's own wiki").toEqual({ to: page });
   });
 });
