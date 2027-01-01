@@ -15,6 +15,7 @@
  */
 
 import type { Repo, DocHandle } from "@automerge/automerge-repo";
+import { fnv32 } from "./small-hash.js";
 import type { CapModule } from "./cap-compose.js";
 import { AutomergeDocStore } from "./automerge-doc-store.js";
 import {
@@ -198,9 +199,7 @@ export interface MeshSelf {
 
 /** FNV-1a → [0,1): a content-blind unit hash of an address — the routing-chart θ + a fallback label. */
 export function hashUnit(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
-  return (h >>> 0) / 4294967296;
+  return fnv32(s) / 4294967296;
 }
 
 /**

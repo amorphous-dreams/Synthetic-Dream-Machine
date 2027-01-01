@@ -1,3 +1,5 @@
+import { fnv32Hex } from "../small-hash.js";
+
 /**
  * branch-frontier — the FORK DETECTOR over a conversation parentUuid turn-DAG, and the worldline
  * handle derivations it keys.
@@ -52,20 +54,6 @@ export interface BranchContext {
 }
 
 /**
- * A short, stable, dependency-free content token (FNV-1a/32, 8 hex). NOT a cryptographic
- * digest — it only needs to DISTINGUISH deterministically at session scale (this module bundles
- * into the TW5 VM + the browser twin, so no @noble import here). Used for the branch-frontier token.
- */
-export function fnv1a8(s: string): string {
-  let h = 0x811c9dc5; // FNV-1a 32-bit offset basis
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0; // FNV prime, keep unsigned
-  }
-  return h.toString(16).padStart(8, "0");
-}
-
-/**
  * A short, stable token for a branch frontier (FNV-1a/32, 8 hex). Order-independent over
  * a head SET (sorted before folding). Returns null when no frontier.
  */
@@ -74,7 +62,7 @@ export function deriveBranchFrontier(branch?: BranchContext): string | null {
   if (f == null) return null;
   const heads = (Array.isArray(f) ? [...f] : [f as string]).filter((h) => h != null && h !== "");
   if (heads.length === 0) return null;
-  return fnv1a8(heads.map(String).sort().join("\n"));
+  return fnv32Hex(heads.map(String).sort().join("\n"));
 }
 
 /**
