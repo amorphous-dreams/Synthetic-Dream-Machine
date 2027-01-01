@@ -52,7 +52,9 @@ const TABLE = {
     ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"],
     ["lararium-tw5/tests/a-copy-hears-its-shipped-page-move.test.ts", "keep my copy: the note rests"]) },
   "tw5/island-recipe.ts": told(4, ["lararium-tw5/tests/island-floor-mount.test.ts", "covers its page whole when the floor rewrites it"]),
-  "tw5/join-twin.ts": told(1, ["lararium-tw5/tests/join-twin.test.ts", "which holds every page and every bag of both"]),
+  "tw5/join-twin.ts": told(3, ["lararium-tw5/tests/join-twin.test.ts", "which holds every page and every bag of both"],
+    ["lararium-tw5/tests/join-twin.test.ts", "a wiki that stacks either one reads every page of both"],
+    ["lararium-tw5/tests/join-twin.test.ts", "one heard of late goes back to its own document"]),
   "tw5/layer-landing.ts": told(5, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "a hand that types while the wave decides keeps its words"]),
   "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "moves only what its hand wrote"]),
   "tw5/nalu-out.ts": own(1, "the gate a wiki's own changes leave by; each caller stands listed under its own name"),
@@ -114,7 +116,6 @@ test("a file marked `gated` writes to a layer through the nalu's out gate alone"
 const BARE = /["'`]tiddler-put["'`]/g, SPIRIT = "handed to spirit/door.ts, which sends every text through call";
 const TERMINAL = {
   "commands/floor.ts": [1, "a drift card the house writes"], "commands/library.ts": [1, "a shelf's own index"],
-  "commands/realm.ts": [1, "a person's own new word for a realm, on its page in their own book"],
   "commands/shore-settlement.ts": [1, "the house's settlement record"], "commands/spirit/door.ts": [1, "a breath's marks, with no words"],
   "commands/spirit.ts": [1, SPIRIT], "commands/spirit-otakiage.ts": [2, SPIRIT], "commands/spirit-summon.ts": [3, SPIRIT],
   "commands/spirit/ah.ts": [1, SPIRIT], "commands/spirit/hum.ts": [2, SPIRIT], "commands/spirit/om.ts": [1, SPIRIT],
